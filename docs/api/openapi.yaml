@@ -34,6 +34,8 @@ tags:
     description: Administração de usuários e permissões; exige privilégios administrativos.
   - name: Activations
     description: Ativação de cadastro por token enviado por e-mail.
+  - name: PasswordResets
+    description: Recuperação de senha por link enviado por e-mail.
   - name: Sessions
     description: Criação, consulta e encerramento de sessões.
 
@@ -159,8 +161,8 @@ paths:
         Exige create:user, concedida ao visitante padrão. Cria a conta com
         read:activation_token, gera um token de ativação e envia um e-mail.
         Username, e-mail e senha são validados antes da criação. A senha tem
-        de 12 a 64 caracteres, exige pelo menos 2 letras minúsculas, 2 maiúsculas,
-        2 números e 2 caracteres especiais e rejeita termos comuns conhecidos.
+        de 16 a 64 caracteres, exige pelo menos 1 letra minúscula, 1 maiúscula,
+        1 número e 1 caractere especial e rejeita termos comuns conhecidos.
         Ela é armazenada com HMAC-SHA256 e bcrypt. O e-mail enviado é um efeito
         colateral necessário para concluir o cadastro.
       x-required-feature: create:user
@@ -643,6 +645,138 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/v1/password-resets:
+    post:
+      tags: [PasswordResets]
+      operationId: requestPasswordReset
+      summary: Solicita o link de recuperação de senha
+      description: |
+        Exige create:password_reset (visitante padrão). Se existir uma conta
+        ativa com o e-mail informado, envia o link de recuperação, válido por
+        30 minutos. A resposta é idêntica exista ou não a conta. Um novo pedido
+        invalida o link anterior; pedidos em menos de 1 minuto são ignorados.
+      x-required-feature: create:password_reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email:
+                  type: string
+                  format: email
+      responses:
+        "200":
+          description: Pedido recebido.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+        "400":
+          description: E-mail ausente ou com formato inválido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/password-resets/{token_id}:
+    parameters:
+      - name: token_id
+        in: path
+        required: true
+        description: UUID do token recebido no e-mail de recuperação.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [PasswordResets]
+      operationId: checkPasswordResetToken
+      summary: Confirma que o link de recuperação é válido
+      x-required-feature: update:password_reset
+      responses:
+        "200":
+          description: Token válido.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  expires_at:
+                    type: string
+                    format: date-time
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Token inexistente, expirado ou já utilizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    patch:
+      tags: [PasswordResets]
+      operationId: resetPassword
+      summary: Define uma nova senha
+      description: |
+        Exige update:password_reset. O token expira em 30 minutos e só pode
+        ser utilizado uma vez. O consumo do token, a troca da senha e o
+        encerramento de todas as sessões da conta acontecem na mesma transação.
+        Senha inválida retorna 400 e mantém o token utilizável.
+      x-required-feature: update:password_reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password:
+                  type: string
+                  minLength: 16
+                  maxLength: 64
+      responses:
+        "200":
+          description: Senha alterada e token marcado como utilizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  used_at:
+                    type: string
+                    format: date-time
+        "400":
+          description: Senha ausente ou fora das regras.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Token inexistente, expirado ou já utilizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/v1/sessions:
     post:
       tags: [Sessions]
@@ -834,11 +968,11 @@ components:
           maxLength: 254
         password:
           type: string
-          minLength: 12
+          minLength: 16
           maxLength: 64
           description: >
-            Senha de 12 a 64 caracteres, com pelo menos 2 letras minúsculas,
-            2 maiúsculas, 2 números e 2 caracteres especiais. Termos comuns
+            Senha de 16 a 64 caracteres, com pelo menos 1 letra minúscula,
+            1 maiúscula, 1 número e 1 caractere especial. Termos comuns
             conhecidos como password, admin, qwerty, letmein e welcome são
             rejeitados.
         profile_photo:
@@ -861,11 +995,11 @@ components:
           maxLength: 254
         password:
           type: string
-          minLength: 12
+          minLength: 16
           maxLength: 64
           description: >
-            Senha de 12 a 64 caracteres, com pelo menos 2 letras minúsculas,
-            2 maiúsculas, 2 números e 2 caracteres especiais. Termos comuns
+            Senha de 16 a 64 caracteres, com pelo menos 1 letra minúscula,
+            1 maiúscula, 1 número e 1 caractere especial. Termos comuns
             conhecidos como password, admin, qwerty, letmein e welcome são
             rejeitados.
         profile_photo:
@@ -888,7 +1022,7 @@ components:
           maxLength: 254
         password:
           type: string
-          minLength: 12
+          minLength: 16
           maxLength: 64
         features:
           type: array

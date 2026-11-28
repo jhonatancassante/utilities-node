@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
+import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
 import ProfilePhotoField from "@/components/ProfilePhotoField";
 import { feedbackFromError } from "@/lib/client/feedback.js";
@@ -13,6 +14,8 @@ import {
   validateUsername,
   validateEmail,
   validatePassword,
+  validatePasswordConfirmation,
+  PASSWORD_REQUIREMENTS_HINT,
 } from "@/lib/shared/user-validation.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -42,11 +45,9 @@ function getFieldErrors(form) {
     username: validateUsername(form.username.trim())?.message ?? "",
     email: validateEmail(form.email.trim())?.message ?? "",
     password: validatePassword(form.password)?.message ?? "",
-    passwordConfirmation: !form.passwordConfirmation
-      ? "A confirmação da senha é obrigatória."
-      : form.password !== form.passwordConfirmation
-        ? "As senhas informadas não coincidem."
-        : "",
+    passwordConfirmation:
+      validatePasswordConfirmation(form.password, form.passwordConfirmation)
+        ?.message ?? "",
   };
 }
 
@@ -57,9 +58,6 @@ function RegistrationPage() {
   const [feedback, setFeedback] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showPasswordConfirmation, setShowPasswordConfirmation] =
-    useState(false);
 
   const fieldErrors = getFieldErrors(form);
 
@@ -96,15 +94,7 @@ function RegistrationPage() {
       validateUsername(form.username.trim()) ||
       validateEmail(form.email.trim()) ||
       validatePassword(form.password) ||
-      (!form.passwordConfirmation
-        ? {
-            message: "A confirmação da senha é obrigatória.",
-          }
-        : form.password !== form.passwordConfirmation
-          ? {
-              message: "As senhas informadas não coincidem.",
-            }
-          : null);
+      validatePasswordConfirmation(form.password, form.passwordConfirmation);
 
     if (validationError) {
       setFeedback(null);
@@ -273,108 +263,32 @@ function RegistrationPage() {
                     </small>
                   </div>
 
-                  <div className={styles.field}>
-                    <label className={shared.label} htmlFor="password">
-                      Senha
-                    </label>
-                    <div className={styles.passwordWrapper}>
-                      <input
-                        className={`${shared.input} ${styles.passwordInput} ${touched.password && fieldErrors.password ? styles.invalidInput : ""}`}
-                        id="password"
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="Crie uma senha com pelo menos 12 caracteres"
-                        value={form.password}
-                        onChange={handleChange}
-                        onBlur={() => handleBlur("password")}
-                        aria-invalid={Boolean(
-                          touched.password && fieldErrors.password,
-                        )}
-                        aria-describedby={
-                          touched.password && fieldErrors.password
-                            ? "password-error"
-                            : "password-hint"
-                        }
-                        disabled={isSubmitting}
-                      />
-                      <button
-                        className={styles.passwordToggle}
-                        type="button"
-                        aria-label={
-                          showPassword ? "Ocultar senha" : "Mostrar senha"
-                        }
-                        aria-pressed={showPassword}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => setShowPassword((visible) => !visible)}
-                        disabled={isSubmitting}
-                      >
-                        <i
-                          className={`fas ${showPassword ? "fa-eye-slash" : "fa-eye"}`}
-                          aria-hidden="true"
-                        ></i>
-                      </button>
-                    </div>
-                    {renderFieldError("password")}
-                    <small className={styles.fieldHint} id="password-hint">
-                      De 12 a 64 caracteres, com pelo menos 2 letras minúsculas,
-                      2 maiúsculas, 2 números e 2 caracteres especiais.
-                    </small>
-                  </div>
+                  <PasswordField
+                    id="password"
+                    label="Senha"
+                    value={form.password}
+                    onChange={handleChange}
+                    onBlur={() => handleBlur("password")}
+                    error={touched.password ? fieldErrors.password : ""}
+                    hint={PASSWORD_REQUIREMENTS_HINT}
+                    placeholder="Crie uma senha com pelo menos 16 caracteres"
+                    disabled={isSubmitting}
+                  />
 
-                  <div className={styles.field}>
-                    <label
-                      className={shared.label}
-                      htmlFor="passwordConfirmation"
-                    >
-                      Confirmar senha
-                    </label>
-                    <div className={styles.passwordWrapper}>
-                      <input
-                        className={`${shared.input} ${styles.passwordInput} ${touched.passwordConfirmation && fieldErrors.passwordConfirmation ? styles.invalidInput : ""}`}
-                        id="passwordConfirmation"
-                        name="passwordConfirmation"
-                        type={showPasswordConfirmation ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="Digite a senha novamente"
-                        value={form.passwordConfirmation}
-                        onChange={handleChange}
-                        onBlur={() => handleBlur("passwordConfirmation")}
-                        aria-invalid={Boolean(
-                          touched.passwordConfirmation &&
-                          fieldErrors.passwordConfirmation,
-                        )}
-                        aria-describedby={
-                          touched.passwordConfirmation &&
-                          fieldErrors.passwordConfirmation
-                            ? "passwordConfirmation-error"
-                            : undefined
-                        }
-                        disabled={isSubmitting}
-                      />
-                      <button
-                        className={styles.passwordToggle}
-                        type="button"
-                        aria-label={
-                          showPasswordConfirmation
-                            ? "Ocultar confirmação da senha"
-                            : "Mostrar confirmação da senha"
-                        }
-                        aria-pressed={showPasswordConfirmation}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() =>
-                          setShowPasswordConfirmation((visible) => !visible)
-                        }
-                        disabled={isSubmitting}
-                      >
-                        <i
-                          className={`fas ${showPasswordConfirmation ? "fa-eye-slash" : "fa-eye"}`}
-                          aria-hidden="true"
-                        ></i>
-                      </button>
-                    </div>
-                    {renderFieldError("passwordConfirmation")}
-                  </div>
+                  <PasswordField
+                    id="passwordConfirmation"
+                    label="Confirmar senha"
+                    value={form.passwordConfirmation}
+                    onChange={handleChange}
+                    onBlur={() => handleBlur("passwordConfirmation")}
+                    error={
+                      touched.passwordConfirmation
+                        ? fieldErrors.passwordConfirmation
+                        : ""
+                    }
+                    toggleSubject="confirmação da senha"
+                    disabled={isSubmitting}
+                  />
 
                   {feedback && (
                     <div className={styles.feedback} role="alert">

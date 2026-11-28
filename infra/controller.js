@@ -173,7 +173,13 @@ async function injectAuthenticatedUser(request) {
 
 function injectAnonymousUser(request) {
   const anonymousUserObject = {
-    features: ["create:session", "create:user", "read:activation_token"],
+    features: [
+      "create:session",
+      "create:user",
+      "read:activation_token",
+      "create:password_reset",
+      "update:password_reset",
+    ],
   };
 
   request.context = {

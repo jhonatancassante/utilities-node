@@ -5,6 +5,7 @@ import Image from "next/image";
 import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
+import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
 import ProfilePhotoField from "@/components/ProfilePhotoField";
 import useUser from "@/hooks/use-user.js";
@@ -14,6 +15,7 @@ import {
   validateUsername,
   validateEmail,
   validatePassword,
+  PASSWORD_REQUIREMENTS_HINT,
 } from "@/lib/shared/user-validation.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -84,9 +86,6 @@ function ProfileForm({ user, onUpdated }) {
   const [touched, setTouched] = useState({});
   const [feedback, setFeedback] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showPasswordConfirmation, setShowPasswordConfirmation] =
-    useState(false);
   const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false);
 
   const errors = {
@@ -145,8 +144,6 @@ function ProfileForm({ user, onUpdated }) {
     });
     setTouched({});
     setFeedback(null);
-    setShowPassword(false);
-    setShowPasswordConfirmation(false);
     setIsEditing(false);
   }
 
@@ -281,8 +278,6 @@ function ProfileForm({ user, onUpdated }) {
         passwordConfirmation: "",
       });
       setTouched({});
-      setShowPassword(false);
-      setShowPasswordConfirmation(false);
       setIsEditing(false);
     } catch (error) {
       setFeedback(feedbackFromError(error));
@@ -503,87 +498,29 @@ function ProfileForm({ user, onUpdated }) {
               <small>Deixe em branco se não quiser trocar sua senha.</small>
             </div>
 
-            <div className={styles.field}>
-              <label className={shared.label} htmlFor="password">
-                Nova senha
-              </label>
-              <div className={styles.passwordWrapper}>
-                <input
-                  className={`${shared.input} ${styles.passwordInput} ${touched.password && errors.password ? styles.invalidInput : ""}`}
-                  id="password"
-                  name="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={form.password}
-                  onChange={handleChange}
-                  onBlur={() => handleBlur("password")}
-                  aria-invalid={Boolean(touched.password && errors.password)}
-                  disabled={isSubmitting}
-                />
-                <button
-                  className={styles.passwordToggle}
-                  type="button"
-                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
-                  aria-pressed={showPassword}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => setShowPassword((visible) => !visible)}
-                  disabled={isSubmitting}
-                >
-                  <i
-                    className={`fas ${showPassword ? "fa-eye-slash" : "fa-eye"}`}
-                    aria-hidden="true"
-                  ></i>
-                </button>
-              </div>
-              {renderError("password")}
-              <small className={styles.fieldHint}>
-                De 12 a 64 caracteres, com pelo menos 2 letras minúsculas, 2
-                maiúsculas, 2 números e 2 caracteres especiais.
-              </small>
-            </div>
+            <PasswordField
+              id="password"
+              label="Nova senha"
+              value={form.password}
+              onChange={handleChange}
+              onBlur={() => handleBlur("password")}
+              error={touched.password ? errors.password : ""}
+              hint={PASSWORD_REQUIREMENTS_HINT}
+              disabled={isSubmitting}
+            />
 
-            <div className={styles.field}>
-              <label className={shared.label} htmlFor="passwordConfirmation">
-                Confirmar nova senha
-              </label>
-              <div className={styles.passwordWrapper}>
-                <input
-                  className={`${shared.input} ${styles.passwordInput} ${touched.passwordConfirmation && errors.passwordConfirmation ? styles.invalidInput : ""}`}
-                  id="passwordConfirmation"
-                  name="passwordConfirmation"
-                  type={showPasswordConfirmation ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={form.passwordConfirmation}
-                  onChange={handleChange}
-                  onBlur={() => handleBlur("passwordConfirmation")}
-                  aria-invalid={Boolean(
-                    touched.passwordConfirmation && errors.passwordConfirmation,
-                  )}
-                  disabled={isSubmitting}
-                />
-                <button
-                  className={styles.passwordToggle}
-                  type="button"
-                  aria-label={
-                    showPasswordConfirmation
-                      ? "Ocultar confirmação da senha"
-                      : "Mostrar confirmação da senha"
-                  }
-                  aria-pressed={showPasswordConfirmation}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() =>
-                    setShowPasswordConfirmation((visible) => !visible)
-                  }
-                  disabled={isSubmitting}
-                >
-                  <i
-                    className={`fas ${showPasswordConfirmation ? "fa-eye-slash" : "fa-eye"}`}
-                    aria-hidden="true"
-                  ></i>
-                </button>
-              </div>
-              {renderError("passwordConfirmation")}
-            </div>
+            <PasswordField
+              id="passwordConfirmation"
+              label="Confirmar nova senha"
+              value={form.passwordConfirmation}
+              onChange={handleChange}
+              onBlur={() => handleBlur("passwordConfirmation")}
+              error={
+                touched.passwordConfirmation ? errors.passwordConfirmation : ""
+              }
+              toggleSubject="confirmação da senha"
+              disabled={isSubmitting}
+            />
           </>
         )}
 

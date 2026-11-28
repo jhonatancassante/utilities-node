@@ -2,6 +2,7 @@ import {
   validateUsername,
   validateEmail,
   validatePassword,
+  validatePasswordConfirmation,
 } from "@/lib/shared/user-validation.js";
 
 describe("lib/shared/user-validation.js", () => {
@@ -44,38 +45,57 @@ describe("lib/shared/user-validation.js", () => {
   });
 
   describe("validatePassword()", () => {
-    test("Aceita senha com 12 caracteres e a composição exigida", () => {
-      const password = ["AaBb", "12!!", "xyZz"].join("");
+    test("Aceita senha com 16 caracteres e a composição mínima", () => {
+      const password = ["Aa", "1!", "bbbb", "cccc", "dddd"].join("");
       expect(validatePassword(password)).toBeNull();
     });
 
     test("Conta letras Unicode corretamente", () => {
-      expect(validatePassword("ÁáÉéÜü12!@ab")).toBeNull();
+      expect(validatePassword("Áá1!éééééééééééé")).toBeNull();
     });
 
-    test("Rejeita senha menor que 12 caracteres", () => {
-      const password = ["AaBb", "12!!", "xyZ"].join("");
-      expect(validatePassword(password)).not.toBeNull();
+    test("Rejeita senha menor que 16 caracteres", () => {
+      const password = ["Aa", "1!", "bbbb", "cccc", "ddd"].join("");
+      expect(validatePassword(password)?.message).toBe(
+        "A senha deve ter pelo menos 16 caracteres.",
+      );
     });
 
     test("Rejeita senha maior que 64 caracteres", () => {
-      const password = ["AaBb12!!", "x".repeat(57)].join("");
+      const password = ["Aa", "1!", "x".repeat(61)].join("");
       expect(validatePassword(password)).not.toBeNull();
     });
 
     test.each([
-      [["aabb", "12!!", "xyzz", "C"].join(""), "sem duas maiúsculas"],
-      [["AABB", "12!!", "XYZZ"].join(""), "sem duas minúsculas"],
-      [["AaBb", "!!", "xyZz", "CD"].join(""), "sem dois números"],
-      [["AaBb", "12", "xyZz", "CD"].join(""), "sem dois caracteres especiais"],
-      [["123456", "789012", "345"].join(""), "composta somente por números"],
-    ])("Rejeita senha %s (%s)", (password) => {
-      expect(validatePassword(password)).not.toBeNull();
+      [["AA1!", "BBBB", "CCCC", "DDDD"].join(""), "letra minúscula"],
+      [["aa1!", "bbbb", "cccc", "dddd"].join(""), "letra maiúscula"],
+      [["Aa!!", "bbbb", "cccc", "dddd"].join(""), "número"],
+      [["Aa11", "bbbb", "cccc", "dddd"].join(""), "caractere especial"],
+    ])("Rejeita senha sem %s", (password, missing) => {
+      expect(validatePassword(password)?.message).toContain(missing);
     });
 
     test("Rejeita senhas comuns conhecidas", () => {
       const password = ["Password", "Password", "12!!"].join("");
       expect(validatePassword(password)).not.toBeNull();
+    });
+  });
+
+  describe("validatePasswordConfirmation()", () => {
+    test("Aceita confirmação igual à senha", () => {
+      expect(validatePasswordConfirmation("abc", "abc")).toBeNull();
+    });
+
+    test("Rejeita confirmação vazia", () => {
+      expect(validatePasswordConfirmation("abc", "")?.message).toBe(
+        "A confirmação da senha é obrigatória.",
+      );
+    });
+
+    test("Rejeita confirmação diferente", () => {
+      expect(validatePasswordConfirmation("abc", "abd")?.message).toBe(
+        "As senhas informadas não coincidem.",
+      );
     });
   });
 });

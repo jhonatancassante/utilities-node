@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
+import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
 import useUser from "@/hooks/use-user.js";
 import session from "@/lib/client/session.js";
@@ -16,7 +17,6 @@ function LoginPage() {
   const { user: currentUser, isLoading, setUser } = useUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -101,41 +101,20 @@ function LoginPage() {
                 />
               </div>
 
-              <div className={styles.field}>
-                <label className={shared.label} htmlFor="password">
-                  Senha
-                </label>
-                <div className={styles.passwordWrapper}>
-                  <input
-                    className={`${shared.input} ${styles.passwordInput}`}
-                    id="password"
-                    name="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    placeholder="Digite sua senha"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    disabled={isSubmitting}
-                    required
-                  />
-                  <button
-                    className={styles.passwordToggle}
-                    type="button"
-                    aria-label={
-                      showPassword ? "Ocultar senha" : "Mostrar senha"
-                    }
-                    aria-pressed={showPassword}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => setShowPassword((visible) => !visible)}
-                    disabled={isSubmitting}
-                  >
-                    <i
-                      className={`fas ${showPassword ? "fa-eye-slash" : "fa-eye"}`}
-                      aria-hidden="true"
-                    ></i>
-                  </button>
-                </div>
-              </div>
+              <PasswordField
+                id="password"
+                label="Senha"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+                placeholder="Digite sua senha"
+                disabled={isSubmitting}
+                required
+              />
+
+              <p className={styles.forgotPrompt}>
+                <Link href="/login/recover">Esqueci minha senha</Link>
+              </p>
 
               {feedback && !feedback.name && (
                 <div className={styles.feedback} role="alert">

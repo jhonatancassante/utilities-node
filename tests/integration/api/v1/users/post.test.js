@@ -206,22 +206,22 @@ describe("POST /api/v1/users", () => {
         "O e-mail deve ter no máximo 254 caracteres.",
       ],
       [
-        "senha com menos de 12 caracteres",
+        "senha com menos de 16 caracteres",
         {
           username: "usuario123",
           email: "usuario-valido@exemplo.com",
-          password: ["Aa", "Bb", "12", "!!", "xyZ"].join(""),
+          password: ["Aa", "Bb", "12", "!!", "xyZ", "wvu", "t"].join(""),
         },
-        "A senha deve ter pelo menos 12 caracteres.",
+        "A senha deve ter pelo menos 16 caracteres.",
       ],
       [
         "senha sem letras minúsculas",
         {
           username: "usuario123",
           email: "usuario-valido@exemplo.com",
-          password: ["123456789", "012345"].join(""),
+          password: ["123456789", "0123456789"].join(""),
         },
-        "A senha deve conter pelo menos 2 letras minúsculas.",
+        "A senha deve conter pelo menos 1 letra minúscula.",
       ],
       [
         "senha com mais de 64 caracteres",

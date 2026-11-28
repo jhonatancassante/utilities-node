@@ -32,6 +32,9 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `GET`    | `/api/v1/admin/audit/migrations`         | Feature `read:audit`; consulta migrations aplicadas                             |
 | `PATCH`  | `/api/v1/users/{username}`               | Feature `update:user`; próprio usuário ou `update:user:others`                  |
 | `PATCH`  | `/api/v1/activations/{token_id}`         | Feature `read:activation_token`                                                 |
+| `POST`   | `/api/v1/password-resets`                | Feature `create:password_reset` (visitante padrão)                              |
+| `GET`    | `/api/v1/password-resets/{token_id}`     | Feature `update:password_reset` (visitante padrão)                              |
+| `PATCH`  | `/api/v1/password-resets/{token_id}`     | Feature `update:password_reset` (visitante padrão)                              |
 | `POST`   | `/api/v1/sessions`                       | Feature `create:session`                                                        |
 | `GET`    | `/api/v1/user`                           | Sessão válida e feature `read:session`                                          |
 
@@ -110,7 +113,7 @@ Exige `create:user`, concedida ao visitante padrão. Recebe:
 }
 ```
 
-O nome de usuário deve ter de 3 a 30 caracteres e aceitar somente letras sem acento, números, hífen e sublinhado. O e-mail deve ter formato válido e até 254 caracteres. Nome de usuário e e-mail precisam ser únicos, sem diferenciar maiúsculas de minúsculas. A senha deve ter de 12 a 64 caracteres, incluir pelo menos 2 letras minúsculas, 2 maiúsculas, 2 números e 2 caracteres especiais, e não pode conter termos comuns conhecidos (`password`, `admin`, `qwerty`, `letmein` ou `welcome`). Antes de armazená-la, a senha é normalizada em NFC, processada com HMAC-SHA256 e bcrypt.
+O nome de usuário deve ter de 3 a 30 caracteres e aceitar somente letras sem acento, números, hífen e sublinhado. O e-mail deve ter formato válido e até 254 caracteres. Nome de usuário e e-mail precisam ser únicos, sem diferenciar maiúsculas de minúsculas. A senha deve ter de 16 a 64 caracteres, incluir pelo menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, e não pode conter termos comuns conhecidos (`password`, `admin`, `qwerty`, `letmein` ou `welcome`). Antes de armazená-la, a senha é normalizada em NFC, processada com HMAC-SHA256 e bcrypt.
 
 O campo opcional `profile_photo` recebe uma imagem em Data URL. São aceitos JPEG, PNG e WebP estáticos, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A validação do conteúdo é feita também no servidor; o arquivo é enviado ao Cloudinary antes da criação da conta e removido caso a gravação falhe.
 
@@ -182,6 +185,30 @@ Exige `read:activation_token`. O identificador é o UUID enviado no link por e-m
 
 A ativação substitui as permissões iniciais da conta por `create:session`, `read:session` e `update:user`.
 
+## Recuperação de senha
+
+### `POST /api/v1/password-resets`
+
+Exige `create:password_reset`, concedida ao visitante padrão. Recebe `{ "email": "..." }` e, se existir uma conta ativa com esse e-mail, envia uma mensagem com o link `/login/recover/{token_id}`.
+
+- A resposta é sempre `200` com a mesma mensagem, exista ou não a conta, para não revelar quais e-mails estão cadastrados.
+- E-mail ausente, que não seja texto ou com formato inválido resulta em `400`.
+- Contas não ativadas ou excluídas não recebem o e-mail.
+- Um novo pedido invalida o link anterior; pedidos repetidos em menos de 1 minuto para a mesma conta são ignorados.
+
+### `GET /api/v1/password-resets/{token_id}`
+
+Exige `update:password_reset`. Confirma que o link é válido e devolve `expires_at`. Token inexistente, expirado ou já utilizado resulta em `404`.
+
+### `PATCH /api/v1/password-resets/{token_id}`
+
+Exige `update:password_reset`. Recebe `{ "password": "..." }`.
+
+- O token vale por 30 minutos e só pode ser usado uma vez.
+- A senha segue as mesmas regras do cadastro. Se for inválida, responde `400` e o link continua utilizável.
+- O consumo do token, a troca da senha e o encerramento de todas as sessões da conta acontecem na mesma transação; com requisições simultâneas, só uma tem sucesso e as demais recebem `404`.
+- Em caso de sucesso, responde `200` com `used_at`.
+
 ## `GET /api/v1/users/{username}`
 
 Consulta um usuário sem diferenciar maiúsculas de minúsculas. A rota é pública, mas a resposta é filtrada: inclui `id`, `username`, `features`, `created_at` e `updated_at`. Não inclui e-mail nem hash de senha.
@@ -248,7 +275,7 @@ A cada consulta, renova a sessão para mais 30 dias, reenvia o cookie e aplica c
 ## Limitações conhecidas e observações de segurança
 
 - Não há _rate limiting_ para tentativas de login.
-- A validação de senha já exige de 12 a 64 caracteres, ao menos 2 letras minúsculas, 2 maiúsculas, 2 números e 2 caracteres especiais, além de rejeitar os termos comuns listados em `lib/shared/user-validation.js`; não há verificação de vazamento em bases de senhas comprometidas.
+- A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.js`; não há verificação de vazamento em bases de senhas comprometidas.
 - No cadastro, o e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
 - Um JSON sintaticamente inválido pode ser rejeitado pelo parser de corpo do Next.js antes de chegar ao controller; nesse caso, a resposta `400` pode não usar o envelope JSON padronizado da API.
 - A feature `read:status` consta no catálogo e é usada nos testes, mas a rota de status não possui middleware `canRequest`; o acesso ao endpoint permanece público. A feature `read:status:all` controla apenas a inclusão da versão do banco.
