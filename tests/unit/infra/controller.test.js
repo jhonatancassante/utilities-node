@@ -72,6 +72,8 @@ describe("infra/controller.js", () => {
         "create:session",
         "create:user",
         "read:activation_token",
+        "create:password_reset",
+        "update:password_reset",
       ]);
       expect(next).toHaveBeenCalledTimes(1);
     });

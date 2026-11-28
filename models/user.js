@@ -915,6 +915,35 @@ async function validateUniqueEmail(email) {
   }
 }
 
+async function setPassword(userId, newPassword, client = database) {
+  validatePasswordFormat(newPassword);
+  const hashedPassword = await password.hash(newPassword);
+
+  const results = await client.query({
+    text: `
+      UPDATE
+        users
+      SET
+        password = $2,
+        updated_at = timezone('utc', now())
+      WHERE
+        id = $1
+      RETURNING
+        *
+    ;`,
+    values: [userId, hashedPassword],
+  });
+
+  if (results.rowCount === 0) {
+    throw new NotFoundError({
+      message: "O usuário informado não foi encontrado no sistema.",
+      action: "Verifique os dados informados e tente novamente.",
+    });
+  }
+
+  return results.rows[0];
+}
+
 async function hashPasswordInObject(userInputValues) {
   const hashedPassword = await password.hash(userInputValues.password);
   userInputValues.password = hashedPassword;
@@ -922,6 +951,7 @@ async function hashPasswordInObject(userInputValues) {
 
 const user = {
   create,
+  setPassword,
   search,
   findOneById,
   findOneByUsername,

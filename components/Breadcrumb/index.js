@@ -17,6 +17,7 @@ const ROUTE_LABELS = Object.freeze({
   "/admin/audit/banned": "Contas banidas",
   "/admin/features": "Gerenciar features",
   "/admin/users": "Gerenciar usuários",
+  "/login/recover": "Recuperar senha",
   "/tools": "Ferramentas",
   "/entertainment": "Entretenimento",
   "/diario-oficial": "Diário Oficial",
@@ -25,6 +26,10 @@ const ROUTE_LABELS = Object.freeze({
 function getRouteLabel(path, segment) {
   if (ROUTE_LABELS[path]) {
     return ROUTE_LABELS[path];
+  }
+
+  if (path.startsWith("/login/recover/")) {
+    return "Redefinir senha";
   }
 
   if (path.startsWith("/tools/")) {
