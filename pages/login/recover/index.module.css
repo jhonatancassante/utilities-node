@@ -1,4 +1,9 @@
 /* pages/login/recover/index.module.css */
+.card {
+  max-width: 500px;
+  text-align: center;
+}
+
 .card h1 {
   margin-bottom: 12px;
   color: var(--text-primary);
