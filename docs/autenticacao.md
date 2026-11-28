@@ -91,6 +91,17 @@ A ativação substitui as permissões iniciais pelas features padrão de uma con
 
 Assim, a conta pode iniciar sessões, consultar a própria sessão autenticada e atualizar os próprios dados. Permissões administrativas não são concedidas automaticamente.
 
+## Recuperação de senha
+
+Fluxo para quem esqueceu a senha, no mesmo modelo da ativação de cadastro:
+
+1. Em `/login/recover` a pessoa informa o e-mail. `POST /api/v1/password-resets` responde sempre com a mesma mensagem, exista ou não a conta, e só envia o e-mail para contas ativas e não excluídas.
+2. O e-mail traz o link `/login/recover/{token_id}`. O token fica em `user_password_reset_tokens`, vale por **30 minutos** e só pode ser usado uma vez. Um novo pedido invalida o link anterior, e pedidos repetidos em menos de 1 minuto para a mesma conta são ignorados.
+3. A página valida o link (`GET`) e pede a nova senha com confirmação. `PATCH /api/v1/password-resets/{token_id}` aplica as mesmas regras de senha do cadastro.
+4. Em uma única transação, o token é consumido, a senha é trocada e **todas as sessões da conta são encerradas**. Se a senha for inválida, nada é gravado e o link continua utilizável.
+
+As permissões `create:password_reset` e `update:password_reset` pertencem ao visitante padrão (como `create:user`); quem já está logado altera a senha pelo perfil e é redirecionado para lá.
+
 ## Login
 
 `POST /api/v1/sessions` recebe um objeto JSON com `email` e `password`, ambos como strings não vazias. Corpo ausente, `null`, array, valor primitivo, campos ausentes, vazios ou com tipo diferente de string retornam `400 ValidationError`. Espaços no início e no fim do e-mail são removidos antes da consulta.
@@ -186,6 +197,8 @@ A lista de features de um usuário pode ser alterada pelo model `user.setFeature
 | `GET /users/{username}`              | Público; retorna somente a representação pública                                                  |
 | `PATCH /users/{username}`            | Exige `update:user`; o model também verifica se é o próprio usuário ou se há `update:user:others` |
 | `PATCH /activations/{token_id}`      | Exige `read:activation_token`; o token precisa estar válido e não utilizado                       |
+| `POST /password-resets`              | Exige `create:password_reset`; disponível ao visitante padrão                                     |
+| `GET/PATCH /password-resets/{id}`    | Exige `update:password_reset`; disponível ao visitante padrão; o token precisa estar válido       |
 | `POST /sessions`                     | Exige `create:session`                                                                            |
 | `DELETE /sessions`                   | Exige sessão válida na prática; encerra a sessão identificada pelo cookie                         |
 | `GET /user`                          | Exige `read:session`                                                                              |
@@ -205,7 +218,7 @@ O desbanimento remove `banned_at` e registra o evento, mas não reativa sessões
 ## Cuidados e limitações conhecidas
 
 - Não há _rate limiting_ para tentativas de login.
-- As senhas devem ter de 12 a 64 caracteres, com pelo menos 2 letras minúsculas, 2 maiúsculas, 2 números e 2 caracteres especiais. Termos comuns conhecidos também são rejeitados.
+- As senhas devem ter de 16 a 64 caracteres, com pelo menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial. Termos comuns conhecidos também são rejeitados.
 - A validação estrutural do corpo ainda não é uniforme em todos os endpoints. O login e a atualização de usuário retornam `400 ValidationError` para corpo ausente ou que não seja objeto; já `POST /api/v1/users` não verifica explicitamente um corpo de nível superior `null` ou ausente antes de acessar suas propriedades, o que pode resultar em `500`.
 - O e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
 - Cookie `session_id` inválido ou expirado é tolerado em login, cadastro, ativação e consulta de status, onde a requisição segue como visitante anônimo e o cookie é removido. Nas demais rotas, um cookie inválido resulta em `401`; o logout (`DELETE /api/v1/sessions`) também exige sessão válida.
