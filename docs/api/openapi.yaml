@@ -23,6 +23,7 @@ servers:
   - url: http://localhost:3000
     description: Desenvolvimento local
 
+security: []
 tags:
   - name: Status
     description: Verificação da saúde do banco de dados.
@@ -40,6 +41,18 @@ tags:
     description: Recuperação de senha por link enviado por e-mail.
   - name: Sessions
     description: Criação, consulta e encerramento de sessões.
+  - name: Features
+    description: Catálogo de features (permissões).
+  - name: Positions
+    description: Cargos usados no perfil dos usuários e nas certidões.
+  - name: AssessedValues
+    description: Valores venais por ano.
+  - name: RealEstateProperties
+    description: Cadastro de imóveis, inclusive importação em lotes.
+  - name: Certificates
+    description: Certidões de valor venal.
+  - name: MtgAdventure
+    description: Criador de Aventuras de Magic (cartas da Scryfall).
 
 paths:
   /api/v1/status:
@@ -750,9 +763,8 @@ paths:
                   collected:
                     type: boolean
                   collected_at:
-                    type: string
+                    type: [string, "null"]
                     format: date-time
-                    nullable: true
         "400":
           description: Campo collected ausente ou que não é booleano.
           content:
@@ -1020,6 +1032,1323 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/v1/admin/features:
+    get:
+      tags: [Features]
+      operationId: listFeatures
+      summary: Lista o catálogo de features
+      description: |
+        Exige read:feature. Retorna as features ativas do catálogo.
+      x-required-feature: read:feature
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Features.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Feature"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [Features]
+      operationId: createFeature
+      summary: Cria uma feature
+      description: |
+        Exige create:feature. O name é único.
+      x-required-feature: create:feature
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeatureInput"
+      responses:
+        "201":
+          description: Feature criada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Feature"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/features/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do registro.
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags: [Features]
+      operationId: updateFeature
+      summary: Atualiza uma feature
+      description: |
+        Exige update:feature. Features protegidas (is_protected) não podem ser alteradas.
+      x-required-feature: update:feature
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeatureInput"
+      responses:
+        "200":
+          description: Feature atualizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Feature"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [Features]
+      operationId: deleteFeature
+      summary: Exclui uma feature
+      description: |
+        Exige delete:feature. Features protegidas não podem ser excluídas.
+      x-required-feature: delete:feature
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Feature excluída.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Feature"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/users/positions:
+    get:
+      tags: [Positions]
+      operationId: listPositionOptions
+      summary: Lista os nomes de cargos para o editor de usuários
+      description: |
+        Exige update:user:others. Retorna apenas o nome dos cargos.
+      x-required-feature: update:user:others
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Cargos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    name: { type: string }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/positions:
+    get:
+      tags: [Positions]
+      operationId: listPositions
+      summary: Lista os cargos
+      x-required-feature: read:position
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Cargos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Position"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [Positions]
+      operationId: createPosition
+      summary: Cria um cargo
+      description: |
+        O nome do cargo é único.
+      x-required-feature: create:position
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PositionInput"
+      responses:
+        "201":
+          description: Cargo criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Position"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/positions/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do registro.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Positions]
+      operationId: getPosition
+      summary: Consulta um cargo
+      x-required-feature: read:position
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Cargo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Position"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags: [Positions]
+      operationId: updatePosition
+      summary: Atualiza um cargo
+      x-required-feature: update:position
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PositionInput"
+      responses:
+        "200":
+          description: Cargo atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Position"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [Positions]
+      operationId: deletePosition
+      summary: Exclui um cargo (exclusão lógica)
+      x-required-feature: delete:position
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Cargo excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Position"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/positions/bulk:
+    delete:
+      tags: [Positions]
+      operationId: deletePositions
+      summary: Exclui vários cargos
+      description: |
+        Recebe de 1 a 500 IDs únicos; se algum não existir, nada é excluído.
+      x-required-feature: delete:position
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        "200":
+          description: Cargos excluídos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Position"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/assessed-values:
+    get:
+      tags: [AssessedValues]
+      operationId: listAssessedValues
+      summary: Lista os valores venais
+      x-required-feature: read:assessed_value
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Valores venais.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssessedValue"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [AssessedValues]
+      operationId: createAssessedValue
+      summary: Cria os valores venais de um ano
+      description: |
+        Apenas year é obrigatório.
+      x-required-feature: create:assessed_value
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssessedValueInput"
+      responses:
+        "201":
+          description: Registro criado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessedValue"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/assessed-values/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do registro.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [AssessedValues]
+      operationId: getAssessedValue
+      summary: Consulta um registro de valores venais
+      x-required-feature: read:assessed_value
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Registro.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessedValue"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags: [AssessedValues]
+      operationId: updateAssessedValue
+      summary: Atualiza um registro
+      x-required-feature: update:assessed_value
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssessedValueInput"
+      responses:
+        "200":
+          description: Registro atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessedValue"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [AssessedValues]
+      operationId: deleteAssessedValue
+      summary: Exclui um registro (exclusão lógica)
+      x-required-feature: delete:assessed_value
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Registro excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessedValue"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/assessed-values/bulk:
+    post:
+      tags: [AssessedValues]
+      operationId: createAssessedValues
+      summary: Cria vários registros
+      x-required-feature: create:assessed_value
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: "#/components/schemas/AssessedValueInput"
+      responses:
+        "201":
+          description: Registros criados.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssessedValue"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [AssessedValues]
+      operationId: deleteAssessedValues
+      summary: Exclui vários registros
+      description: |
+        Recebe de 1 a 500 IDs únicos.
+      x-required-feature: delete:assessed_value
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        "200":
+          description: Registros excluídos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AssessedValue"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/real-estate-properties:
+    get:
+      tags: [RealEstateProperties]
+      operationId: listRealEstateProperties
+      summary: Lista os imóveis
+      x-required-feature: read:real_estate_property
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Imóveis.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RealEstateProperty"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [RealEstateProperties]
+      operationId: createRealEstateProperty
+      summary: Cadastra um imóvel
+      description: |
+        Se a fração ideal não for informada, usa a área do terreno. Responde 409 se já existir cadastro para o mesmo código físico (no mesmo ano, quando anual).
+      x-required-feature: create:real_estate_property
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RealEstatePropertyInput"
+      responses:
+        "201":
+          description: Imóvel cadastrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealEstateProperty"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/real-estate-properties/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do registro.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [RealEstateProperties]
+      operationId: getRealEstateProperty
+      summary: Consulta um imóvel
+      x-required-feature: read:real_estate_property
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Imóvel.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealEstateProperty"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags: [RealEstateProperties]
+      operationId: updateRealEstateProperty
+      summary: Atualiza um imóvel
+      x-required-feature: update:real_estate_property
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RealEstatePropertyInput"
+      responses:
+        "200":
+          description: Imóvel atualizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealEstateProperty"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [RealEstateProperties]
+      operationId: deleteRealEstateProperty
+      summary: Exclui um imóvel (exclusão lógica)
+      x-required-feature: delete:real_estate_property
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Imóvel excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealEstateProperty"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/real-estate-properties/bulk:
+    post:
+      tags: [RealEstateProperties]
+      operationId: createRealEstateProperties
+      summary: Cadastra vários imóveis
+      description: |
+        Até 100.000 registros, todos com o mesmo valor de annual. Com registros já existentes para o mesmo ano e código físico, responde 409, a menos que overwriteExisting seja true (nesse caso os existentes são atualizados).
+      x-required-feature: create:real_estate_property
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [records]
+              properties:
+                records:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: "#/components/schemas/RealEstatePropertyInput"
+                overwriteExisting:
+                  type: boolean
+                  default: false
+      responses:
+        "201":
+          description: Imóveis gravados.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RealEstateProperty"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [RealEstateProperties]
+      operationId: deleteRealEstateProperties
+      summary: Exclui vários imóveis
+      description: |
+        Recebe de 1 a 500 IDs únicos.
+      x-required-feature: delete:real_estate_property
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        "200":
+          description: Imóveis excluídos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RealEstateProperty"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/real-estate-properties/bulk/imports:
+    post:
+      tags: [RealEstateProperties]
+      operationId: createRealEstatePropertyImport
+      summary: Abre uma importação em lotes
+      description: |
+        Abre uma sessão temporária (expira sozinha) para enviar arquivos grandes em lotes. totalChunks deve ser de 1 a 1000 e não pode exceder totalRecords (máximo 100.000).
+      x-required-feature: create:real_estate_property
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [totalRecords, totalChunks]
+              properties:
+                totalRecords: { type: integer, minimum: 1, maximum: 100000 }
+                totalChunks: { type: integer, minimum: 1, maximum: 1000 }
+      responses:
+        "201":
+          description: Importação aberta.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string, format: uuid }
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/real-estate-properties/bulk/imports/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do registro.
+        schema:
+          type: string
+          format: uuid
+    delete:
+      tags: [RealEstateProperties]
+      operationId: cancelRealEstatePropertyImport
+      summary: Cancela a importação em andamento
+      description: |
+        Descarta os lotes enviados pelo usuário autenticado.
+      x-required-feature: create:real_estate_property
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Importação cancelada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cancelled: { type: boolean }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/real-estate-properties/bulk/imports/{id}/chunks:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do registro.
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [RealEstateProperties]
+      operationId: addRealEstatePropertyImportChunk
+      summary: Envia um lote da importação
+      description: |
+        O corpo da requisição tem limite de 2 MB e cada lote de 1 MB. Reenviar o mesmo lote com o mesmo conteúdo é idempotente (duplicate: true); com conteúdo diferente, 409.
+      x-required-feature: create:real_estate_property
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chunkIndex, records]
+              properties:
+                chunkIndex: { type: integer, minimum: 0 }
+                records:
+                  type: array
+                  minItems: 1
+                  items:
+                    $ref: "#/components/schemas/RealEstatePropertyInput"
+      responses:
+        "200":
+          description: Lote recebido.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received: { type: boolean }
+                  duplicate: { type: boolean }
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/real-estate-properties/bulk/imports/{id}/finalize:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do registro.
+        schema:
+          type: string
+          format: uuid
+    post:
+      tags: [RealEstateProperties]
+      operationId: finalizeRealEstatePropertyImport
+      summary: Finaliza a importação e grava os imóveis
+      description: |
+        Grava todos os lotes em uma transação. Com registros já existentes para o mesmo ano e código físico, responde 409, a menos que overwriteExisting seja true.
+      x-required-feature: create:real_estate_property
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                overwriteExisting: { type: boolean, default: false }
+      responses:
+        "201":
+          description: Importação concluída.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  importedCount: { type: integer }
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/certificates:
+    get:
+      tags: [Certificates]
+      operationId: listCertificates
+      summary: Lista as certidões
+      x-required-feature: read:certificate
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Certidões.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Certificate"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags: [Certificates]
+      operationId: createCertificate
+      summary: Emite uma certidão
+      description: |
+        Valida os dados, recalcula o valor venal e grava o emissor (nome e cargo do usuário autenticado). Aceita is_updated (padrão true) para escolher entre o cadastro atualizado e o lançamento anual.
+      x-required-feature: create:certificate
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateInput"
+      responses:
+        "201":
+          description: Certidão emitida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/certificates/calculate:
+    post:
+      tags: [Certificates]
+      operationId: calculateCertificateValue
+      summary: Calcula o valor venal sem gravar
+      description: |
+        Procura o imóvel no exercício solicitado e, se não achar, no ano corrente. Com owner_rg informado e terreno de até 500 m², desconto de 50%; de 501 a 1000 m², 30%.
+      x-required-feature: create:certificate
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateCalculationInput"
+      responses:
+        "200":
+          description: Valores calculados.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CertificateCalculation"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/certificates/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do registro.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Certificates]
+      operationId: getCertificate
+      summary: Consulta uma certidão
+      x-required-feature: read:certificate
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Certidão.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags: [Certificates]
+      operationId: updateCertificate
+      summary: Atualiza uma certidão
+      description: |
+        Exige update:certificate ou update:certificate:others.
+      x-required-feature: update:certificate
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CertificateInput"
+      responses:
+        "200":
+          description: Certidão atualizada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags: [Certificates]
+      operationId: deleteCertificate
+      summary: Exclui uma certidão (exclusão lógica)
+      x-required-feature: delete:certificate
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Certidão excluída.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Certificate"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/certificates/bulk:
+    delete:
+      tags: [Certificates]
+      operationId: deleteCertificates
+      summary: Exclui várias certidões
+      description: |
+        Recebe de 1 a 500 IDs únicos; se alguma não existir ou já tiver sido excluída, nada é excluído (404).
+      x-required-feature: delete:certificate
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: uuid
+      responses:
+        "200":
+          description: Certidões excluídas.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Certificate"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/entertainment/mtg-adventure:
+    get:
+      tags: [MtgAdventure]
+      operationId: getMtgAdventureCards
+      summary: Sorteia as cartas de uma aventura de Magic
+      description: |
+        Rota pública. Consulta a API da Scryfall e devolve cinco cartas, nesta
+        ordem: problema, cenário, solução, ajudante e antagonista. Prioriza
+        impressões em português e usa inglês quando não há resultado. Uma
+        falha da Scryfall resulta em erro 500.
+      responses:
+        "200":
+          description: Cartas sorteadas.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cards:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/MtgAdventureCard"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
 components:
   securitySchemes:
     SessionCookie:
@@ -1064,8 +2393,7 @@ components:
         collected_count:
           type: integer
         release_date:
-          type: string
-          nullable: true
+          type: [string, "null"]
           example: "2024-10-30"
         boosters:
           type: array
@@ -1084,12 +2412,10 @@ components:
         name:
           type: string
         image:
-          type: string
-          nullable: true
+          type: [string, "null"]
           description: URL completa da imagem (.webp).
         rarity:
-          type: string
-          nullable: true
+          type: [string, "null"]
         boosters:
           type: array
           items:
@@ -1097,9 +2423,8 @@ components:
         collected:
           type: boolean
         collected_at:
-          type: string
+          type: [string, "null"]
           format: date-time
-          nullable: true
     StatusResponse:
       type: object
       required: [updated_at, dependencies]
@@ -1308,6 +2633,361 @@ components:
         updated_at:
           type: string
           format: date-time
+    Feature:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: "read:certificate" }
+        label: { type: string }
+        group_name: { type: string }
+        description: { type: string }
+        is_self_removable: { type: boolean }
+        is_privileged: { type: boolean }
+        is_protected: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    FeatureInput:
+      type: object
+      description: No POST, name, label, group_name e description são obrigatórios; no PATCH, apenas os campos enviados são alterados.
+      properties:
+        name: { type: string, maxLength: 50 }
+        label: { type: string, maxLength: 50 }
+        group_name: { type: string, maxLength: 50 }
+        description: { type: string }
+        is_self_removable: { type: boolean, default: true }
+        is_privileged: { type: boolean, default: false }
+        is_protected: { type: boolean, default: false }
+    Position:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    PositionInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+    AssessedValue:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        year: { type: integer }
+        decree: { type: [string, "null"] }
+        sector_1: { type: [number, "null"] }
+        sector_2: { type: [number, "null"] }
+        sector_3: { type: [number, "null"] }
+        sector_4: { type: [number, "null"] }
+        sector_5: { type: [number, "null"] }
+        sector_6: { type: [number, "null"] }
+        sector_7: { type: [number, "null"] }
+        sector_8: { type: [number, "null"] }
+        sector_9: { type: [number, "null"] }
+        sector_9a: { type: [number, "null"] }
+        sector_10: { type: [number, "null"] }
+        sector_11: { type: [number, "null"] }
+        sector_11a: { type: [number, "null"] }
+        sector_11b: { type: [number, "null"] }
+        sector_12: { type: [number, "null"] }
+        sector_13: { type: [number, "null"] }
+        sector_14: { type: [number, "null"] }
+        sector_15: { type: [number, "null"] }
+        sector_16: { type: [number, "null"] }
+        sector_17: { type: [number, "null"] }
+        residential_precarious: { type: [number, "null"] }
+        residential_simple: { type: [number, "null"] }
+        residential_regular: { type: [number, "null"] }
+        residential_medium: { type: [number, "null"] }
+        residential_good: { type: [number, "null"] }
+        residential_sophisticated: { type: [number, "null"] }
+        commercial_precarious: { type: [number, "null"] }
+        commercial_simple: { type: [number, "null"] }
+        commercial_regular: { type: [number, "null"] }
+        commercial_medium: { type: [number, "null"] }
+        commercial_good: { type: [number, "null"] }
+        commercial_sophisticated: { type: [number, "null"] }
+        industrial_precarious: { type: [number, "null"] }
+        industrial_simple: { type: [number, "null"] }
+        industrial_regular: { type: [number, "null"] }
+        industrial_medium: { type: [number, "null"] }
+        industrial_good: { type: [number, "null"] }
+        industrial_sophisticated: { type: [number, "null"] }
+        cleaning: { type: [number, "null"] }
+        garbage: { type: [number, "null"] }
+        rural: { type: [number, "null"] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    AssessedValueInput:
+      type: object
+      description: Valores venais por m² por setor, tipo e padrão construtivo, mais limpeza, lixo e rural.
+      required: [year]
+      properties:
+        year: { type: integer, minimum: 1, maximum: 9999 }
+        decree: { type: [string, "null"] }
+        sector_1: { type: [number, "null"] }
+        sector_2: { type: [number, "null"] }
+        sector_3: { type: [number, "null"] }
+        sector_4: { type: [number, "null"] }
+        sector_5: { type: [number, "null"] }
+        sector_6: { type: [number, "null"] }
+        sector_7: { type: [number, "null"] }
+        sector_8: { type: [number, "null"] }
+        sector_9: { type: [number, "null"] }
+        sector_9a: { type: [number, "null"] }
+        sector_10: { type: [number, "null"] }
+        sector_11: { type: [number, "null"] }
+        sector_11a: { type: [number, "null"] }
+        sector_11b: { type: [number, "null"] }
+        sector_12: { type: [number, "null"] }
+        sector_13: { type: [number, "null"] }
+        sector_14: { type: [number, "null"] }
+        sector_15: { type: [number, "null"] }
+        sector_16: { type: [number, "null"] }
+        sector_17: { type: [number, "null"] }
+        residential_precarious: { type: [number, "null"] }
+        residential_simple: { type: [number, "null"] }
+        residential_regular: { type: [number, "null"] }
+        residential_medium: { type: [number, "null"] }
+        residential_good: { type: [number, "null"] }
+        residential_sophisticated: { type: [number, "null"] }
+        commercial_precarious: { type: [number, "null"] }
+        commercial_simple: { type: [number, "null"] }
+        commercial_regular: { type: [number, "null"] }
+        commercial_medium: { type: [number, "null"] }
+        commercial_good: { type: [number, "null"] }
+        commercial_sophisticated: { type: [number, "null"] }
+        industrial_precarious: { type: [number, "null"] }
+        industrial_simple: { type: [number, "null"] }
+        industrial_regular: { type: [number, "null"] }
+        industrial_medium: { type: [number, "null"] }
+        industrial_good: { type: [number, "null"] }
+        industrial_sophisticated: { type: [number, "null"] }
+        cleaning: { type: [number, "null"] }
+        garbage: { type: [number, "null"] }
+        rural: { type: [number, "null"] }
+    RealEstatePropertyInput:
+      type: object
+      description: No PATCH, apenas os campos enviados são alterados.
+      required:
+        [
+          year,
+          physical_property_id,
+          physical_registration,
+          ctm,
+          ctm_count,
+          grouping,
+          land_area,
+          property_neighborhood,
+          owner_name,
+          land_sector,
+          property_street,
+        ]
+      properties:
+        year: { type: integer, minimum: 1, maximum: 9999 }
+        physical_property_id: { type: integer, minimum: 1 }
+        physical_registration: { type: string }
+        ctm: { type: string, example: "01.00200.0003" }
+        ctm_count: { type: integer, minimum: 0 }
+        grouping:
+          {
+            type: string,
+            maxLength: 1,
+            description: "I (individual), P (principal) ou A (anexo).",
+          }
+        property_block: { type: [string, "null"], maxLength: 20 }
+        property_lots: { type: [string, "null"], maxLength: 20 }
+        land_area: { type: number }
+        built_area: { type: number }
+        property_neighborhood: { type: string, maxLength: 70 }
+        owner_name: { type: string, maxLength: 150 }
+        promissory_buyer: { type: [string, "null"], maxLength: 150 }
+        land_sector: { type: string, maxLength: 4 }
+        property_street: { type: string, maxLength: 150 }
+        property_number: { type: [number, "null"] }
+        property_complement: { type: [string, "null"], maxLength: 150 }
+        construction_type: { type: [integer, "null"] }
+        ideal_fraction: { type: [number, "null"] }
+        points: { type: [integer, "null"] }
+        annual:
+          {
+            type: boolean,
+            default: false,
+            description: Indica lançamento anual (true) ou cadastro atualizado (false).,
+          }
+    RealEstateProperty:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        year: { type: integer, minimum: 1, maximum: 9999 }
+        physical_property_id: { type: integer, minimum: 1 }
+        physical_registration: { type: string }
+        ctm: { type: string, example: "01.00200.0003" }
+        ctm_count: { type: integer, minimum: 0 }
+        grouping:
+          {
+            type: string,
+            maxLength: 1,
+            description: "I (individual), P (principal) ou A (anexo).",
+          }
+        property_block: { type: [string, "null"], maxLength: 20 }
+        property_lots: { type: [string, "null"], maxLength: 20 }
+        land_area: { type: number }
+        built_area: { type: number }
+        property_neighborhood: { type: string, maxLength: 70 }
+        owner_name: { type: string, maxLength: 150 }
+        promissory_buyer: { type: [string, "null"], maxLength: 150 }
+        land_sector: { type: string, maxLength: 4 }
+        property_street: { type: string, maxLength: 150 }
+        property_number: { type: [number, "null"] }
+        property_complement: { type: [string, "null"], maxLength: 150 }
+        construction_type: { type: [integer, "null"] }
+        ideal_fraction: { type: [number, "null"] }
+        points: { type: [integer, "null"] }
+        annual:
+          {
+            type: boolean,
+            default: false,
+            description: Indica lançamento anual (true) ou cadastro atualizado (false).,
+          }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CertificateInput:
+      type: object
+      description: No PATCH, apenas os campos enviados são alterados e os campos obrigatórios deixam de ser exigidos.
+      required:
+        [
+          applicant_name,
+          purpose,
+          physical_property_id,
+          physical_registration,
+          owner_name,
+          promissory_buyer,
+          property_street,
+          property_neighborhood,
+          land_area,
+          built_area,
+          land_value,
+          building_value,
+          total_value,
+        ]
+      properties:
+        protocol_number: { type: [integer, "null"] }
+        protocol_year: { type: [integer, "null"], minimum: 1900, maximum: 9999 }
+        applicant_name: { type: string, maxLength: 150 }
+        year: { type: integer, minimum: 1, maximum: 9999 }
+        purpose: { type: string, maxLength: 50 }
+        physical_property_id: { type: integer, minimum: 1 }
+        physical_registration: { type: string }
+        owner_name: { type: string, maxLength: 150 }
+        promissory_buyer: { type: string, maxLength: 150 }
+        property_street: { type: string, maxLength: 150 }
+        property_number: { type: [number, "null"] }
+        property_neighborhood: { type: string, maxLength: 70 }
+        property_block: { type: [string, "null"], maxLength: 20 }
+        property_lots: { type: [string, "null"], maxLength: 20 }
+        property_complement: { type: [string, "null"], maxLength: 150 }
+        owner_rg: { type: [string, "null"], maxLength: 20 }
+        land_area: { type: number }
+        built_area: { type: number }
+        land_value: { type: number }
+        building_value: { type: number }
+        total_value: { type: number }
+        observations: { type: [string, "null"], maxLength: 150 }
+        validity_days: { type: integer, minimum: 1 }
+        is_updated:
+          {
+            type: boolean,
+            default: true,
+            description: "Só no POST: true usa o cadastro atualizado; false, o lançamento anual.",
+          }
+    Certificate:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        user_id: { type: string, format: uuid }
+        issuer_name: { type: string }
+        issuer_position: { type: string }
+        protocol_number: { type: [integer, "null"] }
+        protocol_year: { type: [integer, "null"], minimum: 1900, maximum: 9999 }
+        applicant_name: { type: string, maxLength: 150 }
+        year: { type: integer, minimum: 1, maximum: 9999 }
+        purpose: { type: string, maxLength: 50 }
+        physical_property_id: { type: integer, minimum: 1 }
+        physical_registration: { type: string }
+        owner_name: { type: string, maxLength: 150 }
+        promissory_buyer: { type: string, maxLength: 150 }
+        property_street: { type: string, maxLength: 150 }
+        property_number: { type: [number, "null"] }
+        property_neighborhood: { type: string, maxLength: 70 }
+        property_block: { type: [string, "null"], maxLength: 20 }
+        property_lots: { type: [string, "null"], maxLength: 20 }
+        property_complement: { type: [string, "null"], maxLength: 150 }
+        owner_rg: { type: [string, "null"], maxLength: 20 }
+        land_area: { type: number }
+        built_area: { type: number }
+        land_value: { type: number }
+        building_value: { type: number }
+        total_value: { type: number }
+        observations: { type: [string, "null"], maxLength: 150 }
+        validity_days: { type: integer, minimum: 1 }
+        is_updated: { type: boolean }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    CertificateCalculationInput:
+      type: object
+      required: [physical_property_id]
+      properties:
+        physical_property_id: { type: integer, minimum: 1 }
+        year: { type: integer, description: Padrão é o ano corrente. }
+        owner_rg: { type: [string, "null"] }
+        is_updated: { type: boolean, default: true }
+    CertificateCalculation:
+      type: object
+      properties:
+        year: { type: integer }
+        physical_property_id: { type: integer }
+        physical_registration: { type: string }
+        owner_name: { type: string }
+        promissory_buyer: { type: string }
+        property_street: { type: string }
+        property_number: { type: [number, "null"] }
+        property_neighborhood: { type: string }
+        property_block: { type: [string, "null"] }
+        property_lots: { type: [string, "null"] }
+        property_complement: { type: [string, "null"] }
+        owner_rg: { type: [string, "null"] }
+        land_area: { type: number }
+        built_area: { type: number }
+        land_value: { type: number }
+        building_value: { type: number }
+        total_value: { type: number }
+    MtgAdventureCard:
+      type: object
+      properties:
+        id: { type: string }
+        oracleId: { type: string }
+        name: { type: string }
+        typeLine: { type: string }
+        flavorText: { type: [string, "null"] }
+        thumbnailImage: { type: string, format: uri }
+        expandedImage: { type: string, format: uri }
+        scryfallUri: { type: string, format: uri }
+        language: { type: string, example: pt }
+        slotId:
+          {
+            type: string,
+            enum: [problem, setting, solution, helper, antagonist],
+          }
+    ConflictError:
+      allOf:
+        - $ref: "#/components/schemas/Error"
+        - type: object
+          properties:
+            name:
+              const: ConflictError
+            status_code:
+              const: 409
     Error:
       type: object
       required: [name, message, action, status_code]
@@ -1437,3 +3117,15 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/InternalServerError"
+    NotFound:
+      description: Registro não encontrado.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/NotFoundError"
+    Conflict:
+      description: Conflito com o estado atual dos dados (por exemplo, registro já cadastrado).
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ConflictError"

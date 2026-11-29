@@ -39,18 +39,24 @@ O que existe hoje:
 - Conversor de TXT para CSV em `/tools/txt-to-csv`, que interpreta relatórios de largura fixa, detecta o cabeçalho e permite configurar separador, BOM UTF-8, exibição de datas e separador decimal. O processamento é realizado no navegador.
 - Testador de CPF em `/tools/cpf-tester`, que valida o número informado, calcula os dígitos verificadores da base e encontra combinações válidas ao substituir um dígito por vez. O processamento é realizado no navegador, sem envio dos dados ao servidor.
 - Gerador de AR e Etiquetas em `/tools/ar-generator`, que cadastra destinatários e remetente, consulta CEP e localidades, e gera ARs e etiquetas em PDF A4 com código de barras Code 128. O processamento do PDF é realizado no navegador; a conferência visual e a impressão em escala real continuam sendo verificações práticas recomendadas.
+- Certidão de Valor Venal em `/tools/certificates` (exige `read:certificate`): cálculo do valor venal por imóvel e ano, emissão, edição, exclusão e geração do PDF no navegador.
+- Entretenimento em `/entertainment`: Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`, com cartas da Scryfall) e Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`, exige login e `read:pocket_collection`), com catálogo lido do PocketDecks.
+- Cadastro, ativação, login, recuperação de senha (`/login/recover`) e perfil (`/perfil`, com foto).
+- Painel administrativo em `/admin`: usuários (dados, features, banimento e suspensão), features, migrations, auditoria, valores venais, imóveis (com importação em lotes) e cargos.
 - Página `/diario-oficial/edicao-0012026`, com visualização no navegador e opção para baixar a edição 001/2026 do Diário Oficial. A página utiliza `noindex, nofollow`.
 - Página `/status`, com painel de monitoramento do banco de dados e atualização automática a cada 5 segundos.
 - `GET /api/v1/status`: consulta a saúde do banco. A versão do PostgreSQL só é incluída para usuários com a feature `read:status:all`.
 - `GET` e `POST /api/v1/migrations`: lista e aplica migrations, mediante as features `read:migration` e `create:migration`.
 - `POST /api/v1/users`: cadastra usuários e envia um e-mail com link de ativação.
+- `POST`, `GET` e `PATCH /api/v1/password-resets`: pedido de recuperação, validação do link e troca de senha.
+- Endpoints de administração (`/admin/*`), certidões (`/certificates`) e entretenimento (`/entertainment/*`), descritos no [guia da API](docs/api/README.md).
 - `PATCH /api/v1/activations/{token_id}`: ativa o cadastro por meio de um token válido, de uso único e com validade de 15 minutos.
 - `GET` e `PATCH /api/v1/users/{username}`: consulta dados públicos e atualiza usuários conforme as permissões.
 - `POST` e `DELETE /api/v1/sessions`: cria e encerra sessões.
 - `GET /api/v1/user`: consulta os dados do usuário autenticado e renova a sessão.
 - Ambiente local com PostgreSQL e Mailcatcher em Docker, testes de integração, lint, hooks de commit, verificação de segredos e GitHub Actions.
 
-O sistema de autorização é baseado em _features_. O cadastro começa com permissões limitadas; após a ativação, o usuário recebe as permissões padrão de uma conta ativa. Recursos administrativos, como migrations, exigem permissões adicionais. Consulte [Autenticação e autorização](docs/autenticacao.md).
+O sistema de autorização é baseado em _features_. O cadastro começa com permissões limitadas; após a ativação, o usuário recebe as permissões padrão de uma conta ativa. Recursos administrativos, como migrations, exigem permissões adicionais. O catálogo de features fica no banco (`features`) e é gerenciado em `/admin/features`. Consulte [Autenticação e autorização](docs/autenticacao.md).
 
 ## Tecnologias
 
@@ -145,7 +151,7 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 ├── .github/workflows/    # Workflows de lint, testes e Gitleaks
 ├── .husky/               # Hooks pre-commit e commit-msg
 ├── components/           # Componentes compartilhados da interface
-├── configs/              # Metadados do site e registro central das ferramentas
+├── configs/              # Metadados do site e registros de ferramentas, entretenimento e seções do admin
 ├── docs/                 # Documentação técnica, guias e especificação OpenAPI
 ├── features/             # Componentes e lógica isolada de cada ferramenta
 ├── hooks/                # Hooks React compartilhados (ex.: useUser)
@@ -159,17 +165,20 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 │   └── scripts/          # Inicialização e gerenciamento dos serviços
 ├── lib/
 │   ├── client/           # Código do navegador (cliente HTTP, sessão, ativação, download de arquivos)
+│   ├── server/           # Utilitários do servidor (helpers de registros, Cloudinary)
 │   └── shared/           # Código usado no navegador e no servidor (validação de usuário)
 ├── models/               # Regras de negócio e acesso aos dados
 ├── pages/
 │   ├── api/v1/           # Endpoints versionados da API
 │   ├── status/           # Painel de status
-│   ├── tools/             # Catálogo e páginas individuais das ferramentas
+│   ├── tools/            # Catálogo e páginas individuais das ferramentas
+│   ├── admin/            # Painel administrativo
+│   ├── entertainment/    # Aplicações de entretenimento
 │   └── ...               # Demais páginas da interface
 ├── styles/               # Estilos globais e compartilhados
 └── tests/
     ├── integration/      # Testes da API, infraestrutura e fluxos
-    ├── unit/             # Testes unitários dos models
+    ├── unit/             # Testes unitários de models, infra, lib e features
     └── orchestrator.js   # Utilitários para os testes
 ```
 
@@ -198,25 +207,30 @@ As fotos de perfil são opcionais e usam o Cloudinary. Configure as três variá
 
 Todos os endpoints usam o prefixo `/api/v1`.
 
-| Método           | Caminho                         | Descrição                                                                |
-| ---------------- | ------------------------------- | ------------------------------------------------------------------------ |
-| `GET`            | `/status`                       | Consulta o status do banco                                               |
-| `GET`, `POST`    | `/migrations`                   | Lista e aplica migrations; exige features administrativas                |
-| `POST`           | `/users`                        | Cadastra usuário e envia e-mail de ativação                              |
-| `GET`, `PATCH`   | `/users/{username}`             | Consulta dados públicos e atualiza conforme autorização                  |
-| `PATCH`          | `/activations/{token_id}`       | Ativa um cadastro com token válido                                       |
-| `POST`, `DELETE` | `/sessions`                     | Cria e encerra sessões                                                   |
-| `GET`            | `/user`                         | Retorna o usuário autenticado e renova a sessão                          |
-| `GET`            | `/admin/audit/banned`           | Consulta banimentos; exige `read:audit`                                  |
-| `GET`            | `/admin/audit/migrations`       | Consulta migrations aplicadas; exige `read:audit`                        |
-| `POST`, `DELETE` | `/admin/users/{username}/ban`   | Bane e desbane contas; exige `update:user:others`                        |
-| `DELETE`         | `/admin/users/{username}/photo` | Remove a foto de perfil; exige `update:user:others` e `read:user:others` |
+| Método                           | Caminho                                                                                          | Descrição                                                                |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `GET`                            | `/status`                                                                                        | Consulta o status do banco                                               |
+| `GET`, `POST`                    | `/migrations`                                                                                    | Lista e aplica migrations; exige features administrativas                |
+| `POST`                           | `/users`                                                                                         | Cadastra usuário e envia e-mail de ativação                              |
+| `GET`, `PATCH`                   | `/users/{username}`                                                                              | Consulta dados públicos e atualiza conforme autorização                  |
+| `PATCH`                          | `/activations/{token_id}`                                                                        | Ativa um cadastro com token válido                                       |
+| `POST`, `DELETE`                 | `/sessions`                                                                                      | Cria e encerra sessões                                                   |
+| `GET`                            | `/user`                                                                                          | Retorna o usuário autenticado e renova a sessão                          |
+| `GET`                            | `/admin/audit/banned`                                                                            | Consulta banimentos; exige `read:audit`                                  |
+| `GET`                            | `/admin/audit/migrations`                                                                        | Consulta migrations aplicadas; exige `read:audit`                        |
+| `POST`, `DELETE`                 | `/admin/users/{username}/ban`                                                                    | Bane e desbane contas; exige `update:user:others`                        |
+| `DELETE`                         | `/admin/users/{username}/photo`                                                                  | Remove a foto de perfil; exige `update:user:others` e `read:user:others` |
+| `POST`, `GET`, `PATCH`           | `/password-resets`, `/password-resets/{token_id}`                                                | Recuperação de senha                                                     |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Administração de cadastros; cada método exige a feature correspondente   |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/certificates`, `/certificates/{id}`, `/certificates/calculate`, `/certificates/bulk`           | Certidões de valor venal                                                 |
+| `GET`, `PATCH`                   | `/entertainment/pokemon-pocket/*`                                                                | Coleção do Pokémon TCG Pocket                                            |
+| `GET`                            | `/entertainment/mtg-adventure`                                                                   | Cartas do Criador de Aventuras de Magic                                  |
 
 A API usa autorização por _features_, não uma regra única de “estar logado”. Algumas operações são públicas, outras exigem sessão válida e outras exigem permissões específicas. Consulte o [guia da API](docs/api/README.md) e a [especificação OpenAPI](docs/api/openapi.yaml).
 
 ## Administração e segurança
 
-O painel administrativo permite gerenciar usuários, atribuir permissões, consultar e aplicar migrations pendentes e banir ou desbanir contas. A auditoria reúne o histórico de banimentos e desbanimentos e as migrations aplicadas, consultáveis por usuários com `read:audit`. O histórico de migrations é lido da tabela `pgmigrations`. O banimento bloqueia novos logins, invalida sessões existentes e registra uma trilha persistente. A proteção contra auto banimento é aplicada no servidor.
+O painel administrativo permite gerenciar usuários, atribuir permissões, gerenciar o catálogo de features, cargos, valores venais e imóveis, consultar e aplicar migrations pendentes e banir, suspender ou desbanir contas. A auditoria reúne o histórico de banimentos e desbanimentos e as migrations aplicadas, consultáveis por usuários com `read:audit`. O histórico de migrations é lido da tabela `pgmigrations`. O banimento bloqueia novos logins, invalida sessões existentes e registra uma trilha persistente. A proteção contra auto banimento é aplicada no servidor.
 
 A cobertura automatizada pode ser gerada com `npm run test:coverage`. O relatório inclui instruções, ramificações, funções e linhas dos módulos instrumentados. As rotas da API continuam sendo exercitadas pelos testes de integração, mas não entram no percentual de cobertura do Jest porque são executadas pelo processo separado do Next.js.
 
@@ -250,6 +264,7 @@ O `next.config.js` inclui `infra/migrations` e `package.json` no pacote da funç
 - [Guia da API](docs/api/README.md)
 - [Especificação OpenAPI](docs/api/openapi.yaml)
 - [Adicionando ferramentas](docs/adicionando-ferramentas.md)
+- [Adicionando entretenimento](docs/adicionando-entretenimento.md)
 
 ## Licença
 
