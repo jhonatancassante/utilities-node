@@ -12,6 +12,53 @@
   border-bottom: 1px solid var(--border-color);
 }
 
+.collapsed {
+  margin-bottom: 20px;
+}
+
+.collapsed .header {
+  margin-bottom: 0;
+}
+
+.header {
+  cursor: pointer;
+}
+
+.toggle {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  background: var(--bg-card);
+  color: var(--accent);
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.toggle:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.toggle i {
+  transition: transform var(--transition-fast);
+}
+
+.collapsed .toggle i {
+  transform: rotate(-90deg);
+}
+
 .heading {
   flex: 1;
   min-width: 0;
@@ -121,5 +168,9 @@
 @media (prefers-reduced-motion: reduce) {
   .loader {
     animation: none;
+  }
+
+  .toggle i {
+    transition: none;
   }
 }
