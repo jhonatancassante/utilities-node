@@ -1,18 +1,27 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import PocketCard from "@/features/pokemon-pocket/components/PocketCard";
+import PocketProgress from "@/features/pokemon-pocket/components/PocketProgress";
+import { getPackStats } from "@/features/pokemon-pocket/lib/stats.js";
 import styles from "./index.module.css";
 
 function PocketSetSection({
   set,
   cards,
+  allCards,
   totalCards,
   status,
   isLocked,
   onToggle,
+  onShowMissing,
 }) {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const contentId = `set-content-${set.id}`;
+  const packStats = useMemo(
+    () => (allCards ? getPackStats(allCards, set) : []),
+    [allCards, set],
+  );
+  const missingCount = Math.max(set.card_total - set.collected_count, 0);
   const isLoading = status === "loading" || (status === undefined && !cards);
   const progress = set.card_total
     ? Math.round((set.collected_count / set.card_total) * 100)
@@ -65,6 +74,33 @@ function PocketSetSection({
       </header>
 
       <div id={contentId} hidden={isCollapsed}>
+        {allCards && allCards.length > 0 && (
+          <div className={styles.summary}>
+            {packStats.length > 1 && (
+              <div className={styles.packs}>
+                {packStats.map((pack) => (
+                  <PocketProgress
+                    key={pack.label}
+                    label={pack.label}
+                    collected={pack.collected}
+                    total={pack.total}
+                  />
+                ))}
+              </div>
+            )}
+            {missingCount > 0 ? (
+              <button
+                type="button"
+                className={styles.missing}
+                onClick={() => onShowMissing(set.id)}
+              >
+                Ver as {missingCount} que faltam
+              </button>
+            ) : (
+              <p className={styles.complete}>Coleção completa!</p>
+            )}
+          </div>
+        )}
         {isLoading && (
           <p className={styles.status} role="status">
             <span className={styles.loader}></span>
