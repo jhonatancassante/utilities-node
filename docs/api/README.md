@@ -1,6 +1,6 @@
 # API
 
-Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](openapi.yaml), que cobre os endpoints de usuários, sessões, ativação, recuperação de senha, auditoria, migrations, status e Pokémon TCG Pocket; os módulos de administração e certidões descritos abaixo ainda **não** constam no OpenAPI.
+Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](openapi.yaml), que cobre todos os endpoints deste guia (63 operações em 40 caminhos).
 
 ## Convenções
 
