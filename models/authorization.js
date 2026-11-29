@@ -322,6 +322,45 @@ function filterOutput(user, feature, resource) {
       : filterPosition(resource);
   }
 
+  if (feature === "read:pocket_collection") {
+    const filterSet = (item) => ({
+      id: item.id,
+      name: item.name,
+      card_total: item.card_total,
+      collected_count: item.collected_count,
+      release_date: item.release_date,
+      boosters: item.boosters,
+    });
+    const filterCard = (item) => ({
+      id: item.id,
+      set_id: item.set_id,
+      local_id: item.local_id,
+      name: item.name,
+      image: item.image,
+      rarity: item.rarity,
+      boosters: item.boosters,
+      collected: item.collected,
+      collected_at: item.collected_at,
+    });
+
+    if (resource.cards) {
+      return {
+        set: filterSet(resource.set),
+        cards: resource.cards.map(filterCard),
+      };
+    }
+
+    return resource.map(filterSet);
+  }
+
+  if (feature === "update:pocket_collection") {
+    return {
+      id: resource.id,
+      collected: resource.collected,
+      collected_at: resource.collected_at,
+    };
+  }
+
   if (feature === "read:position:options") {
     return resource.map((item) => ({ name: item.name }));
   }

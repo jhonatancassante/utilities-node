@@ -119,6 +119,45 @@ async function addFeaturesToUser(userObject, features) {
   return await user.addFeatures(userObject.id, features);
 }
 
+async function createPocketCatalog() {
+  await database.query({
+    text: `
+      INSERT INTO pocket_sets (
+        id, name, card_total, release_date, boosters, cards_synced_at
+      )
+      VALUES (
+        'T1',
+        'Coleção de Teste',
+        3,
+        '2024-10-30',
+        '[{"id":"T1-pikachu","name":"Pikachu"},{"id":"T1-mewtwo","name":"Mewtwo"}]',
+        NOW()
+      )
+    ;`,
+  });
+
+  await database.query({
+    text: `
+      INSERT INTO pocket_cards (
+        id, set_id, local_id, name, image, rarity, boosters
+      )
+      VALUES
+        ('T1-001', 'T1', '001', 'Bulbasauro', 'https://assets.example.com/T1/001', 'Comum', '[{"id":"T1-pikachu","name":"Pikachu"}]'),
+        ('T1-002', 'T1', '002', 'Ivysaur', 'https://assets.example.com/T1/002', 'Incomum', '[{"id":"T1-pikachu","name":"Pikachu"},{"id":"T1-mewtwo","name":"Mewtwo"}]'),
+        ('T1-003', 'T1', '003', 'Venusaur ex', 'https://assets.example.com/T1/003', 'Dois Diamantes', '[]')
+    ;`,
+  });
+}
+
+async function createUserWithFeatures(features, userInputValues) {
+  const createdUser = await createUser(userInputValues);
+  await activateUser(createdUser);
+  await addFeaturesToUser(createdUser, features);
+  const sessionObject = await createSession(createdUser);
+
+  return { user: createdUser, session: sessionObject };
+}
+
 const orchestrator = {
   API_URL,
   waitForAllServices,
@@ -132,6 +171,8 @@ const orchestrator = {
   getSessionCookieObject,
   extractUUID,
   addFeaturesToUser,
+  createPocketCatalog,
+  createUserWithFeatures,
 };
 
 export default orchestrator;

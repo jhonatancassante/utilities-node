@@ -1,0 +1,79 @@
+import PocketCard from "@/features/pokemon-pocket/components/PocketCard";
+import styles from "./index.module.css";
+
+function PocketSetSection({
+  set,
+  cards,
+  totalCards,
+  status,
+  isLocked,
+  onToggle,
+}) {
+  const isLoading = status === "loading" || (status === undefined && !cards);
+  const progress = set.card_total
+    ? Math.round((set.collected_count / set.card_total) * 100)
+    : 0;
+
+  return (
+    <section className={styles.section} aria-labelledby={`set-${set.id}`}>
+      <header className={styles.header}>
+        <div className={styles.heading}>
+          <span className={styles.code}>{set.id}</span>
+          <h2 id={`set-${set.id}`}>{set.name}</h2>
+          {set.boosters?.length > 0 && (
+            <p className={styles.boosters}>
+              Pacotes: {set.boosters.map((booster) => booster.name).join(", ")}
+            </p>
+          )}
+        </div>
+        <div className={styles.progress}>
+          <strong>
+            {set.collected_count}/{set.card_total}
+          </strong>
+          <span>cartas obtidas</span>
+          <div
+            className={styles.bar}
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+            aria-label={`Progresso da coleção ${set.id}`}
+          >
+            <span style={{ width: `${progress}%` }}></span>
+          </div>
+        </div>
+      </header>
+
+      {isLoading && (
+        <p className={styles.status} role="status">
+          <span className={styles.loader}></span>
+          Carregando cartas...
+        </p>
+      )}
+
+      {cards && cards.length > 0 && (
+        <ul className={styles.grid}>
+          {cards.map((card) => (
+            <PocketCard
+              key={card.id}
+              card={card}
+              set={set}
+              isLocked={isLocked}
+              onToggle={onToggle}
+            />
+          ))}
+        </ul>
+      )}
+
+      {cards && cards.length === 0 && !isLoading && (
+        <p className={styles.empty}>
+          {totalCards > 0
+            ? "Nenhuma carta desta coleção corresponde aos filtros."
+            : "Esta coleção ainda não tem cartas cadastradas."}
+        </p>
+      )}
+    </section>
+  );
+}
+
+export default PocketSetSection;

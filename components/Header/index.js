@@ -8,7 +8,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import headConfigs from "@/configs/head.js";
 import { tools, TOOLS_BASE_PATH } from "@/configs/tools.js";
 import {
-  entertainmentApps,
+  getVisibleEntertainmentApps,
   ENTERTAINMENT_BASE_PATH,
 } from "@/configs/entertainment.js";
 import { hasAdminAccess } from "@/models/authorization.js";
@@ -269,7 +269,7 @@ function Header() {
                 id="entertainment-menu"
                 className={`${styles.dropdown} ${isEntertainmentOpen ? styles.dropdownOpen : ""}`}
               >
-                {entertainmentApps.map((app) => (
+                {getVisibleEntertainmentApps(user).map((app) => (
                   <li key={app.slug}>
                     <Link
                       href={app.href}

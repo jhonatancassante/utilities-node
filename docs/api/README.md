@@ -14,29 +14,32 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 
 ## Resumo dos endpoints
 
-| Método   | Caminho                                  | Acesso                                                                          |
-| -------- | ---------------------------------------- | ------------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/status`                         | Público; detalhes de versão condicionados a `read:status:all`                   |
-| `GET`    | `/api/v1/migrations`                     | Feature `read:migration`                                                        |
-| `POST`   | `/api/v1/migrations`                     | Feature `create:migration`                                                      |
-| `POST`   | `/api/v1/users`                          | Feature `create:user` (visitante padrão)                                        |
-| `GET`    | `/api/v1/users/{username}`               | Público; saída filtrada                                                         |
-| `GET`    | `/api/v1/admin/users?search=...`         | Feature `read:user:others`                                                      |
-| `GET`    | `/api/v1/admin/users/{username}`         | Feature `read:user:others`                                                      |
-| `PATCH`  | `/api/v1/admin/users/{username}`         | `update:user:others`; features exigem também `update:user:features`             |
-| `POST`   | `/api/v1/admin/users/{username}/ban`     | Features `update:user:status` e `read:user:others`; bane a conta                |
-| `DELETE` | `/api/v1/admin/users/{username}/ban`     | Features `update:user:status` e `read:user:others`; desbane a conta             |
-| `POST`   | `/api/v1/admin/users/{username}/timeout` | Features `update:user:status` e `read:user:others`; aplica suspensão temporária |
-| `DELETE` | `/api/v1/admin/users/{username}/timeout` | Features `update:user:status` e `read:user:others`; remove suspensão temporária |
-| `GET`    | `/api/v1/admin/audit/banned`             | Feature `read:audit`; consulta a trilha de auditoria                            |
-| `GET`    | `/api/v1/admin/audit/migrations`         | Feature `read:audit`; consulta migrations aplicadas                             |
-| `PATCH`  | `/api/v1/users/{username}`               | Feature `update:user`; próprio usuário ou `update:user:others`                  |
-| `PATCH`  | `/api/v1/activations/{token_id}`         | Feature `read:activation_token`                                                 |
-| `POST`   | `/api/v1/password-resets`                | Feature `create:password_reset` (visitante padrão)                              |
-| `GET`    | `/api/v1/password-resets/{token_id}`     | Feature `update:password_reset` (visitante padrão)                              |
-| `PATCH`  | `/api/v1/password-resets/{token_id}`     | Feature `update:password_reset` (visitante padrão)                              |
-| `POST`   | `/api/v1/sessions`                       | Feature `create:session`                                                        |
-| `GET`    | `/api/v1/user`                           | Sessão válida e feature `read:session`                                          |
+| Método   | Caminho                                                    | Acesso                                                                          |
+| -------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `GET`    | `/api/v1/status`                                           | Público; detalhes de versão condicionados a `read:status:all`                   |
+| `GET`    | `/api/v1/migrations`                                       | Feature `read:migration`                                                        |
+| `POST`   | `/api/v1/migrations`                                       | Feature `create:migration`                                                      |
+| `POST`   | `/api/v1/users`                                            | Feature `create:user` (visitante padrão)                                        |
+| `GET`    | `/api/v1/users/{username}`                                 | Público; saída filtrada                                                         |
+| `GET`    | `/api/v1/admin/users?search=...`                           | Feature `read:user:others`                                                      |
+| `GET`    | `/api/v1/admin/users/{username}`                           | Feature `read:user:others`                                                      |
+| `PATCH`  | `/api/v1/admin/users/{username}`                           | `update:user:others`; features exigem também `update:user:features`             |
+| `POST`   | `/api/v1/admin/users/{username}/ban`                       | Features `update:user:status` e `read:user:others`; bane a conta                |
+| `DELETE` | `/api/v1/admin/users/{username}/ban`                       | Features `update:user:status` e `read:user:others`; desbane a conta             |
+| `POST`   | `/api/v1/admin/users/{username}/timeout`                   | Features `update:user:status` e `read:user:others`; aplica suspensão temporária |
+| `DELETE` | `/api/v1/admin/users/{username}/timeout`                   | Features `update:user:status` e `read:user:others`; remove suspensão temporária |
+| `GET`    | `/api/v1/admin/audit/banned`                               | Feature `read:audit`; consulta a trilha de auditoria                            |
+| `GET`    | `/api/v1/admin/audit/migrations`                           | Feature `read:audit`; consulta migrations aplicadas                             |
+| `PATCH`  | `/api/v1/users/{username}`                                 | Feature `update:user`; próprio usuário ou `update:user:others`                  |
+| `PATCH`  | `/api/v1/activations/{token_id}`                           | Feature `read:activation_token`                                                 |
+| `GET`    | `/api/v1/entertainment/pokemon-pocket/sets`                | Feature `read:pocket_collection`                                                |
+| `GET`    | `/api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards` | Feature `read:pocket_collection`                                                |
+| `PATCH`  | `/api/v1/entertainment/pokemon-pocket/cards/{card_id}`     | Feature `update:pocket_collection`                                              |
+| `POST`   | `/api/v1/password-resets`                                  | Feature `create:password_reset` (visitante padrão)                              |
+| `GET`    | `/api/v1/password-resets/{token_id}`                       | Feature `update:password_reset` (visitante padrão)                              |
+| `PATCH`  | `/api/v1/password-resets/{token_id}`                       | Feature `update:password_reset` (visitante padrão)                              |
+| `POST`   | `/api/v1/sessions`                                         | Feature `create:session`                                                        |
+| `GET`    | `/api/v1/user`                                             | Sessão válida e feature `read:session`                                          |
 
 ## Autorização e erros
 
@@ -184,6 +187,22 @@ Exige `read:activation_token`. O identificador é o UUID enviado no link por e-m
 - Em caso de sucesso, responde `200` com os dados do token de ativação, incluindo `used_at`.
 
 A ativação substitui as permissões iniciais da conta por `create:session`, `read:session` e `update:user`.
+
+## Coleção do Pokémon TCG Pocket
+
+Exige login. Os dados do catálogo vêm do PocketDecks (JSON estático no GitHub) e ficam guardados no banco; a marcação das cartas é individual de cada usuário.
+
+### `GET /api/v1/entertainment/pokemon-pocket/sets`
+
+Exige `read:pocket_collection`. Lista as coleções (`id`, `name`, `card_total`, `release_date`, `boosters`) com `collected_count`, a quantidade de cartas que o usuário já marcou. O catálogo é atualizado a cada 1 dia. Se o PocketDecks estiver indisponível, responde `503`.
+
+### `GET /api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards`
+
+Exige `read:pocket_collection`. Devolve `{ set, cards }`. Cada carta traz `id` (ex.: `a1-001`), `set_id`, `local_id`, `name`, `image` (URL completa), `rarity`, `boosters`, `collected` e `collected_at`. Na primeira consulta de uma coleção (e depois a cada 1 dia), sincroniza com o PocketDecks em uma única requisição. Coleção inexistente ou código inválido responde `404`.
+
+### `PATCH /api/v1/entertainment/pokemon-pocket/cards/{card_id}`
+
+Exige `update:pocket_collection`. Recebe `{ "collected": true | false }` e responde `{ id, collected, collected_at }`. Marcar uma carta já marcada mantém a data original. Carta inexistente responde `404`; `collected` que não seja booleano responde `400`.
 
 ## Recuperação de senha
 

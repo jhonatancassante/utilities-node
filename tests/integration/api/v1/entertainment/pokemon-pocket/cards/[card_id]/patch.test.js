@@ -1,0 +1,144 @@
+import orchestrator from "@/tests/orchestrator.js";
+
+beforeAll(async () => {
+  await orchestrator.waitForAllServices();
+  await orchestrator.clearDatabase();
+  await orchestrator.runPendingMigrations();
+  await orchestrator.createPocketCatalog();
+});
+
+const BASE_URL = `${orchestrator.API_URL}/entertainment/pokemon-pocket/cards`;
+
+function patchCard(cardId, sessionToken, body) {
+  return fetch(`${BASE_URL}/${cardId}`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+      ...(sessionToken && { Cookie: `session_id=${sessionToken}` }),
+    },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
+  describe("Usuário anônimo", () => {
+    test("Marcando uma carta", async () => {
+      const response = await patchCard("T1-001", null, { collected: true });
+      expect(response.status).toBe(403);
+
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:pocket_collection".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário somente com leitura", () => {
+    test("Marcando uma carta", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:pocket_collection",
+      ]);
+
+      const response = await patchCard("T1-001", session.token, {
+        collected: true,
+      });
+
+      expect(response.status).toBe(403);
+    });
+  });
+
+  describe("Usuário com acesso à coleção", () => {
+    test("Marcando e desmarcando uma carta", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:pocket_collection",
+        "update:pocket_collection",
+      ]);
+
+      const marked = await patchCard("T1-003", session.token, {
+        collected: true,
+      });
+      expect(marked.status).toBe(200);
+      expect(await marked.json()).toEqual({
+        id: "T1-003",
+        collected: true,
+        collected_at: expect.any(String),
+      });
+
+      const unmarked = await patchCard("T1-003", session.token, {
+        collected: false,
+      });
+      expect(unmarked.status).toBe(200);
+      expect(await unmarked.json()).toEqual({
+        id: "T1-003",
+        collected: false,
+        collected_at: null,
+      });
+    });
+
+    test("Marcando a mesma carta duas vezes", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:pocket_collection",
+        "update:pocket_collection",
+      ]);
+
+      const first = await (
+        await patchCard("T1-002", session.token, { collected: true })
+      ).json();
+      const second = await patchCard("T1-002", session.token, {
+        collected: true,
+      });
+
+      expect(second.status).toBe(200);
+      expect((await second.json()).collected_at).toBe(first.collected_at);
+    });
+
+    test("Com carta inexistente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:pocket_collection",
+      ]);
+
+      const response = await patchCard("T1-999", session.token, {
+        collected: true,
+      });
+      expect(response.status).toBe(404);
+
+      expect(await response.json()).toEqual({
+        name: "NotFoundError",
+        message: "A carta informada não foi encontrada.",
+        action: "Verifique o código da carta e tente novamente.",
+        status_code: 404,
+      });
+    });
+
+    test("Com o campo collected inválido", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:pocket_collection",
+      ]);
+
+      const response = await patchCard("T1-001", session.token, {
+        collected: "sim",
+      });
+      expect(response.status).toBe(400);
+
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: 'O campo "collected" deve ser verdadeiro ou falso.',
+        action: "Informe true para marcar a carta ou false para desmarcar.",
+        status_code: 400,
+      });
+    });
+
+    test("Com corpo que não é um objeto", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:pocket_collection",
+      ]);
+
+      const response = await patchCard("T1-001", session.token, []);
+
+      expect(response.status).toBe(400);
+    });
+  });
+});

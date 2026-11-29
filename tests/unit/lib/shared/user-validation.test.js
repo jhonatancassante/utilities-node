@@ -6,7 +6,7 @@ import {
 } from "@/lib/shared/user-validation.js";
 
 describe("lib/shared/user-validation.js", () => {
-  describe("validateUsername()", () => {
+  describe(".validateUsername()", () => {
     test.each(["Jhow", "jhow_01", "jhow-brito", "JHOW_01"])(
       "Aceita o nome de usuário %s",
       (username) => {
@@ -22,7 +22,7 @@ describe("lib/shared/user-validation.js", () => {
     );
   });
 
-  describe("validateEmail()", () => {
+  describe(".validateEmail()", () => {
     test.each([
       "jhow@example.com",
       "nome.sobrenome@sub.dominio.com.br",
@@ -44,7 +44,7 @@ describe("lib/shared/user-validation.js", () => {
     });
   });
 
-  describe("validatePassword()", () => {
+  describe(".validatePassword()", () => {
     test("Aceita senha com 16 caracteres e a composição mínima", () => {
       const password = ["Aa", "1!", "bbbb", "cccc", "dddd"].join("");
       expect(validatePassword(password)).toBeNull();
@@ -67,10 +67,10 @@ describe("lib/shared/user-validation.js", () => {
     });
 
     test.each([
-      [["AA1!", "BBBB", "CCCC", "DDDD"].join(""), "letra minúscula"],
-      [["aa1!", "bbbb", "cccc", "dddd"].join(""), "letra maiúscula"],
-      [["Aa!!", "bbbb", "cccc", "dddd"].join(""), "número"],
-      [["Aa11", "bbbb", "cccc", "dddd"].join(""), "caractere especial"],
+      [["AA", "1!", "BBBB", "CCCC", "DDDD"].join(""), "letra minúscula"],
+      [["aa", "1!", "bbbb", "cccc", "dddd"].join(""), "letra maiúscula"],
+      [["Aa", "!!", "bbbb", "cccc", "dddd"].join(""), "número"],
+      [["Aa", "11", "bbbb", "cccc", "dddd"].join(""), "caractere especial"],
     ])("Rejeita senha sem %s", (password, missing) => {
       expect(validatePassword(password)?.message).toContain(missing);
     });
@@ -81,7 +81,7 @@ describe("lib/shared/user-validation.js", () => {
     });
   });
 
-  describe("validatePasswordConfirmation()", () => {
+  describe(".validatePasswordConfirmation()", () => {
     test("Aceita confirmação igual à senha", () => {
       expect(validatePasswordConfirmation("abc", "abc")).toBeNull();
     });

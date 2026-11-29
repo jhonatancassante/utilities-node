@@ -15,7 +15,7 @@ tests/unit/features/<slug>/
 
 O registro em `configs/entertainment.js` alimenta o submenu do cabeçalho e o catálogo em `/entertainment`. Identificadores, diretórios e URLs permanecem em inglês; os textos apresentados às pessoas usuárias ficam em português.
 
-As aplicações de entretenimento são públicas por padrão. Não devem exigir login nem adicionar permissões administrativas sem uma necessidade específica.
+As aplicações de entretenimento são públicas por padrão. Não devem exigir login nem adicionar permissões administrativas sem uma necessidade específica. Quando uma aplicação precisar de login, informe `requiredFeature` no registro: ela só aparece no menu e no catálogo para quem tem a feature, e a página deve usar `useAccessGate` com `featureCheck` (ver `pages/entertainment/pokemon-pocket/index.js`).
 
 ## Criador de Aventuras de Magic
 
@@ -32,3 +32,19 @@ A busca prioriza impressões em português (`lang:pt`) e utiliza uma impressão 
 As requisições são realizadas pelo endpoint público interno `/api/v1/entertainment/mtg-adventure`, que consulta a Scryfall no servidor. Até 31 de dezembro de 2026, a interface prioriza a imagem JPEG `large`; a partir de 1º de janeiro de 2027, prioriza `display` em WebP.
 
 Consulte a [documentação da API da Scryfall](https://scryfall.com/docs/api) antes de ampliar o uso da integração.
+
+## Coleção do Pokémon TCG Pocket
+
+A aplicação `/entertainment/pokemon-pocket` rastreia as cartas obtidas no Pokémon TCG Pocket. Exige login e a feature `read:pocket_collection`; marcar e desmarcar cartas exige também `update:pocket_collection`. Sem a segunda, a tela fica em modo somente leitura.
+
+**Dados.** O catálogo (coleções, cartas, raridade e pacotes) vem do repositório [PocketDecks/pokemon-tcg-pocket-cards](https://github.com/PocketDecks/pokemon-tcg-pocket-cards), que publica arquivos JSON estáticos. Eles são lidos em tempo de execução em `raw.githubusercontent.com` (nada é copiado para o projeto) e guardados no banco para a tela não depender do GitHub a cada visita. Os nomes das cartas estão em inglês. As imagens também são carregadas direto do repositório, pelo navegador.
+
+- `pocket_sets` e `pocket_cards`: catálogo, atualizado a cada 1 dia.
+- `user_pocket_cards`: cartas obtidas por usuário (`user_id`, `card_id`, `collected_at`).
+- Não há chaves estrangeiras: a integridade entre as tabelas é garantida em `models/pocket-collection.js` (carta e coleção precisam existir para marcar; ao sincronizar, cartas que saíram do catálogo são apagadas junto com as marcações).
+
+**Sincronização.** As coleções vêm de `data/v5/expansions.min.json` e as cartas de cada coleção de `data/v5/{id}/{id}.collection.min.json`: uma requisição por coleção, já com raridade e pacote. A listagem de cartas (`GET .../sets/{set_id}/cards`) sincroniza a coleção na primeira consulta. Cartas `Shared(...)` valem para todos os pacotes da coleção. Os dados do PocketDecks (v5) usam a licença AGPL-3.0-or-later.
+
+**Tela.** Coleções em seções (mais recentes primeiro), com filtro de coleção, raridade e situação (todas, que tenho, que faltam) e pesquisa por nome ou código (sem diferenciar acentos). Cada carta mostra o código (`A1-001`, em que `A1` é a coleção; no banco o código fica em minúsculas), a raridade e os pacotes em que pode ser encontrada; sem pacote específico (`Shared`), vale todos os pacotes da coleção. Clicar marca a carta (imagem em preto e branco). A marcação começa **bloqueada** e o botão "Marcação bloqueada/liberada" muda o estado, que fica guardado no navegador.
+
+Imagens: o campo `image` já é a URL completa do `.webp` (367x512). As raridades são símbolos (`◊` a `◊◊◊◊`, `☆` a `☆☆☆`, `Crown Rare`, `Promo`).

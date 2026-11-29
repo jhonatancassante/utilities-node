@@ -2,6 +2,15 @@ export const ENTERTAINMENT_BASE_PATH = "/entertainment";
 
 const entertainmentAppsList = [
   {
+    slug: "pokemon-pocket",
+    title: "Coleção do Pokémon TCG Pocket",
+    description:
+      "Acompanhe as cartas que você já tem e as que faltam em cada coleção do Pokémon TCG Pocket.",
+    icon: "fa-layer-group",
+    href: "/entertainment/pokemon-pocket",
+    requiredFeature: "read:pocket_collection",
+  },
+  {
     slug: "mtg-adventure-creator",
     title: "Criador de Aventuras de Magic",
     description:
@@ -17,6 +26,13 @@ export const entertainmentApps = Object.freeze(
     .sort((a, b) => a.title.localeCompare(b.title, "pt-BR"))
     .map((app) => Object.freeze({ ...app })),
 );
+
+export function getVisibleEntertainmentApps(user) {
+  return entertainmentApps.filter(
+    (app) =>
+      !app.requiredFeature || user?.features?.includes(app.requiredFeature),
+  );
+}
 
 export function getEntertainmentAppBySlug(slug) {
   return entertainmentApps.find((app) => app.slug === slug);

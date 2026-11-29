@@ -2,10 +2,13 @@ import Link from "next/link";
 
 import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
-import { entertainmentApps } from "@/configs/entertainment.js";
+import { getVisibleEntertainmentApps } from "@/configs/entertainment.js";
+import useUser from "@/hooks/use-user.js";
 import styles from "./index.module.css";
 
 function EntertainmentPage() {
+  const { user } = useUser();
+  const entertainmentApps = getVisibleEntertainmentApps(user);
   return (
     <>
       <AppHead
@@ -31,7 +34,8 @@ function EntertainmentPage() {
                 <h2 id="apps-title">Escolha sua próxima aventura</h2>
               </div>
               <span className={styles.count}>
-                {entertainmentApps.length} aplicação
+                {entertainmentApps.length}{" "}
+                {entertainmentApps.length === 1 ? "aplicação" : "aplicações"}
               </span>
             </div>
 
