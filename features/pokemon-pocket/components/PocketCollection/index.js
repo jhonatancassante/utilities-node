@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import StatusMessage from "@/components/StatusMessage";
 import PocketFilters from "@/features/pokemon-pocket/components/PocketFilters";
+import PocketStats from "@/features/pokemon-pocket/components/PocketStats";
 import PocketSetSection from "@/features/pokemon-pocket/components/PocketSetSection";
 import useCollectionLock from "@/features/pokemon-pocket/hooks/use-collection-lock.js";
 import usePocketCollection from "@/features/pokemon-pocket/hooks/use-pocket-collection.js";
@@ -58,6 +59,16 @@ function PocketCollection({ canUpdate }) {
     setFilters((current) => ({ ...current, ...changes }));
   }
 
+  // Mostra só as cartas que faltam da coleção escolhida.
+  function handleShowMissing(setId) {
+    setFilters((current) => ({
+      ...current,
+      setId,
+      collected: COLLECTED_FILTERS.MISSING,
+    }));
+    window.scrollTo({ top: 0 });
+  }
+
   function handleToggleLock() {
     setIsLocked(!isLocked);
   }
@@ -109,6 +120,8 @@ function PocketCollection({ canUpdate }) {
             onToggleLock={handleToggleLock}
           />
 
+          <PocketStats sets={visibleSets} cardsBySet={cardsBySet} />
+
           {visibleSets.map((set) => {
             const cards = cardsBySet[set.id];
 
@@ -117,10 +130,12 @@ function PocketCollection({ canUpdate }) {
                 key={set.id}
                 set={set}
                 cards={cards ? filterCards(cards, filters) : undefined}
+                allCards={cards}
                 totalCards={cards?.length ?? 0}
                 status={setStatus[set.id]}
                 isLocked={marksLocked}
                 onToggle={toggleCollected}
+                onShowMissing={handleShowMissing}
               />
             );
           })}
