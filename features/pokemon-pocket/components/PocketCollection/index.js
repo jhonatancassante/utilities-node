@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import ScrollToTopButton from "@/components/ScrollToTopButton";
 import StatusMessage from "@/components/StatusMessage";
 import PocketFilters from "@/features/pokemon-pocket/components/PocketFilters";
 import PocketSetSection from "@/features/pokemon-pocket/components/PocketSetSection";
@@ -125,6 +126,8 @@ function PocketCollection({ canUpdate }) {
           })}
         </>
       )}
+
+      <ScrollToTopButton />
     </main>
   );
 }

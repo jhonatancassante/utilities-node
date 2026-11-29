@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import PocketCard from "@/features/pokemon-pocket/components/PocketCard";
 import styles from "./index.module.css";
 
@@ -9,14 +11,32 @@ function PocketSetSection({
   isLocked,
   onToggle,
 }) {
+  const [isCollapsed, setIsCollapsed] = useState(false);
+  const contentId = `set-content-${set.id}`;
   const isLoading = status === "loading" || (status === undefined && !cards);
   const progress = set.card_total
     ? Math.round((set.collected_count / set.card_total) * 100)
     : 0;
 
   return (
-    <section className={styles.section} aria-labelledby={`set-${set.id}`}>
-      <header className={styles.header}>
+    <section
+      className={`${styles.section} ${isCollapsed ? styles.collapsed : ""}`}
+      aria-labelledby={`set-${set.id}`}
+    >
+      <header
+        className={styles.header}
+        onClick={() => setIsCollapsed((current) => !current)}
+      >
+        <button
+          type="button"
+          className={styles.toggle}
+          aria-expanded={!isCollapsed}
+          aria-controls={contentId}
+          aria-label={`${isCollapsed ? "Expandir" : "Recolher"} a coleção ${set.name}`}
+          title={isCollapsed ? "Expandir coleção" : "Recolher coleção"}
+        >
+          <i className="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
         <div className={styles.heading}>
           <span className={styles.code}>{set.id}</span>
           <h2 id={`set-${set.id}`}>{set.name}</h2>
@@ -44,34 +64,36 @@ function PocketSetSection({
         </div>
       </header>
 
-      {isLoading && (
-        <p className={styles.status} role="status">
-          <span className={styles.loader}></span>
-          Carregando cartas...
-        </p>
-      )}
+      <div id={contentId} hidden={isCollapsed}>
+        {isLoading && (
+          <p className={styles.status} role="status">
+            <span className={styles.loader}></span>
+            Carregando cartas...
+          </p>
+        )}
 
-      {cards && cards.length > 0 && (
-        <ul className={styles.grid}>
-          {cards.map((card) => (
-            <PocketCard
-              key={card.id}
-              card={card}
-              set={set}
-              isLocked={isLocked}
-              onToggle={onToggle}
-            />
-          ))}
-        </ul>
-      )}
+        {cards && cards.length > 0 && (
+          <ul className={styles.grid}>
+            {cards.map((card) => (
+              <PocketCard
+                key={card.id}
+                card={card}
+                set={set}
+                isLocked={isLocked}
+                onToggle={onToggle}
+              />
+            ))}
+          </ul>
+        )}
 
-      {cards && cards.length === 0 && !isLoading && (
-        <p className={styles.empty}>
-          {totalCards > 0
-            ? "Nenhuma carta desta coleção corresponde aos filtros."
-            : "Esta coleção ainda não tem cartas cadastradas."}
-        </p>
-      )}
+        {cards && cards.length === 0 && !isLoading && (
+          <p className={styles.empty}>
+            {totalCards > 0
+              ? "Nenhuma carta desta coleção corresponde aos filtros."
+              : "Esta coleção ainda não tem cartas cadastradas."}
+          </p>
+        )}
+      </div>
     </section>
   );
 }
