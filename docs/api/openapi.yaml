@@ -34,6 +34,8 @@ tags:
     description: Administração de usuários e permissões; exige privilégios administrativos.
   - name: Activations
     description: Ativação de cadastro por token enviado por e-mail.
+  - name: PokemonPocket
+    description: Rastreador de cartas do Pokémon TCG Pocket (exige login e feature).
   - name: PasswordResets
     description: Recuperação de senha por link enviado por e-mail.
   - name: Sessions
@@ -645,6 +647,129 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/v1/entertainment/pokemon-pocket/sets:
+    get:
+      tags: [PokemonPocket]
+      operationId: listPocketSets
+      summary: Lista as coleções do Pokémon TCG Pocket
+      description: |
+        Exige read:pocket_collection. O catálogo vem do PocketDecks e é atualizado
+        a cada 1 dia. Responde 503 se ele estiver indisponível.
+      x-required-feature: read:pocket_collection
+      responses:
+        "200":
+          description: Coleções com a quantidade de cartas obtidas pelo usuário.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PocketSet"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards:
+    parameters:
+      - name: set_id
+        in: path
+        required: true
+        description: Código da coleção, por exemplo a1.
+        schema:
+          type: string
+    get:
+      tags: [PokemonPocket]
+      operationId: listPocketSetCards
+      summary: Lista as cartas de uma coleção
+      description: |
+        Exige read:pocket_collection. Na primeira consulta de uma coleção,
+        sincroniza com o PocketDecks em uma única requisição.
+      x-required-feature: read:pocket_collection
+      responses:
+        "200":
+          description: Coleção e cartas com a marcação do usuário.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  set:
+                    $ref: "#/components/schemas/PocketSet"
+                  cards:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/PocketCard"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Coleção inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/entertainment/pokemon-pocket/cards/{card_id}:
+    parameters:
+      - name: card_id
+        in: path
+        required: true
+        description: Código da carta, por exemplo a1-001.
+        schema:
+          type: string
+    patch:
+      tags: [PokemonPocket]
+      operationId: setPocketCardCollected
+      summary: Marca ou desmarca uma carta como obtida
+      description: |
+        Exige update:pocket_collection. Marcar uma carta já marcada mantém a
+        data original.
+      x-required-feature: update:pocket_collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [collected]
+              properties:
+                collected:
+                  type: boolean
+      responses:
+        "200":
+          description: Situação da carta para o usuário.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  collected:
+                    type: boolean
+                  collected_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+        "400":
+          description: Campo collected ausente ou que não é booleano.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Carta inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/v1/password-resets:
     post:
       tags: [PasswordResets]
@@ -919,6 +1044,62 @@ components:
         maxLength: 30
       example: jhow
   schemas:
+    PocketBooster:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    PocketSet:
+      type: object
+      properties:
+        id:
+          type: string
+          example: a1
+        name:
+          type: string
+        card_total:
+          type: integer
+        collected_count:
+          type: integer
+        release_date:
+          type: string
+          nullable: true
+          example: "2024-10-30"
+        boosters:
+          type: array
+          items:
+            $ref: "#/components/schemas/PocketBooster"
+    PocketCard:
+      type: object
+      properties:
+        id:
+          type: string
+          example: a1-001
+        set_id:
+          type: string
+        local_id:
+          type: string
+        name:
+          type: string
+        image:
+          type: string
+          nullable: true
+          description: URL completa da imagem (.webp).
+        rarity:
+          type: string
+          nullable: true
+        boosters:
+          type: array
+          items:
+            $ref: "#/components/schemas/PocketBooster"
+        collected:
+          type: boolean
+        collected_at:
+          type: string
+          format: date-time
+          nullable: true
     StatusResponse:
       type: object
       required: [updated_at, dependencies]
