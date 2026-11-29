@@ -122,17 +122,42 @@ npm run migrations:up
 
 Migrations existentes na branch principal:
 
-| Arquivo                                                          | Alteração                                                 |
-| ---------------------------------------------------------------- | --------------------------------------------------------- |
-| `1792077675178_create-users.js`                                  | Cria a tabela `users`                                     |
-| `1792179953104_altera-nomes-de-colunas-createdAt-e-updatedAt.js` | Renomeia colunas de data para `snake_case`                |
-| `1792247067512_create-sessions.js`                               | Cria a tabela `sessions`                                  |
-| `1792760460131_adiciona-features-na-tabela-users.js`             | Adiciona `users.features`                                 |
-| `1792781687009_cria-tabela-user-activation-tokens.js`            | Cria `user_activation_tokens`                             |
-| `1795263904008_rename-feature-is-removable.js`                   | Renomeia `features.is_removable` para `is_self_removable` |
-| `1795266838572_add-banned-column-to-users-table.js`              | Adiciona `users.banned_at`                                |
-| `1795270290404_add-audit-feature-and-organize-feature-groups.js` | Cria `read:audit` e reorganiza grupos/permissões          |
-| `1795270639425_create-user-ban-audit-events.js`                  | Cria `user_ban_events` e importa os banimentos existentes |
+| Arquivo                                                          | Alteração                                                                                        |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `1792077675178_create-users.js`                                  | Cria a tabela `users`                                                                            |
+| `1792179953104_altera-nomes-de-colunas-createdAt-e-updatedAt.js` | Renomeia colunas de data para `snake_case`                                                       |
+| `1792247067512_create-sessions.js`                               | Cria a tabela `sessions`                                                                         |
+| `1792760460131_adiciona-features-na-tabela-users.js`             | Adiciona `users.features`                                                                        |
+| `1792781687009_cria-tabela-user-activation-tokens.js`            | Cria `user_activation_tokens`                                                                    |
+| `1795146553100_create-features.js`                               | Cria a tabela `features` (catálogo de permissões) com as features iniciais                       |
+| `1795146608457_add-feature-read-user-others.js`                  | Cria `read:user:others`                                                                          |
+| `1795263904008_rename-feature-is-removable.js`                   | Renomeia `features.is_removable` para `is_self_removable`                                        |
+| `1795266838572_add-banned-column-to-users-table.js`              | Adiciona `users.banned_at`                                                                       |
+| `1795270290404_add-audit-feature-and-organize-feature-groups.js` | Cria `read:audit` e reorganiza grupos/permissões                                                 |
+| `1795270639425_create-user-ban-audit-events.js`                  | Cria `user_ban_events` e importa os banimentos existentes                                        |
+| `1795288054014_add-profile-photo-columns.js`                     | Adiciona `users.profile_photo_url` e `profile_photo_public_id`                                   |
+| `1795399846676_add-user-administration-features.js`              | Cria as features de administração de usuários e de features                                      |
+| `1795447185223_add-user-timeout.js`                              | Adiciona `users.timeout_until` (suspensão temporária)                                            |
+| `1795630710671_create-assessed-values.js`                        | Cria `assessed_values` (valores venais)                                                          |
+| `1795630710672_add-deleted-at-to-users.js`                       | Adiciona `users.deleted_at`                                                                      |
+| `1795631746217_add-assessed-values-features.js`                  | Cria as features de valores venais                                                               |
+| `1795640376042_create-real-estate-properties.js`                 | Cria `real_estate_properties` (imóveis)                                                          |
+| `1795643885531_add-real-estate-properties-features.js`           | Cria as features de imóveis                                                                      |
+| `1795645000123_add-real-estate-properties-annual-uniqueness.js`  | Índices únicos de `physical_property_id` (cadastro atual e por ano)                              |
+| `1795653360123_create-certificates.js`                           | Cria `certificates` (certidões)                                                                  |
+| `1795653360456_add-certificates-features.js`                     | Cria as features de certidões                                                                    |
+| `1795653360789_create-positions.js`                              | Cria `positions` (cargos)                                                                        |
+| `1795653360999_add-name-and-position-to-users.js`                | Adiciona `users.name` e `users.position`                                                         |
+| `1795697512808_replace-certificate-property-reference.js`        | Troca a referência do imóvel nas certidões por `physical_property_id`                            |
+| `1795697552521_change-land-sector-to-varchar.js`                 | Altera `land_sector` para texto                                                                  |
+| `1795697583773_normalize-real-estate-property-ctm.js`            | Normaliza o CTM dos imóveis                                                                      |
+| `1795697615424_make-certificate-observations-optional.js`        | Torna `certificates.observations` opcional                                                       |
+| `1795705500123_create-real-estate-property-imports.js`           | Cria `real_estate_property_imports` e `real_estate_property_import_chunks` (importação em lotes) |
+| `1795775536751_add-issuer-snapshot-to-certificates.js`           | Guarda o emissor (`issuer_name`, `issuer_position`) na certidão                                  |
+| `1795784041012_add-position-administration-features.js`          | Cria as features de cargos                                                                       |
+| `1795790000000_create-user-password-reset-tokens.js`             | Cria `user_password_reset_tokens` e as features de recuperação de senha                          |
+| `1795915889223_create-pocket-collection-tables.js`               | Cria `pocket_sets`, `pocket_cards` e `user_pocket_cards` (sem chaves estrangeiras)               |
+| `1795915889224_add-pocket-collection-features.js`                | Cria `read:pocket_collection` e `update:pocket_collection`                                       |
 
 O histórico das execuções fica em `pgmigrations`. As migrations atuais exportam `down = false`; não existe rollback automático.
 
@@ -157,13 +182,14 @@ Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm 
 
 ### Organização dos testes
 
-- `tests/integration/api/v1/`: testes dos endpoints, incluindo pesquisa, consulta, atualização, banimento e desbanimento administrativos, além da consulta da auditoria.
+- `tests/integration/api/v1/`: testes dos endpoints, organizados por rota (`<verbo>.test.js` ou `index.test.js`): usuários, sessões, ativação, recuperação de senha, administração (usuários, features, cargos, valores venais, imóveis, auditoria), certidões e Pokémon TCG Pocket. Seguem o padrão `describe("VERBO /api/v1/rota")` → `describe("Usuário anônimo/padrão/…")` → `test("Caso")`, comparando o corpo completo dos erros.
 - `tests/integration/infra/email.test.js`: integração do serviço de e-mail.
 - `tests/integration/_use-cases/registration-flow.test.js`: fluxo completo de cadastro, recebimento do e-mail, ativação, login e consulta do usuário.
 - `tests/unit/models/`: testes unitários de `user`, `audit`, `password`, `session`, `activation`, `authentication` (hash falso contra timing attack) e `authorization`, sem banco de dados (as consultas são simuladas).
 - `tests/unit/infra/`: testes unitários de `errors`, `database` e `controller`. Os testes de integração de `database.transaction()` e `activation.activate()` ficam em `tests/integration/infra/` e `tests/integration/models/`.
-- `tests/unit/lib/client/` e `tests/unit/lib/shared/`: testes unitários do cliente HTTP, sessão, ativação, arquivos e validação de usuário.
-- `tests/unit/features/qr-code/lib/`: testes unitários da normalização de URLs e da formatação do timestamp usado nos downloads.
+- `tests/unit/lib/client/`, `tests/unit/lib/server/` e `tests/unit/lib/shared/`: testes unitários do cliente HTTP, sessão, ativação, recuperação de senha, arquivos/download, rascunho de importação (IndexedDB simulado), formatação e cálculo de certidões, e validação de usuário.
+- `tests/unit/features/qr-code/lib/`: testes unitários da normalização de URLs e do download do PNG (`html2canvas` simulado).
+- `tests/unit/features/pokemon-pocket/lib/` e `tests/unit/features/mtg-adventure-creator/lib/`: testes unitários do cliente do PocketDecks (com `fetch` simulado), dos filtros, da API do cliente e da Scryfall.
 - `tests/unit/features/pdf-splitter/lib/`: testes unitários das regras de validação, seleção de arquivos, extração de páginas e geração dos arquivos PDF e ZIP.
 - `tests/unit/features/pdf-merger/lib/`: testes unitários para seleção, ordenação e unificação de PDFs, incluindo a inclusão opcional de páginas em branco.
 - `tests/unit/features/ar-generator/lib/`: testes unitários para os códigos de barras Code 128 e a geração de ARs e etiquetas em PDF.
@@ -172,7 +198,7 @@ Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm 
 - `tests/unit/features/txt-to-csv/lib/`: testes unitários da detecção de codificação, interpretação de colunas de largura fixa, formatação de valores e geração do CSV.
 - `tests/orchestrator.js`: utilitários compartilhados.
 
-Os testes de API cobrem status, migrations, cadastro, consulta/atualização de usuários, banimento/desbanimento e consulta da auditoria, ativação, login, logout e consulta/renovação da sessão. Os testes unitários cobrem a validação/normalização de URLs do Gerador de QR Code, a formatação do nome dos arquivos baixados (`lib/client/files.js`), as regras do Divisor e do Unificador de PDF, a geração de ARs e etiquetas, o Testador de CPF e as conversões de CSV para JSON, JSON para CSV e TXT para CSV.
+Os testes de API cobrem status, migrations, cadastro, consulta/atualização de usuários, banimento/suspensão e auditoria, ativação, recuperação de senha, login, logout, sessão, administração de features, cargos, valores venais e imóveis (incluindo importação em lotes), certidões (incluindo exclusão em lote) e a coleção do Pokémon TCG Pocket. A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração porque depende da Scryfall (a lógica é coberta em `tests/unit/features/mtg-adventure-creator/lib/`). Os testes unitários cobrem a validação/normalização de URLs do Gerador de QR Code, a formatação do nome dos arquivos baixados (`lib/client/files.js`), as regras do Divisor e do Unificador de PDF, a geração de ARs e etiquetas, o Testador de CPF e as conversões de CSV para JSON, JSON para CSV e TXT para CSV.
 
 ### Orchestrator
 
@@ -189,6 +215,8 @@ Os testes de API cobrem status, migrations, cadastro, consulta/atualização de 
 - `getSessionCookieObject(response)`: interpreta o cookie `session_id`.
 - `extractUUID(emailText)`: extrai UUID do texto do e-mail.
 - `addFeaturesToUser(user, features)`: adiciona permissões para cenários privilegiados.
+- `createUserWithFeatures(features, userInputValues)`: cria um usuário ativado com as features informadas e devolve `{ user, session }`.
+- `createPocketCatalog()`: semeia no banco uma coleção de teste (`T1`, com 3 cartas) para os testes do Pokémon TCG Pocket, já que o servidor do Next.js não pode ter o `fetch` simulado.
 
 **Cuidado:** `clearDatabase()` executa `DROP SCHEMA public CASCADE` e recria o schema. Os testes usam as variáveis do ambiente de teste; nunca aponte esse ambiente para um banco com dados que devam ser preservados.
 
