@@ -10,6 +10,7 @@ import { tools } from "@/configs/tools.js";
 import useUser from "@/hooks/use-user.js";
 import styles from "./index.module.css";
 
+// eslint-disable-next-line no-unused-vars
 function Home() {
   const { user } = useUser();
   const visibleTools = tools.filter(
@@ -89,5 +90,5 @@ function Home() {
   );
 }
 
-export default Home;
-// export { default } from "@/components/UnderConstruction";
+// export default Home;
+export { default } from "@/components/UnderConstruction";
