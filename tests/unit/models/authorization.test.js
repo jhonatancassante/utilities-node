@@ -132,6 +132,51 @@ describe("models/authorization.js", () => {
       });
     });
 
+    test("create:usage_event devolve apenas o tipo e o código registrados", () => {
+      const result = authorization.filterOutput(
+        { features: [] },
+        "create:usage_event",
+        { kind: "tool", slug: "qr-code", ip: "127.0.0.1" },
+      );
+
+      expect(result).toEqual({ kind: "tool", slug: "qr-code" });
+    });
+
+    test("read:usage_summary expõe somente os números agregados", () => {
+      const result = authorization.filterOutput(
+        { features: [] },
+        "read:usage_summary",
+        {
+          generated_at: "2026-11-29T20:00:00.000Z",
+          certificates: {
+            current_month: 2,
+            by_month: [{ month: "2026-11", total: 2, user_id: "x" }],
+          },
+          top_usage: {
+            period_days: 30,
+            items: [{ kind: "tool", slug: "qr-code", total: 4, extra: "x" }],
+          },
+          users_total: 3,
+          pocket_cards_total: 10,
+          internal: "não deve sair",
+        },
+      );
+
+      expect(result).toEqual({
+        generated_at: "2026-11-29T20:00:00.000Z",
+        certificates: {
+          current_month: 2,
+          by_month: [{ month: "2026-11", total: 2 }],
+        },
+        top_usage: {
+          period_days: 30,
+          items: [{ kind: "tool", slug: "qr-code", total: 4 }],
+        },
+        users_total: 3,
+        pocket_cards_total: 10,
+      });
+    });
+
     test("read:user:others filtra uma lista de usuários e define privilégios vazios", () => {
       const administrator = { features: ["read:user:others"] };
       const resource = [
