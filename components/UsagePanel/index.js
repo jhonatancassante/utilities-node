@@ -45,7 +45,11 @@ function UsagePanel() {
         <ul className={styles.stats}>
           {view.stats.map((stat) => (
             <li key={stat.key}>
-              <StatCard {...stat} />
+              <StatCard
+                icon={stat.icon}
+                value={stat.value}
+                label={stat.label}
+              />
             </li>
           ))}
         </ul>
