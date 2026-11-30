@@ -59,6 +59,15 @@ const adminSectionsList = [
     requiredFeature: "read:position",
   },
   {
+    id: "usage",
+    title: "Uso do site",
+    description:
+      "Acompanhe o uso das ferramentas e aplicações por período e por dia.",
+    href: "/admin/usage",
+    icon: "fa-chart-bar",
+    requiredFeature: "read:usage",
+  },
+  {
     id: "status",
     title: "Status do sistema",
     description: "Acesse as métricas do sistema e a versão do banco de dados.",
