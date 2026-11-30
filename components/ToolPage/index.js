@@ -4,11 +4,13 @@
 import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
 import { getToolBySlug } from "@/configs/tools.js";
+import useUsageTracking from "@/hooks/use-usage-tracking.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
 function ToolPage({ slug, children, wide = false }) {
   const tool = getToolBySlug(slug);
+  useUsageTracking("tool", slug);
 
   return (
     <>

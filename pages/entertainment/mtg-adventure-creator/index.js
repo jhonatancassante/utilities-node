@@ -1,8 +1,11 @@
 import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
 import MtgAdventureCreator from "@/features/mtg-adventure-creator/components/MtgAdventureCreator";
+import useUsageTracking from "@/hooks/use-usage-tracking.js";
 
 function MtgAdventureCreatorPage() {
+  useUsageTracking("entertainment", "mtg-adventure-creator");
+
   return (
     <>
       <AppHead
