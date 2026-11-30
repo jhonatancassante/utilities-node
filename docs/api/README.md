@@ -70,6 +70,7 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `GET`    | `/api/v1/entertainment/mtg-adventure`                             | Público; sorteia as cartas do Criador de Aventuras de Magic (Scryfall)          |
 | `POST`   | `/api/v1/usage/events`                                            | Público; registra o uso anônimo de uma ferramenta ou aplicação                  |
 | `GET`    | `/api/v1/usage/summary`                                           | Público; números agregados exibidos na página inicial                           |
+| `GET`    | `/api/v1/admin/usage?days=30&kind=tool&slug=qr-code`              | Feature `read:usage`; detalhamento de uso por período, ferramenta e dia         |
 | `PATCH`  | `/api/v1/activations/{token_id}`                                  | Feature `read:activation_token`                                                 |
 | `GET`    | `/api/v1/entertainment/pokemon-pocket/sets`                       | Feature `read:pocket_collection`                                                |
 | `GET`    | `/api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards`        | Feature `read:pocket_collection`                                                |
@@ -238,6 +239,10 @@ Corpo `{ kind, slug }`, com `kind` igual a `tool` ou `entertainment` e `slug` de
 ### `GET /api/v1/usage/summary`
 
 Devolve `generated_at`, `certificates` (`current_month` e `by_month` dos últimos 6 meses), `top_usage` (`period_days` e `items` com `kind`, `slug` e `total`, no máximo 5), `users_total` e `pocket_cards_total`. Em produção o resultado fica em cache de memória por 5 minutos.
+
+### `GET /api/v1/admin/usage`
+
+Exige `read:usage`. Parâmetros opcionais: `days` (1 a 365, padrão 30) e `kind` + `slug` juntos para filtrar um item. Devolve `period_days`, `kind` e `slug` (do filtro, ou `null`), `total`, `by_item` (todas as ferramentas e aplicações, inclusive com zero, da mais para a menos usada) e `by_day` (um item por dia do período, do mais recente ao mais antigo, com `day` no formato `AAAA-MM-DD`, no fuso de São Paulo). `by_item` ignora o filtro de item; `total` e `by_day` respeitam. Período fora de 1 a 365 ou item inexistente respondem `400`.
 
 ## Coleção do Pokémon TCG Pocket
 

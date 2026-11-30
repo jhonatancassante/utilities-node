@@ -70,6 +70,7 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/admin/users`: pesquisa, edição de dados, gerenciamento de features, remoção e banimento/desbanimento de usuários; exige `update:user:others`.
 - `/admin/audit`: área de auditoria administrativa; exige `read:audit`.
 - `/admin/audit/banned`: histórico de banimentos e desbanimentos.
+- `/admin/usage`: uso das ferramentas e aplicações por período, ferramenta e dia; exige `read:usage`.
 - `/diario-oficial/edicao-0012026`: página de leitura e download da edição 001/2026 do Diário Oficial.
 
 As páginas de ferramentas seguem a estrutura `pages/tools/<slug>/index.js`, com componentes e lógica isolados em `features/<slug>/`. Para adicionar uma ferramenta, atualizar seu status ou conhecer os componentes compartilhados, consulte o [guia Adicionando uma nova ferramenta](adicionando-ferramentas.md).
@@ -158,6 +159,8 @@ Migrations existentes na branch principal:
 | `1795790000000_create-user-password-reset-tokens.js`             | Cria `user_password_reset_tokens` e as features de recuperação de senha                          |
 | `1795915889223_create-pocket-collection-tables.js`               | Cria `pocket_sets`, `pocket_cards` e `user_pocket_cards` (sem chaves estrangeiras)               |
 | `1795915889224_add-pocket-collection-features.js`                | Cria `read:pocket_collection` e `update:pocket_collection`                                       |
+| `1796081423517_create-usage-daily-counts.js`                     | Cria `usage_daily_counts` (contadores diários de uso, sem dados pessoais)                        |
+| `1796090512846_add-usage-feature.js`                             | Cria `read:usage`                                                                                |
 
 O histórico das execuções fica em `pgmigrations`. As migrations atuais exportam `down = false`; não existe rollback automático.
 

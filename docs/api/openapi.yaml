@@ -2384,6 +2384,51 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/v1/admin/usage:
+    get:
+      tags: [Usage, Admin]
+      operationId: getAdminUsage
+      summary: Detalhamento de uso por período
+      description: |
+        Exige a feature `read:usage`. Devolve o total de acessos por
+        ferramenta/aplicação (todas as disponíveis, inclusive com zero) e o
+        total por dia no período, do dia mais recente para o mais antigo
+        (dias no fuso de São Paulo, incluindo os sem acesso). Com `kind` e
+        `slug` juntos, `by_day` e `total` passam a considerar só aquele item;
+        `by_item` continua com todos. Não há dados pessoais.
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: days
+          in: query
+          description: Tamanho do período em dias, de 1 a 365.
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+        - name: kind
+          in: query
+          description: Tipo do item a filtrar; exige `slug`.
+          schema: { type: string, enum: [tool, entertainment] }
+        - name: slug
+          in: query
+          description: Código do item a filtrar; exige `kind`.
+          schema: { type: string, example: qr-code }
+      responses:
+        "200":
+          description: Detalhamento de uso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageDetail"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/v1/usage/summary:
     get:
       tags: [Usage]
@@ -3048,6 +3093,28 @@ components:
         slug:
           type: string
           example: qr-code
+    UsageDetail:
+      type: object
+      properties:
+        period_days: { type: integer, example: 30 }
+        kind: { type: [string, "null"], enum: [tool, entertainment, null] }
+        slug: { type: [string, "null"] }
+        total: { type: integer }
+        by_item:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [tool, entertainment] }
+              slug: { type: string }
+              total: { type: integer }
+        by_day:
+          type: array
+          items:
+            type: object
+            properties:
+              day: { type: string, format: date, example: 2026-11-29 }
+              total: { type: integer }
     UsageSummary:
       type: object
       properties:
