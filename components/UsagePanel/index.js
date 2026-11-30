@@ -6,10 +6,11 @@ import useSWR from "swr";
 import BarList from "@/components/BarList";
 import MonthlyBars from "@/components/MonthlyBars";
 import StatCard from "@/components/StatCard";
-import { getEntertainmentAppBySlug } from "@/configs/entertainment.js";
-import { getToolBySlug } from "@/configs/tools.js";
 import requestAPI from "@/lib/client/api.js";
-import { getUsageViewModel } from "@/lib/client/usage-panel.js";
+import {
+  getUsageViewModel,
+  resolveUsageItem,
+} from "@/lib/client/usage-panel.js";
 import styles from "./index.module.css";
 
 export const USAGE_SUMMARY_PATH = "/api/v1/usage/summary";
@@ -19,12 +20,6 @@ const SWR_OPTIONS = Object.freeze({
   shouldRetryOnError: false,
 });
 
-function resolveItem({ kind, slug }) {
-  return kind === "tool"
-    ? getToolBySlug(slug)
-    : getEntertainmentAppBySlug(slug);
-}
-
 function UsagePanel() {
   const { data } = useSWR(USAGE_SUMMARY_PATH, requestAPI, SWR_OPTIONS);
 
@@ -32,7 +27,7 @@ function UsagePanel() {
     return null;
   }
 
-  const view = getUsageViewModel(data, resolveItem);
+  const view = getUsageViewModel(data, resolveUsageItem);
 
   if (!view.hasAnything) {
     return null;

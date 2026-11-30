@@ -1,5 +1,7 @@
 import {
+  formatDay,
   formatMonthLabel,
+  resolveUsageItem,
   getUsageViewModel,
 } from "@/lib/client/usage-panel.js";
 
@@ -29,6 +31,30 @@ describe("lib/client/usage-panel.js", () => {
     test("Converte o mês no formato AAAA-MM para a abreviação em português", () => {
       expect(formatMonthLabel("2026-01")).toBe("jan");
       expect(formatMonthLabel("2026-12")).toBe("dez");
+    });
+  });
+
+  describe(".formatDay()", () => {
+    test("Converte AAAA-MM-DD para DD/MM/AAAA sem mudar de dia", () => {
+      expect(formatDay("2026-11-01")).toBe("01/11/2026");
+    });
+  });
+
+  describe(".resolveUsageItem()", () => {
+    test("Encontra ferramentas e aplicações pelo tipo e código", () => {
+      expect(resolveUsageItem({ kind: "tool", slug: "qr-code" }).title).toBe(
+        "Gerador de QR Code",
+      );
+      expect(
+        resolveUsageItem({ kind: "entertainment", slug: "pokemon-pocket" })
+          .title,
+      ).toBe("Coleção do Pokémon TCG Pocket");
+    });
+
+    test("Devolve undefined para itens que não existem", () => {
+      expect(
+        resolveUsageItem({ kind: "tool", slug: "removida" }),
+      ).toBeUndefined();
     });
   });
 

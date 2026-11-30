@@ -365,6 +365,24 @@ function filterOutput(user, feature, resource) {
     return resource.map((item) => ({ name: item.name }));
   }
 
+  if (feature === "read:usage") {
+    return {
+      period_days: resource.period_days,
+      kind: resource.kind,
+      slug: resource.slug,
+      total: resource.total,
+      by_item: resource.by_item.map((item) => ({
+        kind: item.kind,
+        slug: item.slug,
+        total: item.total,
+      })),
+      by_day: resource.by_day.map((item) => ({
+        day: item.day,
+        total: item.total,
+      })),
+    };
+  }
+
   if (feature === "create:usage_event") {
     return { kind: resource.kind, slug: resource.slug };
   }

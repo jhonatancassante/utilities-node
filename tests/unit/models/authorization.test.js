@@ -132,6 +132,31 @@ describe("models/authorization.js", () => {
       });
     });
 
+    test("read:usage expõe somente os totais por item e por dia", () => {
+      const result = authorization.filterOutput(
+        { features: [] },
+        "read:usage",
+        {
+          period_days: 30,
+          kind: "tool",
+          slug: "qr-code",
+          total: 9,
+          by_item: [{ kind: "tool", slug: "qr-code", total: 9, extra: "x" }],
+          by_day: [{ day: "2026-11-29", total: 9, extra: "x" }],
+          internal: "não deve sair",
+        },
+      );
+
+      expect(result).toEqual({
+        period_days: 30,
+        kind: "tool",
+        slug: "qr-code",
+        total: 9,
+        by_item: [{ kind: "tool", slug: "qr-code", total: 9 }],
+        by_day: [{ day: "2026-11-29", total: 9 }],
+      });
+    });
+
     test("create:usage_event devolve apenas o tipo e o código registrados", () => {
       const result = authorization.filterOutput(
         { features: [] },
