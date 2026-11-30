@@ -55,7 +55,7 @@ A origem dos links de ativação é determinada em `infra/webserver.js`: localho
 
 Durante o desenvolvimento, a interface fica disponível em `http://localhost:3000`:
 
-- `/`: página inicial provisória.
+- `/`: página inicial, com apresentação, números de uso e atalhos para ferramentas e aplicações.
 - `/tools`: catálogo de ferramentas registradas em `configs/tools.js`.
 - `/tools/qr-code`: Gerador de QR Code.
 - `/tools/pdf-splitter`: Divisor de PDF.

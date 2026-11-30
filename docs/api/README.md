@@ -68,6 +68,8 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `DELETE` | `/api/v1/certificates/{id}`                                       | Feature `delete:certificate`                                                    |
 | `DELETE` | `/api/v1/certificates/bulk`                                       | Feature `delete:certificate`; corpo `{ ids }`                                   |
 | `GET`    | `/api/v1/entertainment/mtg-adventure`                             | Público; sorteia as cartas do Criador de Aventuras de Magic (Scryfall)          |
+| `POST`   | `/api/v1/usage/events`                                            | Público; registra o uso anônimo de uma ferramenta ou aplicação                  |
+| `GET`    | `/api/v1/usage/summary`                                           | Público; números agregados exibidos na página inicial                           |
 | `PATCH`  | `/api/v1/activations/{token_id}`                                  | Feature `read:activation_token`                                                 |
 | `GET`    | `/api/v1/entertainment/pokemon-pocket/sets`                       | Feature `read:pocket_collection`                                                |
 | `GET`    | `/api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards`        | Feature `read:pocket_collection`                                                |
@@ -224,6 +226,18 @@ Exige `read:activation_token`. O identificador é o UUID enviado no link por e-m
 - Em caso de sucesso, responde `200` com os dados do token de ativação, incluindo `used_at`.
 
 A ativação substitui as permissões iniciais da conta por `create:session`, `read:session` e `update:user`.
+
+## Uso do site
+
+Rotas públicas, sem dados pessoais.
+
+### `POST /api/v1/usage/events`
+
+Corpo `{ kind, slug }`, com `kind` igual a `tool` ou `entertainment` e `slug` de uma ferramenta disponível (`configs/tools.js`) ou aplicação (`configs/entertainment.js`). Soma 1 ao contador do dia (tabela `usage_daily_counts`) e responde `201` com `{ kind, slug }`. Valores desconhecidos respondem `400`. O navegador envia no máximo um registro por ferramenta a cada sessão e não envia nada quando o "Do Not Track" está ativo.
+
+### `GET /api/v1/usage/summary`
+
+Devolve `generated_at`, `certificates` (`current_month` e `by_month` dos últimos 6 meses), `top_usage` (`period_days` e `items` com `kind`, `slug` e `total`, no máximo 5), `users_total` e `pocket_cards_total`. Em produção o resultado fica em cache de memória por 5 minutos.
 
 ## Coleção do Pokémon TCG Pocket
 

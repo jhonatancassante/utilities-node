@@ -182,6 +182,17 @@ Componentes e utilitários compartilhados entre ferramentas: `components/FileDro
 
 Para incluir novas ferramentas, consulte o [guia Adicionando uma nova ferramenta](adicionando-ferramentas.md).
 
+### Página inicial e painel de uso
+
+A página inicial (`pages/index.js`) mostra a apresentação, o painel de uso (`components/UsagePanel`) e atalhos (`components/ShortcutCard`) para as ferramentas e aplicações que o visitante pode acessar. A tela "Em construção" que ocupava a home continua no repositório como `components/UnderConstruction`; para exibi-la de novo, basta `export { default } from "@/components/UnderConstruction";` em `pages/index.js`.
+
+O painel não identifica ninguém:
+
+- **Registro de uso.** `components/ToolPage` e as páginas de entretenimento chamam `hooks/use-usage-tracking.js`, que envia `{ kind, slug }` para `POST /api/v1/usage/events` (no máximo uma vez por ferramenta a cada sessão do navegador; nada é enviado com "Do Not Track"). `models/usage.js` valida o par contra os registros de `configs/` e soma 1 em `usage_daily_counts` (`day`, `kind`, `slug`, `total`), sem usuário, IP ou navegador e sem chaves estrangeiras. O histórico começa na data da migration.
+- **Resumo.** `GET /api/v1/usage/summary` agrega certidões emitidas por mês (fuso `America/Sao_Paulo`, sem as excluídas), as mais usadas nos últimos 30 dias, usuários cadastrados e cartas do Pokémon TCG Pocket marcadas. Em produção o resultado fica 5 minutos em memória (`lib/server/ttl-cache.js`); em desenvolvimento e testes não há cache.
+- **Exibição.** `lib/client/usage-panel.js` transforma o resumo em cartões e gráficos e descarta o que ainda não tem números, então a seção inteira some enquanto não houver dados.
+- **Novas ferramentas.** Ferramentas novas (via `ToolPage`) são contabilizadas automaticamente; uma nova aplicação de entretenimento precisa chamar `useUsageTracking("entertainment", "<slug>")` na página.
+
 ## Banco de dados
 
 `infra/database.js` exporta:

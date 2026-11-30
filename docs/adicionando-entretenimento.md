@@ -33,6 +33,8 @@ As requisições são realizadas pelo endpoint público interno `/api/v1/enterta
 
 Consulte a [documentação da API da Scryfall](https://scryfall.com/docs/api) antes de ampliar o uso da integração.
 
+> Para entrar no painel de uso da página inicial, a página de cada aplicação deve chamar `useUsageTracking("entertainment", "<slug>")` (de `hooks/use-usage-tracking.js`); o `slug` precisa ser o mesmo de `configs/entertainment.js`. Em páginas com controle de acesso, passe `{ enabled: access.state === "allowed" }`.
+
 ## Coleção do Pokémon TCG Pocket
 
 A aplicação `/entertainment/pokemon-pocket` rastreia as cartas obtidas no Pokémon TCG Pocket. Exige login e a feature `read:pocket_collection`; marcar e desmarcar cartas exige também `update:pocket_collection`. Sem a segunda, a tela fica em modo somente leitura.
