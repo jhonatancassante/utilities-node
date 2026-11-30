@@ -1,67 +1,87 @@
 // pages/index.js
+import Link from "next/link";
+
 import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
-import headConfigs from "@/configs/head.js";
-import shared from "@/styles/shared.module.css";
+import ShortcutCard from "@/components/ShortcutCard";
+import UsagePanel from "@/components/UsagePanel";
+import { getVisibleEntertainmentApps } from "@/configs/entertainment.js";
+import { tools } from "@/configs/tools.js";
+import useUser from "@/hooks/use-user.js";
 import styles from "./index.module.css";
 
-const PROGRESS = 26.5 + 50;
-
 function Home() {
-  const progressLabel = `${PROGRESS.toLocaleString("pt-BR")}%`;
+  const { user } = useUser();
+  const visibleTools = tools.filter(
+    (tool) =>
+      tool.isAvailable &&
+      (!tool.requiredFeature || user?.features?.includes(tool.requiredFeature)),
+  );
+  const visibleApps = getVisibleEntertainmentApps(user);
 
   return (
     <>
-      <AppHead
-        title="Em construção"
-        description="Uma nova versão dos meus utilitários de trabalho está sendo construída."
-      />
+      <AppHead description="Utilitários de apoio ao trabalho (QR Code, PDF, conversores de arquivos e mais) e aplicações para se divertir." />
 
-      <Layout title="Utilitários" icon="fa-tools">
-        <main className={shared.container}>
-          <section className={`${shared.card} ${styles.card}`}>
-            <div className={shared.icon} aria-hidden="true">
-              🛠️
-            </div>
-
-            <span className={shared.badge}>EM CONSTRUÇÃO</span>
-
-            <h1>
-              Estamos preparando
-              <br />
-              algo novo.
-            </h1>
-
+      <Layout>
+        <main className={styles.main}>
+          <section className={styles.intro}>
+            <span className={styles.eyebrow}>Utilities</span>
+            <h1>Ferramentas simples para o dia a dia</h1>
             <p>
-              O <strong>Utilities</strong> está ganhando uma nova versão,
-              construída do zero com tecnologias modernas e muito código.
+              Utilitários de apoio ao trabalho e aplicações para se divertir,
+              todos em um só lugar e direto no navegador.
             </p>
-
-            <p className={styles.secondaryText}>
-              Por enquanto, a obra está em andamento. Volte em breve! 🚧
-            </p>
-
-            <div
-              className={styles.progressWrapper}
-              style={{ "--progress-width": `${PROGRESS}%` }}
-            >
-              <div
-                className={styles.progress}
-                role="progressbar"
-                aria-label="Progresso do desenvolvimento"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={PROGRESS}
-              >
-                <div className={styles.progressBar}></div>
-              </div>
-
-              <span className={styles.progressTooltip} aria-hidden="true">
-                {progressLabel}
-              </span>
+            <div className={styles.actions}>
+              <Link href="/tools" className={styles.primaryLink}>
+                Ver utilitários
+              </Link>
+              <Link href="/entertainment" className={styles.secondaryLink}>
+                Ver entretenimento
+              </Link>
             </div>
+          </section>
 
-            <small>{headConfigs.appName} · Em desenvolvimento</small>
+          <UsagePanel />
+
+          <section className={styles.section} aria-labelledby="tools-title">
+            <div className={styles.sectionHeading}>
+              <h2 id="tools-title">Utilitários</h2>
+              <Link href="/tools" className={styles.sectionLink}>
+                Ver todos
+              </Link>
+            </div>
+            <ul className={styles.grid}>
+              {visibleTools.map((tool) => (
+                <li key={tool.slug}>
+                  <ShortcutCard
+                    href={tool.href}
+                    icon={tool.icon}
+                    title={tool.title}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className={styles.section} aria-labelledby="apps-title">
+            <div className={styles.sectionHeading}>
+              <h2 id="apps-title">Entretenimento</h2>
+              <Link href="/entertainment" className={styles.sectionLink}>
+                Ver todos
+              </Link>
+            </div>
+            <ul className={styles.grid}>
+              {visibleApps.map((app) => (
+                <li key={app.slug}>
+                  <ShortcutCard
+                    href={app.href}
+                    icon={app.icon}
+                    title={app.title}
+                  />
+                </li>
+              ))}
+            </ul>
           </section>
         </main>
       </Layout>

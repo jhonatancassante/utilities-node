@@ -1,0 +1,113 @@
+import {
+  formatMonthLabel,
+  getUsageViewModel,
+} from "@/lib/client/usage-panel.js";
+
+const resolveItem = ({ slug }) =>
+  slug === "qr-code"
+    ? { title: "Gerador de QR Code", icon: "fa-qrcode" }
+    : null;
+
+function createSummary(overrides = {}) {
+  return {
+    certificates: {
+      current_month: 0,
+      by_month: [
+        { month: "2026-10", total: 0 },
+        { month: "2026-11", total: 0 },
+      ],
+    },
+    top_usage: { period_days: 30, items: [] },
+    users_total: 0,
+    pocket_cards_total: 0,
+    ...overrides,
+  };
+}
+
+describe("lib/client/usage-panel.js", () => {
+  describe(".formatMonthLabel()", () => {
+    test("Converte o mês no formato AAAA-MM para a abreviação em português", () => {
+      expect(formatMonthLabel("2026-01")).toBe("jan");
+      expect(formatMonthLabel("2026-12")).toBe("dez");
+    });
+  });
+
+  describe(".getUsageViewModel()", () => {
+    test("Sem nenhum dado real, não exibe nada", () => {
+      expect(getUsageViewModel(createSummary(), resolveItem)).toEqual({
+        stats: [],
+        certificates: null,
+        topUsage: null,
+        hasAnything: false,
+      });
+    });
+
+    test("Mostra apenas os cartões que têm números", () => {
+      const view = getUsageViewModel(
+        createSummary({ users_total: 1, pocket_cards_total: 1200 }),
+        resolveItem,
+      );
+
+      expect(view.stats).toEqual([
+        {
+          key: "users",
+          icon: "fa-users",
+          value: "1",
+          label: "Usuário cadastrado",
+        },
+        {
+          key: "pocket",
+          icon: "fa-layer-group",
+          value: "1.200",
+          label: "Cartas do Pokémon TCG Pocket marcadas",
+        },
+      ]);
+      expect(view.hasAnything).toBe(true);
+    });
+
+    test("Monta as colunas de certidões e destaca o mês atual", () => {
+      const view = getUsageViewModel(
+        createSummary({
+          certificates: {
+            current_month: 3,
+            by_month: [
+              { month: "2026-10", total: 5 },
+              { month: "2026-11", total: 3 },
+            ],
+          },
+        }),
+        resolveItem,
+      );
+
+      expect(view.certificates).toEqual([
+        { key: "2026-10", label: "out", value: 5, highlight: false },
+        { key: "2026-11", label: "nov", value: 3, highlight: true },
+      ]);
+      expect(view.stats[0]).toMatchObject({ key: "certificates", value: "3" });
+    });
+
+    test("Ignora itens de uso que não existem mais no registro", () => {
+      const view = getUsageViewModel(
+        createSummary({
+          top_usage: {
+            period_days: 30,
+            items: [
+              { kind: "tool", slug: "qr-code", total: 10 },
+              { kind: "tool", slug: "removida", total: 99 },
+            ],
+          },
+        }),
+        resolveItem,
+      );
+
+      expect(view.topUsage).toEqual([
+        {
+          key: "tool:qr-code",
+          label: "Gerador de QR Code",
+          icon: "fa-qrcode",
+          value: 10,
+        },
+      ]);
+    });
+  });
+});
