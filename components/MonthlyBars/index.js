@@ -1,0 +1,26 @@
+// components/MonthlyBars/index.js
+// Gráfico de colunas simples, um mês por coluna.
+import styles from "./index.module.css";
+
+function MonthlyBars({ items, ariaLabel }) {
+  const max = Math.max(...items.map((item) => item.value), 1);
+
+  return (
+    <ul className={styles.chart} role="img" aria-label={ariaLabel}>
+      {items.map((item) => (
+        <li key={item.key} className={styles.column}>
+          <span className={styles.value}>{item.value}</span>
+          <div className={styles.barArea}>
+            <div
+              className={`${styles.bar} ${item.highlight ? styles.highlight : ""}`}
+              style={{ height: `${Math.max((item.value / max) * 100, 2)}%` }}
+            />
+          </div>
+          <span className={styles.label}>{item.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default MonthlyBars;

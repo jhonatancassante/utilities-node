@@ -365,6 +365,51 @@ function filterOutput(user, feature, resource) {
     return resource.map((item) => ({ name: item.name }));
   }
 
+  if (feature === "read:usage") {
+    return {
+      period_days: resource.period_days,
+      kind: resource.kind,
+      slug: resource.slug,
+      total: resource.total,
+      by_item: resource.by_item.map((item) => ({
+        kind: item.kind,
+        slug: item.slug,
+        total: item.total,
+      })),
+      by_day: resource.by_day.map((item) => ({
+        day: item.day,
+        total: item.total,
+      })),
+    };
+  }
+
+  if (feature === "create:usage_event") {
+    return { kind: resource.kind, slug: resource.slug };
+  }
+
+  if (feature === "read:usage_summary") {
+    return {
+      generated_at: resource.generated_at,
+      certificates: {
+        current_month: resource.certificates.current_month,
+        by_month: resource.certificates.by_month.map((item) => ({
+          month: item.month,
+          total: item.total,
+        })),
+      },
+      top_usage: {
+        period_days: resource.top_usage.period_days,
+        items: resource.top_usage.items.map((item) => ({
+          kind: item.kind,
+          slug: item.slug,
+          total: item.total,
+        })),
+      },
+      users_total: resource.users_total,
+      pocket_cards_total: resource.pocket_cards_total,
+    };
+  }
+
   if (feature === "read:status") {
     const output = {
       updated_at: resource.updated_at,

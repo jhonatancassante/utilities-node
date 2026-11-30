@@ -53,6 +53,8 @@ tags:
     description: Certidões de valor venal.
   - name: MtgAdventure
     description: Criador de Aventuras de Magic (cartas da Scryfall).
+  - name: Usage
+    description: Registro anônimo de uso e números agregados exibidos na página inicial.
 
 paths:
   /api/v1/status:
@@ -2349,6 +2351,108 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/v1/usage/events:
+    post:
+      tags: [Usage]
+      operationId: createUsageEvent
+      summary: Registra o uso de uma ferramenta ou aplicação
+      description: |
+        Rota pública. Soma 1 ao contador do dia da ferramenta ou aplicação
+        informada. Nenhum dado pessoal é guardado (sem usuário, IP ou
+        navegador). `kind` e `slug` precisam existir nos registros
+        `configs/tools.js` (ferramentas disponíveis) ou
+        `configs/entertainment.js`; caso contrário retorna ValidationError
+        (400). O navegador envia no máximo um registro por ferramenta a cada
+        sessão e respeita o "Do Not Track".
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UsageEvent"
+      responses:
+        "201":
+          description: Uso registrado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageEvent"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/admin/usage:
+    get:
+      tags: [Usage, Admin]
+      operationId: getAdminUsage
+      summary: Detalhamento de uso por período
+      description: |
+        Exige a feature `read:usage`. Devolve o total de acessos por
+        ferramenta/aplicação (todas as disponíveis, inclusive com zero) e o
+        total por dia no período, do dia mais recente para o mais antigo
+        (dias no fuso de São Paulo, incluindo os sem acesso). Com `kind` e
+        `slug` juntos, `by_day` e `total` passam a considerar só aquele item;
+        `by_item` continua com todos. Não há dados pessoais.
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: days
+          in: query
+          description: Tamanho do período em dias, de 1 a 365.
+          schema: { type: integer, minimum: 1, maximum: 365, default: 30 }
+        - name: kind
+          in: query
+          description: Tipo do item a filtrar; exige `slug`.
+          schema: { type: string, enum: [tool, entertainment] }
+        - name: slug
+          in: query
+          description: Código do item a filtrar; exige `kind`.
+          schema: { type: string, example: qr-code }
+      responses:
+        "200":
+          description: Detalhamento de uso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageDetail"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/usage/summary:
+    get:
+      tags: [Usage]
+      operationId: getUsageSummary
+      summary: Números agregados de uso
+      description: |
+        Rota pública usada pelo painel da página inicial. Devolve apenas
+        totais: certidões emitidas por mês (últimos 6 meses, fuso de São
+        Paulo, sem as excluídas), as ferramentas e aplicações mais usadas nos
+        últimos 30 dias, o total de usuários cadastrados e o total de cartas
+        do Pokémon TCG Pocket marcadas. Em produção o resultado é guardado em
+        memória por 5 minutos.
+      responses:
+        "200":
+          description: Resumo de uso.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UsageSummary"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
 components:
   securitySchemes:
     SessionCookie:
@@ -2979,6 +3083,67 @@ components:
             type: string,
             enum: [problem, setting, solution, helper, antagonist],
           }
+    UsageEvent:
+      type: object
+      required: [kind, slug]
+      properties:
+        kind:
+          type: string
+          enum: [tool, entertainment]
+        slug:
+          type: string
+          example: qr-code
+    UsageDetail:
+      type: object
+      properties:
+        period_days: { type: integer, example: 30 }
+        kind: { type: [string, "null"], enum: [tool, entertainment, null] }
+        slug: { type: [string, "null"] }
+        total: { type: integer }
+        by_item:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [tool, entertainment] }
+              slug: { type: string }
+              total: { type: integer }
+        by_day:
+          type: array
+          items:
+            type: object
+            properties:
+              day: { type: string, format: date, example: 2026-11-29 }
+              total: { type: integer }
+    UsageSummary:
+      type: object
+      properties:
+        generated_at: { type: string, format: date-time }
+        certificates:
+          type: object
+          properties:
+            current_month: { type: integer, example: 12 }
+            by_month:
+              type: array
+              items:
+                type: object
+                properties:
+                  month: { type: string, example: 2026-11 }
+                  total: { type: integer }
+        top_usage:
+          type: object
+          properties:
+            period_days: { type: integer, example: 30 }
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  kind: { type: string, enum: [tool, entertainment] }
+                  slug: { type: string }
+                  total: { type: integer }
+        users_total: { type: integer }
+        pocket_cards_total: { type: integer }
     ConflictError:
       allOf:
         - $ref: "#/components/schemas/Error"

@@ -4,7 +4,7 @@ Nova implementação dos meus utilitários de trabalho, originalmente desenvolvi
 
 **Aplicação publicada:** <https://utilities-node.vercel.app>
 
-> **Status do projeto: em construção.** A aplicação possui uma página inicial provisória, um catálogo de ferramentas em `/tools`, uma página de status e uma API com cadastro e ativação de usuários, autenticação por sessões, autorização baseada em _features_, consulta e execução de migrations. As oito ferramentas atualmente registradas no catálogo estão disponíveis: Gerador de QR Code, Divisor e Unificador de PDF, conversores de CSV para JSON, JSON para CSV e TXT para CSV, Testador de CPF e Gerador de AR e Etiquetas. Outros utilitários serão implementados gradualmente.
+> **Status do projeto: em construção.** A aplicação possui uma página inicial com painel de uso, um catálogo de ferramentas em `/tools`, uma página de status e uma API com cadastro e ativação de usuários, autenticação por sessões, autorização baseada em _features_, consulta e execução de migrations. As oito ferramentas atualmente registradas no catálogo estão disponíveis: Gerador de QR Code, Divisor e Unificador de PDF, conversores de CSV para JSON, JSON para CSV e TXT para CSV, Testador de CPF e Gerador de AR e Etiquetas. Outros utilitários serão implementados gradualmente.
 
 ## Sumário
 
@@ -29,7 +29,7 @@ Nova implementação dos meus utilitários de trabalho, originalmente desenvolvi
 
 O que existe hoje:
 
-- Página inicial provisória em `pages/index.js`, com tema claro e escuro.
+- Página inicial em `pages/index.js`, com tema claro e escuro, atalhos para ferramentas e aplicações e um painel de uso com números agregados (certidões por mês, ferramentas mais usadas, usuários e cartas do Pokémon TCG Pocket). A tela antiga "Em construção" está guardada em `components/UnderConstruction`.
 - Catálogo de ferramentas em `/tools`, com registro centralizado em `configs/tools.js` e indicação dos recursos disponíveis e planejados.
 - Gerador de QR Code em `/tools/qr-code`, com personalização de cores e download em PNG. A geração e a captura da imagem são realizadas no navegador.
 - Divisor de PDF em `/tools/pdf-splitter`, que extrai um intervalo de páginas de um ou mais PDFs (resultado em PDF ou ZIP). O processamento é realizado no navegador.

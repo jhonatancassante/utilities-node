@@ -1,0 +1,21 @@
+import controller from "@/infra/controller.js";
+import authorization from "@/models/authorization.js";
+import usage from "@/models/usage.js";
+
+export default controller.createController(
+  { POST: postHandler },
+  { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
+);
+
+async function postHandler(request, response) {
+  const userTryingToPost = request.context.user;
+  const recordedEvent = await usage.recordEvent(request.body);
+
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToPost,
+    "create:usage_event",
+    recordedEvent,
+  );
+
+  return response.status(201).json(secureOutputValues);
+}

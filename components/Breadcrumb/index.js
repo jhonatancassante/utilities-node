@@ -17,6 +17,7 @@ const ROUTE_LABELS = Object.freeze({
   "/admin/audit/banned": "Contas banidas",
   "/admin/features": "Gerenciar features",
   "/admin/users": "Gerenciar usuários",
+  "/admin/usage": "Uso do site",
   "/login/recover": "Recuperar senha",
   "/tools": "Ferramentas",
   "/entertainment": "Entretenimento",

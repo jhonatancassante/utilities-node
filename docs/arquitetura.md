@@ -132,7 +132,7 @@ O catálogo fica na tabela `features` e é criado pelas migrations. Cada feature
 | Usuários             | `create:user`, `read:user`, `read:user:self`, `update:user`, `read:user:others`, `update:user:others`, `update:user:features`, `update:user:status` |
 | Sessões e ativação   | `create:session`, `read:session`, `read:activation_token`                                                                                           |
 | Recuperação de senha | `create:password_reset`, `update:password_reset`                                                                                                    |
-| Sistema              | `read:status`, `read:status:all`, `read:audit`                                                                                                      |
+| Sistema              | `read:status`, `read:status:all`, `read:audit`, `read:usage`                                                                                        |
 | Banco de dados       | `create:migration`, `read:migration`                                                                                                                |
 | Features             | `create:feature`, `read:feature`, `update:feature`, `delete:feature`                                                                                |
 | Cargos               | `create:position`, `read:position`, `update:position`, `delete:position`                                                                            |
@@ -181,6 +181,18 @@ Os conversores de arquivos também ficam isolados em `features/`. O Conversor de
 Componentes e utilitários compartilhados entre ferramentas: `components/FileDropzone` (envio por clique ou arrastar e soltar), `components/StatusMessage` (mensagens de andamento, sucesso e erro), `components/WarningList` (aviso amarelo com lista rolável), `components/HelpToggle` (caixa "Como funciona?") e `lib/client/files.js` (`getFormattedTimestamp` e `downloadBlob`).
 
 Para incluir novas ferramentas, consulte o [guia Adicionando uma nova ferramenta](adicionando-ferramentas.md).
+
+### Página inicial e painel de uso
+
+A página inicial (`pages/index.js`) mostra a apresentação, o painel de uso (`components/UsagePanel`) e atalhos (`components/ShortcutCard`) para as ferramentas e aplicações que o visitante pode acessar. A tela "Em construção" que ocupava a home continua no repositório como `components/UnderConstruction`; para exibi-la de novo, basta `export { default } from "@/components/UnderConstruction";` em `pages/index.js`.
+
+O painel não identifica ninguém:
+
+- **Registro de uso.** `components/ToolPage` e as páginas de entretenimento chamam `hooks/use-usage-tracking.js`, que envia `{ kind, slug }` para `POST /api/v1/usage/events` (no máximo uma vez por ferramenta a cada sessão do navegador; nada é enviado com "Do Not Track"). `models/usage.js` valida o par contra os registros de `configs/` e soma 1 em `usage_daily_counts` (`day`, `kind`, `slug`, `total`), sem usuário, IP ou navegador e sem chaves estrangeiras. O histórico começa na data da migration.
+- **Resumo.** `GET /api/v1/usage/summary` agrega certidões emitidas por mês (fuso `America/Sao_Paulo`, sem as excluídas), as mais usadas nos últimos 30 dias, usuários cadastrados e cartas do Pokémon TCG Pocket marcadas. Em produção o resultado fica 5 minutos em memória (`lib/server/ttl-cache.js`); em desenvolvimento e testes não há cache.
+- **Exibição.** `lib/client/usage-panel.js` transforma o resumo em cartões e gráficos e descarta o que ainda não tem números, então a seção inteira some enquanto não houver dados.
+- **Detalhamento no `/admin`.** A seção "Uso do site" (`pages/admin/usage`, feature `read:usage`, privilegiada) usa `GET /api/v1/admin/usage` para mostrar o total por ferramenta e por dia, com filtro de período (7, 30, 90 ou 365 dias) e de ferramenta. A feature precisa ser atribuída a quem deve ver a tela, em `/admin/users`.
+- **Novas ferramentas.** Ferramentas novas (via `ToolPage`) são contabilizadas automaticamente; uma nova aplicação de entretenimento precisa chamar `useUsageTracking("entertainment", "<slug>")` na página.
 
 ## Banco de dados
 

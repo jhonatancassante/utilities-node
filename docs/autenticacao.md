@@ -173,6 +173,7 @@ O catálogo de features fica na tabela `features` (criado pelas migrations e edi
 | `create:migration`, `read:migration`                                                | Aplicar e consultar migrations                                                                               |
 | `read:status`                                                                       | Seleciona a representação do status; não restringe o endpoint público                                        |
 | `read:status:all`                                                                   | Permite incluir a versão do banco na resposta de status                                                      |
+| `read:usage`                                                                        | Consultar o detalhamento de uso das ferramentas e aplicações (`/admin/usage`)                                |
 | `read:audit`                                                                        | Consultar a trilha de auditoria de banimentos e as migrations aplicadas                                      |
 | `create/read/update/delete:feature`                                                 | Gerenciar o catálogo de features                                                                             |
 | `create/read/update/delete:position`                                                | Gerenciar cargos                                                                                             |
@@ -202,6 +203,7 @@ A lista de features de um usuário pode ser alterada pelo model `user.setFeature
 | `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Exigem a feature `create`, `read`, `update` ou `delete` correspondente ao método (ver [guia da API](api/README.md)) |
 | `/certificates`                                                                                  | Exige `read`, `create` ou `delete:certificate`; alteração exige `update:certificate` ou `update:certificate:others` |
 | `/entertainment/pokemon-pocket/*`                                                                | Exige `read:pocket_collection` (consulta) ou `update:pocket_collection` (marcar cartas)                             |
+| `GET /admin/usage`                                                                               | Exige `read:usage`                                                                                                  |
 | `GET /admin/audit/banned`                                                                        | Exige `read:audit`                                                                                                  |
 | `POST /users`                                                                                    | Exige `create:user`; disponível ao visitante padrão                                                                 |
 | `GET /users/{username}`                                                                          | Público; retorna somente a representação pública                                                                    |
