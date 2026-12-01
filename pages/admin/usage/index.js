@@ -7,6 +7,7 @@ import AppHead from "@/components/AppHead";
 import BarList from "@/components/BarList";
 import DataTable from "@/components/DataTable";
 import Layout from "@/components/Layout";
+import MonthlyBars from "@/components/MonthlyBars";
 import StatCard from "@/components/StatCard";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
@@ -15,7 +16,11 @@ import useSortableData from "@/hooks/use-sortable-data.js";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
 import requestAPI from "@/lib/client/api.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
-import { formatDay, resolveUsageItem } from "@/lib/client/usage-panel.js";
+import {
+  formatDay,
+  resolveUsageItem,
+  toMonthlyBars,
+} from "@/lib/client/usage-panel.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -115,6 +120,8 @@ function UsageAdminPage() {
                 Acessos às ferramentas e aplicações, sem identificar usuários.
                 Um acesso é contado uma vez por ferramenta a cada sessão do
                 navegador, e o histórico começa na data da primeira contagem.
+                Certidões, usuários e cartas do Pokémon TCG Pocket vêm direto do
+                banco e têm todo o histórico.
               </p>
             </header>
 
@@ -194,9 +201,52 @@ function UsageAdminPage() {
                         maximumFractionDigits: 1,
                       })}
                       label="Média de acessos por dia"
+                      hint={selectedLabel}
+                    />
+                  </li>
+                  <li>
+                    <StatCard
+                      icon="fa-file-alt"
+                      value={formatNumber(data.certificates.period_total)}
+                      label="Certidões emitidas no período"
+                      hint={`${formatNumber(data.certificates.current_month)} neste mês`}
+                    />
+                  </li>
+                  <li>
+                    <StatCard
+                      icon="fa-users"
+                      value={formatNumber(data.users.total)}
+                      label="Usuários cadastrados"
+                      hint={`${formatNumber(data.users.new_in_period)} no período`}
+                    />
+                  </li>
+                  <li>
+                    <StatCard
+                      icon="fa-layer-group"
+                      value={formatNumber(data.pocket.cards_total)}
+                      label="Cartas do Pokémon TCG Pocket marcadas"
+                      hint={`por ${formatNumber(data.pocket.users_total)} usuário(s)`}
                     />
                   </li>
                 </ul>
+
+                <div className={styles.charts}>
+                  <section className={styles.block}>
+                    <h2>Certidões emitidas por mês</h2>
+                    <MonthlyBars
+                      items={toMonthlyBars(data.certificates.by_month)}
+                      ariaLabel="Certidões emitidas por mês, nos últimos 12 meses"
+                    />
+                  </section>
+                  <section className={styles.block}>
+                    <h2>Acessos por mês</h2>
+                    <p className={styles.note}>{selectedLabel}</p>
+                    <MonthlyBars
+                      items={toMonthlyBars(data.usage_by_month)}
+                      ariaLabel="Acessos por mês, nos últimos 12 meses"
+                    />
+                  </section>
+                </div>
 
                 <section className={styles.block}>
                   <h2>Por ferramenta e aplicação</h2>

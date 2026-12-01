@@ -39,7 +39,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 16px;
   margin: 0 0 28px;
   padding: 0;
@@ -54,4 +54,25 @@
   margin-bottom: 16px;
   color: var(--text-primary);
   font-size: 1.1rem;
+}
+
+.charts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.charts .block {
+  margin-bottom: 0;
+  padding: 20px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.note {
+  margin: -8px 0 14px;
+  color: var(--text-faint);
+  font-size: 0.8rem;
 }

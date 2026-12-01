@@ -132,7 +132,7 @@ describe("models/authorization.js", () => {
       });
     });
 
-    test("read:usage expõe somente os totais por item e por dia", () => {
+    test("read:usage expõe somente os totais por item, por dia e os gerais", () => {
       const result = authorization.filterOutput(
         { features: [] },
         "read:usage",
@@ -143,6 +143,14 @@ describe("models/authorization.js", () => {
           total: 9,
           by_item: [{ kind: "tool", slug: "qr-code", total: 9, extra: "x" }],
           by_day: [{ day: "2026-11-29", total: 9, extra: "x" }],
+          usage_by_month: [{ month: "2026-11", total: 9, extra: "x" }],
+          certificates: {
+            current_month: 2,
+            period_total: 3,
+            by_month: [{ month: "2026-11", total: 2, user_id: "x" }],
+          },
+          users: { total: 5, new_in_period: 1, email: "x" },
+          pocket: { cards_total: 40, users_total: 2, email: "x" },
           internal: "não deve sair",
         },
       );
@@ -154,6 +162,14 @@ describe("models/authorization.js", () => {
         total: 9,
         by_item: [{ kind: "tool", slug: "qr-code", total: 9 }],
         by_day: [{ day: "2026-11-29", total: 9 }],
+        usage_by_month: [{ month: "2026-11", total: 9 }],
+        certificates: {
+          current_month: 2,
+          period_total: 3,
+          by_month: [{ month: "2026-11", total: 2 }],
+        },
+        users: { total: 5, new_in_period: 1 },
+        pocket: { cards_total: 40, users_total: 2 },
       });
     });
 
