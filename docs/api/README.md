@@ -242,7 +242,7 @@ Devolve `generated_at`, `certificates` (`current_month` e `by_month` dos último
 
 ### `GET /api/v1/admin/usage`
 
-Exige `read:usage`. Parâmetros opcionais: `days` (1 a 365, padrão 30) e `kind` + `slug` juntos para filtrar um item. Devolve `period_days`, `kind` e `slug` (do filtro, ou `null`), `total`, `by_item` (todas as ferramentas e aplicações, inclusive com zero, da mais para a menos usada) e `by_day` (um item por dia do período, do mais recente ao mais antigo, com `day` no formato `AAAA-MM-DD`, no fuso de São Paulo). `by_item` ignora o filtro de item; `total` e `by_day` respeitam. Período fora de 1 a 365 ou item inexistente respondem `400`.
+Exige `read:usage`. Parâmetros opcionais: `days` (1 a 365, padrão 30) e `kind` + `slug` juntos para filtrar um item. Devolve `period_days`, `kind` e `slug` (do filtro, ou `null`), `total`, `by_item` (todas as ferramentas e aplicações, inclusive com zero, da mais para a menos usada) e `by_day` (um item por dia do período, do mais recente ao mais antigo, com `day` no formato `AAAA-MM-DD`, no fuso de São Paulo). `by_item` ignora o filtro de item; `total`, `by_day` e `usage_by_month` (acessos dos últimos 12 meses) respeitam. Também devolve `certificates` (`current_month`, `period_total` e `by_month` dos últimos 12 meses), `users` (`total` e `new_in_period`) e `pocket` (`cards_total` e `users_total`, os usuários que marcaram ao menos uma carta), os mesmos números da página inicial com mais detalhe. Período fora de 1 a 365 ou item inexistente respondem `400`.
 
 ## Coleção do Pokémon TCG Pocket
 

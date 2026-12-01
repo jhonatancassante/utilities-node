@@ -2394,8 +2394,12 @@ paths:
         ferramenta/aplicação (todas as disponíveis, inclusive com zero) e o
         total por dia no período, do dia mais recente para o mais antigo
         (dias no fuso de São Paulo, incluindo os sem acesso). Com `kind` e
-        `slug` juntos, `by_day` e `total` passam a considerar só aquele item;
-        `by_item` continua com todos. Não há dados pessoais.
+        `slug` juntos, `by_day`, `usage_by_month` e `total` passam a
+        considerar só aquele item; `by_item` continua com todos. Traz também
+        os números gerais da página inicial com mais detalhe: certidões
+        emitidas (no período, no mês e por mês nos últimos 12 meses),
+        usuários cadastrados (e novos no período) e cartas do Pokémon TCG
+        Pocket marcadas. Não há dados pessoais.
       security:
         - SessionCookie: []
       parameters:
@@ -3115,6 +3119,41 @@ components:
             properties:
               day: { type: string, format: date, example: 2026-11-29 }
               total: { type: integer }
+        usage_by_month:
+          description: Acessos por mês nos últimos 12 meses (respeita o filtro de item).
+          type: array
+          items:
+            type: object
+            properties:
+              month: { type: string, example: 2026-11 }
+              total: { type: integer }
+        certificates:
+          type: object
+          properties:
+            current_month: { type: integer }
+            period_total:
+              type: integer
+              description: Certidões emitidas dentro do período (`days`).
+            by_month:
+              description: Certidões emitidas por mês nos últimos 12 meses.
+              type: array
+              items:
+                type: object
+                properties:
+                  month: { type: string, example: 2026-11 }
+                  total: { type: integer }
+        users:
+          type: object
+          properties:
+            total: { type: integer }
+            new_in_period: { type: integer }
+        pocket:
+          type: object
+          properties:
+            cards_total: { type: integer }
+            users_total:
+              type: integer
+              description: Usuários que marcaram ao menos uma carta.
     UsageSummary:
       type: object
       properties:

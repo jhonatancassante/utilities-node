@@ -17,7 +17,7 @@ features/<slug>/lib/                           lógica auxiliar independente de 
 tests/unit/features/<slug>/                   testes unitários da lógica
 ```
 
-> O uso de cada ferramenta é contabilizado de forma anônima: `components/ToolPage` já chama `useUsageTracking`, então nada precisa ser feito. Veja "Página inicial e painel de uso" em `docs/arquitetura.md`.
+> O uso de cada ferramenta é contabilizado de forma anônima: `components/ToolPage` já chama `useUsageTracking`, então nada precisa ser feito. Se a página não usar o `ToolPage` (layout próprio), chame `useUsageTracking("tool", "<slug>")` nela; o teste `tests/unit/pages/tools-usage-tracking.test.js` falha para qualquer ferramenta disponível sem registro. Veja "Página inicial e painel de uso" em `docs/arquitetura.md`.
 
 ## 1. Registrar a ferramenta
 
