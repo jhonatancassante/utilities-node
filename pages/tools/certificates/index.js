@@ -12,6 +12,7 @@ import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
+import useUsageTracking from "@/hooks/use-usage-tracking.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import { formatDate } from "@/lib/client/format.js";
 import requestAPI from "@/lib/client/api.js";
@@ -25,6 +26,9 @@ function CertificatesPage() {
     checks: [featureCheck("read:certificate", "/tools")],
   });
   const { user } = access;
+  useUsageTracking("tool", "certificates", {
+    enabled: access.state === "allowed",
+  });
   const [records, setRecords] = useState([]);
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
   const [search, setSearch] = useState("");

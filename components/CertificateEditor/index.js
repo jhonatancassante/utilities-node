@@ -7,6 +7,7 @@ import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
+import useUsageTracking from "@/hooks/use-usage-tracking.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import { formatDate } from "@/lib/client/format.js";
 import requestAPI from "@/lib/client/api.js";
@@ -35,6 +36,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     ],
   });
   const { user } = access;
+  useUsageTracking("tool", "certificates", {
+    enabled: access.state === "allowed",
+  });
   const isEditing = Boolean(recordId);
   const [record, setRecord] = useState(null);
   const [form, setForm] = useState({
