@@ -380,6 +380,26 @@ function filterOutput(user, feature, resource) {
         day: item.day,
         total: item.total,
       })),
+      usage_by_month: resource.usage_by_month.map((item) => ({
+        month: item.month,
+        total: item.total,
+      })),
+      certificates: {
+        current_month: resource.certificates.current_month,
+        period_total: resource.certificates.period_total,
+        by_month: resource.certificates.by_month.map((item) => ({
+          month: item.month,
+          total: item.total,
+        })),
+      },
+      users: {
+        total: resource.users.total,
+        new_in_period: resource.users.new_in_period,
+      },
+      pocket: {
+        cards_total: resource.pocket.cards_total,
+        users_total: resource.pocket.users_total,
+      },
     };
   }
 

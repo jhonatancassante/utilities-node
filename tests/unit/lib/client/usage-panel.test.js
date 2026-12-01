@@ -1,8 +1,10 @@
 import {
   formatDay,
+  formatMonthYearLabel,
   formatMonthLabel,
   resolveUsageItem,
   getUsageViewModel,
+  toMonthlyBars,
 } from "@/lib/client/usage-panel.js";
 
 const resolveItem = ({ slug }) =>
@@ -31,6 +33,27 @@ describe("lib/client/usage-panel.js", () => {
     test("Converte o mês no formato AAAA-MM para a abreviação em português", () => {
       expect(formatMonthLabel("2026-01")).toBe("jan");
       expect(formatMonthLabel("2026-12")).toBe("dez");
+    });
+  });
+
+  describe(".formatMonthYearLabel()", () => {
+    test("Mostra mês abreviado e ano com dois dígitos", () => {
+      expect(formatMonthYearLabel("2026-11")).toBe("nov/26");
+      expect(formatMonthYearLabel("2027-01")).toBe("jan/27");
+    });
+  });
+
+  describe(".toMonthlyBars()", () => {
+    test("Converte a série mensal em colunas e destaca o último mês", () => {
+      expect(
+        toMonthlyBars([
+          { month: "2026-10", total: 4 },
+          { month: "2026-11", total: 0 },
+        ]),
+      ).toEqual([
+        { key: "2026-10", label: "out/26", value: 4, highlight: false },
+        { key: "2026-11", label: "nov/26", value: 0, highlight: true },
+      ]);
     });
   });
 

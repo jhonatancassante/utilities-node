@@ -21,6 +21,26 @@ async function createSessionWithFeatures(features) {
   return session.token;
 }
 
+async function createCertificate(userId, protocolNumber, createdAt = "now()") {
+  await database.query({
+    text: `
+      INSERT INTO certificates (
+        protocol_number, protocol_year, applicant_name, purpose,
+        physical_property_id, physical_registration, owner_name, promissory_buyer,
+        property_street, property_number, property_neighborhood,
+        land_area, built_area, land_value, building_value, total_value,
+        issuer_name, issuer_position, user_id, created_at
+      )
+      VALUES (
+        $1, 2026, 'Requerente de teste', 'Valor venal',
+        1, '001.001', 'Proprietário', 'Compromissário', 'Rua de Teste', 1, 'Centro',
+        100, 50, 1000, 1000, 2000, 'Emissor', 'Cargo', $2, ${createdAt}
+      )
+    ;`,
+    values: [protocolNumber, userId],
+  });
+}
+
 describe("GET /api/v1/admin/usage", () => {
   describe("Usuário anônimo", () => {
     test("Consultando o uso do site", async () => {
@@ -95,6 +115,66 @@ describe("GET /api/v1/admin/usage", () => {
       expect(body.by_day[0].total).toBe(10);
       expect(body.by_day[1].total).toBe(2);
       expect(body.by_day[10].total).toBe(4);
+    });
+
+    test("Inclui certidões, usuários e cartas do Pocket, como na página inicial", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
+      await createCertificate(user.id, 1);
+      await createCertificate(user.id, 2);
+      await createCertificate(
+        user.id,
+        3,
+        "date_trunc('month', now()) - interval '2 months' + interval '12 hours'",
+      );
+      await createCertificate(
+        user.id,
+        4,
+        "date_trunc('month', now()) - interval '18 months'",
+      );
+      await createCertificate(user.id, 5);
+      await database.query({
+        text: "UPDATE certificates SET deleted_at = now() WHERE protocol_number = 5;",
+      });
+      await database.query({
+        text: "INSERT INTO user_pocket_cards (user_id, card_id) VALUES ($1, 'a1-001'), ($1, 'a1-002');",
+        values: [user.id],
+      });
+      const usersTotal = (
+        await database.query(
+          "SELECT COUNT(*)::int AS total FROM users WHERE deleted_at IS NULL;",
+        )
+      ).rows[0].total;
+
+      const body = await (await getUsage("", session.token)).json();
+
+      expect(body.certificates.current_month).toBe(2);
+      expect(body.certificates.period_total).toBe(2);
+      expect(body.certificates.by_month).toHaveLength(12);
+      expect(body.certificates.by_month[9].total).toBe(1);
+      expect(body.certificates.by_month[11].total).toBe(2);
+      expect(body.users).toEqual({
+        total: usersTotal,
+        new_in_period: usersTotal,
+      });
+      expect(body.pocket).toEqual({ cards_total: 2, users_total: 1 });
+      expect(body.usage_by_month).toHaveLength(12);
+      expect(
+        body.usage_by_month.reduce((sum, month) => sum + month.total, 0),
+      ).toBe(66);
+    });
+
+    test("Os acessos por mês respeitam o filtro de ferramenta", async () => {
+      const token = await createSessionWithFeatures(["read:usage"]);
+
+      const body = await (
+        await getUsage("?kind=tool&slug=pdf-merger", token)
+      ).json();
+
+      expect(
+        body.usage_by_month.reduce((sum, month) => sum + month.total, 0),
+      ).toBe(3);
     });
 
     test("Filtrando por período", async () => {

@@ -8,6 +8,7 @@ import { createTtlCache } from "@/lib/server/ttl-cache.js";
 // dado pessoal é registrado.
 const TIME_ZONE = "America/Sao_Paulo";
 const SUMMARY_MONTHS = 6;
+const DETAIL_MONTHS = 12;
 const TOP_USAGE_DAYS = 30;
 const TOP_USAGE_LIMIT = 5;
 const DETAIL_DEFAULT_DAYS = 30;
@@ -60,31 +61,42 @@ async function recordEvent(inputValues) {
   return { kind, slug };
 }
 
+const MONTHS_CTE = `
+  WITH months AS (
+    SELECT generate_series(
+      date_trunc('month', now() AT TIME ZONE '${TIME_ZONE}')
+        - make_interval(months => $1 - 1),
+      date_trunc('month', now() AT TIME ZONE '${TIME_ZONE}'),
+      interval '1 month'
+    ) AS month
+  )
+`;
+
+// Certidões emitidas (não excluídas) por mês, do mais antigo ao atual.
+async function queryCertificatesByMonth(months) {
+  const result = await database.query({
+    text: `
+      ${MONTHS_CTE}
+      SELECT
+        to_char(months.month, 'YYYY-MM') AS month,
+        COUNT(certificates.id)::int AS total
+      FROM months
+      LEFT JOIN certificates
+        ON certificates.deleted_at IS NULL
+        AND date_trunc('month', certificates.created_at AT TIME ZONE '${TIME_ZONE}') = months.month
+      GROUP BY months.month
+      ORDER BY months.month
+    ;`,
+    values: [months],
+  });
+
+  return result.rows;
+}
+
 async function loadSummary() {
   const [monthsResult, usageResult, usersResult, cardsResult] =
     await Promise.all([
-      database.query({
-        text: `
-          WITH months AS (
-            SELECT generate_series(
-              date_trunc('month', now() AT TIME ZONE '${TIME_ZONE}')
-                - make_interval(months => $1 - 1),
-              date_trunc('month', now() AT TIME ZONE '${TIME_ZONE}'),
-              interval '1 month'
-            ) AS month
-          )
-          SELECT
-            to_char(months.month, 'YYYY-MM') AS month,
-            COUNT(certificates.id)::int AS total
-          FROM months
-          LEFT JOIN certificates
-            ON certificates.deleted_at IS NULL
-            AND date_trunc('month', certificates.created_at AT TIME ZONE '${TIME_ZONE}') = months.month
-          GROUP BY months.month
-          ORDER BY months.month
-        ;`,
-        values: [SUMMARY_MONTHS],
-      }),
+      queryCertificatesByMonth(SUMMARY_MONTHS),
       database.query({
         text: `
           SELECT kind, slug, SUM(total)::int AS total
@@ -107,7 +119,7 @@ async function loadSummary() {
       ;`),
     ]);
 
-  const byMonth = monthsResult.rows;
+  const byMonth = monthsResult;
 
   return {
     generated_at: new Date().toISOString(),
@@ -144,12 +156,21 @@ function parseDays(value) {
 }
 
 // Detalhamento para a administração: total por ferramenta/aplicação e total
-// por dia no período. `kind` e `slug` (opcionais, juntos) filtram os dias.
+// por dia no período, mais os mesmos números gerais da página inicial
+// (certidões, usuários e cartas do Pocket) com mais detalhe. `kind` e `slug` (opcionais, juntos) filtram os dias.
 async function getDetail({ days, kind, slug } = {}) {
   const periodDays = parseDays(days);
   const filter = kind || slug ? validateEvent({ kind, slug }) : null;
 
-  const [itemsResult, daysResult] = await Promise.all([
+  const [
+    itemsResult,
+    daysResult,
+    certificatesByMonth,
+    certificatesPeriodResult,
+    usageByMonthResult,
+    usersResult,
+    pocketResult,
+  ] = await Promise.all([
     database.query({
       text: `
         SELECT kind, slug, SUM(total)::int AS total
@@ -183,6 +204,57 @@ async function getDetail({ days, kind, slug } = {}) {
       ;`,
       values: [periodDays, filter?.kind ?? null, filter?.slug ?? null],
     }),
+    queryCertificatesByMonth(DETAIL_MONTHS),
+    database.query({
+      text: `
+        SELECT COUNT(*)::int AS total
+        FROM certificates
+        WHERE deleted_at IS NULL
+          AND (created_at AT TIME ZONE '${TIME_ZONE}')::date
+            > (now() AT TIME ZONE '${TIME_ZONE}')::date - $1::int
+      ;`,
+      values: [periodDays],
+    }),
+    database.query({
+      text: `
+        ${MONTHS_CTE}
+        SELECT
+          to_char(months.month, 'YYYY-MM') AS month,
+          COALESCE(SUM(usage_daily_counts.total), 0)::int AS total
+        FROM months
+        LEFT JOIN usage_daily_counts
+          ON date_trunc('month', usage_daily_counts.day::timestamp) = months.month
+          AND (
+            $2::text IS NULL
+            OR (usage_daily_counts.kind = $2::text AND usage_daily_counts.slug = $3::text)
+          )
+        GROUP BY months.month
+        ORDER BY months.month
+      ;`,
+      values: [DETAIL_MONTHS, filter?.kind ?? null, filter?.slug ?? null],
+    }),
+    database.query({
+      text: `
+        SELECT
+          COUNT(*)::int AS total,
+          COUNT(*) FILTER (
+            WHERE (created_at AT TIME ZONE '${TIME_ZONE}')::date
+              > (now() AT TIME ZONE '${TIME_ZONE}')::date - $1::int
+          )::int AS new_in_period
+        FROM users
+        WHERE deleted_at IS NULL
+      ;`,
+      values: [periodDays],
+    }),
+    database.query(`
+      SELECT
+        COUNT(*)::int AS cards_total,
+        COUNT(DISTINCT user_pocket_cards.user_id)::int AS users_total
+      FROM user_pocket_cards
+      INNER JOIN users
+        ON users.id = user_pocket_cards.user_id
+        AND users.deleted_at IS NULL
+    ;`),
   ]);
 
   const totalsByItem = new Map(
@@ -205,6 +277,14 @@ async function getDetail({ days, kind, slug } = {}) {
     total: daysResult.rows.reduce((sum, row) => sum + row.total, 0),
     by_item: byItem,
     by_day: daysResult.rows,
+    usage_by_month: usageByMonthResult.rows,
+    certificates: {
+      current_month: certificatesByMonth.at(-1)?.total ?? 0,
+      period_total: certificatesPeriodResult.rows[0].total,
+      by_month: certificatesByMonth,
+    },
+    users: usersResult.rows[0],
+    pocket: pocketResult.rows[0],
   };
 }
 
