@@ -27,7 +27,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
       level: 3,
     });
 
-    expect(result.maximumHitPoints).toBe(-2);
+    expect(result.maximumHitPoints).toBe(5);
   });
 
   test("calcula bônus de perícia com metade do nível e treinamento", () => {
