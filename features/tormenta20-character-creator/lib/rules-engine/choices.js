@@ -208,14 +208,20 @@ export function resolveOriginBenefits({
   const specialChoices = origin.specialChoices || [];
 
   if (originId === "amnesiac") {
-    if (!specialSelections.gameMasterSkill || !specialSelections.gameMasterPower) {
+    if (
+      !specialSelections.gameMasterSkill ||
+      !specialSelections.gameMasterPower
+    ) {
       errors.push(
         "O mestre deve definir uma perícia e um poder para o personagem amnésico.",
       );
     }
 
-    if (selectedSkills.length || selectedPowers.length !== 1 ||
-      selectedPowers[0] !== "gradual-memories") {
+    if (
+      selectedSkills.length !== 0 ||
+      selectedPowers.length !== 1 ||
+      selectedPowers[0] !== "gradual-memories"
+    ) {
       errors.push(
         "O amnésico recebe Lembranças Graduais, além das escolhas definidas pelo mestre.",
       );
@@ -225,34 +231,61 @@ export function resolveOriginBenefits({
       errors.push("Escolha exatamente dois benefícios da origem.");
     }
 
+    if (new Set(selectedSkills).size !== selectedSkills.length) {
+      errors.push("Não escolha a mesma perícia mais de uma vez.");
+    }
+
+    if (new Set(selectedPowers).size !== selectedPowers.length) {
+      errors.push("Não escolha o mesmo poder mais de uma vez.");
+    }
+
     if (selectedSkills.some((id) => !origin.skills.includes(id))) {
-      errors.push("Uma ou mais perícias não fazem parte dos benefícios da origem.");
+      errors.push(
+        "Uma ou mais perícias não fazem parte dos benefícios da origem.",
+      );
     }
 
-    const allowedPowers = origin.powers || [];
-    const selectedPowerIds = selectedPowers.filter((id) =>
-      allowedPowers.includes(id),
-    );
-    const invalidPowerCount = selectedPowers.length - selectedPowerIds.length;
-    const hasCombatChoice =
-      specialChoices.includes("one-combat-power") &&
-      Boolean(specialSelections.combatPower);
-    const hasTormentaChoice =
-      specialChoices.includes("one-tormenta-power") &&
-      Boolean(specialSelections.tormentaPower);
+    const specialPowerIds = [
+      specialSelections.combatPower,
+      specialSelections.tormentaPower,
+    ].filter(Boolean);
+    const allowedPowers = new Set([
+      ...(origin.powers || []),
+      ...specialPowerIds,
+    ]);
 
-    if (invalidPowerCount > 0 && !hasCombatChoice && !hasTormentaChoice) {
-      errors.push("Um ou mais poderes não fazem parte dos benefícios da origem.");
+    if (selectedPowers.some((id) => !allowedPowers.has(id))) {
+      errors.push(
+        "Um ou mais poderes não fazem parte dos benefícios da origem.",
+      );
     }
 
-    if (hasCombatChoice && selectedPowers.includes(specialSelections.combatPower)) {
-      // The selected combat power is represented by the supplied special choice.
-    } else if (specialChoices.includes("one-combat-power") && !hasCombatChoice) {
-      errors.push("Escolha um poder de combate para completar os benefícios da origem.");
+    if (
+      specialSelections.combatPower &&
+      !specialChoices.includes("one-combat-power")
+    ) {
+      errors.push("Esta origem não permite escolher um poder de combate.");
     }
 
-    if (specialChoices.includes("one-tormenta-power") && !hasTormentaChoice) {
-      errors.push("Escolha um poder da Tormenta para completar os benefícios da origem.");
+    if (
+      specialSelections.tormentaPower &&
+      !specialChoices.includes("one-tormenta-power")
+    ) {
+      errors.push("Esta origem não permite escolher um poder da Tormenta.");
+    }
+
+    if (
+      specialSelections.combatPower &&
+      !selectedPowers.includes(specialSelections.combatPower)
+    ) {
+      errors.push("Inclua o poder de combate escolhido entre os benefícios.");
+    }
+
+    if (
+      specialSelections.tormentaPower &&
+      !selectedPowers.includes(specialSelections.tormentaPower)
+    ) {
+      errors.push("Inclua o poder da Tormenta escolhido entre os benefícios.");
     }
   }
 

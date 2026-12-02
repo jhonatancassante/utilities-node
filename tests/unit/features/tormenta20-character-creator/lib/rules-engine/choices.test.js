@@ -3,6 +3,7 @@ import {
   getAvailableOptions,
   resolveChoice,
   resolveHumanVersatility,
+  resolveOriginBenefits,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
 
@@ -90,5 +91,53 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
     expect(
       resolveHumanVersatility({ selectedSkills: ["stealth"] }).valid,
     ).toBe(false);
+  });
+});
+
+describe("motor de regras de Tormenta20 — origens", () => {
+  test("permite escolher dois benefícios da lista da origem", () => {
+    expect(
+      resolveOriginBenefits({
+        originId: "acolyte",
+        selectedSkills: ["medicine"],
+        selectedPowers: ["iron-will"],
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("impede escolher um benefício que não pertence à origem", () => {
+    expect(
+      resolveOriginBenefits({
+        originId: "acolyte",
+        selectedSkills: ["fight"],
+        selectedPowers: ["iron-will"],
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("valida os benefícios especiais do amnésico", () => {
+    const result = resolveOriginBenefits({
+      originId: "amnesiac",
+      selectedPowers: ["gradual-memories"],
+      specialSelections: {
+        gameMasterSkill: "perception",
+        gameMasterPower: "lucky",
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.selected.skills).toEqual(["perception"]);
+    expect(result.selected.powers).toEqual(["lucky", "gradual-memories"]);
+  });
+
+  test("permite a escolha de poder de combate quando a origem oferece essa opção", () => {
+    expect(
+      resolveOriginBenefits({
+        originId: "henchman",
+        selectedSkills: ["fight"],
+        selectedPowers: ["combat-power-example"],
+        specialSelections: { combatPower: "combat-power-example" },
+      }).valid,
+    ).toBe(true);
   });
 });
