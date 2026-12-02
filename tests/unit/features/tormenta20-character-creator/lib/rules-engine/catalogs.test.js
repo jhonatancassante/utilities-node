@@ -1,4 +1,5 @@
 import { attributes } from "@/features/tormenta20-character-creator/lib/rules-engine/data/attributes.js";
+import { deities } from "@/features/tormenta20-character-creator/lib/rules-engine/data/deities.js";
 import { classes } from "@/features/tormenta20-character-creator/lib/rules-engine/data/classes.js";
 import { origins } from "@/features/tormenta20-character-creator/lib/rules-engine/data/origins.js";
 import { races } from "@/features/tormenta20-character-creator/lib/rules-engine/data/races.js";
@@ -16,6 +17,7 @@ describe("catálogos de Tormenta20", () => {
 
   test("disponibiliza as perícias e origens do catálogo inicial", () => {
     expect(Object.keys(skills)).toHaveLength(29);
-    expect(origins.length).toBeGreaterThan(0);
+    expect(origins).toHaveLength(35);
+    expect(Object.keys(deities)).toHaveLength(20);
   });
 });
