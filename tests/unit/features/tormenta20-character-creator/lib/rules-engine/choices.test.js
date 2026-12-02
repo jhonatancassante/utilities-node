@@ -160,14 +160,14 @@ describe("motor de regras de Tormenta20 — escolhas raciais", () => {
     expect(
       resolveRaceChoices({
         raceId: "merfolk",
-        selections: { songOfTheSeas: ["sleep", "charm"] },
+        selections: { songOfTheSeas: ["sono", "enfeiticar"] },
       }).valid,
     ).toBe(true);
 
     expect(
       resolveRaceChoices({
         raceId: "merfolk",
-        selections: { songOfTheSeas: ["sleep", "sleep"] },
+        selections: { songOfTheSeas: ["sono", "sono"] },
       }).valid,
     ).toBe(false);
   });
@@ -300,5 +300,23 @@ describe("motor de regras de Tormenta20 — devoções", () => {
         classIds: ["paladin"],
       }).eligible,
     ).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — magias raciais", () => {
+  test("exige magia de 1º círculo para a Tatuagem Mística do qareen", () => {
+    expect(
+      resolveRaceChoices({
+        raceId: "qareen",
+        selections: { mysticTattoo: "luz" },
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveRaceChoices({
+        raceId: "qareen",
+        selections: { mysticTattoo: "desejo" },
+      }).valid,
+    ).toBe(false);
   });
 });

@@ -3,6 +3,7 @@ import { races as racesById } from "./data/races.js";
 import { classes as classesById } from "./data/classes.js";
 import { skills as skillsById } from "./data/skills.js";
 import { deities as deitiesById } from "./data/deities.js";
+import { spells as spellsCatalog } from "./data/spells.js";
 
 function describeMissingRequirement(requirement) {
   if (requirement.minLevel) {
@@ -379,8 +380,15 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     }
 
     if (choiceId === "mysticTattoo") {
-      if (!selections.mysticTattoo) {
-        errors.push("Escolha a magia concedida pela Tatuagem Mística.");
+      const selectedSpell = spellsCatalog.find(
+        (spell) =>
+          spell.id === selections.mysticTattoo && spell.circle === 1,
+      );
+
+      if (!selectedSpell) {
+        errors.push(
+          "Escolha uma magia válida de 1º círculo para a Tatuagem Mística.",
+        );
         continue;
       }
 

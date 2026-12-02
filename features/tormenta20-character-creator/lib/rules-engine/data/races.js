@@ -227,7 +227,7 @@ export const races = Object.freeze({
     },
     features: ["song-of-the-seas", "master-of-the-trident", "amphibious-transformation"],
     choices: {
-      songOfTheSeas: ["frighten", "command", "shatter", "charm", "hypnotism", "sleep"],
+      songOfTheSeas: ["amedrontar", "comando", "despedacar", "enfeiticar", "hipnotismo", "sono"],
     },
     traits: {
       tridentIsSimpleWeapon: true,
@@ -245,7 +245,7 @@ export const races = Object.freeze({
     attributeModifiers: { charisma: 2, dexterity: 1, strength: -2 },
     features: ["butterfly-wings", "nature-spirit", "faerie-magic"],
     choices: {
-      faerieMagic: ["create-illusion", "charm", "light", "sleep"],
+      faerieMagic: ["criar-ilusao", "enfeiticar", "luz", "sono"],
     },
     traits: {
       size: "tiny",
