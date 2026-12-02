@@ -318,6 +318,31 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
   const selected = {};
 
   for (const [choiceId, allowedValues] of Object.entries(race.choices || {})) {
+    if (choiceId === "posthumousMemory") {
+      const value = selections[choiceId];
+
+      if (!allowedValues.includes(value?.type)) {
+        errors.push("Escolha uma opção válida para Memória Póstuma.");
+        continue;
+      }
+
+      if (
+        (value.type === "trained-skill" || value.type === "general-power") &&
+        !value.id
+      ) {
+        errors.push("Informe a opção escolhida para Memória Póstuma.");
+        continue;
+      }
+
+      if (value.type === "humanoid-race-feature" && !value.raceId) {
+        errors.push("Escolha a raça humanoide da Memória Póstuma.");
+        continue;
+      }
+
+      selected[choiceId] = value;
+      continue;
+    }
+
     if (Array.isArray(allowedValues)) {
       const value = selections[choiceId];
 
@@ -343,33 +368,6 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       if (!allowedValues.includes(value)) {
         errors.push(`Escolha uma opção válida para ${choiceId}.`);
-        continue;
-      }
-
-      selected[choiceId] = value;
-      continue;
-    }
-
-    if (choiceId === "posthumousMemory") {
-      const value = selections[choiceId];
-
-      if (!allowedValues.includes(value?.type)) {
-        errors.push("Escolha uma opção válida para Memória Póstuma.");
-        continue;
-      }
-
-      if (value.type === "trained-skill" && !value.id) {
-        errors.push("Escolha a perícia concedida por Memória Póstuma.");
-        continue;
-      }
-
-      if (value.type === "general-power" && !value.id) {
-        errors.push("Escolha o poder geral concedido por Memória Póstuma.");
-        continue;
-      }
-
-      if (value.type === "humanoid-race-feature" && !value.raceId) {
-        errors.push("Escolha a raça humanoide da Memória Póstuma.");
         continue;
       }
 
@@ -403,5 +401,34 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     errors,
     selected: errors.length === 0 ? selected : null,
     originAllowed: race.choices?.origin?.allowed !== false,
+  };
+}
+
+export function resolveLefouDeformity({
+  selectedSkills = [],
+  selectedTormentaPower = null,
+}) {
+  const errors = [];
+
+  if (new Set(selectedSkills).size !== selectedSkills.length) {
+    errors.push("As perícias escolhidas devem ser diferentes.");
+  }
+
+  if (selectedTormentaPower) {
+    if (selectedSkills.length !== 1) {
+      errors.push(
+        "Ao trocar uma perícia por um poder da Tormenta, escolha exatamente uma perícia.",
+      );
+    }
+  } else if (selectedSkills.length !== 2) {
+    errors.push("Escolha duas perícias para a Deformidade.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0
+      ? { skills: selectedSkills, tormentaPower: selectedTormentaPower }
+      : null,
   };
 }

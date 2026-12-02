@@ -5,6 +5,7 @@ import {
   resolveHumanVersatility,
   resolveOriginBenefits,
   resolveRaceChoices,
+  resolveLefouDeformity,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
 
@@ -176,5 +177,30 @@ describe("motor de regras de Tormenta20 — escolhas raciais", () => {
         selections: { elementalSource: "fire", generalPower: "combatDefense" },
       }).valid,
     ).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — deformidade do lefou", () => {
+  test("permite escolher duas perícias", () => {
+    expect(
+      resolveLefouDeformity({
+        selectedSkills: ["stealth", "intimidation"],
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("permite trocar um bônus de perícia por poder da Tormenta", () => {
+    expect(
+      resolveLefouDeformity({
+        selectedSkills: ["stealth"],
+        selectedTormentaPower: "red-power-example",
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("rejeita a escolha de uma única perícia sem poder da Tormenta", () => {
+    expect(
+      resolveLefouDeformity({ selectedSkills: ["stealth"] }).valid,
+    ).toBe(false);
   });
 });

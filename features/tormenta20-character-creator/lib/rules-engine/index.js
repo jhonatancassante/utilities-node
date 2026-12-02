@@ -20,4 +20,5 @@ export {
   resolveHumanVersatility,
   resolveOriginBenefits,
   resolveRaceChoices,
+  resolveLefouDeformity,
 } from "./choices.js";
