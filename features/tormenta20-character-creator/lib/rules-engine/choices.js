@@ -111,14 +111,10 @@ export function evaluateRequirements(requirements = {}, character = {}) {
 
 export function getAvailableOptions(options, character) {
   return options.filter((option) => {
-    if (option.repeatable) {
-      return evaluateRequirements(option.requirements, character).eligible;
-    }
-
     const alreadySelected = (character.selections || []).includes(option.id);
 
     return (
-      !alreadySelected &&
+      (option.repeatable || !alreadySelected) &&
       evaluateRequirements(option.requirements, character).eligible
     );
   });
@@ -136,18 +132,25 @@ export function resolveChoice({
   }
 
   const availableOptions = getAvailableOptions(options, character);
-  const availableIds = new Set(availableOptions.map(({ id }) => id));
+  const optionById = new Map(
+    availableOptions.map((option) => [option.id, option]),
+  );
   const errors = [];
 
   if (selectedIds.length < minimum || selectedIds.length > maximum) {
     errors.push(`Escolha entre ${minimum} e ${maximum} opção(ões).`);
   }
 
-  if (new Set(selectedIds).size !== selectedIds.length) {
+  if (
+    selectedIds.some((id, index) => {
+      if (selectedIds.indexOf(id) === index) return false;
+      return !optionById.get(id)?.repeatable;
+    })
+  ) {
     errors.push("Não é permitido selecionar a mesma opção mais de uma vez.");
   }
 
-  if (selectedIds.some((id) => !availableIds.has(id))) {
+  if (selectedIds.some((id) => !optionById.has(id))) {
     errors.push("Uma ou mais opções não atendem aos requisitos.");
   }
 
@@ -155,5 +158,34 @@ export function resolveChoice({
     valid: errors.length === 0,
     errors,
     selected: errors.length === 0 ? selectedIds : [],
+  };
+}
+
+export function resolveHumanVersatility({
+  selectedSkills = [],
+  selectedGeneralPower = null,
+}) {
+  const errors = [];
+
+  if (new Set(selectedSkills).size !== selectedSkills.length) {
+    errors.push("Não é permitido escolher a mesma perícia duas vezes.");
+  }
+
+  if (selectedGeneralPower) {
+    if (selectedSkills.length !== 1) {
+      errors.push(
+        "Ao trocar uma perícia por um poder geral, escolha exatamente uma perícia.",
+      );
+    }
+  } else if (selectedSkills.length !== 2) {
+    errors.push("Escolha duas perícias para a habilidade Versátil.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0
+      ? { skills: selectedSkills, generalPower: selectedGeneralPower }
+      : null,
   };
 }

@@ -1,0 +1,142 @@
+import { classes } from "./data/classes.js";
+
+export const characterLevels = Object.freeze([
+  { level: 1, experience: 0 },
+  { level: 2, experience: 1000 },
+  { level: 3, experience: 3000 },
+  { level: 4, experience: 6000 },
+  { level: 5, experience: 10000 },
+  { level: 6, experience: 15000 },
+  { level: 7, experience: 21000 },
+  { level: 8, experience: 28000 },
+  { level: 9, experience: 36000 },
+  { level: 10, experience: 45000 },
+  { level: 11, experience: 55000 },
+  { level: 12, experience: 66000 },
+  { level: 13, experience: 78000 },
+  { level: 14, experience: 91000 },
+  { level: 15, experience: 105000 },
+  { level: 16, experience: 120000 },
+  { level: 17, experience: 136000 },
+  { level: 18, experience: 153000 },
+  { level: 19, experience: 171000 },
+  { level: 20, experience: 190000 },
+]);
+
+export function getCharacterLevel(experience) {
+  if (!Number.isInteger(experience) || experience < 0) {
+    throw new Error("A experiência deve ser um número inteiro não negativo.");
+  }
+
+  return characterLevels.reduce(
+    (level, entry) =>
+      experience >= entry.experience ? entry.level : level,
+    1,
+  );
+}
+
+export function getSkillTrainingBonus(level) {
+  if (!Number.isInteger(level) || level < 1 || level > 20) {
+    throw new Error("O nível do personagem deve estar entre 1 e 20.");
+  }
+
+  if (level >= 15) return 6;
+  if (level >= 7) return 4;
+  return 2;
+}
+
+export function getSkillLevelBonus(level) {
+  if (!Number.isInteger(level) || level < 1 || level > 20) {
+    throw new Error("O nível do personagem deve estar entre 1 e 20.");
+  }
+
+  return Math.floor(level / 2);
+}
+
+export function calculateMulticlassStats({
+  attributes,
+  classLevels,
+  classChoices = {},
+  armorDefense = 0,
+  shieldDefense = 0,
+  otherDefense = 0,
+}) {
+  const entries = Object.entries(classLevels || {}).filter(
+    ([, level]) => level > 0,
+  );
+
+  if (entries.length === 0) {
+    throw new Error("Informe ao menos um nível de classe.");
+  }
+
+  const characterLevel = entries.reduce(
+    (total, [, level]) => total + level,
+    0,
+  );
+
+  if (
+    entries.some(([, level]) => !Number.isInteger(level) || level < 1) ||
+    characterLevel > 20
+  ) {
+    throw new Error("A soma dos níveis de classe deve estar entre 1 e 20.");
+  }
+
+  let maximumHitPoints = 0;
+  let maximumMana = 0;
+
+  for (const [classId, level] of entries) {
+    const characterClass = classes[classId];
+
+    if (!characterClass) {
+      throw new Error(`Classe não encontrada: ${classId}.`);
+    }
+
+    const constitution = attributes?.constitution || 0;
+    const isFirstClass = maximumHitPoints === 0;
+    const firstLevelHitPoints = isFirstClass
+      ? characterClass.hitPoints.initial + constitution
+      : characterClass.hitPoints.perLevel + constitution;
+    const additionalLevels = level - 1;
+    const hitPointsPerLevel = Math.max(
+      1,
+      characterClass.hitPoints.perLevel + constitution,
+    );
+
+    maximumHitPoints +=
+      firstLevelHitPoints + additionalLevels * hitPointsPerLevel;
+
+    const manaAttribute = characterClass.mana.attribute
+      ? attributes?.[characterClass.mana.attribute] || 0
+      : characterClass.mana.attributeChoice
+        ? attributes?.[classChoices[classId]?.magicAttribute] || 0
+        : 0;
+
+    if (
+      characterClass.mana.attributeChoice &&
+      !characterClass.mana.attributeChoice.includes(
+        classChoices[classId]?.magicAttribute,
+      )
+    ) {
+      throw new Error(
+        `Escolha um atributo-chave válido para a classe ${characterClass.name}.`,
+      );
+    }
+
+    maximumMana += characterClass.mana.perLevel * level + manaAttribute;
+  }
+
+  return {
+    characterLevel,
+    classLevels: { ...classLevels },
+    maximumHitPoints,
+    maximumMana,
+    defense:
+      10 +
+      (attributes?.dexterity || 0) +
+      armorDefense +
+      shieldDefense +
+      otherDefense,
+    skillTrainingBonus: getSkillTrainingBonus(characterLevel),
+    halfLevel: getSkillLevelBonus(characterLevel),
+  };
+}

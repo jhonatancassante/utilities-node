@@ -3,6 +3,12 @@ export {
   calculateSkillBonus,
 } from "./calculations.js";
 export {
+  calculateMulticlassStats,
+  getCharacterLevel,
+  getSkillLevelBonus,
+  getSkillTrainingBonus,
+} from "./progression.js";
+export {
   applyRaceModifiers,
   validatePointBuy,
   convertRollToAttribute,
@@ -11,4 +17,5 @@ export {
   evaluateRequirements,
   getAvailableOptions,
   resolveChoice,
+  resolveHumanVersatility,
 } from "./choices.js";
