@@ -1,4 +1,5 @@
 import { classes } from "./data/classes.js";
+import { getClassLevelFeatures } from "./data/class-progressions.js";
 
 export const characterLevels = Object.freeze([
   { level: 1, experience: 0 },
@@ -140,5 +141,51 @@ export function calculateMulticlassStats({
       otherDefense,
     skillTrainingBonus: getSkillTrainingBonus(characterLevel),
     halfLevel: getSkillLevelBonus(characterLevel),
+  };
+}
+
+export function getCharacterClassProgression(classLevels = {}) {
+  const progression = [];
+
+  for (const [classId, classLevel] of Object.entries(classLevels)) {
+    if (!Number.isInteger(classLevel) || classLevel < 0 || classLevel > 20) {
+      throw new Error("O nível de cada classe deve estar entre 0 e 20.");
+    }
+
+    if (classLevel === 0) continue;
+
+    const classFeatures = [];
+
+    for (let level = 1; level <= classLevel; level++) {
+      const benefits = getClassLevelFeatures(classId, level);
+
+      classFeatures.push({
+        level,
+        features: benefits.features,
+        classPowerChoice: benefits.classPowerChoice,
+      });
+    }
+
+    progression.push({ classId, classLevel, levels: classFeatures });
+  }
+
+  const characterLevel = progression.reduce(
+    (total, entry) => total + entry.classLevel,
+    0,
+  );
+
+  if (characterLevel < 1 || characterLevel > 20) {
+    throw new Error("A soma dos níveis de classe deve estar entre 1 e 20.");
+  }
+
+  return {
+    characterLevel,
+    classes: progression,
+    classPowerChoices: progression.reduce(
+      (total, entry) =>
+        total +
+        entry.levels.filter(({ classPowerChoice }) => classPowerChoice).length,
+      0,
+    ),
   };
 }

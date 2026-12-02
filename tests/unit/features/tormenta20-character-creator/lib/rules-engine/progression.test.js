@@ -1,6 +1,7 @@
 import {
   calculateMulticlassStats,
   getCharacterLevel,
+  getCharacterClassProgression,
   getSkillLevelBonus,
   getSkillTrainingBonus,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/progression.js";
@@ -50,6 +51,26 @@ describe("motor de regras de Tormenta20 — progressão", () => {
         classLevels: { arcanist: 20, warrior: 1 },
         classChoices: { arcanist: { magicPath: "mago" } },
       }),
+    ).toThrow();
+  });
+});
+
+describe("motor de regras de Tormenta20 — características de classe", () => {
+  test("consolida características e escolhas de poder por nível de classe", () => {
+    const result = getCharacterClassProgression({
+      arcanist: 3,
+      warrior: 2,
+    });
+
+    expect(result.characterLevel).toBe(5);
+    expect(result.classPowerChoices).toBe(3);
+    expect(result.classes[0].levels[0].features).toContain("arcanist-path");
+    expect(result.classes[1].levels[0].features).toContain("special-attack-4");
+  });
+
+  test("rejeita progressão acima do 20º nível total", () => {
+    expect(() =>
+      getCharacterClassProgression({ arcanist: 20, warrior: 1 }),
     ).toThrow();
   });
 });

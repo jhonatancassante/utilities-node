@@ -4,6 +4,7 @@ export {
 } from "./calculations.js";
 export {
   calculateMulticlassStats,
+  getCharacterClassProgression,
   getCharacterLevel,
   getSkillLevelBonus,
   getSkillTrainingBonus,
