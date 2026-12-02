@@ -6,3 +6,4 @@ export { generalPowers } from "./general-powers.js";
 export { origins } from "./origins.js";
 export { races } from "./races.js";
 export { skills } from "./skills.js";
+export { spells } from "./spells.js";
