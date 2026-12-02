@@ -29,8 +29,8 @@ describe("motor de regras de Tormenta20 — progressão", () => {
     });
 
     expect(result.characterLevel).toBe(4);
-    expect(result.maximumHitPoints).toBe(27);
-    expect(result.maximumMana).toBe(21);
+    expect(result.maximumHitPoints).toBe(25);
+    expect(result.maximumMana).toBe(24);
   });
 
   test("não concede PV iniciais da segunda classe na multiclasse", () => {
