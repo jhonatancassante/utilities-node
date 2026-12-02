@@ -9,6 +9,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
       calculateDerivedStats({
         attributes: { constitution: 2, dexterity: 3 },
         classId: "arcanist",
+        classChoices: { magicAttribute: "intelligence" },
       }),
     ).toEqual({
       level: 1,
@@ -24,10 +25,34 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     const result = calculateDerivedStats({
       attributes: { constitution: -5, dexterity: 0 },
       classId: "arcanist",
+      classChoices: { magicAttribute: "intelligence" },
       level: 3,
     });
 
     expect(result.maximumHitPoints).toBe(5);
+  });
+
+  test("soma o atributo-chave aos PM das classes conjuradoras", () => {
+    const attributes = { charisma: 3, wisdom: 2 };
+
+    expect(
+      calculateDerivedStats({ attributes, classId: "bard" }).maximumMana,
+    ).toBe(7);
+    expect(
+      calculateDerivedStats({ attributes, classId: "cleric" }).maximumMana,
+    ).toBe(7);
+    expect(
+      calculateDerivedStats({ attributes, classId: "druid" }).maximumMana,
+    ).toBe(6);
+    expect(
+      calculateDerivedStats({ attributes, classId: "paladin" }).maximumMana,
+    ).toBe(6);
+  });
+
+  test("exige a escolha do atributo-chave do arcanista", () => {
+    expect(() =>
+      calculateDerivedStats({ attributes: {}, classId: "arcanist" }),
+    ).toThrow("Escolha um atributo-chave válido para a classe.");
   });
 
   test("calcula bônus de perícia com metade do nível e treinamento", () => {
