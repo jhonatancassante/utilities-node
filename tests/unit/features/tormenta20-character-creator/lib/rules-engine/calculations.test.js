@@ -9,7 +9,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
       calculateDerivedStats({
         attributes: { constitution: 2, dexterity: 3 },
         classId: "arcanist",
-        classChoices: { magicAttribute: "intelligence" },
+        classChoices: { magicPath: "mago" },
       }),
     ).toEqual({
       level: 1,
@@ -25,7 +25,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     const result = calculateDerivedStats({
       attributes: { constitution: -5, dexterity: 0 },
       classId: "arcanist",
-      classChoices: { magicAttribute: "intelligence" },
+      classChoices: { magicPath: "mago" },
       level: 3,
     });
 

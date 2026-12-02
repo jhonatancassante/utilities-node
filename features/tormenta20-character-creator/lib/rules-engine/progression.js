@@ -108,13 +108,15 @@ export function calculateMulticlassStats({
     const manaAttribute = characterClass.mana.attribute
       ? attributes?.[characterClass.mana.attribute] || 0
       : characterClass.mana.attributeChoice
-        ? attributes?.[classChoices[classId]?.magicAttribute] || 0
+        ? attributes?.[
+            characterClass.magicPaths?.[classChoices[classId]?.magicPath]
+          ] || 0
         : 0;
 
     if (
       characterClass.mana.attributeChoice &&
       !characterClass.mana.attributeChoice.includes(
-        classChoices[classId]?.magicAttribute,
+        characterClass.magicPaths?.[classChoices[classId]?.magicPath],
       )
     ) {
       throw new Error(

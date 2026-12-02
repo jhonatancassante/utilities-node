@@ -25,7 +25,7 @@ describe("motor de regras de Tormenta20 — progressão", () => {
     const result = calculateMulticlassStats({
       attributes: { constitution: 2, dexterity: 1, intelligence: 3 },
       classLevels: { arcanist: 3, warrior: 1 },
-      classChoices: { arcanist: { magicAttribute: "intelligence" } },
+      classChoices: { arcanist: { magicPath: "mago" } },
     });
 
     expect(result.characterLevel).toBe(4);
@@ -37,7 +37,7 @@ describe("motor de regras de Tormenta20 — progressão", () => {
     const result = calculateMulticlassStats({
       attributes: { constitution: 0, dexterity: 0 },
       classLevels: { arcanist: 1, barbarian: 1 },
-      classChoices: { arcanist: { magicAttribute: "intelligence" } },
+      classChoices: { arcanist: { magicPath: "mago" } },
     });
 
     expect(result.maximumHitPoints).toBe(14);
@@ -48,7 +48,7 @@ describe("motor de regras de Tormenta20 — progressão", () => {
       calculateMulticlassStats({
         attributes: {},
         classLevels: { arcanist: 20, warrior: 1 },
-        classChoices: { arcanist: { magicAttribute: "intelligence" } },
+        classChoices: { arcanist: { magicPath: "mago" } },
       }),
     ).toThrow();
   });

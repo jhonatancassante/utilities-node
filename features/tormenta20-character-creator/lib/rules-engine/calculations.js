@@ -71,12 +71,14 @@ export function calculateDerivedStats({
   const manaAttribute = characterClass.mana.attribute
     ? attributes?.[characterClass.mana.attribute] || 0
     : characterClass.mana.attributeChoice
-      ? attributes?.[classChoices.magicAttribute] || 0
+      ? attributes?.[characterClass.magicPaths?.[classChoices.magicPath]] || 0
       : 0;
 
   if (
     characterClass.mana.attributeChoice &&
-    !characterClass.mana.attributeChoice.includes(classChoices.magicAttribute)
+    !characterClass.mana.attributeChoice.includes(
+      characterClass.magicPaths?.[classChoices.magicPath],
+    )
   ) {
     throw new Error("Escolha um atributo-chave válido para a classe.");
   }

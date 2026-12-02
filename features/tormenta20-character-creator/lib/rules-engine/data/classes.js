@@ -4,6 +4,7 @@ export const classes = Object.freeze({
     name: "Arcanista",
     hitPoints: { initial: 8, perLevel: 2 },
     mana: { perLevel: 6, attributeChoice: ["intelligence", "charisma"] },
+    magicPaths: { bruxo: "intelligence", feiticeiro: "charisma", mago: "intelligence" },
     trainedSkills: { fixed: ["mysticism", "will"], choose: 2 },
     proficiencies: [],
     sourcePage: 38,
