@@ -20,7 +20,7 @@ describe("motor de regras de Tormenta20 — atributos", () => {
     expect(() => convertRollToAttribute(19)).toThrow();
   });
 
-  test("valida uma distribuição por pontos dentro do limite", () => {
+  test("valida uma distribuição por pontos dentro do limite de 10 pontos", () => {
     const result = validatePointBuy({
       strength: 2,
       dexterity: 2,
@@ -32,10 +32,11 @@ describe("motor de regras de Tormenta20 — atributos", () => {
 
     expect(result.valid).toBe(true);
     expect(result.pointsSpent).toBe(10);
+    expect(result.availablePoints).toBe(10);
     expect(result.remainingPoints).toBe(0);
   });
 
-  test("concede um ponto adicional ao reduzir um atributo para –1", () => {
+  test("reduzir um atributo para –1 devolve um ponto ao orçamento", () => {
     const result = validatePointBuy({
       strength: 3,
       dexterity: 1,
@@ -45,7 +46,9 @@ describe("motor de regras de Tormenta20 — atributos", () => {
       charisma: -1,
     });
 
-    expect(result.availablePoints).toBe(11);
+    expect(result.availablePoints).toBe(10);
+    expect(result.pointsSpent).toBe(6);
+    expect(result.remainingPoints).toBe(4);
     expect(result.valid).toBe(true);
   });
 
@@ -57,6 +60,20 @@ describe("motor de regras de Tormenta20 — atributos", () => {
       intelligence: 2,
       wisdom: 2,
       charisma: 2,
+    });
+
+    expect(result.valid).toBe(false);
+  });
+
+  test("não permite usar atributos que não existem na distribuição", () => {
+    const result = validatePointBuy({
+      strength: 2,
+      dexterity: 2,
+      constitution: 2,
+      intelligence: 2,
+      wisdom: 1,
+      charisma: 1,
+      luck: 0,
     });
 
     expect(result.valid).toBe(false);

@@ -46,7 +46,7 @@ export const classes = Object.freeze({
     mana: { perLevel: 4 },
     trainedSkills: {
       fixed: ["survival"],
-      choose: 6,
+      choose: 4,
       chooseGroups: [["fight", "aim"]],
     },
     proficiencies: ["martial-weapons", "shields"],
@@ -132,7 +132,7 @@ export const classes = Object.freeze({
     id: "paladin",
     name: "Paladino",
     hitPoints: { initial: 20, perLevel: 5 },
-    mana: { perLevel: 3, addCharismaAtFirstLevel: true },
+    mana: { perLevel: 3 },
     trainedSkills: { fixed: ["fight", "will"], choose: 2 },
     proficiencies: ["martial-weapons", "heavy-armor", "shields"],
     sourcePage: 90,

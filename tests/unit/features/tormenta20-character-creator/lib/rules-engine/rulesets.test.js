@@ -1,18 +1,21 @@
-import { getRuleset } from "@/features/tormenta20-character-creator/lib/rules-engine/rulesets.js";
+import { attributes } from "@/features/tormenta20-character-creator/lib/rules-engine/data/attributes.js";
+import { classes } from "@/features/tormenta20-character-creator/lib/rules-engine/data/classes.js";
+import { origins } from "@/features/tormenta20-character-creator/lib/rules-engine/data/origins.js";
+import { races } from "@/features/tormenta20-character-creator/lib/rules-engine/data/races.js";
+import { skills } from "@/features/tormenta20-character-creator/lib/rules-engine/data/skills.js";
 
-describe("motor de regras de Tormenta20 — versões", () => {
-  test("disponibiliza os catálogos da versão 1.2", () => {
-    const ruleset = getRuleset("1.2");
-
-    expect(ruleset.version).toBe("1.2");
-    expect(Object.keys(ruleset.races)).toHaveLength(17);
-    expect(Object.keys(ruleset.classes)).toHaveLength(14);
-    expect(ruleset.skills).toHaveProperty("fight");
+describe("catálogos de Tormenta20", () => {
+  test("disponibiliza os seis atributos", () => {
+    expect(attributes.names).toHaveLength(6);
   });
 
-  test("não assume silenciosamente uma versão desconhecida", () => {
-    expect(() => getRuleset("1.3")).toThrow(
-      "O conjunto de regras 1.3 não está disponível.",
-    );
+  test("disponibiliza as 17 raças e as 14 classes básicas", () => {
+    expect(Object.keys(races)).toHaveLength(17);
+    expect(Object.keys(classes)).toHaveLength(14);
+  });
+
+  test("disponibiliza as perícias e origens do catálogo inicial", () => {
+    expect(Object.keys(skills)).toHaveLength(29);
+    expect(origins.length).toBeGreaterThan(0);
   });
 });

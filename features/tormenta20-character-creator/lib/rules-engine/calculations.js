@@ -1,5 +1,5 @@
-import { classes } from "../data/v1.2/classes.js";
-import { skills } from "../data/v1.2/skills.js";
+import { classes } from "./data/classes.js";
+import { skills } from "./data/skills.js";
 
 function getClass(classId) {
   const characterClass = classes[classId];
@@ -68,11 +68,7 @@ export function calculateDerivedStats({
   );
   const maximumHitPoints =
     firstLevelHitPoints + (level - 1) * hitPointsPerLevel;
-  const maximumMana =
-    characterClass.mana.perLevel * level +
-    (characterClass.mana.addCharismaAtFirstLevel
-      ? attributes?.charisma || 0
-      : 0);
+  const maximumMana = characterClass.mana.perLevel * level;
 
   return {
     level,

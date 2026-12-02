@@ -12,4 +12,3 @@ export {
   getAvailableOptions,
   resolveChoice,
 } from "./choices.js";
-export { getRuleset } from "./rulesets.js";

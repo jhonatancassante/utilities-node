@@ -1,35 +1,22 @@
-# Motor de regras — Tormenta20 v1.2
+# Criador de personagens — Tormenta20
 
-Este diretório contém a base inicial do criador de personagens para Tormenta20 — Edição Jogo do Ano, usando exclusivamente a versão 1.2 como referência.
+O motor utiliza como referência o livro básico Tormenta20 — Edição Jogo do Ano, versão 1.2. A versão das regras é única no código: quando o projeto migrar para uma edição posterior, os dados e cálculos serão atualizados no mesmo local, sem manter catálogos paralelos ou seletor de versão.
 
 ## Organização
 
-- `lib/rules-engine/data/v1.2/`: catálogos estruturados e versionados.
+- `lib/rules-engine/data/`: catálogos mecânicos usados pelo motor.
 - `lib/rules-engine/attributes.js`: compra por pontos, conversão de rolagens e modificadores raciais.
-- `lib/rules-engine/calculations.js`: PV, PM, Defesa e bônus de perícias.
-- `lib/rules-engine/choices.js`: avaliação declarativa de requisitos e validação de escolhas.
-- `lib/rules-engine/rulesets.js`: seleção explícita da versão das regras.
+- `lib/rules-engine/calculations.js`: cálculos derivados.
+- `lib/rules-engine/choices.js`: requisitos e validação de escolhas.
 
-## Escopo desta primeira etapa
+## Escopo da PR1
 
-O motor cobre a base numérica de atributos, modificadores raciais, estatísticas iniciais e progressivas das classes, perícias, requisitos genéricos e uma amostra inicial de poderes gerais para demonstrar validações encadeadas. A lista de origens e os catálogos de raça/classe não reproduzem descrições narrativas do livro.
+Esta PR deve concentrar a camada de domínio necessária para criação e evolução de personagens: atributos, raças, classes, origens, divindades, perícias, habilidades e progressões, poderes, magias, equipamentos, proficiências, requisitos, escolhas condicionais e cálculos derivados. A interface, persistência e PDF ficam para as PRs seguintes.
 
-As habilidades completas de cada raça e classe, a lista integral de poderes, magias, equipamentos e benefícios detalhados de origem serão incorporados nas etapas de criação e evolução, sempre com validação contra o livro v1.2. Não se deve interpretar a presença de um item no catálogo como catálogo completo.
+Os dados devem registrar apenas nomes, valores mecânicos, identificadores e requisitos necessários à ficha. Não reproduzir descrições, texto narrativo, ilustrações ou identidade visual do livro.
 
-## Referências de regra
+## Fonte e licença
 
-Referências de página correspondem à paginação impressa no livro v1.2:
+Fonte: Tormenta20 — Edição Jogo do Ano, versão 1.2, nos cinco arquivos de referência fornecidos para o projeto.
 
-- Atributos e compra por pontos: p. 17.
-- Modificadores de atributos das raças: p. 18.
-- Classes, características e progressão: pp. 38–82.
-- Origens: pp. 89–98.
-- Defesa, PV, PM e deslocamento: pp. 105–106.
-- Perícias e bônus de treinamento: pp. 113–114.
-- Poderes gerais e pré-requisitos: pp. 124–127.
-
-## Licença e conteúdo
-
-Este projeto é um criador não oficial de fichas. Os dados armazenados aqui se limitam a nomes, valores mecânicos, identificadores e requisitos; não reproduzem descrições, textos de ambientação, ilustrações, símbolos ou elementos gráficos do livro.
-
-Aplicam-se as condições da Licença Aberta da Jambô: https://jamboeditora.com.br/licenca-aberta/. A ficha/PDF final deverá incluir a identificação e o selo exigidos pela licença, além do aviso de conteúdo gerado por IA quando aplicável. O uso da licença deve ser revisado antes da publicação da funcionalidade.
+Projeto não oficial sujeito à Licença Aberta da Jambô: https://jamboeditora.com.br/licenca-aberta/. A implementação final deverá cumprir as exigências de identificação, selo e avisos aplicáveis antes da publicação.

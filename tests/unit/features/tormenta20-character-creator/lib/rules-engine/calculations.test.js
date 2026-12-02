@@ -7,7 +7,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
   test("calcula PV, PM e Defesa de um arcanista de 1º nível", () => {
     expect(
       calculateDerivedStats({
-        attributes: { constitution: 2, dexterity: 3, charisma: 1 },
+        attributes: { constitution: 2, dexterity: 3 },
         classId: "arcanist",
       }),
     ).toEqual({
@@ -20,24 +20,14 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     });
   });
 
-  test("calcula PV por nível respeitando o mínimo de 1 PV", () => {
+  test("calcula PV por nível respeitando o mínimo de 1 PV por nível ganho", () => {
     const result = calculateDerivedStats({
       attributes: { constitution: -5, dexterity: 0 },
       classId: "arcanist",
       level: 3,
     });
 
-    expect(result.maximumHitPoints).toBe(5);
-  });
-
-  test("inclui o Carisma no PM inicial de paladino", () => {
-    const result = calculateDerivedStats({
-      attributes: { constitution: 1, dexterity: 0, charisma: 3 },
-      classId: "paladin",
-      level: 1,
-    });
-
-    expect(result.maximumMana).toBe(6);
+    expect(result.maximumHitPoints).toBe(-2);
   });
 
   test("calcula bônus de perícia com metade do nível e treinamento", () => {

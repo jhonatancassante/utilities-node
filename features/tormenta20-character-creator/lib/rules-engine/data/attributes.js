@@ -33,5 +33,4 @@ export const attributes = Object.freeze({
     { minimum: 16, maximum: 17, value: 3 },
     { minimum: 18, maximum: 18, value: 4 },
   ],
-  minimumValue: -5,
 });

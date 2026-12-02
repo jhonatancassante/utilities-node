@@ -1,5 +1,5 @@
-import { attributes } from "../data/v1.2/attributes.js";
-import { races } from "../data/v1.2/races.js";
+import { attributes } from "./data/attributes.js";
+import { races } from "./data/races.js";
 
 export function convertRollToAttribute(roll) {
   if (!Number.isInteger(roll) || roll < 3 || roll > 18) {
@@ -16,10 +16,13 @@ export function convertRollToAttribute(roll) {
 export function validatePointBuy(values) {
   const errors = [];
   const costs = attributes.pointBuyCosts;
-  const attributeValues = Object.values(values || {});
+  const attributeValues = attributes.names.map((name) => values?.[name]);
 
-  if (attributeValues.length !== attributes.names.length) {
-    errors.push("Informe os seis atributos.");
+  if (
+    Object.keys(values || {}).length !== attributes.names.length ||
+    attributes.names.some((name) => !Object.hasOwn(values || {}, name))
+  ) {
+    errors.push("Informe somente os seis atributos.");
   }
 
   for (const name of attributes.names) {
@@ -44,7 +47,7 @@ export function validatePointBuy(values) {
     (total, value) => total + costs[value],
     0,
   );
-  const availablePoints = 10 + negativeAttributes.length;
+  const availablePoints = attributes.pointBuyStartingPoints;
 
   if (pointsSpent > availablePoints) {
     errors.push("A distribuição ultrapassa os pontos disponíveis.");
