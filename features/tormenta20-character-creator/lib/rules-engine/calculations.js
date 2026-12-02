@@ -48,6 +48,7 @@ export function calculateDerivedStats({
   attributes,
   classId,
   level = 1,
+  classChoices = {},
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
@@ -59,7 +60,6 @@ export function calculateDerivedStats({
   const characterClass = getClass(classId);
   const constitution = attributes?.constitution || 0;
   const dexterity = attributes?.dexterity || 0;
-
   const firstLevelHitPoints =
     characterClass.hitPoints.initial + constitution;
   const hitPointsPerLevel = Math.max(
@@ -68,7 +68,20 @@ export function calculateDerivedStats({
   );
   const maximumHitPoints =
     firstLevelHitPoints + (level - 1) * hitPointsPerLevel;
-  const maximumMana = characterClass.mana.perLevel * level;
+  const manaAttribute = characterClass.mana.attribute
+    ? attributes?.[characterClass.mana.attribute] || 0
+    : characterClass.mana.attributeChoice
+      ? attributes?.[classChoices.magicAttribute] || 0
+      : 0;
+
+  if (
+    characterClass.mana.attributeChoice &&
+    !characterClass.mana.attributeChoice.includes(classChoices.magicAttribute)
+  ) {
+    throw new Error("Escolha um atributo-chave válido para a classe.");
+  }
+
+  const maximumMana = characterClass.mana.perLevel * level + manaAttribute;
 
   return {
     level,
