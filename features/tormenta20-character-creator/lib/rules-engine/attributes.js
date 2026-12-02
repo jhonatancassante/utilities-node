@@ -102,7 +102,7 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   }
 
   if (race.alternativeAttributeSets) {
-    const selectedSet = race.alternativeAttributeSets[choices.attributeSet];
+    const selectedSet = race.alternativeAttributeSets[choices.lineage || choices.attributeSet];
 
     if (!selectedSet) {
       throw new Error("Escolha uma opção válida de modificadores raciais.");

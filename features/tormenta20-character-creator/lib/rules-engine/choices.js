@@ -1,4 +1,5 @@
 import { origins } from "./data/origins.js";
+import { races as racesById } from "./data/races.js";
 
 function describeMissingRequirement(requirement) {
   if (requirement.minLevel) {
@@ -303,5 +304,104 @@ export function resolveOriginBenefits({
           specialSelections,
         }
       : null,
+  };
+}
+
+export function resolveRaceChoices({ raceId, selections = {} }) {
+  const race = racesById[raceId];
+
+  if (!race) {
+    return { valid: false, errors: ["Raça não encontrada."] };
+  }
+
+  const errors = [];
+  const selected = {};
+
+  for (const [choiceId, allowedValues] of Object.entries(race.choices || {})) {
+    if (Array.isArray(allowedValues)) {
+      const value = selections[choiceId];
+
+      if (choiceId === "songOfTheSeas" || choiceId === "faerieMagic") {
+        if (!Array.isArray(value) || value.length !== 2) {
+          errors.push("Escolha exatamente duas magias para a habilidade racial.");
+          continue;
+        }
+
+        if (new Set(value).size !== value.length) {
+          errors.push("As magias escolhidas devem ser diferentes.");
+          continue;
+        }
+
+        if (value.some((spell) => !allowedValues.includes(spell))) {
+          errors.push("Uma das magias não está disponível para esta raça.");
+          continue;
+        }
+
+        selected[choiceId] = value;
+        continue;
+      }
+
+      if (!allowedValues.includes(value)) {
+        errors.push(`Escolha uma opção válida para ${choiceId}.`);
+        continue;
+      }
+
+      selected[choiceId] = value;
+      continue;
+    }
+
+    if (choiceId === "posthumousMemory") {
+      const value = selections[choiceId];
+
+      if (!allowedValues.includes(value?.type)) {
+        errors.push("Escolha uma opção válida para Memória Póstuma.");
+        continue;
+      }
+
+      if (value.type === "trained-skill" && !value.id) {
+        errors.push("Escolha a perícia concedida por Memória Póstuma.");
+        continue;
+      }
+
+      if (value.type === "general-power" && !value.id) {
+        errors.push("Escolha o poder geral concedido por Memória Póstuma.");
+        continue;
+      }
+
+      if (value.type === "humanoid-race-feature" && !value.raceId) {
+        errors.push("Escolha a raça humanoide da Memória Póstuma.");
+        continue;
+      }
+
+      selected[choiceId] = value;
+      continue;
+    }
+
+    if (choiceId === "mysticTattoo") {
+      if (!selections.mysticTattoo) {
+        errors.push("Escolha a magia concedida pela Tatuagem Mística.");
+        continue;
+      }
+
+      selected[choiceId] = selections.mysticTattoo;
+      continue;
+    }
+
+    if (choiceId === "generalPower") {
+      if (!selections.generalPower) {
+        errors.push("Escolha o poder geral concedido pelo Propósito de Criação.");
+        continue;
+      }
+
+      selected[choiceId] = selections.generalPower;
+      continue;
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0 ? selected : null,
+    originAllowed: race.choices?.origin?.allowed !== false,
   };
 }

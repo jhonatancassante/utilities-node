@@ -109,7 +109,7 @@ describe("motor de regras de Tormenta20 — atributos", () => {
   test("aplica a escolha entre aggelus e sulfure para suraggel", () => {
     expect(
       applyRaceModifiers({ wisdom: 0, charisma: 0 }, "suraggel", {
-        attributeSet: "aggelus",
+        lineage: "aggelus",
       }),
     ).toEqual({ wisdom: 2, charisma: 1 });
   });

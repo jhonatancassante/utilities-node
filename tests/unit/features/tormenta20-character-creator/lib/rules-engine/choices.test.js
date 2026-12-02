@@ -4,6 +4,7 @@ import {
   resolveChoice,
   resolveHumanVersatility,
   resolveOriginBenefits,
+  resolveRaceChoices,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
 
@@ -137,6 +138,42 @@ describe("motor de regras de Tormenta20 — origens", () => {
         selectedSkills: ["fight"],
         selectedPowers: ["combat-power-example"],
         specialSelections: { combatPower: "combat-power-example" },
+      }).valid,
+    ).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — escolhas raciais", () => {
+  test("valida a linhagem escolhida pelo suraggel", () => {
+    expect(
+      resolveRaceChoices({
+        raceId: "suraggel",
+        selections: { lineage: "aggelus" },
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("exige duas magias distintas para a Canção dos Mares", () => {
+    expect(
+      resolveRaceChoices({
+        raceId: "merfolk",
+        selections: { songOfTheSeas: ["sleep", "charm"] },
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveRaceChoices({
+        raceId: "merfolk",
+        selections: { songOfTheSeas: ["sleep", "sleep"] },
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("valida a escolha do elemento do golem", () => {
+    expect(
+      resolveRaceChoices({
+        raceId: "golem",
+        selections: { elementalSource: "fire", generalPower: "combatDefense" },
       }).valid,
     ).toBe(true);
   });

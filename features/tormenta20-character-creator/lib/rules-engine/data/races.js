@@ -8,6 +8,7 @@ export const races = Object.freeze({
       allowedAttributes: ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"],
     },
     features: ["versatile"],
+    choices: { versatile: { trainedSkills: 2, canTradeOneSkillForGeneralPower: true } },
     choices: {
       versatile: {
         trainedSkills: 2,
@@ -84,6 +85,7 @@ export const races = Object.freeze({
       allowedAttributes: ["strength", "dexterity", "constitution", "intelligence", "wisdom"],
     },
     features: ["spawn-of-tormenta", "deformity"],
+    choices: { deformity: { skillBonuses: 2, bonus: 2, canTradeOneForTormentaPower: true } },
     traits: {
       creatureType: "monster",
       resistanceBonusAgainstLefeuAndTormenta: 5,
