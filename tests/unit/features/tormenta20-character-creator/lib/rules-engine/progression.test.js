@@ -1,0 +1,55 @@
+import {
+  calculateMulticlassStats,
+  getCharacterLevel,
+  getSkillLevelBonus,
+  getSkillTrainingBonus,
+} from "@/features/tormenta20-character-creator/lib/rules-engine/progression.js";
+
+describe("motor de regras de Tormenta20 — progressão", () => {
+  test("determina o nível a partir da experiência acumulada", () => {
+    expect(getCharacterLevel(0)).toBe(1);
+    expect(getCharacterLevel(999)).toBe(1);
+    expect(getCharacterLevel(1000)).toBe(2);
+    expect(getCharacterLevel(190000)).toBe(20);
+  });
+
+  test("calcula os bônus de perícia treinada e não treinada", () => {
+    expect(getSkillTrainingBonus(6)).toBe(2);
+    expect(getSkillTrainingBonus(7)).toBe(4);
+    expect(getSkillTrainingBonus(15)).toBe(6);
+    expect(getSkillLevelBonus(7)).toBe(3);
+    expect(getSkillLevelBonus(20)).toBe(10);
+  });
+
+  test("calcula PV e PM de personagem multiclasse", () => {
+    const result = calculateMulticlassStats({
+      attributes: { constitution: 2, dexterity: 1, intelligence: 3 },
+      classLevels: { arcanist: 3, warrior: 1 },
+      classChoices: { arcanist: { magicAttribute: "intelligence" } },
+    });
+
+    expect(result.characterLevel).toBe(4);
+    expect(result.maximumHitPoints).toBe(27);
+    expect(result.maximumMana).toBe(21);
+  });
+
+  test("não concede PV iniciais da segunda classe na multiclasse", () => {
+    const result = calculateMulticlassStats({
+      attributes: { constitution: 0, dexterity: 0 },
+      classLevels: { arcanist: 1, barbarian: 1 },
+      classChoices: { arcanist: { magicAttribute: "intelligence" } },
+    });
+
+    expect(result.maximumHitPoints).toBe(14);
+  });
+
+  test("rejeita mais de 20 níveis de personagem", () => {
+    expect(() =>
+      calculateMulticlassStats({
+        attributes: {},
+        classLevels: { arcanist: 20, warrior: 1 },
+        classChoices: { arcanist: { magicAttribute: "intelligence" } },
+      }),
+    ).toThrow();
+  });
+});

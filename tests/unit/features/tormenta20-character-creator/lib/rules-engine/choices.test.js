@@ -2,44 +2,36 @@ import {
   evaluateRequirements,
   getAvailableOptions,
   resolveChoice,
+  resolveHumanVersatility,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
-import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/v1.2/general-powers.js";
+import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
 
 describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   test("bloqueia Inexpugnável sem Encouraçado", () => {
-    const result = evaluateRequirements(
-      generalPowers.impregnable.requirements,
-      {
-        level: 6,
-        powers: [],
-      },
-    );
+    const result = evaluateRequirements(generalPowers.impregnable.requirements, {
+      level: 6,
+      powers: [],
+    });
 
     expect(result.eligible).toBe(false);
     expect(result.missing).toContain("poder armored");
   });
 
   test("libera Inexpugnável quando todos os requisitos são atendidos", () => {
-    const result = evaluateRequirements(
-      generalPowers.impregnable.requirements,
-      {
-        level: 6,
-        powers: ["armored"],
-      },
-    );
+    const result = evaluateRequirements(generalPowers.impregnable.requirements, {
+      level: 6,
+      powers: ["armored"],
+    });
 
     expect(result.eligible).toBe(true);
     expect(result.missing).toEqual([]);
   });
 
   test("exige o nível mínimo mesmo que o poder anterior esteja escolhido", () => {
-    const result = evaluateRequirements(
-      generalPowers.impregnable.requirements,
-      {
-        level: 5,
-        powers: ["armored"],
-      },
-    );
+    const result = evaluateRequirements(generalPowers.impregnable.requirements, {
+      level: 5,
+      powers: ["armored"],
+    });
 
     expect(result.eligible).toBe(false);
   });
@@ -82,6 +74,21 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
         minimum: 1,
         maximum: 2,
       }).valid,
+    ).toBe(false);
+  });
+
+  test("permite ao humano trocar uma perícia por um poder geral", () => {
+    expect(
+      resolveHumanVersatility({
+        selectedSkills: ["stealth"],
+        selectedGeneralPower: "combatDefense",
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("exige duas perícias quando não escolhe poder geral", () => {
+    expect(
+      resolveHumanVersatility({ selectedSkills: ["stealth"] }).valid,
     ).toBe(false);
   });
 });
