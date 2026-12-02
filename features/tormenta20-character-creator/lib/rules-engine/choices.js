@@ -1,3 +1,5 @@
+import { origins } from "./data/origins.js";
+
 function describeMissingRequirement(requirement) {
   if (requirement.minLevel) {
     return `nível de personagem ${requirement.minLevel}`;
@@ -186,6 +188,87 @@ export function resolveHumanVersatility({
     errors,
     selected: errors.length === 0
       ? { skills: selectedSkills, generalPower: selectedGeneralPower }
+      : null,
+  };
+}
+
+export function resolveOriginBenefits({
+  originId,
+  selectedSkills = [],
+  selectedPowers = [],
+  specialSelections = {},
+}) {
+  const origin = origins.find(({ id }) => id === originId);
+
+  if (!origin) {
+    return { valid: false, errors: ["Origem não encontrada."] };
+  }
+
+  const errors = [];
+  const specialChoices = origin.specialChoices || [];
+
+  if (originId === "amnesiac") {
+    if (!specialSelections.gameMasterSkill || !specialSelections.gameMasterPower) {
+      errors.push(
+        "O mestre deve definir uma perícia e um poder para o personagem amnésico.",
+      );
+    }
+
+    if (selectedSkills.length || selectedPowers.length !== 1 ||
+      selectedPowers[0] !== "gradual-memories") {
+      errors.push(
+        "O amnésico recebe Lembranças Graduais, além das escolhas definidas pelo mestre.",
+      );
+    }
+  } else {
+    if (selectedSkills.length + selectedPowers.length !== 2) {
+      errors.push("Escolha exatamente dois benefícios da origem.");
+    }
+
+    if (selectedSkills.some((id) => !origin.skills.includes(id))) {
+      errors.push("Uma ou mais perícias não fazem parte dos benefícios da origem.");
+    }
+
+    const allowedPowers = origin.powers || [];
+    const selectedPowerIds = selectedPowers.filter((id) =>
+      allowedPowers.includes(id),
+    );
+    const invalidPowerCount = selectedPowers.length - selectedPowerIds.length;
+    const hasCombatChoice =
+      specialChoices.includes("one-combat-power") &&
+      Boolean(specialSelections.combatPower);
+    const hasTormentaChoice =
+      specialChoices.includes("one-tormenta-power") &&
+      Boolean(specialSelections.tormentaPower);
+
+    if (invalidPowerCount > 0 && !hasCombatChoice && !hasTormentaChoice) {
+      errors.push("Um ou mais poderes não fazem parte dos benefícios da origem.");
+    }
+
+    if (hasCombatChoice && selectedPowers.includes(specialSelections.combatPower)) {
+      // The selected combat power is represented by the supplied special choice.
+    } else if (specialChoices.includes("one-combat-power") && !hasCombatChoice) {
+      errors.push("Escolha um poder de combate para completar os benefícios da origem.");
+    }
+
+    if (specialChoices.includes("one-tormenta-power") && !hasTormentaChoice) {
+      errors.push("Escolha um poder da Tormenta para completar os benefícios da origem.");
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0
+      ? {
+          skills: originId === "amnesiac"
+            ? [specialSelections.gameMasterSkill]
+            : selectedSkills,
+          powers: originId === "amnesiac"
+            ? [specialSelections.gameMasterPower, "gradual-memories"]
+            : [...selectedPowers],
+          specialSelections,
+        }
       : null,
   };
 }

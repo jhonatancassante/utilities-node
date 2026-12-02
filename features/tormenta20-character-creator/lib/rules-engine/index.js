@@ -18,4 +18,5 @@ export {
   getAvailableOptions,
   resolveChoice,
   resolveHumanVersatility,
+  resolveOriginBenefits,
 } from "./choices.js";
