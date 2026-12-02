@@ -224,7 +224,7 @@ describe("motor de regras de Tormenta20 — perícias iniciais de classe", () =>
   test("exige uma perícia de um grupo alternativo", () => {
     const result = resolveClassSkillSelection({
       classId: "buccaneer",
-      selectedSkills: ["athletics", "performance", "deception", "stealth"],
+      selectedSkills: ["athletics", "performance", "deception", "stealth", "perception"],
       intelligence: 0,
       intelligenceSkills: [],
     });
