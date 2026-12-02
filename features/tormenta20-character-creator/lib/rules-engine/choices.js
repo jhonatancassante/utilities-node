@@ -583,3 +583,39 @@ export function canChooseDeity({
         reason: "A raça ou a classe do personagem não permite esta devoção.",
       };
 }
+
+export function resolveSpellSelection({
+  selectedSpellIds = [],
+  type,
+  maximumCircle,
+  schools = [],
+  minimum = 0,
+  maximum = Number.POSITIVE_INFINITY,
+}) {
+  const availableSpells = spellsCatalog.filter(
+    (spell) =>
+      spell.type === type &&
+      spell.circle <= maximumCircle &&
+      (schools.length === 0 || schools.includes(spell.school)),
+  );
+  const availableIds = new Set(availableSpells.map(({ id }) => id));
+  const errors = [];
+
+  if (selectedSpellIds.length < minimum || selectedSpellIds.length > maximum) {
+    errors.push(`Escolha entre ${minimum} e ${maximum} magia(s).`);
+  }
+
+  if (new Set(selectedSpellIds).size !== selectedSpellIds.length) {
+    errors.push("Não escolha a mesma magia mais de uma vez.");
+  }
+
+  if (selectedSpellIds.some((id) => !availableIds.has(id))) {
+    errors.push("Uma ou mais magias não estão disponíveis para esta classe ou círculo.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0 ? selectedSpellIds : [],
+  };
+}

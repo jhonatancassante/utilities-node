@@ -2,6 +2,7 @@ import {
   getAvailableSpells,
   spells,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/data/spells.js";
+import { resolveSpellSelection } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 
 describe("catálogo de magias de Tormenta20", () => {
   test("mantém magias arcanas e divinas separadas", () => {
@@ -41,5 +42,35 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(() =>
       getAvailableSpells({ type: "arcane", maximumCircle: 6 }),
     ).toThrow();
+  });
+});
+
+describe("motor de regras de Tormenta20 — seleção de magias", () => {
+  test("valida tipo, círculo e duplicidade das magias escolhidas", () => {
+    expect(
+      resolveSpellSelection({
+        selectedSpellIds: ["luz", "enfeiticar"],
+        type: "arcane",
+        maximumCircle: 1,
+        minimum: 2,
+        maximum: 2,
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveSpellSelection({
+        selectedSpellIds: ["desejo"],
+        type: "arcane",
+        maximumCircle: 1,
+      }).valid,
+    ).toBe(false);
+
+    expect(
+      resolveSpellSelection({
+        selectedSpellIds: ["luz", "luz"],
+        type: "arcane",
+        maximumCircle: 1,
+      }).valid,
+    ).toBe(false);
   });
 });
