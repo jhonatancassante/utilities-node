@@ -6,6 +6,7 @@ import {
   resolveOriginBenefits,
   resolveRaceChoices,
   resolveLefouDeformity,
+  resolveClassSkillSelection,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
 
@@ -202,5 +203,43 @@ describe("motor de regras de Tormenta20 — deformidade do lefou", () => {
     expect(
       resolveLefouDeformity({ selectedSkills: ["stealth"] }).valid,
     ).toBe(false);
+  });
+});
+
+describe("motor de regras de Tormenta20 — perícias iniciais de classe", () => {
+  test("aplica perícias fixas, escolhas da classe e bônus de Inteligência", () => {
+    const result = resolveClassSkillSelection({
+      classId: "barbarian",
+      selectedSkills: ["animalHandling", "athletics", "ride", "perception"],
+      intelligence: 2,
+      intelligenceSkills: ["mysticism", "knowledge"],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.selected).toHaveLength(8);
+    expect(result.selected).toContain("fortitude");
+    expect(result.selected).toContain("fight");
+  });
+
+  test("exige uma perícia de um grupo alternativo", () => {
+    const result = resolveClassSkillSelection({
+      classId: "buccaneer",
+      selectedSkills: ["athletics", "performance", "deception", "stealth"],
+      intelligence: 0,
+      intelligenceSkills: [],
+    });
+
+    expect(result.valid).toBe(false);
+  });
+
+  test("permite uma escolha válida no grupo alternativo de guerreiro", () => {
+    const result = resolveClassSkillSelection({
+      classId: "warrior",
+      selectedSkills: ["fight", "animalHandling", "athletics"],
+      intelligence: 0,
+      intelligenceSkills: [],
+    });
+
+    expect(result.valid).toBe(true);
   });
 });

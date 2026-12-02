@@ -1,5 +1,7 @@
 import { origins } from "./data/origins.js";
 import { races as racesById } from "./data/races.js";
+import { classes as classesById } from "./data/classes.js";
+import { skills as skillsById } from "./data/skills.js";
 
 function describeMissingRequirement(requirement) {
   if (requirement.minLevel) {
@@ -430,5 +432,87 @@ export function resolveLefouDeformity({
     selected: errors.length === 0
       ? { skills: selectedSkills, tormentaPower: selectedTormentaPower }
       : null,
+  };
+}
+
+export function resolveClassSkillSelection({
+  classId,
+  selectedSkills = [],
+  intelligenceSkills = [],
+  intelligence = 0,
+}) {
+  const characterClass = classesById[classId];
+
+  if (!characterClass) {
+    return { valid: false, errors: ["Classe não encontrada."] };
+  }
+
+  const errors = [];
+  const skillRules = characterClass.trainedSkills;
+  const fixedSkills = skillRules.fixed || [];
+  const groups = skillRules.chooseGroups || [];
+  const expectedClassChoices = skillRules.choose + groups.length;
+  const validClassChoices = new Set([
+    ...(skillRules.chooseFrom || []),
+    ...groups.flat(),
+  ]);
+
+  if (selectedSkills.length !== expectedClassChoices) {
+    errors.push(
+      `Escolha ${expectedClassChoices} perícia(s) entre as opções da classe.`,
+    );
+  }
+
+  if (new Set(selectedSkills).size !== selectedSkills.length) {
+    errors.push("Não escolha a mesma perícia mais de uma vez.");
+  }
+
+  if (selectedSkills.some((id) => !validClassChoices.has(id))) {
+    errors.push("Uma ou mais perícias não estão disponíveis para esta classe.");
+  }
+
+  for (const group of groups) {
+    const selectedFromGroup = selectedSkills.filter((id) =>
+      group.includes(id),
+    );
+
+    if (selectedFromGroup.length !== 1) {
+      errors.push("Escolha exatamente uma perícia de cada grupo obrigatório.");
+    }
+  }
+
+  if (selectedSkills.some((id) => fixedSkills.includes(id))) {
+    errors.push("Uma perícia fixa da classe não pode ser escolhida novamente.");
+  }
+
+  const expectedIntelligenceSkills = Math.max(0, intelligence);
+
+  if (intelligenceSkills.length !== expectedIntelligenceSkills) {
+    errors.push(
+      `Inteligência ${intelligence} concede ${expectedIntelligenceSkills} perícia(s) adicional(is).`,
+    );
+  }
+
+  if (new Set(intelligenceSkills).size !== intelligenceSkills.length) {
+    errors.push("As perícias adicionais de Inteligência devem ser diferentes.");
+  }
+
+  if (
+    intelligenceSkills.some(
+      (id) =>
+        !Object.hasOwn(skillsById, id) ||
+        fixedSkills.includes(id) ||
+        selectedSkills.includes(id),
+    )
+  ) {
+    errors.push("Uma perícia adicional de Inteligência não é válida ou já foi escolhida.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0
+      ? [...fixedSkills, ...selectedSkills, ...intelligenceSkills]
+      : [],
   };
 }

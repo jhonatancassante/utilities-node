@@ -21,4 +21,5 @@ export {
   resolveOriginBenefits,
   resolveRaceChoices,
   resolveLefouDeformity,
+  resolveClassSkillSelection,
 } from "./choices.js";
