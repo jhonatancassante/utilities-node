@@ -523,11 +523,31 @@ export function canChooseDeity({
   raceId,
   lineage,
   classIds = [],
+  gender,
 }) {
   const deity = deitiesById[deityId];
 
   if (!deity) {
     return { eligible: false, reason: "Divindade não encontrada." };
+  }
+
+  if (deity.restrictions?.gender) {
+    if (!gender) {
+      return {
+        eligible: false,
+        reason: "Informe o gênero do personagem para validar esta devoção.",
+      };
+    }
+
+    if (
+      gender === "male" &&
+      !(deityId === "lena" && classIds.includes("paladin"))
+    ) {
+      return {
+        eligible: false,
+        reason: "Esta divindade não permite devotos homens, exceto paladinos.",
+      };
+    }
   }
 
   if (raceId === "human" || classIds.includes("cleric")) {
@@ -545,8 +565,8 @@ export function canChooseDeity({
 
   const classesAllowed =
     deity.allowedClasses === "any" ||
-    classIds.length > 0 &&
-      classIds.every((classId) => deity.allowedClasses.includes(classId));
+    (classIds.length > 0 &&
+      classIds.every((classId) => deity.allowedClasses.includes(classId)));
 
   return classesAllowed
     ? { eligible: true, reason: null }

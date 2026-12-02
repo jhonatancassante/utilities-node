@@ -7,6 +7,7 @@ import {
   resolveRaceChoices,
   resolveLefouDeformity,
   resolveClassSkillSelection,
+  canChooseDeity,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
 
@@ -241,5 +242,63 @@ describe("motor de regras de Tormenta20 — perícias iniciais de classe", () =>
     });
 
     expect(result.valid).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — devoções", () => {
+  test("permite que humanos escolham qualquer divindade", () => {
+    expect(
+      canChooseDeity({ deityId: "wynna", raceId: "human" }).eligible,
+    ).toBe(true);
+  });
+
+  test("permite que clérigos escolham qualquer divindade", () => {
+    expect(
+      canChooseDeity({
+        deityId: "wynna",
+        raceId: "goblin",
+        classIds: ["cleric"],
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("valida a linhagem aggelus do suraggel", () => {
+    expect(
+      canChooseDeity({
+        deityId: "arsenal",
+        raceId: "suraggel",
+        lineage: "aggelus",
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("impede devoção incompatível com raça e classe", () => {
+    expect(
+      canChooseDeity({
+        deityId: "allihanna",
+        raceId: "goblin",
+        classIds: ["rogue"],
+      }).eligible,
+    ).toBe(false);
+  });
+
+  test("respeita a restrição de gênero de Lena e a exceção para paladinos", () => {
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        gender: "male",
+        classIds: ["warrior"],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        gender: "male",
+        classIds: ["paladin"],
+      }).eligible,
+    ).toBe(true);
   });
 });
