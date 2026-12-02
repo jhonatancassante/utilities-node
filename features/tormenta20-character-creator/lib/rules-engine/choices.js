@@ -2,6 +2,7 @@ import { origins } from "./data/origins.js";
 import { races as racesById } from "./data/races.js";
 import { classes as classesById } from "./data/classes.js";
 import { skills as skillsById } from "./data/skills.js";
+import { deities as deitiesById } from "./data/deities.js";
 
 function describeMissingRequirement(requirement) {
   if (requirement.minLevel) {
@@ -515,4 +516,42 @@ export function resolveClassSkillSelection({
       ? [...fixedSkills, ...selectedSkills, ...intelligenceSkills]
       : [],
   };
+}
+
+export function canChooseDeity({
+  deityId,
+  raceId,
+  lineage,
+  classIds = [],
+}) {
+  const deity = deitiesById[deityId];
+
+  if (!deity) {
+    return { eligible: false, reason: "Divindade não encontrada." };
+  }
+
+  if (raceId === "human" || classIds.includes("cleric")) {
+    return { eligible: true, reason: null };
+  }
+
+  const effectiveRace = raceId === "suraggel" ? lineage : raceId;
+  const raceAllowed =
+    deity.allowedRaces === "any" ||
+    deity.allowedRaces.includes(effectiveRace);
+
+  if (raceAllowed) {
+    return { eligible: true, reason: null };
+  }
+
+  const classesAllowed =
+    deity.allowedClasses === "any" ||
+    classIds.length > 0 &&
+      classIds.every((classId) => deity.allowedClasses.includes(classId));
+
+  return classesAllowed
+    ? { eligible: true, reason: null }
+    : {
+        eligible: false,
+        reason: "A raça ou a classe do personagem não permite esta devoção.",
+      };
 }

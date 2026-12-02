@@ -22,4 +22,5 @@ export {
   resolveRaceChoices,
   resolveLefouDeformity,
   resolveClassSkillSelection,
+  canChooseDeity,
 } from "./choices.js";
