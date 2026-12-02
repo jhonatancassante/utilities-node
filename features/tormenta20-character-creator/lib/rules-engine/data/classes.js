@@ -115,7 +115,7 @@ export const classes = Object.freeze({
       fixed: ["fortitude"],
       choose: 2,
       chooseGroups: [["fight", "aim"]],
-      chooseFrom: ["animalHandling", "athletics", "ride", "war", "initiative", "intimidation", "craft", "perception", "reflexes"],
+      chooseFrom: ["animalHandling", "athletics", "ride", "war", "initiative", "intimidation", "fight", "craft", "perception", "aim", "reflexes"],
     },
     proficiencies: ["martial-weapons", "heavy-armor", "shields"],
     sourcePage: 70,
