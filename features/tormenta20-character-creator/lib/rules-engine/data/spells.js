@@ -2816,27 +2816,6 @@ const spellDetailsById = {
       },
     ],
   },
-  "servos-invisiveis": {
-    execution: "padrão",
-    range: "longo",
-    effect: "Conjura servos invisíveis que executam tarefas simples ou auxiliam em tarefas complexas.",
-    target: "criaturas conjuradas",
-    duration: "1 cena",
-    resistance: null,
-    description:
-      "Cria até três servos invisíveis e silenciosos, capazes de realizar tarefas cotidianas, organizar um local ou preparar um acampamento. Eles também podem ajudar em atividades complexas, como pesquisa ou preparo de poções, consumindo energia mágica. Um servo pode ser dispensado para conceder +2 em um teste de perícia, exceto ataque ou resistência. Os servos não são criaturas reais, não podem lutar nem resistir a efeitos; qualquer teste que precisem fazer falha automaticamente e os destrói.",
-    enhancements: [
-      {
-        cost: "+2 PM",
-        description: "Aumenta em um o número de servos conjurados.",
-      },
-      {
-        cost: "+3 PM",
-        description:
-          "Permite ordenar aos servos que concluam uma tarefa no lugar do conjurador. Eles obtêm sucesso automaticamente em um teste de perícia cuja CD máxima seja igual ao nível do conjurador mais 2 por servo conjurado. O tempo necessário é o normal para a perícia. Requer 3º círculo.",
-      },
-    ],
-  },
   "sombra-assassina": {
     execution: "padrão",
     range: "curto",
@@ -3162,110 +3141,6 @@ const spellDetailsById = {
       {
         "cost": "+4 PM",
         "description": "Aumenta a duração para uma semana."
-      }
-    ]
-  },
-  "marca-da-obediencia": {
-    "execution": "padrão",
-    "range": "toque",
-    "effect": "Grava uma marca mágica que obriga a criatura a cumprir uma ordem específica.",
-    "target": "1 criatura",
-    "duration": "cena",
-    "resistance": "Vontade anula",
-    "description": "Você toca o alvo e grava uma marca mística em seu corpo enquanto profere uma ordem específica. A criatura deve gastar as ações de seus turnos para obedecê-la, mas a ordem não pode ser vaga nem obrigá-la a cometer suicídio. No fim de cada rodada, o alvo pode fazer Vontade para encerrar a magia.",
-    "enhancements": [
-      {
-        "cost": "+3 PM",
-        "description": "Aumenta a duração para um dia. Fora de combate, o alvo só pode tentar o teste de Vontade uma vez por hora. Requer 3º círculo."
-      },
-      {
-        "cost": "+3 PM",
-        "description": "Sempre que o alvo falhar no teste de Vontade para encerrar a magia, a marca causa 3d6 de dano psíquico. Requer 3º círculo."
-      }
-    ]
-  },
-  "metamorfose": {
-    "execution": "padrão",
-    "range": "pessoal",
-    "effect": "Transforma a aparência e a forma do conjurador, inclusive seu equipamento.",
-    "target": "você",
-    "duration": "cena",
-    "resistance": null,
-    "description": "Você assume a aparência e a forma de outra criatura, real ou imaginária, incluindo seu equipamento, e recebe +20 em Enganação para disfarce. Características não descritas pela magia não mudam. Formas humanoides podem alterar o tipo de dano de suas armas e variar uma categoria de tamanho. Outras formas seguem as limitações e benefícios das formas selvagens do druida; nelas, você não pode atacar com armas, falar ou lançar magias, mas recebe armas naturais e os benefícios da forma escolhida.",
-    "enhancements": [
-      {
-        "cost": "+1 PM",
-        "description": "A forma escolhida recebe um sentido especial: faro, visão na penumbra ou visão no escuro."
-      },
-      {
-        "cost": "+3 PM",
-        "description": "A forma escolhida recebe percepção às cegas. Requer 3º círculo."
-      },
-      {
-        "cost": "+3 PM",
-        "description": "Muda o alcance para toque, o alvo para uma criatura e acrescenta resistência de Vontade para anular."
-      },
-      {
-        "cost": "+3 PM",
-        "description": "Muda o alcance para médio, o alvo para uma criatura e a resistência para Vontade anula. Em vez do normal, transforma o alvo em uma criatura ou objeto inofensivo; ele não pode atacar, falar ou lançar magias, tem deslocamento 3 m e Defesa 10. No início de seus turnos, pode tentar Vontade para voltar à forma normal. Requer 3º círculo."
-      },
-      {
-        "cost": "+5 PM",
-        "description": "Ao assumir uma forma não humanoide, permite escolher uma Forma Selvagem Aprimorada do druida. Requer 3º círculo."
-      },
-      {
-        "cost": "+9 PM",
-        "description": "Ao assumir uma forma não humanoide, permite escolher uma Forma Selvagem Superior do druida. Requer 4º círculo."
-      },
-      {
-        "cost": "+12 PM",
-        "description": "No início de cada turno, o alvo pode mudar novamente de forma como ação livre, fazendo novas escolhas. Requer 5º círculo."
-      }
-    ]
-  },
-  "toque-chocante": {
-    "execution": "padrão",
-    "range": "toque",
-    "effect": "Descarrega eletricidade pelo toque, causando dano elétrico.",
-    "target": "1 criatura",
-    "duration": "instantânea",
-    "resistance": "Fortitude reduz à metade",
-    "description": "Arcos elétricos envolvem sua mão e causam 2d8+2 pontos de dano de eletricidade. Se o alvo usa armadura de metal ou carrega muito metal, a critério do mestre, sofre –5 no teste de resistência.",
-    "enhancements": [
-      {
-        "cost": "+1 PM",
-        "description": "Aumenta o dano em +1d8+1."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Muda a resistência para nenhuma. Como parte da execução, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Muda o alcance para pessoal e o alvo para uma esfera de 6 m. Você dispara raios pelas pontas dos dedos, afetando todas as criaturas na área."
-      }
-    ]
-  },
-  "toque-vampirico": {
-    "execution": "padrão",
-    "range": "toque",
-    "effect": "Causa dano de trevas ao alvo e restaura PV ao conjurador com parte do dano causado.",
-    "target": "1 criatura",
-    "duration": "instantânea",
-    "resistance": "Fortitude reduz à metade",
-    "description": "Sua mão brilha com energia sombria e causa 6d6 pontos de dano de trevas. Você recupera PV iguais à metade do dano causado.",
-    "enhancements": [
-      {
-        "cost": "+2 PM",
-        "description": "Muda a resistência para nenhuma. Como parte da execução, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia e recupera PV iguais à metade do dano da magia."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Aumenta o dano em +2d6."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Muda o alcance para pessoal, o alvo para você e a duração para cena. Uma vez por rodada, como ação padrão, você pode tocar uma criatura e causar 3d6 de dano, recuperando PV iguais à metade do dano causado. Requer 3º círculo."
       }
     ]
   },
