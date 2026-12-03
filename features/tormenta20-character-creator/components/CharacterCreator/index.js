@@ -207,7 +207,9 @@ function CharacterCreator() {
   );
   const intelligenceOptions = skillOptions.filter(
     ({ id }) =>
-      !fixedSkills.includes(id) && !draft.classSkills.includes(id),
+      !fixedSkills.includes(id) &&
+      !draft.classSkills.includes(id) &&
+      !draft.racialSkills.includes(id),
   );
   const deityPowerCount = draft.classId === "paladin" ? 2 : 1;
   const deityPowers = selectedDeity
@@ -726,10 +728,12 @@ function CharacterCreator() {
               </h3>
               <ToggleList
                 name="Perícias da classe"
-                options={(classSkillRules?.chooseFrom || []).map((id) => ({
-                  id,
-                  name: skills[id]?.name || labelForId(id),
-                }))}
+                options={(classSkillRules?.chooseFrom || [])
+                  .filter((id) => !draft.racialSkills.includes(id))
+                  .map((id) => ({
+                    id,
+                    name: skills[id]?.name || labelForId(id),
+                  }))}
                 selected={draft.classSkills}
                 onToggle={(id) => toggleArrayValue("classSkills", id)}
               />
