@@ -361,7 +361,8 @@ export const classes = Object.freeze({
     id: "paladin",
     name: "Paladino",
     hitPoints: { initial: 20, perLevel: 5 },
-    mana: { perLevel: 3, attribute: "charisma" },
+    mana: { perLevel: 3 },
+    firstLevelManaBonus: { attribute: "charisma", feature: "blessed" },
     trainedSkills: {
       fixed: ["fight", "will"],
       choose: 2,
