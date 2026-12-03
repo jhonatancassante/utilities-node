@@ -157,6 +157,7 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
         manaSpent: 30,
         characterLevel: 15,
         isRitual: true,
+        canCastRitual: true,
       }),
     ).toMatchObject({
       valid: true,

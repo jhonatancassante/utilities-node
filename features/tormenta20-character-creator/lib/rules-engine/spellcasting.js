@@ -183,11 +183,16 @@ export function validateSpellCasting({
   discreetMagic = false,
   hasRequiredFocus = true,
   isRitual = false,
+  canCastRitual = false,
   concentration = null,
 }) {
   const errors = [];
   const baseManaLimit = getMaximumSpellMana(characterLevel, manaLimitBonus);
   const maximumMana = isRitual ? baseManaLimit * 2 : baseManaLimit;
+
+  if (isRitual && !canCastRitual) {
+    errors.push("Celebrar Ritual é necessário para conjurar uma magia como ritual.");
+  }
 
   if (!Number.isInteger(manaSpent) || manaSpent < 0) {
     errors.push("O gasto de PM deve ser um número inteiro não negativo.");

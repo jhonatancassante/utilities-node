@@ -1,6 +1,6 @@
 export const magicPowers = Object.freeze({
   "celebrar-ritual": {
-    requirements: { characterLevel: 8, trainedSkill: ["mysticism", "religion"] },
+    requirements: { all: [{ minLevel: 8 }, { any: [{ trainedSkill: "mysticism" }, { trainedSkill: "religion" }] }] },
     effect: { spellManaLimitMultiplier: 2, executionMinutes: 60, materialCostPerManaPoint: 10, cannotStoreInMagicItems: true },
     description: "Dobra o limite de PM da magia, mas a execução passa a exigir uma hora (ou o dobro do tempo normal) e T$ 10 por PM gasto. Magias lançadas como ritual não podem ser armazenadas em itens.",
   },
