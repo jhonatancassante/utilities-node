@@ -81,6 +81,32 @@ describe("equipamentos iniciais por origem", () => {
     ).toBe(false);
   });
 
+  test("permite ao Forasteiro escolher uma perícia baseada em Carisma", () => {
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "outsider",
+        choices: { 1: "diplomacy" },
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("rejeita perícia que não seja baseada em Carisma para o Forasteiro", () => {
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "outsider",
+        choices: { 1: "mysticism" },
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("rejeita perícia inexistente para o bônus do Forasteiro", () => {
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "outsider",
+        choices: { 1: "invalid-skill" },
+      }).valid,
+    ).toBe(false);
+  });
   test("retorna erro para origem inexistente", () => {
     expect(() => getOriginStartingEquipment("unknown")).toThrow(
       "Equipamento inicial não encontrado para a origem: unknown.",
