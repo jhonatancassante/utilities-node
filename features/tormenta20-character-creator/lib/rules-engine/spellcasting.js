@@ -259,6 +259,8 @@ export function resolveSpellcastingLoadout({
   preparedSpellIds = [],
   selectedSchools = [],
   additionalKnownSpells = 0,
+  hasRequiredFocus = true,
+  hasGrimoire = true,
 }) {
   const progress = getSpellcastingProgress({
     classId,
