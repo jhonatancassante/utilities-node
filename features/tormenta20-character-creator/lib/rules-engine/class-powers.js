@@ -8,13 +8,18 @@ import {
   getClassPowers,
 } from "./data/class-powers.js";
 
+function getClassLevel(classId, character) {
+  if (character.classLevels != null) {
+    return character.classLevels[classId] ?? 0;
+  }
+
+  return character.classLevel ?? 0;
+}
+
 function hasRequirement(requirement, classId, character) {
   if (requirement.startsWith("class-level:")) {
     const requiredLevel = Number(requirement.split(":")[1]);
-    return (
-      (character.classLevels?.[classId] || character.classLevel || 0) >=
-      requiredLevel
-    );
+    return getClassLevel(classId, character) >= requiredLevel;
   }
 
   if (requirement.startsWith("path:")) {
@@ -88,8 +93,7 @@ function hasRequirement(requirement, classId, character) {
 }
 
 export function getAvailableClassPowers(classId, character = {}) {
-  const classLevel =
-    character.classLevels?.[classId] || character.classLevel || 0;
+  const classLevel = getClassLevel(classId, character);
 
   if (classLevel < 2) {
     return [];
