@@ -260,6 +260,8 @@ export function validateCharacterProgression({
   const attributeIncreaseSelections = {};
   const powerChoices = [];
   const classFeaturesByLevel = [];
+  const classFeatureChoicesByLevel = [];
+  const explorerTerrainImprovements = {};
   const spellcastingResults = {};
 
   if (!Array.isArray(levels) || levels.length === 0) {
@@ -307,7 +309,120 @@ export function validateCharacterProgression({
       features: classFeatures,
     });
 
-        if (classLevel === 1) {
+        const featureChoices = entry.featureChoices || {};
+
+    if (entry.classId === "rogue" && classLevel === 1) {
+      const specialistSkillIds = featureChoices.specialistSkillIds || [];
+      const requiredSpecialistSkills = Math.max(
+        1,
+        effectiveAttributes.intelligence || 0,
+      );
+      if (specialistSkillIds.length !== requiredSpecialistSkills) {
+        errors.push(
+          `Nível ${characterLevel}: Especialista exige escolher exatamente ${requiredSpecialistSkills} perícia(s) treinada(s).`,
+        );
+      }
+      if (new Set(specialistSkillIds).size !== specialistSkillIds.length) {
+        errors.push("As perícias de Especialista devem ser diferentes.");
+      }
+      if (
+        specialistSkillIds.some(
+          (skillId) => !effectiveTrainedSkills.includes(skillId),
+        )
+      ) {
+        errors.push("Especialista só pode escolher perícias nas quais o personagem seja treinado.");
+      }
+      classFeatureChoicesByLevel.push({
+        characterLevel,
+        classId: entry.classId,
+        classLevel,
+        specialistSkillIds,
+      });
+    }
+
+    if (entry.classId === "inventor" && classLevel === 1) {
+      const prototype = featureChoices.prototype || {};
+      if (!["superior-item", "alchemical-items"].includes(prototype.type)) {
+        errors.push("Nível ${characterLevel}: escolha o tipo de Protótipo do Inventor.");
+      } else if (!prototype.description?.trim()) {
+        errors.push("Descreva o item superior ou os itens alquímicos do Protótipo.");
+      } else if (
+        prototype.type === "alchemical-items" &&
+        (!Number.isFinite(Number(prototype.totalCost)) ||
+          Number(prototype.totalCost) < 0 ||
+          Number(prototype.totalCost) > 500)
+      ) {
+        errors.push("Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.");
+      }
+      classFeatureChoicesByLevel.push({
+        characterLevel,
+        classId: entry.classId,
+        classLevel,
+        prototype,
+      });
+    }
+
+    if (
+      entry.classId === "hunter" &&
+      [3, 7, 11, 15, 19].includes(classLevel)
+    ) {
+      const explorer = featureChoices.explorer || {};
+      const selectedTerrain = explorer.terrainId;
+      const previousImprovementCount =
+        explorerTerrainImprovements[selectedTerrain];
+      if (!["new", "improve"].includes(explorer.mode) || !selectedTerrain) {
+        errors.push(
+          `Nível ${characterLevel}: escolha um terreno para a habilidade Explorador.`,
+        );
+      } else if (explorer.mode === "new") {
+        if (previousImprovementCount !== undefined) {
+          errors.push("Explorador não pode escolher novamente um terreno já selecionado.");
+        } else if (
+          selectedTerrain === "tormenta" &&
+          classLevel < 11
+        ) {
+          errors.push("Área de Tormenta só pode ser escolhida a partir do 11º nível de Caçador.");
+        } else {
+          explorerTerrainImprovements[selectedTerrain] = 0;
+        }
+      } else if (previousImprovementCount === undefined) {
+        errors.push("Só é possível aprimorar um terreno já escolhido por Explorador.");
+      } else {
+        explorerTerrainImprovements[selectedTerrain] += 1;
+      }
+      classFeatureChoicesByLevel.push({
+        characterLevel,
+        classId: entry.classId,
+        classLevel,
+        explorer,
+      });
+    }
+
+    if (entry.classId === "knight" && classLevel === 5) {
+      if (!["bastion", "mount"].includes(featureChoices.knightPath)) {
+        errors.push("Nível ${characterLevel}: escolha o Caminho do Cavaleiro (Bastião ou Montaria).");
+      }
+      classFeatureChoicesByLevel.push({
+        characterLevel,
+        classId: entry.classId,
+        classLevel,
+        knightPath: featureChoices.knightPath,
+      });
+    }
+
+    if (entry.classId === "paladin" && classLevel === 5) {
+      if (!["sacred-aegis", "sacred-mount"].includes(featureChoices.paladinBlessing)) {
+        errors.push("Nível ${characterLevel}: escolha a Bênção da Justiça do Paladino.");
+      }
+      classFeatureChoicesByLevel.push({
+        characterLevel,
+        classId: entry.classId,
+        classLevel,
+        paladinBlessing: featureChoices.paladinBlessing,
+      });
+    }
+
+    if (classLevel === 1) {
       if (entry.power) {
         errors.push(
           `O primeiro nível em ${classes[entry.classId].name} não concede escolha de poder de classe.`,
@@ -609,6 +724,12 @@ export function validateCharacterProgression({
   let progression = null;
   let stats = null;
   let skillScores = {};
+  const explorerTerrainBonuses = Object.fromEntries(
+    Object.entries(explorerTerrainImprovements).map(([terrain, improvements]) => [
+      terrain,
+      Math.max(1, effectiveAttributes.wisdom || 0) + improvements * 2,
+    ]),
+  );
   const skillBonuses = {};
 
   if (characterLevel > 0 && characterLevel <= 20) {
@@ -751,6 +872,8 @@ export function validateCharacterProgression({
     attributeIncreaseSelections,
     powerChoices,
     classFeaturesByLevel,
+    classFeatureChoicesByLevel,
+    explorerTerrainBonuses,
     trainedSkills: effectiveTrainedSkills,
     proficiencies: effectiveProficiencies,
     skillScores,
