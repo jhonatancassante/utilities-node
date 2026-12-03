@@ -3574,7 +3574,115 @@ const spellDetailsById = {
     "duration": "sustentada",
     "resistance": null,
     "description": "Você altera a gravidade na área e pode mudar o efeito como ação padrão enquanto sustenta a magia. Aumentar: no início de seus turnos, cada criatura na área faz Atletismo; se passar, fica fatigada, e se falhar, fica fatigada e caída. Inverter: criaturas e objetos caem para cima até o teto ou limite superior, a 12 m, em uma rodada. Se um obstáculo interromper a subida, sofrem 1d6 de dano de impacto por 1,5 m de deslocamento; podem caminhar no obstáculo de cabeça para baixo. Sem obstáculo, ficam flutuando no topo e não conseguem sair por conta própria. Reduzir: criaturas e objetos livres Médios ou menores flutuam para cima ou para baixo conforme sua vontade, deslocando-se até 6 m; criaturas na área recebem +20 em Atletismo para escalar e saltar, enquanto criaturas levitando de forma instável sofrem –2 em ataques."
+  },,
+  "visao-da-verdade": {
+    "execution": "movimento",
+    "range": "pessoal",
+    "effect": "Revela a forma verdadeira das coisas, atravessando camuflagem, escuridão, ilusões e transmutação.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Você enxerga a forma real das coisas e vê através de camuflagem e escuridão, inclusive mágicas, além de efeitos de ilusão e transmutação, percebendo-os como formas translúcidas ou sobrepostas.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para toque e o alvo para uma criatura."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "O alvo recebe sentidos apurados e +10 em Percepção."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "O alvo percebe falsidades e recebe +10 em Intuição."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "O alvo enxerga através de paredes e barreiras com até 30 cm de espessura, que parecem translúcidas."
+      }
+    ]
   },
+  "invulnerabilidade": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Cria uma barreira mágica que protege contra efeitos nocivos mentais ou físicos, à escolha do conjurador.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Você cria uma barreira impenetrável e escolhe uma proteção. Proteção mental: fica imune às condições abalado, alquebrado, apavorado, atordoado, confuso, esmorecido, fascinado, frustrado e pasmo, além de efeitos de encantamento e ilusão. Proteção física: fica imune às condições atordoado, cego, debilitado, enjoado, envenenado, exausto, fatigado, fraco, lento, ofuscado e paralisado, além de acertos críticos, ataques furtivos e doenças.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para curto e o alvo para uma criatura."
+      }
+    ]
+  },
+  "projetar-consciencia": {
+    "execution": "padrão",
+    "range": "ilimitado (veja descrição)",
+    "effect": "Projeta a consciência para um local conhecido ou para perto de uma criatura reconhecida.",
+    "target": "local ou criatura reconhecidos",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Sua consciência deixa o corpo e se transporta instantaneamente para um local conhecido ou para perto de uma criatura reconhecida, desde que esteja no mesmo plano. Você assume uma forma fantasmagórica invisível, que pode se revelar com uma ação de movimento, voa 18 m e atravessa objetos sólidos. Fica limitado ao local escolhido ou a alcance curto da criatura-alvo. Pode ver, ouvir e falar mentalmente com criaturas que veja e que compartilhem um idioma com você.",
+    "enhancements": [
+      {
+        "cost": "+10 PM",
+        "description": "Permite lançar magias sem componentes materiais e com duração diferente de sustentada. Sua forma funciona como Forma Etérea e continua vulnerável a abjuração e essência, mas as magias que lançar podem afetar criaturas corpóreas."
+      }
+    ]
+  },
+  "possessao": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Transfere a consciência do conjurador para o corpo de uma criatura, assumindo seu controle.",
+    "target": "1 criatura",
+    "duration": "1 dia",
+    "resistance": "Vontade anula",
+    "description": "Você projeta sua consciência no corpo do alvo e assume seu controle total. Seu corpo fica inconsciente e a consciência do alvo, inerte. Você continua usando sua ficha, mas com os atributos físicos e deslocamento da criatura. Se o alvo resistir, percebe a tentativa e fica imune a esta magia por um dia. Se o corpo possuído morrer, a criatura morre e você deve passar em Vontade contra a CD da própria magia para retornar ao seu corpo; se falhar, também morre. Retornar voluntariamente ao corpo original é uma ação livre.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "Você também recebe acesso às habilidades de raça e classe da criatura."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Enquanto a magia durar e seu corpo original estiver dentro do alcance, permite saltar de uma criatura possuída para outra. O novo alvo pode resistir com Vontade; se falhar, você assume o controle e o alvo anterior recupera a consciência."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta a duração para permanente, mas destrói seu corpo original."
+      }
+    ]
+  },
+  "deflagracao-de-mana": {
+    "execution": "completa",
+    "range": "pessoal",
+    "effect": "Libera uma explosão de energia que causa dano de essência e desfaz itens mágicos.",
+    "target": "área: esfera com 15 m de raio",
+    "duration": "instantânea",
+    "resistance": "Fortitude parcial",
+    "description": "Após concentrar seu mana, você emana uma explosão de energia. Todas as criaturas na área sofrem 150 pontos de dano de essência e todos os itens mágicos, exceto artefatos, tornam-se mundanos. Você não é afetado. Quem passar em Fortitude sofre metade do dano e seus itens mágicos voltam a funcionar após um dia.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta o dano em 10 pontos."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Afeta apenas criaturas escolhidas por você."
+      }
+    ]
+  },
+  "controlar-o-tempo": {
+    "execution": "padrão",
+    "range": "veja descrição",
+    "effect": "Manipula o fluxo temporal, permitindo congelar, saltar ou reverter o tempo.",
+    "target": "veja descrição",
+    "duration": "veja descrição",
+    "resistance": null,
+    "description": "Escolha um efeito. Congelar o tempo: cria uma bolha do seu tamanho que dura três rodadas para você, concedendo dois turnos extras após o atual. Você pode agir e não é afetado por efeitos contínuos, mas você e os efeitos que gerar não podem sair da área que ocupava ao lançar a magia; efeitos de área mais longos voltam a funcionar quando a bolha termina. Saltar no tempo: você e até cinco criaturas voluntárias avançam de uma a 24 horas para o futuro e reaparecem no mesmo lugar, com a mesma velocidade e orientação; para vocês, nenhum tempo passou. Voltar no tempo: desfaz as ações da rodada anterior, incluindo perdas de PV e PM, exceto o custo desta magia. Tudo retorna à posição do início do seu turno anterior e só você sabe o que aconteceu; os demais repetem suas ações, a menos que você os avise. Uma mesma rodada não pode ser revivida mais de uma vez."
+  }
 };
 
 function createSpellEntries(type, entries) {
