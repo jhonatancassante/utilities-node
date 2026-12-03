@@ -4170,7 +4170,49 @@ const spellDetailsById = {
         "description": "Aumenta em –1 as penalidades impostas pela magia, respeitando o limite do círculo máximo de magia que você pode lançar."
       }
     ]
+  },,
+  "comunhao-com-a-natureza": {
+    "execution": "completa",
+    "range": "pessoal",
+    "effect": "Conecta o conjurador à natureza local e concede dados de auxílio para testes de perícia.",
+    "target": "você",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Após uma breve união com a natureza local, você obtém informações e intuições sobre a região em que está, em uma distância equivalente a um dia de viagem. Recebe 6d4 dados de auxílio. Enquanto a magia durar, ao realizar testes de perícia em áreas naturais, pode gastar 2d4 desses dados — mais 2d4 por círculo de magia acima do 3º que puder lançar — e somar o resultado ao teste. A magia termina se você ficar sem dados.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda a execução para um minuto e a duração para instantânea. Em vez do efeito normal, permite concentrar a conexão e obter auxílio imediato em um teste de perícia relacionado à região."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de dados de auxílio."
+      },
+      {
+        "cost": "+8 PM",
+        "description": "Muda os dados de auxílio para d12. Sempre que rolar um resultado 12, a entidade ligada à natureza absorve 2 PM de você. Requer 4º círculo."
+      }
+    ]
   },
+  "cupula-de-repulsao": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Cria uma cúpula invisível que impede a aproximação de um tipo de criatura.",
+    "target": "você",
+    "duration": "sustentada",
+    "resistance": "Vontade anula",
+    "description": "Uma cúpula de energia invisível o cerca e impede a aproximação de um tipo de criatura escolhido: animais, espíritos, monstros ou uma raça de humanoides. Criaturas do tipo escolhido que tentem ficar a menos de 3 m de você fazem Vontade; se falharem, não conseguem se aproximar e gastam a ação, podendo tentar novamente na rodada seguinte. Isso impede ataques corpo a corpo, mas não ataques ou efeitos à distância. Se você tentar se aproximar além do limite, rompe a cúpula e a magia termina.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta a distância mínima para 4,5 m."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Criaturas afetadas também fazem o teste de resistência quando realizam ataques ou efeitos à distância contra você; se falharem, o efeito é desviado pela cúpula. Requer 5º círculo."
+      }
+    ]
+  }
 };
 
 function createSpellEntries(type, entries) {
