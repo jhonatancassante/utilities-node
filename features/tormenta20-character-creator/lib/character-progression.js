@@ -47,9 +47,6 @@ function getKnownSpellIdsAtProgression({
     ) {
       result.push(bloodlineChoices.spellId);
     }
-    const arcanistPowers = powerChoices
-      .filter((choice) => choice.classId === "arcanist" && choice.type === "class")
-      .map((choice) => choice.id);
   }
 
   for (const [classId, classLevel] of Object.entries(classLevels)) {
