@@ -387,6 +387,36 @@ function getPowerOptions({
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
 
+const magicSchools = [
+  ["abjuration", "Abjuração"],
+  ["conjuration", "Convocação"],
+  ["divination", "Adivinhação"],
+  ["enchantment", "Encantamento"],
+  ["evocation", "Evocação"],
+  ["illusion", "Ilusão"],
+  ["necromancy", "Necromancia"],
+  ["transmutation", "Transmutação"],
+];
+
+function SchoolSelection({ classId, selectedSchools, onChange }) {
+  return (
+    <fieldset className={styles.schoolField}>
+      <legend>Escolas de magia ({selectedSchools.length}/3)</legend>
+      {magicSchools.map(([schoolId, label]) => (
+        <label key={schoolId}>
+          <input
+            type="checkbox"
+            checked={selectedSchools.includes(schoolId)}
+            disabled={!selectedSchools.includes(schoolId) && selectedSchools.length >= 3}
+            onChange={(event) => onChange(classId, schoolId, event.target.checked)}
+          />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 function CharacterProgression({
   draft,
   creationValidation,
@@ -418,7 +448,7 @@ function CharacterProgression({
   const [knownSpellsByClass, setKnownSpellsByClass] = useState({});
   const [preparedSpellsByClass, setPreparedSpellsByClass] = useState({});
   const [selectedSchoolsByClass, setSelectedSchoolsByClass] = useState({});
-  const [showProgression, setShowProgression] = useState(false);
+  const [showProgression, setShowProgression] = useState(true);
   const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
     knownSpellsByClass,
     levels,
@@ -645,6 +675,18 @@ function CharacterProgression({
       const selections = [...(current[classId] || [])];
       selections[index] = value;
       return { ...current, [classId]: selections };
+    });
+  }
+
+  function updateSelectedSchools(classId, schoolId, checked) {
+    setSelectedSchoolsByClass((current) => {
+      const selected = current[classId] || [];
+      return {
+        ...current,
+        [classId]: checked
+          ? [...selected, schoolId]
+          : selected.filter((item) => item !== schoolId),
+      };
     });
   }
 
@@ -1695,6 +1737,19 @@ function CharacterProgression({
                   return (
                     <div className={styles.spellClass} key={classId}>
                       <h4>{classes[classId].name}</h4>
+                      {["bard", "druid"].includes(classId) && (
+                        <>
+                          <p className={styles.note}>
+                            Escolha três escolas de magia para liberar as
+                            magias disponíveis desta classe.
+                          </p>
+                          <SchoolSelection
+                            classId={classId}
+                            selectedSchools={selectedSchoolsByClass[classId] || []}
+                            onChange={updateSelectedSchools}
+                          />
+                        </>
+                      )}
                       {classId === "arcanist" && classLevel === 1 && (
                         <p className={styles.note}>
                           Selecione o caminho do Arcanista em um dos níveis
@@ -1737,40 +1792,11 @@ function CharacterProgression({
                       máximo {spellProgress.maximumCircle}
                     </p>
                     {["bard", "druid"].includes(classId) && (
-                      <fieldset className={styles.schoolField}>
-                        <legend>
-                          Escolas de magia ({selectedSchoolsByClass[classId]?.length || 0}/3)
-                        </legend>
-                        {[
-                          "abjuration",
-                          "conjuration",
-                          "divination",
-                          "enchantment",
-                          "evocation",
-                          "illusion",
-                          "necromancy",
-                          "transmutation",
-                        ].map((school) => (
-                          <label key={school}>
-                            <input
-                              type="checkbox"
-                              checked={(selectedSchoolsByClass[classId] || []).includes(school)}
-                              onChange={(event) =>
-                                setSelectedSchoolsByClass((current) => {
-                                  const selected = current[classId] || [];
-                                  return {
-                                    ...current,
-                                    [classId]: event.target.checked
-                                      ? [...selected, school]
-                                      : selected.filter((item) => item !== school),
-                                  };
-                                })
-                              }
-                            />
-                            {school}
-                          </label>
-                        ))}
-                      </fieldset>
+                      <SchoolSelection
+                        classId={classId}
+                        selectedSchools={selectedSchoolsByClass[classId] || []}
+                        onChange={updateSelectedSchools}
+                      />
                     )}
                     <div className={styles.spellGrid}>
                       {Array.from({ length: manualSpellSelectionCount }, (_, index) => (
