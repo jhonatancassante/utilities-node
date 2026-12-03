@@ -642,7 +642,7 @@
   accent-color: var(--accent);
 }
 
-.summarySkillName > span {
+.summarySkillList li .summarySkillName > span {
   display: inline-flex;
   align-items: center;
   flex-wrap: nowrap;
@@ -658,7 +658,7 @@
 }
 
 /* Os indicadores internos precisam permanecer inline, apesar da regra geral da lista. */
-.summarySkillName > span > span {
+.summarySkillList li .summarySkillName > span > span {
   display: inline;
   white-space: nowrap;
 }
