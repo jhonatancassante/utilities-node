@@ -4245,7 +4245,111 @@ const spellDetailsById = {
     "duration": "1 rodada",
     "resistance": "veja descrição",
     "description": "O terremoto dura uma rodada e deixa atordoadas, uma vez por cena, as criaturas sobre o solo; barreiras físicas não interrompem a área. Caverna ou subterrâneo: o teto desaba, causando 12d6 pontos de dano de impacto e agarrando criaturas na área; Reflexos reduz o dano à metade e evita a condição. Construção: estruturas sofrem 200 pontos de dano de impacto; criaturas dentro delas sofrem o efeito de desabamento descrito para cavernas. Espaço aberto: fendas se abrem no chão; cada criatura rola um dado e, em resultado ímpar, uma fenda surge sob ela. Reflexos evita a queda; quem cair pode escapar com ação completa e Atletismo antes de as fendas se fecharem no início do turno seguinte. Rio, lago ou pântano: fendas drenam a água e formam lamaçal; criaturas na área fazem Reflexos para não afundar. Penhasco: a encosta racha e provoca desmoronamento ao longo da distância horizontal equivalente à altura da queda; criaturas no caminho sofrem 12d6 pontos de dano de impacto e ficam agarradas, com Reflexos reduzindo o dano e evitando a condição."
+  },,
+  "colera-de-azgher": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria um fulgor dourado que queima e cega inimigos na área.",
+    "target": "área: esfera com 6 m de raio",
+    "duration": "instantânea",
+    "resistance": "Reflexos parcial",
+    "description": "Um fulgor dourado e intenso envolve a área. Criaturas sofrem 10d6 de dano de fogo, ou 10d8 se forem mortos-vivos, e ficam cegas por 1d4 rodadas. Quem passar em Reflexos não fica cego nem em chamas e sofre metade do dano.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +2d6, ou +2d8 contra mortos-vivos."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o raio da área em 6 m."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "A luz purificadora de Azgher dissipa todas as magias de necromancia ativas na área. Requer 5º círculo."
+      }
+    ]
   },
+  "aura-divina": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Emana uma aura da divindade que protege devotos e prejudica inimigos.",
+    "target": "área: esfera com 9 m de raio",
+    "duration": "cena",
+    "resistance": "Vontade parcial",
+    "description": "Você se torna um conduto da energia de sua divindade. Você e aliados devotos da mesma divindade ficam imunes a encantamento e recebem +10 na Defesa e em testes de resistência. Aliados que não sejam devotos recebem +5 nesses valores. Inimigos que entrem na área fazem Vontade; se falharem, recebem uma condição à sua escolha entre esmorecido, debilitado ou lento até o fim da cena. O teste deve ser repetido cada vez que a criatura entrar novamente na área.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 os bônus na Defesa e nos testes de resistência."
+      }
+    ]
+  },
+  "lagrimas-de-wynna": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Impede temporariamente o alvo de lançar magias arcanas.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Vontade parcial",
+    "description": "Se falhar em Vontade, o alvo perde a capacidade de lançar magias arcanas até o fim da cena. Se passar, perde essa capacidade por uma rodada.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda a área para uma esfera de 6 m de raio e o alvo para criaturas escolhidas."
+      }
+    ]
+  },
+  "intervencao-divina": {
+    "execution": "completa",
+    "range": "veja descrição",
+    "effect": "Pede à divindade uma intervenção direta, escolhida entre efeitos de cura, dissipação ou milagres maiores.",
+    "target": "veja descrição",
+    "duration": "veja descrição",
+    "resistance": "veja descrição",
+    "specialCosts": "Para solicitar um efeito além da cura de até dez criaturas ou da dissipação de magias de até 4º círculo, exige o sacrifício adicional de 2 PM.",
+    "description": "Você pede à sua divindade que intervenha diretamente. Pode curar todos os PV e condições de até dez criaturas em alcance longo — mortos-vivos são curados em vez de sofrer dano — ou dissipar os efeitos de qualquer magia de até 4º círculo. Mediante o sacrifício adicional de 2 PM, pode solicitar algo mais poderoso, como criar um item mundano de até T$ 30.000, duplicar os efeitos de uma magia de até 4º círculo (providenciando seus componentes materiais), proteger uma cidade de um desastre, ressuscitar uma criatura que morreu há até uma rodada com 1 PV ou outro efeito autorizado pelo mestre, conforme os objetivos da divindade."
+  },
+  "furia-do-panteao": {
+    "execution": "completa",
+    "range": "longo",
+    "effect": "Cria uma nuvem de tempestade que impede ataques à distância e permite desencadear fenômenos devastadores.",
+    "target": "área: cubo de 90 m",
+    "duration": "sustentada",
+    "resistance": "Fortitude ou Reflexos reduz o dano à metade e evita condições, conforme o efeito",
+    "description": "Uma nuvem de tempestade violenta cobre a área. Os ventos tornam ataques à distância impossíveis e fazem a área contar como condição terrível para lançar magias. A visibilidade dos inimigos é reduzida como pela magia Névoa. Uma vez por turno, como ação de movimento, escolha um efeito: Nevasca causa 10d6 de dano de frio aos inimigos e cobre a área de neve, tornando-a terreno difícil; Raios causam 10d8 de dano de eletricidade a até seis inimigos escolhidos; Siroco causa 10d6 de dano, metade corte e metade fogo, e deixa os alvos sangrando; Trovões causam 10d6 de dano de impacto e deixam os inimigos desprevenidos por uma rodada."
+  },
+  "segunda-chance": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Restaura grande quantidade de PV e remove diversas condições do alvo.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Uma luz em forma de asas de fênix emana do alvo. Ele recupera 200 PV e se cura das condições abalado, apavorado, alquebrado, atordoado, cego, confuso, debilitado, enjoado, envenenado, esmorecido, exausto, fascinado, fatigado, fraco, frustrado, lento, ofuscado, paralisado, pasmo e surdo.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta a cura em +20 PV."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para curto e o alvo para até cinco criaturas."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para uma criatura que tenha morrido há até uma rodada. Em vez do normal, a magia pode trazê-la de volta à vida."
+      }
+    ]
+  },
+  "reanimação-impura": {
+    "execution": "completa",
+    "range": "toque",
+    "effect": "Reanima temporariamente uma criatura morta como morto-vivo, preservando suas memórias e habilidades.",
+    "target": "1 criatura morta recentemente",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Você reanima uma criatura que morreu recentemente, dentro da mesma cena, trazendo sua alma de volta ao corpo à força. O tipo da criatura muda para morto-vivo, mas ela retém memórias e habilidades que possuía em vida, inclusive a capacidade de lançar magias. Ela pode pensar e falar livremente, mas obedece cegamente aos seus comandos. Quando a cena termina, a criatura volta a morrer. Se for destruída, não pode ser reanimada novamente por esta magia."
+  }
 };
 
 function createSpellEntries(type, entries) {
