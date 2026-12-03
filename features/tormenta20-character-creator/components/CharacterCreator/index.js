@@ -225,7 +225,7 @@ function ToggleList({
         const cannotAdd =
           option.disabled || unavailable || hasMissingRequirements || limitReached;
         const disabled =
-          option.disabled ||
+          (option.disabled && !isSelected) ||
           unavailable ||
           (!isSelected && (limitReached || hasMissingRequirements));
 
@@ -330,7 +330,7 @@ function PowerChoiceList({
         const unavailable = disabledIds.includes(option.id);
         const optionDisabled =
           disabled ||
-          option.disabled ||
+          (option.disabled && selected !== option.id) ||
           unavailable ||
           (missing.length > 0 && selected !== option.id);
 
@@ -664,6 +664,30 @@ function CharacterCreator() {
       ? draft.raceSelections.posthumousMemory.id
       : "",
   ].filter(Boolean);
+  const craftSpecializationValues = [
+    ...Object.values(draft.skillSpecializations || {}),
+    draft.originSpecialSelections.craftSpecialization,
+  ]
+    .filter(Boolean)
+    .map((value) =>
+      value
+        .trim()
+        .toLocaleLowerCase("pt-BR")
+        .normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/g, ""),
+    );
+  const craftSpecializationSkillIds = Object.entries({
+    alquimista: "craft-alchemist",
+    escriba: "craft-scribe",
+    armeiro: "craft-armorer",
+    cozinheiro: "craft-cook",
+  })
+    .filter(([specialization]) =>
+      craftSpecializationValues.some((value) =>
+        value.includes(specialization),
+      ),
+    )
+    .map(([, skillId]) => skillId);
   const selectedPowerIdsForRequirements = Object.values(
     selectedPowerSources,
   ).flat();
@@ -674,6 +698,7 @@ function CharacterCreator() {
     attributes: validation.attributes || {},
     trainedSkills: [
       ...selectedSkillIds,
+      ...craftSpecializationSkillIds,
       ...(selectedSkillIds.length > 0 ? ["chosen-skill"] : []),
     ],
     proficiencies: selectedClass?.proficiencies || [],
@@ -738,6 +763,21 @@ function CharacterCreator() {
     if (requirement.startsWith("proficiência: ")) {
       const id = requirement.slice("proficiência: ".length);
       return "proficiência em " + (proficiencyLabels[id] || labelForId(id));
+    }
+
+    if (requirement.startsWith("habilidade de classe ")) {
+      const id = requirement.slice("habilidade de classe ".length);
+      return featureLabels[id] || labelForId(id);
+    }
+
+    if (requirement.startsWith("devoção a ")) {
+      const id = requirement.slice("devoção a ".length);
+      return "devoção a " + (deities[id]?.name || labelForId(id));
+    }
+
+    if (requirement.startsWith("classe ")) {
+      const id = requirement.slice("classe ".length);
+      return classes[id]?.name || labelForId(id);
     }
 
     return requirement;
