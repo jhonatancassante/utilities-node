@@ -423,7 +423,7 @@ function CharacterCreator() {
                 nextValues[index] = event.target.value;
                 updateKnowledgeSpecializations(source, nextValues);
               }}
-              placeholder="Ex.: História, Arcano, Geografia..."
+              placeholder="Ex.: Armeiro, artesão, alquimista, cozinheiro, alfaiate, mineiro..."
               maxLength={60}
               aria-label={"Especialização de Conhecimento " + (index + 1)}
             />
