@@ -153,6 +153,11 @@ describe("catálogo de magias de Tormenta20", () => {
       "ferver-sangue",
       "forma-eterea",
       "muralha-de-ossos",
+      "controlar-a-gravidade",
+      "desintegrar",
+      "palavra-primordial",
+      "semiplano",
+      "telecinesia",
       "selo-de-mana",
       "tentaculos-de-trevas",
       "raio-polar",
@@ -258,6 +263,24 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "tentaculos-de-trevas").enhancements,
     ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "controlar-a-gravidade").enhancements,
+    ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "desintegrar").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "palavra-primordial").enhancements,
+    ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "semiplano").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "telecinesia").enhancements,
+    ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "semiplano").enhancements[1].specialCosts,
+    ).toContain("T$ 5.000");
     expect(
       spells.find(({ id }) => id === "soco-de-arsenal").enhancements,
     ).toHaveLength(4);
