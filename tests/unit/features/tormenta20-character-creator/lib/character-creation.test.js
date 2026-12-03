@@ -318,6 +318,28 @@ describe("criação de personagem de Tormenta20", () => {
     expect(result.trainedSkills).toContain("knowledge");
   });
 
+  test("permite Conhecimento em fontes diferentes com variações próprias", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      classId: "arcanist",
+      baseAttributes: {
+        ...validHumanDraft.baseAttributes,
+        intelligence: 1,
+      },
+      classSkills: ["knowledge", "diplomacy"],
+      intelligenceSkills: ["knowledge"],
+      originSkills: ["medicine"],
+      originPowers: ["church-member"],
+      knowledgeSpecializations: {
+        classSkills: ["História", "Arcano"],
+        intelligenceSkills: ["Geografia"],
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.trainedSkills).toContain("knowledge");
+  });
+
   test("exige ao menos uma variação para cada treinamento em Conhecimento", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
