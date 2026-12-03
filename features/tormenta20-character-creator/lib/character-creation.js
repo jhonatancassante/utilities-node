@@ -129,7 +129,9 @@ export function validateCharacterCreation(draft) {
         hasGeneratedResults &&
         uniqueAssignments !== ATTRIBUTE_IDS.length
       ) {
-        errors.push("Cada resultado rolado deve ser atribuído a um único atributo.");
+        errors.push(
+          "Cada resultado rolado deve ser atribuído a um único atributo.",
+        );
       } else {
         const convertedAttributes = {};
 
@@ -149,7 +151,8 @@ export function validateCharacterCreation(draft) {
         }
 
         if (Object.keys(convertedAttributes).length === ATTRIBUTE_IDS.length) {
-          const rolledValidation = validateRolledAttributes(convertedAttributes);
+          const rolledValidation =
+            validateRolledAttributes(convertedAttributes);
           errors.push(...rolledValidation.errors);
           attributeSelectionValid = rolledValidation.valid;
           baseAttributes = convertedAttributes;

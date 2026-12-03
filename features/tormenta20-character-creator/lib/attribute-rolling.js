@@ -8,7 +8,9 @@ export function rollFourD6DropLowest(rollDie = rollD6) {
   const dice = Array.from({ length: 4 }, () => rollDie());
 
   if (dice.some((die) => !Number.isInteger(die) || die < 1 || die > 6)) {
-    throw new Error("Cada dado deve apresentar um resultado inteiro entre 1 e 6.");
+    throw new Error(
+      "Cada dado deve apresentar um resultado inteiro entre 1 e 6.",
+    );
   }
 
   const lowestIndex = dice.indexOf(Math.min(...dice));
@@ -33,10 +35,7 @@ export function rollAttributeSet(rollDie = rollD6) {
     };
   });
 
-  let modifierTotal = results.reduce(
-    (sum, result) => sum + result.modifier,
-    0,
-  );
+  let modifierTotal = results.reduce((sum, result) => sum + result.modifier, 0);
   let totalRerolls = 0;
 
   while (modifierTotal < 6) {
@@ -56,10 +55,7 @@ export function rollAttributeSet(rollDie = rollD6) {
     };
 
     totalRerolls += 1;
-    modifierTotal = results.reduce(
-      (sum, result) => sum + result.modifier,
-      0,
-    );
+    modifierTotal = results.reduce((sum, result) => sum + result.modifier, 0);
   }
 
   return { results, modifierTotal, totalRerolls };

@@ -93,7 +93,6 @@
   line-height: 1.55;
 }
 
-
 .skillChoiceGroup {
   display: grid;
   gap: 7px;
@@ -698,7 +697,6 @@
   display: inline;
   white-space: nowrap;
 }
-
 
 .rollControls {
   display: flex;
