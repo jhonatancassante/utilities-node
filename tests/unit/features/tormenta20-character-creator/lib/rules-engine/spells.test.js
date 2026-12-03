@@ -153,6 +153,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "ferver-sangue",
       "forma-eterea",
       "muralha-de-ossos",
+      "toque-da-morte",
       "controlar-a-gravidade",
       "desintegrar",
       "palavra-primordial",
@@ -284,6 +285,24 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "telecinesia").enhancements,
     ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "invulnerabilidade").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "possessao").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "toque-da-morte").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "viagem-planar").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "visao-da-verdade").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "viagem-planar").specialCosts,
+    ).toContain("T$ 1.000");
     expect(
       spells.find(({ id }) => id === "semiplano").enhancements[1].specialCosts,
     ).toContain("T$ 5.000");
