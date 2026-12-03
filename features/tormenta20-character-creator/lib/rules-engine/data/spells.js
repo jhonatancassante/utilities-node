@@ -2610,6 +2610,56 @@ const spellDetailsById = {
       }
     ]
   },
+  "soco-de-arsenal": {
+    execution: "padrão",
+    range: "médio",
+    effect: "Um golpe gestual causa dano de impacto e empurra o alvo.",
+    target: "1 criatura",
+    duration: "instantânea",
+    resistance: "Fortitude parcial",
+    description:
+      "O conjurador simula um soco e projeta a força do golpe contra uma criatura, causando 4d6 pontos de dano de impacto mais seu modificador de Força e empurrando o alvo 3 m. Uma resistência bem-sucedida reduz o dano à metade e impede o deslocamento.",
+    enhancements: [
+      {
+        cost: "+1 PM",
+        description:
+          "Muda o alcance para pessoal, o alvo para você, a duração para cena e remove a resistência. Em vez do efeito normal, seus ataques corpo a corpo podem atingir adversários a distância, aumentando seu alcance natural em 3 m.",
+      },
+      {
+        cost: "+2 PM",
+        description: "Aumenta o dano em +1d6.",
+      },
+      {
+        cost: "+4 PM",
+        description: "Aumenta o empurrão em 3 m.",
+      },
+      {
+        cost: "+5 PM",
+        description: "Muda o tipo de dano para essência.",
+      },
+    ],
+  },
+  "servos-invisiveis": {
+    execution: "padrão",
+    range: "longo",
+    effect: "Conjura servos invisíveis que executam tarefas simples ou auxiliam em tarefas complexas.",
+    target: "criaturas conjuradas",
+    duration: "1 cena",
+    resistance: null,
+    description:
+      "Cria até três servos invisíveis e silenciosos, capazes de realizar tarefas cotidianas, organizar um local ou preparar um acampamento. Eles também podem ajudar em atividades complexas, como pesquisa ou preparo de poções, consumindo energia mágica. Um servo pode ser dispensado para conceder +2 em um teste de perícia, exceto ataque ou resistência. Os servos não são criaturas reais, não podem lutar nem resistir a efeitos; qualquer teste que precisem fazer falha automaticamente e os destrói.",
+    enhancements: [
+      {
+        cost: "+2 PM",
+        description: "Aumenta em um o número de servos conjurados.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "Permite ordenar aos servos que concluam uma tarefa no lugar do conjurador. Eles obtêm sucesso automaticamente em um teste de perícia cuja CD máxima seja igual ao nível do conjurador mais 2 por servo conjurado. O tempo necessário é o normal para a perícia. Requer 3º círculo.",
+      },
+    ],
+  },
   "sombra-assassina": {
     execution: "padrão",
     range: "curto",
