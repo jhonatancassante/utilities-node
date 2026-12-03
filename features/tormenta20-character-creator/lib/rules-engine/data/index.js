@@ -3,6 +3,8 @@ export { armors } from "./armors.js";
 export { ammunition } from "./ammunition.js";
 export { classes } from "./classes.js";
 export { classProgressions } from "./class-progressions.js";
+export { classPowers } from "./class-powers.js";
+export { magicPowers, bardMusicRules } from "./magic-powers.js";
 export { deities } from "./deities.js";
 export { generalPowers } from "./general-powers.js";
 export { grantedPowers } from "./granted-powers.js";

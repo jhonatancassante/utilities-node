@@ -1,4 +1,5 @@
 import {
+  calculateSpellManaCost,
   getMaximumSpellMana,
   getSpellManaCost,
   getSpellcastingProgress,
@@ -71,6 +72,26 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
     ]);
   });
 
+  test("soma aprimoramentos e reduções de custo", () => {
+    expect(
+      calculateSpellManaCost({
+        circle: 2,
+        enhancementCosts: [2, 2],
+        reductions: [1, 1],
+      }),
+    ).toBe(5);
+  });
+
+  test("impede combinar truque com outros aprimoramentos", () => {
+    expect(() =>
+      calculateSpellManaCost({
+        circle: 1,
+        enhancementCosts: [2],
+        isTrick: true,
+      }),
+    ).toThrow("Truques não podem ser combinados com outros aprimoramentos.");
+  });
+
   test("aplica o limite de PM do personagem e bônus de item", () => {
     expect(getMaximumSpellMana(7, 1)).toBe(8);
   });
@@ -80,6 +101,7 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
       validateSpellCasting({
         circle: 2,
         characterLevel: 5,
+        spellType: "arcane",
         armorCategory: "heavy",
         armorPenalty: 5,
       }),
@@ -89,6 +111,41 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
       baseManaCost: 3,
       armorCheckDifficulty: 28,
       requiresArcaneArmorCheck: true,
+    });
+  });
+
+  test("Magia Discreta remove componentes gestuais e verbais e o teste de armadura", () => {
+    expect(
+      validateSpellCasting({
+        circle: 1,
+        characterLevel: 1,
+        spellType: "arcane",
+        armorCategory: "heavy",
+        hasFreeHand: false,
+        canSpeak: false,
+        discreetMagic: true,
+      }),
+    ).toMatchObject({
+      valid: true,
+      armorCheckDifficulty: null,
+      ignoresGesturesAndWords: true,
+    });
+  });
+
+  test("Celebrar Ritual dobra o limite e calcula o custo material", () => {
+    expect(
+      validateSpellCasting({
+        circle: 5,
+        manaSpent: 30,
+        characterLevel: 15,
+        isRitual: true,
+      }),
+    ).toMatchObject({
+      valid: true,
+      baseManaLimit: 15,
+      manaLimit: 30,
+      ritualMaterialCost: 300,
+      executionMinutes: 60,
     });
   });
 
@@ -116,14 +173,28 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
     ).toBe(false);
   });
 
-  test("exige uma mão livre e capacidade de falar", () => {
+  test("Bruxo precisa estar com o foco disponível", () => {
     expect(
       validateSpellCasting({
         circle: 1,
         characterLevel: 1,
-        hasFreeHand: false,
+        classId: "arcanist",
+        classPath: "bruxo",
+        hasRequiredFocus: false,
       }).valid,
     ).toBe(false);
+  });
+
+  test("Mago e Feiticeiro não exigem foco arcano", () => {
+    expect(
+      validateSpellCasting({
+        circle: 1,
+        characterLevel: 1,
+        classId: "arcanist",
+        classPath: "mago",
+        hasRequiredFocus: false,
+      }).valid,
+    ).toBe(true);
   });
 
   test("valida a quantidade de magias conhecidas e preparadas pelo Mago", () => {

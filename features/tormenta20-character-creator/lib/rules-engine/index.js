@@ -31,9 +31,17 @@ export {
   getSpellcastingProgress,
   getSpellManaCost,
   getMaximumSpellMana,
+  calculateSpellManaCost,
+  getMagicPowerRules,
   validateSpellCasting,
   resolveSpellcastingLoadout,
 } from "./spellcasting.js";
+export {
+  getClassPowers,
+  getAvailableClassPowers,
+  getClassPowerById,
+  validateClassPowerSelection,
+} from "./class-powers.js";
 export {
   calculateSuperiorItemCrafting,
   calculateSuperiorItemPrice,
@@ -45,3 +53,4 @@ export {
   getOriginStartingEquipment,
   resolveOriginStartingEquipment,
 } from "./origin-equipment.js";
+export { resolveSorcererBloodline } from "./bloodlines.js";

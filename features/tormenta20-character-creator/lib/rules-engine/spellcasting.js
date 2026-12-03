@@ -1,5 +1,6 @@
 import { spellManaCosts, spellcastingRules } from "./data/spellcasting.js";
 import { spells } from "./data/spells.js";
+import { magicPowers } from "./data/magic-powers.js";
 
 function getAvailableCircle(classRules, level) {
   return Math.max(
@@ -91,10 +92,46 @@ export function getMaximumSpellMana(characterLevel, bonuses = 0) {
   if (!Number.isInteger(characterLevel) || characterLevel < 1 || characterLevel > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
   }
-  if (!Number.isInteger(bonuses) || bonuses < 0) {
-    throw new Error("Os bônus ao limite de PM devem ser inteiros e não negativos.");
+  if (!Number.isInteger(bonuses)) {
+    throw new Error("Os bônus ao limite de PM devem ser inteiros.");
   }
   return characterLevel + bonuses;
+}
+
+export function calculateSpellManaCost({
+  circle,
+  enhancementCosts = [],
+  reductions = [],
+  isTrick = false,
+}) {
+  const baseCost = getSpellManaCost(circle);
+
+  if (isTrick && (enhancementCosts.length > 0 || reductions.length > 0)) {
+    throw new Error("Truques não podem ser combinados com outros aprimoramentos.");
+  }
+
+  const totalEnhancementCost = enhancementCosts.reduce((total, cost) => {
+    if (!Number.isInteger(cost) || cost < 0) {
+      throw new Error("O custo de cada aprimoramento deve ser um inteiro não negativo.");
+    }
+    return total + cost;
+  }, 0);
+
+  const totalReduction = reductions.reduce((total, reduction) => {
+    if (!Number.isInteger(reduction) || reduction < 0) {
+      throw new Error("Cada redução de custo deve ser um inteiro não negativo.");
+    }
+    return total + reduction;
+  }, 0);
+
+  return isTrick ? 0 : Math.max(0, baseCost + totalEnhancementCost - totalReduction);
+}
+
+export function getMagicPowerRules(powerId) {
+  const rules = magicPowers[powerId];
+
+  if (!rules) throw new Error(`Poder de magia não encontrado: ${powerId}.`);
+  return rules;
 }
 
 export function validateSpellCasting({
@@ -104,15 +141,21 @@ export function validateSpellCasting({
   manaLimitBonus = 0,
   spellSource = "class",
   spellType = "arcane",
+  classId,
+  classPath,
   armorCategory = "none",
   armorPenalty = 0,
-  bardCanIgnoreLightArmor = false,
+  bardCanIgnoreLightArmor = classId === "bard",
   hasFreeHand = true,
   canSpeak = true,
+  discreetMagic = false,
+  hasRequiredFocus = true,
+  isRitual = false,
   concentration = null,
 }) {
   const errors = [];
-  const maximumMana = getMaximumSpellMana(characterLevel, manaLimitBonus);
+  const baseManaLimit = getMaximumSpellMana(characterLevel, manaLimitBonus);
+  const maximumMana = isRitual ? baseManaLimit * 2 : baseManaLimit;
 
   if (!Number.isInteger(manaSpent) || manaSpent < 0) {
     errors.push("O gasto de PM deve ser um número inteiro não negativo.");
@@ -120,21 +163,30 @@ export function validateSpellCasting({
     errors.push(`O limite de PM por magia é ${maximumMana}.`);
   }
 
-  if (!hasFreeHand || !canSpeak) {
+  if (!discreetMagic && (!hasFreeHand || !canSpeak)) {
     errors.push("A conjuração exige ao menos uma mão livre e capacidade de pronunciar palavras.");
   }
 
-  const ignoresArcaneArmor = spellSource !== "class" || spellType !== "arcane";
+  if (
+    spellSource === "class" &&
+    classId === "arcanist" &&
+    classPath === "bruxo" &&
+    !hasRequiredFocus
+  ) {
+    errors.push("O caminho Bruxo exige que o foco esteja disponível para conjurar.");
+  }
+
+  const ignoresArcaneArmor =
+    discreetMagic || spellSource !== "class" || spellType !== "arcane";
   const bardIgnoresArmor = bardCanIgnoreLightArmor && armorCategory === "light";
   const requiresArmorCheck =
     !ignoresArcaneArmor &&
     !bardIgnoresArmor &&
     armorCategory !== "none";
 
-  let armorCheckDifficulty = null;
-  if (requiresArmorCheck) {
-    armorCheckDifficulty = 20 + manaSpent + armorPenalty;
-  }
+  const armorCheckDifficulty = requiresArmorCheck
+    ? 20 + manaSpent + armorPenalty
+    : null;
 
   let concentrationCheckDifficulty = null;
   if (concentration?.type === "damage") {
@@ -151,10 +203,14 @@ export function validateSpellCasting({
     valid: errors.length === 0,
     errors,
     manaLimit: maximumMana,
+    baseManaLimit,
     baseManaCost: getSpellManaCost(circle),
+    ritualMaterialCost: isRitual ? manaSpent * 10 : 0,
+    executionMinutes: isRitual ? 60 : null,
     armorCheckDifficulty,
     concentrationCheckDifficulty,
     requiresArcaneArmorCheck: requiresArmorCheck,
+    ignoresGesturesAndWords: discreetMagic,
   };
 }
 

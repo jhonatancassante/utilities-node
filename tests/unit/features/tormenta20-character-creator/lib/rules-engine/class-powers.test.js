@@ -1,0 +1,50 @@
+import {
+  getAvailableClassPowers,
+  validateClassPowerSelection,
+} from "@/features/tormenta20-character-creator/lib/rules-engine/class-powers.js";
+
+describe("poderes específicos de classe", () => {
+  test("filtra os poderes de Bruxo de acordo com o caminho", () => {
+    const powers = getAvailableClassPowers("arcanist", {
+      classLevel: 1,
+      classPath: "bruxo",
+      trainedSkills: ["craft-alchemist"],
+    });
+
+    expect(powers.map(({ id }) => id)).toContain("witch-cauldron");
+    expect(powers.map(({ id }) => id)).not.toContain("arcane-scribe");
+  });
+
+  test("valida os requisitos de um poder de classe", () => {
+    expect(
+      validateClassPowerSelection({
+        classId: "bard",
+        powerIds: ["star-power"],
+        character: { classLevel: 6 },
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("rejeita poder cujo requisito de nível não foi atendido", () => {
+    expect(
+      validateClassPowerSelection({
+        classId: "bard",
+        powerIds: ["star-power"],
+        character: { classLevel: 5 },
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("exige instrumento e treinamento para poderes de Música", () => {
+    expect(
+      getAvailableClassPowers("bard", {}).map(({ id }) => id),
+    ).not.toContain("music-fascinating-ballad");
+
+    expect(
+      getAvailableClassPowers("bard", {
+        trainedSkills: ["performance"],
+        hasMusicalInstrument: true,
+      }).map(({ id }) => id),
+    ).toContain("music-fascinating-ballad");
+  });
+});
