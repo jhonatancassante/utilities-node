@@ -50,12 +50,6 @@ function getKnownSpellIdsAtProgression({
     const arcanistPowers = powerChoices
       .filter((choice) => choice.classId === "arcanist" && choice.type === "class")
       .map((choice) => choice.id);
-    if (
-      classChoices.arcanist?.bloodlineId === "red" &&
-      arcanistPowers.includes("improved-heritage")
-    ) {
-      result.push(...(bloodlineChoices.spellIds || []));
-    }
   }
 
   for (const [classId, classLevel] of Object.entries(classLevels)) {
@@ -69,7 +63,7 @@ function getKnownSpellIdsAtProgression({
     const selectedClassPowerData = selectedClassPowerChoices.map((choice) =>
       (classPowers[classId] || []).find(({ id }) => id === choice.id),
     );
-    const additionalKnownSpells = selectedClassPowerData.reduce(
+    let additionalKnownSpells = selectedClassPowerData.reduce(
       (total, power) =>
         total +
         (power?.effect?.additionalKnownSpells || 0) +
@@ -81,6 +75,15 @@ function getKnownSpellIdsAtProgression({
     const fixedSpellIds = selectedClassPowerData
       .map((power) => power?.effect?.learnSpell)
       .filter((spellId) => typeof spellId === "string");
+    if (
+      classId === "arcanist" &&
+      classChoices.arcanist?.bloodlineId === "fey"
+    ) {
+      additionalKnownSpells += 1;
+      if (classChoices.arcanist.bloodlineChoices?.spellId) {
+        fixedSpellIds.push(classChoices.arcanist.bloodlineChoices.spellId);
+      }
+    }
     const optionSpellIds = selectedClassPowerChoices
       .map((choice) => choice.options?.spellId)
       .filter(Boolean);
@@ -897,6 +900,7 @@ export function validateCharacterProgression({
           hasImprovedHeritage: arcanistPowers.includes("improved-heritage"),
           tormentaPowerCount: selectedPowers.tormenta.length,
         },
+        knownSpellIds: effectiveKnownSpellIds,
       });
       errors.push(...bloodline.errors.map((error) => `Linhagem sobrenatural: ${error}`));
     }
@@ -914,7 +918,7 @@ export function validateCharacterProgression({
       const selectedClassPowerData = selectedClassPowerChoices.map((choice) =>
         (classPowersById[classId] || []).find(({ id }) => id === choice.id),
       );
-      const additionalKnownSpells = selectedClassPowerData.reduce(
+      let additionalKnownSpells = selectedClassPowerData.reduce(
         (total, power) =>
           total +
           (power?.effect?.additionalKnownSpells || 0) +
@@ -926,6 +930,19 @@ export function validateCharacterProgression({
       const fixedKnownSpellIds = selectedClassPowerData
         .map((power) => power?.effect?.learnSpell)
         .filter((spellId) => typeof spellId === "string");
+      const additionalAllowedSpellIds = [];
+      if (
+        classId === "arcanist" &&
+        classChoices.arcanist?.bloodlineId === "fey"
+      ) {
+        additionalKnownSpells += 1;
+        if (classChoices.arcanist.bloodlineChoices?.spellId) {
+          fixedKnownSpellIds.push(classChoices.arcanist.bloodlineChoices.spellId);
+          additionalAllowedSpellIds.push(
+            classChoices.arcanist.bloodlineChoices.spellId,
+          );
+        }
+      }
       const optionKnownSpellIds = selectedClassPowerChoices
         .map((choice) => choice.options?.spellId)
         .filter(Boolean);
@@ -944,6 +961,7 @@ export function validateCharacterProgression({
           preparedSpellIds: preparedSpellsByClass[classId] || [],
           selectedSchools: selectedSchoolsByClass[classId] || [],
           additionalKnownSpells,
+          additionalAllowedSpellIds,
         });
         spellcastingResults[classId] = spellcasting;
         errors.push(
