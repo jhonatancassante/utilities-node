@@ -3839,6 +3839,120 @@ const spellDetailsById = {
         "description": "Aumenta em –1 as penalidades impostas aos inimigos, respeitando o limite do círculo máximo de magia que você pode lançar."
       }
     ]
+  },,
+  "controlar-fogo": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Cria, molda, move ou extingue chamas e emanações de calor.",
+    "target": "veja descrição",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Ao lançar a magia, escolha um efeito. Chamejar: armas escolhidas, inclusive armas naturais e ataques desarmados, causam +1d6 de dano de fogo. Esquentar: um objeto começa a aquecer, sofrendo 1d6 de dano de fogo por rodada e causando o mesmo dano a quem o segura ou veste; a critério do mestre, pode incendiar o objeto e seu portador. Uma criatura pode gastar uma ação completa para resfriá-lo. Extinguir: apaga uma chama Grande ou menor e cria uma nuvem de fumaça de 3 m de raio, que fornece camuflagem leve. Modelar: permite mover uma chama Grande ou menor até 9 m por rodada como ação livre; se ela atravessar o espaço de uma criatura, causa 2d6 de dano de fogo, uma vez por rodada por criatura.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda a duração para sustentada e adiciona resistência Reflexos reduz à metade. Em vez dos efeitos normais, você cria labaredas: uma vez por rodada, como ação de movimento, projeta uma labareda a partir da chama contra um alvo em alcance curto, causando 4d6 pontos de dano de fogo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +1d6, exceto no efeito Chamejar."
+      }
+    ]
+  },
+  "controlar-madeira": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Molda, fortalece, repele ou retorce um objeto de madeira.",
+    "target": "1 objeto de madeira Grande ou menor",
+    "duration": "cena",
+    "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
+    "description": "Você escolhe como afetar o objeto. Fortalecer: aumenta o dano de armas em um passo, o bônus de Defesa de escudos em +2 e concede +5 na redução de dano e o dobro de PV a outros objetos de madeira. Modelar: altera a forma, permitindo criar objetos simples, como uma espada a partir de um galho, uma porta em uma parede ou uma caixa de um tronco; não cria mecanismos complexos nem itens consumíveis. Repelir: o objeto é afastado de você; ataques feitos com uma arma afetada contra você falham automaticamente, portas se abrem quando você se aproxima mesmo que estejam trancadas e objetos que poderiam atingi-lo desviam ou param adjacentes. Retorcer: estraga o objeto; portas emperram e exigem Força CD 25, armas e itens impõem –5 em testes de perícia, escudos deixam de fornecer bônus de Defesa e barcos começam a afundar, naufragando ao fim da cena.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para pessoal, o alvo para você e a duração para um dia. Você e seu equipamento se transformam em uma árvore Grande; não pode falar nem realizar ações físicas, mas percebe os arredores. Pequenos danos não afetam a forma. Se a árvore for destruída, a magia termina, você surge em um espaço livre adjacente e sofre 10d6 pontos de dano de impacto. Sobrevivência CD 30 revela que você não é uma árvore verdadeira."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alvo para uma área quadrada de 9 m de lado e a duração para cena. A vegetação fica rígida e afiada, transforma a área em terreno difícil e causa 1d6 pontos de dano de corte a criaturas para cada 1,5 m que avancem."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Aumenta o tamanho máximo do alvo para Enorme. Requer 3º círculo."
+      },
+      {
+        "cost": "+12 PM",
+        "description": "Aumenta o tamanho máximo do alvo para Colossal. Requer 4º círculo."
+      }
+    ]
+  },
+  "miasma-mefitico": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cobre a área com emanações letais que causam dano de ácido e enjoo.",
+    "target": "área: nuvem com 6 m de raio",
+    "duration": "instantânea",
+    "resistance": "Fortitude reduz o dano à metade e evita a condição",
+    "description": "A área é tomada por emanações letais. Criaturas sofrem 5d6 pontos de dano de ácido e ficam enjoadas por uma rodada. Se passarem na resistência, sofrem metade do dano e não ficam enjoadas.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda o alcance para toque, o alvo para uma criatura com 0 PV ou menos, a duração para instantânea e a resistência para Fortitude anula. Exige pó de ônix no valor de T$ 10. Em vez do efeito normal, você canaliza o miasma contra uma vítima: se ela falhar na resistência, morre e você recebe +2 na CD de suas magias por um dia; se passar, fica imune a esse truque por um dia.",
+        "specialCosts": "Pó de ônix no valor de T$ 10."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +1d6."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o tipo de dano para trevas."
+      }
+    ]
+  },
+  "rogar-maldicao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Amaldiçoa o alvo com debilidade, doença, fraqueza ou perda de um sentido.",
+    "target": "1 criatura",
+    "duration": "sustentada ou instantânea, conforme a maldição",
+    "resistance": "Fortitude anula",
+    "description": "Você entoa cânticos maléficos e escolhe uma maldição. Debilidade: o alvo fica esmorecido e não pode se comunicar nem lançar magias, embora ainda reconheça e possa seguir ou ajudar aliados de maneira simplória. Doença: a duração passa a instantânea e o alvo contrai imediatamente uma doença escolhida, sem período de incubação. Fraqueza: o alvo fica debilitado e lento. Isolamento: o alvo perde um dos cinco sentidos; perder a visão causa cegueira, a audição causa surdez, olfato ou paladar impede o uso de faro, e perder o tato deixa o alvo caído e incapaz de se levantar. Você pode propor outra maldição, mas o mestre decide seu efeito."
+  },
+  "tempestade-divina": {
+    "execution": "completa",
+    "range": "longo",
+    "effect": "Cria uma tempestade em ambiente aberto e permite escolher chuva, neve ou granizo.",
+    "target": "área: cilindro com 15 m de raio e 15 m de altura",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "A magia só pode ser usada em ambientes abertos. A área fica sujeita a vendaval: ataques à distância sofrem –5, chamas são apagadas e névoas se dissipam. Você também escolhe chuva, que impõe –5 em Percepção; neve, que produz o mesmo efeito e transforma a área em terreno difícil; ou granizo, que produz o efeito da chuva e causa 1 ponto de dano de impacto no início dos turnos das criaturas.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Uma vez por rodada, você pode gastar uma ação padrão para fazer um raio atingir um alvo na área, causando 3d8 pontos de dano de eletricidade; Reflexos reduz o dano à metade."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1d8 o dano dos raios."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Se escolheu chuva, torna-a mais intensa, revelando a silhueta de criaturas invisíveis. Criaturas Médias ou menores ficam lentas e criaturas voadoras devem passar em Atletismo por rodada ou cair; podem usar Acrobacia para reduzir o dano da queda."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Se escolheu granizo, aumenta o dano para 2d6 por rodada."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Se escolheu neve, criaturas na área sofrem 2d6 pontos de dano de frio no início de seus turnos."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta a área para um cilindro com 90 m de raio e 90 m de altura."
+      }
+    ]
   },
 };
 
