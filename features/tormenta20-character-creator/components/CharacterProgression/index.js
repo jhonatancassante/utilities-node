@@ -50,6 +50,15 @@ const hunterTerrainOptions = [
   ["urban", "Urbano"],
   ["tormenta", "Área de Tormenta"],
 ];
+const proficiencyLabels = {
+  "simple-weapons": "Armas Simples",
+  "martial-weapons": "Armas Marciais",
+  "exotic-weapons": "Armas Exóticas",
+  firearms: "Armas de Fogo",
+  "light-armor": "Armaduras Leves",
+  "heavy-armor": "Armaduras Pesadas",
+  shields: "Escudos",
+};
 const classFeatureLabels = {
   "arcanist-path": "Caminho do Arcanista",
   spellcasting: "Conjuração",
@@ -1902,6 +1911,19 @@ function CharacterProgression({
                 Aplicáveis à Defesa e a Acrobacia, Atletismo, Furtividade,
                 Percepção e Sobrevivência quando estiver no terreno escolhido.
               </p>
+            </div>
+          )}
+
+          {progression.proficiencies?.length > 0 && (
+            <div className={styles.proficiencyProgression}>
+              <h3>Proficiências</h3>
+              <ul>
+                {progression.proficiencies.map((proficiency) => (
+                  <li key={proficiency}>
+                    {proficiencyLabels[proficiency] || proficiency}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
