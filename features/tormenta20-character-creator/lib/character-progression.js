@@ -1,4 +1,5 @@
 import { classes } from "./rules-engine/data/classes.js";
+import { classPowers } from "./rules-engine/data/class-powers.js";
 import { generalPowers } from "./rules-engine/data/general-powers.js";
 import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import { evaluateRequirements } from "./rules-engine/choices.js";
@@ -8,10 +9,26 @@ import {
   getCharacterClassProgression,
 } from "./rules-engine/progression.js";
 
+const ATTRIBUTE_IDS = [
+  "strength",
+  "dexterity",
+  "constitution",
+  "intelligence",
+  "wisdom",
+  "charisma",
+];
+
 function getPowerCatalog(type) {
   if (type === "general") return generalPowers;
   if (type === "tormenta") return tormentaPowers;
   return null;
+}
+
+function getGameTier(level) {
+  if (level <= 4) return "beginner";
+  if (level <= 10) return "veteran";
+  if (level <= 16) return "champion";
+  return "legend";
 }
 
 function validatePowerChoice({
@@ -20,6 +37,7 @@ function validatePowerChoice({
   character,
   selectedPowers,
   selectedClassPowers = [],
+  attributeIncreaseSelections = {},
 }) {
   if (!choice || !["class", "general", "tormenta"].includes(choice.type)) {
     return "Escolha um poder válido para este nível.";
@@ -29,50 +47,63 @@ function validatePowerChoice({
     return "Informe o poder escolhido para este nível.";
   }
 
+  let power;
+
   if (choice.type === "class") {
+    power = (classPowers[classId] || []).find(({ id }) => id === choice.id);
+
     const available = getAvailableClassPowers(classId, {
       ...character,
       classPowerIds: selectedClassPowers,
     });
 
-    return available.some(({ id }) => id === choice.id)
-      ? null
-      : `O poder de classe "${choice.id}" não está disponível para ${classes[classId].name} neste nível.`;
+    if (!power || !available.some(({ id }) => id === choice.id)) {
+      return `O poder de classe "${choice.id}" não está disponível para ${classes[classId].name} neste nível.`;
+    }
+  } else {
+    const catalog = getPowerCatalog(choice.type);
+    power = catalog?.[choice.id];
+
+    if (!power) {
+      return "O poder escolhido não pertence à categoria informada.";
+    }
+
+    const requirements = evaluateRequirements(power.requirements, {
+      ...character,
+      powers: [...selectedPowers.general, ...selectedPowers.class],
+      tormentaPowers: selectedPowers.tormenta,
+    });
+
+    if (!requirements.eligible) {
+      return `Pré-requisitos não atendidos para ${power.name}: ${requirements.missing.join(", ")}.`;
+    }
+
+    if (!power.repeatable && selectedPowers[choice.type].includes(choice.id)) {
+      return `${power.name} não pode ser escolhido mais de uma vez.`;
+    }
   }
 
-  const catalog = getPowerCatalog(choice.type);
-  const power = catalog[choice.id];
+  if (power.effect?.attributeBonus) {
+    const attributeId = choice.options?.attributeId;
+    if (!ATTRIBUTE_IDS.includes(attributeId)) {
+      return "Escolha um atributo válido para o poder Aumento de Atributo.";
+    }
 
-  if (!power) {
-    return "O poder escolhido não pertence à categoria informada.";
-  }
-
-  const requirements = evaluateRequirements(power.requirements, {
-    ...character,
-    powers: [...selectedPowers.general, ...selectedPowers.class],
-    tormentaPowers: selectedPowers.tormenta,
-  });
-
-  if (!requirements.eligible) {
-    return `Pré-requisitos não atendidos para ${power.name}: ${requirements.missing.join(", ")}.`;
-  }
-
-  const selected = selectedPowers[choice.type];
-
-  if (!power.repeatable && selected.includes(choice.id)) {
-    return `${power.name} não pode ser escolhido mais de uma vez.`;
+    const tier = getGameTier(character.level);
+    const previous = attributeIncreaseSelections[tier] || [];
+    if (previous.includes(attributeId)) {
+      return "Aumento de Atributo só pode ser escolhido uma vez por patamar para cada atributo.";
+    }
   }
 
   return null;
 }
 
 /**
- * Validates the chronological advancement history of a character.
- *
- * Each entry represents one character level. The first entry establishes the
- * starting class at character level 1; every following entry adds one level
- * to the selected class. From character level 2 onward, the entry must contain
- * the power selected for that level.
+ * Validates the chronological history of a character, including levels in
+ * multiple classes. A first level in a new class grants its level-1 features,
+ * but does not grant a class power choice or the class's starting skills and
+ * proficiencies. A class power choice begins at class level 2.
  */
 export function validateCharacterProgression({
   levels = [],
@@ -84,15 +115,16 @@ export function validateCharacterProgression({
   proficiencies = [],
   deity = null,
   knownSpellIds = [],
+  selectedSchools = {},
 } = {}) {
   const errors = [];
   const classLevels = {};
-  const selectedPowers = {
-    class: [],
-    general: [],
-    tormenta: [],
-  };
+  const effectiveAttributes = { ...attributes };
+  const selectedPowers = { class: [], general: [], tormenta: [] };
   const selectedClassPowersByClass = {};
+  const attributeIncreaseSelections = {};
+  const powerChoices = [];
+  const classFeaturesByLevel = [];
 
   if (!Array.isArray(levels) || levels.length === 0) {
     return {
@@ -103,6 +135,9 @@ export function validateCharacterProgression({
       progression: null,
       stats: null,
       selectedPowers,
+      effectiveAttributes,
+      powerChoices,
+      classFeaturesByLevel,
     };
   }
 
@@ -119,64 +154,103 @@ export function validateCharacterProgression({
     }
 
     classLevels[entry.classId] = (classLevels[entry.classId] || 0) + 1;
+    const classLevel = classLevels[entry.classId];
 
-    if (characterLevel > 20) {
+    if (characterLevel > 20) continue;
+
+    const currentProgression = getCharacterClassProgression(classLevels);
+    const classFeatures = currentProgression.classes
+      .find(({ classId }) => classId === entry.classId)
+      ?.levels.find(({ level }) => level === classLevel)?.features || [];
+
+    classFeaturesByLevel.push({
+      characterLevel,
+      classId: entry.classId,
+      classLevel,
+      features: classFeatures,
+    });
+
+    if (classLevel === 1) {
+      if (entry.power) {
+        errors.push(
+          `O primeiro nível em ${classes[entry.classId].name} não concede escolha de poder de classe.`,
+        );
+      }
+      if (entry.powerOptions && Object.keys(entry.powerOptions).length > 0) {
+        errors.push("Não há opções de poder para o primeiro nível de uma classe.");
+      }
       continue;
     }
 
-    if (characterLevel === 1 && entry.power) {
-      errors.push("O personagem não escolhe um poder de progressão no 1º nível.");
+    if (!entry.power) {
+      errors.push(`Escolha um poder para o ${characterLevel}º nível.`);
+      continue;
     }
 
-    if (characterLevel > 1) {
-      if (!entry.power) {
-        errors.push(`Escolha um poder para o ${characterLevel}º nível.`);
-        continue;
-      }
+    const character = {
+      level: characterLevel,
+      classLevels: { ...classLevels },
+      classIds: Object.keys(classLevels),
+      classPaths: Object.fromEntries(
+        Object.entries(classChoices).map(([id, choices]) => [
+          id,
+          choices?.path || choices?.magicPath,
+        ]),
+      ),
+      classFeatures: currentProgression.classFeatures,
+      maximumSpellCircle: currentProgression.maximumSpellCircle,
+      attributes: { ...effectiveAttributes },
+      trainedSkills,
+      proficiencies,
+      deity,
+      knownSpellIds,
+      powers: [...selectedPowers.general, ...selectedPowers.class],
+      tormentaPowers: [...selectedPowers.tormenta],
+      classPowerIds: [...selectedPowers.class],
+    };
 
-      const currentProgression = getCharacterClassProgression(classLevels);
-      const character = {
-        level: characterLevel,
-        classLevels: { ...classLevels },
-        classIds: Object.keys(classLevels),
-        classPaths: Object.fromEntries(
-          Object.entries(classChoices).map(([id, choices]) => [
-            id,
-            choices?.path || choices?.magicPath,
-          ]),
-        ),
-        classFeatures: currentProgression.classFeatures,
-        maximumSpellCircle: currentProgression.maximumSpellCircle,
-        attributes,
-        trainedSkills,
-        proficiencies,
-        deity,
-        knownSpellIds,
-        powers: [...selectedPowers.general, ...selectedPowers.class],
-        tormentaPowers: [...selectedPowers.tormenta],
-        classPowerIds: [...selectedPowers.class],
-      };
+    const error = validatePowerChoice({
+      choice: entry.power,
+      classId: entry.classId,
+      character,
+      selectedPowers,
+      selectedClassPowers: selectedClassPowersByClass[entry.classId] || [],
+      attributeIncreaseSelections,
+    });
 
-      const error = validatePowerChoice({
-        choice: entry.power,
-        classId: entry.classId,
-        character,
-        selectedPowers,
-        selectedClassPowers:
-          selectedClassPowersByClass[entry.classId] || [],
-      });
+    if (error) {
+      errors.push(`Nível ${characterLevel}: ${error}`);
+      continue;
+    }
 
-      if (error) {
-        errors.push(`Nível ${characterLevel}: ${error}`);
-        continue;
-      }
+    selectedPowers[entry.power.type].push(entry.power.id);
+    powerChoices.push({
+      characterLevel,
+      classId: entry.classId,
+      classLevel,
+      ...entry.power,
+    });
 
-      selectedPowers[entry.power.type].push(entry.power.id);
+    if (entry.power.type === "class") {
+      selectedClassPowersByClass[entry.classId] ||= [];
+      selectedClassPowersByClass[entry.classId].push(entry.power.id);
+    }
 
-      if (entry.power.type === "class") {
-        selectedClassPowersByClass[entry.classId] ||= [];
-        selectedClassPowersByClass[entry.classId].push(entry.power.id);
-      }
+    const selectedPower =
+      entry.power.type === "class"
+        ? (classPowers[entry.classId] || []).find(
+            ({ id }) => id === entry.power.id,
+          )
+        : getPowerCatalog(entry.power.type)?.[entry.power.id];
+
+    if (selectedPower?.effect?.attributeBonus) {
+      const attributeId = entry.power.options.attributeId;
+      const tier = getGameTier(characterLevel);
+      attributeIncreaseSelections[tier] ||= [];
+      attributeIncreaseSelections[tier].push(attributeId);
+      effectiveAttributes[attributeId] =
+        (effectiveAttributes[attributeId] || 0) +
+        selectedPower.effect.attributeBonus;
     }
   }
 
@@ -203,7 +277,7 @@ export function validateCharacterProgression({
 
     try {
       stats = calculateMulticlassStats({
-        attributes,
+        attributes: effectiveAttributes,
         classLevels,
         primaryClassId: effectivePrimaryClassId,
         classChoices,
@@ -223,5 +297,12 @@ export function validateCharacterProgression({
     progression,
     stats,
     selectedPowers,
+    effectiveAttributes,
+    attributeIncreaseSelections,
+    powerChoices,
+    classFeaturesByLevel,
+    trainedSkills,
+    proficiencies,
+    selectedSchools,
   };
 }
