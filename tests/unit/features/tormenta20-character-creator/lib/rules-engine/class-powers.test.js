@@ -4,6 +4,7 @@ import {
   getBarbarianTotem,
   getClassPowers,
   getDruidAnimalCompanionType,
+  getDruidWildShapeForm,
   getHunterTrapRules,
   validateClassPowerSelection,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/class-powers.js";
@@ -107,8 +108,31 @@ describe("poderes específicos de classe", () => {
     expect(getBarbarianTotem("bear").spell).toBe("vitalidade-fantasma");
   });
 
-  test("cataloga os tipos de companheiro animal do Druida", () => {
+  test("cataloga todos os tipos de companheiro animal do Druida", () => {
     expect(getDruidAnimalCompanionType("guardian").examples).toContain("Urso");
+    expect(getDruidAnimalCompanionType("mount").role).toBe("mount");
+    expect(getDruidAnimalCompanionType("combatant").role).toBe("melee-combat");
+  });
+
+  test("resolve a forma selvagem veloz com uma escolha de deslocamento", () => {
+    expect(
+      getDruidWildShapeForm({
+        formId: "swift",
+        tier: "improved",
+        classLevel: 6,
+        movementType: "climb",
+      }).rules.selectedMovement,
+    ).toEqual({ type: "climb", value: 12 });
+  });
+
+  test("exige o nível correto para formas selvagens aprimoradas", () => {
+    expect(() =>
+      getDruidWildShapeForm({
+        formId: "ferocious",
+        tier: "improved",
+        classLevel: 5,
+      }),
+    ).toThrow("A forma aprimorada exige pelo menos 6 níveis de druida.");
   });
 
   test("disponibiliza as regras compartilhadas das armadilhas do Caçador", () => {

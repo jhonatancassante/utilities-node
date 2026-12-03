@@ -394,7 +394,42 @@ export const druidAnimalCompanionTypes = Object.freeze({
   helper: { name: "Ajudante", examples: ["Corvo", "Macaco", "Raposa"], role: "agile-or-clever" },
   assassin: { name: "Assassino", examples: ["Lince", "Onça"], role: "predator" },
   shooter: { name: "Atirador", examples: ["Águia", "Falcão"], role: "ranged-dive-attacker" },
-  strong: { name: "Fortão", examples: ["Crocodilo", "Javali", "Leão", "Lobo"], role: "combatant" },
+  combatant: { name: "Combatente", examples: ["Cão de guerra", "Lobo"], role: "melee-combat" },
+  strong: { name: "Fortão", examples: ["Crocodilo", "Javali", "Leão", "Lobo"], role: "strong-melee-combat" },
   guardian: { name: "Guardião", examples: ["Alce", "Cão", "Coruja", "Tartaruga", "Urso"], role: "heavy-or-alert" },
   tracker: { name: "Perseguidor", examples: ["Gambá", "Sabujo"], role: "scent-tracker" },
+  mount: { name: "Montaria", examples: ["Cavalo", "Pônei", "Trobo"], role: "mount" },
+});
+
+export const druidWildShapeForms = Object.freeze({
+  agile: {
+    name: "Ágil",
+    basic: { dexterity: 2, naturalWeapons: 2, damage: "1d6", threatRange: 19, dualAttackPenalty: -2 },
+    improved: { dexterity: 4, movementBonus: 3, naturalWeapons: 2, damage: "1d8", size: "large", stealthPenalty: -2, maneuverBonus: 2 },
+    superior: { dexterity: 6, movementBonus: 6, naturalWeapons: 2, damage: "1d10", size: "large", stealthPenalty: -2, maneuverBonus: 2 },
+  },
+  ferocious: {
+    name: "Feroz",
+    basic: { strength: 3, defense: 2, naturalWeapons: 1, damage: "1d8" },
+    improved: { strength: 5, defense: 4, naturalWeapons: 1, damage: "2d6", size: "large", stealthPenalty: -2, maneuverBonus: 2 },
+    superior: { strength: 10, defense: 6, naturalWeapons: 1, damage: "4d6", size: "huge", stealthPenalty: -5, maneuverBonus: 5 },
+  },
+  resistant: {
+    name: "Resistente",
+    basic: { defense: 5, damageReduction: 5, naturalWeapons: 1, damage: "1d6" },
+    improved: { strength: 3, defense: 8, damageReduction: 8, naturalWeapons: 1, damage: "1d8", size: "large", stealthPenalty: -2, maneuverBonus: 2 },
+    superior: { strength: 5, defense: 10, damageReduction: 10, naturalWeapons: 1, damage: "2d6", size: "huge", stealthPenalty: -5, maneuverBonus: 5 },
+  },
+  sneaky: {
+    name: "Sorrateira",
+    basic: { dexterity: 2, naturalWeapons: 1, damage: "1d4", size: "small", stealthBonus: 2, maneuverPenalty: -2 },
+    improved: { dexterity: 4, size: "tiny", stealthBonus: 5, maneuverPenalty: -5 },
+    superior: { dexterity: 6, flight: 18, size: "tiny", stealthBonus: 5, maneuverPenalty: -5 },
+  },
+  swift: {
+    name: "Veloz",
+    basic: { dexterity: 2, naturalWeapons: 1, damage: "1d6", movementOptions: { land: 15, climb: 9, swim: 9 } },
+    improved: { dexterity: 4, naturalWeapons: 1, damage: "1d6", movementOptions: { land: 18, climb: 12, swim: 12 } },
+    superior: { dexterity: 6, naturalWeapons: 1, damage: "1d6", movementOptions: { swim: 18, flight: 24 } },
+  },
 });

@@ -43,6 +43,7 @@ export {
   getArcanistFamiliarOption,
   getBarbarianTotem,
   getDruidAnimalCompanionType,
+  getDruidWildShapeForm,
   getHunterTrapRules,
   validateClassPowerSelection,
 } from "./class-powers.js";

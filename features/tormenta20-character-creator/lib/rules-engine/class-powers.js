@@ -1,4 +1,12 @@
-import {\n  arcanistFamiliarOptions,\n  barbarianTotems,\n  druidAnimalCompanionTypes,\n  hunterTrapRules,\n  classPowers,\n  getClassPowers,\n} from "./data/class-powers.js";
+import {
+  arcanistFamiliarOptions,
+  barbarianTotems,
+  druidAnimalCompanionTypes,
+  druidWildShapeForms,
+  hunterTrapRules,
+  classPowers,
+  getClassPowers,
+} from "./data/class-powers.js";
 
 function hasRequirement(requirement, classId, character) {
   if (requirement.startsWith("class-level:")) {
@@ -141,4 +149,36 @@ export function getDruidAnimalCompanionType(typeId) {
 
 export function getHunterTrapRules() {
   return hunterTrapRules;
+}
+
+export function getDruidWildShapeForm({ formId, tier = "basic", classLevel, movementType }) {
+  const form = druidWildShapeForms[formId];
+
+  if (!form) throw new Error(`Forma selvagem inválida: ${formId}.`);
+  if (!["basic", "improved", "superior"].includes(tier)) {
+    throw new Error("Patamar de forma selvagem inválido.");
+  }
+  if (!Number.isInteger(classLevel) || classLevel < 2 || classLevel > 20) {
+    throw new Error("A Forma Selvagem exige pelo menos 2 níveis de druida.");
+  }
+  if (tier === "improved" && classLevel < 6) {
+    throw new Error("A forma aprimorada exige pelo menos 6 níveis de druida.");
+  }
+  if (tier === "superior" && classLevel < 12) {
+    throw new Error("A forma superior exige pelo menos 12 níveis de druida.");
+  }
+
+  const rules = { ...form[tier] };
+
+  if (rules.movementOptions) {
+    if (!movementType || !Object.hasOwn(rules.movementOptions, movementType)) {
+      throw new Error("Escolha uma opção de deslocamento válida para a forma veloz.");
+    }
+    rules.selectedMovement = {
+      type: movementType,
+      value: rules.movementOptions[movementType],
+    };
+  }
+
+  return { formId, tier, rules };
 }
