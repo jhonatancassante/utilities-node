@@ -2610,6 +2610,37 @@ const spellDetailsById = {
       }
     ]
   },
+  "seta-infalivel-de-talude": {
+    execution: "padrão",
+    range: "médio",
+    effect: "Dispara duas setas de energia que atingem automaticamente os alvos escolhidos.",
+    target: "criaturas escolhidas",
+    duration: "instantânea",
+    resistance: null,
+    description:
+      "Duas setas de energia atingem automaticamente os alvos escolhidos, causando 1d4+1 pontos de dano de essência cada. As setas podem ser divididas entre criaturas diferentes ou concentradas em um único alvo. Um bônus adicional no dano de magias é aplicado a apenas uma das setas.",
+    enhancements: [
+      {
+        cost: "+2 PM",
+        description:
+          "Substitui as setas por lanças de energia que surgem no alto e caem sobre os alvos, causando 1d8+1 pontos de dano de essência cada. Requer 2º círculo.",
+      },
+      {
+        cost: "+2 PM",
+        description: "Aumenta para três o número de setas ou lanças.",
+      },
+      {
+        cost: "+4 PM",
+        description:
+          "Aumenta para cinco o número de setas ou lanças. Requer 2º círculo.",
+      },
+      {
+        cost: "+9 PM",
+        description:
+          "Aumenta para dez o número de setas ou lanças. Requer 4º círculo.",
+      },
+    ],
+  },
   "soco-de-arsenal": {
     execution: "padrão",
     range: "médio",
