@@ -347,6 +347,21 @@ function getSelectedPowers(levels) {
   );
 }
 
+function getSkillRequirementName(skillId) {
+  const specializationLabels = {
+    alchemist: "Alquimia",
+    armorer: "Armeiro",
+    cook: "Culinária",
+    scribe: "Escriba",
+  };
+  const [baseSkillId, specialization] = skillId.split("-", 2);
+  const skillName = skills[skillId]?.name || skills[baseSkillId]?.name || skillId;
+
+  return specialization
+    ? `${skillName} (${specializationLabels[specialization] || specialization})`
+    : skillName;
+}
+
 function describeClassPowerRequirement(requirement, classId) {
   if (requirement.startsWith("class-level:")) {
     return "Nível " + requirement.split(":")[1] + " de " + (classes[classId]?.name || "classe");
@@ -359,7 +374,7 @@ function describeClassPowerRequirement(requirement, classId) {
 
   if (requirement.startsWith("trained:")) {
     const skillId = requirement.slice(8);
-    return "Treinamento em " + (skills[skillId]?.name || skillId);
+    return "Treinamento em " + getSkillRequirementName(skillId);
   }
 
   if (requirement.startsWith("path:")) {
@@ -373,7 +388,7 @@ function describeClassPowerRequirement(requirement, classId) {
   if (requirement.startsWith("power:")) {
     const names = requirement.slice(6).split("-or-").map((id) => {
       const classPower = Object.values(classPowers).flat().find((power) => power.id === id);
-      return classPower?.name || generalPowers[id]?.name || tormentaPowers[id]?.name || id;
+      return classPower?.name || generalPowers[id]?.name || tormentaPowers[id]?.name || grantedPowers[id]?.name || id;
     });
     return "Poder: " + names.join(" ou ");
   }
@@ -430,14 +445,7 @@ function formatGeneralPowerRequirement(requirement) {
   const skillMatch = requirement.match(/^treinamento em (.+)$/);
   if (skillMatch) {
     const skillId = skillMatch[1];
-    const [skillIdBase, specialization] = skillId.split("-", 2);
-    const skillName =
-      skills[skillId]?.name ||
-      skills[skillIdBase]?.name ||
-      humanizeId(skillId);
-    return specialization
-      ? `Treinamento em ${skillName} (${humanizeId(specialization)})`
-      : `Treinamento em ${skillName}`;
+    return `Treinamento em ${getSkillRequirementName(skillId)}`;
   }
 
   const proficiencyMatch = requirement.match(/^proficiência: (.+)$/);
