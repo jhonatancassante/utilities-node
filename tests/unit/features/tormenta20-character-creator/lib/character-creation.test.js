@@ -80,7 +80,7 @@ describe("criação de personagem de Tormenta20", () => {
         "deception",
         "stealth",
       ],
-      versatilitySkills: [],
+      versatilitySkills: ["perception", "aim"],
       classFeatureChoices: { specialistSkillIds: ["stealth"] },
     });
 
@@ -93,7 +93,7 @@ describe("criação de personagem de Tormenta20", () => {
       classId: "inventor",
       classSkillGroupSelections: {},
       classSkills: ["knowledge", "diplomacy", "fortitude", "initiative"],
-      versatilitySkills: [],
+      versatilitySkills: ["acrobatics", "deception"],
       classFeatureChoices: {
         prototype: {
           type: "superior-item",
