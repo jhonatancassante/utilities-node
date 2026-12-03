@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { validateCharacterProgression } from "../../lib/character-progression.js";
+import PowerChoiceList from "../PowerChoiceList";
 import { ATTRIBUTE_IDS, ATTRIBUTE_LABELS } from "../../lib/character-creation.js";
 import {
   arcanistFamiliarOptions,
@@ -21,7 +22,7 @@ import {
   canChooseDeity,
   evaluateRequirements,
 } from "../../lib/rules-engine/choices.js";
-import { getAvailableClassPowers } from "../../lib/rules-engine/class-powers.js";
+import { evaluateClassPowerRequirements } from "../../lib/rules-engine/class-powers.js";
 import { getSpellcastingProgress } from "../../lib/rules-engine/spellcasting.js";
 import { getCharacterClassProgression } from "../../lib/rules-engine/progression.js";
 import styles from "./CharacterProgression.module.css";
@@ -206,9 +207,6 @@ const classFeatureLabels = {
 const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
-const deityOptions = Object.values(deities).sort((a, b) =>
-  a.name.localeCompare(b.name, "pt-BR"),
-);
 const proficiencyOptions = [
   ...new Set(Object.values(classes).flatMap(({ proficiencies }) => proficiencies)),
 ];
@@ -350,6 +348,49 @@ function getSelectedPowers(levels) {
   );
 }
 
+function describeClassPowerRequirement(requirement, classId) {
+  if (requirement.startsWith("class-level:")) {
+    return "Nível " + requirement.split(":")[1] + " de " + (classes[classId]?.name || "classe");
+  }
+
+  if (requirement.startsWith("attribute:")) {
+    const [, attribute, minimum] = requirement.split(":");
+    return (ATTRIBUTE_LABELS[attribute] || attribute) + " " + minimum;
+  }
+
+  if (requirement.startsWith("trained:")) {
+    const skillId = requirement.slice(8);
+    return "Treinamento em " + (skills[skillId]?.name || skillId);
+  }
+
+  if (requirement.startsWith("path:")) {
+    const paths = requirement
+      .slice(5)
+      .split("-or-")
+      .map((path) => ({ bruxo: "Bruxo", feiticeiro: "Feiticeiro", mago: "Mago" })[path] || path);
+    return "Caminho: " + paths.join(" ou ");
+  }
+
+  if (requirement.startsWith("power:")) {
+    const names = requirement.slice(6).split("-or-").map((id) => {
+      const classPower = Object.values(classPowers).flat().find((power) => power.id === id);
+      return classPower?.name || generalPowers[id]?.name || tormentaPowers[id]?.name || id;
+    });
+    return "Poder: " + names.join(" ou ");
+  }
+
+  const labels = {
+    "major-deity-devotee": "Devoto de uma divindade maior",
+    devotee: "Devoto de uma divindade",
+    "musical-instrument": "Instrumento musical",
+    "shield-proficiency": "Proficiência com escudos",
+    "heavy-armor": "Armadura pesada",
+    "any-mass-power": "Poder de massa",
+  };
+
+  return labels[requirement] || requirement;
+}
+
 function getPowerOptions({
   type,
   classId,
@@ -358,15 +399,27 @@ function getPowerOptions({
   selectedClassPowers,
 }) {
   if (type === "class") {
-    return getAvailableClassPowers(classId, {
-      ...character,
-      classPowerIds: selectedClassPowers,
-    });
+    return (classPowers[classId] || [])
+      .map((power) => {
+        const requirements = evaluateClassPowerRequirements(classId, power, {
+          ...character,
+          classPowerIds: selectedClassPowers,
+        });
+        const missingRequirements = requirements.missing.map((requirement) =>
+          describeClassPowerRequirement(requirement, classId),
+        );
+        if (!power.repeatable && selectedClassPowers.includes(power.id)) {
+          missingRequirements.push("Já escolhido em um nível anterior");
+        }
+
+        return { ...power, missingRequirements };
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   }
 
   const catalog = powerCatalogs[type] || {};
   return Object.values(catalog)
-    .filter((power) => {
+    .map((power) => {
       const requirements = evaluateRequirements(power.requirements, {
         ...character,
         trainedSkills: character.trainedSkills?.length
@@ -379,10 +432,12 @@ function getPowerOptions({
         powers: [...selectedPowers.general, ...selectedPowers.class],
         tormentaPowers: selectedPowers.tormenta,
       });
-      return (
-        requirements.eligible &&
-        (power.repeatable || !selectedPowers[type].includes(power.id))
-      );
+      const missingRequirements = [...requirements.missing];
+      if (!power.repeatable && selectedPowers[type].includes(power.id)) {
+        missingRequirements.push("Já escolhido em um nível anterior");
+      }
+
+      return { ...power, missingRequirements };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }
@@ -428,6 +483,9 @@ function CharacterProgression({
   creationValidation,
   onSpellSelectionChange,
   onSchoolSelectionChange,
+  onDeityPowersChange,
+  onWorshipPantheonChange,
+  onPantheonEnergyChange,
 }) {
   const [levels, setLevels] = useState([{ classId: draft.classId }]);
   const [classChoices, setClassChoices] = useState(() => {
@@ -444,17 +502,12 @@ function CharacterProgression({
       },
     };
   });
-  const [deityId, setDeityId] = useState(draft.deityId || "");
-  const [deityPowers, setDeityPowers] = useState(draft.deityPowers || []);
-  const [worshipGood, setWorshipGood] = useState(Boolean(draft.worshipGood));
-  const [worshipPantheon, setWorshipPantheon] = useState(
-    Boolean(draft.worshipPantheon),
-  );
-  const [pantheonEnergy, setPantheonEnergy] = useState(
-    draft.pantheonEnergy || "",
-  );
+  const deityId = draft.deityId || "";
+  const deityPowers = draft.deityPowers || [];
+  const worshipGood = Boolean(draft.worshipGood);
+  const worshipPantheon = Boolean(draft.worshipPantheon);
+  const pantheonEnergy = draft.pantheonEnergy || "";
   const knownSpellsByClass = draft.knownSpellsByClass || {};
-  const preparedSpellsByClass = draft.preparedSpellsByClass || {};
   const selectedSchoolsByClass = draft.selectedSchoolsByClass || {};
   const [showProgression, setShowProgression] = useState(true);
   const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
@@ -486,7 +539,6 @@ function CharacterProgression({
         pantheonEnergy,
         knownSpellIds: draft.knownSpellIds || [],
         knownSpellsByClass,
-        preparedSpellsByClass,
         selectedSchoolsByClass,
       }),
     [
@@ -506,7 +558,6 @@ function CharacterProgression({
       worshipPantheon,
       pantheonEnergy,
       knownSpellsByClass,
-      preparedSpellsByClass,
       selectedSchoolsByClass,
     ],
   );
@@ -682,6 +733,12 @@ function CharacterProgression({
     onSpellSelectionChange(key, classId, index, value);
   }
 
+  function focusDeityField() {
+    const field = document.getElementById("deity-select");
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.focus({ preventScroll: true });
+  }
+
   function updateSelectedSchools(classId, schoolId, checked) {
     onSchoolSelectionChange(classId, schoolId, checked);
   }
@@ -697,6 +754,30 @@ function CharacterProgression({
   const devotionClasses = Object.keys(classLevels).filter((classId) =>
     ["paladin", "cleric", "druid"].includes(classId),
   );
+  const missingDevotionClasses = devotionClasses.filter((classId) => {
+    if (classId === "paladin") return !deity && !worshipGood;
+    if (classId === "cleric") return !deity && !worshipPantheon;
+    return !deity;
+  });
+  const incompatibleDeityClasses = deity
+    ? devotionClasses.filter(
+        (classId) =>
+          !canChooseDeity({
+            deityId: deity,
+            raceId: draft.raceId,
+            lineage: draft.raceSelections?.lineage,
+            classIds: [classId],
+            gender: draft.gender,
+          }).eligible,
+      )
+    : [];
+  const additionalDeityPowerRequired =
+    Boolean(deity) &&
+    Boolean(classLevels.cleric || classLevels.druid) &&
+    deityPowers.length < 2 &&
+    ["cleric", "druid"].some(
+      (classId) => levels.findIndex((entry) => entry.classId === classId) > 0,
+    );
   const selectedDeity = deity ? deities[deity] : null;
   const deityPowerCount = classLevels.cleric || classLevels.druid
     ? 2
@@ -793,7 +874,8 @@ function CharacterProgression({
           </div>
 
           <div className={styles.levelList}>
-            {levels.map((entry, index) => {
+            {levels.slice(1).map((entry, visibleIndex) => {
+              const index = visibleIndex + 1;
               const context = getLevelContext(index);
               const { classId, classLevel } = context;
               const powerType = entry.power?.type || "";
@@ -865,30 +947,17 @@ function CharacterProgression({
                         </select>
                       </label>
                       {powerType && (
-                        <label className={styles.field}>
-                          <span>Poder escolhido</span>
-                          <select
-                            value={entry.power?.id || ""}
-                            onChange={(event) =>
-                              handlePowerChange(index, event.target.value)
-                            }
-                          >
-                            <option value="">Selecione um poder</option>
-                            {powerOptions.map((option) => (
-                              <option key={option.id} value={option.id}>
-                                {option.name}
-                              </option>
-                            ))}
-                            {entry.power?.id &&
-                              !powerOptions.some(
-                                ({ id }) => id === entry.power.id,
-                              ) && (
-                                <option value={entry.power.id}>
-                                  {selectedPower?.name || entry.power.id}
-                                </option>
-                              )}
-                          </select>
-                        </label>
+                        <div className={styles.field}>
+                        <span>Poder escolhido</span>
+                        <PowerChoiceList
+                          name="Poder escolhido"
+                          options={powerOptions}
+                          selected={entry.power?.id || ""}
+                          onChange={(value) => handlePowerChange(index, value)}
+                          emptyLabel="Selecione um poder"
+                          styles={styles}
+                        />
+                      </div>
                       )}
                       {selectedPower?.effectDescription && (
                         <p className={styles.note}>
@@ -1574,96 +1643,82 @@ function CharacterProgression({
             + Adicionar próximo nível
           </button>
 
-          <div className={styles.devotionSection}>
-            <h3>Devoção</h3>
-            <p className={styles.note}>
-              A devoção é única para o personagem. Clérigos e Druidas devotos
-              recebem dois poderes concedidos; outras devoções a uma divindade
-              concedem um. Cultuar o bem ou o Panteão não concede poderes.
-            </p>
-            <label className={styles.field}>
-              <span>Divindade</span>
-              <select
-                value={deityId}
-                disabled={Boolean(draft.deityId) || worshipGood || worshipPantheon}
-                onChange={(event) => {
-                  setDeityId(event.target.value);
-                  setDeityPowers([]);
-                  if (event.target.value) {
-                    setWorshipGood(false);
-                    setWorshipPantheon(false);
-                    setPantheonEnergy("");
-                  }
-                }}
+          {missingDevotionClasses.length > 0 && (
+            <div className={styles.devotionSection}>
+              <h3>Devoção pendente</h3>
+              <p className={styles.note}>
+                {missingDevotionClasses.map((classId) => classes[classId].name).join(", ")}
+                {" "}exige(m) uma escolha de devoção. Faça essa escolha no campo
+                Devoção da criação inicial para manter uma única devoção na ficha.
+              </p>
+              <button
+                type="button"
+                className={styles.addButton}
+                onClick={focusDeityField}
               >
-                <option value="">Sem devoção</option>
-                {eligibleDeityOptions.map((deityOption) => (
-                  <option key={deityOption.id} value={deityOption.id}>
-                    {deityOption.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {classLevels.paladin > 0 && (
-              <label className={styles.choiceCheck}>
-                <input
-                  type="checkbox"
-                  checked={worshipGood}
-                  disabled={Boolean(draft.deityId) || worshipPantheon}
-                  onChange={(event) => {
-                    setWorshipGood(event.target.checked);
-                    if (event.target.checked) {
-                      setDeityId("");
-                      setDeityPowers([]);
-                      setWorshipPantheon(false);
-                      setPantheonEnergy("");
-                    }
-                  }}
-                />
-                Cultuar o bem e a justiça como um todo (Paladino).
-              </label>
-            )}
-            {classLevels.cleric > 0 && (
-              <label className={styles.choiceCheck}>
-                <input
-                  type="checkbox"
-                  checked={worshipPantheon}
-                  disabled={Boolean(draft.deityId) || worshipGood}
-                  onChange={(event) => {
-                    setWorshipPantheon(event.target.checked);
-                    if (event.target.checked) {
-                      setDeityId("");
-                      setDeityPowers([]);
-                      setWorshipGood(false);
-                    } else {
-                      setPantheonEnergy("");
-                    }
-                  }}
-                />
-                Cultuar o Panteão como um todo (Clérigo; sem poderes concedidos).
-              </label>
-            )}
-            {worshipPantheon && (
-              <div className={styles.classChoiceFields}>
-                <label className={styles.field}>
-                  <span>Energia canalizada pelo Panteão</span>
-                  <select
-                    value={pantheonEnergy}
-                    onChange={(event) => setPantheonEnergy(event.target.value)}
-                  >
-                    <option value="">Selecione a energia</option>
-                    <option value="positive">Positiva</option>
-                    <option value="negative">Negativa</option>
-                  </select>
+                Ir para devoção na criação
+              </button>
+            </div>
+          )}
+
+          {incompatibleDeityClasses.length > 0 && (
+            <div className={styles.devotionSection}>
+              <h3>Devoção incompatível com a multiclasse</h3>
+              <p className={styles.note}>
+                {deity ? deities[deity]?.name : "A devoção atual"} não atende às
+                restrições de {incompatibleDeityClasses.map((classId) => classes[classId].name).join(", ")}.
+                Ajuste a devoção no campo da criação inicial. A regra de multiclasse
+                exige uma devoção compatível com a classe de lista mais restrita.
+              </p>
+              <button
+                type="button"
+                className={styles.addButton}
+                onClick={focusDeityField}
+              >
+                Ajustar devoção na criação
+              </button>
+            </div>
+          )}
+
+          {classLevels.cleric > 0 &&
+            levels.findIndex((entry) => entry.classId === "cleric") > 0 &&
+            !deity && (
+              <div className={styles.devotionSection}>
+                <h3>Clérigo do Panteão</h3>
+                <label className={styles.choiceCheck}>
+                  <input
+                    type="checkbox"
+                    checked={worshipPantheon}
+                    onChange={(event) => {
+                      onWorshipPantheonChange(event.target.checked);
+                      if (!event.target.checked) onPantheonEnergyChange("");
+                    }}
+                  />
+                  Cultuar o Panteão como um todo (sem poderes concedidos).
                 </label>
-                <p className={styles.note}>
-                  O Clérigo do Panteão não recebe poderes concedidos, usa a maça
-                  como arma preferida e não pode usar armas cortantes ou
-                  perfurantes.
-                </p>
+                {worshipPantheon && (
+                  <label className={styles.field}>
+                    <span>Energia canalizada pelo Panteão</span>
+                    <select
+                      value={pantheonEnergy}
+                      onChange={(event) => onPantheonEnergyChange(event.target.value)}
+                    >
+                      <option value="">Selecione a energia</option>
+                      <option value="positive">Positiva</option>
+                      <option value="negative">Negativa</option>
+                    </select>
+                  </label>
+                )}
               </div>
             )}
-            {selectedDeity && (
+
+          {additionalDeityPowerRequired && selectedDeity && (
+            <div className={styles.devotionSection}>
+              <h3>Poder concedido da multiclasse</h3>
+              <p className={styles.note}>
+                A entrada em Clérigo ou Druida exige dois poderes concedidos.
+                Selecione aqui o poder adicional da mesma divindade escolhida na criação.
+              </p>
               <div className={styles.deityPowerList}>
                 <strong>
                   Poderes concedidos ({deityPowers.length}/{deityPowerCount})
@@ -1674,19 +1729,16 @@ function CharacterProgression({
                     (!option.eligible || deityPowers.length >= deityPowerCount) &&
                     !selected;
                   return (
-                    <label
-                      className={styles.deityPowerOption}
-                      key={option.id}
-                    >
+                    <label className={styles.deityPowerOption} key={option.id}>
                       <input
                         type="checkbox"
                         checked={selected}
                         disabled={disabled}
                         onChange={(event) =>
-                          setDeityPowers((current) =>
+                          onDeityPowersChange(
                             event.target.checked
-                              ? [...current, option.id]
-                              : current.filter((id) => id !== option.id),
+                              ? [...deityPowers, option.id]
+                              : deityPowers.filter((id) => id !== option.id),
                           )
                         }
                       />
@@ -1700,8 +1752,8 @@ function CharacterProgression({
                   );
                 })}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {spellcastingClasses.length > 0 && (
             <div className={styles.spellSection}>
@@ -1815,18 +1867,6 @@ function CharacterProgression({
                   0,
                   currentManualSpellCount - initialManualSpellCount,
                 );
-                const preparedSelections = preparedSpellsByClass[classId] || [];
-                const additionalPreparedSpellCount = classStartedDuringProgression
-                  ? spellProgress.preparedSpells || 0
-                  : Math.max(
-                      0,
-                      (spellProgress.preparedSpells || 0) -
-                        (initialSpellProgress.preparedSpells || 0),
-                    );
-                const initialPreparedSpellCount = classStartedDuringProgression
-                  ? 0
-                  : initialSpellProgress.preparedSpells || 0;
-
                 return (
                   <div className={styles.spellClass} key={classId}>
                     <h4>
@@ -1834,7 +1874,6 @@ function CharacterProgression({
                     </h4>
                     <p className={styles.note}>
                       {additionalManualSpellCount} nova(s) magia(s) conhecida(s)
-                      · {additionalPreparedSpellCount} nova(s) magia(s) preparada(s)
                     </p>
                     {classStartedDuringProgression &&
                       ["bard", "druid"].includes(classId) && (
@@ -1890,57 +1929,7 @@ function CharacterProgression({
                         )}
                       </div>
                     )}
-                    {additionalPreparedSpellCount > 0 && (
-                      <div className={styles.spellGrid}>
-                        {Array.from(
-                          { length: additionalPreparedSpellCount },
-                          (_, index) => {
-                            const selectionIndex = initialPreparedSpellCount + index;
-                            const selectedSpell = preparedSelections[selectionIndex] || "";
-                            return (
-                              <label className={styles.field} key={selectionIndex}>
-                                <span>Nova magia preparada {index + 1}</span>
-                                <select
-                                  value={selectedSpell}
-                                  onChange={(event) =>
-                                    updateSpellSelection(
-                                      "preparedSpellsByClass",
-                                      classId,
-                                      selectionIndex,
-                                      event.target.value,
-                                    )
-                                  }
-                                >
-                                  <option value="">Selecione uma magia</option>
-                                  {allKnownSelections.filter(Boolean).map((spellId) => {
-                                    const spell = spells.find(({ id }) => id === spellId);
-                                    return (
-                                      <option
-                                        key={spellId}
-                                        value={spellId}
-                                        disabled={
-                                          preparedSelections.includes(spellId) &&
-                                          selectedSpell !== spellId
-                                        }
-                                      >
-                                        {spell?.name || spellId}
-                                      </option>
-                                    );
-                                  })}
-                                </select>
-                                {!selectedSpell && (
-                                  <p className={styles.error}>
-                                    Escolha uma magia para preparar.
-                                  </p>
-                                )}
-                              </label>
-                            );
-                          },
-                        )}
-                      </div>
-                    )}
-                    {additionalManualSpellCount === 0 &&
-                      additionalPreparedSpellCount === 0 && (
+                    {additionalManualSpellCount === 0 && (
                         <p className={styles.note}>
                           Nenhuma nova escolha de magia neste nível de classe.
                         </p>
