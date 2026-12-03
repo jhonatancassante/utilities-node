@@ -108,6 +108,14 @@ describe("catálogo de magias de Tormenta20", () => {
       "vestimenta-da-fe",
       "detectar-ameacas",
       "visao-mistica",
+      "velocidade",
+      "voo",
+      "runa-de-protecao",
+      "mapear",
+      "silencio",
+      "servos-invisiveis",
+      "servo-divino",
+      "servo-morto-vivo",
     ];
 
     for (const spellId of detailedSpellIds) {
