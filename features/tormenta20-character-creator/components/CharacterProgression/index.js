@@ -118,16 +118,18 @@ function getSpellChoicesForClass(classId, levels) {
 }
 
 function getSelectedKnownSpellIds(knownSpellsByClass, levels) {
-  const spellcastingClassIds = Object.keys(knownSpellsByClass);
+  const classIds = [
+    ...new Set([
+      ...Object.keys(knownSpellsByClass),
+      ...levels.map((entry) => entry.classId),
+    ]),
+  ];
   return [
     ...Object.values(knownSpellsByClass).flat(),
-    ...spellcastingClassIds.flatMap((classId) => {
+    ...classIds.flatMap((classId) => {
       const choices = getSpellChoicesForClass(classId, levels);
       return [...choices.fixedSpellIds, ...choices.selectedSpellIds];
     }),
-    ...levels
-      .filter((entry) => entry.power?.options?.spellId)
-      .map((entry) => entry.power.options.spellId),
   ];
 }
 
@@ -501,6 +503,41 @@ function CharacterProgression({
                         <p className={styles.note}>
                           {selectedPower.effectDescription}
                         </p>
+                      )}
+                      {["magic-trick", "prayer"].includes(entry.power?.id) && (
+                        <label className={styles.field}>
+                          <span>
+                            {entry.power.id === "magic-trick"
+                              ? "Magia aprendida pelo Truque Mágico"
+                              : "Magia divina aprendida por Orar"}
+                          </span>
+                          <select
+                            value={entry.power?.options?.spellId || ""}
+                            onChange={(event) =>
+                              updatePowerOption(index, "spellId", event.target.value)
+                            }
+                          >
+                            <option value="">Selecione uma magia</option>
+                            {spells
+                              .filter((spell) =>
+                                entry.power.id === "magic-trick"
+                                  ? spell.circle <= 2
+                                  : spell.type === "divine" && spell.circle === 1,
+                              )
+                              .map((spell) => (
+                                <option
+                                  key={spell.id}
+                                  value={spell.id}
+                                  disabled={
+                                    allSelectedKnownSpellIds.includes(spell.id) &&
+                                    entry.power?.options?.spellId !== spell.id
+                                  }
+                                >
+                                  {spell.name} ({spell.circle}º círculo)
+                                </option>
+                              ))}
+                          </select>
+                        </label>
                       )}
                       {extraPowerOptions[entry.power?.id] && (
                         <label className={styles.field}>
