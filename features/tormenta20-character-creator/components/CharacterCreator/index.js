@@ -223,7 +223,10 @@ function ToggleList({
         const hasMissingRequirements =
           (option.missingRequirements || []).length > 0;
         const cannotAdd =
-          option.disabled || unavailable || hasMissingRequirements || limitReached;
+          option.disabled ||
+          unavailable ||
+          hasMissingRequirements ||
+          limitReached;
         const disabled =
           (option.disabled && !isSelected) ||
           unavailable ||
@@ -240,13 +243,13 @@ function ToggleList({
               key={option.id}
             >
               <span className={styles.optionDetails}>
-              <span>{option.name}</span>
-              {hasMissingRequirements && (
-                <small className={styles.missingRequirements}>
-                  Pré-requisitos: {option.missingRequirements.join(", ")}.
-                </small>
-              )}
-            </span>
+                <span>{option.name}</span>
+                {hasMissingRequirements && (
+                  <small className={styles.missingRequirements}>
+                    Pré-requisitos: {option.missingRequirements.join(", ")}.
+                  </small>
+                )}
+              </span>
               <div className={styles.repeatableControls}>
                 <button
                   type="button"
@@ -302,7 +305,6 @@ function ToggleList({
   );
 }
 
-
 function PowerChoiceList({
   name,
   options,
@@ -329,7 +331,11 @@ function PowerChoiceList({
         <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
       {open && (
-        <div className={styles.powerChoiceMenu} role="listbox" aria-label={name}>
+        <div
+          className={styles.powerChoiceMenu}
+          role="listbox"
+          aria-label={name}
+        >
           <button
             type="button"
             className={styles.powerChoiceOption}
@@ -695,14 +701,11 @@ function CharacterCreator() {
     cozinheiro: "craft-cook",
   })
     .filter(([specialization]) =>
-      craftSpecializationValues.some((value) =>
-        value.includes(specialization),
-      ),
+      craftSpecializationValues.some((value) => value.includes(specialization)),
     )
     .map(([, skillId]) => skillId);
-  const selectedPowerIdsForRequirements = Object.values(
-    selectedPowerSources,
-  ).flat();
+  const selectedPowerIdsForRequirements =
+    Object.values(selectedPowerSources).flat();
   const powerCharacter = {
     level: 1,
     classIds: [draft.classId],
@@ -714,10 +717,7 @@ function CharacterCreator() {
       ...(selectedSkillIds.length > 0 ? ["chosen-skill"] : []),
     ],
     proficiencies: selectedClass?.proficiencies || [],
-    classFeatures: [
-      ...classLevelFeatures,
-      ...(selectedRace?.features || []),
-    ],
+    classFeatures: [...classLevelFeatures, ...(selectedRace?.features || [])],
     maximumSpellCircle: Math.max(
       0,
       ...classLevelFeatures
@@ -761,9 +761,7 @@ function CharacterCreator() {
     const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
     if (attributeMatch) {
       const attribute = ATTRIBUTE_LABELS[attributeMatch[1]];
-      return attribute
-        ? attribute + " " + attributeMatch[2]
-        : requirement;
+      return attribute ? attribute + " " + attributeMatch[2] : requirement;
     }
 
     const proficiencyLabels = {
@@ -1363,7 +1361,10 @@ function CharacterCreator() {
                   <span>Trocar um bônus por poder da Tormenta (opcional)</span>
                   <PowerChoiceList
                     name="Poder da Tormenta de Deformidade"
-                    options={getPowerOptions(tormentaPowerOptions, "deformityPower")}
+                    options={getPowerOptions(
+                      tormentaPowerOptions,
+                      "deformityPower",
+                    )}
                     selected={draft.deformityPower}
                     onChange={(id) => updateDraft("deformityPower", id)}
                     disabled={draft.deformitySkills.length >= 2}
@@ -1899,7 +1900,9 @@ function CharacterCreator() {
                           ),
                           "combatPower",
                         )}
-                        selected={draft.originSpecialSelections.combatPower || ""}
+                        selected={
+                          draft.originSpecialSelections.combatPower || ""
+                        }
                         onChange={(id) =>
                           updateNested(
                             "originSpecialSelections",
