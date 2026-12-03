@@ -471,16 +471,31 @@ function CharacterCreator() {
     setHasStarted(true);
   }
 
+  function updateSchoolSelection(classId, schoolId, checked) {
+    setDraft((current) => {
+      const selected = current.selectedSchoolsByClass?.[classId] || [];
+      const next = checked
+        ? selected.length < 3 && !selected.includes(schoolId)
+          ? [...selected, schoolId]
+          : selected
+        : selected.filter((id) => id !== schoolId);
+
+      return {
+        ...current,
+        selectedSchoolsByClass: {
+          ...current.selectedSchoolsByClass,
+          [classId]: next,
+        },
+      };
+    });
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
   function updateSelectedSchool(schoolId) {
     const classId = draft.classId;
     const selected = draft.selectedSchoolsByClass?.[classId] || [];
-    const next = selected.includes(schoolId)
-      ? selected.filter((id) => id !== schoolId)
-      : selected.length < 3
-        ? [...selected, schoolId]
-        : selected;
-
-    updateNested("selectedSchoolsByClass", classId, next);
+    updateSchoolSelection(classId, schoolId, !selected.includes(schoolId));
   }
 
   function handleAttributeMethodChange(attributeMethod) {
@@ -2464,6 +2479,7 @@ function CharacterCreator() {
         draft={draft}
         creationValidation={validation}
         onSpellSelectionChange={updateSpellSelection}
+        onSchoolSelectionChange={updateSchoolSelection}
       />
 
       {submitted && (

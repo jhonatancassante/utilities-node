@@ -398,10 +398,47 @@ const magicSchools = [
   ["transmutation", "Transmutação"],
 ];
 
+const magicSchools = [
+  ["abjuration", "Abjuração"],
+  ["conjuration", "Convocação"],
+  ["divination", "Adivinhação"],
+  ["enchantment", "Encantamento"],
+  ["evocation", "Evocação"],
+  ["illusion", "Ilusão"],
+  ["necromancy", "Necromancia"],
+  ["transmutation", "Transmutação"],
+];
+
+function SchoolSelection({ classId, selectedSchools, onChange }) {
+  return (
+    <fieldset className={styles.schoolField}>
+      <legend>Escolas de magia ({selectedSchools.length}/3)</legend>
+      {magicSchools.map(([schoolId, label]) => (
+        <label className={styles.schoolOption} key={schoolId}>
+          <input
+            type="checkbox"
+            role="switch"
+            checked={selectedSchools.includes(schoolId)}
+            disabled={
+              !selectedSchools.includes(schoolId) && selectedSchools.length >= 3
+            }
+            onChange={(event) =>
+              onChange(classId, schoolId, event.target.checked)
+            }
+          />
+          <span className={styles.schoolTrack} aria-hidden="true" />
+          <span>{label}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 function CharacterProgression({
   draft,
   creationValidation,
   onSpellSelectionChange,
+  onSchoolSelectionChange,
 }) {
   const [levels, setLevels] = useState([{ classId: draft.classId }]);
   const [classChoices, setClassChoices] = useState(() => {
@@ -654,6 +691,10 @@ function CharacterProgression({
 
   function updateSpellSelection(key, classId, index, value) {
     onSpellSelectionChange(key, classId, index, value);
+  }
+
+  function updateSelectedSchools(classId, schoolId, checked) {
+    onSchoolSelectionChange(classId, schoolId, checked);
   }
 
   const spellcastingClasses = Object.entries(classLevels).filter(
@@ -1680,9 +1721,13 @@ function CharacterProgression({
                 const classPath =
                   classChoices[classId]?.magicPath || classChoices[classId]?.path;
                 const spellChoices = getSpellChoicesForClass(classId, levels, classChoices);
+                const classStartIndex = levels.findIndex(
+                  (entry) => entry.classId === classId,
+                );
+                const classStartedDuringProgression = classStartIndex > 0;
                 const initialSpellChoices = getSpellChoicesForClass(
                   classId,
-                  levels.slice(0, 1),
+                  levels.slice(0, classStartIndex + 1),
                   classChoices,
                 );
                 let spellProgress = null;
@@ -1727,8 +1772,18 @@ function CharacterProgression({
                       <p className={styles.note}>
                         {classId === "arcanist"
                           ? "Defina o caminho do Arcanista na criação inicial."
-                          : "Defina as escolas e as magias iniciais na criação da ficha."}
+                          : classStartedDuringProgression
+                            ? "Escolha três escolas para esta nova classe."
+                            : "Defina as escolas e as magias iniciais na criação da ficha."}
                       </p>
+                      {classStartedDuringProgression &&
+                        ["bard", "druid"].includes(classId) && (
+                          <SchoolSelection
+                            classId={classId}
+                            selectedSchools={selectedSchools}
+                            onChange={updateSelectedSchools}
+                          />
+                        )}
                       {spellProgressError && (
                         <p className={styles.error}>{spellProgressError}</p>
                       )}
@@ -1749,12 +1804,14 @@ function CharacterProgression({
                   ...spellChoices.fixedSpellIds,
                   ...spellChoices.selectedSpellIds,
                 ];
-                const initialManualSpellCount = Math.max(
-                  0,
-                  initialSpellProgress.knownSpells -
-                    initialSpellChoices.fixedSpellIds.length -
-                    initialSpellChoices.selectedSpellIds.length,
-                );
+                const initialManualSpellCount = classStartedDuringProgression
+                  ? 0
+                  : Math.max(
+                      0,
+                      initialSpellProgress.knownSpells -
+                        initialSpellChoices.fixedSpellIds.length -
+                        initialSpellChoices.selectedSpellIds.length,
+                    );
                 const currentManualSpellCount = Math.max(
                   0,
                   spellProgress.knownSpells -
@@ -1771,8 +1828,9 @@ function CharacterProgression({
                   (spellProgress.preparedSpells || 0) -
                     (initialSpellProgress.preparedSpells || 0),
                 );
-                const initialPreparedSpellCount =
-                  initialSpellProgress.preparedSpells || 0;
+                const initialPreparedSpellCount = classStartedDuringProgression
+                  ? 0
+                  : initialSpellProgress.preparedSpells || 0;
 
                 return (
                   <div className={styles.spellClass} key={classId}>
@@ -1783,6 +1841,14 @@ function CharacterProgression({
                       {additionalManualSpellCount} nova(s) magia(s) conhecida(s)
                       · {additionalPreparedSpellCount} nova(s) magia(s) preparada(s)
                     </p>
+                    {classStartedDuringProgression &&
+                      ["bard", "druid"].includes(classId) && (
+                        <SchoolSelection
+                          classId={classId}
+                          selectedSchools={selectedSchools}
+                          onChange={updateSelectedSchools}
+                        />
+                      )}
                     {additionalManualSpellCount > 0 && (
                       <div className={styles.spellGrid}>
                         {Array.from(
