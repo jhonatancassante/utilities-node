@@ -17,6 +17,7 @@ export function calculateSkillBonus({
   level,
   trained = false,
   otherBonus = 0,
+  armorPenalty = 0,
 }) {
   const skill = skills[skillId];
 
@@ -44,7 +45,8 @@ export function calculateSkillBonus({
     Math.floor(level / 2) +
     (attributes?.[skill.attribute] || 0) +
     trainingBonus +
-    otherBonus
+    otherBonus +
+    (skill.armorPenalty ? armorPenalty : 0)
   );
 }
 

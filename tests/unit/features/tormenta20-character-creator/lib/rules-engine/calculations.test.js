@@ -87,4 +87,17 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
       }),
     ).toThrow();
   });
+  test("aplica penalidade de armadura apenas às perícias afetadas", () => {
+    const common = {
+      attributes: { dexterity: 2 },
+      level: 1,
+      trained: true,
+      armorPenalty: -3,
+    };
+
+    expect(calculateSkillBonus({ ...common, skillId: "acrobatics" })).toBe(1);
+    expect(calculateSkillBonus({ ...common, skillId: "stealth" })).toBe(1);
+    expect(calculateSkillBonus({ ...common, skillId: "perception" })).toBe(4);
+  });
+
 });

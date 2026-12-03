@@ -1,7 +1,7 @@
 export const skills = Object.freeze({
   acrobatics: { id: "acrobatics", name: "Acrobacia", attribute: "dexterity", armorPenalty: true },
   animalHandling: { id: "animalHandling", name: "Adestramento", attribute: "charisma", trainedOnly: true },
-  athletics: { id: "athletics", name: "Atletismo", attribute: "strength" },
+  athletics: { id: "athletics", name: "Atletismo", attribute: "strength", armorPenalty: true },
   performance: { id: "performance", name: "Atuação", attribute: "charisma", trainedOnly: true },
   ride: { id: "ride", name: "Cavalgar", attribute: "dexterity" },
   knowledge: { id: "knowledge", name: "Conhecimento", attribute: "intelligence", trainedOnly: true },
