@@ -193,6 +193,79 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.spellcastingResults.arcanist.progress.preparedSpells).toBe(2);
   });
 
+  test("exige devoção ou culto ao bem ao ingressar como Paladino", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "warrior" }, { classId: "paladin" }],
+      attributes: { constitution: 1, charisma: 1 },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "O primeiro nível de paladino exige uma divindade ou o culto ao bem.",
+    );
+  });
+
+  test("aceita ingresso como Paladino quando o personagem cultua o bem", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "warrior" }, { classId: "paladin" }],
+      attributes: { constitution: 1, charisma: 1 },
+      worshipGood: true,
+    });
+
+    expect(result.valid).toBe(true);
+  });
+
+  test("exige linhagem sobrenatural para o caminho Feiticeiro", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "arcanist" }],
+      attributes: { intelligence: 1, charisma: 2 },
+      classChoices: { arcanist: { magicPath: "feiticeiro" } },
+      knownSpellsByClass: {
+        arcanist: ["alarme", "armadura-arcana", "aviso"],
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Linhagem sobrenatural: Escolha uma linhagem sobrenatural válida.",
+    );
+  });
+
+  test("exige as opções específicas de um poder de classe", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "warrior" },
+        { classId: "warrior", power: { type: "class", id: "weapon-specialization" } },
+      ],
+      attributes: {},
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Nível 2: Complete as opções adicionais exigidas pelo poder escolhido.",
+    );
+  });
+
+  test("valida a magia escolhida pelo poder Truque Mágico", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "rogue" },
+        {
+          classId: "rogue",
+          power: {
+            type: "class",
+            id: "magic-trick",
+            options: { spellId: "alarme" },
+          },
+        },
+      ],
+      attributes: { intelligence: 1 },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.knownSpellIds).toContain("alarme");
+  });
+
   test("rejeita personagem acima do 20º nível", () => {
     const levels = Array.from({ length: 21 }, () => ({
       classId: "warrior",
