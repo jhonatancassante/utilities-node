@@ -27,8 +27,15 @@ describe("progressão de personagens de Tormenta20", () => {
 
   test("não exige poder nem concede perícias e proficiências iniciais ao ingressar em outra classe", () => {
     const result = validateCharacterProgression({
-      levels: [{ classId: "warrior" }, { classId: "rogue" }],
+      levels: [
+        { classId: "warrior" },
+        {
+          classId: "rogue",
+          featureChoices: { specialistSkillIds: ["fight"] },
+        },
+      ],
       attributes: { constitution: 1, dexterity: 1 },
+      trainedSkills: ["fight"],
       proficiencies: ["martial-weapons", "heavy-armor", "shields"],
     });
 
@@ -65,13 +72,17 @@ describe("progressão de personagens de Tormenta20", () => {
             options: { attributeId: "strength" },
           },
         },
-        { classId: "rogue" },
+        {
+          classId: "rogue",
+          featureChoices: { specialistSkillIds: ["fight"] },
+        },
         {
           classId: "rogue",
           power: { type: "general", id: "esquiva" },
         },
       ],
       attributes: { constitution: 1, dexterity: 1, strength: 0 },
+      trainedSkills: ["fight"],
     });
 
     expect(result.valid).toBe(true);
@@ -128,7 +139,10 @@ describe("progressão de personagens de Tormenta20", () => {
   test("permite treinar perícia por meio de poder geral e recalcula o bônus", () => {
     const result = validateCharacterProgression({
       levels: [
-        { classId: "rogue" },
+        {
+          classId: "rogue",
+          featureChoices: { specialistSkillIds: ["acrobatics"] },
+        },
         {
           classId: "rogue",
           power: {
@@ -139,6 +153,7 @@ describe("progressão de personagens de Tormenta20", () => {
         },
       ],
       attributes: { dexterity: 1 },
+      trainedSkills: ["acrobatics"],
     });
 
     expect(result.valid).toBe(true);
@@ -196,7 +211,10 @@ describe("progressão de personagens de Tormenta20", () => {
   test("valida a escolha de proficiência concedida por poder", () => {
     const result = validateCharacterProgression({
       levels: [
-        { classId: "rogue" },
+        {
+          classId: "rogue",
+          featureChoices: { specialistSkillIds: ["stealth"] },
+        },
         {
           classId: "rogue",
           power: {
@@ -206,6 +224,7 @@ describe("progressão de personagens de Tormenta20", () => {
           },
         },
       ],
+      trainedSkills: ["stealth"],
     });
 
     expect(result.valid).toBe(true);
@@ -272,13 +291,17 @@ describe("progressão de personagens de Tormenta20", () => {
     const result = validateCharacterProgression({
       levels: [
         { classId: "warrior" },
-        { classId: "rogue" },
+        {
+          classId: "rogue",
+          featureChoices: { specialistSkillIds: ["stealth"] },
+        },
         {
           classId: "rogue",
           power: { type: "class", id: "assassinate" },
         },
       ],
       attributes: { dexterity: 2 },
+      trainedSkills: ["stealth"],
     });
 
     expect(result.valid).toBe(false);
@@ -305,7 +328,10 @@ describe("progressão de personagens de Tormenta20", () => {
   test("valida a magia escolhida pelo poder Truque Mágico", () => {
     const result = validateCharacterProgression({
       levels: [
-        { classId: "rogue" },
+        {
+          classId: "rogue",
+          featureChoices: { specialistSkillIds: ["stealth"] },
+        },
         {
           classId: "rogue",
           power: {
@@ -316,6 +342,7 @@ describe("progressão de personagens de Tormenta20", () => {
         },
       ],
       attributes: { intelligence: 1 },
+      trainedSkills: ["stealth"],
     });
 
     expect(result.valid).toBe(true);
