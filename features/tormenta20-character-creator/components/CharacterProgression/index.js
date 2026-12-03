@@ -772,10 +772,13 @@ function CharacterProgression({
       worshipPantheon,
       pantheonEnergy,
     });
-    let classProgression;
-    try {
-      classProgression = getCharacterClassProgression(currentClassLevels);
-    } catch {}
+    const classProgression = (() => {
+      try {
+        return getCharacterClassProgression(currentClassLevels);
+      } catch {
+        return null;
+      }
+    })();
 
     return {
       classId: currentClassId,
