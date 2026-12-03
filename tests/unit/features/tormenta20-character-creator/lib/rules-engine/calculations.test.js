@@ -89,7 +89,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
   });
   test("aplica penalidade de armadura apenas às perícias afetadas", () => {
     const common = {
-      attributes: { dexterity: 2 },
+      attributes: { dexterity: 2, wisdom: 2 },
       level: 1,
       trained: true,
       armorPenalty: -3,
@@ -138,7 +138,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
         trained: true,
         raceId: "elf",
       }),
-    ).toBe(4);
+    ).toBe(6);
 
     expect(
       calculateSkillBonus({
