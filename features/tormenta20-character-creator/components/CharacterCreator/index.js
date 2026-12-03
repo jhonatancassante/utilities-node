@@ -493,6 +493,9 @@ function CharacterCreator() {
               </option>
             ))}
           </select>
+          <FieldError id="origin-craft-error">
+            {getFieldErrors("treinamento em ofício")[0]}
+          </FieldError>
         </label>
       );
     }
@@ -508,6 +511,9 @@ function CharacterCreator() {
           placeholder="Ex.: Armeiro, alquimista, mineiro..."
           maxLength={60}
         />
+        <FieldError id={"craft-" + source + "-error"}>
+          {getFieldErrors("treinamento em ofício")[0]}
+        </FieldError>
       </label>
     );
   }
@@ -1382,8 +1388,10 @@ function CharacterCreator() {
                   </label>
                   {renderSkillSpecializations(
                     "gameMasterSkill",
-                    draft.originSpecialSelections.gameMasterSkill === "craft"
-                      ? ["craft"]
+                    ["craft", "knowledge"].includes(
+                      draft.originSpecialSelections.gameMasterSkill,
+                    )
+                      ? [draft.originSpecialSelections.gameMasterSkill]
                       : [],
                   )}
                   <label className={styles.field}>
