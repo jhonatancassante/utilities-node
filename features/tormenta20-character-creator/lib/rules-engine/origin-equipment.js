@@ -1,4 +1,5 @@
 import { originStartingEquipment } from "./data/origin-equipment.js";
+import { skills } from "./data/skills.js";
 
 export function getOriginStartingEquipment(originId) {
   const equipment = originStartingEquipment[originId];
@@ -83,11 +84,12 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
 
     if (entry.chooseSkill) {
       const skillId = choices[index];
+      const skill = typeof skillId === "string" ? skills[skillId] : null;
       const validSkill =
-        typeof skillId === "string" &&
+        Boolean(skill) &&
         (Array.isArray(entry.chooseSkill)
           ? entry.chooseSkill.includes(skillId)
-          : Boolean(skillId));
+          : skill.attribute === entry.chooseSkill);
 
       if (!validSkill) {
         errors.push("Escolha uma perícia válida para o benefício da origem.");
