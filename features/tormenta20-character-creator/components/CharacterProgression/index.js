@@ -123,24 +123,30 @@ function getClassLevels(levels) {
   }, {});
 }
 
-function getSpellChoicesForClass(classId, levels) {
+function getSpellChoicesForClass(classId, levels, classChoices) {
   const choices = levels.filter(
     (entry) => entry.classId === classId && entry.power?.type === "class",
   );
   const powers = choices.map((entry) =>
     (classPowers[classId] || []).find(({ id }) => id === entry.power.id),
   );
+  const feySpellId =
+    classId === "arcanist" && classChoices.arcanist?.bloodlineId === "fey"
+      ? classChoices.arcanist.bloodlineChoices?.spellId
+      : null;
   return {
-    additionalKnownSpells: powers.reduce(
-      (total, power) =>
-        total +
-        (power?.effect?.additionalKnownSpells || 0) +
-        (power?.effect?.learnOneDivineSpell || 0) +
-        (power?.effect?.learnOneSpell ? 1 : 0) +
-        (power?.effect?.learnSpell ? 1 : 0),
-      0,
-    ),
-    fixedSpellIds: powers
+    additionalKnownSpells:
+      powers.reduce(
+        (total, power) =>
+          total +
+          (power?.effect?.additionalKnownSpells || 0) +
+          (power?.effect?.learnOneDivineSpell || 0) +
+          (power?.effect?.learnOneSpell ? 1 : 0) +
+          (power?.effect?.learnSpell ? 1 : 0),
+        0,
+      ) + (feySpellId ? 1 : 0),
+    fixedSpellIds: [
+      ...powers
       .map((power, index) => {
         if (typeof power?.effect?.learnSpell === "string") {
           return power.effect.learnSpell;
@@ -151,6 +157,8 @@ function getSpellChoicesForClass(classId, levels) {
         return null;
       })
       .filter((spellId) => typeof spellId === "string"),
+      ...(feySpellId ? [feySpellId] : []),
+    ],
     selectedSpellIds: choices
       .map((entry) => entry.power.options?.spellId)
       .filter(Boolean),
@@ -168,14 +176,11 @@ function getSelectedKnownSpellIds(knownSpellsByClass, levels, classChoices) {
   return [
     ...Object.values(knownSpellsByClass).flat(),
     ...classIds.flatMap((classId) => {
-      const choices = getSpellChoicesForClass(classId, levels);
+      const choices = getSpellChoicesForClass(classId, levels, classChoices);
       return [...choices.fixedSpellIds, ...choices.selectedSpellIds];
     }),
     ...(classChoices.arcanist?.bloodlineId === "fey" && bloodlineChoices.spellId
       ? [bloodlineChoices.spellId]
-      : []),
-    ...(classChoices.arcanist?.bloodlineId === "red"
-      ? bloodlineChoices.spellIds || []
       : []),
   ];
 }
@@ -1497,7 +1502,7 @@ function CharacterProgression({
               {spellcastingClasses.map(([classId, classLevel]) => {
                 const classPath =
                   classChoices[classId]?.magicPath || classChoices[classId]?.path;
-                const spellChoices = getSpellChoicesForClass(classId, levels);
+                const spellChoices = getSpellChoicesForClass(classId, levels, classChoices);
                 const additionalKnownSpells = spellChoices.additionalKnownSpells;
                 let spellProgress = null;
                 let spellProgressError = "";
