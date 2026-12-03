@@ -412,7 +412,11 @@ export function validateCharacterProgression({
         const featureChoices = entry.featureChoices || {};
 
     if (entry.classId === "rogue" && classLevel === 1) {
-      const specialistSkillIds = featureChoices.specialistSkillIds || [];
+      const specialistSkillIds = Array.isArray(
+        featureChoices.specialistSkillIds,
+      )
+        ? featureChoices.specialistSkillIds
+        : [];
       const requiredSpecialistSkills = Math.max(
         1,
         effectiveAttributes.intelligence || 0,
@@ -450,12 +454,15 @@ export function validateCharacterProgression({
       ) {
         errors.push("Descreva o item superior do Protótipo.");
       } else if (prototype.type === "alchemical-items") {
-        const items = prototype.items || [];
+        const items = Array.isArray(prototype.items) ? prototype.items : [];
         const invalidItems =
           items.length !== 10 ||
           items.some(
             (item) =>
               !item?.name?.trim() ||
+              item.price === "" ||
+              item.price === null ||
+              item.price === undefined ||
               !Number.isFinite(Number(item.price)) ||
               Number(item.price) < 0,
           );
