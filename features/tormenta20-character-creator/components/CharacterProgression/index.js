@@ -91,6 +91,46 @@ function getClassLevels(levels) {
   }, {});
 }
 
+function getSpellChoicesForClass(classId, levels) {
+  const choices = levels.filter(
+    (entry) => entry.classId === classId && entry.power?.type === "class",
+  );
+  const powers = choices.map((entry) =>
+    (classPowers[classId] || []).find(({ id }) => id === entry.power.id),
+  );
+  return {
+    additionalKnownSpells: powers.reduce(
+      (total, power) =>
+        total +
+        (power?.effect?.additionalKnownSpells || 0) +
+        (power?.effect?.learnOneDivineSpell || 0) +
+        (power?.effect?.learnOneSpell ? 1 : 0) +
+        (power?.effect?.learnSpell ? 1 : 0),
+      0,
+    ),
+    fixedSpellIds: powers
+      .map((power) => power?.effect?.learnSpell)
+      .filter((spellId) => typeof spellId === "string"),
+    selectedSpellIds: choices
+      .map((entry) => entry.power.options?.spellId)
+      .filter(Boolean),
+  };
+}
+
+function getSelectedKnownSpellIds(knownSpellsByClass, levels) {
+  const spellcastingClassIds = Object.keys(knownSpellsByClass);
+  return [
+    ...Object.values(knownSpellsByClass).flat(),
+    ...spellcastingClassIds.flatMap((classId) => {
+      const choices = getSpellChoicesForClass(classId, levels);
+      return [...choices.fixedSpellIds, ...choices.selectedSpellIds];
+    }),
+    ...levels
+      .filter((entry) => entry.power?.options?.spellId)
+      .map((entry) => entry.power.options.spellId),
+  ];
+}
+
 function getSelectedPowers(levels) {
   return levels.reduce(
     (result, entry) => {
@@ -149,6 +189,10 @@ function CharacterProgression({
   const [preparedSpellsByClass, setPreparedSpellsByClass] = useState({});
   const [selectedSchoolsByClass, setSelectedSchoolsByClass] = useState({});
   const [showProgression, setShowProgression] = useState(false);
+  const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
+    knownSpellsByClass,
+    levels,
+  );
 
   const trainedSkills = creationValidation.trainedSkills || [];
   const proficiencies = classes[draft.classId]?.proficiencies || [];
@@ -169,7 +213,7 @@ function CharacterProgression({
         deity,
         worshipGood,
         worshipPantheon,
-        knownSpellIds: Object.values(knownSpellsByClass).flat(),
+        knownSpellIds: allSelectedKnownSpellIds,
         knownSpellsByClass,
         preparedSpellsByClass,
         selectedSchoolsByClass,
@@ -266,7 +310,7 @@ function CharacterProgression({
         trainedSkills: prefixValidation.trainedSkills,
         proficiencies: prefixValidation.proficiencies,
         deity,
-        knownSpellIds: Object.values(knownSpellsByClass).flat(),
+        knownSpellIds: allSelectedKnownSpellIds,
         powers: [...currentSelectedPowers.general, ...currentSelectedPowers.class],
         tormentaPowers: currentSelectedPowers.tormenta,
         classPowerIds: currentSelectedPowers.class,
@@ -739,15 +783,8 @@ function CharacterProgression({
               {spellcastingClasses.map(([classId, classLevel]) => {
                 const classPath =
                   classChoices[classId]?.magicPath || classChoices[classId]?.path;
-                const additionalKnownSpells = levels.reduce((total, entry) => {
-                  if (entry.classId !== classId || entry.power?.type !== "class") {
-                    return total;
-                  }
-                  const power = (classPowers[classId] || []).find(
-                    ({ id }) => id === entry.power.id,
-                  );
-                  return total + (power?.effect?.additionalKnownSpells || 0);
-                }, 0);
+                const spellChoices = getSpellChoicesForClass(classId, levels);
+                const additionalKnownSpells = spellChoices.additionalKnownSpells;
                 let spellProgress = null;
                 let spellProgressError = "";
                 try {
@@ -791,6 +828,15 @@ function CharacterProgression({
                       selectedSchoolsByClass[classId].includes(spell.school)),
                 );
                 const knownSelections = knownSpellsByClass[classId] || [];
+                const allKnownSelections = [
+                  ...knownSelections.filter(Boolean),
+                  ...spellChoices.fixedSpellIds,
+                  ...spellChoices.selectedSpellIds,
+                ];
+                const manualSpellSelectionCount =
+                  spellProgress.knownSpells -
+                  spellChoices.fixedSpellIds.length -
+                  spellChoices.selectedSpellIds.length;
                 const preparedSelections = preparedSpellsByClass[classId] || [];
 
                 return (
@@ -839,7 +885,7 @@ function CharacterProgression({
                       </fieldset>
                     )}
                     <div className={styles.spellGrid}>
-                      {Array.from({ length: spellProgress.knownSpells }, (_, index) => (
+                      {Array.from({ length: manualSpellSelectionCount }, (_, index) => (
                         <label className={styles.field} key={index}>
                           <span>Magia conhecida {index + 1}</span>
                           <select
@@ -859,7 +905,7 @@ function CharacterProgression({
                                 key={spell.id}
                                 value={spell.id}
                                 disabled={
-                                  knownSelections.includes(spell.id) &&
+                                  allKnownSelections.includes(spell.id) &&
                                   knownSelections[index] !== spell.id
                                 }
                               >
@@ -889,7 +935,7 @@ function CharacterProgression({
                                 }
                               >
                                 <option value="">Selecione uma magia</option>
-                                {knownSelections.filter(Boolean).map((spellId) => {
+                                {allKnownSelections.map((spellId) => {
                                   const spell = spells.find(({ id }) => id === spellId);
                                   return (
                                     <option
