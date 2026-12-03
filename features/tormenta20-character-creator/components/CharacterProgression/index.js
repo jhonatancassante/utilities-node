@@ -114,6 +114,7 @@ function CharacterProgression({
         levels,
         attributes: creationValidation.attributes,
         raceId: draft.raceId,
+        raceChoices: draft.raceSelections || {},
         classChoices,
         primaryClassId: draft.classId,
         trainedSkills,
@@ -175,6 +176,7 @@ function CharacterProgression({
       levels: prefixLevels,
       attributes: creationValidation.attributes,
       raceId: draft.raceId,
+      raceChoices: draft.raceSelections || {},
       classChoices,
       primaryClassId: draft.classId,
       trainedSkills,
@@ -799,6 +801,26 @@ function CharacterProgression({
               })}
             </div>
           )}
+
+          <div className={styles.classFeatureProgression}>
+            <h3>Habilidades de classe adquiridas</h3>
+            {progression.classFeaturesByLevel.map((entry) => (
+              <div key={entry.characterLevel}>
+                <strong>
+                  {entry.characterLevel}º nível — {classes[entry.classId].name} {entry.classLevel}
+                </strong>
+                <span>
+                  {entry.features.length
+                    ? entry.features
+                        .map((feature) =>
+                          feature.replaceAll("-", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()),
+                        )
+                        .join(" · ")
+                    : "Nenhuma habilidade nova neste nível"}
+                </span>
+              </div>
+            ))}
+          </div>
 
           <div className={styles.skillProgression}>
             <h3>Perícias na progressão</h3>
