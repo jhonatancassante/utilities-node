@@ -111,7 +111,7 @@ export function validateItemImprovements({
     }
   }
 
-  return { valid: errors.length === 0, errors };
+  if (selected.has("telescopic-sight")) {\n    const weapon = weapons.find((entry) => entry.id === itemId);\n\n    if (!weapon || weapon.group !== "ranged" || itemId === "sling") {\n      errors.push("Mira Telescópica exige uma arma de disparo, exceto funda.");\n    }\n  }\n\n  return { valid: errors.length === 0, errors };
 }
 
 export function calculateSuperiorItemPrice({

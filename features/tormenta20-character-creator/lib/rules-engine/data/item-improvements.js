@@ -14,7 +14,7 @@ export const itemImprovements = Object.freeze([
   { id: "accurate", name: "Certeira", categories: ["weapon"], effect: { attackBonus: 1 }, effectDescription: "Concede +1 nos testes de ataque." },
   { id: "gem-studded", name: "Cravejado de Gemas", categories: ["any"], effect: { deceptionBonus: 2 }, effectDescription: "Concede +2 em Enganação." },
   { id: "cruel", name: "Cruel", categories: ["weapon"], effect: { damageBonus: 1 }, effectDescription: "Concede +1 nas rolagens de dano." },
-  { id: "delicate", name: "Delicada", categories: ["armor"], incompatible: ["reinforced"], effect: { dexterityDefenseLimit: 1 }, effectDescription: "Permite aplicar 1 ponto de Destreza na Defesa." },
+  { id: "delicate", name: "Delicada", categories: ["armor"], requiresHeavyArmor: true, incompatible: ["reinforced"], effect: { dexterityDefenseLimit: 1 }, effectDescription: "Permite aplicar 1 ponto de Destreza na Defesa." },
   { id: "discreet", name: "Discreto", categories: ["weapon", "armor", "shield", "tool", "clothing", "esoteric"], effect: { spaces: -1, thieveryBonusToHide: 5 }, effectDescription: "Reduz o espaço ocupado em 1 (mínimo 1) e concede +5 para ocultar o item." },
   { id: "energetic", name: "Energético", categories: ["esoteric"], effect: { spellDamageDice: "1d6" }, effectDescription: "Acrescenta 1d6 de dano do mesmo tipo às magias que causam dano." },
   { id: "balanced", name: "Equilibrada", categories: ["weapon"], effect: { maneuverBonus: 2 }, effectDescription: "Concede +2 em testes de manobras." },
