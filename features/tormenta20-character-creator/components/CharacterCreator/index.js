@@ -926,31 +926,21 @@ function CharacterCreator() {
             </>
           )}
           {selected.type === "general-power" && (
-            <label className={styles.field}>
+            <div className={styles.field}>
               <span>Poder geral</span>
-              <select
-                value={selected.id || ""}
-                onChange={(event) =>
+              <PowerChoiceList
+                name="Poder geral da Memória Póstuma"
+                options={getPowerOptions(powerOptions, "posthumousMemoryPower")}
+                selected={selected.id || ""}
+                onChange={(id) =>
                   updateNested("raceSelections", choiceId, {
                     ...selected,
-                    id: event.target.value,
+                    id,
                   })
                 }
-              >
-                <option value="">Selecione</option>
-                {powerOptions.map((power) => (
-                  <option
-                    value={power.id}
-                    key={power.id}
-                    disabled={getUnavailablePowerIds(
-                      "posthumousMemoryPower",
-                    ).includes(power.id)}
-                  >
-                    {power.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                emptyLabel="Selecione um poder"
+              />
+            </div>
           )}
           {selected.type === "humanoid-race-feature" && (
             <label className={styles.field}>
@@ -1005,28 +995,16 @@ function CharacterCreator() {
 
     if (choiceId === "generalPower") {
       return (
-        <label className={styles.field} key={choiceId}>
+        <div className={styles.field} key={choiceId}>
           <span>Propósito de Criação — poder geral</span>
-          <select
-            value={draft.raceSelections[choiceId] || ""}
-            onChange={(event) =>
-              updateNested("raceSelections", choiceId, event.target.value)
-            }
-          >
-            <option value="">Selecione um poder</option>
-            {powerOptions.map((power) => (
-              <option
-                value={power.id}
-                key={power.id}
-                disabled={getUnavailablePowerIds("generalPower").includes(
-                  power.id,
-                )}
-              >
-                {power.name}
-              </option>
-            ))}
-          </select>
-        </label>
+          <PowerChoiceList
+            name="Poder geral de Propósito de Criação"
+            options={getPowerOptions(powerOptions, "generalPower")}
+            selected={draft.raceSelections[choiceId] || ""}
+            onChange={(id) => updateNested("raceSelections", choiceId, id)}
+            emptyLabel="Selecione um poder"
+          />
+        </div>
       );
     }
 
@@ -1291,31 +1269,16 @@ function CharacterCreator() {
                   "versatilitySkills",
                   draft.versatilitySkills,
                 )}
-                <label className={styles.field}>
+                <div className={styles.field}>
                   <span>Trocar uma perícia por poder geral (opcional)</span>
-                  <select
-                    value={draft.versatilityPower}
-                    onChange={(event) =>
-                      updateDraft("versatilityPower", event.target.value)
-                    }
-                  >
-                    <option value="">Não trocar</option>
-                    {powerOptions.map((power) => (
-                      <option
-                        value={power.id}
-                        key={power.id}
-                        disabled={
-                          draft.versatilitySkills.length >= 2 ||
-                          getUnavailablePowerIds("versatilityPower").includes(
-                            power.id,
-                          )
-                        }
-                      >
-                        {power.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <PowerChoiceList
+                    name="Poder geral de Versátil"
+                    options={getPowerOptions(powerOptions, "versatilityPower")}
+                    selected={draft.versatilityPower}
+                    onChange={(id) => updateDraft("versatilityPower", id)}
+                    disabled={draft.versatilitySkills.length >= 2}
+                  />
+                </div>
               </div>
             )}
 
@@ -1338,31 +1301,16 @@ function CharacterCreator() {
                   "deformitySkills",
                   draft.deformitySkills,
                 )}
-                <label className={styles.field}>
+                <div className={styles.field}>
                   <span>Trocar um bônus por poder da Tormenta (opcional)</span>
-                  <select
-                    value={draft.deformityPower}
-                    onChange={(event) =>
-                      updateDraft("deformityPower", event.target.value)
-                    }
-                  >
-                    <option value="">Não trocar</option>
-                    {tormentaPowerOptions.map((power) => (
-                      <option
-                        value={power.id}
-                        key={power.id}
-                        disabled={
-                          draft.deformitySkills.length >= 2 ||
-                          getUnavailablePowerIds("deformityPower").includes(
-                            power.id,
-                          )
-                        }
-                      >
-                        {power.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <PowerChoiceList
+                    name="Poder da Tormenta de Deformidade"
+                    options={getPowerOptions(tormentaPowerOptions, "deformityPower")}
+                    selected={draft.deformityPower}
+                    onChange={(id) => updateDraft("deformityPower", id)}
+                    disabled={draft.deformitySkills.length >= 2}
+                  />
+                </div>
               </div>
             )}
 
@@ -1778,34 +1726,24 @@ function CharacterCreator() {
                       ? [draft.originSpecialSelections.gameMasterSkill]
                       : [],
                   )}
-                  <label className={styles.field}>
+                  <div className={styles.field}>
                     <span>Poder geral definido pelo mestre</span>
-                    <select
-                      value={
+                    <PowerChoiceList
+                      name="Poder geral do Amnésico"
+                      options={getPowerOptions(powerOptions, "gameMasterPower")}
+                      selected={
                         draft.originSpecialSelections.gameMasterPower || ""
                       }
-                      onChange={(event) =>
+                      onChange={(id) =>
                         updateNested(
                           "originSpecialSelections",
                           "gameMasterPower",
-                          event.target.value,
+                          id,
                         )
                       }
-                    >
-                      <option value="">Selecione</option>
-                      {powerOptions.map((power) => (
-                        <option
-                          value={power.id}
-                          key={power.id}
-                          disabled={getUnavailablePowerIds(
-                            "gameMasterPower",
-                          ).includes(power.id)}
-                        >
-                          {power.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                      emptyLabel="Selecione um poder"
+                    />
+                  </div>
                   <p className={styles.helper}>
                     O Amnésico recebe Lembranças Graduais automaticamente.
                   </p>
@@ -1847,15 +1785,22 @@ function CharacterCreator() {
                       <h3>Poderes da origem</h3>
                       <ToggleList
                         name="Poderes da origem"
-                        options={selectedOrigin.powers.map((id) => ({
-                          id,
-                          name:
-                            originPowers[id]?.name ||
-                            generalPowers[id]?.name ||
-                            grantedPowers[id]?.name ||
-                            labelForId(id),
-                          repeatable: getPowerRepeatable(id),
-                        }))}
+                        options={getPowerOptions(
+                          selectedOrigin.powers.map((id) => ({
+                            id,
+                            name:
+                              originPowers[id]?.name ||
+                              generalPowers[id]?.name ||
+                              grantedPowers[id]?.name ||
+                              labelForId(id),
+                            requirements:
+                              generalPowers[id]?.requirements ||
+                              grantedPowers[id]?.requirements ||
+                              {},
+                            repeatable: getPowerRepeatable(id),
+                          })),
+                          "originPowers",
+                        )}
                         selected={draft.originPowers}
                         disabledIds={getUnavailablePowerIds("originPowers")}
                         maxSelection={
@@ -1886,68 +1831,54 @@ function CharacterCreator() {
                   {selectedOrigin.specialChoices?.includes(
                     "one-combat-power",
                   ) && (
-                    <label className={styles.field}>
+                    <div className={styles.field}>
                       <span>Poder de combate adicional (escolha especial)</span>
-                      <select
-                        value={draft.originSpecialSelections.combatPower || ""}
-                        onChange={(event) =>
+                      <PowerChoiceList
+                        name="Poder de combate adicional da origem"
+                        options={getPowerOptions(
+                          powerOptions.filter(
+                            (power) => power.category === "combat",
+                          ),
+                          "combatPower",
+                        )}
+                        selected={draft.originSpecialSelections.combatPower || ""}
+                        onChange={(id) =>
                           updateNested(
                             "originSpecialSelections",
                             "combatPower",
-                            event.target.value,
+                            id,
                           )
                         }
-                      >
-                        <option value="">Selecione</option>
-                        {powerOptions
-                          .filter((power) => power.category === "combat")
-                          .map((power) => (
-                            <option
-                              value={power.id}
-                              key={power.id}
-                              disabled={getUnavailablePowerIds(
-                                "combatPower",
-                              ).includes(power.id)}
-                            >
-                              {power.name}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
+                        emptyLabel="Selecione um poder"
+                      />
+                    </div>
                   )}
                   {selectedOrigin.specialChoices?.includes(
                     "one-tormenta-power",
                   ) && (
-                    <label className={styles.field}>
+                    <div className={styles.field}>
                       <span>
                         Poder da Tormenta adicional (escolha especial)
                       </span>
-                      <select
-                        value={
+                      <PowerChoiceList
+                        name="Poder da Tormenta adicional da origem"
+                        options={getPowerOptions(
+                          tormentaPowerOptions,
+                          "tormentaPower",
+                        )}
+                        selected={
                           draft.originSpecialSelections.tormentaPower || ""
                         }
-                        onChange={(event) =>
+                        onChange={(id) =>
                           updateNested(
                             "originSpecialSelections",
                             "tormentaPower",
-                            event.target.value,
+                            id,
                           )
                         }
-                      >
-                        <option value="">Selecione</option>
-                        {tormentaPowerOptions.map((power) => (
-                          <option
-                            value={power.id}
-                            key={power.id}
-                            disabled={getUnavailablePowerIds(
-                              "tormentaPower",
-                            ).includes(power.id)}
-                          >
-                            {power.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                        emptyLabel="Selecione um poder"
+                      />
+                    </div>
                   )}
                 </>
               )}
@@ -2028,7 +1959,7 @@ function CharacterCreator() {
                 </h3>
                 <ToggleList
                   name="Poderes concedidos"
-                  options={deityPowers}
+                  options={getPowerOptions(deityPowers, "deityPowers")}
                   selected={draft.deityPowers}
                   disabledIds={getUnavailablePowerIds("deityPowers")}
                   maxSelection={deityPowerCount}
