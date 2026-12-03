@@ -375,6 +375,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+.summaryPowerList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  list-style: disc;
+}
+
 .rulesNote {
   padding: 16px;
 }
