@@ -264,10 +264,7 @@ export function validateCharacterCreation(draft) {
   }
 
   const duplicatedSkills = [...skillSelectionsById.entries()]
-    .filter(
-      ([skillId, entries]) =>
-        skillId !== "craft" && entries.length > 1,
-    )
+    .filter(([skillId, entries]) => skillId !== "craft" && entries.length > 1)
     .map(([skillId]) => skills[skillId]?.name || skillId);
 
   if (duplicatedSkills.length > 0) {
@@ -311,11 +308,12 @@ export function validateCharacterCreation(draft) {
           grantedPowers[powerId]?.repeatable
         ),
     )
-    .map(([powerId]) =>
-      generalPowers[powerId]?.name ||
-      tormentaPowers[powerId]?.name ||
-      grantedPowers[powerId]?.name ||
-      powerId,
+    .map(
+      ([powerId]) =>
+        generalPowers[powerId]?.name ||
+        tormentaPowers[powerId]?.name ||
+        grantedPowers[powerId]?.name ||
+        powerId,
     );
 
   if (duplicatedPowers.length > 0) {
@@ -345,7 +343,6 @@ export function validateCharacterCreation(draft) {
       );
     }
   }
-
 
   if (draft.deityId) {
     if (!deity) {
@@ -380,12 +377,16 @@ export function validateCharacterCreation(draft) {
         errors.push("Escolha poderes concedidos pela divindade selecionada.");
       }
 
-      if (new Set(selectedGrantedPowers).size !== selectedGrantedPowers.length) {
+      if (
+        new Set(selectedGrantedPowers).size !== selectedGrantedPowers.length
+      ) {
         errors.push("Os poderes concedidos escolhidos devem ser diferentes.");
       }
     }
   } else if ((draft.deityPowers || []).length > 0) {
-    errors.push("Escolha uma divindade antes de selecionar poderes concedidos.");
+    errors.push(
+      "Escolha uma divindade antes de selecionar poderes concedidos.",
+    );
   }
 
   let derivedStats = null;

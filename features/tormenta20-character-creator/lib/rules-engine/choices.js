@@ -314,7 +314,9 @@ export function resolveOriginBenefits({
     );
 
     if (duplicatedPowers.length > 0) {
-      errors.push("Não escolha o mesmo poder mais de uma vez, exceto quando ele for repetível.");
+      errors.push(
+        "Não escolha o mesmo poder mais de uma vez, exceto quando ele for repetível.",
+      );
     }
 
     if (selectedSkills.some((id) => !origin.skills.includes(id))) {
@@ -628,7 +630,8 @@ export function resolveClassSkillSelection({
     intelligenceSkills.some(
       (id) =>
         !Object.hasOwn(skillsById, id) ||
-        (fixedSkills.includes(id) || selectedSkills.includes(id)),
+        fixedSkills.includes(id) ||
+        selectedSkills.includes(id),
     )
   ) {
     errors.push(
