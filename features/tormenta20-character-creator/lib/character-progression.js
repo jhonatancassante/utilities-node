@@ -1,4 +1,5 @@
 import { classes } from "./rules-engine/data/classes.js";
+import { getClassLevelFeatures } from "./rules-engine/data/class-progressions.js";
 import {
   arcanistFamiliarOptions,
   barbarianTotems,

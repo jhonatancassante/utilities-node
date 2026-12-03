@@ -2237,13 +2237,11 @@ function CharacterCreator() {
         </aside>
       </form>
 
-      {validation.valid && (
-        <CharacterProgression
-          key={draft.classId}
-          draft={draft}
-          creationValidation={validation}
-        />
-      )}
+      <CharacterProgression
+        key={draft.classId}
+        draft={draft}
+        creationValidation={validation}
+      />
 
       {submitted && (
         <section
