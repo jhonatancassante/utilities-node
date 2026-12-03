@@ -303,22 +303,19 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
-  test("permite variações distintas para Conhecimento", () => {
+  test("permite selecionar Conhecimento uma única vez, sem especializações", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       originId: "scholar",
       originSkills: ["knowledge"],
       originPowers: ["educated-guess"],
-      knowledgeSpecializations: {
-        originSkills: ["História", "Arcano", "Geografia"],
-      },
     });
 
     expect(result.valid).toBe(true);
     expect(result.trainedSkills).toContain("knowledge");
   });
 
-  test("permite Conhecimento em fontes diferentes com variações próprias", () => {
+  test("impede selecionar Conhecimento em mais de uma fonte", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       classId: "arcanist",
@@ -331,30 +328,11 @@ describe("criação de personagem de Tormenta20", () => {
       intelligenceSkills: ["knowledge"],
       originSkills: ["medicine"],
       originPowers: ["church-member"],
-      knowledgeSpecializations: {
-        classSkills: ["História", "Arcano"],
-        intelligenceSkills: ["Geografia"],
-      },
-    });
-
-    expect(result.valid).toBe(true);
-    expect(result.trainedSkills).toContain("knowledge");
-  });
-
-  test("exige ao menos uma variação para cada treinamento em Conhecimento", () => {
-    const result = validateCharacterCreation({
-      ...validHumanDraft,
-      originId: "scholar",
-      originSkills: ["knowledge"],
-      originPowers: ["educated-guess"],
-      knowledgeSpecializations: {
-        originSkills: ["", "História"],
-      },
     });
 
     expect(result.valid).toBe(false);
     expect(result.errors).toContain(
-      "Cada treinamento em Conhecimento deve ter ao menos uma variação informada, sem repetir variações.",
+      "Perícia(s) selecionada(s) mais de uma vez: Conhecimento.",
     );
   });
 
