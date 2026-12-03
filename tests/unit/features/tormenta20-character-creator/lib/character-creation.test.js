@@ -168,7 +168,7 @@ describe("criação de personagem de Tormenta20", () => {
 
     expect(result.valid).toBe(false);
     expect(result.errors).toContain(
-      "Cada resultado de rolagem só pode ser atribuído uma vez.",
+      "Cada resultado rolado deve ser atribuído a um único atributo.",
     );
   });
 
