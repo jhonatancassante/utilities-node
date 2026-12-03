@@ -182,7 +182,7 @@ export function getCharacterClassProgression(classLevels = {}) {
     entry.levels.flatMap(({ features }) => features),
   );
   const spellCircles = classFeatures
-    .map((feature) => feature.match(/^spells-circle-(\\d+)$/))
+    .map((feature) => feature.match(/^spells-circle-(\d+)$/))
     .filter(Boolean)
     .map(([, circle]) => Number(circle));
 
