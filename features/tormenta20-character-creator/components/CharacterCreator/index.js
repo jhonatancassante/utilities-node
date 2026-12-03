@@ -441,7 +441,9 @@ function CharacterCreator() {
   function updatePrototypeItem(itemIndex, key, value) {
     const prototype = draft.classFeatureChoices?.prototype || {};
     const items = [...(prototype.items || [])];
-    while (items.length < 10) items.push({ name: "", price: "" });
+    while (items.length < 10) {
+      items.push({ name: "", price: "" });
+    }
     items[itemIndex] = { ...items[itemIndex], [key]: value };
     updateClassFeatureChoice("prototype", { ...prototype, items });
   }
