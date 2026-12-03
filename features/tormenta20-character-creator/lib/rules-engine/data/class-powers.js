@@ -13,9 +13,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
-        "Aumenta um atributo em 1; limitado a uma vez por patamar para cada atributo.",
+        "Aumenta um atributo em 1; só pode ser escolhido duas vezes para o mesmo atributo.",
     },
     {
       id: "witch-cauldron",
@@ -215,9 +215,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
-        "Aumenta um atributo em 1; limitado a uma vez por patamar para cada atributo.",
+        "Aumenta um atributo em 1; só pode ser escolhido duas vezes para o mesmo atributo.",
     },
     {
       id: "blade-dance",
@@ -416,9 +416,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
-        "Aumenta um atributo em 1; limitado a uma vez por patamar para cada atributo.",
+        "Aumenta um atributo em 1; só pode ser escolhido duas vezes para o mesmo atributo.",
     },
     {
       id: "ecclesiastical-authority",
@@ -657,9 +657,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
-        "Aumenta um atributo em 1; limitado a uma vez por patamar para cada atributo.",
+        "Aumenta um atributo em 1; só pode ser escolhido duas vezes para o mesmo atributo.",
     },
     {
       id: "animal-companion",
@@ -848,7 +848,7 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
         "Aumenta um atributo em 1, respeitando o limite por patamar.",
     },
@@ -1131,7 +1131,7 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
         "Aumenta um atributo em 1, respeitando o limite por patamar.",
     },
@@ -1572,7 +1572,7 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
         "Aumenta um atributo em 1, respeitando o limite por patamar.",
     },
@@ -1732,7 +1732,7 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
         "Aumenta um atributo em 1, respeitando o limite por patamar.",
     },
@@ -1936,7 +1936,7 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
         "Aumenta um atributo em 1, respeitando o limite por patamar.",
     },
@@ -2065,7 +2065,7 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" },
+      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
       effectDescription:
         "Aumenta um atributo em 1, respeitando o limite por patamar.",
     },
