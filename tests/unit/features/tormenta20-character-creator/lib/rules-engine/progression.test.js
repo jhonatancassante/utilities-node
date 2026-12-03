@@ -1,0 +1,111 @@
+import {
+  calculateMulticlassStats,
+  getCharacterLevel,
+  getCharacterClassProgression,
+  getSkillLevelBonus,
+  getSkillTrainingBonus,
+} from "@/features/tormenta20-character-creator/lib/rules-engine/progression.js";
+
+describe("motor de regras de Tormenta20 — progressão", () => {
+  test("determina o nível a partir da experiência acumulada", () => {
+    expect(getCharacterLevel(0)).toBe(1);
+    expect(getCharacterLevel(999)).toBe(1);
+    expect(getCharacterLevel(1000)).toBe(2);
+    expect(getCharacterLevel(190000)).toBe(20);
+  });
+
+  test("calcula os bônus de perícia treinada e não treinada", () => {
+    expect(getSkillTrainingBonus(6)).toBe(2);
+    expect(getSkillTrainingBonus(7)).toBe(4);
+    expect(getSkillTrainingBonus(15)).toBe(6);
+    expect(getSkillLevelBonus(7)).toBe(3);
+    expect(getSkillLevelBonus(20)).toBe(10);
+  });
+
+  test("calcula PV e PM de personagem multiclasse", () => {
+    const result = calculateMulticlassStats({
+      attributes: { constitution: 2, dexterity: 1, intelligence: 3 },
+      classLevels: { warrior: 1, arcanist: 3 },
+      primaryClassId: "arcanist",
+      classChoices: { arcanist: { magicPath: "mago" } },
+    });
+
+    expect(result.characterLevel).toBe(4);
+    expect(result.maximumHitPoints).toBe(25);
+    expect(result.maximumMana).toBe(24);
+  });
+
+  test("aplica o bônus de Abençoado uma única vez na multiclasse", () => {
+    const result = calculateMulticlassStats({
+      attributes: { constitution: 0, charisma: 3, dexterity: 0 },
+      classLevels: { paladin: 2, warrior: 1 },
+      primaryClassId: "paladin",
+    });
+
+    expect(result.maximumMana).toBe(12);
+  });
+  test("não concede PV iniciais da segunda classe na multiclasse", () => {
+    const result = calculateMulticlassStats({
+      attributes: { constitution: 0, dexterity: 0 },
+      classLevels: { arcanist: 1, barbarian: 1 },
+      primaryClassId: "arcanist",
+      classChoices: { arcanist: { magicPath: "mago" } },
+    });
+
+    expect(result.maximumHitPoints).toBe(14);
+  });
+
+  test("rejeita mais de 20 níveis de personagem", () => {
+    expect(() =>
+      calculateMulticlassStats({
+        attributes: {},
+        classLevels: { arcanist: 20, warrior: 1 },
+        primaryClassId: "arcanist",
+        classChoices: { arcanist: { magicPath: "mago" } },
+      }),
+    ).toThrow();
+  });
+});
+
+describe("motor de regras de Tormenta20 — características de classe", () => {
+  test("consolida características e escolhas de poder por nível de classe", () => {
+    const result = getCharacterClassProgression({
+      arcanist: 3,
+      warrior: 2,
+    });
+
+    expect(result.characterLevel).toBe(5);
+    expect(result.classPowerChoices).toBe(3);
+    expect(result.classes[0].levels[0].features).toContain("arcanist-path");
+    expect(result.classes[1].levels[0].features).toContain("special-attack-4");
+  });
+
+  test("rejeita progressão acima do 20º nível total", () => {
+    expect(() =>
+      getCharacterClassProgression({ arcanist: 20, warrior: 1 }),
+    ).toThrow();
+  });
+});
+
+describe("motor de regras de Tormenta20 — classe inicial", () => {
+  test("rejeita níveis de classe negativos ou não inteiros", () => {
+    expect(() =>
+      calculateMulticlassStats({
+        attributes: {},
+        classLevels: { arcanist: 2, warrior: -1 },
+        primaryClassId: "arcanist",
+        classChoices: { arcanist: { magicPath: "mago" } },
+      }),
+    ).toThrow("O nível de cada classe deve estar entre 0 e 20.");
+  });
+
+  test("exige classe inicial explícita para personagens multiclasse", () => {
+    expect(() =>
+      calculateMulticlassStats({
+        attributes: { constitution: 0 },
+        classLevels: { arcanist: 1, barbarian: 1 },
+        classChoices: { arcanist: { magicPath: "mago" } },
+      }),
+    ).toThrow("Informe a classe em que o personagem começou.");
+  });
+});

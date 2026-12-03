@@ -1,0 +1,193 @@
+import {
+  calculateDerivedStats,
+  calculateSkillBonus,
+} from "@/features/tormenta20-character-creator/lib/rules-engine/calculations.js";
+
+describe("motor de regras de Tormenta20 — cálculos", () => {
+  test("calcula PV, PM e Defesa de um arcanista de 1º nível", () => {
+    expect(
+      calculateDerivedStats({
+        attributes: { constitution: 2, dexterity: 3 },
+        classId: "arcanist",
+        classChoices: { magicPath: "mago" },
+      }),
+    ).toEqual({
+      level: 1,
+      maximumHitPoints: 10,
+      maximumMana: 6,
+      defense: 13,
+      skillTrainingBonus: 2,
+      halfLevel: 0,
+    });
+  });
+
+  test("calcula PV por nível respeitando o mínimo de 1 PV por nível ganho", () => {
+    const result = calculateDerivedStats({
+      attributes: { constitution: -5, dexterity: 0 },
+      classId: "arcanist",
+      classChoices: { magicPath: "mago" },
+      level: 3,
+    });
+
+    expect(result.maximumHitPoints).toBe(5);
+  });
+
+  test("soma o atributo-chave aos PM das classes conjuradoras", () => {
+    const attributes = { charisma: 3, wisdom: 2 };
+
+    expect(
+      calculateDerivedStats({ attributes, classId: "bard" }).maximumMana,
+    ).toBe(7);
+    expect(
+      calculateDerivedStats({ attributes, classId: "cleric" }).maximumMana,
+    ).toBe(7);
+    expect(
+      calculateDerivedStats({ attributes, classId: "druid" }).maximumMana,
+    ).toBe(6);
+  });
+
+  test("aplica o Carisma de Abençoado uma única vez aos PM do paladino", () => {
+    const attributes = { charisma: 3 };
+
+    expect(
+      calculateDerivedStats({ attributes, classId: "paladin" }).maximumMana,
+    ).toBe(6);
+    expect(
+      calculateDerivedStats({ attributes, classId: "paladin", level: 3 })
+        .maximumMana,
+    ).toBe(12);
+  });
+  test("exige a escolha do atributo-chave do arcanista", () => {
+    expect(() =>
+      calculateDerivedStats({ attributes: {}, classId: "arcanist" }),
+    ).toThrow("Escolha um atributo-chave válido para a classe.");
+  });
+
+  test("calcula bônus de perícia com metade do nível e treinamento", () => {
+    expect(
+      calculateSkillBonus({
+        skillId: "stealth",
+        attributes: { dexterity: 3 },
+        level: 8,
+        trained: true,
+      }),
+    ).toBe(11);
+  });
+
+  test("altera o bônus de treinamento nos níveis 7 e 15", () => {
+    const common = {
+      skillId: "fight",
+      attributes: { strength: 2 },
+      trained: true,
+    };
+
+    expect(calculateSkillBonus({ ...common, level: 6 })).toBe(7);
+    expect(calculateSkillBonus({ ...common, level: 7 })).toBe(9);
+    expect(calculateSkillBonus({ ...common, level: 15 })).toBe(15);
+  });
+
+  test("rejeita nível fora da faixa de personagem", () => {
+    expect(() =>
+      calculateDerivedStats({
+        attributes: {},
+        classId: "arcanist",
+        level: 21,
+      }),
+    ).toThrow();
+  });
+  test("aplica penalidade de armadura apenas às perícias afetadas", () => {
+    const common = {
+      attributes: { dexterity: 2, wisdom: 2 },
+      level: 1,
+      trained: true,
+      armorPenalty: -3,
+    };
+
+    expect(calculateSkillBonus({ ...common, skillId: "acrobatics" })).toBe(1);
+    expect(calculateSkillBonus({ ...common, skillId: "stealth" })).toBe(1);
+    expect(calculateSkillBonus({ ...common, skillId: "perception" })).toBe(4);
+  });
+
+  test("aplica bônus raciais de PV, PM e Defesa", () => {
+    const dwarf = calculateDerivedStats({
+      attributes: { constitution: 2, dexterity: 0 },
+      classId: "barbarian",
+      raceId: "dwarf",
+      level: 2,
+    });
+
+    expect(dwarf.maximumHitPoints).toBe(38);
+
+    const elf = calculateDerivedStats({
+      attributes: { constitution: 0, dexterity: 0, intelligence: 2 },
+      classId: "arcanist",
+      raceId: "elf",
+      classChoices: { magicPath: "mago" },
+      level: 3,
+    });
+
+    expect(elf.maximumMana).toBe(23);
+
+    const golem = calculateDerivedStats({
+      attributes: { constitution: 0, dexterity: 1 },
+      classId: "warrior",
+      raceId: "golem",
+    });
+
+    expect(golem.defense).toBe(13);
+  });
+
+  test("aplica bônus raciais situacionais e de linhagem às perícias", () => {
+    expect(
+      calculateSkillBonus({
+        skillId: "mysticism",
+        attributes: { intelligence: 2 },
+        level: 1,
+        trained: true,
+        raceId: "elf",
+      }),
+    ).toBe(6);
+
+    expect(
+      calculateSkillBonus({
+        skillId: "perception",
+        attributes: { wisdom: 1 },
+        level: 1,
+        raceId: "dwarf",
+        environment: "underground",
+      }),
+    ).toBe(3);
+
+    expect(
+      calculateSkillBonus({
+        skillId: "diplomacy",
+        attributes: { charisma: 1 },
+        level: 1,
+        raceId: "suraggel",
+        raceChoices: { lineage: "aggelus" },
+      }),
+    ).toBe(3);
+
+    expect(
+      calculateSkillBonus({
+        skillId: "acrobatics",
+        attributes: { dexterity: 2 },
+        level: 1,
+        raceId: "golem",
+      }),
+    ).toBe(0);
+  });
+
+  test("aplica o bônus de Furtividade do trog sem armadura ou roupa pesada", () => {
+    const common = {
+      skillId: "stealth",
+      attributes: { dexterity: 1 },
+      level: 1,
+      raceId: "trog",
+    };
+
+    expect(calculateSkillBonus(common)).toBe(6);
+    expect(calculateSkillBonus({ ...common, wearingArmor: true })).toBe(1);
+    expect(calculateSkillBonus({ ...common, heavyClothing: true })).toBe(1);
+  });
+});
