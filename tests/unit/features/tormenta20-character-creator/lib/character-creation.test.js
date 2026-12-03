@@ -261,7 +261,7 @@ describe("criação de personagem de Tormenta20", () => {
       originSkills: ["craft"],
       originPowers: ["fruits-of-labor"],
       skillSpecializations: {
-        classSkills: "armeiro",
+        classSkills: "Armeiro",
         originSkills: "armeiro",
       },
     });
