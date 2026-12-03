@@ -158,6 +158,9 @@ describe("catálogo de magias de Tormenta20", () => {
       "miasma-mefitico",
       "rogar-maldicao",
       "controlar-madeira",
+      "despertar-consciencia",
+      "protecao-contra-magia",
+      "viagem-arborea",
       "despedacar",
       "profanar",
       "controlar-plantas",
@@ -344,6 +347,15 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "controlar-madeira").enhancements,
     ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "despertar-consciencia").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "protecao-contra-magia").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "viagem-arborea").enhancements,
+    ).toHaveLength(1);
     expect(
       spells.find(({ id }) => id === "miasma-mefitico").enhancements[0].specialCosts,
     ).toContain("T$ 10");
