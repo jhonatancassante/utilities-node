@@ -276,7 +276,7 @@ function getClassLevels(levels) {
   }, {});
 }
 
-function getSpellChoicesForClass(classId, levels, classChoices) {
+function getSpellChoicesForClass(classId, levels, classChoices = {}) {
   const choices = levels.filter(
     (entry) => entry.classId === classId && entry.power?.type === "class",
   );
@@ -318,7 +318,11 @@ function getSpellChoicesForClass(classId, levels, classChoices) {
   };
 }
 
-function getSelectedKnownSpellIds(knownSpellsByClass, levels, classChoices) {
+function getSelectedKnownSpellIds(
+  knownSpellsByClass,
+  levels,
+  classChoices = {},
+) {
   const classIds = [
     ...new Set([
       ...Object.keys(knownSpellsByClass),
@@ -450,6 +454,7 @@ function CharacterProgression({
     [
       levels,
       creationValidation.attributes,
+      draft.knownSpellIds,
       draft.raceId,
       draft.raceSelections,
       draft.gender,
