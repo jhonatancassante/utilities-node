@@ -945,7 +945,7 @@ function CharacterCreator() {
                   aria-invalid={getFieldErrors("nome do personagem").length > 0}
                 />
                 <FieldError id="character-name-error">
-                  {getFieldErrors("nome do personagem")[0]}
+                      {getFieldErrors("nome do personagem")[0]}
                 </FieldError>
               </label>
               <label className={styles.field}>
@@ -1173,6 +1173,9 @@ function CharacterCreator() {
                 </div>
               </div>
             )}
+            <FieldError id="race-choices-error">
+              {getFieldErrors("memória póstuma", "tatuagem mística", "poder geral válido", "habilidade racial", "perícias escolhidas").join(" ")}
+            </FieldError>
           </section>
 
           <section className={styles.section}>
@@ -1307,7 +1310,7 @@ function CharacterCreator() {
               />
               {renderSkillSpecializations("classSkills", draft.classSkills)}
               <FieldError id="class-skills-error">
-                {getFieldErrors("perícia(s) entre as opções da classe").join(" ")}
+                {getFieldErrors("perícia(s) entre as opções da classe", "grupo obrigatório", "perícia(s) adicionais de inteligência", "perícia(s) selecionada(s) mais de uma vez").join(" ")}
               </FieldError>
               {classSkillRules?.chooseGroups?.map((group, index) => (
                 <p className={styles.helper} key={index}>
@@ -1435,9 +1438,6 @@ function CharacterCreator() {
                         draft.originSkills,
                         selectedOrigin.specializations,
                       )}
-                      <FieldError id="origin-skills-error">
-                        {getFieldErrors("benefícios da origem", "escolha exatamente dois benefícios").join(" ")}
-                      </FieldError>
                     </div>
                     <div>
                       <h3>Poderes da origem</h3>
@@ -1513,6 +1513,9 @@ function CharacterCreator() {
                   )}
                 </>
               )}
+              <FieldError id="origin-benefits-error">
+                {getFieldErrors("benefícios da origem", "escolha exatamente dois benefícios", "amnésico", "poder(es) selecionado(s) mais de uma vez").join(" ")}
+              </FieldError>
             </section>
           )}
 
