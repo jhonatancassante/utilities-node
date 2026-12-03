@@ -70,7 +70,7 @@ export const classPowers = Object.freeze({
     { id: "winter-aspect", name: "Aspecto do Inverno", requirements: [], effect: { learnSpell: { school: ["conjuration", "evocation"], type: ["arcane", "divine"] }, coldResistance: 5, coldSpellDamagePerDie: 1 }, effectDescription: "Aprende uma magia de Convocação ou Evocação, recebe resistência a frio 5 e suas magias de dano por frio causam +1 por dado." },
     { id: "autumn-aspect", name: "Aspecto do Outono", requirements: [], effect: { learnSpell: { school: "necromancy", type: ["arcane", "divine"] }, enemySavingThrowPenalty: 2, range: "short", duration: "until-next-turn" }, effectDescription: "Aprende uma magia de Necromancia e pode gastar 1 PM para impor –2 nos testes de resistência de inimigos em alcance curto até o início do próximo turno." },
     { id: "attribute-increase", name: "Aumento de Atributo", requirements: [], repeatable: true, effect: { attributeBonus: 1, limit: "once-per-tier-per-attribute" }, effectDescription: "Aumenta um atributo em 1; limitado a uma vez por patamar para cada atributo." },
-    { id: "animal-companion", name: "Companheiro Animal", requirements: ["attribute:charisma:1", "trained:animal-handling"], repeatable: true, effect: { companion: "beginner", differentTypesRequired: true }, effectDescription: "Recebe um parceiro animal iniciante; pode escolher novamente para companheiros diferentes, respeitando o limite de parceiros." },
+    { id: "animal-companion", name: "Companheiro Animal", requirements: ["attribute:charisma:1", "trained:animalHandling"], repeatable: true, effect: { companion: "beginner", differentTypesRequired: true }, effectDescription: "Recebe um parceiro animal iniciante; pode escolher novamente para companheiros diferentes, respeitando o limite de parceiros." },
     { id: "magical-animal-companion", name: "Companheiro Animal Mágico", requirements: ["power:animal-companion", "class-level:8"], effect: { addCompanionType: true, types: ["adept", "destroyer", "spellcaster", "doctor"] }, effectDescription: "Adiciona um segundo tipo a um companheiro animal." },
     { id: "improved-animal-companion", name: "Companheiro Animal Aprimorado", requirements: ["power:animal-companion", "class-level:6"], effect: { addCompanionType: true }, effectDescription: "Adiciona um segundo tipo a um companheiro animal." },
     { id: "legendary-animal-companion", name: "Companheiro Animal Lendário", requirements: ["power:animal-companion", "class-level:18"], effect: { doubleOriginalTypeBonuses: true }, effectDescription: "Dobra os bônus concedidos pelo tipo original de um companheiro animal." },
@@ -99,3 +99,13 @@ export function getClassPowers(classId) {
 
   return powers;
 }
+
+export const clericMassRules = Object.freeze({
+  durationHours: 1,
+  baseMaterialCost: 25,
+  additionalMassPowerCost: 25,
+  maximumParticipants: "1 + wisdom",
+  participantsMustRemainPresent: true,
+  effectDurationDays: 1,
+  sameMassPerCreaturePerDay: 1,
+});

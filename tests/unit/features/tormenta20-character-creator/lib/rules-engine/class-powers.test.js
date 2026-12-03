@@ -4,9 +4,19 @@ import {
 } from "@/features/tormenta20-character-creator/lib/rules-engine/class-powers.js";
 
 describe("poderes específicos de classe", () => {
-  test("filtra os poderes de Bruxo de acordo com o caminho", () => {
+  test("não permite escolher poder de classe antes do 2º nível", () => {
+    expect(
+      getAvailableClassPowers("arcanist", {
+        classLevel: 1,
+        classPath: "bruxo",
+        trainedSkills: ["craft-alchemist"],
+      }),
+    ).toEqual([]);
+  });
+
+  test("filtra os poderes de Bruxo de acordo com o caminho e os treinamentos", () => {
     const powers = getAvailableClassPowers("arcanist", {
-      classLevel: 1,
+      classLevel: 2,
       classPath: "bruxo",
       trainedSkills: ["craft-alchemist"],
     });
@@ -37,11 +47,12 @@ describe("poderes específicos de classe", () => {
 
   test("exige instrumento e treinamento para poderes de Música", () => {
     expect(
-      getAvailableClassPowers("bard", {}).map(({ id }) => id),
+      getAvailableClassPowers("bard", { classLevel: 2 }).map(({ id }) => id),
     ).not.toContain("music-fascinating-ballad");
 
     expect(
       getAvailableClassPowers("bard", {
+        classLevel: 2,
         trainedSkills: ["performance"],
         hasMusicalInstrument: true,
       }).map(({ id }) => id),

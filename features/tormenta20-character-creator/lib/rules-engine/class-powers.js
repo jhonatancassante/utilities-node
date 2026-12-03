@@ -55,6 +55,10 @@ function hasRequirement(requirement, classId, character) {
 }
 
 export function getAvailableClassPowers(classId, character = {}) {
+  const classLevel = character.classLevels?.[classId] || character.classLevel || 0;
+
+  if (classLevel < 2) return [];
+
   const selectedIds = new Set([
     ...(character.powers || []),
     ...(character.classPowerIds || []),
@@ -110,3 +114,5 @@ export function validateClassPowerSelection({
     selected: errors.length === 0 ? powerIds : [],
   };
 }
+
+export { getClassPowers } from "./data/class-powers.js";
