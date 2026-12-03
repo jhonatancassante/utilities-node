@@ -272,7 +272,7 @@ function CharacterProgression({
         worshipGood,
         worshipPantheon,
         pantheonEnergy,
-        knownSpellIds: allSelectedKnownSpellIds,
+        knownSpellIds: draft.knownSpellIds || [],
         knownSpellsByClass,
         preparedSpellsByClass,
         selectedSchoolsByClass,
