@@ -131,7 +131,7 @@ describe("motor de regras de Tormenta20 — origens", () => {
 
     expect(result.valid).toBe(true);
     expect(result.selected.skills).toEqual(["perception"]);
-    expect(result.selected.powers).toEqual(["lucky", "gradual-memories"]);
+    expect(result.selected.powers).toEqual(["sortudo", "gradual-memories"]);
   });
 
   test("permite a escolha de poder de combate quando a origem oferece essa opção", () => {
