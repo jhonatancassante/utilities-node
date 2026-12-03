@@ -270,6 +270,9 @@ export function validateCharacterCreation(draft) {
     })),
     ...(draft.racialSkills || []).map((id) => ({ id, source: "racialSkills" })),
     ...raceMemorySkill.map((id) => ({ id, source: "posthumousMemory" })),
+    ...Object.values(draft.classSkillGroupSelections || {})
+      .filter(Boolean)
+      .map((id) => ({ id, source: "classSkillGroupSelections" })),
     ...(draft.classSkills || []).map((id) => ({ id, source: "classSkills" })),
     ...(draft.intelligenceSkills || []).map((id) => ({
       id,
