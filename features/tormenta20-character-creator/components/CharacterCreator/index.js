@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import FieldError from "../../../../components/FieldError";
 import { rollAttributeSet } from "../../lib/attribute-rolling.js";
+import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
 
 import {
   ATTRIBUTE_COSTS,
@@ -219,9 +220,14 @@ function ToggleList({
         const isSelected = selectedCount > 0;
         const unavailable = disabledIds.includes(option.id) && !isSelected;
         const limitReached = selected.length >= maxSelection;
-        const cannotAdd = option.disabled || unavailable || limitReached;
+        const hasMissingRequirements =
+          (option.missingRequirements || []).length > 0;
+        const cannotAdd =
+          option.disabled || unavailable || hasMissingRequirements || limitReached;
         const disabled =
-          option.disabled || unavailable || (!isSelected && limitReached);
+          option.disabled ||
+          unavailable ||
+          (!isSelected && (limitReached || hasMissingRequirements));
 
         if (option.repeatable) {
           return (
@@ -233,7 +239,14 @@ function ToggleList({
               }
               key={option.id}
             >
+              <span className={styles.optionDetails}>
               <span>{option.name}</span>
+              {hasMissingRequirements && (
+                <small className={styles.missingRequirements}>
+                  Pré-requisitos: {option.missingRequirements.join(", ")}.
+                </small>
+              )}
+            </span>
               <div className={styles.repeatableControls}>
                 <button
                   type="button"
@@ -285,6 +298,68 @@ function ToggleList({
         <p className={styles.muted}>Não há opções disponíveis.</p>
       )}
       <span className={styles.srOnly}>{name}</span>
+    </div>
+  );
+}
+
+
+function PowerChoiceList({
+  name,
+  options,
+  selected,
+  onChange,
+  disabled = false,
+  disabledIds = [],
+  emptyLabel = "Não escolher",
+}) {
+  return (
+    <div className={styles.powerChoiceList} role="radiogroup" aria-label={name}>
+      <label className={styles.powerChoiceOption}>
+        <input
+          type="radio"
+          name={name}
+          value=""
+          checked={!selected}
+          disabled={disabled}
+          onChange={() => onChange("")}
+        />
+        <span>{emptyLabel}</span>
+      </label>
+      {options.map((option) => {
+        const missing = option.missingRequirements || [];
+        const unavailable = disabledIds.includes(option.id);
+        const optionDisabled =
+          disabled ||
+          unavailable ||
+          (missing.length > 0 && selected !== option.id);
+
+        return (
+          <label
+            className={
+              styles.powerChoiceOption +
+              (optionDisabled ? " " + styles.disabled : "")
+            }
+            key={option.id}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.id}
+              checked={selected === option.id}
+              disabled={optionDisabled}
+              onChange={() => onChange(option.id)}
+            />
+            <span className={styles.optionDetails}>
+              <span>{option.name}</span>
+              {missing.length > 0 && (
+                <small className={styles.missingRequirements}>
+                  Pré-requisitos: {missing.join(", ")}.
+                </small>
+              )}
+            </span>
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -572,6 +647,116 @@ function CharacterCreator() {
         .filter(Boolean)
         .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
     : [];
+
+  const classLevelFeatures = getClassLevelFeatures(draft.classId, 1).features;
+  const selectedSkillIds = [
+    ...fixedSkills,
+    ...(draft.racialSkills || []),
+    ...Object.values(draft.classSkillGroupSelections || {}),
+    ...(draft.classSkills || []),
+    ...(draft.intelligenceSkills || []),
+    ...(draft.originSkills || []),
+    ...(draft.versatilitySkills || []),
+    ...(draft.deformitySkills || []),
+    draft.originSpecialSelections.gameMasterSkill,
+    draft.raceSelections.posthumousMemory?.type === "trained-skill"
+      ? draft.raceSelections.posthumousMemory.id
+      : "",
+  ].filter(Boolean);
+  const selectedPowerIdsForRequirements = Object.values(
+    selectedPowerSources,
+  ).flat();
+  const powerCharacter = {
+    level: 1,
+    classIds: [draft.classId],
+    classLevels: { [draft.classId]: 1 },
+    attributes: validation.attributes || {},
+    trainedSkills: [
+      ...selectedSkillIds,
+      ...(selectedSkillIds.length > 0 ? ["chosen-skill"] : []),
+    ],
+    proficiencies: selectedClass?.proficiencies || [],
+    classFeatures: [
+      ...classLevelFeatures,
+      ...(selectedRace?.features || []),
+    ],
+    maximumSpellCircle: Math.max(
+      0,
+      ...classLevelFeatures
+        .filter((id) => id.startsWith("spells-circle-"))
+        .map((id) => Number(id.replace("spells-circle-", ""))),
+    ),
+    deity: draft.deityId || null,
+    powers: selectedPowerIdsForRequirements.filter((id) =>
+      Object.hasOwn(generalPowers, id),
+    ),
+    tormentaPowers: selectedPowerIdsForRequirements.filter((id) =>
+      Object.hasOwn(tormentaPowers, id),
+    ),
+    grantedPowers: selectedPowerIdsForRequirements.filter((id) =>
+      Object.hasOwn(grantedPowers, id),
+    ),
+  };
+  const formatMissingPowerRequirement = (requirement) => {
+    const levelMatch = requirement.match(/^nível de personagem (\d+)$/);
+    if (levelMatch) {
+      return levelMatch[1] + "º nível de personagem";
+    }
+
+    const powerMatch = requirement.match(/^poder (.+)$/);
+    if (powerMatch) {
+      const id = powerMatch[1];
+      return (
+        generalPowers[id]?.name ||
+        tormentaPowers[id]?.name ||
+        grantedPowers[id]?.name ||
+        labelForId(id)
+      );
+    }
+
+    const skillMatch = requirement.match(/^treinamento em (.+)$/);
+    if (skillMatch) {
+      const id = skillMatch[1];
+      return skills[id]?.name || labelForId(id);
+    }
+
+    const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
+    if (attributeMatch) {
+      const attribute = ATTRIBUTE_LABELS[attributeMatch[1]];
+      return attribute
+        ? attribute + " " + attributeMatch[2]
+        : requirement;
+    }
+
+    const proficiencyLabels = {
+      "heavy-armor": "armaduras pesadas",
+      shields: "escudos",
+      "martial-weapons": "armas marciais",
+      "chosen-weapon": "arma escolhida",
+    };
+    if (requirement.startsWith("proficiência: ")) {
+      const id = requirement.slice("proficiência: ".length);
+      return "proficiência em " + (proficiencyLabels[id] || labelForId(id));
+    }
+
+    return requirement;
+  };
+  const getPowerOptions = (options, source) =>
+    options.map((option) => {
+      const evaluation = evaluateRequirements(
+        option.requirements || {},
+        powerCharacter,
+      );
+      const unavailable = getUnavailablePowerIds(source).includes(option.id);
+
+      return {
+        ...option,
+        disabled: unavailable,
+        missingRequirements: evaluation.missing.map(
+          formatMissingPowerRequirement,
+        ),
+      };
+    });
   const selectedPowerIds = [
     ...(draft.originId === "amnesiac"
       ? ["gradual-memories", draft.originSpecialSelections.gameMasterPower]
