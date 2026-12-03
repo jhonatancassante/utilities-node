@@ -10,6 +10,7 @@ import { getAvailableClassPowers } from "./rules-engine/class-powers.js";
 import { resolveSpellcastingLoadout } from "./rules-engine/spellcasting.js";
 import { calculateSkillBonus } from "./rules-engine/calculations.js";
 import { skills } from "./rules-engine/data/skills.js";
+import { spells } from "./rules-engine/data/spells.js";
 import { getClassLevelFeatures } from "./rules-engine/data/class-progressions.js";
 import {
   calculateMulticlassStats,
@@ -24,6 +25,8 @@ const requiredPowerOptions = {
   "animal-companion": ["companionType"],
   "favored-enemy": ["creatureType"],
   "weapon-specialization": ["weaponId"],
+  "magic-trick": ["spellId"],
+  prayer: ["spellId"],
 };
 
 const ATTRIBUTE_IDS = [
@@ -129,6 +132,22 @@ function validatePowerChoice({
     );
     if (repeatedOption) {
       return "Esta opção já foi escolhida para o poder selecionado.";
+    }
+  }
+
+  if (choice.id === "magic-trick" || choice.id === "prayer") {
+    const selectedSpell = spells.find(
+      ({ id }) => id === choice.options?.spellId,
+    );
+    const isValidSpell =
+      selectedSpell &&
+      (choice.id === "magic-trick"
+        ? selectedSpell.circle <= 2
+        : selectedSpell.type === "divine" && selectedSpell.circle === 1);
+    if (!isValidSpell) {
+      return choice.id === "magic-trick"
+        ? "Truque Mágico exige uma magia arcana ou divina de 1º ou 2º círculo."
+        : "Orar exige uma magia divina de 1º círculo.";
     }
   }
 
@@ -448,22 +467,39 @@ export function validateCharacterProgression({
 
       const classPath =
         classChoices[classId]?.magicPath || classChoices[classId]?.path;
-      const classPowers = powerChoices
-        .filter((choice) => choice.classId === classId && choice.type === "class")
-        .map((choice) => choice.id);
-      const additionalKnownSpells = classPowers.reduce((total, powerId) => {
-        const power = (classPowersById[classId] || []).find(
-          ({ id }) => id === powerId,
-        );
-        return total + (power?.effect?.additionalKnownSpells || 0);
-      }, 0);
+      const selectedClassPowerChoices = powerChoices.filter(
+        (choice) => choice.classId === classId && choice.type === "class",
+      );
+      const selectedClassPowerData = selectedClassPowerChoices.map((choice) =>
+        (classPowersById[classId] || []).find(({ id }) => id === choice.id),
+      );
+      const additionalKnownSpells = selectedClassPowerData.reduce(
+        (total, power) =>
+          total +
+          (power?.effect?.additionalKnownSpells || 0) +
+          (power?.effect?.learnOneDivineSpell || 0) +
+          (power?.effect?.learnOneSpell ? 1 : 0) +
+          (power?.effect?.learnSpell ? 1 : 0),
+        0,
+      );
+      const fixedKnownSpellIds = selectedClassPowerData
+        .map((power) => power?.effect?.learnSpell)
+        .filter((spellId) => typeof spellId === "string");
+      const optionKnownSpellIds = selectedClassPowerChoices
+        .map((choice) => choice.options?.spellId)
+        .filter(Boolean);
+      const allKnownSpellIds = [
+        ...(knownSpellsByClass[classId] || []),
+        ...fixedKnownSpellIds,
+        ...optionKnownSpellIds,
+      ];
 
       try {
         const spellcasting = resolveSpellcastingLoadout({
           classId,
           classLevel,
           classPath,
-          knownSpellIds: knownSpellsByClass[classId] || [],
+          knownSpellIds: allKnownSpellIds,
           preparedSpellIds: preparedSpellsByClass[classId] || [],
           selectedSchools: selectedSchoolsByClass[classId] || [],
           additionalKnownSpells,
@@ -529,5 +565,11 @@ export function validateCharacterProgression({
     skillScores,
     selectedSchoolsByClass,
     spellcastingResults,
+    knownSpellIds: [
+      ...knownSpellIds,
+      ...powerChoices
+        .map((choice) => choice.options?.spellId)
+        .filter(Boolean),
+    ],
   };
 }
