@@ -2,11 +2,15 @@ import { classes } from "./rules-engine/data/classes.js";
 import { classPowers } from "./rules-engine/data/class-powers.js";
 import { generalPowers } from "./rules-engine/data/general-powers.js";
 import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
-import { evaluateRequirements } from "./rules-engine/choices.js";
+import {
+  canChooseDeity,
+  evaluateRequirements,
+} from "./rules-engine/choices.js";
 import { getAvailableClassPowers } from "./rules-engine/class-powers.js";
 import { resolveSpellcastingLoadout } from "./rules-engine/spellcasting.js";
 import { calculateSkillBonus } from "./rules-engine/calculations.js";
 import { skills } from "./rules-engine/data/skills.js";
+import { getClassLevelFeatures } from "./rules-engine/data/class-progressions.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
@@ -115,6 +119,7 @@ export function validateCharacterProgression({
   attributes = {},
   raceId,
   raceChoices = {},
+  gender,
   classChoices = {},
   primaryClassId,
   trainedSkills = [],
@@ -171,6 +176,7 @@ export function validateCharacterProgression({
 
     if (characterLevel > 20) continue;
 
+    const levelBenefits = getClassLevelFeatures(entry.classId, classLevel);
     const currentProgression = getCharacterClassProgression(classLevels);
     const classFeatures = currentProgression.classes
       .find(({ classId }) => classId === entry.classId)
@@ -182,6 +188,15 @@ export function validateCharacterProgression({
       classLevel,
       features: classFeatures,
     });
+
+    if (!levelBenefits.classPowerChoice) {
+      if (entry.power) {
+        errors.push(
+          `O ${classes[entry.classId].name} não concede escolha de poder neste nível de classe.`,
+        );
+      }
+      continue;
+    }
 
     if (classLevel === 1) {
       if (entry.power) {
@@ -197,10 +212,28 @@ export function validateCharacterProgression({
           "O primeiro nível de paladino exige uma divindade ou o culto ao bem.",
         );
       }
+      if (entry.classId === "paladin" && deity && worshipGood) {
+        errors.push("O Paladino deve escolher uma divindade ou cultuar o bem, não ambos.");
+      }
       if (entry.classId === "cleric" && !deity && !worshipPantheon) {
         errors.push(
           "O primeiro nível de clérigo exige devoção a uma divindade ou ao Panteão.",
         );
+      }
+      if (entry.classId === "cleric" && deity && worshipPantheon) {
+        errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão, não ambos.");
+      }
+      if (deity && ["paladin", "cleric"].includes(entry.classId)) {
+        const deityEligibility = canChooseDeity({
+          deityId: deity,
+          raceId,
+          lineage: raceChoices?.lineage,
+          classIds: [entry.classId],
+          gender,
+        });
+        if (!deityEligibility.eligible) {
+          errors.push(deityEligibility.reason);
+        }
       }
       continue;
     }
