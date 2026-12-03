@@ -10,6 +10,153 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(spells.some((spell) => spell.type === "divine")).toBe(true);
   });
 
+
+  test("inclui dados estruturados e aprimoramentos nas primeiras magias detalhadas", () => {
+    const detailedSpellIds = [
+      "abencoar-alimentos",
+      "acalmar-animal",
+      "adaga-mental",
+      "alarme",
+      "aliado-animal",
+      "alterar-destino",
+      "alterar-memoria",
+      "alterar-tamanho",
+      "amarras-etereas",
+      "amedrontar",
+      "animar-objetos",
+      "anular-a-luz",
+      "aparencia-perfeita",
+      "aprisionamento",
+      "area-escorregadia",
+      "arma-espiritual",
+      "armamento-da-natureza",
+      "arma-magica",
+      "armadura-arcana",
+      "augurio",
+      "banimento",
+      "barragem-elemental-de-vectorius",
+      "campo-antimagia",
+      "campo-de-forca",
+      "caminhos-da-natureza",
+      "camuflagem-ilusoria",
+      "circulo-da-justica",
+      "circulo-da-restauracao",
+      "comando",
+      "concentracao-de-combate",
+      "condicao",
+      "compreensao",
+      "coluna-de-chamas",
+      "conjurar-elemental",
+      "consagrar",
+      "contato-extraplanar",
+      "conjurar-monstro",
+      "conjurar-mortos-vivos",
+      "criar-ilusao",
+      "curar-ferimentos",
+      "escuridao",
+      "explosao-de-chamas",
+      "luz",
+      "protecao-divina",
+      "queda-suave",
+      "enfeiticar",
+      "dissipar-magia",
+      "hipnotismo",
+      "imagem-espelhada",
+      "escudo-da-fe",
+      "fisico-divino",
+      "erupcao-glacial",
+      "enxame-de-pestes",
+      "enxame-rubro-de-ichabod",
+      "esculpir-sons",
+      "heroismo",
+      "infligir-ferimentos",
+      "globo-da-verdade-de-gwen",
+      "globo-de-invulnerabilidade",
+      "invisibilidade",
+      "ilusao-lacerante",
+      "guardiao-divino",
+      "libertacao",
+      "lendas-e-historias",
+      "ligacao-telepatica",
+      "perdicao",
+      "primor-atletico",
+      "pele-de-pedra",
+      "premonicao",
+      "potencia-divina",
+      "nevoa",
+      "sono",
+      "vitalidade-fantasma",
+      "leque-cromatico",
+      "lanca-ignea-de-aleph",
+      "manto-de-sombras",
+      "purificacao",
+      "raio-do-enfraquecimento",
+      "orientacao",
+      "raio-solar",
+      "relampago",
+      "mente-divina",
+      "suporte-ambiental",
+      "voz-divina",
+      "sopro-da-salvacao",
+      "refugio",
+      "santuario",
+      "bencao",
+      "aviso",
+      "bola-de-fogo",
+      "flecha-acida",
+      "tranquilidade",
+      "vestimenta-da-fe",
+      "detectar-ameacas",
+      "visao-mistica",
+    ];
+
+    for (const spellId of detailedSpellIds) {
+      const spell = spells.find(({ id }) => id === spellId);
+
+      expect(spell).toEqual(
+        expect.objectContaining({
+          execution: expect.any(String),
+          range: expect.any(String),
+          effect: expect.any(String),
+          target: expect.any(String),
+          duration: expect.any(String),
+          description: expect.any(String),
+        }),
+      );
+      expect(spell).toHaveProperty("resistance");
+      expect(Array.isArray(spell.enhancements)).toBe(true);
+    }
+
+    expect(
+      spells.find(({ id }) => id === "adaga-mental").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "alarme").resistance,
+    ).toBeNull();
+    expect(
+      spells.find(({ id }) => id === "aprisionamento").specialCosts,
+    ).toContain("T$ 1.000");
+    expect(
+      spells.find(({ id }) => id === "abencoar-alimentos").enhancements[1]
+        .specialCosts,
+    ).toContain("T$ 5");
+    expect(
+      spells.find(({ id }) => id === "circulo-da-justica").enhancements[2]
+        .specialCosts,
+    ).toContain("T$ 5.000");
+    expect(
+      spells.find(({ id }) => id === "luz").enhancements[2].specialCosts,
+    ).toContain("T$ 50");
+    expect(
+      spells.find(({ id }) => id === "servo-divino").enhancements[1]
+        .specialCosts,
+    ).toContain("T$ 1.000");
+    expect(
+      spells.find(({ id }) => id === "servo-morto-vivo").enhancements[1]
+        .specialCosts,
+    ).toContain("T$ 1.000");
+  });
+
   test("filtra magias por tipo, círculo e escola", () => {
     const arcaneAbjurations = getAvailableSpells({
       type: "arcane",

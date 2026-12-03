@@ -1,6 +1,6 @@
 # Criador de personagens — Tormenta20
 
-O motor utiliza como referência o livro básico Tormenta20 — Edição Jogo do Ano, versão 1.2. A versão das regras é única no código: quando o projeto migrar para uma edição posterior, os dados e cálculos serão atualizados no mesmo local, sem manter catálogos paralelos ou seletor de versão.
+O motor utiliza como referência o livro básico Tormenta20 — Edição Jogo do Ano, versão 1.3. A versão das regras é única no código: os dados e cálculos correspondem à edição de referência vigente, sem manter catálogos paralelos ou seletor de versão.
 
 ## Organização
 
@@ -9,14 +9,23 @@ O motor utiliza como referência o livro básico Tormenta20 — Edição Jogo do
 - `lib/rules-engine/calculations.js`: cálculos derivados.
 - `lib/rules-engine/choices.js`: requisitos e validação de escolhas.
 
-## Escopo da PR1
+## Escopo
 
-Esta PR deve concentrar a camada de domínio necessária para criação e evolução de personagens: atributos, raças, classes, origens, divindades, perícias, habilidades e progressões, poderes, magias, equipamentos, proficiências, requisitos, escolhas condicionais e cálculos derivados. A interface, persistência e PDF ficam para as PRs seguintes.
+Esta camada concentra os dados e regras de domínio necessários para criação e evolução de personagens: atributos, raças, classes, origens, divindades, perícias, habilidades e progressões, poderes, magias, equipamentos, proficiências, requisitos, escolhas condicionais e cálculos derivados.
 
-Os dados devem registrar apenas nomes, valores mecânicos, identificadores e requisitos necessários à ficha. Não reproduzir descrições, texto narrativo, ilustrações ou identidade visual do livro.
+Os catálogos de raças, classes e equipamentos não recebem descrições próprias. Regras e opções que possuam texto descritivo no livro — como poderes e magias — devem registrar suas descrições para permitir consulta contextual durante a seleção no site. As magias também devem expor, quando aplicáveis, execução, alcance, efeito, alvo, duração, resistência e custos especiais, mantendo os aprimoramentos na descrição completa. Equipamentos registram os nomes de suas habilidades, sem reproduzir os textos explicativos dessas habilidades.
+
+## Dados descritivos
+
+- Poderes expõem o campo `description`, separado dos dados mecânicos e pré-requisitos.
+- Magias expõem `execution`, `range`, `effect`, `target`, `duration`, `resistance`, `specialCosts`, `description` e uma lista de `enhancements` com seus custos e efeitos.
+- Custos especiais podem existir na magia ou em um aprimoramento específico.
+- Habilidades de armas são armazenadas em `abilities` como nomes, sem textos explicativos.
+
+Os dados descritivos estão sendo preenchidos por comparação direta com os PDFs da versão 1.3; a ausência de um detalhe no catálogo não deve ser interpretada como ausência da regra no livro.
 
 ## Fonte e licença
 
-Fonte: Tormenta20 — Edição Jogo do Ano, versão 1.2, nos cinco arquivos de referência fornecidos para o projeto.
+Fonte normativa desta atualização: Tormenta20 — Edição Jogo do Ano, versão 1.3, nos cinco arquivos PDF contidos em `Arquivos 1.3.zip`, fornecido para esta tarefa.
 
 Projeto não oficial sujeito à Licença Aberta da Jambô: https://jamboeditora.com.br/licenca-aberta/. A implementação final deverá cumprir as exigências de identificação, selo e avisos aplicáveis antes da publicação.

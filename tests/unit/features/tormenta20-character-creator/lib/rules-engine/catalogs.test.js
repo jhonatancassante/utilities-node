@@ -34,13 +34,46 @@ describe("catálogos de Tormenta20", () => {
     expect(origins).toHaveLength(35);
     expect(Object.keys(deities)).toHaveLength(20);
   });
-  test("confere os catálogos de poderes e progressões da edição v1.2", () => {
+  test("confere os catálogos de poderes e progressões da edição v1.3", () => {
     expect(Object.keys(generalPowers)).toHaveLength(68);
+    expect(
+      Object.values(generalPowers).every(
+        ({ description }) => typeof description === "string" && description.length > 0,
+      ),
+    ).toBe(true);
     expect(Object.keys(grantedPowers)).toHaveLength(72);
+    expect(
+      Object.values(grantedPowers).every(
+        ({ description }) => typeof description === "string" && description.length > 0,
+      ),
+    ).toBe(true);
     expect(Object.keys(tormentaPowers)).toHaveLength(22);
+    expect(
+      Object.values(tormentaPowers).every(
+        ({ description }) => typeof description === "string" && description.length > 0,
+      ),
+    ).toBe(true);
     expect(Object.keys(originPowers)).toHaveLength(35);
+    expect(
+      Object.values(originPowers).every(
+        ({ description }) => typeof description === "string" && description.length > 0,
+      ),
+    ).toBe(true);
     expect(Object.keys(classProgressions)).toHaveLength(14);
     expect(Object.keys(classPowers)).toHaveLength(14);
+  });
+
+  test("confere as habilidades das armas conforme a edição v1.3", () => {
+    const weaponsWithAbilities = weapons.filter(({ abilities }) => abilities);
+
+    expect(weaponsWithAbilities).toHaveLength(12);
+    expect(
+      weaponsWithAbilities.every(({ abilities }) =>
+        abilities.every((ability) =>
+          ["Adaptável", "Ágil", "Alongada", "Desbalanceada", "Dupla", "Versátil"].includes(ability),
+        ),
+      ),
+    ).toBe(true);
   });
 
   test("confere os catálogos de equipamentos e melhorias", () => {

@@ -1,4 +1,4 @@
-export const classPowers = Object.freeze({
+const classPowerCatalog = {
   arcanist: [
     {
       id: "arcane-battle",
@@ -2884,7 +2884,19 @@ export const classPowers = Object.freeze({
         "Soma Sabedoria aos PM e aprende Caminhos da Natureza como magia divina.",
     },
   ],
-});
+};
+
+export const classPowers = Object.freeze(
+  Object.fromEntries(
+    Object.entries(classPowerCatalog).map(([classId, powers]) => [
+      classId,
+      powers.map((power) => ({
+        ...power,
+        description: power.effectDescription,
+      })),
+    ]),
+  ),
+);
 
 export function getClassPowers(classId) {
   const powers = classPowers[classId];
