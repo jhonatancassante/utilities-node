@@ -451,6 +451,9 @@ function CharacterCreator() {
         >
           + Adicionar variação
         </button>
+        <FieldError id={"knowledge-" + source + "-error"}>
+          {getFieldErrors("conhecimento")[0]}
+        </FieldError>
       </div>
     );
   }
@@ -1432,6 +1435,9 @@ function CharacterCreator() {
                         draft.originSkills,
                         selectedOrigin.specializations,
                       )}
+                      <FieldError id="origin-skills-error">
+                        {getFieldErrors("benefícios da origem", "escolha exatamente dois benefícios").join(" ")}
+                      </FieldError>
                     </div>
                     <div>
                       <h3>Poderes da origem</h3>
@@ -1523,6 +1529,7 @@ function CharacterCreator() {
               <select
                 value={draft.deityId}
                 onChange={(event) => handleDeityChange(event.target.value)}
+                aria-invalid={getFieldErrors("divindade", "paladino deve").length > 0}
               >
                 <option value="">Sem devoção</option>
                 {Object.values(deities)
@@ -1533,6 +1540,9 @@ function CharacterCreator() {
                     </option>
                   ))}
               </select>
+              <FieldError id="deity-error">
+                {getFieldErrors("divindade", "paladino deve").join(" ")}
+              </FieldError>
             </label>
             {draft.classId === "paladin" && (
               <label
@@ -1570,6 +1580,9 @@ function CharacterCreator() {
                   maxSelection={deityPowerCount}
                   onToggle={(id) => toggleArrayValue("deityPowers", id)}
                 />
+                <FieldError id="deity-powers-error">
+                  {getFieldErrors("poder(es) concedido(s) pela divindade", "poderes concedidos").join(" ")}
+                </FieldError>
               </div>
             )}
           </section>
