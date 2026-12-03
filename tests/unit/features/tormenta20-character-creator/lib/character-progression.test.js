@@ -225,9 +225,6 @@ describe("progressão de personagens de Tormenta20", () => {
       knownSpellsByClass: {
         arcanist: ["alarme", "armadura-arcana", "aviso", "compreensao"],
       },
-      preparedSpellsByClass: {
-        arcanist: ["alarme", "armadura-arcana"],
-      },
     });
 
     expect(result.valid).toBe(true);
