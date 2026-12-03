@@ -16,9 +16,15 @@ function countLearnedSpells(classRules, classLevel, classPath) {
   const startingSpells = pathRules.startingSpells ?? classRules.startingSpells;
   let learned = startingSpells;
 
-  if (learning === "every-level") learned += classLevel - 1;
-  if (learning === "even-levels") learned += Math.floor(classLevel / 2);
-  if (learning === "odd-levels-after-first") learned += Math.floor((classLevel - 1) / 2);
+  if (learning === "every-level") {
+    learned += classLevel - 1;
+  }
+  if (learning === "even-levels") {
+    learned += Math.floor(classLevel / 2);
+  }
+  if (learning === "odd-levels-after-first") {
+    learned += Math.floor((classLevel - 1) / 2);
+  }
 
   if (pathRules.extraSpellOnNewCircle) {
     learned += Object.values(classRules.circleLevels).filter(
@@ -37,7 +43,9 @@ export function getSpellcastingProgress({
 }) {
   const classRules = spellcastingRules[classId];
 
-  if (!classRules) throw new Error(`A classe ${classId} não possui progressão de magias.`);
+  if (!classRules) {
+    throw new Error(`A classe ${classId} não possui progressão de magias.`);
+  }
   if (!Number.isInteger(classLevel) || classLevel < 1 || classLevel > 20) {
     throw new Error("O nível de classe deve estar entre 1 e 20.");
   }
@@ -93,7 +101,9 @@ export function getSpellcastingProgress({
 export function getSpellManaCost(circle) {
   const cost = spellManaCosts[circle];
 
-  if (!cost) throw new Error("Círculo de magia inválido.");
+  if (!cost) {
+    throw new Error("Círculo de magia inválido.");
+  }
   return cost;
 }
 
@@ -162,7 +172,9 @@ export function validateSpellEnhancements({ enhancements = [], isTrick = false }
 export function getMagicPowerRules(powerId) {
   const rules = magicPowers[powerId];
 
-  if (!rules) throw new Error(`Poder de magia não encontrado: ${powerId}.`);
+  if (!rules) {
+    throw new Error(`Poder de magia não encontrado: ${powerId}.`);
+  }
   return rules;
 }
 
