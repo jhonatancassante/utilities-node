@@ -653,10 +653,12 @@ export function validateCharacterProgression({
     selectedSchoolsByClass,
     spellcastingResults,
     knownSpellIds: [
-      ...knownSpellIds,
-      ...powerChoices
-        .map((choice) => choice.options?.spellId)
-        .filter(Boolean),
+      ...new Set([
+        ...knownSpellIds,
+        ...powerChoices
+          .map((choice) => choice.options?.spellId)
+          .filter(Boolean),
+      ]),
     ],
   };
 }
