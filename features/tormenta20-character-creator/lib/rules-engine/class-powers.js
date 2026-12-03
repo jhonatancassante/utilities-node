@@ -1,4 +1,4 @@
-import { classPowers, getClassPowers } from "./data/class-powers.js";
+import {\n  arcanistFamiliarOptions,\n  barbarianTotems,\n  classPowers,\n  getClassPowers,\n} from "./data/class-powers.js";
 
 function hasRequirement(requirement, classId, character) {
   if (requirement.startsWith("class-level:")) {

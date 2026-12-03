@@ -162,7 +162,7 @@ export const classPowers = Object.freeze({
   ],
   rogue: [
     { id: "underworld-contacts", name: "Contatos no Submundo", requirements: [], effect: { criminalContactInCommunity: true }, effectDescription: "Encontra contatos e informações no submundo quando chega a uma comunidade." },
-    { id: "ambush", name: "Emboscar", requirements: ["trained:stealth"], effect: { firstRoundOnly: true, manaCost: 2, extraStandardAction: 1 }, effectDescription: "Na primeira rodada do combate, gasta 2 PM para realizar uma ação padrão adicional." },
+    { id: "ambush", name: "Emboscar", requirements: ["trained:stealth"], effect: { firstRoundOnly: true, manaCost: 2, extraStandardAction: 1 }, effectDescription: "Na primeira rodada do combate, gasta 2 PM para realizar uma ação padrão adicional." },\n    { id: "ambush-pounce", name: "Bote", requirements: ["power:ambidexterity", "attribute:dexterity:2", "class-level:6"], effect: { chargeWithTwoWeaponsExtraOffhandAttack: true, manaCost: 1 }, effectDescription: "Ao investir empunhando duas armas, gasta 1 PM para fazer um ataque adicional com a arma secundária." },\n    { id: "camouflage", name: "Camuflagem", requirements: ["class-level:6"], effect: { manaCost: 2, hideWithoutCover: true }, effectDescription: "Gasta 2 PM para se esconder mesmo sem camuflagem ou cobertura disponível." },\n    { id: "blade-rain", name: "Chuva de Lâminas", requirements: ["attribute:dexterity:4", "power:ambidexterity", "class-level:12"], effect: { oncePerRound: true, manaCost: 2, extraPrimaryWeaponAttack: true }, effectDescription: "Uma vez por rodada, ao usar Ambidestria, gasta 2 PM para fazer um ataque adicional com a arma primária." },\n    { id: "nature-bond", name: "Elo com a Natureza", requirements: ["attribute:wisdom:1", "class-level:3"], effect: { manaBonus: "wisdom", learnSpell: "caminhos-da-natureza", spellcastingAttribute: "wisdom" }, effectDescription: "Soma Sabedoria aos PM e aprende Caminhos da Natureza como magia divina." },
     { id: "assassinate", name: "Assassinar", requirements: ["class-level:5"], effect: { attackAgainstUnawareTarget: true, extraDamage: true }, effectDescription: "Aprimora o ataque furtivo contra um alvo que ainda não percebeu sua presença." },
     { id: "escapist", name: "Escapista", requirements: [], effect: { acrobaticsBonus: 5, escapeManeuversBonus: 5 }, effectDescription: "Recebe +5 em testes para escapar de amarras, agarrões e situações semelhantes." },
     { id: "formidable-escape", name: "Fuga Formidável", requirements: [], effect: { action: "full", manaCost: 1, movementBonus: 3, duration: "scene" }, effectDescription: "Analisa o ambiente e recebe vantagem de deslocamento para escapar e se reposicionar durante a cena." },
@@ -275,7 +275,7 @@ export const classPowers = Object.freeze({
     { id: "indomitable-strength", name: "Força Indomável", requirements: [], effect: { manaCost: 1, addClassLevelToCheck: ["strength", "athletics"], canUseAfterRoll: true }, effectDescription: "Gasta 1 PM para somar o nível de bárbaro a um teste de Força ou Atletismo, após rolar e antes do resultado ser declarado." },
     { id: "frenzy", name: "Frenesi", requirements: [], effect: { oncePerRound: true, whileRaging: true, manaCost: 2, extraMeleeOrThrownAttack: 1 }, effectDescription: "Uma vez por rodada durante a Fúria, gasta 2 PM ao agredir para fazer um ataque adicional." },
     { id: "savanna-rage", name: "Fúria da Savana", requirements: [], effect: { movementBonus: 3, rageBonusesApplyToThrownWeapons: true }, effectDescription: "Aumenta o deslocamento em 3 m e aplica os bônus da Fúria também a armas de arremesso." },
-    { id: "raging-fury", name: "Fúria Raivosa", requirements: [], effect: { manaCost: 1, extendRageWhenNoHostileEffect: true }, effectDescription: "Paga 1 PM para manter a Fúria por mais uma rodada quando ela terminaria por falta de ataque ou efeito hostil." },
+    { id: "raging-fury", name: "Fúria Raivosa", requirements: [], effect: { manaCost: 1, extendRageWhenNoHostileEffect: true }, effectDescription: "Paga 1 PM para manter a Fúria por mais uma rodada quando ela terminaria por falta de ataque ou efeito hostil." },\n    { id: "primal-vigor", name: "Vigor Primal", requirements: [], effect: { action: "movement", manaLimit: "constitution", healingPerMana: "1d12" }, effectDescription: "Gasta uma ação de movimento e até uma quantidade de PM igual à Constituição para recuperar 1d12 PV por PM." },
   ],
   buccaneer: [
     { id: "gambler", name: "Apostador", requirements: ["trained:gambling"], effect: { downtimeGambling: true }, effectDescription: "Permite apostar em jogos de azar durante um dia, com ganhos e perdas definidos por apostas e CDs crescentes." },
@@ -299,10 +299,10 @@ export const classPowers = Object.freeze({
     { id: "touche", name: "Touché", requirements: ["power:fencer", "class-level:10"], effect: { manaCost: 2, damageStep: 1, threatRangeBonus: 5 }, effectDescription: "Ao se aproximar e atacar com arma corpo a corpo leve ou ágil, pode gastar 2 PM para aumentar o dano em um passo e a margem de ameaça em +5." },
   ],
   hunter: [
-    { id: "ambidexterity", name: "Ambidestria", requirements: [], effect: { offHandPenaltyReduction: 2 }, effectDescription: "Reduz as penalidades por lutar com duas armas." },
+    { id: "ambidexterity", name: "Ambidestria", requirements: ["attribute:dexterity:2"], effect: { offHandPenaltyReduction: 2 }, effectDescription: "Reduz as penalidades por lutar com duas armas." },
     { id: "trap-spikes", name: "Armadilha: Espinhos", requirements: [], effect: { trap: true, damage: "6d6", area: "3m-square" }, effectDescription: "Prepara armadilha que causa 6d6 de dano à primeira criatura que entrar na área." },
-    { id: "trap-net", name: "Armadilha: Rede", requirements: [], effect: { trap: true, area: "3m-square", entanglesCreatures: true }, effectDescription: "Prepara armadilha que prende as criaturas que acionarem a área." },
-    { id: "trapper", name: "Armadilheiro", requirements: [], effect: { trapSearchAndSaveDcBonus: 2 }, effectDescription: "Aumenta em +2 a CD para encontrar e resistir às suas armadilhas." },
+    { id: "trap-net", name: "Armadilha: Rede", requirements: [], effect: { trap: true, area: "3m-square", entanglesCreatures: true }, effectDescription: "Prepara armadilha que prende as criaturas que acionarem a área." },\n    { id: "trap-arataca", name: "Armadilha: Arataca", requirements: [], effect: { trap: true, damage: "2d6-piercing", condition: "grappled" }, effectDescription: "A vítima sofre 2d6 de dano de perfuração e fica agarrada; escapa com ação padrão e teste de Força ou Acrobacia contra CD de Sabedoria." },\n    { id: "trap-loop", name: "Armadilha: Laço", requirements: [], effect: { trap: true, reflexesSave: true, successCondition: "prone", failureCondition: "grappled" }, effectDescription: "A vítima faz Reflexos contra CD de Sabedoria; se passar, fica caída, se falhar, fica agarrada." },
+    { id: "trapper", name: "Armadilheiro", requirements: ["power:trap-arataca-or-trap-spikes-or-trap-loop-or-trap-net", "class-level:5"], effect: { trapSearchAndSaveDcBonus: 5, wisdomToTrapDamage: true }, effectDescription: "Aumenta em +5 a CD para encontrar e resistir às suas armadilhas e soma Sabedoria ao dano delas." },
     { id: "archer", name: "Arqueiro", requirements: ["attribute:wisdom:1"], effect: { wisdomToRangedWeaponDamage: true, maximumBonus: "class-level" }, effectDescription: "Soma Sabedoria ao dano com armas de ataque à distância, limitado ao nível de caçador." },
     { id: "ambush", name: "Emboscar", requirements: ["trained:stealth"], effect: { firstRoundOnly: true, manaCost: 2, extraStandardAction: 1 }, effectDescription: "Na primeira rodada do combate, gasta 2 PM para realizar uma ação padrão adicional." },
     { id: "wild-empathy", name: "Empatia Selvagem", requirements: [], effect: { communicateWithAnimals: true, useAnimalHandlingForDiplomacy: true }, effectDescription: "Comunica-se com animais por linguagem corporal e vocalizações e usa Adestramento para mudar atitude e persuadir." },
@@ -336,4 +336,39 @@ export const clericMassRules = Object.freeze({
   participantsMustRemainPresent: true,
   effectDurationDays: 1,
   sameMassPerCreaturePerDay: 1,
+});
+
+export const arcanistFamiliarOptions = Object.freeze({
+  butterfly: { name: "Borboleta", effect: { spellSaveDc: { will: 1 } } },
+  snake: { name: "Cobra", effect: { spellSaveDc: { fortitude: 1 } } },
+  owl: { name: "Coruja", effect: { touchSpellRange: "short", manaCost: 1 } },
+  raven: { name: "Corvo", effect: { rerollBest: ["mysticism", "will"], manaCost: 1 } },
+  falcon: { name: "Falcão", effect: { cannotBeSurprised: true, cannotBeFlatFooted: true } },
+  cat: { name: "Gato", effect: { darkvision: true, stealthBonus: 2 } },
+  lizard: { name: "Lagarto", effect: { spellSaveDc: { reflexes: 1 } } },
+  bat: { name: "Morcego", effect: { blindsight: "short" } },
+  rat: { name: "Rato", effect: { keyAttributeReplacesConstitutionForFortitude: true } },
+  toad: { name: "Sapo", effect: { keyAttributeAddsToMaximumHitPoints: true } },
+});
+
+export const barbarianTotems = Object.freeze({
+  owl: { name: "Coruja", spell: "orientacao" },
+  raven: { name: "Corvo", spell: "visao-mistica" },
+  falcon: { name: "Falcão", spell: "detectar-ameacas" },
+  griffin: { name: "Grifo", spell: "primor-atletico" },
+  wolf: { name: "Lobo", spell: "concentracao-de-combate" },
+  fox: { name: "Raposa", spell: "imagem-espelhada" },
+  turtle: { name: "Tartaruga", spell: "armadura-arcana" },
+  bear: { name: "Urso", spell: "vitalidade-fantasma", spellEnhancementsUseDruidLevel: true },
+});
+
+export const hunterTrapRules = Object.freeze({
+  preparationAction: "full",
+  manaCost: 3,
+  area: "3m-square-adjacent",
+  trigger: "first-creature-entering-area",
+  visiblePreparationRevealsTrap: true,
+  hiddenTrapSearch: { action: "standard", skill: "investigation", difficulty: "wisdom" },
+  canApplyPoison: true,
+  requiresSuitableEnvironment: true,
 });

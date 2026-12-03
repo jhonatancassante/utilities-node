@@ -40,6 +40,8 @@ export {
   getClassPowers,
   getAvailableClassPowers,
   getClassPowerById,
+  getArcanistFamiliarOption,
+  getBarbarianTotem,
   validateClassPowerSelection,
 } from "./class-powers.js";
 export {

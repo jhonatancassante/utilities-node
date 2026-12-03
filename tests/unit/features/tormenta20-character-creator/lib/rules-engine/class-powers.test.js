@@ -1,5 +1,7 @@
 import {
+  getArcanistFamiliarOption,
   getAvailableClassPowers,
+  getBarbarianTotem,
   getClassPowers,
   validateClassPowerSelection,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/class-powers.js";
@@ -91,5 +93,15 @@ describe("poderes específicos de classe", () => {
         character: { classLevel: 3 },
       }).valid,
     ).toBe(true);
+  });
+
+  test("retorna os benefícios das opções de Familiar", () => {
+    expect(getArcanistFamiliarOption("butterfly").effect).toEqual({
+      spellSaveDc: { will: 1 },
+    });
+  });
+
+  test("retorna a magia concedida pelo animal totêmico", () => {
+    expect(getBarbarianTotem("bear").spell).toBe("vitalidade-fantasma");
   });
 });
