@@ -33,6 +33,7 @@ const requiredPowerOptions = {
   "wild-shape": ["formId"],
   "favored-enemy": ["creatureType"],
   "weapon-specialization": ["weaponId"],
+  "foco-em-arma": ["weaponId"],
   "magic-trick": ["spellId"],
   prayer: ["spellId"],
 };
@@ -107,6 +108,10 @@ function validatePowerChoice({
 
     const requirements = evaluateRequirements(power.requirements, {
       ...character,
+      proficiencies:
+        choice.id === "foco-em-arma" && choice.options?.weaponId
+          ? [...character.proficiencies, "chosen-weapon"]
+          : character.proficiencies,
       powers: [...selectedPowers.general, ...selectedPowers.class],
       tormentaPowers: selectedPowers.tormenta,
     });
