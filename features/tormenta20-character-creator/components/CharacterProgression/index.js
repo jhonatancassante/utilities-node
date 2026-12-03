@@ -627,45 +627,34 @@ function CharacterProgression({
     };
   });
   const deityId = draft.deityId || "";
-  const deityPowers = draft.deityPowers || [];
+  const deityPowers = useMemo(() => draft.deityPowers || [], [draft.deityPowers]);
   const worshipGood = Boolean(draft.worshipGood);
   const worshipPantheon = Boolean(draft.worshipPantheon);
   const pantheonEnergy = draft.pantheonEnergy || "";
-  const knownSpellsByClass = draft.knownSpellsByClass || {};
-  const selectedSchoolsByClass = draft.selectedSchoolsByClass || {};
+  const knownSpellsByClass = useMemo(
+    () => draft.knownSpellsByClass || {},
+    [draft.knownSpellsByClass],
+  );
+  const selectedSchoolsByClass = useMemo(
+    () => draft.selectedSchoolsByClass || {},
+    [draft.selectedSchoolsByClass],
+  );
   const [showProgression, setShowProgression] = useState(true);
 
-  useEffect(() => {
-    setLevels((current) =>
-      current.map((entry, index) =>
-        index === 0
-          ? { ...entry, featureChoices: draft.classFeatureChoices || {} }
-          : entry,
-      ),
-    );
-  }, [draft.classFeatureChoices]);
-
-  useEffect(() => {
-    setClassChoices((current) => ({
-      ...current,
-      ...(draft.classChoices || {}),
-      arcanist: {
-        ...current.arcanist,
-        ...draft.classChoices?.arcanist,
-        ...(draft.classChoices?.magicPath
-          ? { magicPath: draft.classChoices.magicPath }
-          : {}),
-      },
-    }));
-  }, [draft.classChoices]);
   const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
     knownSpellsByClass,
     levels,
     classChoices,
   );
 
-  const trainedSkills = creationValidation.trainedSkills || [];
-  const proficiencies = classes[draft.classId]?.proficiencies || [];
+  const trainedSkills = useMemo(
+    () => creationValidation.trainedSkills || [],
+    [creationValidation.trainedSkills],
+  );
+  const proficiencies = useMemo(
+    () => classes[draft.classId]?.proficiencies || [],
+    [draft.classId],
+  );
   const deity = deityId || null;
 
   const progression = useMemo(
@@ -783,12 +772,10 @@ function CharacterProgression({
       worshipPantheon,
       pantheonEnergy,
     });
-    let classProgression = null;
+    let classProgression;
     try {
       classProgression = getCharacterClassProgression(currentClassLevels);
-    } catch {
-      classProgression = null;
-    }
+    } catch {}
 
     return {
       classId: currentClassId,
@@ -856,7 +843,9 @@ function CharacterProgression({
       [key]: value,
     };
     updateLevel(index, { featureChoices: nextFeatureChoices });
-    if (index === 0) onInitialFeatureChoiceChange(key, value);
+    if (index === 0) {
+      onInitialFeatureChoiceChange(key, value);
+    }
   }
 
   function updateNestedFeatureChoice(index, parentKey, key, value) {
@@ -871,13 +860,17 @@ function CharacterProgression({
         [parentKey]: nextParent,
       },
     });
-    if (index === 0) onInitialFeatureChoiceChange(parentKey, nextParent);
+    if (index === 0) {
+      onInitialFeatureChoiceChange(parentKey, nextParent);
+    }
   }
 
   function updatePrototypeItem(index, itemIndex, key, value) {
     const entry = levels[index];
     const items = [...(entry.featureChoices?.prototype?.items || [])];
-    while (items.length < 10) items.push({ name: "", price: "" });
+    while (items.length < 10) {
+      items.push({ name: "", price: "" });
+    }
     items[itemIndex] = { ...items[itemIndex], [key]: value };
     updateNestedFeatureChoice(index, "prototype", "items", items);
   }
@@ -916,8 +909,12 @@ function CharacterProgression({
     ["paladin", "cleric", "druid"].includes(classId),
   );
   const missingDevotionClasses = devotionClasses.filter((classId) => {
-    if (classId === "paladin") return !deity && !worshipGood;
-    if (classId === "cleric") return !deity && !worshipPantheon;
+    if (classId === "paladin") {
+      return !deity && !worshipGood;
+    }
+    if (classId === "cleric") {
+      return !deity && !worshipPantheon;
+    }
     return !deity;
   });
   const incompatibleDeityClasses = deity
@@ -2157,7 +2154,9 @@ function CharacterProgression({
               {Object.values(skills).map((skill) => {
                 const score = progression.skillScores?.[skill.id];
                 const trained = progression.trainedSkills?.includes(skill.id);
-                if (score === null || score === undefined) return null;
+                if (score === null || score === undefined) {
+                  return null;
+                }
                 return (
                   <div key={skill.id}>
                     <span>{skill.name}</span>
