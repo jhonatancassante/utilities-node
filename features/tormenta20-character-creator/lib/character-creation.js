@@ -360,9 +360,13 @@ export function validateCharacterCreation(draft) {
         .replace(/[\u0300-\u036f]/g, ""),
     );
 
-    const hasMissingSpecialization = knowledgeSelections.some(({ source }) =>
-      !(draft.knowledgeSpecializations?.[source] || []).some((value) => value.trim()),
-    );
+    const hasMissingSpecialization = knowledgeSelections.some(({ source }) => {
+      const specializations = draft.knowledgeSpecializations?.[source] || [];
+      return (
+        specializations.length === 0 ||
+        specializations.some((value) => !value.trim())
+      );
+    });
 
     if (
       hasMissingSpecialization ||
