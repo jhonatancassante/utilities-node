@@ -1008,7 +1008,7 @@ function CharacterProgression({
                         )}
                         {classChoices.arcanist?.bloodlineId === "fey" && (
                           <label className={styles.field}>
-                            <span>Magia da linhagem feérica</span>
+                            <span>Magia da linhagem feérica (magia adicional de 1º círculo)</span>
                             <select
                               value={
                                 classChoices.arcanist?.bloodlineChoices?.spellId ||
