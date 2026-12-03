@@ -39,6 +39,25 @@ function getKnownSpellIdsAtProgression({
 }) {
   const result = [...knownSpellIds];
 
+  if (classLevels.arcanist > 0) {
+    const bloodlineChoices = classChoices.arcanist?.bloodlineChoices || {};
+    if (
+      classChoices.arcanist?.bloodlineId === "fey" &&
+      bloodlineChoices.spellId
+    ) {
+      result.push(bloodlineChoices.spellId);
+    }
+    const arcanistPowers = powerChoices
+      .filter((choice) => choice.classId === "arcanist" && choice.type === "class")
+      .map((choice) => choice.id);
+    if (
+      classChoices.arcanist?.bloodlineId === "red" &&
+      arcanistPowers.includes("improved-heritage")
+    ) {
+      result.push(...(bloodlineChoices.spellIds || []));
+    }
+  }
+
   for (const [classId, classLevel] of Object.entries(classLevels)) {
     if (!spellcastingClassIds.includes(classId)) continue;
 
