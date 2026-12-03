@@ -136,6 +136,16 @@ describe("catálogo de magias de Tormenta20", () => {
       "sussurros-insanos",
       "ligacao-sombria",
       "controlar-o-clima",
+      "ancora-dimensional",
+      "cranio-voador-de-vladislav",
+      "convocacao-instantanea",
+      "desespero-esmagador",
+      "dificultar-deteccao",
+      "marca-da-obediencia",
+      "metamorfose",
+      "toque-chocante",
+      "toque-vampirico",
+      "videncia",
       "soco-de-arsenal",
       "servos-invisiveis",
     ];
@@ -184,6 +194,9 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "controlar-o-clima").circle,
     ).toBe(4);
+    expect(
+      spells.find(({ id }) => id === "videncia").enhancements,
+    ).toHaveLength(0);
     expect(
       spells.find(({ id }) => id === "soco-de-arsenal").enhancements,
     ).toHaveLength(4);
