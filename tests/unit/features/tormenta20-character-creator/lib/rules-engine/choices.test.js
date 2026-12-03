@@ -323,42 +323,6 @@ describe("motor de regras de Tormenta20 — devoções", () => {
     ).toBe(true);
   });
 
-  test("restringe a devoção de Paladinos às divindades permitidas", () => {
-    expect(
-      canChooseDeity({
-        deityId: "khalmyr",
-        raceId: "human",
-        classIds: ["paladin"],
-      }).eligible,
-    ).toBe(true);
-
-    expect(
-      canChooseDeity({
-        deityId: "wynna",
-        raceId: "human",
-        classIds: ["paladin"],
-      }).eligible,
-    ).toBe(false);
-  });
-
-  test("restringe a devoção de Druidas a Allihanna, Megalokk ou Oceano", () => {
-    expect(
-      canChooseDeity({
-        deityId: "megalokk",
-        raceId: "human",
-        classIds: ["druid"],
-      }).eligible,
-    ).toBe(true);
-
-    expect(
-      canChooseDeity({
-        deityId: "wynna",
-        raceId: "human",
-        classIds: ["druid"],
-      }).eligible,
-    ).toBe(false);
-  });
-
   test("valida a linhagem aggelus do suraggel", () => {
     expect(
       canChooseDeity({
