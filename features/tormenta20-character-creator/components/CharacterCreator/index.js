@@ -218,6 +218,24 @@ function CharacterCreator() {
         .filter(Boolean)
         .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
     : [];
+  const selectedPowerIds = [
+    ...(validation.originBenefits?.powers || []),
+    ...draft.deityPowers,
+    draft.versatilityPower,
+    draft.deformityPower,
+    draft.raceSelections.generalPower,
+    draft.raceSelections.posthumousMemory?.type === "general-power"
+      ? draft.raceSelections.posthumousMemory.id
+      : "",
+  ].filter(Boolean);
+  const selectedPowerNames = [...new Set(selectedPowerIds)].map(
+    (id) =>
+      originPowers[id]?.name ||
+      generalPowers[id]?.name ||
+      grantedPowers[id]?.name ||
+      tormentaPowers[id]?.name ||
+      labelForId(id),
+  );
 
   const raceChoiceFields = Object.entries(selectedRace?.choices || {}).filter(
     ([id]) => !["versatile", "deformity", "origin"].includes(id),
@@ -1019,6 +1037,19 @@ function CharacterCreator() {
             ) : (
               <p className={styles.summarySkills}>
                 As escolhas aparecerão aqui.
+              </p>
+            )}
+            <div className={styles.summaryDivider} />
+            <h3>Poderes escolhidos</h3>
+            {selectedPowerNames.length ? (
+              <ul className={styles.summaryPowerList}>
+                {selectedPowerNames.map((name) => (
+                  <li key={name}>{name}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.summarySkills}>
+                Os poderes iniciais aparecerão aqui.
               </p>
             )}
             {draft.deityId && (
