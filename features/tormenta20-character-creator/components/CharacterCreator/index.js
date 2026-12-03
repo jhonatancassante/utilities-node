@@ -1232,7 +1232,7 @@ function CharacterCreator() {
               <span className={styles.step}>03</span>
               <div>
                 <h2>Atributos</h2>
-                <p>Distribua os 10 pontos da compra de atributos.</p>
+                <p>{draft.attributeMethod === "point-buy" ? "Distribua os 10 pontos da compra de atributos." : "Distribua os modificadores obtidos nas rolagens."}</p>
               </div>
             </div>
             <label className={styles.field}>
