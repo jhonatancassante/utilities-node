@@ -215,6 +215,22 @@ describe("progressão de personagens de Tormenta20", () => {
         {
           classId: "barbarian",
           power: {
+            type: "general",
+            id: "treinamento-em-pericia",
+            options: { skillId: "stealth" },
+          },
+        },
+        {
+          classId: "barbarian",
+          power: {
+            type: "general",
+            id: "treinamento-em-pericia",
+            options: { skillId: "perception" },
+          },
+        },
+        {
+          classId: "barbarian",
+          power: {
             type: "class",
             id: "spirit-totem",
             options: { totemId: "owl" },
@@ -222,6 +238,7 @@ describe("progressão de personagens de Tormenta20", () => {
         },
       ],
       attributes: { wisdom: 1 },
+      trainedSkills: ["fight"],
     });
 
     expect(result.valid).toBe(true);
