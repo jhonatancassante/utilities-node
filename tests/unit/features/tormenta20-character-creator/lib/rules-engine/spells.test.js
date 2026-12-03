@@ -118,6 +118,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "servo-morto-vivo",
       "teia",
       "tranca-arcana",
+      "resistencia-a-energia",
     ];
 
     for (const spellId of detailedSpellIds) {
