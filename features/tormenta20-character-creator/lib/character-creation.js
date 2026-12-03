@@ -204,7 +204,7 @@ export function validateCharacterCreation(draft) {
   }
 
   const selectedSkillEntries = [
-    ...(classSkillRules?.fixed || []).map((id) => ({
+    ...(characterClass?.trainedSkills?.fixed || []).map((id) => ({
       id,
       source: "fixedClassSkills",
     })),
