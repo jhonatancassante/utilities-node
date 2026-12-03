@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import FieldError from "../../../../components/FieldError";
+import PowerChoiceList from "../PowerChoiceList";
 import CharacterProgression from "../CharacterProgression";
 import { rollAttributeSet } from "../../lib/attribute-rolling.js";
 import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
@@ -57,7 +58,6 @@ const initialDraft = {
   classChoices: {},
   selectedSchoolsByClass: {},
   knownSpellsByClass: {},
-  preparedSpellsByClass: {},
   classSkills: [],
   classSkillGroupSelections: {},
   intelligenceSkills: [],
@@ -326,84 +326,6 @@ function ToggleList({
   );
 }
 
-function PowerChoiceList({
-  name,
-  options,
-  selected,
-  onChange,
-  disabled = false,
-  emptyLabel = "Não escolher",
-}) {
-  const [open, setOpen] = useState(false);
-  const selectedOption = options.find((option) => option.id === selected);
-
-  return (
-    <div className={styles.powerChoiceDropdown}>
-      <button
-        type="button"
-        className={styles.powerChoiceTrigger}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={name}
-        disabled={disabled && !selected}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <span>{selectedOption?.name || emptyLabel}</span>
-        <span aria-hidden="true">{open ? "▴" : "▾"}</span>
-      </button>
-      {open && (
-        <div
-          className={styles.powerChoiceMenu}
-          role="listbox"
-          aria-label={name}
-        >
-          <button
-            type="button"
-            className={styles.powerChoiceOption}
-            onClick={() => {
-              onChange("");
-              setOpen(false);
-            }}
-          >
-            {emptyLabel}
-          </button>
-          {options.map((option) => {
-            const missing = option.missingRequirements || [];
-            const optionDisabled =
-              (disabled && selected !== option.id) ||
-              (option.disabled && selected !== option.id) ||
-              (missing.length > 0 && selected !== option.id);
-
-            return (
-              <button
-                type="button"
-                className={styles.powerChoiceOption}
-                key={option.id}
-                role="option"
-                aria-selected={selected === option.id}
-                disabled={optionDisabled}
-                onClick={() => {
-                  onChange(option.id);
-                  setOpen(false);
-                }}
-              >
-                <span className={styles.optionDetails}>
-                  <span>{option.name}</span>
-                  {missing.length > 0 && (
-                    <small className={styles.missingRequirements}>
-                      Pré-requisitos: {missing.join(", ")}.
-                    </small>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function CharacterCreator() {
   const [draft, setDraft] = useState(initialDraft);
   const [submitted, setSubmitted] = useState(false);
@@ -441,7 +363,6 @@ function CharacterCreator() {
         classPath: draft.classChoices.magicPath,
         selectedSchools: draft.selectedSchoolsByClass?.[draft.classId] || [],
         knownSpellIds: draft.knownSpellsByClass?.[draft.classId] || [],
-        preparedSpellIds: draft.preparedSpellsByClass?.[draft.classId] || [],
       });
     } catch (error) {
       return { valid: false, errors: [error.message] };
@@ -451,7 +372,6 @@ function CharacterCreator() {
     draft.classChoices.magicPath,
     draft.selectedSchoolsByClass,
     draft.knownSpellsByClass,
-    draft.preparedSpellsByClass,
   ]);
   const characterValid =
     validation.valid && initialSpellcastingValidation.valid;
@@ -1403,8 +1323,8 @@ function CharacterCreator() {
               <section className={styles.subsection}>
                 <h3>Conjuração e magias iniciais</h3>
                 <p className={styles.helper}>
-                  As escolas, o repertório inicial e as magias preparadas são
-                  definidos durante a criação do personagem.
+                  As escolas e as magias conhecidas são definidas durante a
+                  criação do personagem.
                 </p>
 
                 {["bard", "druid"].includes(draft.classId) && (
@@ -1498,61 +1418,6 @@ function CharacterCreator() {
                       )}
                     </div>
 
-                    {initialSpellcastingProgress.preparedSpells !== null && (
-                      <div className={styles.fieldGrid}>
-                        {Array.from(
-                          { length: initialSpellcastingProgress.preparedSpells },
-                          (_, index) => {
-                            const selectedSpells =
-                              draft.knownSpellsByClass?.[draft.classId] || [];
-                            const preparedSpells =
-                              draft.preparedSpellsByClass?.[draft.classId] || [];
-                            const selectedSpell = preparedSpells[index] || "";
-
-                            return (
-                              <label className={styles.field} key={index}>
-                                <span>Magia preparada {index + 1}</span>
-                                <select
-                                  value={selectedSpell}
-                                  onChange={(event) =>
-                                    updateSpellSelection(
-                                      "preparedSpellsByClass",
-                                      draft.classId,
-                                      index,
-                                      event.target.value,
-                                    )
-                                  }
-                                >
-                                  <option value="">Selecione uma magia</option>
-                                  {selectedSpells.filter(Boolean).map((spellId) => {
-                                    const spell = spells.find(
-                                      ({ id }) => id === spellId,
-                                    );
-                                    return (
-                                      <option
-                                        key={spellId}
-                                        value={spellId}
-                                        disabled={
-                                          preparedSpells.includes(spellId) &&
-                                          selectedSpell !== spellId
-                                        }
-                                      >
-                                        {spell?.name || spellId}
-                                      </option>
-                                    );
-                                  })}
-                                </select>
-                                <FieldError id={"initial-prepared-spell-" + index}>
-                                  {hasStarted && !selectedSpell
-                                    ? "Escolha uma magia para preparar."
-                                    : ""}
-                                </FieldError>
-                              </label>
-                            );
-                          },
-                        )}
-                      </div>
-                    )}
                   </>
                 )}
               </section>
@@ -2240,6 +2105,7 @@ function CharacterCreator() {
             <label className={styles.field}>
               <span>Divindade</span>
               <select
+                id="deity-select"
                 value={draft.deityId}
                 onChange={(event) => handleDeityChange(event.target.value)}
                 aria-invalid={
@@ -2509,6 +2375,9 @@ function CharacterCreator() {
         creationValidation={validation}
         onSpellSelectionChange={updateSpellSelection}
         onSchoolSelectionChange={updateSchoolSelection}
+        onDeityPowersChange={(powers) => updateDraft("deityPowers", powers)}
+        onWorshipPantheonChange={(value) => updateDraft("worshipPantheon", value)}
+        onPantheonEnergyChange={(value) => updateDraft("pantheonEnergy", value)}
       />
 
       {submitted && (
