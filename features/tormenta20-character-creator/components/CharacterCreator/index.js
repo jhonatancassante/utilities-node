@@ -13,6 +13,7 @@ import {
   validateCharacterCreation,
 } from "../../lib/character-creation.js";
 import { classes } from "../../lib/rules-engine/data/classes.js";
+import { classPowers } from "../../lib/rules-engine/data/class-powers.js";
 import { deities } from "../../lib/rules-engine/data/deities.js";
 import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
 import { grantedPowers } from "../../lib/rules-engine/data/granted-powers.js";
@@ -1224,11 +1225,12 @@ function CharacterCreator() {
       ? [...new Set(progressionClassFeatureNames)]
       : classFeatureNames;
   const progressionPowerNames = (progressionSummary?.powerChoices || []).map(
-    ({ id }) =>
+    ({ id, classId }) =>
       generalPowers[id]?.name ||
       tormentaPowers[id]?.name ||
       grantedPowers[id]?.name ||
       originPowers[id]?.name ||
+      classPowers[classId]?.find((power) => power.id === id)?.name ||
       id,
   );
   const summaryPowerNames = [
