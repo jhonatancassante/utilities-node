@@ -3750,7 +3750,96 @@ const spellDetailsById = {
     "resistance": "veja descrição",
     "specialCosts": "Sacrifício de 2 PM para efeitos mais poderosos além da lista básica, sujeitos à decisão do mestre.",
     "description": "Esta poderosa magia permite alterar a realidade. Entre os efeitos possíveis estão dissipar magias de até 4º círculo; transportar até dez criaturas voluntárias em alcance longo para outro local, inclusive em outro plano; desfazer um acontecimento recente, fazendo uma criatura repetir um teste realizado na rodada anterior; criar um item mundano de até T$ 30.000; duplicar os efeitos de uma magia de até 4º círculo, providenciando seus componentes materiais; ou aumentar um atributo de uma criatura em +1, sendo que cada atributo só pode receber esse aumento uma vez por meio de Desejo. Efeitos além dessa lista exigem o sacrifício adicional de 2 PM e decisão do mestre. Desejos muito poderosos podem produzir consequências inesperadas."
-  }
+  },
+  "despedacar": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Emite um som agudo que causa dano de impacto e pode atordoar o alvo.",
+    "target": "1 criatura ou objeto mundano Pequeno",
+    "duration": "instantânea",
+    "resistance": "Fortitude parcial",
+    "description": "A magia emite um som alto e agudo. O alvo sofre 1d8+2 pontos de dano de impacto — ou o dobro, ignorando redução de dano, se for um construto ou objeto mundano — e fica atordoado por uma rodada, efeito que só pode ocorrer uma vez por cena. Fortitude reduz o dano à metade e evita o atordoamento. Despedaçar anula Transmutar Objetos.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +1d8+2."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para um objeto mundano Médio. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para um objeto mundano Grande. Requer 3º círculo."
+      }
+    ]
+  },
+  "profanar": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Enche a área com energia negativa e maximiza dano de trevas e cura de mortos-vivos.",
+    "target": "área: esfera com 9 m de raio",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "A área é preenchida por energia negativa. Dentro dela, o dano de trevas é maximizado, assim como os pontos de vida recuperados por mortos-vivos por esses efeitos. A magia não pode ser lançada em uma área que contenha um símbolo visível dedicado a uma divindade diferente da sua. Profanar anula Consagrar.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Além do normal, mortos-vivos na área recebem +2 na Defesa e em todos os testes."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 os bônus concedidos aos mortos-vivos, respeitando o limite determinado pelo círculo máximo de magia que você pode lançar."
+      }
+    ]
+  },
+  "controlar-plantas": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Faz a vegetação enredar criaturas em uma área.",
+    "target": "área: quadrado com 9 m de lado",
+    "duration": "cena",
+    "resistance": "Reflexos anula",
+    "description": "A magia só funciona em uma área com vegetação. As plantas se enroscam nas criaturas; as que falharem em Reflexos ficam enredadas. A vítima pode gastar uma ação padrão e passar em Acrobacia ou Atletismo para se libertar. A área se torna terreno difícil e, no início de seus turnos, a vegetação tenta enredar novamente as criaturas, exigindo novos testes de Reflexos.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda a área para alvo de uma planta e remove a resistência. Em vez do efeito normal, a planta se move como se fosse animada, mas não pode causar dano nem atrapalhar a concentração de conjuradores."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda a duração para instantânea. As plantas na área diminuem como se tivessem sido podadas; o terreno difícil volta ao normal e deixa de fornecer camuflagem. Esse efeito dissipa o uso normal de Controlar Plantas."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Além do normal, criaturas que falharem na resistência também ficam imóveis."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para pessoal, o alvo para você e remove a resistência. Em vez do efeito normal, permite comunicar-se com plantas, que passam a ter atitude prestativa em relação a você; também permite fazer testes de Diplomacia com elas."
+      }
+    ]
+  },
+  "oracao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Concede bônus a aliados e penalidades a inimigos dentro do alcance.",
+    "target": "todas as criaturas escolhidas entre aliados e inimigos no alcance",
+    "duration": "sustentada",
+    "resistance": null,
+    "specialCosts": "Incensos ou outras oferendas no valor de T$ 20 por PM gasto.",
+    "description": "Você pronuncia uma oração que fortalece seus aliados e enfraquece seus inimigos. Você e os aliados no alcance recebem +2 em testes de perícia e rolagens de dano; os inimigos no alcance sofrem –2 em testes de perícia e rolagens de dano. O efeito é cumulativo com outras magias. A conjuração exige incensos ou outras oferendas cujo valor total seja T$ 20 por PM gasto.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 os bônus concedidos aos aliados, respeitando o limite do círculo máximo de magia que você pode lançar."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em –1 as penalidades impostas aos inimigos, respeitando o limite do círculo máximo de magia que você pode lançar."
+      }
+    ]
+  },
 };
 
 function createSpellEntries(type, entries) {
