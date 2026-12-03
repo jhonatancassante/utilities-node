@@ -49,6 +49,17 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     ).toBe(6);
   });
 
+  test("aplica o Carisma de Abençoado uma única vez aos PM do paladino", () => {
+    const attributes = { charisma: 3 };
+
+    expect(
+      calculateDerivedStats({ attributes, classId: "paladin" }).maximumMana,
+    ).toBe(6);
+    expect(
+      calculateDerivedStats({ attributes, classId: "paladin", level: 3 })
+        .maximumMana,
+    ).toBe(12);
+  });
   test("exige a escolha do atributo-chave do arcanista", () => {
     expect(() =>
       calculateDerivedStats({ attributes: {}, classId: "arcanist" }),
