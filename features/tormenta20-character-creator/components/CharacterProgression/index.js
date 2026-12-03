@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { validateCharacterProgression } from "../../lib/character-progression.js";
 import { ATTRIBUTE_IDS, ATTRIBUTE_LABELS } from "../../lib/character-creation.js";
 import { classPowers } from "../../lib/rules-engine/data/class-powers.js";
+import { deities } from "../../lib/rules-engine/data/deities.js";
+import { skills } from "../../lib/rules-engine/data/skills.js";
 import { classes } from "../../lib/rules-engine/data/classes.js";
 import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
 import { spells } from "../../lib/rules-engine/data/spells.js";
@@ -24,6 +26,15 @@ const powerCatalogs = {
 };
 
 const spellcastingClassIds = ["arcanist", "bard", "cleric", "druid"];
+const skillOptions = Object.values(skills).sort((a, b) =>
+  a.name.localeCompare(b.name, "pt-BR"),
+);
+const deityOptions = Object.values(deities).sort((a, b) =>
+  a.name.localeCompare(b.name, "pt-BR"),
+);
+const proficiencyOptions = [
+  ...new Set(Object.values(classes).flatMap(({ proficiencies }) => proficiencies)),
+];
 
 function getClassLevels(levels) {
   return levels.reduce((result, entry) => {
@@ -82,6 +93,9 @@ function CharacterProgression({
 }) {
   const [levels, setLevels] = useState([{ classId: draft.classId }]);
   const [classChoices, setClassChoices] = useState(draft.classChoices || {});
+  const [deityId, setDeityId] = useState(draft.deityId || "");
+  const [worshipGood, setWorshipGood] = useState(Boolean(draft.worshipGood));
+  const [worshipPantheon, setWorshipPantheon] = useState(false);
   const [knownSpellsByClass, setKnownSpellsByClass] = useState({});
   const [preparedSpellsByClass, setPreparedSpellsByClass] = useState({});
   const [selectedSchoolsByClass, setSelectedSchoolsByClass] = useState({});
@@ -89,7 +103,7 @@ function CharacterProgression({
 
   const trainedSkills = creationValidation.trainedSkills || [];
   const proficiencies = classes[draft.classId]?.proficiencies || [];
-  const deity = draft.deityId || null;
+  const deity = deityId || null;
 
   const progression = useMemo(
     () =>
@@ -102,6 +116,8 @@ function CharacterProgression({
         trainedSkills,
         proficiencies,
         deity,
+        worshipGood,
+        worshipPantheon,
         knownSpellIds: Object.values(knownSpellsByClass).flat(),
         knownSpellsByClass,
         preparedSpellsByClass,
@@ -116,6 +132,8 @@ function CharacterProgression({
       trainedSkills,
       proficiencies,
       deity,
+      worshipGood,
+      worshipPantheon,
       knownSpellsByClass,
       preparedSpellsByClass,
       selectedSchoolsByClass,
@@ -159,6 +177,8 @@ function CharacterProgression({
       trainedSkills,
       proficiencies,
       deity,
+      worshipGood,
+      worshipPantheon,
     });
     let classProgression = null;
     try {
@@ -384,6 +404,75 @@ function CharacterProgression({
                           {selectedPower.effectDescription}
                         </p>
                       )}
+                      {["treinamento-em-pericia", "foco-em-pericia"].includes(
+                        entry.power?.id,
+                      ) && (
+                        <label className={styles.field}>
+                          <span>
+                            {entry.power.id === "foco-em-pericia"
+                              ? "Perícia treinada para receber Foco"
+                              : "Perícia que será treinada"}
+                          </span>
+                          <select
+                            value={entry.power?.options?.skillId || ""}
+                            onChange={(event) =>
+                              updatePowerOption(index, "skillId", event.target.value)
+                            }
+                          >
+                            <option value="">Selecione uma perícia</option>
+                            {skillOptions
+                              .filter((skill) =>
+                                entry.power.id === "foco-em-pericia"
+                                  ? context.character.trainedSkills.includes(skill.id)
+                                  : !context.character.trainedSkills.includes(skill.id),
+                              )
+                              .map((skill) => (
+                                <option key={skill.id} value={skill.id}>
+                                  {skill.name}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      )}
+                      {entry.power?.id === "proficiencia" && (
+                        <label className={styles.field}>
+                          <span>Proficiência concedida</span>
+                          <select
+                            value={entry.power?.options?.proficiencyId || ""}
+                            onChange={(event) =>
+                              updatePowerOption(
+                                index,
+                                "proficiencyId",
+                                event.target.value,
+                              )
+                            }
+                          >
+                            <option value="">Selecione uma proficiência</option>
+                            {proficiencyOptions
+                              .filter(
+                                (proficiency) =>
+                                  !proficiencies.includes(proficiency),
+                              )
+                              .map((proficiency) => (
+                                <option key={proficiency} value={proficiency}>
+                                  {proficiency}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      )}
+                      {entry.power?.id === "foco-em-arma" && (
+                        <label className={styles.field}>
+                          <span>Arma escolhida</span>
+                          <input
+                            value={entry.power?.options?.weaponId || ""}
+                            onChange={(event) =>
+                              updatePowerOption(index, "weaponId", event.target.value)
+                            }
+                            placeholder="Informe o nome da arma"
+                          />
+                        </label>
+                      )}
                       {selectedPower?.effect?.attributeBonus && (
                         <label className={styles.field}>
                           <span>Atributo que receberá +1</span>
@@ -410,7 +499,7 @@ function CharacterProgression({
                     </div>
                   )}
 
-                  {classId === "arcanist" && (
+                  {classId === "arcanist" && classLevel === 1 && (
                     <label className={styles.field}>
                       <span>Caminho do Arcanista</span>
                       <select
@@ -431,6 +520,62 @@ function CharacterProgression({
                         ))}
                       </select>
                     </label>
+                  )}
+
+                  {classId === "paladin" && classLevel === 1 && (
+                    <div className={styles.classChoiceFields}>
+                      <label className={styles.field}>
+                        <span>Divindade do Paladino</span>
+                        <select
+                          value={deityId}
+                          onChange={(event) => setDeityId(event.target.value)}
+                        >
+                          <option value="">Selecione uma divindade</option>
+                          {deityOptions.map((deityOption) => (
+                            <option key={deityOption.id} value={deityOption.id}>
+                              {deityOption.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className={styles.choiceCheck}>
+                        <input
+                          type="checkbox"
+                          checked={worshipGood}
+                          onChange={(event) => setWorshipGood(event.target.checked)}
+                        />
+                        Cultuar o bem em vez de uma divindade
+                      </label>
+                    </div>
+                  )}
+
+                  {classId === "cleric" && classLevel === 1 && (
+                    <div className={styles.classChoiceFields}>
+                      <label className={styles.field}>
+                        <span>Divindade do Clérigo</span>
+                        <select
+                          value={deityId}
+                          onChange={(event) => setDeityId(event.target.value)}
+                        >
+                          <option value="">Selecione uma divindade</option>
+                          {deityOptions.map((deityOption) => (
+                            <option key={deityOption.id} value={deityOption.id}>
+                              {deityOption.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className={styles.choiceCheck}>
+                        <input
+                          type="checkbox"
+                          checked={worshipPantheon}
+                          onChange={(event) =>
+                            setWorshipPantheon(event.target.checked)
+                          }
+                        />
+                        Cultuar o Panteão como um todo
+                      </label>
+                    </div>
                   )}
 
                   {index > 0 && (
@@ -506,7 +651,7 @@ function CharacterProgression({
                   return (
                     <div className={styles.spellClass} key={classId}>
                       <h4>{classes[classId].name}</h4>
-                      {classId === "arcanist" && (
+                      {classId === "arcanist" && classLevel === 1 && (
                         <p className={styles.note}>
                           Selecione o caminho do Arcanista em um dos níveis
                           acima para liberar a lista de magias.
@@ -651,6 +796,28 @@ function CharacterProgression({
               })}
             </div>
           )}
+
+          <div className={styles.skillProgression}>
+            <h3>Perícias na progressão</h3>
+            <p className={styles.note}>
+              O bônus acompanha o nível total do personagem; treinamentos
+              adquiridos por poderes também são considerados.
+            </p>
+            <div className={styles.skillGrid}>
+              {Object.values(skills).map((skill) => {
+                const score = progression.skillScores?.[skill.id];
+                const trained = progression.trainedSkills?.includes(skill.id);
+                if (score === null || score === undefined) return null;
+                return (
+                  <div key={skill.id}>
+                    <span>{skill.name}</span>
+                    <strong>{score > 0 ? "+" : ""}{score}</strong>
+                    <small>{trained ? "Treinada" : "Não treinada"}</small>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
           <div className={progression.valid ? styles.valid : styles.errors}>
             <strong>
