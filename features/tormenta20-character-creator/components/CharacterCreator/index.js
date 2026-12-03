@@ -2018,6 +2018,31 @@ function CharacterCreator() {
                 </span>
               </label>
             )}
+            {draft.classId === "cleric" && (
+              <label
+                className={
+                  styles.switchOption +
+                  (draft.worshipPantheon ? " " + styles.switchSelected : "")
+                }
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={draft.worshipPantheon}
+                  onChange={(event) => {
+                    updateDraft("worshipPantheon", event.target.checked);
+                    if (event.target.checked) {
+                      updateDraft("deityId", "");
+                      updateDraft("deityPowers", []);
+                    }
+                  }}
+                />
+                <span className={styles.switchTrack} aria-hidden="true" />
+                <span>
+                  Clérigo do Panteão — não recebe poderes concedidos
+                </span>
+              </label>
+            )}
             {selectedDeity && (
               <div className={styles.subsection}>
                 <h3>
