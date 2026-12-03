@@ -1399,7 +1399,7 @@ function CharacterCreator() {
                     <option value="alchemical-items">Dez itens alquímicos (até T$ 500)</option>
                   </select>
                   <FieldError id="initial-prototype-type-error">
-                    {getFieldErrors("Protótipo").join(" ")}
+                    {getFieldErrors("escolha o tipo de protótipo").join(" ")}
                   </FieldError>
                 </label>
                 {draft.classFeatureChoices?.prototype?.type === "superior-item" && (
