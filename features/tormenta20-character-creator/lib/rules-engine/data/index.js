@@ -1,5 +1,6 @@
 export { attributes } from "./attributes.js";
 export { armors } from "./armors.js";
+export { ammunition } from "./ammunition.js";
 export { classes } from "./classes.js";
 export { classProgressions } from "./class-progressions.js";
 export { deities } from "./deities.js";
@@ -7,6 +8,7 @@ export { generalPowers } from "./general-powers.js";
 export { grantedPowers } from "./granted-powers.js";
 export { tormentaPowers } from "./tormenta-powers.js";
 export { origins } from "./origins.js";
+export { equipmentItems } from "./items.js";
 export { races } from "./races.js";
 export { skills } from "./skills.js";
 export { spells } from "./spells.js";
