@@ -1,5 +1,11 @@
 import { classes } from "./rules-engine/data/classes.js";
-import { classPowers } from "./rules-engine/data/class-powers.js";
+import {
+  arcanistFamiliarOptions,
+  barbarianTotems,
+  classPowers,
+  druidAnimalCompanionTypes,
+  druidWildShapeForms,
+} from "./rules-engine/data/class-powers.js";
 import { generalPowers } from "./rules-engine/data/general-powers.js";
 import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import {
@@ -120,6 +126,31 @@ function validatePowerChoice({
       !choice.options[optionKey].trim()
     ) {
       return "Complete as opções adicionais exigidas pelo poder escolhido.";
+    }
+  }
+
+  const validOptionValues = {
+    schoolId: [
+      "abjuration",
+      "conjuration",
+      "divination",
+      "enchantment",
+      "evocation",
+      "illusion",
+      "necromancy",
+      "transmutation",
+    ],
+    familiarId: Object.keys(arcanistFamiliarOptions),
+    totemId: Object.keys(barbarianTotems),
+    companionType: Object.keys(druidAnimalCompanionTypes),
+    formId: Object.keys(druidWildShapeForms),
+  };
+  for (const [optionKey, validValues] of Object.entries(validOptionValues)) {
+    if (
+      choice.options?.[optionKey] &&
+      !validValues.includes(choice.options[optionKey])
+    ) {
+      return "Escolha uma opção válida para o poder selecionado.";
     }
   }
 
