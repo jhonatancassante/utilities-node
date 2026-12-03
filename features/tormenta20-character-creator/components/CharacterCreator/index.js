@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 
-import { rollAttributeSet } from "../../lib/attribute-rolling.js";
-
 import FieldError from "../../../../components/FieldError";
+import { rollAttributeSet } from "../../lib/attribute-rolling.js";
 
 import {
   ATTRIBUTE_COSTS,
@@ -1232,7 +1231,11 @@ function CharacterCreator() {
               <span className={styles.step}>03</span>
               <div>
                 <h2>Atributos</h2>
-                <p>{draft.attributeMethod === "point-buy" ? "Distribua os 10 pontos da compra de atributos." : "Distribua os modificadores obtidos nas rolagens."}</p>
+                <p>
+                  {draft.attributeMethod === "point-buy"
+                    ? "Distribua os 10 pontos da compra de atributos."
+                    : "Distribua os modificadores obtidos nas rolagens."}
+                </p>
               </div>
             </div>
             <label className={styles.field}>
@@ -1316,7 +1319,9 @@ function CharacterCreator() {
                   draft.rolledAttributeAssignments?.[attribute] || "";
                 const unavailableIds = new Set(
                   Object.entries(draft.rolledAttributeAssignments || {})
-                    .filter(([assignedAttribute]) => assignedAttribute !== attribute)
+                    .filter(
+                      ([assignedAttribute]) => assignedAttribute !== attribute,
+                    )
                     .map(([, resultId]) => resultId)
                     .filter(Boolean),
                 );
