@@ -956,7 +956,6 @@ function CharacterProgression({
                           selected={entry.power?.id || ""}
                           onChange={(value) => handlePowerChange(index, value)}
                           emptyLabel="Selecione um poder"
-                          styles={styles}
                         />
                       </div>
                       )}
