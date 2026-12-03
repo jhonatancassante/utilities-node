@@ -301,6 +301,7 @@ export function resolveSpellcastingLoadout({
   additionalKnownSpells = 0,
   hasRequiredFocus = true,
   hasGrimoire = true,
+  additionalAllowedSpellIds = [],
 }) {
   const progress = getSpellcastingProgress({
     classId,
@@ -329,9 +330,10 @@ export function resolveSpellcastingLoadout({
     errors.push("O caminho Mago exige um grimório.");
   }
 
+  const additionalAllowedIds = new Set(additionalAllowedSpellIds);
   const available = spells.filter(
     (spell) =>
-      spell.type === progress.type &&
+      (spell.type === progress.type || additionalAllowedIds.has(spell.id)) &&
       spell.circle <= progress.maximumCircle &&
       (!selectedSchools.length || selectedSchools.includes(spell.school)),
   );
