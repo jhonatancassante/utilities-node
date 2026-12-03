@@ -228,6 +228,7 @@ export function validateCharacterCreation(draft) {
     classSkillResult = resolveClassSkillSelection({
       classId: draft.classId,
       selectedSkills: draft.classSkills || [],
+      groupSelections: draft.classSkillGroupSelections || {},
       intelligenceSkills: draft.intelligenceSkills || [],
       intelligence: Math.max(0, attributes.intelligence || 0),
     });
