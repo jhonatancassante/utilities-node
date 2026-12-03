@@ -25,7 +25,8 @@ describe("motor de regras de Tormenta20 — progressão", () => {
   test("calcula PV e PM de personagem multiclasse", () => {
     const result = calculateMulticlassStats({
       attributes: { constitution: 2, dexterity: 1, intelligence: 3 },
-      classLevels: { arcanist: 3, warrior: 1 },
+      classLevels: { warrior: 1, arcanist: 3 },
+      primaryClassId: "arcanist",
       classChoices: { arcanist: { magicPath: "mago" } },
     });
 
@@ -38,6 +39,7 @@ describe("motor de regras de Tormenta20 — progressão", () => {
     const result = calculateMulticlassStats({
       attributes: { constitution: 0, dexterity: 0 },
       classLevels: { arcanist: 1, barbarian: 1 },
+      primaryClassId: "arcanist",
       classChoices: { arcanist: { magicPath: "mago" } },
     });
 
@@ -49,6 +51,7 @@ describe("motor de regras de Tormenta20 — progressão", () => {
       calculateMulticlassStats({
         attributes: {},
         classLevels: { arcanist: 20, warrior: 1 },
+        primaryClassId: "arcanist",
         classChoices: { arcanist: { magicPath: "mago" } },
       }),
     ).toThrow();
@@ -72,5 +75,17 @@ describe("motor de regras de Tormenta20 — características de classe", () => {
     expect(() =>
       getCharacterClassProgression({ arcanist: 20, warrior: 1 }),
     ).toThrow();
+  });
+});
+
+describe("motor de regras de Tormenta20 — classe inicial", () => {
+  test("exige classe inicial explícita para personagens multiclasse", () => {
+    expect(() =>
+      calculateMulticlassStats({
+        attributes: { constitution: 0 },
+        classLevels: { arcanist: 1, barbarian: 1 },
+        classChoices: { arcanist: { magicPath: "mago" } },
+      }),
+    ).toThrow("Informe a classe em que o personagem começou.");
   });
 });

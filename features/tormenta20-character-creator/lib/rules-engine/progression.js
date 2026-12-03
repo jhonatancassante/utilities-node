@@ -57,6 +57,7 @@ export function getSkillLevelBonus(level) {
 export function calculateMulticlassStats({
   attributes,
   classLevels,
+  primaryClassId,
   classChoices = {},
   armorDefense = 0,
   shieldDefense = 0,
@@ -74,6 +75,15 @@ export function calculateMulticlassStats({
     (total, [, level]) => total + level,
     0,
   );
+  const effectivePrimaryClassId =
+    primaryClassId || (entries.length === 1 ? entries[0][0] : null);
+
+  if (
+    !effectivePrimaryClassId ||
+    !entries.some(([classId]) => classId === effectivePrimaryClassId)
+  ) {
+    throw new Error("Informe a classe em que o personagem começou.");
+  }
 
   if (
     entries.some(([, level]) => !Number.isInteger(level) || level < 1) ||
@@ -93,8 +103,8 @@ export function calculateMulticlassStats({
     }
 
     const constitution = attributes?.constitution || 0;
-    const isFirstClass = maximumHitPoints === 0;
-    const firstLevelHitPoints = isFirstClass
+    const isPrimaryClass = classId === effectivePrimaryClassId;
+    const firstLevelHitPoints = isPrimaryClass
       ? characterClass.hitPoints.initial + constitution
       : characterClass.hitPoints.perLevel + constitution;
     const additionalLevels = level - 1;
