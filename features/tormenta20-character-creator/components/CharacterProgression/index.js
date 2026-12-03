@@ -177,6 +177,10 @@ function getPowerOptions({
         trainedSkills: character.trainedSkills?.length
           ? [...character.trainedSkills, "chosen-skill"]
           : [],
+        proficiencies:
+          power.id === "foco-em-arma"
+            ? [...(character.proficiencies || []), "chosen-weapon"]
+            : character.proficiencies,
         powers: [...selectedPowers.general, ...selectedPowers.class],
         tormentaPowers: selectedPowers.tormenta,
       });
