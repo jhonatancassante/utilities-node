@@ -251,15 +251,36 @@ describe("motor de regras de Tormenta20 — perícias iniciais de classe", () =>
     expect(result.valid).toBe(false);
   });
 
-  test("permite uma escolha válida no grupo alternativo de guerreiro", () => {
+  test("permite escolher Luta como perícia obrigatória e Pontaria entre as duas adicionais", () => {
     const result = resolveClassSkillSelection({
       classId: "warrior",
-      selectedSkills: ["fight", "animalHandling", "athletics"],
+      groupSelections: { 0: "fight" },
+      selectedSkills: ["aim", "animalHandling"],
       intelligence: 0,
       intelligenceSkills: [],
     });
 
     expect(result.valid).toBe(true);
+    expect(result.selected).toEqual([
+      "fortitude",
+      "fight",
+      "aim",
+      "animalHandling",
+    ]);
+  });
+
+  test("permite escolher Pontaria como perícia obrigatória e Luta entre as duas adicionais", () => {
+    const result = resolveClassSkillSelection({
+      classId: "warrior",
+      groupSelections: { 0: "aim" },
+      selectedSkills: ["fight", "animalHandling"],
+      intelligence: 0,
+      intelligenceSkills: [],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.selected).toContain("fight");
+    expect(result.selected).toContain("aim");
   });
 });
 
