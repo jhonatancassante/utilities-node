@@ -113,6 +113,65 @@ describe("criação de personagem de Tormenta20", () => {
     });
   });
 
+  test("distribui resultados rolados sem repetir a mesma ocorrência", () => {
+    const rolledAttributeResults = [
+      { id: "rolled-attribute-1", roll: 16 },
+      { id: "rolled-attribute-2", roll: 8 },
+      { id: "rolled-attribute-3", roll: 15 },
+      { id: "rolled-attribute-4", roll: 18 },
+      { id: "rolled-attribute-5", roll: 10 },
+      { id: "rolled-attribute-6", roll: 9 },
+    ];
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      attributeMethod: "roll",
+      rolledAttributeResults,
+      rolledAttributeAssignments: {
+        strength: "rolled-attribute-4",
+        dexterity: "rolled-attribute-1",
+        constitution: "rolled-attribute-3",
+        intelligence: "rolled-attribute-5",
+        wisdom: "rolled-attribute-2",
+        charisma: "rolled-attribute-6",
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.baseAttributes).toEqual({
+      strength: 4,
+      dexterity: 3,
+      constitution: 2,
+      intelligence: 0,
+      wisdom: -1,
+      charisma: -1,
+    });
+  });
+
+  test("rejeita a atribuição da mesma ocorrência de rolagem a mais de um atributo", () => {
+    const rolledAttributeResults = Array.from({ length: 6 }, (_, index) => ({
+      id: `rolled-attribute-${index + 1}`,
+      roll: 18,
+    }));
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      attributeMethod: "roll",
+      rolledAttributeResults,
+      rolledAttributeAssignments: {
+        strength: "rolled-attribute-1",
+        dexterity: "rolled-attribute-1",
+        constitution: "rolled-attribute-1",
+        intelligence: "rolled-attribute-1",
+        wisdom: "rolled-attribute-1",
+        charisma: "rolled-attribute-1",
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Cada resultado de rolagem só pode ser atribuído uma vez.",
+    );
+  });
+
   test("rejeita distribuição de atributos acima do orçamento", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
