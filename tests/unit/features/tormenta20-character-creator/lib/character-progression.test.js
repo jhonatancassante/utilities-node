@@ -386,6 +386,77 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.knownSpellIds).toContain("alarme");
   });
 
+  test("exige uma forma válida de devoção ao ingressar como Paladino", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "paladin" }],
+      attributes: { charisma: 1 },
+    });
+
+    expect(result.errors).toContain(
+      "O primeiro nível de paladino exige uma divindade ou o culto ao bem.",
+    );
+  });
+
+  test("exige divindade ao ingressar como Druida", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "druid" }],
+      attributes: { wisdom: 1 },
+    });
+
+    expect(result.errors).toContain(
+      "O primeiro nível de druida exige devoção a uma divindade.",
+    );
+  });
+
+  test("exige energia positiva ou negativa para o Clérigo do Panteão", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "cleric" }],
+      attributes: { wisdom: 1 },
+      worshipPantheon: true,
+    });
+
+    expect(result.errors).toContain(
+      "Escolha a energia que o Clérigo do Panteão irá canalizar.",
+    );
+  });
+
+  test("valida os dez itens alquímicos do Protótipo pelo custo total", () => {
+    const items = Array.from({ length: 10 }, (_, index) => ({
+      name: `Item ${index + 1}`,
+      price: 50,
+    }));
+    const validResult = validateCharacterProgression({
+      levels: [
+        {
+          classId: "inventor",
+          featureChoices: {
+            prototype: { type: "alchemical-items", items },
+          },
+        },
+      ],
+      attributes: { intelligence: 1 },
+    });
+
+    expect(validResult.valid).toBe(true);
+
+    items[0].price = 51;
+    const invalidResult = validateCharacterProgression({
+      levels: [
+        {
+          classId: "inventor",
+          featureChoices: {
+            prototype: { type: "alchemical-items", items },
+          },
+        },
+      ],
+      attributes: { intelligence: 1 },
+    });
+
+    expect(invalidResult.errors).toContain(
+      "Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.",
+    );
+  });
+
   test("valida perícias escolhidas para Especialista do Ladino", () => {
     const result = validateCharacterProgression({
       levels: [
