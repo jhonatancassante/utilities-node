@@ -86,7 +86,7 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
     expect(
       resolveHumanVersatility({
         selectedSkills: ["stealth"],
-        selectedGeneralPower: "combatDefense",
+        selectedGeneralPower: "combate-defensivo",
       }).valid,
     ).toBe(true);
   });
@@ -139,8 +139,8 @@ describe("motor de regras de Tormenta20 — origens", () => {
       resolveOriginBenefits({
         originId: "henchman",
         selectedSkills: ["fight"],
-        selectedPowers: ["combat-power-example"],
-        specialSelections: { combatPower: "combat-power-example" },
+        selectedPowers: ["ataque-poderoso"],
+        specialSelections: { combatPower: "ataque-poderoso" },
       }).valid,
     ).toBe(true);
   });
@@ -176,7 +176,7 @@ describe("motor de regras de Tormenta20 — escolhas raciais", () => {
     expect(
       resolveRaceChoices({
         raceId: "golem",
-        selections: { elementalSource: "fire", generalPower: "combatDefense" },
+        selections: { elementalSource: "fire", generalPower: "combate-defensivo" },
       }).valid,
     ).toBe(true);
   });
@@ -195,7 +195,7 @@ describe("motor de regras de Tormenta20 — deformidade do lefou", () => {
     expect(
       resolveLefouDeformity({
         selectedSkills: ["stealth"],
-        selectedTormentaPower: "red-power-example",
+        selectedTormentaPower: "antenas",
       }).valid,
     ).toBe(true);
   });
@@ -317,6 +317,43 @@ describe("motor de regras de Tormenta20 — magias raciais", () => {
         raceId: "qareen",
         selections: { mysticTattoo: "desejo" },
       }).valid,
+    ).toBe(false);
+  });
+});
+
+describe("motor de regras de Tormenta20 — requisitos avançados", () => {
+  test("valida classe, habilidade de classe e círculo de magia", () => {
+    expect(
+      evaluateRequirements(
+        {
+          all: [
+            { classId: "arcanist" },
+            { classFeature: "spellcasting" },
+            { spellCircle: 2 },
+          ],
+        },
+        {
+          classIds: ["arcanist"],
+          classFeatures: ["spellcasting"],
+          maximumSpellCircle: 2,
+        },
+      ).eligible,
+    ).toBe(true);
+  });
+
+  test("conta poderes da Tormenta para requisitos encadeados", () => {
+    expect(
+      evaluateRequirements(
+        { minPowers: 2 },
+        { powers: ["antenas", "carapaca"] },
+      ).eligible,
+    ).toBe(true);
+
+    expect(
+      evaluateRequirements(
+        { minPowers: 3 },
+        { powers: ["antenas", "carapaca"] },
+      ).eligible,
     ).toBe(false);
   });
 });

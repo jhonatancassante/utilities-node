@@ -5,6 +5,7 @@ import { skills as skillsById } from "./data/skills.js";
 import { deities as deitiesById } from "./data/deities.js";
 import { spells as spellsCatalog } from "./data/spells.js";
 import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js";
+import { generalPowers as generalPowersById } from "./data/general-powers.js";
 
 function describeMissingRequirement(requirement) {
   if (requirement.minLevel) {
@@ -231,6 +232,10 @@ export function resolveHumanVersatility({
   }
 
   if (selectedGeneralPower) {
+    if (!generalPowersById[selectedGeneralPower]) {
+      errors.push("Escolha um poder geral válido.");
+    }
+
     if (selectedSkills.length !== 1) {
       errors.push(
         "Ao trocar uma perícia por um poder geral, escolha exatamente uma perícia.",
@@ -323,6 +328,20 @@ export function resolveOriginBenefits({
       errors.push(
         "Um ou mais poderes não fazem parte dos benefícios da origem.",
       );
+    }
+
+    if (
+      specialSelections.combatPower &&
+      generalPowersById[specialSelections.combatPower]?.category !== "combat"
+    ) {
+      errors.push("A escolha especial deve ser um poder de combate válido.");
+    }
+
+    if (
+      specialSelections.tormentaPower &&
+      !tormentaPowersById[specialSelections.tormentaPower]
+    ) {
+      errors.push("A escolha especial deve ser um poder da Tormenta válido.");
     }
 
     if (
@@ -457,8 +476,8 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     }
 
     if (choiceId === "generalPower") {
-      if (!selections.generalPower) {
-        errors.push("Escolha o poder geral concedido pelo Propósito de Criação.");
+      if (!generalPowersById[selections.generalPower]) {
+        errors.push("Escolha um poder geral válido para o Propósito de Criação.");
         continue;
       }
 
@@ -486,6 +505,10 @@ export function resolveLefouDeformity({
   }
 
   if (selectedTormentaPower) {
+    if (!tormentaPowersById[selectedTormentaPower]) {
+      errors.push("Escolha um poder da Tormenta válido.");
+    }
+
     if (selectedSkills.length !== 1) {
       errors.push(
         "Ao trocar uma perícia por um poder da Tormenta, escolha exatamente uma perícia.",
