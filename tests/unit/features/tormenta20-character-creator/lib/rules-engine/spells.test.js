@@ -115,6 +115,11 @@ describe("catálogo de magias de Tormenta20", () => {
       "silencio",
       "servos-invisiveis",
       "seta-infalivel-de-talude",
+      "marca-da-obediencia",
+      "metamorfose",
+      "miragem",
+      "toque-chocante",
+      "toque-vampirico",
       "servo-divino",
       "servo-morto-vivo",
       "teia",
@@ -188,6 +193,24 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "seta-infalivel-de-talude").enhancements,
     ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "marca-da-obediencia").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "metamorfose").enhancements,
+    ).toHaveLength(7);
+    expect(
+      spells.find(({ id }) => id === "miragem").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "toque-chocante").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "toque-vampirico").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "miragem").enhancements[1].specialCosts,
+    ).toContain("T$ 1.000");
     expect(
       spells.find(({ id }) => id === "alarme").resistance,
     ).toBeNull();
