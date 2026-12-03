@@ -1,4 +1,5 @@
 export { attributes } from "./attributes.js";
+export { armors } from "./armors.js";
 export { classes } from "./classes.js";
 export { classProgressions } from "./class-progressions.js";
 export { deities } from "./deities.js";
@@ -9,3 +10,4 @@ export { origins } from "./origins.js";
 export { races } from "./races.js";
 export { skills } from "./skills.js";
 export { spells } from "./spells.js";
+export { weapons } from "./weapons.js";
