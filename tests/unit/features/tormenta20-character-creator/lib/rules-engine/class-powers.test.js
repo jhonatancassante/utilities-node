@@ -43,6 +43,36 @@ describe("poderes específicos de classe", () => {
     ).toEqual([]);
   });
 
+  test("não libera poderes de uma classe ausente na multiclasse", () => {
+    expect(
+      getAvailableClassPowers("arcanist", {
+        classLevels: { warrior: 8 },
+        classLevel: 8,
+      }),
+    ).toEqual([]);
+  });
+
+  test("usa o nível específico da classe para validar requisitos", () => {
+    expect(
+      validateClassPowerSelection({
+        classId: "bard",
+        powerIds: ["star-power"],
+        character: {
+          classLevels: { warrior: 8, bard: 5 },
+          classLevel: 8,
+        },
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("não usa o nível geral quando a classe possui nível zero no mapa", () => {
+    expect(
+      getAvailableClassPowers("arcanist", {
+        classLevels: { warrior: 8, arcanist: 0 },
+        classLevel: 8,
+      }),
+    ).toEqual([]);
+  });
   test("filtra os poderes de Bruxo de acordo com o caminho e os treinamentos", () => {
     const powers = getAvailableClassPowers("arcanist", {
       classLevel: 2,
