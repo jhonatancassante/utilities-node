@@ -22,6 +22,8 @@ export function calculateSkillBonus({
   raceId,
   raceChoices = {},
   environment,
+  wearingArmor = false,
+  heavyClothing = false,
 }) {
   const skill = skills[skillId];
 
@@ -60,6 +62,13 @@ export function calculateSkillBonus({
         ? 2
         : 0
       : 0;
+  const trogStealthBonus =
+    raceId === "trog" &&
+    skillId === "stealth" &&
+    !wearingArmor &&
+    !heavyClothing
+      ? 5
+      : 0;
 
   return (
     Math.floor(level / 2) +
@@ -68,6 +77,7 @@ export function calculateSkillBonus({
     otherBonus +
     racialSkillBonus +
     undergroundBonus +
+    trogStealthBonus +
     (skill.armorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0)
   );
 }

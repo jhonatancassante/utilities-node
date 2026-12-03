@@ -94,9 +94,15 @@ function evaluateSingleRequirement(requirement, character) {
     return [describeMissingRequirement(requirement)];
   }
 
+  const selectedPowerIds = [
+    ...(character.powers || []),
+    ...(character.tormentaPowers || []),
+    ...(character.grantedPowers || []),
+  ];
+
   if (
     requirement.power &&
-    !(character.powers || []).includes(requirement.power)
+    !selectedPowerIds.includes(requirement.power)
   ) {
     return [describeMissingRequirement(requirement)];
   }
