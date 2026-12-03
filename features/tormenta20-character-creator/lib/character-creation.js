@@ -21,6 +21,27 @@ import { generalPowers } from "./rules-engine/data/general-powers.js";
 import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import { grantedPowers } from "./rules-engine/data/granted-powers.js";
 
+function normalizeCraftSpecialization(value) {
+  const normalized = value
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/g, "");
+  const aliases = {
+    alchemist: "alchemist",
+    alquimista: "alchemist",
+    cook: "cook",
+    cozinheiro: "cook",
+    farmer: "farmer",
+    fazendeiro: "farmer",
+    miner: "miner",
+    mineiro: "miner",
+    minerador: "miner",
+  };
+
+  return aliases[normalized] || normalized;
+}
+
 export const ATTRIBUTE_IDS = Object.freeze([
   "strength",
   "dexterity",
@@ -308,9 +329,13 @@ export function validateCharacterCreation(draft) {
         : draft.skillSpecializations?.[source]?.trim(),
     );
 
+    const normalizedSpecializations = specializations.map((specialization) =>
+      specialization ? normalizeCraftSpecialization(specialization) : "",
+    );
+
     if (
       specializations.some((specialization) => !specialization) ||
-      new Set(specializations).size !== specializations.length
+      new Set(normalizedSpecializations).size !== specializations.length
     ) {
       errors.push(
         "Cada treinamento em Ofício deve ter uma especialização informada e diferente das demais.",
