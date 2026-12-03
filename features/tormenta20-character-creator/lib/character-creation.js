@@ -1,0 +1,499 @@
+import {
+  applyRaceModifiers,
+  calculateDerivedStats,
+  calculateSkillBonus,
+  canChooseDeity,
+  convertRollToAttribute,
+  resolveClassSkillSelection,
+  resolveHumanVersatility,
+  resolveLefouDeformity,
+  resolveOriginBenefits,
+  resolveRaceChoices,
+  validatePointBuy,
+  validateRolledAttributes,
+} from "./rules-engine/index.js";
+import { classes } from "./rules-engine/data/classes.js";
+import { deities } from "./rules-engine/data/deities.js";
+import { origins } from "./rules-engine/data/origins.js";
+import { races } from "./rules-engine/data/races.js";
+import { skills } from "./rules-engine/data/skills.js";
+import { generalPowers } from "./rules-engine/data/general-powers.js";
+import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
+import { grantedPowers } from "./rules-engine/data/granted-powers.js";
+
+function normalizeCraftSpecialization(value) {
+  const normalized = value
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  const aliases = {
+    alchemist: "alchemist",
+    alquimista: "alchemist",
+    cook: "cook",
+    cozinheiro: "cook",
+    farmer: "farmer",
+    fazendeiro: "farmer",
+    miner: "miner",
+    mineiro: "miner",
+    minerador: "miner",
+  };
+
+  return aliases[normalized] || normalized;
+}
+
+export const ATTRIBUTE_IDS = Object.freeze([
+  "strength",
+  "dexterity",
+  "constitution",
+  "intelligence",
+  "wisdom",
+  "charisma",
+]);
+
+export const ATTRIBUTE_LABELS = Object.freeze({
+  strength: "Força",
+  dexterity: "Destreza",
+  constitution: "Constituição",
+  intelligence: "Inteligência",
+  wisdom: "Sabedoria",
+  charisma: "Carisma",
+});
+
+export const ATTRIBUTE_COSTS = Object.freeze({
+  "-1": -1,
+  0: 0,
+  1: 1,
+  2: 2,
+  3: 4,
+  4: 7,
+});
+
+export function validateCharacterCreation(draft) {
+  const errors = [];
+  const characterClass = classes[draft.classId];
+  const race = races[draft.raceId];
+  const origin = origins.find(({ id }) => id === draft.originId);
+  const deity = draft.deityId ? deities[draft.deityId] : null;
+
+  if (!draft.name?.trim()) {
+    errors.push("Informe o nome do personagem.");
+  }
+
+  if (!race) {
+    errors.push("Escolha uma raça válida.");
+  }
+
+  if (!characterClass) {
+    errors.push("Escolha uma classe válida.");
+  }
+
+  if (!draft.originId && race?.choices?.origin?.allowed !== false) {
+    errors.push("Escolha uma origem.");
+  }
+
+  if (draft.originId && !origin) {
+    errors.push("Escolha uma origem válida.");
+  }
+
+  let pointBuy = null;
+  let baseAttributes = draft.baseAttributes || {};
+  let attributeSelectionValid = false;
+
+  if ((draft.attributeMethod || "point-buy") === "roll") {
+    const hasGeneratedResults = Array.isArray(draft.rolledAttributeResults);
+    const hasResults = hasGeneratedResults
+      ? draft.rolledAttributeResults.length > 0
+      : true;
+
+    if (hasResults) {
+      const assignments = draft.rolledAttributeAssignments || {};
+      const resultById = new Map(
+        (draft.rolledAttributeResults || []).map((result) => [
+          result.id,
+          result,
+        ]),
+      );
+      const assignedIds = ATTRIBUTE_IDS.map(
+        (attribute) => assignments[attribute],
+      );
+      const selectedResults = ATTRIBUTE_IDS.map((attribute) =>
+        resultById.get(assignments[attribute]),
+      );
+      const allAssigned = selectedResults.every(Boolean);
+      const uniqueAssignments = new Set(assignedIds.filter(Boolean)).size;
+
+      if (hasGeneratedResults && !allAssigned) {
+        errors.push("Distribua os seis resultados rolados entre os atributos.");
+      } else if (
+        hasGeneratedResults &&
+        uniqueAssignments !== ATTRIBUTE_IDS.length
+      ) {
+        errors.push(
+          "Cada resultado rolado deve ser atribuído a um único atributo.",
+        );
+      } else {
+        const convertedAttributes = {};
+
+        for (const attribute of ATTRIBUTE_IDS) {
+          try {
+            const result = hasGeneratedResults
+              ? resultById.get(assignments[attribute])
+              : null;
+            const roll = hasGeneratedResults
+              ? result?.roll
+              : Number(draft.attributeRolls?.[attribute]);
+
+            convertedAttributes[attribute] = convertRollToAttribute(roll);
+          } catch (error) {
+            errors.push(`${ATTRIBUTE_LABELS[attribute]}: ${error.message}`);
+          }
+        }
+
+        if (Object.keys(convertedAttributes).length === ATTRIBUTE_IDS.length) {
+          const rolledValidation =
+            validateRolledAttributes(convertedAttributes);
+          errors.push(...rolledValidation.errors);
+          attributeSelectionValid = rolledValidation.valid;
+          baseAttributes = convertedAttributes;
+        }
+      }
+    }
+  } else {
+    pointBuy = validatePointBuy(baseAttributes);
+    errors.push(...pointBuy.errors);
+    attributeSelectionValid = pointBuy.valid;
+  }
+
+  let attributes = null;
+  if (race && attributeSelectionValid) {
+    try {
+      attributes = applyRaceModifiers(baseAttributes, draft.raceId, {
+        ...draft.raceSelections,
+        flexibleAttributes: draft.flexibleAttributes || [],
+      });
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+
+  let raceChoiceResult = { valid: true, errors: [] };
+  if (race) {
+    raceChoiceResult = resolveRaceChoices({
+      raceId: draft.raceId,
+      selections: draft.raceSelections || {},
+    });
+    errors.push(...raceChoiceResult.errors);
+
+    if (draft.raceId === "human") {
+      const result = resolveHumanVersatility({
+        selectedSkills: draft.versatilitySkills || [],
+        selectedGeneralPower: draft.versatilityPower || null,
+      });
+      errors.push(...result.errors);
+    }
+
+    if (draft.raceId === "lefou") {
+      const result = resolveLefouDeformity({
+        selectedSkills: draft.deformitySkills || [],
+        selectedTormentaPower: draft.deformityPower || null,
+      });
+      errors.push(...result.errors);
+    }
+  }
+
+  const racialSkills = draft.racialSkills || [];
+  const raceMemorySkill =
+    draft.raceSelections?.posthumousMemory?.type === "trained-skill"
+      ? [draft.raceSelections.posthumousMemory.id]
+      : [];
+  const raceGrantedSkills = [...racialSkills, ...raceMemorySkill];
+  const requiredRacialSkillCount = race?.traits?.bonusTrainedSkillCount || 0;
+  if (racialSkills.length !== requiredRacialSkillCount) {
+    if (requiredRacialSkillCount > 0) {
+      errors.push(
+        `Escolha ${requiredRacialSkillCount} perícia(s) adicional(is) concedida(s) pela raça.`,
+      );
+    } else if (racialSkills.length > 0) {
+      errors.push("Esta raça não concede perícias adicionais livres.");
+    }
+  }
+
+  if (
+    new Set(racialSkills).size !== racialSkills.length ||
+    racialSkills.some((skillId) => !Object.hasOwn(skills, skillId))
+  ) {
+    errors.push("Escolha perícias raciais válidas e diferentes.");
+  }
+
+  let classSkillResult = { valid: true, errors: [], selected: [] };
+  if (characterClass && attributes) {
+    classSkillResult = resolveClassSkillSelection({
+      classId: draft.classId,
+      selectedSkills: draft.classSkills || [],
+      groupSelections: draft.classSkillGroupSelections || {},
+      intelligenceSkills: draft.intelligenceSkills || [],
+      intelligence: Math.max(0, attributes.intelligence || 0),
+    });
+    errors.push(...classSkillResult.errors);
+  }
+
+  let originResult = { valid: true, errors: [], selected: null };
+  if (origin && draft.raceId !== "golem") {
+    const specialSelections = { ...(draft.originSpecialSelections || {}) };
+    const selectedPowers =
+      draft.originId === "amnesiac"
+        ? ["gradual-memories"]
+        : [...(draft.originPowers || [])];
+
+    if (specialSelections.combatPower) {
+      selectedPowers.push(specialSelections.combatPower);
+    }
+    if (specialSelections.tormentaPower) {
+      selectedPowers.push(specialSelections.tormentaPower);
+    }
+
+    originResult = resolveOriginBenefits({
+      originId: draft.originId,
+      selectedSkills: draft.originSkills || [],
+      selectedPowers,
+      specialSelections,
+    });
+    errors.push(...originResult.errors);
+  }
+
+  if (draft.classId === "paladin" && !draft.deityId && !draft.worshipGood) {
+    errors.push("O Paladino deve escolher uma divindade ou cultuar o bem.");
+  }
+
+  const selectedSkillEntries = [
+    ...(characterClass?.trainedSkills?.fixed || []).map((id) => ({
+      id,
+      source: "fixedClassSkills",
+    })),
+    ...(draft.racialSkills || []).map((id) => ({ id, source: "racialSkills" })),
+    ...raceMemorySkill.map((id) => ({ id, source: "posthumousMemory" })),
+    ...Object.values(draft.classSkillGroupSelections || {})
+      .filter(Boolean)
+      .map((id) => ({ id, source: "classSkillGroupSelections" })),
+    ...(draft.classSkills || []).map((id) => ({ id, source: "classSkills" })),
+    ...(draft.intelligenceSkills || []).map((id) => ({
+      id,
+      source: "intelligenceSkills",
+    })),
+    ...(draft.originSkills || []).map((id) => ({ id, source: "originSkills" })),
+    ...(draft.versatilitySkills || []).map((id) => ({
+      id,
+      source: "versatilitySkills",
+    })),
+    ...(draft.deformitySkills || []).map((id) => ({
+      id,
+      source: "deformitySkills",
+    })),
+    ...(draft.originId === "amnesiac" &&
+    draft.originSpecialSelections?.gameMasterSkill
+      ? [
+          {
+            id: draft.originSpecialSelections.gameMasterSkill,
+            source: "gameMasterSkill",
+          },
+        ]
+      : []),
+  ];
+  const skillSelectionsById = new Map();
+
+  for (const entry of selectedSkillEntries) {
+    const current = skillSelectionsById.get(entry.id) || [];
+    current.push(entry);
+    skillSelectionsById.set(entry.id, current);
+  }
+
+  const duplicatedSkills = [...skillSelectionsById.entries()]
+    .filter(([skillId, entries]) => skillId !== "craft" && entries.length > 1)
+    .map(([skillId]) => skills[skillId]?.name || skillId);
+
+  if (duplicatedSkills.length > 0) {
+    errors.push(
+      `Perícia(s) selecionada(s) mais de uma vez: ${duplicatedSkills.join(", ")}.`,
+    );
+  }
+
+  const selectedPowerEntries = [
+    ...(draft.originId === "amnesiac"
+      ? ["gradual-memories", draft.originSpecialSelections?.gameMasterPower]
+      : [
+          ...(draft.originPowers || []),
+          draft.originSpecialSelections?.combatPower,
+          draft.originSpecialSelections?.tormentaPower,
+        ]),
+    ...(draft.deityPowers || []),
+    draft.versatilityPower,
+    draft.deformityPower,
+    draft.raceSelections?.generalPower,
+    draft.raceSelections?.posthumousMemory?.type === "general-power"
+      ? draft.raceSelections.posthumousMemory.id
+      : "",
+  ].filter(Boolean);
+  const selectedPowerCounts = new Map();
+
+  for (const powerId of selectedPowerEntries) {
+    selectedPowerCounts.set(
+      powerId,
+      (selectedPowerCounts.get(powerId) || 0) + 1,
+    );
+  }
+
+  const duplicatedPowers = [...selectedPowerCounts.entries()]
+    .filter(
+      ([powerId, count]) =>
+        count > 1 &&
+        !(
+          generalPowers[powerId]?.repeatable ||
+          tormentaPowers[powerId]?.repeatable ||
+          grantedPowers[powerId]?.repeatable
+        ),
+    )
+    .map(
+      ([powerId]) =>
+        generalPowers[powerId]?.name ||
+        tormentaPowers[powerId]?.name ||
+        grantedPowers[powerId]?.name ||
+        powerId,
+    );
+
+  if (duplicatedPowers.length > 0) {
+    errors.push(
+      `Poder(es) selecionado(s) mais de uma vez: ${duplicatedPowers.join(", ")}.`,
+    );
+  }
+
+  const craftSelections = skillSelectionsById.get("craft") || [];
+  if (craftSelections.length > 0) {
+    const specializations = craftSelections.map(({ source }) =>
+      source === "originSkills" && origin?.specializations?.length
+        ? draft.originSpecialSelections?.craftSpecialization?.trim()
+        : draft.skillSpecializations?.[source]?.trim(),
+    );
+
+    const normalizedSpecializations = specializations.map((specialization) =>
+      specialization ? normalizeCraftSpecialization(specialization) : "",
+    );
+
+    if (
+      specializations.some((specialization) => !specialization) ||
+      new Set(normalizedSpecializations).size !== specializations.length
+    ) {
+      errors.push(
+        "Cada treinamento em Ofício deve ter uma especialização informada e diferente das demais.",
+      );
+    }
+  }
+
+  if (draft.deityId) {
+    if (!deity) {
+      errors.push("Escolha uma divindade válida.");
+    } else {
+      const eligibility = canChooseDeity({
+        deityId: draft.deityId,
+        raceId: draft.raceId,
+        lineage: draft.raceSelections?.lineage,
+        classIds: [draft.classId],
+        gender: draft.gender,
+      });
+
+      if (!eligibility.eligible) {
+        errors.push(eligibility.reason);
+      }
+
+      const requiredGrantedPowers = draft.classId === "paladin" ? 2 : 1;
+      const selectedGrantedPowers = draft.deityPowers || [];
+
+      if (selectedGrantedPowers.length !== requiredGrantedPowers) {
+        errors.push(
+          `Escolha ${requiredGrantedPowers} poder(es) concedido(s) pela divindade.`,
+        );
+      }
+
+      if (
+        selectedGrantedPowers.some(
+          (powerId) => !deity.grantedPowers.includes(powerId),
+        )
+      ) {
+        errors.push("Escolha poderes concedidos pela divindade selecionada.");
+      }
+
+      if (
+        new Set(selectedGrantedPowers).size !== selectedGrantedPowers.length
+      ) {
+        errors.push("Os poderes concedidos escolhidos devem ser diferentes.");
+      }
+    }
+  } else if ((draft.deityPowers || []).length > 0) {
+    errors.push(
+      "Escolha uma divindade antes de selecionar poderes concedidos.",
+    );
+  }
+
+  let derivedStats = null;
+  let skillScores = {};
+  if (characterClass && race && attributes) {
+    try {
+      derivedStats = calculateDerivedStats({
+        attributes,
+        classId: draft.classId,
+        level: 1,
+        classChoices: draft.classChoices || {},
+        raceId: draft.raceId,
+      });
+
+      const trainedSkills = new Set([
+        ...(classSkillResult.selected || []),
+        ...(originResult.selected?.skills || []),
+        ...raceGrantedSkills,
+        ...(draft.versatilitySkills || []),
+        ...(draft.deformitySkills || []),
+      ]);
+
+      skillScores = Object.fromEntries(
+        Object.keys(skills).map((skillId) => {
+          const trained = trainedSkills.has(skillId);
+          return [
+            skillId,
+            skills[skillId].trainedOnly && !trained
+              ? null
+              : calculateSkillBonus({
+                  skillId,
+                  attributes,
+                  level: 1,
+                  trained,
+                  raceId: draft.raceId,
+                  raceChoices: draft.raceSelections || {},
+                }),
+          ];
+        }),
+      );
+    } catch (error) {
+      errors.push(error.message);
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors: [...new Set(errors)],
+    pointBuy,
+    attributeMethod: draft.attributeMethod || "point-buy",
+    baseAttributes,
+    attributes,
+    derivedStats,
+    skillScores,
+    trainedSkills: [
+      ...(classSkillResult.selected || []),
+      ...raceGrantedSkills,
+      ...(draft.versatilitySkills || []),
+      ...(draft.deformitySkills || []),
+      ...(originResult.selected?.skills || []),
+    ],
+    originBenefits: originResult.selected,
+    raceChoices: raceChoiceResult,
+  };
+}

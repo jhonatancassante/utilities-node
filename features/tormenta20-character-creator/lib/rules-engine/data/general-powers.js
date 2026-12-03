@@ -342,11 +342,27 @@ const entries = [
   ],
 ];
 
+// Exceções expressas no livro v1.2: cada repetição exige uma escolha diferente.
+// Exceções expressas no livro v1.2: cada repetição exige uma escolha diferente.
+const repeatablePowerIds = new Set([
+  "foco-em-arma",
+  "foco-em-pericia",
+  "foco-em-magia",
+  "proficiencia",
+  "treinamento-em-pericia",
+]);
+
 export const generalPowers = Object.freeze(
   Object.fromEntries(
     entries.map(([id, name, category, requirements]) => [
       id,
-      { id, name, category, requirements },
+      {
+        id,
+        name,
+        category,
+        requirements,
+        repeatable: repeatablePowerIds.has(id),
+      },
     ]),
   ),
 );

@@ -306,8 +306,17 @@ export function resolveOriginBenefits({
       errors.push("Não escolha a mesma perícia mais de uma vez.");
     }
 
-    if (new Set(selectedPowers).size !== selectedPowers.length) {
-      errors.push("Não escolha o mesmo poder mais de uma vez.");
+    const duplicatedPowers = selectedPowers.filter(
+      (powerId, index) =>
+        selectedPowers.indexOf(powerId) !== index &&
+        !generalPowersById[powerId]?.repeatable &&
+        !tormentaPowersById[powerId]?.repeatable,
+    );
+
+    if (duplicatedPowers.length > 0) {
+      errors.push(
+        "Não escolha o mesmo poder mais de uma vez, exceto quando ele for repetível.",
+      );
     }
 
     if (selectedSkills.some((id) => !origin.skills.includes(id))) {
@@ -560,6 +569,7 @@ export function resolveLefouDeformity({
 export function resolveClassSkillSelection({
   classId,
   selectedSkills = [],
+  groupSelections = {},
   intelligenceSkills = [],
   intelligence = 0,
 }) {
@@ -573,11 +583,20 @@ export function resolveClassSkillSelection({
   const skillRules = characterClass.trainedSkills;
   const fixedSkills = skillRules.fixed || [];
   const groups = skillRules.chooseGroups || [];
-  const expectedClassChoices = skillRules.choose + groups.length;
-  const validClassChoices = new Set([
-    ...(skillRules.chooseFrom || []),
-    ...groups.flat(),
-  ]);
+  const expectedClassChoices = skillRules.choose || 0;
+  const validClassChoices = new Set(skillRules.chooseFrom || []);
+  const selectedGroupSkills = groups
+    .map((group, index) => {
+      const selected = groupSelections[index];
+
+      if (!selected || !group.includes(selected)) {
+        errors.push(`Escolha uma perícia do grupo obrigatório ${index + 1}.`);
+        return null;
+      }
+
+      return selected;
+    })
+    .filter(Boolean);
 
   if (selectedSkills.length !== expectedClassChoices) {
     errors.push(
@@ -593,12 +612,10 @@ export function resolveClassSkillSelection({
     errors.push("Uma ou mais perícias não estão disponíveis para esta classe.");
   }
 
-  for (const group of groups) {
-    const selectedFromGroup = selectedSkills.filter((id) => group.includes(id));
-
-    if (selectedFromGroup.length !== 1) {
-      errors.push("Escolha exatamente uma perícia de cada grupo obrigatório.");
-    }
+  if (selectedGroupSkills.some((id) => selectedSkills.includes(id))) {
+    errors.push(
+      "Uma perícia escolhida no grupo obrigatório não pode ser repetida.",
+    );
   }
 
   if (selectedSkills.some((id) => fixedSkills.includes(id))) {
@@ -622,7 +639,8 @@ export function resolveClassSkillSelection({
       (id) =>
         !Object.hasOwn(skillsById, id) ||
         fixedSkills.includes(id) ||
-        selectedSkills.includes(id),
+        selectedSkills.includes(id) ||
+        selectedGroupSkills.includes(id),
     )
   ) {
     errors.push(
@@ -635,7 +653,12 @@ export function resolveClassSkillSelection({
     errors,
     selected:
       errors.length === 0
-        ? [...fixedSkills, ...selectedSkills, ...intelligenceSkills]
+        ? [
+            ...fixedSkills,
+            ...selectedGroupSkills,
+            ...selectedSkills,
+            ...intelligenceSkills,
+          ]
         : [],
   };
 }
