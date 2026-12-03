@@ -36,6 +36,9 @@ const powerCatalogs = {
   tormenta: tormentaPowers,
   class: classPowers,
 };
+const generalPowerNamesById = Object.fromEntries(
+  Object.values(generalPowers).map((power) => [power.id, power.name]),
+);
 
 const spellcastingClassIds = ["arcanist", "bard", "cleric", "druid"];
 const hunterTerrainOptions = [
@@ -392,14 +395,12 @@ function describeClassPowerRequirement(requirement, classId) {
 }
 
 function formatGeneralPowerRequirement(requirement) {
-  const powerNames = Object.fromEntries(
-    Object.values(generalPowers).map((power) => [power.id, power.name]),
-  );
-
   return requirement.replace(
     /poder ([a-z0-9-]+)/gi,
     (match, powerId) =>
-      powerNames[powerId] ? "Poder " + powerNames[powerId] : match,
+      generalPowerNamesById[powerId]
+        ? "Poder " + generalPowerNamesById[powerId]
+        : match,
   );
 }
 
