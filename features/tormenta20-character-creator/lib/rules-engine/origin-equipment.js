@@ -28,6 +28,34 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
       return;
     }
 
+    if (entry.chooseItems) {
+      const items = choices[index];
+
+      if (
+        !Array.isArray(items) ||
+        items.length === 0 ||
+        items.some((item) =>
+          !item ||
+          typeof item.item !== "string" ||
+          typeof item.value !== "number" ||
+          item.value < 0,
+        )
+      ) {
+        errors.push("Informe um ou mais itens válidos para a origem Amnésico.");
+        return;
+      }
+
+      const totalValue = items.reduce((total, item) => total + item.value, 0);
+
+      if (totalValue > entry.maximumTotalValue) {
+        errors.push(`Os itens iniciais não podem ultrapassar T$ ${entry.maximumTotalValue}.`);
+        return;
+      }
+
+      selected.push(...items);
+      return;
+    }
+
     selected.push(entry);
   });
 

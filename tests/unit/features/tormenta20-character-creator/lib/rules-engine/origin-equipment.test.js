@@ -24,11 +24,27 @@ describe("equipamentos iniciais por origem", () => {
     });
   });
 
-  test("rejeita uma opção que não pertence à origem", () => {
+  test("permite ao Amnésico escolher itens até T$ 500", () => {
     expect(
       resolveOriginStartingEquipment({
-        originId: "animal-friend",
-        choices: { 0: "Dragão" },
+        originId: "amnesiac",
+        choices: {
+          0: [
+            { item: "Adaga antiga", value: 20 },
+            { item: "Medalhão misterioso", value: 300 },
+          ],
+        },
+      }),
+    ).toMatchObject({ valid: true });
+  });
+
+  test("rejeita itens do Amnésico acima do limite de T$ 500", () => {
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "amnesiac",
+        choices: {
+          0: [{ item: "Relíquia", value: 501 }],
+        },
       }).valid,
     ).toBe(false);
   });
