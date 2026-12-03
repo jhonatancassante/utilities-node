@@ -308,7 +308,7 @@ describe("motor de regras de Tormenta20 — magias raciais", () => {
     expect(
       resolveRaceChoices({
         raceId: "qareen",
-        selections: { mysticTattoo: "luz" },
+        selections: { elementalResistance: "fire", mysticTattoo: "luz" },
       }).valid,
     ).toBe(true);
 
