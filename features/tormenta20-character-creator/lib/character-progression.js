@@ -982,6 +982,21 @@ export function validateCharacterProgression({
         raceId,
       });
 
+      const manaBonusAttributes = new Set(
+        powerChoices
+          .filter((choice) => choice.type === "class")
+          .map((choice) =>
+            (classPowers[choice.classId] || []).find(
+              ({ id }) => id === choice.id,
+            )?.effect?.manaBonus,
+          )
+          .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
+      );
+      stats.maximumMana += [...manaBonusAttributes].reduce(
+        (total, attributeId) => total + (effectiveAttributes[attributeId] || 0),
+        0,
+      );
+
       for (const choice of powerChoices) {
         if (choice.id === "foco-em-pericia" && choice.options?.skillId) {
           const skillId = choice.options.skillId;
