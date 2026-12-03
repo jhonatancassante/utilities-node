@@ -1066,12 +1066,27 @@ function CharacterProgression({
                                       updateBloodlineChoice("spellIds", spellIds);
                                     }}
                                   >
-                                    <option value="">Selecione uma magia</option>
-                                    {spells.map((spell) => (
-                                      <option key={spell.id} value={spell.id}>
-                                        {spell.name}
-                                      </option>
-                                    ))}
+                                    <option value="">Selecione uma magia conhecida</option>
+                                    {spells
+                                      .filter((spell) =>
+                                        allSelectedKnownSpellIds.includes(spell.id),
+                                      )
+                                      .map((spell) => (
+                                        <option
+                                          key={spell.id}
+                                          value={spell.id}
+                                          disabled={(
+                                            classChoices.arcanist?.bloodlineChoices
+                                              ?.spellIds || []
+                                          ).some(
+                                            (selectedId, selectedIndex) =>
+                                              selectedIndex !== index &&
+                                              selectedId === spell.id,
+                                          )}
+                                        >
+                                          {spell.name} ({spell.circle}º círculo)
+                                        </option>
+                                      ))}
                                   </select>
                                 ),
                               )}
