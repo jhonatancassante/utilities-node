@@ -768,16 +768,6 @@ export function validateCharacterProgression({
     0,
   );
 
-  if (classLevels.paladin && !deity && !worshipGood) {
-    errors.push("O Paladino deve escolher uma divindade ou cultuar o bem na criação da ficha.");
-  }
-  if (classLevels.cleric && !deity && !worshipPantheon) {
-    errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão.");
-  }
-  if (classLevels.druid && !deity) {
-    errors.push("O Druida deve escolher uma divindade na criação da ficha.");
-  }
-
   if (worshipGood && !classLevels.paladin) {
     errors.push("Cultuar o bem é uma opção exclusiva do Paladino.");
   }
