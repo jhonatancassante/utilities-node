@@ -568,7 +568,14 @@ export function validateCharacterProgression({
         trainedSkills: effectiveTrainedSkills,
         proficiencies: effectiveProficiencies,
         deity,
-        grantedPowers: [],
+        grantedPowers: deityPowers,
+        classFeatures: classFeaturesByLevel.flatMap(({ features }) => features),
+        classPaths: Object.fromEntries(
+          Object.entries(classChoices).map(([id, choices]) => [
+            id,
+            choices?.path || choices?.magicPath,
+          ]),
+        ),
         powers: [...selectedPowers.general, ...selectedPowers.class],
         tormentaPowers: selectedPowers.tormenta,
         knownSpellIds,
