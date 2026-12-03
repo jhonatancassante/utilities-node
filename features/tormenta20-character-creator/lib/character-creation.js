@@ -129,7 +129,7 @@ export function validateCharacterCreation(draft) {
         hasGeneratedResults &&
         uniqueAssignments !== ATTRIBUTE_IDS.length
       ) {
-        errors.push("Cada resultado de rolagem só pode ser atribuído uma vez.");
+        errors.push("Cada resultado rolado deve ser atribuído a um único atributo.");
       } else {
         const convertedAttributes = {};
 
