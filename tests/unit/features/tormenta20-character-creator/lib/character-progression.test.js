@@ -97,7 +97,7 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.selectedPowers.general).toEqual(["esquiva"]);
   });
 
-  test("permite aumentar o mesmo atributo duas vezes, mas não uma terceira", () => {
+  test("permite aumentar o mesmo atributo uma vez por patamar", () => {
     const levels = [
       { classId: "warrior" },
       {
@@ -113,7 +113,7 @@ describe("progressão de personagens de Tormenta20", () => {
         power: {
           type: "class",
           id: "attribute-increase",
-          options: { attributeId: "strength" },
+          options: { attributeId: "charisma" },
         },
       },
       {
@@ -121,19 +121,43 @@ describe("progressão de personagens de Tormenta20", () => {
         power: {
           type: "class",
           id: "attribute-increase",
-          options: { attributeId: "strength" },
+          options: { attributeId: "charisma" },
+        },
+      },
+      {
+        classId: "warrior",
+        power: {
+          type: "class",
+          id: "attribute-increase",
+          options: { attributeId: "charisma" },
+        },
+      },
+      {
+        classId: "warrior",
+        power: {
+          type: "class",
+          id: "attribute-increase",
+          options: { attributeId: "charisma" },
         },
       },
     ];
     const result = validateCharacterProgression({
       levels,
-      attributes: { strength: 0 },
+      attributes: { strength: 0, charisma: 0 },
     });
 
     expect(result.valid).toBe(false);
-    expect(result.effectiveAttributes.strength).toBe(2);
+    expect(result.effectiveAttributes.strength).toBe(1);
+    expect(result.effectiveAttributes.charisma).toBe(2);
+    expect(result.attributeIncreaseSelections).toEqual({
+      iniciante: { strength: true, charisma: true },
+      veterano: { charisma: true },
+    });
     expect(result.errors).toContain(
-      "Nível 4: Aumento de Atributo só pode ser escolhido duas vezes para o mesmo atributo.",
+      "Nível 4: Aumento de Atributo só pode aumentar o mesmo atributo uma vez por patamar (Iniciante).",
+    );
+    expect(result.errors).toContain(
+      "Nível 6: Aumento de Atributo só pode aumentar o mesmo atributo uma vez por patamar (Veterano).",
     );
   });
 
