@@ -302,6 +302,14 @@ export function resolveOriginBenefits({
       );
     }
 
+    if (
+      selectedSkills.includes("craft") &&
+      origin.specializations?.length &&
+      !origin.specializations.includes(specialSelections.craftSpecialization)
+    ) {
+      errors.push("Escolha uma especialização de Ofício válida para esta origem.");
+    }
+
     const specialPowerIds = [
       specialSelections.combatPower,
       specialSelections.tormentaPower,

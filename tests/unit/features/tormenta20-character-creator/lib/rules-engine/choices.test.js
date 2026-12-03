@@ -104,7 +104,7 @@ describe("motor de regras de Tormenta20 — origens", () => {
       resolveOriginBenefits({
         originId: "acolyte",
         selectedSkills: ["medicine"],
-        selectedPowers: ["iron-will"],
+        selectedPowers: ["vontade-de-ferro"],
       }).valid,
     ).toBe(true);
   });
@@ -114,7 +114,7 @@ describe("motor de regras de Tormenta20 — origens", () => {
       resolveOriginBenefits({
         originId: "acolyte",
         selectedSkills: ["fight"],
-        selectedPowers: ["iron-will"],
+        selectedPowers: ["vontade-de-ferro"],
       }).valid,
     ).toBe(false);
   });
