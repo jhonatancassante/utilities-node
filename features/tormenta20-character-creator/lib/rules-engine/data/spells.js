@@ -3683,44 +3683,6 @@ const spellDetailsById = {
     "resistance": null,
     "description": "Escolha um efeito. Congelar o tempo: cria uma bolha do seu tamanho que dura três rodadas para você, concedendo dois turnos extras após o atual. Você pode agir e não é afetado por efeitos contínuos, mas você e os efeitos que gerar não podem sair da área que ocupava ao lançar a magia; efeitos de área mais longos voltam a funcionar quando a bolha termina. Saltar no tempo: você e até cinco criaturas voluntárias avançam de uma a 24 horas para o futuro e reaparecem no mesmo lugar, com a mesma velocidade e orientação; para vocês, nenhum tempo passou. Voltar no tempo: desfaz as ações da rodada anterior, incluindo perdas de PV e PM, exceto o custo desta magia. Tudo retorna à posição do início do seu turno anterior e só você sabe o que aconteceu; os demais repetem suas ações, a menos que você os avise. Uma mesma rodada não pode ser revivida mais de uma vez."
   },
-  "invulnerabilidade": {
-    "execution": "padrão",
-    "range": "pessoal",
-    "effect": "Cria uma barreira mágica que protege contra efeitos nocivos mentais ou físicos.",
-    "target": "você",
-    "duration": "cena",
-    "resistance": null,
-    "description": "Você escolhe uma proteção. Proteção mental: fica imune às condições abalado, alquebrado, apavorado, atordoado, confuso, esmorecido, fascinado, frustrado e pasmo, além de efeitos de encantamento e ilusão. Proteção física: fica imune às condições atordoado, cego, debilitado, enjoado, envenenado, exausto, fatigado, fraco, lento, ofuscado e paralisado, além de acertos críticos, ataques furtivos e doenças.",
-    "enhancements": [
-      {
-        "cost": "+5 PM",
-        "description": "Muda o alcance para curto e o alvo para uma criatura."
-      }
-    ]
-  },
-  "possessao": {
-    "execution": "padrão",
-    "range": "longo",
-    "effect": "Transfere sua consciência para o corpo do alvo, permitindo controlá-lo.",
-    "target": "1 criatura",
-    "duration": "1 dia",
-    "resistance": "Vontade anula",
-    "description": "Você projeta sua consciência no corpo do alvo e assume seu controle total. Seu próprio corpo fica inconsciente, enquanto a consciência do alvo permanece inerte. Você continua usando sua ficha, mas substitui seus atributos físicos e deslocamento pelos da criatura possuída. Se o alvo resistir, percebe a tentativa e fica imune a esta magia por um dia. Se o corpo possuído morrer, a criatura morre e você faz um teste de Vontade contra a CD da própria magia: se passar, sua consciência retorna ao corpo original, desde que esteja dentro do alcance; caso contrário, você também morre. Retornar voluntariamente ao corpo original é uma ação livre.",
-    "enhancements": [
-      {
-        "cost": "+5 PM",
-        "description": "Você também recebe as habilidades de raça e classe da criatura possuída."
-      },
-      {
-        "cost": "+5 PM",
-        "description": "Enquanto a magia durar e você estiver dentro do alcance do corpo original, pode saltar de uma criatura possuída para outra. O novo alvo pode fazer Vontade; se falhar, você assume seu corpo e o alvo anterior recupera a consciência."
-      },
-      {
-        "cost": "+5 PM",
-        "description": "Muda a duração para permanente, mas destrói seu corpo original. Uma criatura possuída pode fazer Vontade no início de cada dia para retomar seu corpo; se passar, recupera a consciência e sua consciência fica inerte. Se o corpo possuído morrer e houver outra criatura em alcance curto, você pode tentar possuí-la. Enquanto houver novos corpos disponíveis, você não morre definitivamente."
-      }
-    ]
-  },
   "toque-da-morte": {
     "execution": "padrão",
     "range": "toque",
@@ -3740,49 +3702,7 @@ const spellDetailsById = {
       }
     ]
   },
-  "viagem-planar": {
-    "execution": "completa",
-    "range": "toque",
-    "effect": "Transporta o conjurador para outro plano de existência.",
-    "target": "você",
-    "duration": "instantânea",
-    "resistance": null,
-    "specialCosts": "Bastão de metal precioso em forma de forquilha no valor de T$ 1.000; o tipo de metal determina o plano de destino.",
-    "description": "Você viaja instantaneamente para outro plano da Criação. Ao chegar, aparece a uma distância aleatória de 10 km a 1.000 km do destino pretendido, determinada por 1d100 × 10 km. O tipo de metal do bastão em forma de forquilha determina para qual plano você será enviado; metais ligados a planos específicos podem ser difíceis de encontrar, conforme o mestre.",
-    "enhancements": [
-      {
-        "cost": "+2 PM",
-        "description": "Muda o alvo para até cinco criaturas voluntárias que você esteja tocando."
-      }
-    ]
-  },
-  "visao-da-verdade": {
-    "execution": "movimento",
-    "range": "pessoal",
-    "effect": "Permite enxergar a forma verdadeira das coisas através de camuflagem, escuridão, ilusões e transmutação.",
-    "target": "você",
-    "duration": "cena",
-    "resistance": null,
-    "description": "Você enxerga a forma real das coisas, atravessando camuflagem e escuridão, mundanas ou mágicas, além de efeitos de ilusão e transmutação. Esses efeitos aparecem como formas translúcidas ou sobrepostas à realidade.",
-    "enhancements": [
-      {
-        "cost": "+1 PM",
-        "description": "Muda o alcance para toque e o alvo para uma criatura."
-      },
-      {
-        "cost": "+1 PM",
-        "description": "Além do normal, o alvo recebe +10 em testes de Percepção."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Além do normal, o alvo recebe +10 em testes de Intuição."
-      },
-      {
-        "cost": "+4 PM",
-        "description": "Além do normal, o alvo enxerga através de paredes e barreiras com até 30 cm de espessura, que parecem translúcidas."
-      }
-    ]
-  },,
+,
   "mata-dragao": {
     "execution": "duas rodadas",
     "range": "pessoal",
