@@ -12,6 +12,7 @@ import { calculateSkillBonus } from "./rules-engine/calculations.js";
 import { skills } from "./rules-engine/data/skills.js";
 import { spells } from "./rules-engine/data/spells.js";
 import { getClassLevelFeatures } from "./rules-engine/data/class-progressions.js";
+import { resolveSorcererBloodline } from "./rules-engine/bloodlines.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
@@ -458,6 +459,29 @@ export function validateCharacterProgression({
       progression = getCharacterClassProgression(classLevels);
     } catch (error) {
       errors.push(error.message);
+    }
+
+    if (
+      classLevels.arcanist > 0 &&
+      classChoices.arcanist?.magicPath === "feiticeiro"
+    ) {
+      const arcanistPowers = selectedClassPowersByClass.arcanist || [];
+      const bloodlineTier = arcanistPowers.includes("superior-heritage")
+        ? "superior"
+        : arcanistPowers.includes("improved-heritage")
+          ? "improved"
+          : "basic";
+      const bloodline = resolveSorcererBloodline({
+        bloodlineId: classChoices.arcanist.bloodlineId,
+        tier: bloodlineTier,
+        classLevel: classLevels.arcanist,
+        characterChoices: {
+          ...(classChoices.arcanist.bloodlineChoices || {}),
+          hasImprovedHeritage: arcanistPowers.includes("improved-heritage"),
+          tormentaPowerCount: selectedPowers.tormenta.length,
+        },
+      });
+      errors.push(...bloodline.errors.map((error) => `Linhagem sobrenatural: ${error}`));
     }
 
     for (const [classId, classLevel] of Object.entries(classLevels)) {
