@@ -11,12 +11,16 @@ import {
   sorcererBloodlines,
 } from "../../lib/rules-engine/data/class-powers.js";
 import { deities } from "../../lib/rules-engine/data/deities.js";
+import { grantedPowers } from "../../lib/rules-engine/data/granted-powers.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
 import { classes } from "../../lib/rules-engine/data/classes.js";
 import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
 import { spells } from "../../lib/rules-engine/data/spells.js";
 import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
-import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
+import {
+  canChooseDeity,
+  evaluateRequirements,
+} from "../../lib/rules-engine/choices.js";
 import { getAvailableClassPowers } from "../../lib/rules-engine/class-powers.js";
 import { getSpellcastingProgress } from "../../lib/rules-engine/spellcasting.js";
 import { getCharacterClassProgression } from "../../lib/rules-engine/progression.js";
@@ -217,8 +221,11 @@ function CharacterProgression({
     };
   });
   const [deityId, setDeityId] = useState(draft.deityId || "");
+  const [deityPowers, setDeityPowers] = useState(draft.deityPowers || []);
   const [worshipGood, setWorshipGood] = useState(Boolean(draft.worshipGood));
-  const [worshipPantheon, setWorshipPantheon] = useState(false);
+  const [worshipPantheon, setWorshipPantheon] = useState(
+    Boolean(draft.worshipPantheon),
+  );
   const [knownSpellsByClass, setKnownSpellsByClass] = useState({});
   const [preparedSpellsByClass, setPreparedSpellsByClass] = useState({});
   const [selectedSchoolsByClass, setSelectedSchoolsByClass] = useState({});
@@ -245,6 +252,7 @@ function CharacterProgression({
         trainedSkills,
         proficiencies,
         deity,
+        deityPowers,
         worshipGood,
         worshipPantheon,
         knownSpellIds: allSelectedKnownSpellIds,
@@ -262,6 +270,7 @@ function CharacterProgression({
       trainedSkills,
       proficiencies,
       deity,
+      deityPowers,
       worshipGood,
       worshipPantheon,
       knownSpellsByClass,
@@ -322,6 +331,7 @@ function CharacterProgression({
       trainedSkills,
       proficiencies,
       deity,
+      deityPowers,
       worshipGood,
       worshipPantheon,
     });
