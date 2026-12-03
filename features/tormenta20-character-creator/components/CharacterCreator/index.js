@@ -155,6 +155,8 @@ function CharacterCreator() {
       gender: current.gender,
       classId: current.classId,
       originId: raceId === "golem" ? "" : current.originId,
+      attributeMethod: current.attributeMethod,
+      attributeRolls: current.attributeRolls,
       raceId,
       baseAttributes: current.baseAttributes,
     }));
