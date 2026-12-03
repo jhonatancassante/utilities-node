@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 
+import { rollAttributeSet } from "../../lib/attribute-rolling.js";
+
 import FieldError from "../../../../components/FieldError";
 
 import {
@@ -31,6 +33,10 @@ const initialDraft = {
   attributeMethod: "point-buy",
   attributeRolls: Object.fromEntries(
     ATTRIBUTE_IDS.map((attribute) => [attribute, 0]),
+  ),
+  rolledAttributeResults: [],
+  rolledAttributeAssignments: Object.fromEntries(
+    ATTRIBUTE_IDS.map((attribute) => [attribute, ""]),
   ),
   raceId: "human",
   classId: "warrior",
@@ -295,6 +301,9 @@ function CharacterCreator() {
   const pointsSpent = pointBuy?.pointsSpent ?? 0;
   const remainingPoints =
     pointBuy?.remainingPoints ?? availablePoints - pointsSpent;
+  const sortedRollResults = [...(draft.rolledAttributeResults || [])].sort(
+    (a, b) => b.modifier - a.modifier || b.roll - a.roll,
+  );
 
   function updateDraft(key, value) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -307,6 +316,70 @@ function CharacterCreator() {
       ...current,
       [key]: { ...current[key], [field]: value },
     }));
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function handleAttributeMethodChange(attributeMethod) {
+    setDraft((current) => ({
+      ...current,
+      attributeMethod,
+      attributeRolls: Object.fromEntries(
+        ATTRIBUTE_IDS.map((attribute) => [attribute, 0]),
+      ),
+      rolledAttributeResults: [],
+      rolledAttributeAssignments: Object.fromEntries(
+        ATTRIBUTE_IDS.map((attribute) => [attribute, ""]),
+      ),
+    }));
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function handleRollAttributes() {
+    const { results } = rollAttributeSet();
+
+    setDraft((current) => ({
+      ...current,
+      attributeRolls: Object.fromEntries(
+        ATTRIBUTE_IDS.map((attribute) => [attribute, 0]),
+      ),
+      rolledAttributeResults: results,
+      rolledAttributeAssignments: Object.fromEntries(
+        ATTRIBUTE_IDS.map((attribute) => [attribute, ""]),
+      ),
+    }));
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function handleRolledAttributeAssignment(attribute, resultId) {
+    setDraft((current) => {
+      const result = current.rolledAttributeResults.find(
+        ({ id }) => id === resultId,
+      );
+      const alreadyAssigned = Object.entries(
+        current.rolledAttributeAssignments,
+      ).some(([assignedAttribute, assignedId]) =>
+        assignedAttribute !== attribute && assignedId === resultId,
+      );
+
+      if (resultId && (!result || alreadyAssigned)) {
+        return current;
+      }
+
+      return {
+        ...current,
+        attributeRolls: {
+          ...current.attributeRolls,
+          [attribute]: result?.roll ?? 0,
+        },
+        rolledAttributeAssignments: {
+          ...current.rolledAttributeAssignments,
+          [attribute]: resultId,
+        },
+      };
+    });
     setSubmitted(false);
     setHasStarted(true);
   }
@@ -342,6 +415,8 @@ function CharacterCreator() {
       originId: raceId === "golem" ? "" : current.originId,
       attributeMethod: current.attributeMethod,
       attributeRolls: current.attributeRolls,
+      rolledAttributeResults: current.rolledAttributeResults,
+      rolledAttributeAssignments: current.rolledAttributeAssignments,
       raceId,
       baseAttributes: current.baseAttributes,
     }));
@@ -1165,7 +1240,7 @@ function CharacterCreator() {
               <select
                 value={draft.attributeMethod}
                 onChange={(event) =>
-                  updateDraft("attributeMethod", event.target.value)
+                  handleAttributeMethodChange(event.target.value)
                 }
               >
                 <option value="point-buy">Compra de pontos</option>
@@ -1188,58 +1263,122 @@ function CharacterCreator() {
                 </div>
               </div>
             ) : (
-              <p className={styles.helper}>
-                Informe os resultados de rolagem obtidos para cada atributo. O
-                motor converte cada resultado em modificador e valida a soma.
-              </p>
+              <>
+                <div className={styles.rollControls}>
+                  <button
+                    type="button"
+                    className={styles.rollButton}
+                    onClick={handleRollAttributes}
+                  >
+                    <i className="fa-solid fa-dice" aria-hidden="true" />
+                    Fazer rolagens
+                  </button>
+                  {sortedRollResults.length > 0 && (
+                    <div className={styles.rolledResults}>
+                      <strong>Resultados — maior para menor</strong>
+                      <div className={styles.rolledValues}>
+                        {sortedRollResults.map((result) => (
+                          <span className={styles.rolledValue} key={result.id}>
+                            <strong>
+                              {result.modifier > 0 ? "+" : ""}
+                              {result.modifier}
+                            </strong>
+                            <small>4d6: {result.roll}</small>
+                            {result.rerolls > 0 && (
+                              <small>Re-rolado</small>
+                            )}
+                          </span>
+                        ))}
+                      </div>
+                      <p>
+                        Soma dos modificadores:{" "}
+                        <strong>
+                          {sortedRollResults.reduce(
+                            (sum, result) => sum + result.modifier,
+                            0,
+                          )}
+                        </strong>
+                        . Distribua cada resultado uma única vez.
+                      </p>
+                    </div>
+                  )}
+                </div>
+                <p className={styles.helper}>
+                  Role 4d6, descarte o menor dado e some os três restantes.
+                  O sistema repete a menor rolagem até a soma dos modificadores
+                  atingir pelo menos 6.
+                </p>
+              </>
             )}
             <div className={styles.attributeGrid}>
-              {ATTRIBUTE_IDS.map((attribute) => (
-                <label className={styles.attribute} key={attribute}>
-                  <span>{ATTRIBUTE_LABELS[attribute]}</span>
-                  {draft.attributeMethod === "point-buy" ? (
-                    <select
-                      value={draft.baseAttributes[attribute]}
-                      onChange={(event) =>
-                        updateNested(
-                          "baseAttributes",
-                          attribute,
-                          Number(event.target.value),
-                        )
-                      }
-                    >
-                      {attributeValues.map((value) => (
-                        <option value={value} key={value}>
-                          {value > 0 ? "+" : ""}
-                          {value} ({ATTRIBUTE_COSTS[value]} pt)
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type="number"
-                      min="3"
-                      max="18"
-                      step="1"
-                      value={draft.attributeRolls[attribute]}
-                      onChange={(event) =>
-                        updateNested(
-                          "attributeRolls",
-                          attribute,
-                          Number(event.target.value),
-                        )
-                      }
-                    />
-                  )}
-                  <small>
-                    Final:{" "}
-                    {validation.attributes
-                      ? (validation.attributes[attribute] > 0 ? "+" : "") +
-                        validation.attributes[attribute]
-                      : "—"}
-                  </small>
-                </label>
-              ))}
+              {ATTRIBUTE_IDS.map((attribute) => {
+                const assignedId =
+                  draft.rolledAttributeAssignments?.[attribute] || "";
+                const unavailableIds = new Set(
+                  Object.entries(draft.rolledAttributeAssignments || {})
+                    .filter(([assignedAttribute]) => assignedAttribute !== attribute)
+                    .map(([, resultId]) => resultId)
+                    .filter(Boolean),
+                );
+
+                return (
+                  <label className={styles.attribute} key={attribute}>
+                    <span>{ATTRIBUTE_LABELS[attribute]}</span>
+                    {draft.attributeMethod === "point-buy" ? (
+                      <select
+                        value={draft.baseAttributes[attribute]}
+                        onChange={(event) =>
+                          updateNested(
+                            "baseAttributes",
+                            attribute,
+                            Number(event.target.value),
+                          )
+                        }
+                      >
+                        {attributeValues.map((value) => (
+                          <option value={value} key={value}>
+                            {value > 0 ? "+" : ""}
+                            {value} ({ATTRIBUTE_COSTS[value]} pt)
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <select
+                        value={assignedId}
+                        disabled={sortedRollResults.length === 0}
+                        onChange={(event) =>
+                          handleRolledAttributeAssignment(
+                            attribute,
+                            event.target.value,
+                          )
+                        }
+                      >
+                        <option value="">Selecione um resultado</option>
+                        {sortedRollResults.map((result) => (
+                          <option
+                            value={result.id}
+                            key={result.id}
+                            disabled={
+                              unavailableIds.has(result.id) &&
+                              result.id !== assignedId
+                            }
+                          >
+                            {result.modifier > 0 ? "+" : ""}
+                            {result.modifier} (rolagem {result.roll})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <small>
+                      Final:{" "}
+                      {validation.attributes
+                        ? (validation.attributes[attribute] > 0 ? "+" : "") +
+                          validation.attributes[attribute]
+                        : "—"}
+                    </small>
+                  </label>
+                );
+              })}
             </div>
             <FieldError id="attributes-error">
               {getFieldErrors("pontos disponíveis", "distribuição", "atributo")
