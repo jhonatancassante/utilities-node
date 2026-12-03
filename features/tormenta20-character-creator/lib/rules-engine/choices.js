@@ -695,7 +695,37 @@ export function canChooseDeity({
     }
   }
 
-  if (raceId === "human" || classIds.includes("cleric")) {
+  const paladinDeities = [
+    "azgher",
+    "khalmyr",
+    "lena",
+    "lin-wu",
+    "marah",
+    "tanna-toh",
+    "thyatis",
+    "valkaria",
+  ];
+  const druidDeities = ["allihanna", "megalokk", "oceano"];
+
+  if (classIds.includes("paladin") && !paladinDeities.includes(deityId)) {
+    return {
+      eligible: false,
+      reason: "Paladinos só podem ser devotos de Azgher, Khalmyr, Lena, Lin-Wu, Marah, Tanna-Toh, Thyatis ou Valkaria.",
+    };
+  }
+
+  if (classIds.includes("druid") && !druidDeities.includes(deityId)) {
+    return {
+      eligible: false,
+      reason: "Druidas só podem ser devotos de Allihanna, Megalokk ou Oceano.",
+    };
+  }
+
+  if (classIds.includes("cleric")) {
+    return { eligible: true, reason: null };
+  }
+
+  if (raceId === "human") {
     return { eligible: true, reason: null };
   }
 
