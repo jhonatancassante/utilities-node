@@ -3290,7 +3290,154 @@ const spellDetailsById = {
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
     "description": "Uma explosão de luzes e sons desorientadores afeta as criaturas conforme seu nível ou ND. Alvos de nível ou ND 4 ou menor que falhem ficam inconscientes; se passarem, ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena. Alvos de nível ou ND entre 5 e 9 que falhem ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena; se passarem, ficam atordoados por uma rodada e enjoados por 1d4 rodadas."
+  },,
+  "selo-de-mana": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Marca o alvo com um selo que interfere em ações que gastam PM.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": "Vontade parcial",
+    "description": "Um selo mágico aparece na pele do alvo e perturba seu fluxo de mana. Sempre que ele realiza uma ação que gaste PM, deve fazer Vontade; se passar, a ação ocorre normalmente. Se falhar, a ação não produz efeito, mas os PM ainda são gastos.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Escolhe um tipo entre animal, construto ou morto-vivo. Criaturas não inteligentes do tipo escolhido não percebem o alvo."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas dentro do alcance. Requer 4º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Também protege o alvo contra efeitos de área. Uma criatura que tente afetar uma área que inclua o alvo deve passar em Vontade; se falhar, perde a ação e não pode tentar novamente enquanto a magia durar."
+      }
+    ]
   },
+  "ferver-sangue": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Aquece o sangue do alvo até a ebulição, causando dano de fogo recorrente e náusea.",
+    "target": "1 criatura",
+    "duration": "sustentada",
+    "resistance": "Fortitude parcial",
+    "description": "O sangue do alvo entra em ebulição. Quando a magia é lançada e no início de cada turno do alvo, ele sofre 4d8 de dano de fogo e fica enjoado por uma rodada. Fortitude reduz o dano à metade e evita a condição. Dois sucessos consecutivos em Fortitude encerram a magia. Se o dano reduzir o alvo a 0 PV, seu corpo explode, causando 6d6 de dano de fogo às criaturas a até 3 m; Reflexos reduz esse dano à metade. A magia não afeta criaturas sem sangue, como construtos e mortos-vivos.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +1d8."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda o alvo para criaturas escolhidas. Requer 5º círculo."
+      }
+    ]
+  },
+  "tentaculos-de-trevas": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Tentáculos de trevas agarram criaturas na área e esmagam as que já estiverem agarradas.",
+    "target": "área: esfera com 6 m de raio",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Um círculo sombrio se abre no chão e libera tentáculos de trevas viscosas. Ao lançar a magia e no início de cada turno, você faz testes de agarrar usando Misticismo contra cada criatura na área. Se vencer, a criatura fica agarrada; se já estiver agarrada, sofre 4d6 de dano de trevas. A área é terreno difícil e os tentáculos são imunes a dano.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o raio da área em 3 m."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +2d6 o dano causado pelos tentáculos."
+      }
+    ]
+  },
+  "assassino-fantasmagorico": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Cria uma aparição baseada no maior medo do alvo, que o persegue e ataca.",
+    "target": "1 criatura",
+    "duration": "cena ou até ser descarregada",
+    "resistance": "Vontade anula; Fortitude parcial",
+    "description": "Você manifesta a imagem daquilo que o alvo mais teme. Apenas a vítima vê a aparição com nitidez; outras criaturas percebem apenas um espectro sombrio. O alvo pode reconhecer a ilusão com Vontade. Se falhar, acredita nela e o espectro avança 18 m por rodada em sua direção. Ao terminar o turno adjacente à vítima, o espectro exige Fortitude: se passar, causa 6d6 de dano de trevas, que não pode reduzir o alvo abaixo de 0 PV nem deixá-lo sangrando; se falhar, a vítima fica com –1 PV e sangrando. O espectro é incorpóreo e imune a magias, exceto efeitos que dissipam outras magias. Desaparece se a vítima ficar inconsciente, se afastar além de alcance longo dele ou se for dissipado."
+  },
+  "muralha-de-ossos": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Ergue uma parede de ossos que causa dano e pode prender criaturas.",
+    "target": "muro de ossos com até 15 m de comprimento, 9 m de altura e 1,5 m de espessura",
+    "duration": "cena",
+    "resistance": "Reflexos evita ficar preso",
+    "description": "Uma parede de ossos emerge do solo, podendo assumir qualquer formato, desde que sua base toque o chão. Criaturas na área ocupada ou adjacentes sofrem 4d8 de dano de corte e podem ficar presas no emaranhado; uma criatura presa pode tentar se soltar com Atletismo. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 10 contra corte, frio e perfuração. É possível destruir trechos para atravessar ou libertar criaturas; escalar a parede também causa dano de corte.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta o comprimento em 15 m e a altura em 3 m."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Transforma o muro em uma massa de esqueletos animados. Criaturas que iniciem o turno adjacentes ou escalando a muralha fazem Reflexos; se falharem, ficam agarradas."
+      }
+    ]
+  },
+  "desintegrar": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Dispara um raio de essência que desintegra criaturas ou objetos reduzidos a 0 PV.",
+    "target": "1 criatura ou objeto",
+    "duration": "instantânea",
+    "resistance": "Fortitude parcial",
+    "description": "Um raio esverdeado causa 10d12 de dano de essência. Se o alvo passar em Fortitude, sofre apenas 2d12. Independentemente do resultado, se seus PV forem reduzidos a 0 ou menos, ele é completamente desintegrado e resta apenas pó.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta o dano total em +2d12 e o dano mínimo em +1d12."
+      }
+    ]
+  },
+  "forma-eterea": {
+    "execution": "completa",
+    "range": "pessoal",
+    "effect": "Transporta o conjurador e seu equipamento para o Plano Etéreo.",
+    "target": "você",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você e seu equipamento passam ao Plano Etéreo, tornando-se invisíveis e incorpóreos, com deslocamento de voo 18 m e capacidade de atravessar objetos sólidos. Você enxerga o plano material em tons de cinza, com visão e audição limitadas a 18 m. Magias de abjuração e essência ainda podem afetá-lo; você não pode atacar nem lançar magias contra criaturas do plano material. Pode se materializar como ação de movimento, encerrando a magia.",
+    "enhancements": [
+      {
+        "cost": "+10 PM",
+        "description": "Permite que sua projeção lance magias sem componentes materiais e com duração diferente de sustentada. A forma continua sujeita a efeitos de abjuração e essência, mas as magias que você lançar podem afetar criaturas corpóreas."
+      }
+    ]
+  },
+  "transformacao-de-guerra": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Transforma o conjurador em uma máquina de combate, fortalecendo defesa, ataques e resistência.",
+    "target": "você",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você recebe +6 na Defesa, nos testes de ataque e nas rolagens de dano corpo a corpo, além de 30 PV temporários. Torna-se proficiente em todas as armas, mas não pode lançar magias enquanto a transformação durar.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 os bônus na Defesa, nos testes de ataque e nas rolagens de dano corpo a corpo, e concede mais 10 PV temporários."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Adiciona uma barra de adamante no valor de T$ 100 como componente material. Você ganha aparência metálica, RD 10, imunidade a atordoamento e a efeitos de cansaço, encantamento, metabolismo, trevas e veneno, além de não precisar respirar."
+      }
+    ]
+  },
+  "telecinesia": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Move criaturas e objetos por força mental ou os arremessa violentamente.",
+    "target": "veja descrição",
+    "duration": "sustentada ou instantânea",
+    "resistance": "Vontade anula a Força Contínua; Reflexos reduz à metade o dano do Empurrão Violento",
+    "description": "Ao lançar a magia, escolha um modo. Força Contínua: move uma criatura Média ou menor, ou um objeto de até 10 espaços, até 6 m por rodada em qualquer direção; o alvo pode resistir com Vontade e cai se sair do alcance ou a magia terminar. Empurrão Violento: arremessa até dez objetos, somando no máximo 10 espaços, que estejam a até 3 m uns dos outros. Eles podem atingir criaturas no caminho, causando dano de impacto conforme o peso e a forma do objeto; Reflexos reduz o dano à metade."
+  }
 };
 
 function createSpellEntries(type, entries) {
