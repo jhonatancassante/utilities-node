@@ -125,7 +125,7 @@ describe("motor de regras de Tormenta20 — origens", () => {
       selectedPowers: ["gradual-memories"],
       specialSelections: {
         gameMasterSkill: "perception",
-        gameMasterPower: "lucky",
+        gameMasterPower: "sortudo",
       },
     });
 

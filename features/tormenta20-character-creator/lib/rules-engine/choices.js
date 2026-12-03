@@ -274,13 +274,12 @@ export function resolveOriginBenefits({
   const specialChoices = origin.specialChoices || [];
 
   if (originId === "amnesiac") {
-    if (
-      !specialSelections.gameMasterSkill ||
-      !specialSelections.gameMasterPower
-    ) {
-      errors.push(
-        "O mestre deve definir uma perícia e um poder para o personagem amnésico.",
-      );
+    if (!Object.hasOwn(skillsById, specialSelections.gameMasterSkill)) {
+      errors.push("O mestre deve definir uma perícia válida para o personagem amnésico.");
+    }
+
+    if (!generalPowersById[specialSelections.gameMasterPower]) {
+      errors.push("O mestre deve definir um poder geral válido para o personagem amnésico.");
     }
 
     if (
