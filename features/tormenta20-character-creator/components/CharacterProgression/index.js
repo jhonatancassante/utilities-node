@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { validateCharacterProgression } from "../../lib/character-progression.js";
 import PowerChoiceList from "../PowerChoiceList";
@@ -484,8 +484,12 @@ function CharacterProgression({
   onSpellSelectionChange,
   onSchoolSelectionChange,
   onDeityPowersChange,
+  onInitialFeatureChoiceChange,
 }) {
-  const [levels, setLevels] = useState([{ classId: draft.classId }]);
+  const [levels, setLevels] = useState([{
+    classId: draft.classId,
+    featureChoices: draft.classFeatureChoices || {},
+  }]);
   const [classChoices, setClassChoices] = useState(() => {
     const initialChoices = draft.classChoices || {};
     if (draft.classId !== "arcanist" || !initialChoices.magicPath) {
@@ -508,6 +512,16 @@ function CharacterProgression({
   const knownSpellsByClass = draft.knownSpellsByClass || {};
   const selectedSchoolsByClass = draft.selectedSchoolsByClass || {};
   const [showProgression, setShowProgression] = useState(true);
+
+  useEffect(() => {
+    setLevels((current) =>
+      current.map((entry, index) =>
+        index === 0
+          ? { ...entry, featureChoices: draft.classFeatureChoices || {} }
+          : entry,
+      ),
+    );
+  }, [draft.classFeatureChoices]);
   const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
     knownSpellsByClass,
     levels,
@@ -690,25 +704,27 @@ function CharacterProgression({
 
   function updateFeatureChoice(index, key, value) {
     const entry = levels[index];
-    updateLevel(index, {
-      featureChoices: {
-        ...(entry.featureChoices || {}),
-        [key]: value,
-      },
-    });
+    const nextFeatureChoices = {
+      ...(entry.featureChoices || {}),
+      [key]: value,
+    };
+    updateLevel(index, { featureChoices: nextFeatureChoices });
+    if (index === 0) onInitialFeatureChoiceChange(key, value);
   }
 
   function updateNestedFeatureChoice(index, parentKey, key, value) {
     const entry = levels[index];
+    const nextParent = {
+      ...(entry.featureChoices?.[parentKey] || {}),
+      [key]: value,
+    };
     updateLevel(index, {
       featureChoices: {
         ...(entry.featureChoices || {}),
-        [parentKey]: {
-          ...(entry.featureChoices?.[parentKey] || {}),
-          [key]: value,
-        },
+        [parentKey]: nextParent,
       },
     });
+    if (index === 0) onInitialFeatureChoiceChange(parentKey, nextParent);
   }
 
   function updatePrototypeItem(index, itemIndex, key, value) {
