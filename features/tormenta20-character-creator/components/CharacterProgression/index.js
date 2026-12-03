@@ -391,6 +391,18 @@ function describeClassPowerRequirement(requirement, classId) {
   return labels[requirement] || requirement;
 }
 
+function formatGeneralPowerRequirement(requirement) {
+  const powerNames = Object.fromEntries(
+    Object.values(generalPowers).map((power) => [power.id, power.name]),
+  );
+
+  return requirement.replace(
+    /poder ([a-z0-9-]+)/gi,
+    (match, powerId) =>
+      powerNames[powerId] ? "Poder " + powerNames[powerId] : match,
+  );
+}
+
 function getPowerOptions({
   type,
   classId,
@@ -431,7 +443,9 @@ function getPowerOptions({
         powers: [...selectedPowers.general, ...selectedPowers.class],
         tormentaPowers: selectedPowers.tormenta,
       });
-      const missingRequirements = [...requirements.missing];
+      const missingRequirements = requirements.missing.map(
+        formatGeneralPowerRequirement,
+      );
       if (!power.repeatable && selectedPowers[type].includes(power.id)) {
         missingRequirements.push("Já escolhido em um nível anterior");
       }
@@ -484,6 +498,7 @@ function CharacterProgression({
   onSchoolSelectionChange,
   onDeityPowersChange,
   onInitialFeatureChoiceChange,
+  onProgressionSummaryChange,
 }) {
   const [levels, setLevels] = useState([{
     classId: draft.classId,
@@ -586,6 +601,20 @@ function CharacterProgression({
       selectedSchoolsByClass,
     ],
   );
+
+  useEffect(() => {
+    onProgressionSummaryChange({
+      characterLevel: progression.characterLevel,
+      classLevels: progression.classLevels,
+      stats: progression.stats,
+      effectiveAttributes: progression.effectiveAttributes,
+      trainedSkills: progression.trainedSkills,
+      skillScores: progression.skillScores,
+      classFeaturesByLevel: progression.classFeaturesByLevel,
+      selectedPowers: progression.selectedPowers,
+      powerChoices: progression.powerChoices,
+    });
+  }, [progression, onProgressionSummaryChange]);
 
   const classLevels = progression.classLevels;
   const selectedPowers = progression.selectedPowers;
