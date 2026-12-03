@@ -143,6 +143,20 @@ export function validateClassPowerSelection({
 
 export { getClassPowers } from "./data/class-powers.js";
 
+export function getArcanistFamiliarOption(optionId) {
+  const option = arcanistFamiliarOptions[optionId];
+
+  if (!option) throw new Error(`Opção de familiar inválida: ${optionId}.`);
+  return option;
+}
+
+export function getBarbarianTotem(totemId) {
+  const totem = barbarianTotems[totemId];
+
+  if (!totem) throw new Error(`Totem bárbaro inválido: ${totemId}.`);
+  return totem;
+}
+
 export function getDruidAnimalCompanionType(typeId) {
   const type = druidAnimalCompanionTypes[typeId];
 
