@@ -209,6 +209,7 @@ function ToggleList({
         const isSelected = selectedCount > 0;
         const unavailable = disabledIds.includes(option.id) && !isSelected;
         const limitReached = selected.length >= maxSelection;
+        const cannotAdd = option.disabled || unavailable || limitReached;
         const disabled = option.disabled || unavailable || (!isSelected && limitReached);
 
         if (option.repeatable) {
@@ -236,7 +237,7 @@ function ToggleList({
                 <button
                   type="button"
                   className={styles.repeatableButton}
-                  disabled={disabled}
+                  disabled={cannotAdd}
                   onClick={() => onToggle(option.id, "add")}
                   aria-label={"Adicionar uma escolha de " + option.name}
                 >
