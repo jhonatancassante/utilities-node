@@ -391,7 +391,7 @@ function CharacterProgression({
         proficiencies: prefixValidation.proficiencies,
         deity,
         grantedPowers: deityPowers,
-        knownSpellIds: allSelectedKnownSpellIds,
+        knownSpellIds: prefixValidation.knownSpellIds,
         powers: [...currentSelectedPowers.general, ...currentSelectedPowers.class],
         tormentaPowers: currentSelectedPowers.tormenta,
         classPowerIds: currentSelectedPowers.class,
@@ -750,6 +750,13 @@ function CharacterProgression({
                           </select>
                         </label>
                       )}
+                      {entry.power?.id === "spirit-totem" &&
+                        entry.power?.options?.totemId && (
+                          <p className={styles.note}>
+                            Magia concedida:{" "}
+                            {barbarianTotems[entry.power.options.totemId]?.spell}
+                          </p>
+                        )}
                       {extraPowerOptions[entry.power?.id] && (
                         <label className={styles.field}>
                           <span>
