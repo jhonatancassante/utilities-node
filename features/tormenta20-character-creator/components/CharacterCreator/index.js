@@ -985,6 +985,9 @@ function CharacterCreator() {
                   maxSelection={selectedRace.flexibleBonuses.count}
                   onToggle={(id) => toggleArrayValue("flexibleAttributes", id)}
                 />
+                <FieldError id="flexible-attributes-error">
+                  {getFieldErrors("bônus racial", "atributos escolhidos").join(" ")}
+                </FieldError>
               </div>
             )}
 
@@ -1197,7 +1200,13 @@ function CharacterCreator() {
               ))}
             </div>
             <FieldError id="attributes-error">
-              {getFieldErrors("pontos disponíveis", "distribuição", "atributo").join(" ")}
+              {getFieldErrors("pontos disponíveis", "distribuição", "atributo")
+                .filter(
+                  (error) =>
+                    !error.toLocaleLowerCase("pt-BR").includes("bônus racial") &&
+                    !error.toLocaleLowerCase("pt-BR").includes("atributos escolhidos"),
+                )
+                .join(" ")}
             </FieldError>
             <p className={styles.helper}>
               Os modificadores raciais e as escolhas flexíveis são aplicados
