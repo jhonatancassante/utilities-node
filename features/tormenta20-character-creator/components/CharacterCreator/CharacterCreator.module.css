@@ -656,3 +656,9 @@
   font-size: 0.72rem;
   line-height: 1.45;
 }
+
+/* Os indicadores internos precisam permanecer inline, apesar da regra geral da lista. */
+.summarySkillName > span > span {
+  display: inline;
+  white-space: nowrap;
+}
