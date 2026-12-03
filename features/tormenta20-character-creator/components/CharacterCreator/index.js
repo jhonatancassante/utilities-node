@@ -1,0 +1,1034 @@
+import { useMemo, useState } from "react";
+
+import {
+  ATTRIBUTE_COSTS,
+  ATTRIBUTE_IDS,
+  ATTRIBUTE_LABELS,
+  validateCharacterCreation,
+} from "../../lib/character-creation.js";
+import { classes } from "../../lib/rules-engine/data/classes.js";
+import { deities } from "../../lib/rules-engine/data/deities.js";
+import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
+import { grantedPowers } from "../../lib/rules-engine/data/granted-powers.js";
+import { origins } from "../../lib/rules-engine/data/origins.js";
+import { races } from "../../lib/rules-engine/data/races.js";
+import { skills } from "../../lib/rules-engine/data/skills.js";
+import { spells } from "../../lib/rules-engine/data/spells.js";
+import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
+import styles from "./CharacterCreator.module.css";
+
+const initialAttributes = Object.fromEntries(
+  ATTRIBUTE_IDS.map((attribute) => [attribute, 0]),
+);
+
+const initialDraft = {
+  name: "",
+  gender: "",
+  raceId: "human",
+  classId: "warrior",
+  originId: "acolyte",
+  deityId: "",
+  worshipGood: false,
+  baseAttributes: initialAttributes,
+  flexibleAttributes: [],
+  raceSelections: {},
+  classChoices: {},
+  classSkills: [],
+  intelligenceSkills: [],
+  originSkills: [],
+  originPowers: [],
+  originSpecialSelections: {},
+  deityPowers: [],
+  versatilitySkills: [],
+  versatilityPower: "",
+  deformitySkills: [],
+  deformityPower: "",
+};
+
+const attributeValues = Object.keys(ATTRIBUTE_COSTS)
+  .map(Number)
+  .sort((a, b) => a - b);
+
+const sortedOptions = (catalog) =>
+  Object.values(catalog).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+const skillOptions = sortedOptions(skills);
+const powerOptions = sortedOptions(generalPowers);
+const tormentaPowerOptions = sortedOptions(tormentaPowers);
+const grantedPowerOptions = sortedOptions(grantedPowers);
+
+function labelForId(id) {
+  return id
+    .replaceAll("-", " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function ToggleList({ options, selected, onToggle, name }) {
+  return (
+    <div className={styles.optionGrid}>
+      {options.map((option) => (
+        <label className={styles.checkOption} key={option.id}>
+          <input
+            type="checkbox"
+            checked={selected.includes(option.id)}
+            onChange={() => onToggle(option.id)}
+          />
+          <span>{option.name}</span>
+        </label>
+      ))}
+      {options.length === 0 && (
+        <p className={styles.muted}>Não há opções disponíveis.</p>
+      )}
+      <span className={styles.srOnly}>{name}</span>
+    </div>
+  );
+}
+
+function CharacterCreator() {
+  const [draft, setDraft] = useState(initialDraft);
+  const [submitted, setSubmitted] = useState(false);
+  const validation = useMemo(
+    () => validateCharacterCreation(draft),
+    [draft],
+  );
+
+  const selectedRace = races[draft.raceId];
+  const selectedClass = classes[draft.classId];
+  const selectedOrigin = origins.find(({ id }) => id === draft.originId);
+  const selectedDeity = deities[draft.deityId];
+  const pointBuy = validation.pointBuy;
+  const availablePoints = pointBuy?.availablePoints ?? 10;
+  const pointsSpent = pointBuy?.pointsSpent ?? 0;
+  const remainingPoints =
+    pointBuy?.remainingPoints ?? availablePoints - pointsSpent;
+
+  function updateDraft(key, value) {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setSubmitted(false);
+  }
+
+  function updateNested(key, field, value) {
+    setDraft((current) => ({
+      ...current,
+      [key]: { ...current[key], [field]: value },
+    }));
+    setSubmitted(false);
+  }
+
+  function toggleArrayValue(key, value) {
+    setDraft((current) => {
+      const selected = current[key] || [];
+      return {
+        ...current,
+        [key]: selected.includes(value)
+          ? selected.filter((entry) => entry !== value)
+          : [...selected, value],
+      };
+    });
+    setSubmitted(false);
+  }
+
+  function toggleNestedArray(key, field, value) {
+    setDraft((current) => {
+      const selected = current[key]?.[field] || [];
+      return {
+        ...current,
+        [key]: {
+          ...current[key],
+          [field]: selected.includes(value)
+            ? selected.filter((entry) => entry !== value)
+            : [...selected, value],
+        },
+      };
+    });
+    setSubmitted(false);
+  }
+
+  function handleRaceChange(raceId) {
+    setDraft((current) => ({
+      ...initialDraft,
+      name: current.name,
+      gender: current.gender,
+      classId: current.classId,
+      originId: raceId === "golem" ? "" : current.originId,
+      raceId,
+      baseAttributes: current.baseAttributes,
+    }));
+    setSubmitted(false);
+  }
+
+  function handleClassChange(classId) {
+    setDraft((current) => ({
+      ...current,
+      classId,
+      classSkills: [],
+      intelligenceSkills: [],
+      classChoices: {},
+      deityPowers: [],
+    }));
+    setSubmitted(false);
+  }
+
+  function handleOriginChange(originId) {
+    setDraft((current) => ({
+      ...current,
+      originId,
+      originSkills: [],
+      originPowers: [],
+      originSpecialSelections: {},
+    }));
+    setSubmitted(false);
+  }
+
+  function handleDeityChange(deityId) {
+    setDraft((current) => ({
+      ...current,
+      deityId,
+      deityPowers: [],
+      worshipGood: false,
+    }));
+    setSubmitted(false);
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    setSubmitted(true);
+  }
+
+  const classSkillRules = selectedClass?.trainedSkills;
+  const expectedClassSkills =
+    (classSkillRules?.choose || 0) + (classSkillRules?.chooseGroups?.length || 0);
+  const fixedSkills = classSkillRules?.fixed || [];
+  const intelligenceCount = Math.max(
+    0,
+    validation.attributes?.intelligence || 0,
+  );
+  const intelligenceOptions = skillOptions.filter(
+    ({ id }) =>
+      !fixedSkills.includes(id) &&
+      !(classSkillRules?.chooseFrom || []).includes(id) &&
+      !draft.classSkills.includes(id),
+  );
+  const deityPowerCount = draft.classId === "paladin" ? 2 : 1;
+  const deityPowers = selectedDeity
+    ? selectedDeity.grantedPowers
+        .map((id) => grantedPowers[id])
+        .filter(Boolean)
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    : [];
+
+  const raceChoiceFields = Object.entries(selectedRace?.choices || {}).filter(
+    ([id]) => !["versatile", "deformity", "origin"].includes(id),
+  );
+
+  function renderRaceChoice(choiceId, allowedValues) {
+    if (choiceId === "posthumousMemory") {
+      const selected = draft.raceSelections.posthumousMemory || {};
+      return (
+        <div className={styles.fieldGrid} key={choiceId}>
+          <label className={styles.field}>
+            <span>Memória Póstuma</span>
+            <select
+              value={selected.type || ""}
+              onChange={(event) =>
+                updateNested("raceSelections", choiceId, {
+                  type: event.target.value,
+                })
+              }
+            >
+              <option value="">Selecione o benefício</option>
+              <option value="trained-skill">Perícia treinada</option>
+              <option value="general-power">Poder geral</option>
+              <option value="humanoid-race-feature">Habilidade de raça humanoide</option>
+            </select>
+          </label>
+          {selected.type === "trained-skill" && (
+            <label className={styles.field}>
+              <span>Perícia</span>
+              <select
+                value={selected.id || ""}
+                onChange={(event) =>
+                  updateNested("raceSelections", choiceId, {
+                    ...selected,
+                    id: event.target.value,
+                  })
+                }
+              >
+                <option value="">Selecione</option>
+                {skillOptions.map((skill) => (
+                  <option value={skill.id} key={skill.id}>
+                    {skill.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {selected.type === "general-power" && (
+            <label className={styles.field}>
+              <span>Poder geral</span>
+              <select
+                value={selected.id || ""}
+                onChange={(event) =>
+                  updateNested("raceSelections", choiceId, {
+                    ...selected,
+                    id: event.target.value,
+                  })
+                }
+              >
+                <option value="">Selecione</option>
+                {powerOptions.map((power) => (
+                  <option value={power.id} key={power.id}>
+                    {power.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {selected.type === "humanoid-race-feature" && (
+            <label className={styles.field}>
+              <span>Raça humanoide</span>
+              <select
+                value={selected.raceId || ""}
+                onChange={(event) =>
+                  updateNested("raceSelections", choiceId, {
+                    ...selected,
+                    raceId: event.target.value,
+                  })
+                }
+              >
+                <option value="">Selecione</option>
+                {Object.values(races)
+                  .filter((race) => race.id !== "golem" && race.id !== "osteon")
+                  .map((race) => (
+                    <option value={race.id} key={race.id}>
+                      {race.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+        </div>
+      );
+    }
+
+    if (choiceId === "mysticTattoo") {
+      return (
+        <label className={styles.field} key={choiceId}>
+          <span>Tatuagem Mística — magia de 1º círculo</span>
+          <select
+            value={draft.raceSelections[choiceId] || ""}
+            onChange={(event) =>
+              updateNested("raceSelections", choiceId, event.target.value)
+            }
+          >
+            <option value="">Selecione uma magia</option>
+            {spells
+              .filter((spell) => spell.circle === 1)
+              .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+              .map((spell) => (
+                <option value={spell.id} key={spell.id}>
+                  {spell.name}
+                </option>
+              ))}
+          </select>
+        </label>
+      );
+    }
+
+    if (choiceId === "generalPower") {
+      return (
+        <label className={styles.field} key={choiceId}>
+          <span>Propósito de Criação — poder geral</span>
+          <select
+            value={draft.raceSelections[choiceId] || ""}
+            onChange={(event) =>
+              updateNested("raceSelections", choiceId, event.target.value)
+            }
+          >
+            <option value="">Selecione um poder</option>
+            {powerOptions.map((power) => (
+              <option value={power.id} key={power.id}>
+                {power.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      );
+    }
+
+    if (Array.isArray(allowedValues)) {
+      const isPair = ["songOfTheSeas", "faerieMagic"].includes(choiceId);
+      if (isPair) {
+        return (
+          <div className={styles.fieldGrid} key={choiceId}>
+            {[0, 1].map((index) => (
+              <label className={styles.field} key={index}>
+                <span>
+                  {choiceId === "songOfTheSeas" ? "Canto dos Mares" : "Magia das Fadas"}{" "}
+                  — magia {index + 1}
+                </span>
+                <select
+                  value={(draft.raceSelections[choiceId] || [])[index] || ""}
+                  onChange={(event) => {
+                    const current = [...(draft.raceSelections[choiceId] || [])];
+                    current[index] = event.target.value;
+                    updateNested("raceSelections", choiceId, current);
+                  }}
+                >
+                  <option value="">Selecione</option>
+                  {allowedValues.map((value) => (
+                    <option value={value} key={value}>
+                      {labelForId(value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+        );
+      }
+
+      return (
+        <label className={styles.field} key={choiceId}>
+          <span>{labelForId(choiceId)}</span>
+          <select
+            value={draft.raceSelections[choiceId] || ""}
+            onChange={(event) =>
+              updateNested("raceSelections", choiceId, event.target.value)
+            }
+          >
+            <option value="">Selecione</option>
+            {allowedValues.map((value) => (
+              <option value={value} key={value}>
+                {labelForId(value)}
+              </option>
+            ))}
+          </select>
+        </label>
+      );
+    }
+
+    return null;
+  }
+
+  return (
+    <main className={styles.main}>
+      <header className={styles.header}>
+        <span className={styles.eyebrow}>Tormenta20 · Edição Jogo do Ano v1.2</span>
+        <h1>Criação de personagem</h1>
+        <p>
+          Escolha sua origem, defina seus atributos e prepare-se para escrever
+          seu nome em Arton. Os valores derivados são calculados pelo motor de
+          regras.
+        </p>
+      </header>
+
+      <form className={styles.layout} onSubmit={handleSubmit}>
+        <div className={styles.formColumn}>
+          <section className={styles.section}>
+            <div className={styles.sectionTitle}>
+              <span className={styles.step}>01</span>
+              <div>
+                <h2>Identidade</h2>
+                <p>O primeiro passo de toda grande história.</p>
+              </div>
+            </div>
+            <div className={styles.fieldGrid}>
+              <label className={styles.field}>
+                <span>Nome do personagem</span>
+                <input
+                  value={draft.name}
+                  onChange={(event) => updateDraft("name", event.target.value)}
+                  placeholder="Como será conhecido em Arton?"
+                  maxLength={80}
+                />
+              </label>
+              <label className={styles.field}>
+                <span>Gênero (para restrições de devoção)</span>
+                <select
+                  value={draft.gender}
+                  onChange={(event) => updateDraft("gender", event.target.value)}
+                >
+                  <option value="">Não informado</option>
+                  <option value="male">Masculino</option>
+                  <option value="female">Feminino</option>
+                  <option value="other">Outro / não binário</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section className={styles.section}>
+            <div className={styles.sectionTitle}>
+              <span className={styles.step}>02</span>
+              <div>
+                <h2>Raça, classe e origem</h2>
+                <p>Defina de onde veio e como enfrentará o mundo.</p>
+              </div>
+            </div>
+            <div className={styles.fieldGrid}>
+              <label className={styles.field}>
+                <span>Raça</span>
+                <select
+                  value={draft.raceId}
+                  onChange={(event) => handleRaceChange(event.target.value)}
+                >
+                  {Object.values(races)
+                    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+                    .map((race) => (
+                      <option value={race.id} key={race.id}>
+                        {race.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <label className={styles.field}>
+                <span>Classe</span>
+                <select
+                  value={draft.classId}
+                  onChange={(event) => handleClassChange(event.target.value)}
+                >
+                  {sortedOptions(classes).map((characterClass) => (
+                    <option value={characterClass.id} key={characterClass.id}>
+                      {characterClass.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {draft.raceId !== "golem" && (
+                <label className={styles.field}>
+                  <span>Origem</span>
+                  <select
+                    value={draft.originId}
+                    onChange={(event) => handleOriginChange(event.target.value)}
+                  >
+                    <option value="">Selecione uma origem</option>
+                    {[...origins]
+                      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+                      .map((origin) => (
+                        <option value={origin.id} key={origin.id}>
+                          {origin.name}
+                        </option>
+                      ))}
+                  </select>
+                </label>
+              )}
+              {draft.classId === "arcanist" && (
+                <label className={styles.field}>
+                  <span>Caminho do Arcanista</span>
+                  <select
+                    value={draft.classChoices.magicPath || ""}
+                    onChange={(event) =>
+                      updateNested("classChoices", "magicPath", event.target.value)
+                    }
+                  >
+                    <option value="">Selecione o caminho</option>
+                    <option value="bruxo">Bruxo</option>
+                    <option value="feiticeiro">Feiticeiro</option>
+                    <option value="mago">Mago</option>
+                  </select>
+                </label>
+              )}
+            </div>
+
+            {selectedRace?.flexibleBonuses && (
+              <div className={styles.subsection}>
+                <h3>Bônus flexíveis de atributo</h3>
+                <p className={styles.helper}>
+                  Escolha {selectedRace.flexibleBonuses.count} atributos diferentes
+                  para receber +1.
+                </p>
+                <ToggleList
+                  name="Atributos flexíveis"
+                  options={selectedRace.flexibleBonuses.allowedAttributes.map(
+                    (id) => ({ id, name: ATTRIBUTE_LABELS[id] }),
+                  )}
+                  selected={draft.flexibleAttributes}
+                  onToggle={(id) => toggleArrayValue("flexibleAttributes", id)}
+                />
+              </div>
+            )}
+
+            {draft.raceId === "human" && (
+              <div className={styles.subsection}>
+                <h3>Versátil</h3>
+                <p className={styles.helper}>
+                  Escolha duas perícias ou uma perícia e um poder geral.
+                </p>
+                <ToggleList
+                  name="Perícias de Versátil"
+                  options={skillOptions}
+                  selected={draft.versatilitySkills}
+                  onToggle={(id) => toggleArrayValue("versatilitySkills", id)}
+                />
+                <label className={styles.field}>
+                  <span>Trocar uma perícia por poder geral (opcional)</span>
+                  <select
+                    value={draft.versatilityPower}
+                    onChange={(event) =>
+                      updateDraft("versatilityPower", event.target.value)
+                    }
+                  >
+                    <option value="">Não trocar</option>
+                    {powerOptions.map((power) => (
+                      <option value={power.id} key={power.id}>
+                        {power.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+
+            {draft.raceId === "lefou" && (
+              <div className={styles.subsection}>
+                <h3>Deformidade</h3>
+                <p className={styles.helper}>
+                  Escolha duas perícias ou troque um bônus por um poder da Tormenta.
+                </p>
+                <ToggleList
+                  name="Perícias da Deformidade"
+                  options={skillOptions}
+                  selected={draft.deformitySkills}
+                  onToggle={(id) => toggleArrayValue("deformitySkills", id)}
+                />
+                <label className={styles.field}>
+                  <span>Trocar um bônus por poder da Tormenta (opcional)</span>
+                  <select
+                    value={draft.deformityPower}
+                    onChange={(event) =>
+                      updateDraft("deformityPower", event.target.value)
+                    }
+                  >
+                    <option value="">Não trocar</option>
+                    {tormentaPowerOptions.map((power) => (
+                      <option value={power.id} key={power.id}>
+                        {power.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+
+            {raceChoiceFields.length > 0 && (
+              <div className={styles.subsection}>
+                <h3>Escolhas raciais</h3>
+                <div className={styles.fieldGrid}>
+                  {raceChoiceFields.map(([choiceId, values]) =>
+                    renderRaceChoice(choiceId, values),
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className={styles.section}>
+            <div className={styles.sectionTitle}>
+              <span className={styles.step}>03</span>
+              <div>
+                <h2>Atributos</h2>
+                <p>Distribua os 10 pontos da compra de atributos.</p>
+              </div>
+            </div>
+            <div className={styles.pointBuy}>
+              <div>
+                <span>Pontos utilizados</span>
+                <strong>{pointsSpent} / 10</strong>
+              </div>
+              <div>
+                <span>Saldo</span>
+                <strong className={remainingPoints < 0 ? styles.negative : ""}>
+                  {remainingPoints}
+                </strong>
+              </div>
+            </div>
+            <div className={styles.attributeGrid}>
+              {ATTRIBUTE_IDS.map((attribute) => (
+                <label className={styles.attribute} key={attribute}>
+                  <span>{ATTRIBUTE_LABELS[attribute]}</span>
+                  <select
+                    value={draft.baseAttributes[attribute]}
+                    onChange={(event) =>
+                      updateNested(
+                        "baseAttributes",
+                        attribute,
+                        Number(event.target.value),
+                      )
+                    }
+                  >
+                    {attributeValues.map((value) => (
+                      <option value={value} key={value}>
+                        {value > 0 ? "+" : ""}
+                        {value} ({ATTRIBUTE_COSTS[value]} pt)
+                      </option>
+                    ))}
+                  </select>
+                  <small>
+                    Final:{" "}
+                    {validation.attributes
+                      ? (validation.attributes[attribute] > 0 ? "+" : "") +
+                        validation.attributes[attribute]
+                      : "—"}
+                  </small>
+                </label>
+              ))}
+            </div>
+            <p className={styles.helper}>
+              Os modificadores raciais e as escolhas flexíveis são aplicados
+              automaticamente após a distribuição.
+            </p>
+          </section>
+
+          <section className={styles.section}>
+            <div className={styles.sectionTitle}>
+              <span className={styles.step}>04</span>
+              <div>
+                <h2>Perícias</h2>
+                <p>Treinamentos da classe e perícias adicionais por Inteligência.</p>
+              </div>
+            </div>
+            <div className={styles.subsection}>
+              <h3>Perícias fixas da classe</h3>
+              <div className={styles.pillList}>
+                {fixedSkills.map((id) => (
+                  <span className={styles.pill} key={id}>
+                    {skills[id]?.name || labelForId(id)}
+                  </span>
+                ))}
+              </div>
+              <h3>
+                Escolhas da classe ({draft.classSkills.length}/{expectedClassSkills})
+              </h3>
+              <ToggleList
+                name="Perícias da classe"
+                options={(classSkillRules?.chooseFrom || []).map((id) => ({
+                  id,
+                  name: skills[id]?.name || labelForId(id),
+                }))}
+                selected={draft.classSkills}
+                onToggle={(id) => toggleArrayValue("classSkills", id)}
+              />
+              {classSkillRules?.chooseGroups?.map((group, index) => (
+                <p className={styles.helper} key={index}>
+                  O grupo obrigatório {index + 1} exige uma escolha entre{" "}
+                  {group.map((id) => skills[id]?.name || labelForId(id)).join(" ou ")}.
+                </p>
+              ))}
+              <h3>
+                Perícias adicionais por Inteligência ({draft.intelligenceSkills.length}/{intelligenceCount})
+              </h3>
+              {intelligenceCount > 0 ? (
+                <ToggleList
+                  name="Perícias de Inteligência"
+                  options={intelligenceOptions}
+                  selected={draft.intelligenceSkills}
+                  onToggle={(id) => toggleArrayValue("intelligenceSkills", id)}
+                />
+              ) : (
+                <p className={styles.helper}>
+                  O modificador final de Inteligência não concede perícias adicionais.
+                </p>
+              )}
+            </div>
+          </section>
+
+          {selectedOrigin && draft.raceId !== "golem" && (
+            <section className={styles.section}>
+              <div className={styles.sectionTitle}>
+                <span className={styles.step}>05</span>
+                <div>
+                  <h2>Benefícios da origem</h2>
+                  <p>Escolha dois benefícios entre as opções concedidas pela origem.</p>
+                </div>
+              </div>
+              {draft.originId === "amnesiac" ? (
+                <div className={styles.fieldGrid}>
+                  <label className={styles.field}>
+                    <span>Perícia definida pelo mestre</span>
+                    <select
+                      value={draft.originSpecialSelections.gameMasterSkill || ""}
+                      onChange={(event) =>
+                        updateNested("originSpecialSelections", "gameMasterSkill", event.target.value)
+                      }
+                    >
+                      <option value="">Selecione</option>
+                      {skillOptions.map((skill) => (
+                        <option value={skill.id} key={skill.id}>{skill.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={styles.field}>
+                    <span>Poder geral definido pelo mestre</span>
+                    <select
+                      value={draft.originSpecialSelections.gameMasterPower || ""}
+                      onChange={(event) =>
+                        updateNested("originSpecialSelections", "gameMasterPower", event.target.value)
+                      }
+                    >
+                      <option value="">Selecione</option>
+                      {powerOptions.map((power) => (
+                        <option value={power.id} key={power.id}>{power.name}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className={styles.helper}>
+                    O Amnésico recebe Lembranças Graduais automaticamente.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <div className={styles.fieldGrid}>
+                    <div>
+                      <h3>Perícias da origem</h3>
+                      <ToggleList
+                        name="Perícias da origem"
+                        options={selectedOrigin.skills.map((id) => ({
+                          id,
+                          name: skills[id]?.name || labelForId(id),
+                        }))}
+                        selected={draft.originSkills}
+                        onToggle={(id) => toggleArrayValue("originSkills", id)}
+                      />
+                    </div>
+                    <div>
+                      <h3>Poderes da origem</h3>
+                      <ToggleList
+                        name="Poderes da origem"
+                        options={selectedOrigin.powers.map((id) => ({
+                          id,
+                          name: generalPowers[id]?.name || grantedPowers[id]?.name || labelForId(id),
+                        }))}
+                        selected={draft.originPowers}
+                        onToggle={(id) => toggleArrayValue("originPowers", id)}
+                      />
+                    </div>
+                  </div>
+                  {selectedOrigin.specializations?.length > 0 &&
+                    draft.originSkills.includes("craft") && (
+                      <label className={styles.field}>
+                        <span>Especialização de Ofício</span>
+                        <select
+                          value={draft.originSpecialSelections.craftSpecialization || ""}
+                          onChange={(event) =>
+                            updateNested("originSpecialSelections", "craftSpecialization", event.target.value)
+                          }
+                        >
+                          <option value="">Selecione</option>
+                          {selectedOrigin.specializations.map((specialization) => (
+                            <option value={specialization} key={specialization}>
+                              {labelForId(specialization)}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  {selectedOrigin.specialChoices?.includes("one-combat-power") && (
+                    <label className={styles.field}>
+                      <span>Poder de combate adicional (escolha especial)</span>
+                      <select
+                        value={draft.originSpecialSelections.combatPower || ""}
+                        onChange={(event) =>
+                          updateNested("originSpecialSelections", "combatPower", event.target.value)
+                        }
+                      >
+                        <option value="">Selecione</option>
+                        {powerOptions
+                          .filter((power) => power.category === "combat")
+                          .map((power) => (
+                            <option value={power.id} key={power.id}>{power.name}</option>
+                          ))}
+                      </select>
+                    </label>
+                  )}
+                  {selectedOrigin.specialChoices?.includes("one-tormenta-power") && (
+                    <label className={styles.field}>
+                      <span>Poder da Tormenta adicional (escolha especial)</span>
+                      <select
+                        value={draft.originSpecialSelections.tormentaPower || ""}
+                        onChange={(event) =>
+                          updateNested("originSpecialSelections", "tormentaPower", event.target.value)
+                        }
+                      >
+                        <option value="">Selecione</option>
+                        {tormentaPowerOptions.map((power) => (
+                          <option value={power.id} key={power.id}>{power.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+
+          <section className={styles.section}>
+            <div className={styles.sectionTitle}>
+              <span className={styles.step}>06</span>
+              <div>
+                <h2>Devoção</h2>
+                <p>Uma divindade pode conceder poderes e impor obrigações.</p>
+              </div>
+            </div>
+            <label className={styles.field}>
+              <span>Divindade</span>
+              <select
+                value={draft.deityId}
+                onChange={(event) => handleDeityChange(event.target.value)}
+              >
+                <option value="">Sem devoção</option>
+                {Object.values(deities)
+                  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+                  .map((deity) => (
+                    <option value={deity.id} key={deity.id}>
+                      {deity.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            {draft.classId === "paladin" && (
+              <label className={styles.checkOption}>
+                <input
+                  type="checkbox"
+                  checked={draft.worshipGood}
+                  onChange={(event) => {
+                    updateDraft("worshipGood", event.target.checked);
+                    if (event.target.checked) {
+                      updateDraft("deityId", "");
+                      updateDraft("deityPowers", []);
+                    }
+                  }}
+                />
+                <span>Paladino do bem — cultuar a bondade e a justiça como um todo</span>
+              </label>
+            )}
+            {selectedDeity && (
+              <div className={styles.subsection}>
+                <h3>
+                  Poderes concedidos ({draft.deityPowers.length}/{deityPowerCount})
+                </h3>
+                <ToggleList
+                  name="Poderes concedidos"
+                  options={deityPowers}
+                  selected={draft.deityPowers}
+                  onToggle={(id) => toggleArrayValue("deityPowers", id)}
+                />
+              </div>
+            )}
+          </section>
+
+          <div className={styles.actions}>
+            <button className={styles.submit} type="submit">
+              Validar personagem
+            </button>
+            <button
+              className={styles.reset}
+              type="button"
+              onClick={() => {
+                setDraft(initialDraft);
+                setSubmitted(false);
+              }}
+            >
+              Limpar ficha
+            </button>
+          </div>
+        </div>
+
+        <aside className={styles.sidebar}>
+          <div className={styles.summary}>
+            <span className={styles.summaryEyebrow}>Resumo da ficha</span>
+            <h2>{draft.name.trim() || "Personagem sem nome"}</h2>
+            <p>
+              {selectedRace?.name || "Raça"} · {selectedClass?.name || "Classe"}
+            </p>
+            <div className={styles.statGrid}>
+              <div>
+                <span>Pontos de vida</span>
+                <strong>{validation.derivedStats?.maximumHitPoints ?? "—"}</strong>
+              </div>
+              <div>
+                <span>Pontos de mana</span>
+                <strong>{validation.derivedStats?.maximumMana ?? "—"}</strong>
+              </div>
+              <div>
+                <span>Defesa</span>
+                <strong>{validation.derivedStats?.defense ?? "—"}</strong>
+              </div>
+              <div>
+                <span>Nível</span>
+                <strong>1</strong>
+              </div>
+            </div>
+            <div className={styles.summaryDivider} />
+            <h3>Atributos finais</h3>
+            <ul className={styles.summaryAttributes}>
+              {ATTRIBUTE_IDS.map((attribute) => (
+                <li key={attribute}>
+                  <span>{ATTRIBUTE_LABELS[attribute]}</span>
+                  <strong>
+                    {validation.attributes
+                      ? (validation.attributes[attribute] > 0 ? "+" : "") +
+                        validation.attributes[attribute]
+                      : "—"}
+                  </strong>
+                </li>
+              ))}
+            </ul>
+            <div className={styles.summaryDivider} />
+            <h3>Perícias treinadas</h3>
+            <p className={styles.summarySkills}>
+              {validation.trainedSkills.length
+                ? validation.trainedSkills
+                    .map((id) => skills[id]?.name || labelForId(id))
+                    .join(", ")
+                : "As escolhas aparecerão aqui."}
+            </p>
+            {draft.deityId && (
+              <>
+                <div className={styles.summaryDivider} />
+                <h3>Devoção</h3>
+                <p>{selectedDeity?.name}</p>
+              </>
+            )}
+          </div>
+          <div className={styles.rulesNote}>
+            <strong>Regras aplicadas</strong>
+            <p>
+              Cálculos e requisitos são consultados no motor de regras da
+              edição Jogo do Ano v1.2. Esta etapa cria uma ficha inicial de
+              1º nível.
+            </p>
+          </div>
+        </aside>
+      </form>
+
+      {submitted && (
+        <section
+          className={validation.valid ? styles.success : styles.errors}
+          aria-live="polite"
+        >
+          <h2>
+            {validation.valid
+              ? "Personagem validado!"
+              : "Há escolhas que precisam de atenção"}
+          </h2>
+          {validation.valid ? (
+            <p>
+              A ficha de {draft.name} está consistente com as regras de criação
+              verificadas. A persistência e a exportação serão tratadas em
+              etapas posteriores.
+            </p>
+          ) : (
+            <ul>
+              {validation.errors.map((error) => (
+                <li key={error}>{error}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}
+
+export default CharacterCreator;
