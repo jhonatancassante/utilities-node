@@ -626,12 +626,6 @@
   opacity: 0.4;
 }
 
-.knowledgeSpecializations {
-  display: grid;
-  gap: 8px;
-  margin: 10px 0 14px;
-}
-
 .knowledgeSpecializations > strong {
   font-size: 0.82rem;
 }
