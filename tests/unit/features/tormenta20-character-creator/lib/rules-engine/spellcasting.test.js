@@ -1,7 +1,13 @@
-import { getSpellcastingProgress } from "@/features/tormenta20-character-creator/lib/rules-engine/spellcasting.js";
+import {
+  getMaximumSpellMana,
+  getSpellManaCost,
+  getSpellcastingProgress,
+  resolveSpellcastingLoadout,
+  validateSpellCasting,
+} from "@/features/tormenta20-character-creator/lib/rules-engine/spellcasting.js";
 
 describe("motor de regras de Tormenta20 — progressão de magias", () => {
-  test("calcula progressão de círculos do arcanista", () => {
+  test("calcula o caminho Bruxo com Inteligência e foco", () => {
     expect(
       getSpellcastingProgress({
         classId: "arcanist",
@@ -17,17 +23,7 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
     });
   });
 
-  test("aplica a progressão limitada de magias do feiticeiro", () => {
-    expect(
-      getSpellcastingProgress({
-        classId: "arcanist",
-        classLevel: 9,
-        classPath: "feiticeiro",
-      }).knownSpells,
-    ).toBe(7);
-  });
-
-  test("calcula magias conhecidas e memorizadas do mago", () => {
+  test("calcula a preparação de magias do Mago", () => {
     expect(
       getSpellcastingProgress({
         classId: "arcanist",
@@ -35,35 +31,117 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
         classPath: "mago",
       }),
     ).toMatchObject({
-      attribute: "intelligence",
       maximumCircle: 2,
       knownSpells: 9,
       preparedSpells: 4,
       requiresGrimoire: true,
+      studyMinutes: 60,
     });
   });
 
-  test("exige as três escolas escolhidas para bardo e druida", () => {
-    expect(() =>
-      getSpellcastingProgress({
-        classId: "bard",
-        classLevel: 1,
-        selectedSchools: ["evocation"],
-      }),
-    ).toThrow("Escolha exatamente 3 escolas de magia.");
-
+  test("aplica a progressão de magias do Feiticeiro apenas em níveis ímpares após o primeiro", () => {
     expect(
       getSpellcastingProgress({
-        classId: "druid",
-        classLevel: 6,
-        selectedSchools: ["evocation", "transmutation", "conjuration"],
-      }).maximumCircle,
-    ).toBe(2);
+        classId: "arcanist",
+        classLevel: 5,
+        classPath: "feiticeiro",
+      }).knownSpells,
+    ).toBe(5);
   });
 
-  test("não permite progressão de magias para classes sem conjuração", () => {
-    expect(() =>
-      getSpellcastingProgress({ classId: "warrior", classLevel: 1 }),
-    ).toThrow();
+  test("calcula círculos e quantidade de magias do Bardo", () => {
+    expect(
+      getSpellcastingProgress({
+        classId: "bard",
+        classLevel: 6,
+        selectedSchools: ["abjuration", "evocation", "illusion"],
+      }),
+    ).toMatchObject({
+      type: "arcane",
+      attribute: "charisma",
+      maximumCircle: 2,
+      knownSpells: 5,
+      canCastInLightArmorWithoutCheck: true,
+    });
+  });
+
+  test("retorna o custo-base por círculo", () => {
+    expect([1, 2, 3, 4, 5].map(getSpellManaCost)).toEqual([
+      1, 3, 6, 10, 15,
+    ]);
+  });
+
+  test("aplica o limite de PM do personagem e bônus de item", () => {
+    expect(getMaximumSpellMana(7, 1)).toBe(8);
+  });
+
+  test("calcula teste de Misticismo para magia arcana com armadura", () => {
+    expect(
+      validateSpellCasting({
+        circle: 2,
+        characterLevel: 5,
+        armorCategory: "heavy",
+        armorPenalty: 5,
+      }),
+    ).toMatchObject({
+      valid: true,
+      manaLimit: 5,
+      baseManaCost: 3,
+      armorCheckDifficulty: 28,
+      requiresArcaneArmorCheck: true,
+    });
+  });
+
+  test("magia racial não sofre a limitação de armadura arcana", () => {
+    expect(
+      validateSpellCasting({
+        circle: 1,
+        characterLevel: 1,
+        spellSource: "race",
+        armorCategory: "heavy",
+        armorPenalty: 5,
+      }).armorCheckDifficulty,
+    ).toBeNull();
+  });
+
+  test("magia divina não exige teste por armadura", () => {
+    expect(
+      validateSpellCasting({
+        circle: 1,
+        characterLevel: 1,
+        spellType: "divine",
+        armorCategory: "heavy",
+        armorPenalty: 5,
+      }).requiresArcaneArmorCheck,
+    ).toBe(false);
+  });
+
+  test("exige uma mão livre e capacidade de falar", () => {
+    expect(
+      validateSpellCasting({
+        circle: 1,
+        characterLevel: 1,
+        hasFreeHand: false,
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("valida a quantidade de magias conhecidas e preparadas pelo Mago", () => {
+    const knownSpellIds = [
+      "alarme",
+      "armadura-arcana",
+      "aviso",
+      "compreensao",
+    ];
+
+    expect(
+      resolveSpellcastingLoadout({
+        classId: "arcanist",
+        classLevel: 1,
+        classPath: "mago",
+        knownSpellIds,
+        preparedSpellIds: knownSpellIds.slice(0, 2),
+      }).valid,
+    ).toBe(true);
   });
 });

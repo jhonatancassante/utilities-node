@@ -1,4 +1,29 @@
+export const spellManaCosts = Object.freeze({
+  1: 1,
+  2: 3,
+  3: 6,
+  4: 10,
+  5: 15,
+});
+
 export const spellcastingRules = Object.freeze({
+  general: {
+    requiresFreeHand: true,
+    requiresVerbalComponent: true,
+    concentrationChecks: {
+      damage: "damage",
+      difficult: "15 + spellManaCost",
+      terrible: "20 + spellManaCost",
+    },
+    arcaneArmorCheck: "20 + spellManaCost + armorPenalty",
+    maximumManaSpentPerSpell: "characterLevel + applicableBonuses",
+    enhancementRules: {
+      increasesAreCumulative: true,
+      sameCharacteristicChangesDoNotStack: true,
+      trickIsMutuallyExclusive: true,
+      classSpellCirclePrerequisiteUsesLearningClass: true,
+    },
+  },
   arcanist: {
     type: "arcane",
     attributeByPath: {
@@ -10,13 +35,16 @@ export const spellcastingRules = Object.freeze({
     startingSpells: 3,
     learning: "every-level",
     paths: {
-      bruxo: { requiresFocus: true },
-      feiticeiro: { learning: "odd-levels-after-first", hasBloodline: true },
+      bruxo: { requiresFocus: true, focusDurability: "RD 10; PV = half maximum character PV", destroyedFocusStunRounds: 1, focusRecoveryDays: 7, focusRecoveryCost: 100 },
+      feiticeiro: { learning: "odd-levels-after-first", requiresBloodline: true, bloodlineGrantsBasicHeritage: true },
       mago: {
         startingSpells: 4,
         extraSpellOnNewCircle: true,
         preparedFraction: 0.5,
         requiresGrimoire: true,
+        studyMinutes: 60,
+        preparationFrequency: "once-per-day",
+        cannotChangePreparedWithoutStudy: true,
       },
     },
   },
@@ -27,6 +55,7 @@ export const spellcastingRules = Object.freeze({
     startingSpells: 2,
     learning: "even-levels",
     allowedSchools: 3,
+    canCastInLightArmorWithoutCheck: true,
   },
   cleric: {
     type: "divine",

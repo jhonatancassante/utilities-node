@@ -32,6 +32,7 @@ export function validateItemImprovements({
   itemCategory,
   itemId,
   armorCategory,
+  itemModifiesSkill = false,
   improvementIds = [],
   materialId,
 }) {
@@ -77,8 +78,12 @@ export function validateItemImprovements({
       errors.push(`${improvement.name} exige outra melhoria no mesmo item.`);
     }
 
-    if (improvement.requiresHeavyArmor && armorCategory !== "heavy") {
+    if (improvement.requiresHeavyArmor && (itemCategory !== "armor" || armorCategory !== "heavy")) {
       errors.push(`${improvement.name} exige uma armadura pesada.`);
+    }
+
+    if (improvement.requiresSkillModifyingItem && !itemModifiesSkill) {
+      errors.push("A melhoria Aprimorado exige uma ferramenta ou peça de vestuário que modifique uma perícia.");
     }
   }
 
@@ -98,7 +103,7 @@ export function validateItemImprovements({
     const material = materialById[materialId];
     const priceKey = getMaterialPriceKey(itemCategory, armorCategory);
 
-    if (!priceKey || material.additionalPrice[priceKey] === null) {
+    if (!priceKey || material.additionalPrice[priceKey] === null || material.additionalPrice[priceKey] === undefined) {
       errors.push(`${material.name} não pode ser aplicado a esta categoria de item.`);
     }
 
@@ -111,7 +116,15 @@ export function validateItemImprovements({
     }
   }
 
-  if (selected.has("telescopic-sight")) {\n    const weapon = weapons.find((entry) => entry.id === itemId);\n\n    if (!weapon || weapon.group !== "ranged" || itemId === "sling") {\n      errors.push("Mira Telescópica exige uma arma de disparo, exceto funda.");\n    }\n  }\n\n  return { valid: errors.length === 0, errors };
+  if (selected.has("telescopic-sight")) {
+    const weapon = weapons.find((entry) => entry.id === itemId);
+
+    if (!weapon || weapon.group !== "ranged" || itemId === "sling") {
+      errors.push("Mira Telescópica exige uma arma de disparo, exceto funda.");
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
 }
 
 export function calculateSuperiorItemPrice({
@@ -133,9 +146,7 @@ export function calculateSuperiorItemPrice({
   }
 
   const priceKey = getMaterialPriceKey(itemCategory, armorCategory);
-  const materialIncrease = material
-    ? material.additionalPrice[priceKey]
-    : 0;
+  const materialIncrease = material ? material.additionalPrice[priceKey] : 0;
 
   if (materialIncrease === null || materialIncrease === undefined) {
     throw new Error("O material especial não pode ser aplicado a esta categoria de item.");

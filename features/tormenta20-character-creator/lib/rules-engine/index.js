@@ -27,7 +27,13 @@ export {
   canChooseDeity,
   resolveSpellSelection,
 } from "./choices.js";
-export { getSpellcastingProgress } from "./spellcasting.js";
+export {
+  getSpellcastingProgress,
+  getSpellManaCost,
+  getMaximumSpellMana,
+  validateSpellCasting,
+  resolveSpellcastingLoadout,
+} from "./spellcasting.js";
 export {
   calculateSuperiorItemCrafting,
   calculateSuperiorItemPrice,
@@ -35,3 +41,7 @@ export {
   getSuperiorItemPriceIncrease,
   validateItemImprovements,
 } from "./equipment.js";
+export {
+  getOriginStartingEquipment,
+  resolveOriginStartingEquipment,
+} from "./origin-equipment.js";
