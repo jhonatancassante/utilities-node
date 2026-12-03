@@ -43,8 +43,23 @@ function hasRequirement(requirement, classId, character) {
     );
   }
 
-  if (requirement === "major-deity-devotee") {
+  if (requirement === "major-deity-devotee" || requirement === "devotee") {
     return Boolean(character.deity);
+  }
+
+  if (requirement === "shield-proficiency") {
+    return (character.proficiencies || []).some((proficiency) =>
+      ["shield", "shields"].includes(proficiency),
+    );
+  }
+
+  if (requirement === "heavy-armor") {
+    return (
+      character.armorCategory === "heavy" ||
+      (character.equipment || []).some(
+        (item) => item.category === "armor" && item.armorCategory === "heavy",
+      )
+    );
   }
 
   if (requirement === "any-mass-power") {

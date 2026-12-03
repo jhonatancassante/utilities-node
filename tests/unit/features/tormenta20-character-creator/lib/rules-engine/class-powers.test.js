@@ -1,9 +1,33 @@
 import {
   getAvailableClassPowers,
+  getClassPowers,
   validateClassPowerSelection,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/class-powers.js";
 
+const classIds = [
+  "arcanist",
+  "barbarian",
+  "bard",
+  "buccaneer",
+  "hunter",
+  "knight",
+  "cleric",
+  "druid",
+  "warrior",
+  "inventor",
+  "rogue",
+  "fighter",
+  "noble",
+  "paladin",
+];
+
 describe("poderes específicos de classe", () => {
+  test("possui catálogo para as 14 classes", () => {
+    for (const classId of classIds) {
+      expect(getClassPowers(classId).length).toBeGreaterThan(0);
+    }
+  });
+
   test("não permite escolher poder de classe antes do 2º nível", () => {
     expect(
       getAvailableClassPowers("arcanist", {
@@ -57,5 +81,15 @@ describe("poderes específicos de classe", () => {
         hasMusicalInstrument: true,
       }).map(({ id }) => id),
     ).toContain("music-fascinating-ballad");
+  });
+
+  test("permite repetir poderes explicitamente repetíveis", () => {
+    expect(
+      validateClassPowerSelection({
+        classId: "arcanist",
+        powerIds: ["magical-knowledge", "magical-knowledge"],
+        character: { classLevel: 3 },
+      }).valid,
+    ).toBe(true);
   });
 });
