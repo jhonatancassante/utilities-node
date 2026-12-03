@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 
+import FieldError from "../../../../components/FieldError";
+
 import {
   ATTRIBUTE_COSTS,
   ATTRIBUTE_IDS,
@@ -49,6 +51,7 @@ const initialDraft = {
   deformitySkills: [],
   deformityPower: "",
   skillSpecializations: {},
+  knowledgeSpecializations: {},
 };
 
 const attributeValues = Object.keys(ATTRIBUTE_COSTS)
@@ -173,7 +176,7 @@ function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
       Object.entries(selections)
         .filter(([source]) => source !== excludedSource)
         .flatMap(([, ids]) => ids)
-        .filter((id) => id && id !== "craft"),
+        .filter((id) => id && id !== "craft" && id !== "knowledge"),
     ),
   ];
 }
@@ -774,11 +777,7 @@ function CharacterCreator() {
                     " pendência(s) na criação da ficha"}
               </strong>
               {!validation.valid && (
-                <ul>
-                  {validation.errors.map((error) => (
-                    <li key={error}>{error}</li>
-                  ))}
-                </ul>
+                <p>Os avisos específicos aparecem abaixo dos campos que precisam de atenção.</p>
               )}
             </section>
           )}
@@ -1479,15 +1478,19 @@ function CharacterCreator() {
             <ul className={styles.summarySkillList}>
               {skillSummaryRows.map((skill) => (
                 <li key={skill.id}>
-                  <span>
-                    {skill.name}
-                    <small>
-                      {skill.trained
-                        ? "Treinada"
-                        : skill.trainedOnly
-                          ? "Exige treinamento"
-                          : "Não treinada"}
-                    </small>
+                  <span className={styles.summarySkillName}>
+                    <input
+                      type="checkbox"
+                      checked={skill.trained}
+                      disabled
+                      readOnly
+                      aria-label={skill.trained ? skill.name + " treinada" : skill.name + " não treinada"}
+                    />
+                    <span>
+                      {skill.name}
+                      {skill.trainedOnly && <span title="Exige treinamento"> ⭐</span>}
+                      {skills[skill.id]?.armorPenalty && <span title="Sofre penalidade de armadura"> 🛡️</span>}
+                    </span>
                   </span>
                   <strong>
                     {skill.score === null || skill.score === undefined
@@ -1497,6 +1500,9 @@ function CharacterCreator() {
                 </li>
               ))}
             </ul>
+            <p className={styles.skillLegend}>
+              ⭐ Exige treinamento · 🛡️ Sofre penalidade de armadura
+            </p>
             <div className={styles.summaryDivider} />
             <h3>Habilidades raciais</h3>
             <ul className={styles.summaryPowerList}>
@@ -1560,11 +1566,7 @@ function CharacterCreator() {
               etapas posteriores.
             </p>
           ) : (
-            <ul>
-              {validation.errors.map((error) => (
-                <li key={error}>{error}</li>
-              ))}
-            </ul>
+            <p>Corrija os avisos exibidos abaixo dos campos correspondentes.</p>
           )}
         </section>
       )}
