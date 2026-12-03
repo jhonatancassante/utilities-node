@@ -3,12 +3,14 @@ import {
   calculateDerivedStats,
   calculateSkillBonus,
   canChooseDeity,
+  convertRollToAttribute,
   resolveClassSkillSelection,
   resolveHumanVersatility,
   resolveLefouDeformity,
   resolveOriginBenefits,
   resolveRaceChoices,
   validatePointBuy,
+  validateRolledAttributes,
 } from "./rules-engine/index.js";
 import { classes } from "./rules-engine/data/classes.js";
 import { deities } from "./rules-engine/data/deities.js";
@@ -70,13 +72,38 @@ export function validateCharacterCreation(draft) {
     errors.push("Escolha uma origem válida.");
   }
 
-  const pointBuy = validatePointBuy(draft.baseAttributes || {});
-  errors.push(...pointBuy.errors);
+  let pointBuy = null;
+  let baseAttributes = draft.baseAttributes || {};
+  let attributeSelectionValid = false;
+
+  if ((draft.attributeMethod || "point-buy") === "roll") {
+    const convertedAttributes = {};
+    for (const attribute of ATTRIBUTE_IDS) {
+      try {
+        convertedAttributes[attribute] = convertRollToAttribute(
+          Number(draft.attributeRolls?.[attribute]),
+        );
+      } catch (error) {
+        errors.push(`${ATTRIBUTE_LABELS[attribute]}: ${error.message}`);
+      }
+    }
+
+    if (Object.keys(convertedAttributes).length === ATTRIBUTE_IDS.length) {
+      const rolledValidation = validateRolledAttributes(convertedAttributes);
+      errors.push(...rolledValidation.errors);
+      attributeSelectionValid = rolledValidation.valid;
+      baseAttributes = convertedAttributes;
+    }
+  } else {
+    pointBuy = validatePointBuy(baseAttributes);
+    errors.push(...pointBuy.errors);
+    attributeSelectionValid = pointBuy.valid;
+  }
 
   let attributes = null;
-  if (race && pointBuy.valid) {
+  if (race && attributeSelectionValid) {
     try {
-      attributes = applyRaceModifiers(draft.baseAttributes, draft.raceId, {
+      attributes = applyRaceModifiers(baseAttributes, draft.raceId, {
         ...draft.raceSelections,
         flexibleAttributes: draft.flexibleAttributes || [],
       });
@@ -274,6 +301,8 @@ export function validateCharacterCreation(draft) {
     valid: errors.length === 0,
     errors: [...new Set(errors)],
     pointBuy,
+    attributeMethod: draft.attributeMethod || "point-buy",
+    baseAttributes,
     attributes,
     derivedStats,
     skillScores,
