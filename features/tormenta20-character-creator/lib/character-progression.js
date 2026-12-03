@@ -109,7 +109,7 @@ function validatePowerChoice({
     const requirements = evaluateRequirements(power.requirements, {
       ...character,
       proficiencies:
-        choice.id === "foco-em-arma" && choice.options?.weaponId
+        choice.id === "foco-em-arma"
           ? [...character.proficiencies, "chosen-weapon"]
           : character.proficiencies,
       powers: [...selectedPowers.general, ...selectedPowers.class],
