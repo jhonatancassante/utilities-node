@@ -1,4 +1,5 @@
 import { spellcastingRules } from "./data/spellcasting.js";
+import { spells } from "./data/spells.js";
 
 function getAvailableCircle(classRules, level) {
   return Math.max(
@@ -55,6 +56,8 @@ export function getSpellcastingProgress({
     throw new Error("Escolha um caminho de arcanista válido.");
   }
 
+  const availableSchools = new Set(spells.map(({ school }) => school));
+
   if (
     classRules.allowedSchools &&
     selectedSchools.length !== classRules.allowedSchools
@@ -62,6 +65,10 @@ export function getSpellcastingProgress({
     throw new Error(
       `Escolha exatamente ${classRules.allowedSchools} escolas de magia.`,
     );
+  }
+
+  if (selectedSchools.some((school) => !availableSchools.has(school))) {
+    throw new Error("Escolha escolas de magia válidas.");
   }
 
   if (new Set(selectedSchools).size !== selectedSchools.length) {
