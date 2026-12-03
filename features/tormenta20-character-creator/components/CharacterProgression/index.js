@@ -1338,8 +1338,9 @@ function CharacterProgression({
           <div className={styles.devotionSection}>
             <h3>Devoção</h3>
             <p className={styles.note}>
-              A devoção é única para o personagem. Clérigos e Druidas recebem
-              dois poderes concedidos; outras devoções concedem um.
+              A devoção é única para o personagem. Clérigos e Druidas devotos
+              recebem dois poderes concedidos; outras devoções a uma divindade
+              concedem um. Cultuar o bem ou o Panteão não concede poderes.
             </p>
             <label className={styles.field}>
               <span>Divindade</span>
