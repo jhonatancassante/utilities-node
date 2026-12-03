@@ -29,7 +29,9 @@ const initialDraft = {
   name: "",
   gender: "",
   attributeMethod: "point-buy",
-  attributeRolls: Object.fromEntries(ATTRIBUTE_IDS.map((attribute) => [attribute, 0])),
+  attributeRolls: Object.fromEntries(
+    ATTRIBUTE_IDS.map((attribute) => [attribute, 0]),
+  ),
   raceId: "human",
   classId: "warrior",
   originId: "acolyte",
@@ -183,8 +185,8 @@ function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
 function getPowerRepeatable(powerId) {
   return Boolean(
     generalPowers[powerId]?.repeatable ||
-      tormentaPowers[powerId]?.repeatable ||
-      grantedPowers[powerId]?.repeatable,
+    tormentaPowers[powerId]?.repeatable ||
+    grantedPowers[powerId]?.repeatable,
   );
 }
 
@@ -209,7 +211,8 @@ function ToggleList({
         const unavailable = disabledIds.includes(option.id) && !isSelected;
         const limitReached = selected.length >= maxSelection;
         const cannotAdd = option.disabled || unavailable || limitReached;
-        const disabled = option.disabled || unavailable || (!isSelected && limitReached);
+        const disabled =
+          option.disabled || unavailable || (!isSelected && limitReached);
 
         if (option.repeatable) {
           return (
@@ -281,10 +284,7 @@ function CharacterCreator() {
   const [draft, setDraft] = useState(initialDraft);
   const [submitted, setSubmitted] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
-  const validation = useMemo(
-    () => validateCharacterCreation(draft),
-    [draft],
-  );
+  const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
 
   const selectedRace = races[draft.raceId];
   const selectedClass = classes[draft.classId];
@@ -392,11 +392,7 @@ function CharacterCreator() {
   }
 
   function renderSkillSpecializations(source, selected, allowedOptions = []) {
-    return (
-      <>
-        {renderCraftSpecialization(source, selected, allowedOptions)}
-      </>
-    );
+    return <>{renderCraftSpecialization(source, selected, allowedOptions)}</>;
   }
 
   function renderCraftSpecialization(source, selected, allowedOptions = []) {
@@ -452,7 +448,8 @@ function CharacterCreator() {
 
   const classSkillRules = selectedClass?.trainedSkills;
   const expectedClassSkills =
-    (classSkillRules?.choose || 0) + (classSkillRules?.chooseGroups?.length || 0);
+    (classSkillRules?.choose || 0) +
+    (classSkillRules?.chooseGroups?.length || 0);
   const fixedSkills = classSkillRules?.fixed || [];
   const getUnavailableSkillIds = (source) =>
     getSelectedSkillIds(draft, source, fixedSkills);
@@ -530,13 +527,17 @@ function CharacterCreator() {
   const raceFeatureNames = (selectedRace?.features || []).map(
     (id) => featureLabels[id] || labelForId(id),
   );
-  const classFeatureNames = getClassLevelFeatures(draft.classId, 1).features.map(
-    (id) => featureLabels[id] || labelForId(id),
-  );
+  const classFeatureNames = getClassLevelFeatures(
+    draft.classId,
+    1,
+  ).features.map((id) => featureLabels[id] || labelForId(id));
   const craftSpecializationLabels = [
-    fixedSkills.includes("craft") && draft.skillSpecializations.fixedClassSkills,
-    draft.racialSkills.includes("craft") && draft.skillSpecializations.racialSkills,
-    draft.classSkills.includes("craft") && draft.skillSpecializations.classSkills,
+    fixedSkills.includes("craft") &&
+      draft.skillSpecializations.fixedClassSkills,
+    draft.racialSkills.includes("craft") &&
+      draft.skillSpecializations.racialSkills,
+    draft.classSkills.includes("craft") &&
+      draft.skillSpecializations.classSkills,
     draft.intelligenceSkills.includes("craft") &&
       draft.skillSpecializations.intelligenceSkills,
     draft.originSkills.includes("craft") &&
@@ -572,15 +573,16 @@ function CharacterCreator() {
     const score = validation.skillScores[id];
 
     if (id === "craft" && formattedCraftSpecializationLabels.length > 0) {
-      return formattedCraftSpecializationLabels.map((specialization, index) => ({
-        id: "craft-" + index,
-        name: "Ofício (" + specialization + ")",
-        trained,
-        trainedOnly: true,
-        score,
-      }));
+      return formattedCraftSpecializationLabels.map(
+        (specialization, index) => ({
+          id: "craft-" + index,
+          name: "Ofício (" + specialization + ")",
+          trained,
+          trainedOnly: true,
+          score,
+        }),
+      );
     }
-
 
     return [
       {
@@ -622,7 +624,9 @@ function CharacterCreator() {
               <option value="">Selecione o benefício</option>
               <option value="trained-skill">Perícia treinada</option>
               <option value="general-power">Poder geral</option>
-              <option value="humanoid-race-feature">Habilidade de raça humanoide</option>
+              <option value="humanoid-race-feature">
+                Habilidade de raça humanoide
+              </option>
             </select>
           </label>
           {selected.type === "trained-skill" && (
@@ -643,9 +647,9 @@ function CharacterCreator() {
                     <option
                       value={skill.id}
                       key={skill.id}
-                      disabled={getUnavailableSkillIds("posthumousMemory").includes(
-                        skill.id,
-                      )}
+                      disabled={getUnavailableSkillIds(
+                        "posthumousMemory",
+                      ).includes(skill.id)}
                     >
                       {skill.name}
                     </option>
@@ -675,9 +679,9 @@ function CharacterCreator() {
                   <option
                     value={power.id}
                     key={power.id}
-                    disabled={getUnavailablePowerIds("posthumousMemoryPower").includes(
-                      power.id,
-                    )}
+                    disabled={getUnavailablePowerIds(
+                      "posthumousMemoryPower",
+                    ).includes(power.id)}
                   >
                     {power.name}
                   </option>
@@ -771,7 +775,9 @@ function CharacterCreator() {
             {[0, 1].map((index) => (
               <label className={styles.field} key={index}>
                 <span>
-                  {choiceId === "songOfTheSeas" ? "Canto dos Mares" : "Magia das Fadas"}{" "}
+                  {choiceId === "songOfTheSeas"
+                    ? "Canto dos Mares"
+                    : "Magia das Fadas"}{" "}
                   — magia {index + 1}
                 </span>
                 <select
@@ -821,7 +827,9 @@ function CharacterCreator() {
   return (
     <main className={styles.main}>
       <header className={styles.header}>
-        <span className={styles.eyebrow}>Tormenta20 · Edição Jogo do Ano v1.2</span>
+        <span className={styles.eyebrow}>
+          Tormenta20 · Edição Jogo do Ano v1.2
+        </span>
         <h1>Criação de personagem</h1>
         <p>
           Escolha sua origem, defina seus atributos e prepare-se para escrever
@@ -846,7 +854,10 @@ function CharacterCreator() {
                     " pendência(s) na criação da ficha"}
               </strong>
               {!validation.valid && (
-                <p>Os avisos específicos aparecem abaixo dos campos que precisam de atenção.</p>
+                <p>
+                  Os avisos específicos aparecem abaixo dos campos que precisam
+                  de atenção.
+                </p>
               )}
             </section>
           )}
@@ -869,14 +880,16 @@ function CharacterCreator() {
                   aria-invalid={getFieldErrors("nome do personagem").length > 0}
                 />
                 <FieldError id="character-name-error">
-                      {getFieldErrors("nome do personagem")[0]}
+                  {getFieldErrors("nome do personagem")[0]}
                 </FieldError>
               </label>
               <label className={styles.field}>
                 <span>Gênero (para restrições de devoção)</span>
                 <select
                   value={draft.gender}
-                  onChange={(event) => updateDraft("gender", event.target.value)}
+                  onChange={(event) =>
+                    updateDraft("gender", event.target.value)
+                  }
                 >
                   <option value="">Não informado</option>
                   <option value="male">Masculino</option>
@@ -954,7 +967,11 @@ function CharacterCreator() {
                   <select
                     value={draft.classChoices.magicPath || ""}
                     onChange={(event) =>
-                      updateNested("classChoices", "magicPath", event.target.value)
+                      updateNested(
+                        "classChoices",
+                        "magicPath",
+                        event.target.value,
+                      )
                     }
                   >
                     <option value="">Selecione o caminho</option>
@@ -973,8 +990,8 @@ function CharacterCreator() {
               <div className={styles.subsection}>
                 <h3>Bônus flexíveis de atributo</h3>
                 <p className={styles.helper}>
-                  Escolha {selectedRace.flexibleBonuses.count} atributos diferentes
-                  para receber +1.
+                  Escolha {selectedRace.flexibleBonuses.count} atributos
+                  diferentes para receber +1.
                 </p>
                 <ToggleList
                   name="Atributos flexíveis"
@@ -986,7 +1003,9 @@ function CharacterCreator() {
                   onToggle={(id) => toggleArrayValue("flexibleAttributes", id)}
                 />
                 <FieldError id="flexible-attributes-error">
-                  {getFieldErrors("bônus racial", "atributos escolhidos").join(" ")}
+                  {getFieldErrors("bônus racial", "atributos escolhidos").join(
+                    " ",
+                  )}
                 </FieldError>
               </div>
             )}
@@ -1005,7 +1024,10 @@ function CharacterCreator() {
                   maxSelection={draft.versatilityPower ? 1 : 2}
                   onToggle={(id) => toggleArrayValue("versatilitySkills", id)}
                 />
-                {renderSkillSpecializations("versatilitySkills", draft.versatilitySkills)}
+                {renderSkillSpecializations(
+                  "versatilitySkills",
+                  draft.versatilitySkills,
+                )}
                 <label className={styles.field}>
                   <span>Trocar uma perícia por poder geral (opcional)</span>
                   <select
@@ -1038,7 +1060,8 @@ function CharacterCreator() {
               <div className={styles.subsection}>
                 <h3>Deformidade</h3>
                 <p className={styles.helper}>
-                  Escolha duas perícias ou troque um bônus por um poder da Tormenta.
+                  Escolha duas perícias ou troque um bônus por um poder da
+                  Tormenta.
                 </p>
                 <ToggleList
                   name="Perícias da Deformidade"
@@ -1048,7 +1071,10 @@ function CharacterCreator() {
                   maxSelection={draft.deformityPower ? 1 : 2}
                   onToggle={(id) => toggleArrayValue("deformitySkills", id)}
                 />
-                {renderSkillSpecializations("deformitySkills", draft.deformitySkills)}
+                {renderSkillSpecializations(
+                  "deformitySkills",
+                  draft.deformitySkills,
+                )}
                 <label className={styles.field}>
                   <span>Trocar um bônus por poder da Tormenta (opcional)</span>
                   <select
@@ -1081,8 +1107,8 @@ function CharacterCreator() {
               <div className={styles.subsection}>
                 <h3>Perícia adicional da raça</h3>
                 <p className={styles.helper}>
-                  Esta raça concede {selectedRace.traits.bonusTrainedSkillCount} perícia(s)
-                  treinada(s) adicional(is).
+                  Esta raça concede {selectedRace.traits.bonusTrainedSkillCount}{" "}
+                  perícia(s) treinada(s) adicional(is).
                 </p>
                 <ToggleList
                   name="Perícias adicionais da raça"
@@ -1094,7 +1120,10 @@ function CharacterCreator() {
                 />
                 {renderSkillSpecializations("racialSkills", draft.racialSkills)}
                 <FieldError id="racial-skills-error">
-                  {getFieldErrors("perícia(s) adicional(is) concedida(s)", "perícias raciais").join(" ")}
+                  {getFieldErrors(
+                    "perícia(s) adicional(is) concedida(s)",
+                    "perícias raciais",
+                  ).join(" ")}
                 </FieldError>
               </div>
             )}
@@ -1110,7 +1139,16 @@ function CharacterCreator() {
               </div>
             )}
             <FieldError id="race-choices-error">
-              {getFieldErrors("memória póstuma", "tatuagem mística", "poder geral válido", "habilidade racial", "perícias escolhidas", "magias escolhidas", "ao trocar uma perícia", "poder(es) selecionado(s) mais de uma vez").join(" ")}
+              {getFieldErrors(
+                "memória póstuma",
+                "tatuagem mística",
+                "poder geral válido",
+                "habilidade racial",
+                "perícias escolhidas",
+                "magias escolhidas",
+                "ao trocar uma perícia",
+                "poder(es) selecionado(s) mais de uma vez",
+              ).join(" ")}
             </FieldError>
           </section>
 
@@ -1126,7 +1164,9 @@ function CharacterCreator() {
               <span>Método de distribuição</span>
               <select
                 value={draft.attributeMethod}
-                onChange={(event) => updateDraft("attributeMethod", event.target.value)}
+                onChange={(event) =>
+                  updateDraft("attributeMethod", event.target.value)
+                }
               >
                 <option value="point-buy">Compra de pontos</option>
                 <option value="roll">Rolagem de atributos</option>
@@ -1140,15 +1180,17 @@ function CharacterCreator() {
                 </div>
                 <div>
                   <span>Saldo</span>
-                  <strong className={remainingPoints < 0 ? styles.negative : ""}>
+                  <strong
+                    className={remainingPoints < 0 ? styles.negative : ""}
+                  >
                     {remainingPoints}
                   </strong>
                 </div>
               </div>
             ) : (
               <p className={styles.helper}>
-                Informe os resultados de rolagem obtidos para cada atributo.
-                O motor converte cada resultado em modificador e valida a soma.
+                Informe os resultados de rolagem obtidos para cada atributo. O
+                motor converte cada resultado em modificador e valida a soma.
               </p>
             )}
             <div className={styles.attributeGrid}>
@@ -1203,8 +1245,12 @@ function CharacterCreator() {
               {getFieldErrors("pontos disponíveis", "distribuição", "atributo")
                 .filter(
                   (error) =>
-                    !error.toLocaleLowerCase("pt-BR").includes("bônus racial") &&
-                    !error.toLocaleLowerCase("pt-BR").includes("atributos escolhidos"),
+                    !error
+                      .toLocaleLowerCase("pt-BR")
+                      .includes("bônus racial") &&
+                    !error
+                      .toLocaleLowerCase("pt-BR")
+                      .includes("atributos escolhidos"),
                 )
                 .join(" ")}
             </FieldError>
@@ -1219,7 +1265,9 @@ function CharacterCreator() {
               <span className={styles.step}>04</span>
               <div>
                 <h2>Perícias</h2>
-                <p>Treinamentos da classe e perícias adicionais por Inteligência.</p>
+                <p>
+                  Treinamentos da classe e perícias adicionais por Inteligência.
+                </p>
               </div>
             </div>
             <div className={styles.subsection}>
@@ -1237,7 +1285,8 @@ function CharacterCreator() {
                 ficha inicial representa o 1º nível, antes dessas escolhas.
               </p>
               <h3>
-                Escolhas da classe ({draft.classSkills.length}/{expectedClassSkills})
+                Escolhas da classe ({draft.classSkills.length}/
+                {expectedClassSkills})
               </h3>
               <ToggleList
                 name="Perícias da classe"
@@ -1252,16 +1301,25 @@ function CharacterCreator() {
               />
               {renderSkillSpecializations("classSkills", draft.classSkills)}
               <FieldError id="class-skills-error">
-                {getFieldErrors("perícia(s) entre as opções da classe", "grupo obrigatório", "perícia(s) adicionais de inteligência", "perícia(s) selecionada(s) mais de uma vez").join(" ")}
+                {getFieldErrors(
+                  "perícia(s) entre as opções da classe",
+                  "grupo obrigatório",
+                  "perícia(s) adicionais de inteligência",
+                  "perícia(s) selecionada(s) mais de uma vez",
+                ).join(" ")}
               </FieldError>
               {classSkillRules?.chooseGroups?.map((group, index) => (
                 <p className={styles.helper} key={index}>
                   O grupo obrigatório {index + 1} exige uma escolha entre{" "}
-                  {group.map((id) => skills[id]?.name || labelForId(id)).join(" ou ")}.
+                  {group
+                    .map((id) => skills[id]?.name || labelForId(id))
+                    .join(" ou ")}
+                  .
                 </p>
               ))}
               <h3>
-                Perícias adicionais por Inteligência ({draft.intelligenceSkills.length}/{intelligenceCount})
+                Perícias adicionais por Inteligência (
+                {draft.intelligenceSkills.length}/{intelligenceCount})
               </h3>
               {intelligenceCount > 0 ? (
                 <>
@@ -1271,7 +1329,9 @@ function CharacterCreator() {
                     selected={draft.intelligenceSkills}
                     disabledIds={getUnavailableSkillIds("intelligenceSkills")}
                     maxSelection={intelligenceCount}
-                    onToggle={(id) => toggleArrayValue("intelligenceSkills", id)}
+                    onToggle={(id) =>
+                      toggleArrayValue("intelligenceSkills", id)
+                    }
                   />
                   {renderSkillSpecializations(
                     "intelligenceSkills",
@@ -1283,7 +1343,8 @@ function CharacterCreator() {
                 </>
               ) : (
                 <p className={styles.helper}>
-                  O modificador final de Inteligência não concede perícias adicionais.
+                  O modificador final de Inteligência não concede perícias
+                  adicionais.
                 </p>
               )}
             </div>
@@ -1295,7 +1356,10 @@ function CharacterCreator() {
                 <span className={styles.step}>05</span>
                 <div>
                   <h2>Benefícios da origem</h2>
-                  <p>Escolha dois benefícios entre as opções concedidas pela origem.</p>
+                  <p>
+                    Escolha dois benefícios entre as opções concedidas pela
+                    origem.
+                  </p>
                 </div>
               </div>
               {draft.originId === "amnesiac" ? (
@@ -1303,9 +1367,15 @@ function CharacterCreator() {
                   <label className={styles.field}>
                     <span>Perícia definida pelo mestre</span>
                     <select
-                      value={draft.originSpecialSelections.gameMasterSkill || ""}
+                      value={
+                        draft.originSpecialSelections.gameMasterSkill || ""
+                      }
                       onChange={(event) =>
-                        updateNested("originSpecialSelections", "gameMasterSkill", event.target.value)
+                        updateNested(
+                          "originSpecialSelections",
+                          "gameMasterSkill",
+                          event.target.value,
+                        )
                       }
                     >
                       <option value="">Selecione</option>
@@ -1313,9 +1383,9 @@ function CharacterCreator() {
                         <option
                           value={skill.id}
                           key={skill.id}
-                          disabled={getUnavailableSkillIds("gameMasterSkill").includes(
-                            skill.id,
-                          )}
+                          disabled={getUnavailableSkillIds(
+                            "gameMasterSkill",
+                          ).includes(skill.id)}
                         >
                           {skill.name}
                         </option>
@@ -1331,9 +1401,15 @@ function CharacterCreator() {
                   <label className={styles.field}>
                     <span>Poder geral definido pelo mestre</span>
                     <select
-                      value={draft.originSpecialSelections.gameMasterPower || ""}
+                      value={
+                        draft.originSpecialSelections.gameMasterPower || ""
+                      }
                       onChange={(event) =>
-                        updateNested("originSpecialSelections", "gameMasterPower", event.target.value)
+                        updateNested(
+                          "originSpecialSelections",
+                          "gameMasterPower",
+                          event.target.value,
+                        )
                       }
                     >
                       <option value="">Selecione</option>
@@ -1341,9 +1417,9 @@ function CharacterCreator() {
                         <option
                           value={power.id}
                           key={power.id}
-                          disabled={getUnavailablePowerIds("gameMasterPower").includes(
-                            power.id,
-                          )}
+                          disabled={getUnavailablePowerIds(
+                            "gameMasterPower",
+                          ).includes(power.id)}
                         >
                           {power.name}
                         </option>
@@ -1370,8 +1446,14 @@ function CharacterCreator() {
                         maxSelection={
                           2 -
                           draft.originPowers.length -
-                          Number(Boolean(draft.originSpecialSelections.combatPower)) -
-                          Number(Boolean(draft.originSpecialSelections.tormentaPower))
+                          Number(
+                            Boolean(draft.originSpecialSelections.combatPower),
+                          ) -
+                          Number(
+                            Boolean(
+                              draft.originSpecialSelections.tormentaPower,
+                            ),
+                          )
                         }
                         onToggle={(id) => toggleArrayValue("originSkills", id)}
                       />
@@ -1387,7 +1469,11 @@ function CharacterCreator() {
                         name="Poderes da origem"
                         options={selectedOrigin.powers.map((id) => ({
                           id,
-                          name: originPowers[id]?.name || generalPowers[id]?.name || grantedPowers[id]?.name || labelForId(id),
+                          name:
+                            originPowers[id]?.name ||
+                            generalPowers[id]?.name ||
+                            grantedPowers[id]?.name ||
+                            labelForId(id),
                           repeatable: getPowerRepeatable(id),
                         }))}
                         selected={draft.originPowers}
@@ -1395,24 +1481,41 @@ function CharacterCreator() {
                         maxSelection={
                           2 -
                           draft.originSkills.length -
-                          Number(Boolean(draft.originSpecialSelections.combatPower)) -
-                          Number(Boolean(draft.originSpecialSelections.tormentaPower))
+                          Number(
+                            Boolean(draft.originSpecialSelections.combatPower),
+                          ) -
+                          Number(
+                            Boolean(
+                              draft.originSpecialSelections.tormentaPower,
+                            ),
+                          )
                         }
-                        onToggle={(id, action) => toggleArrayValue("originPowers", id, action)}
+                        onToggle={(id, action) =>
+                          toggleArrayValue("originPowers", id, action)
+                        }
                       />
                       <FieldError id="origin-powers-error">
-                        {getFieldErrors("poder(es) selecionado(s) mais de uma vez", "não escolha o mesmo poder").join(" ")}
+                        {getFieldErrors(
+                          "poder(es) selecionado(s) mais de uma vez",
+                          "não escolha o mesmo poder",
+                        ).join(" ")}
                       </FieldError>
                     </div>
                   </div>
 
-                  {selectedOrigin.specialChoices?.includes("one-combat-power") && (
+                  {selectedOrigin.specialChoices?.includes(
+                    "one-combat-power",
+                  ) && (
                     <label className={styles.field}>
                       <span>Poder de combate adicional (escolha especial)</span>
                       <select
                         value={draft.originSpecialSelections.combatPower || ""}
                         onChange={(event) =>
-                          updateNested("originSpecialSelections", "combatPower", event.target.value)
+                          updateNested(
+                            "originSpecialSelections",
+                            "combatPower",
+                            event.target.value,
+                          )
                         }
                       >
                         <option value="">Selecione</option>
@@ -1422,9 +1525,9 @@ function CharacterCreator() {
                             <option
                               value={power.id}
                               key={power.id}
-                              disabled={getUnavailablePowerIds("combatPower").includes(
-                                power.id,
-                              )}
+                              disabled={getUnavailablePowerIds(
+                                "combatPower",
+                              ).includes(power.id)}
                             >
                               {power.name}
                             </option>
@@ -1432,13 +1535,23 @@ function CharacterCreator() {
                       </select>
                     </label>
                   )}
-                  {selectedOrigin.specialChoices?.includes("one-tormenta-power") && (
+                  {selectedOrigin.specialChoices?.includes(
+                    "one-tormenta-power",
+                  ) && (
                     <label className={styles.field}>
-                      <span>Poder da Tormenta adicional (escolha especial)</span>
+                      <span>
+                        Poder da Tormenta adicional (escolha especial)
+                      </span>
                       <select
-                        value={draft.originSpecialSelections.tormentaPower || ""}
+                        value={
+                          draft.originSpecialSelections.tormentaPower || ""
+                        }
                         onChange={(event) =>
-                          updateNested("originSpecialSelections", "tormentaPower", event.target.value)
+                          updateNested(
+                            "originSpecialSelections",
+                            "tormentaPower",
+                            event.target.value,
+                          )
                         }
                       >
                         <option value="">Selecione</option>
@@ -1446,9 +1559,9 @@ function CharacterCreator() {
                           <option
                             value={power.id}
                             key={power.id}
-                            disabled={getUnavailablePowerIds("tormentaPower").includes(
-                              power.id,
-                            )}
+                            disabled={getUnavailablePowerIds(
+                              "tormentaPower",
+                            ).includes(power.id)}
                           >
                             {power.name}
                           </option>
@@ -1459,7 +1572,12 @@ function CharacterCreator() {
                 </>
               )}
               <FieldError id="origin-benefits-error">
-                {getFieldErrors("benefícios da origem", "escolha exatamente dois benefícios", "amnésico", "poder(es) selecionado(s) mais de uma vez").join(" ")}
+                {getFieldErrors(
+                  "benefícios da origem",
+                  "escolha exatamente dois benefícios",
+                  "amnésico",
+                  "poder(es) selecionado(s) mais de uma vez",
+                ).join(" ")}
               </FieldError>
             </section>
           )}
@@ -1477,7 +1595,10 @@ function CharacterCreator() {
               <select
                 value={draft.deityId}
                 onChange={(event) => handleDeityChange(event.target.value)}
-                aria-invalid={getFieldErrors("divindade", "devoção", "paladino deve").length > 0}
+                aria-invalid={
+                  getFieldErrors("divindade", "devoção", "paladino deve")
+                    .length > 0
+                }
               >
                 <option value="">Sem devoção</option>
                 {Object.values(deities)
@@ -1489,7 +1610,9 @@ function CharacterCreator() {
                   ))}
               </select>
               <FieldError id="deity-error">
-                {getFieldErrors("divindade", "devoção", "paladino deve").join(" ")}
+                {getFieldErrors("divindade", "devoção", "paladino deve").join(
+                  " ",
+                )}
               </FieldError>
             </label>
             {draft.classId === "paladin" && (
@@ -1512,13 +1635,16 @@ function CharacterCreator() {
                   }}
                 />
                 <span className={styles.switchTrack} aria-hidden="true" />
-                <span>Paladino do bem — cultuar a bondade e a justiça como um todo</span>
+                <span>
+                  Paladino do bem — cultuar a bondade e a justiça como um todo
+                </span>
               </label>
             )}
             {selectedDeity && (
               <div className={styles.subsection}>
                 <h3>
-                  Poderes concedidos ({draft.deityPowers.length}/{deityPowerCount})
+                  Poderes concedidos ({draft.deityPowers.length}/
+                  {deityPowerCount})
                 </h3>
                 <ToggleList
                   name="Poderes concedidos"
@@ -1529,7 +1655,10 @@ function CharacterCreator() {
                   onToggle={(id) => toggleArrayValue("deityPowers", id)}
                 />
                 <FieldError id="deity-powers-error">
-                  {getFieldErrors("poder(es) concedido(s) pela divindade", "poderes concedidos").join(" ")}
+                  {getFieldErrors(
+                    "poder(es) concedido(s) pela divindade",
+                    "poderes concedidos",
+                  ).join(" ")}
                 </FieldError>
               </div>
             )}
@@ -1563,7 +1692,9 @@ function CharacterCreator() {
             <div className={styles.statGrid}>
               <div>
                 <span>Pontos de vida</span>
-                <strong>{validation.derivedStats?.maximumHitPoints ?? "—"}</strong>
+                <strong>
+                  {validation.derivedStats?.maximumHitPoints ?? "—"}
+                </strong>
               </div>
               <div>
                 <span>Pontos de mana</span>
@@ -1604,12 +1735,20 @@ function CharacterCreator() {
                       checked={skill.trained}
                       disabled
                       readOnly
-                      aria-label={skill.trained ? skill.name + " treinada" : skill.name + " não treinada"}
+                      aria-label={
+                        skill.trained
+                          ? skill.name + " treinada"
+                          : skill.name + " não treinada"
+                      }
                     />
                     <span>
                       {skill.name}
-                      {skill.trainedOnly && <span title="Exige treinamento"> ⭐</span>}
-                      {skills[skill.id]?.armorPenalty && <span title="Sofre penalidade de armadura"> 🛡️</span>}
+                      {skill.trainedOnly && (
+                        <span title="Exige treinamento"> ⭐</span>
+                      )}
+                      {skills[skill.id]?.armorPenalty && (
+                        <span title="Sofre penalidade de armadura"> 🛡️</span>
+                      )}
                     </span>
                   </span>
                   <strong>
@@ -1661,9 +1800,8 @@ function CharacterCreator() {
           <div className={styles.rulesNote}>
             <strong>Regras aplicadas</strong>
             <p>
-              Cálculos e requisitos são consultados no motor de regras da
-              edição Jogo do Ano v1.2. Esta etapa cria uma ficha inicial de
-              1º nível.
+              Cálculos e requisitos são consultados no motor de regras da edição
+              Jogo do Ano v1.2. Esta etapa cria uma ficha inicial de 1º nível.
             </p>
           </div>
         </aside>
