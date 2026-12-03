@@ -1,4 +1,4 @@
-import {\n  arcanistFamiliarOptions,\n  barbarianTotems,\n  classPowers,\n  getClassPowers,\n} from "./data/class-powers.js";
+import {\n  arcanistFamiliarOptions,\n  barbarianTotems,\n  druidAnimalCompanionTypes,\n  hunterTrapRules,\n  classPowers,\n  getClassPowers,\n} from "./data/class-powers.js";
 
 function hasRequirement(requirement, classId, character) {
   if (requirement.startsWith("class-level:")) {
@@ -131,3 +131,14 @@ export function validateClassPowerSelection({
 }
 
 export { getClassPowers } from "./data/class-powers.js";
+
+export function getDruidAnimalCompanionType(typeId) {
+  const type = druidAnimalCompanionTypes[typeId];
+
+  if (!type) throw new Error(`Tipo de companheiro animal inválido: ${typeId}.`);
+  return type;
+}
+
+export function getHunterTrapRules() {
+  return hunterTrapRules;
+}

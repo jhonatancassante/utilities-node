@@ -3,6 +3,8 @@ import {
   getAvailableClassPowers,
   getBarbarianTotem,
   getClassPowers,
+  getDruidAnimalCompanionType,
+  getHunterTrapRules,
   validateClassPowerSelection,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/class-powers.js";
 
@@ -103,5 +105,23 @@ describe("poderes específicos de classe", () => {
 
   test("retorna a magia concedida pelo animal totêmico", () => {
     expect(getBarbarianTotem("bear").spell).toBe("vitalidade-fantasma");
+  });
+
+  test("cataloga os tipos de companheiro animal do Druida", () => {
+    expect(getDruidAnimalCompanionType("guardian").examples).toContain("Urso");
+  });
+
+  test("disponibiliza as regras compartilhadas das armadilhas do Caçador", () => {
+    expect(getHunterTrapRules()).toMatchObject({
+      preparationAction: "full",
+      manaCost: 3,
+      area: "3m-square-adjacent",
+    });
+  });
+
+  test("inclui os poderes de classe que dependem de opções específicas", () => {
+    expect(getClassPowers("inventor").map(({ id }) => id)).toContain("prototype-automaton");
+    expect(getClassPowers("hunter").map(({ id }) => id)).toContain("animal-companion");
+    expect(getClassPowers("warrior").map(({ id }) => id)).toContain("demolishing-blow");
   });
 });
