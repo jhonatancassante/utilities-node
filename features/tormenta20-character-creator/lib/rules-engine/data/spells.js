@@ -4341,7 +4341,7 @@ const spellDetailsById = {
       }
     ]
   },
-  "reanimação-impura": {
+  "reanimacao-impura": {
     "execution": "completa",
     "range": "toque",
     "effect": "Reanima temporariamente uma criatura morta como morto-vivo, preservando suas memórias e habilidades.",
