@@ -354,6 +354,27 @@
   line-height: 1.55;
 }
 
+.summarySkillList {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summarySkillList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.summarySkillList strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 .rulesNote {
   padding: 16px;
 }
