@@ -17,6 +17,14 @@ import {
 } from "./rules-engine/progression.js";
 
 const classPowersById = classPowers;
+const requiredPowerOptions = {
+  "school-specialist": ["schoolId"],
+  familiar: ["familiarId"],
+  "spirit-totem": ["totemId"],
+  "animal-companion": ["companionType"],
+  "favored-enemy": ["creatureType"],
+  "weapon-specialization": ["weaponId"],
+};
 
 const ATTRIBUTE_IDS = [
   "strength",
@@ -38,6 +46,15 @@ function getGameTier(level) {
   if (level <= 10) return "veteran";
   if (level <= 16) return "champion";
   return "legend";
+}
+
+function powerChoicesAlreadySelected(selectedPowers, powerId, optionKey, value) {
+  return Boolean(
+    selectedPowers.options?.some(
+      (choice) =>
+        choice.id === powerId && choice.options?.[optionKey] === value,
+    ),
+  );
 }
 
 function validatePowerChoice({
@@ -92,6 +109,29 @@ function validatePowerChoice({
     }
   }
 
+  for (const optionKey of requiredPowerOptions[choice.id] || []) {
+    if (
+      typeof choice.options?.[optionKey] !== "string" ||
+      !choice.options[optionKey].trim()
+    ) {
+      return "Complete as opções adicionais exigidas pelo poder escolhido.";
+    }
+  }
+
+  if (requiredPowerOptions[choice.id]) {
+    const optionKey = requiredPowerOptions[choice.id][0];
+    const selectedOption = choice.options[optionKey];
+    const repeatedOption = powerChoicesAlreadySelected(
+      selectedPowers,
+      choice.id,
+      optionKey,
+      selectedOption,
+    );
+    if (repeatedOption) {
+      return "Esta opção já foi escolhida para o poder selecionado.";
+    }
+  }
+
   if (power.effect?.attributeBonus) {
     const attributeId = choice.options?.attributeId;
     if (!ATTRIBUTE_IDS.includes(attributeId)) {
@@ -137,7 +177,7 @@ export function validateCharacterProgression({
   const effectiveAttributes = { ...attributes };
   const effectiveTrainedSkills = [...trainedSkills];
   const effectiveProficiencies = [...proficiencies];
-  const selectedPowers = { class: [], general: [], tormenta: [] };
+  const selectedPowers = { class: [], general: [], tormenta: [], options: [] };
   const selectedClassPowersByClass = {};
   const attributeIncreaseSelections = {};
   const powerChoices = [];
@@ -291,6 +331,10 @@ export function validateCharacterProgression({
       classId: entry.classId,
       classLevel,
       ...entry.power,
+    });
+    selectedPowers.options.push({
+      id: entry.power.id,
+      options: entry.power.options || {},
     });
 
     if (entry.power.type === "class") {
