@@ -50,7 +50,10 @@ export function calculateSkillBonus({
     throw new Error(`Raça não encontrada: ${raceId}.`);
   }
 
-  const racialSkillBonus = race?.traits?.skillBonuses?.[skillId] || 0;
+  const racialSkillBonus =
+    race?.traits?.skillBonuses?.[skillId] ||
+    race?.traits?.[raceChoices.lineage]?.skillBonuses?.[skillId] ||
+    0;
   const undergroundBonus =
     environment === "underground" && raceId === "dwarf"
       ? skillId === "perception" || skillId === "survival"
@@ -65,7 +68,7 @@ export function calculateSkillBonus({
     otherBonus +
     racialSkillBonus +
     undergroundBonus +
-    (skill.armorPenalty ? armorPenalty : 0)
+    (skill.armorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0)
   );
 }
 

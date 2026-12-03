@@ -116,7 +116,9 @@ export function calculateMulticlassStats({
       ? characterClass.hitPoints.initial +
         constitution +
         (racialHitPoints.initial || 0)
-      : characterClass.hitPoints.perLevel + constitution;
+      : characterClass.hitPoints.perLevel +
+        constitution +
+        (racialHitPoints.perLevel || 0);
     const additionalLevels = level - 1;
     const hitPointsPerLevel = Math.max(
       1,

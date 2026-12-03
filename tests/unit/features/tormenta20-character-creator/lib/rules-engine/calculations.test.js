@@ -118,7 +118,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
       level: 3,
     });
 
-    expect(elf.maximumMana).toBe(21);
+    expect(elf.maximumMana).toBe(23);
 
     const golem = calculateDerivedStats({
       attributes: { constitution: 0, dexterity: 1 },

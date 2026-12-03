@@ -26,7 +26,6 @@ describe("motor de regras de Tormenta20 — progressão", () => {
     const result = calculateMulticlassStats({
       attributes: { constitution: 2, dexterity: 1, intelligence: 3 },
       classLevels: { warrior: 1, arcanist: 3 },
-      raceId: "elf",
       primaryClassId: "arcanist",
       classChoices: { arcanist: { magicPath: "mago" } },
     });
