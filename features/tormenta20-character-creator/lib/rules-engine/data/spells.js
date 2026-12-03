@@ -4058,6 +4058,118 @@ const spellDetailsById = {
         "description": "Muda o alcance para toque, o alvo para até cinco criaturas e a duração para instantânea. Os alvos entram em uma planta de tamanho Médio ou maior e saem por outra planta do mesmo tamanho a até 100 km, indicada por direção e distância aproximada."
       }
     ]
+  },,
+  "controlar-agua": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Controla os movimentos e comportamentos da água em uma grande área.",
+    "target": "área: esfera com 30 m de raio",
+    "duration": "cena",
+    "resistance": "veja descrição",
+    "description": "Ao lançar a magia, escolha um efeito. Congelar: congela toda a água mundana na área; criaturas nadando ficam imóveis e precisam gastar uma ação padrão e passar em Atletismo ou Acrobacia para escapar. Derreter: transforma gelo mundano em água e encerra a magia, podendo criar terreno difícil. Enchente: eleva em até 4,5 m o nível da água mundana; pode mudar o alvo para uma embarcação, que recebe +3 m de deslocamento. Evaporar: evapora instantaneamente toda água e gelo mundanos na área e encerra a magia; elementais da água, plantas monstruosas e criaturas imunes a frio sofrem 10d8 de dano de fogo, e outras criaturas vivas sofrem metade, com Fortitude reduzindo à metade. Partir: reduz em até 4,5 m o nível de toda água mundana; em águas rasas abre caminho seco, e em águas profundas cria um redemoinho que pode prender barcos, enquanto elementais da água ficam lentos.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +2d8 o dano causado pelo efeito Evaporar."
+      }
+    ]
+  },
+  "controlar-terra": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Manipula a densidade e a forma de terra, pedra, lama, argila ou areia.",
+    "target": "área: 9 cubos de 1,5 m de lado",
+    "duration": "instantânea",
+    "resistance": "veja descrição",
+    "description": "Ao lançar a magia, escolha um efeito. Amolecer: se afetar teto, coluna ou suporte, provoca desabamento que causa 10d6 pontos de dano de impacto às criaturas na área, com Reflexos reduzindo à metade; se afetar um piso de terra ou pedra, cria terreno difícil de areia ou argila. Modelar: usa pedra ou argila para criar objetos simples de tamanho Enorme ou menor, sem mecanismos ou partes móveis; pode criar uma passagem ou paredes que fornecem cobertura total, com RD 8 e 50 PV por trecho de 3 m. Solidificar: transforma lama ou areia em terra ou pedra; criaturas com os pés na superfície ficam agarradas e podem se libertar com ação padrão e Acrobacia ou Atletismo.",
+    "specialCosts": "O aprimoramento de baú exige matéria-prima de qualidade superior no valor de T$ 1.000 e uma miniatura do baú no valor de T$ 100.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em +2 o número de cubos de 1,5 m."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para pessoal, o alvo para você e a duração para um dia. Você e seu equipamento se fundem a uma superfície ou objeto adjacente de pedra, terra, argila ou areia que possa acomodá-lo. Pode retornar a um espaço adjacente como ação livre, encerrando a magia. Enquanto fundido, não pode falar nem realizar ações físicas, mas percebe os arredores. Se o objeto ou trecho for destruído, a magia termina, você surge em espaço livre adjacente e sofre 10d6 pontos de dano de impacto."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Até uma hora após lançar a magia, permite gastar uma ação de movimento para enviar o objeto afetado de volta ao local em que estava antes."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alvo para um baú Médio, a duração para permanente e exige sacrifício de 1 PM. Em vez do efeito normal, esconde o baú no Éter Entre Mundos, com até 20 espaços de equipamento, permitindo que qualquer objeto caiba nele. Você pode convocá-lo para um espaço livre adjacente ou devolvê-lo ao Éter com uma ação padrão. Exige baú de matéria-prima de qualidade superior no valor de T$ 1.000 e miniatura no valor de T$ 100."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o número de alvos."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para um objeto de até 10 espaços. Um objeto muito grande ou pesado para surgir em suas mãos aparece em um espaço adjacente escolhido."
+      }
+    ]
+  },
+  "dispersar-as-trevas": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Emite um brilho divino que dissipa magias, protege aliados e cega inimigos.",
+    "target": "área: esfera com 6 m de raio",
+    "duration": "veja descrição",
+    "resistance": null,
+    "description": "Um brilho intenso, multicolorido ou da cor associada à sua divindade, dissipa magias ativas de 3º círculo ou menor na área se você passar em um teste de Religião contra a CD de cada magia. Seus aliados recebem +4 em testes de resistência e redução de dano de trevas 10 até o fim da cena. Inimigos ficam cegos por 1d4 rodadas, efeito que só pode ocorrer uma vez por cena. O efeito de dissipação tem duração instantânea. Dispersar as Trevas anula Anular a Luz.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o bônus nos testes de resistência concedido aos aliados."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alcance para curto, a área para alvo de uma criatura e a duração para cena. O alvo fica imune a efeitos de trevas."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta para 4º círculo o limite das magias que podem ser dissipadas. Requer 4º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Aumenta para 5º círculo o limite das magias que podem ser dissipadas. Requer 5º círculo."
+      }
+    ]
+  },
+  "missao-divina": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Impõe ao alvo uma tarefa que ele deve cumprir ou sofrer penalidades.",
+    "target": "1 criatura",
+    "duration": "1 semana ou até ser descarregada",
+    "resistance": "Vontade anula",
+    "description": "Você obriga o alvo a cumprir uma tarefa escolhida. A missão dura uma semana ou até ser concluída, o que ocorrer primeiro. O alvo pode recusar-se a cumpri-la, mas, ao fim de cada dia em que não se esforçar para avançar, deve fazer Vontade; se falhar, sofre penalidade cumulativa de –2 em todos os testes e rolagens. A magia não pode impor uma ação suicida nem uma missão impossível.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para toque, a duração para permanente e adiciona penalidade de –1 PM. Em vez do efeito normal, inscreve uma marca semelhante a uma tatuagem no alvo e escolhe uma ação que a ativa, normalmente cometer um crime ou violar as Obrigações e Restrições de sua divindade. Cada ativação impõe ao alvo penalidade cumulativa de –2 em todos os testes."
+      }
+    ]
+  },
+  "poeira-da-podridao": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria uma nuvem de energia negativa que apodrece criaturas e impede sua recuperação.",
+    "target": "área: nuvem com 6 m de raio",
+    "duration": "cena",
+    "resistance": "Fortitude reduz o dano à metade",
+    "description": "Uma nuvem de poeira carregada de energia negativa apodrece lentamente as criaturas. Ao lançar a magia e no início de seus turnos, criaturas na área sofrem 2d8+8 pontos de dano de trevas; Fortitude reduz o dano à metade. Criaturas que falharem na resistência não podem recuperar pontos de vida por uma rodada.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +1d8+4."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em –1 as penalidades impostas pela magia, respeitando o limite do círculo máximo de magia que você pode lançar."
+      }
+    ]
   },
 };
 
