@@ -418,13 +418,20 @@ function CharacterCreator() {
   }
 
   function toggleClassFeatureArray(key, value) {
-    const selected = draft.classFeatureChoices?.[key] || [];
-    updateClassFeatureChoice(
-      key,
-      selected.includes(value)
-        ? selected.filter((id) => id !== value)
-        : [...selected, value],
-    );
+    setDraft((current) => {
+      const selected = current.classFeatureChoices?.[key] || [];
+      return {
+        ...current,
+        classFeatureChoices: {
+          ...current.classFeatureChoices,
+          [key]: selected.includes(value)
+            ? selected.filter((id) => id !== value)
+            : [...selected, value],
+        },
+      };
+    });
+    setSubmitted(false);
+    setHasStarted(true);
   }
 
   function updatePrototypeItem(itemIndex, key, value) {
@@ -1452,7 +1459,7 @@ function CharacterCreator() {
                       );
                     })}
                     <FieldError id="initial-prototype-items-error">
-                      {getFieldErrors("protótipo alquímico").join(" ")}
+                      {getFieldErrors("protótipo alquímico", "t$ 500").join(" ")}
                     </FieldError>
                   </div>
                 )}
