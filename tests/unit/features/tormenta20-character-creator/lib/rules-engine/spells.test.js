@@ -146,6 +146,15 @@ describe("catálogo de magias de Tormenta20", () => {
       "toque-chocante",
       "toque-vampirico",
       "videncia",
+      "teletransporte",
+      "imobilizar",
+      "marionete",
+      "muralha-elemental",
+      "raio-polar",
+      "relampago-flamejante-de-reynard",
+      "talho-invisivel-de-edauros",
+      "duplicata-ilusoria",
+      "explosao-caleidoscopica",
       "soco-de-arsenal",
       "servos-invisiveis",
     ];
@@ -197,6 +206,18 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "videncia").enhancements,
     ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "raio-polar").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "talho-invisivel-de-edauros").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "duplicata-ilusoria").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "muralha-elemental").enhancements,
+    ).toHaveLength(2);
     expect(
       spells.find(({ id }) => id === "soco-de-arsenal").enhancements,
     ).toHaveLength(4);
