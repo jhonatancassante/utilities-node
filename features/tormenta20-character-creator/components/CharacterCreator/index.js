@@ -330,6 +330,7 @@ function PowerChoiceList({
         const unavailable = disabledIds.includes(option.id);
         const optionDisabled =
           disabled ||
+          option.disabled ||
           unavailable ||
           (missing.length > 0 && selected !== option.id);
 
