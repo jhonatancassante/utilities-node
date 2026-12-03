@@ -32,6 +32,7 @@ const initialDraft = {
   worshipGood: false,
   baseAttributes: initialAttributes,
   flexibleAttributes: [],
+  racialSkills: [],
   raceSelections: {},
   classChoices: {},
   classSkills: [],
@@ -607,6 +608,26 @@ function CharacterCreator() {
                     ))}
                   </select>
                 </label>
+              </div>
+            )}
+
+            {(selectedRace?.traits?.bonusTrainedSkillCount || 0) > 0 && (
+              <div className={styles.subsection}>
+                <h3>Perícia adicional da raça</h3>
+                <p className={styles.helper}>
+                  Esta raça concede {selectedRace.traits.bonusTrainedSkillCount} perícia(s)
+                  treinada(s) adicional(is).
+                </p>
+                <ToggleList
+                  name="Perícias adicionais da raça"
+                  options={skillOptions.filter(
+                    ({ id }) =>
+                      !draft.classSkills.includes(id) &&
+                      !draft.intelligenceSkills.includes(id),
+                  )}
+                  selected={draft.racialSkills}
+                  onToggle={(id) => toggleArrayValue("racialSkills", id)}
+                />
               </div>
             )}
 
