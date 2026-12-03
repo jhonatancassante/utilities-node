@@ -17,6 +17,8 @@ import { resolveSpellcastingLoadout } from "./rules-engine/spellcasting.js";
 import { calculateSkillBonus } from "./rules-engine/calculations.js";
 import { skills } from "./rules-engine/data/skills.js";
 import { spells } from "./rules-engine/data/spells.js";
+import { deities } from "./rules-engine/data/deities.js";
+import { grantedPowers } from "./rules-engine/data/granted-powers.js";
 import { getClassLevelFeatures } from "./rules-engine/data/class-progressions.js";
 import { resolveSorcererBloodline } from "./rules-engine/bloodlines.js";
 import {
@@ -239,6 +241,7 @@ export function validateCharacterProgression({
   trainedSkills = [],
   proficiencies = [],
   deity = null,
+  deityPowers = [],
   worshipGood = false,
   worshipPantheon = false,
   knownSpellIds = [],
@@ -375,6 +378,7 @@ export function validateCharacterProgression({
         : [...effectiveTrainedSkills, ...(effectiveTrainedSkills.length ? ["chosen-skill"] : [])],
       proficiencies: effectiveProficiencies,
       deity,
+      grantedPowers: deityPowers,
       knownSpellIds,
       selectedSchoolsByClass,
       powers: [...selectedPowers.general, ...selectedPowers.class],
@@ -503,6 +507,84 @@ export function validateCharacterProgression({
     (total, level) => total + level,
     0,
   );
+
+  if (worshipGood && !classLevels.paladin) {
+    errors.push("Cultuar o bem é uma opção exclusiva do Paladino.");
+  }
+  if (worshipPantheon && !classLevels.cleric) {
+    errors.push("Cultuar o Panteão é uma opção exclusiva do Clérigo.");
+  }
+  if (deity && (worshipGood || worshipPantheon)) {
+    errors.push("Escolha uma divindade ou uma forma de culto, não ambos.");
+  }
+  if (!deity && deityPowers.length > 0) {
+    errors.push("Escolha uma divindade antes de selecionar poderes concedidos.");
+  }
+  if (deity) {
+    const selectedDeity = deities[deity];
+    if (!selectedDeity) {
+      errors.push("Escolha uma divindade válida.");
+    } else {
+      const requiredDeityPowerCount =
+        classLevels.cleric || classLevels.druid ? 2 : 1;
+      if (deityPowers.length !== requiredDeityPowerCount) {
+        errors.push(
+          `Escolha exatamente ${requiredDeityPowerCount} poder(es) concedido(s) pela divindade.`,
+        );
+      }
+      if (new Set(deityPowers).size !== deityPowers.length) {
+        errors.push("Os poderes concedidos escolhidos devem ser diferentes.");
+      }
+      if (
+        deityPowers.some(
+          (powerId) => !selectedDeity.grantedPowers.includes(powerId),
+        )
+      ) {
+        errors.push("Escolha poderes concedidos pela divindade selecionada.");
+      }
+
+      for (const classId of ["paladin", "cleric", "druid"]) {
+        if (!classLevels[classId]) continue;
+        const eligibility = canChooseDeity({
+          deityId: deity,
+          raceId,
+          lineage: raceChoices?.lineage,
+          classIds: [classId],
+          gender,
+        });
+        if (!eligibility.eligible) {
+          errors.push(eligibility.reason);
+        }
+      }
+
+      const deityContext = {
+        level: characterLevel,
+        classLevels,
+        classIds: Object.keys(classLevels),
+        attributes: effectiveAttributes,
+        trainedSkills: effectiveTrainedSkills,
+        proficiencies: effectiveProficiencies,
+        deity,
+        grantedPowers: [],
+        powers: [...selectedPowers.general, ...selectedPowers.class],
+        tormentaPowers: selectedPowers.tormenta,
+        knownSpellIds,
+      };
+      for (const powerId of deityPowers) {
+        const power = grantedPowers[powerId];
+        if (!power) continue;
+        const requirements = evaluateRequirements(
+          power.requirements,
+          deityContext,
+        );
+        if (!requirements.eligible) {
+          errors.push(
+            `Pré-requisitos não atendidos para o poder concedido ${power.name}: ${requirements.missing.join(", ")}.`,
+          );
+        }
+      }
+    }
+  }
 
   let progression = null;
   let stats = null;
@@ -653,6 +735,7 @@ export function validateCharacterProgression({
     proficiencies: effectiveProficiencies,
     skillScores,
     skillBonuses,
+    deityPowers,
     selectedSchoolsByClass,
     spellcastingResults,
     knownSpellIds: [
