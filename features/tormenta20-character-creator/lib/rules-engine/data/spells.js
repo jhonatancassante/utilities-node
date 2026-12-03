@@ -3200,15 +3200,23 @@ const spellDetailsById = {
     "target": "muro de até 30 m de comprimento e 3 m de altura, ou cúpula de 3 m de raio",
     "duration": "cena",
     "resistance": "veja descrição",
-    "description": "Você ergue uma muralha de fogo ou gelo. A versão de fogo cria uma cortina de chamas: um dos lados emite calor que causa dano a criaturas próximas, e atravessar a muralha causa dano intenso de fogo. Criaturas presentes quando ela surge podem tentar escapar com Reflexos. A versão de gelo cria uma parede espessa, capaz de formar uma cúpula e prender criaturas que não escapem com Reflexos. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 5; fogo causa dano dobrado à parede, e atravessar uma abertura causa dano de frio.",
+    "description": "Você ergue uma muralha de fogo ou gelo. A versão de fogo cria uma cortina de chamas: um dos lados emite calor que causa 2d6 pontos de dano de fogo a criaturas a até 6 m quando surge e no início dos turnos do conjurador; atravessar a muralha causa 8d6 de dano de fogo. Criaturas presentes quando ela surge podem tentar escapar com Reflexos, reduzindo o dano à metade. A versão de gelo cria uma parede espessa de 15 cm, capaz de formar uma cúpula e prender criaturas que não escapem com Reflexos. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 5; efeitos de fogo causam dano dobrado à parede, e atravessar um trecho rompido causa 4d6 de dano de frio. A parede pode ser escalada com Atletismo, causando 4d8 de dano de corte para cada 3 m escalados.",
     "enhancements": [
       {
         "cost": "+2 PM",
         "description": "Aumenta em +2d6 o dano de frio causado ao atravessar a muralha de gelo."
       },
       {
-        "cost": "+2 PM",
+        "cost": "+3 PM",
         "description": "Aumenta o comprimento em 15 m e a altura em 3 m, até o máximo de 60 m de comprimento e 9 m de altura."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Transforma a muralha em uma massa de esqueletos animados. Quando uma criatura inicia seu turno adjacente ou escalando a muralha, deve fazer Reflexos; se falhar, fica agarrada e sofre os efeitos normais da condição. Para se soltar, precisa gastar uma ação padrão e passar em Atletismo."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda a duração para sustentada e adiciona a escola Essência. A muralha fica invisível e indestrutível, imune a dano e a magias, e não pode ser atravessada nem por criaturas incorpóreas. Efeitos de teletransporte podem atravessá-la; magias e efeitos de dano não a vencem, mas magias lançadas diretamente sobre criaturas ou áreas do outro lado ainda podem ser usadas. Requer 4º círculo."
       }
     ]
   },
@@ -3282,48 +3290,6 @@ const spellDetailsById = {
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
     "description": "Uma explosão de luzes e sons desorientadores afeta as criaturas conforme seu nível ou ND. Alvos de nível ou ND 4 ou menor que falhem ficam inconscientes; se passarem, ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena. Alvos de nível ou ND entre 5 e 9 que falhem ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena; se passarem, ficam atordoados por uma rodada e enjoados por 1d4 rodadas."
-  },
-  "marionete": {
-    execution: "padrão",
-    range: "médio",
-    effect: "Manipula o sistema nervoso do alvo e controla seus movimentos.",
-    target: "1 criatura",
-    duration: "sustentada",
-    resistance: "Fortitude anula",
-    description:
-      "Ao ser atingido, e no início de cada um de seus turnos, o alvo faz um teste de Fortitude. Se passar, a magia termina. Se falhar, o conjurador controla todas as ações físicas do alvo naquele turno. A vítima continua consciente e percebe o que acontece ao redor, podendo ver, ouvir e falar com esforço, mas não lançar magias. O conjurador precisa manter linha de efeito; se a perder, não poderá controlar a vítima, que ficará paralisada até que o controle seja retomado ou a magia termine.",
-    enhancements: [],
-  },
-  "muralha-elemental": {
-    execution: "padrão",
-    range: "médio",
-    effect: "Ergue uma muralha de um elemento escolhido, em formato de parede ou cúpula.",
-    target: "efeito: muralha de energia",
-    duration: "cena",
-    resistance: "veja descrição",
-    description:
-      "Ergue uma muralha elemental de até 30 m de comprimento por 3 m de altura, ou com essas dimensões invertidas, ou uma cúpula de 3 m de raio. A muralha de fogo emite calor por um dos lados, causando 2d6 pontos de dano de fogo a criaturas a até 6 m quando surge e no início dos turnos do conjurador; atravessá-la causa 8d6 de dano de fogo. Se aparecer sobre criaturas, elas podem fazer Reflexos para reduzir o dano à metade e escapar para um dos lados. A muralha de gelo tem 15 cm de espessura; uma cúpula pode aprisionar criaturas que não escapem com Reflexos antes de se fechar. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 5; efeitos de fogo causam dano dobrado. Atravessar um trecho rompido causa 4d6 de dano de frio. A muralha pode ser escalada com Atletismo, causando 4d8 de dano de corte para cada 3 m escalados.",
-    enhancements: [
-      {
-        cost: "+2 PM",
-        description: "Aumenta em +2d6 o dano causado ao atravessar a muralha de gelo.",
-      },
-      {
-        cost: "+3 PM",
-        description:
-          "Aumenta o comprimento em 15 m e a altura em 3 m, até o máximo de 60 m de comprimento e 9 m de altura.",
-      },
-      {
-        cost: "+5 PM",
-        description:
-          "Transforma a muralha em uma massa de esqueletos animados. Quando uma criatura inicia seu turno adjacente ou escalando a muralha, deve fazer Reflexos; se falhar, fica agarrada e sofre os efeitos normais da condição.",
-      },
-      {
-        cost: "+4 PM",
-        description:
-          "Muda a duração para sustentada e adiciona a escola Essência. A muralha fica invisível e indestrutível, imune a dano e a magias, e não pode ser atravessada nem por criaturas incorpóreas. Efeitos de teletransporte podem atravessá-la; magias e efeitos de dano não a vencem, mas magias lançadas diretamente sobre criaturas ou áreas do outro lado ainda podem ser usadas. Requer 4º círculo.",
-      },
-    ],
   },
 };
 
