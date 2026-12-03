@@ -32,6 +32,22 @@ import {
 const classPowersById = classPowers;
 const spellcastingClassIds = ["arcanist", "bard", "cleric", "druid"];
 
+const characterTiers = [
+  { id: "iniciante", label: "Iniciante", minLevel: 1, maxLevel: 4 },
+  { id: "veterano", label: "Veterano", minLevel: 5, maxLevel: 10 },
+  { id: "campeao", label: "Campeão", minLevel: 11, maxLevel: 16 },
+  { id: "lenda", label: "Lenda", minLevel: 17, maxLevel: 20 },
+];
+
+export function getCharacterTier(characterLevel) {
+  return (
+    characterTiers.find(
+      ({ minLevel, maxLevel }) =>
+        characterLevel >= minLevel && characterLevel <= maxLevel,
+    ) || characterTiers[0]
+  );
+}
+
 function getKnownSpellIdsAtProgression({
   classLevels,
   classChoices,
@@ -318,8 +334,9 @@ function validatePowerChoice({
       return "Escolha um atributo válido para o poder Aumento de Atributo.";
     }
 
-    if ((attributeIncreaseSelections[attributeId] || 0) >= 2) {
-      return "Aumento de Atributo só pode ser escolhido duas vezes para o mesmo atributo.";
+    const tier = getCharacterTier(character.level);
+    if (attributeIncreaseSelections[tier.id]?.[attributeId]) {
+      return `Aumento de Atributo só pode aumentar o mesmo atributo uma vez por patamar (${tier.label}).`;
     }
   }
 
@@ -749,8 +766,9 @@ export function validateCharacterProgression({
 
     if (selectedPower?.effect?.attributeBonus) {
       const attributeId = entry.power.options.attributeId;
-      attributeIncreaseSelections[attributeId] =
-        (attributeIncreaseSelections[attributeId] || 0) + 1;
+      const tier = getCharacterTier(characterLevel);
+      attributeIncreaseSelections[tier.id] ||= {};
+      attributeIncreaseSelections[tier.id][attributeId] = true;
       effectiveAttributes[attributeId] =
         (effectiveAttributes[attributeId] || 0) +
         selectedPower.effect.attributeBonus;
