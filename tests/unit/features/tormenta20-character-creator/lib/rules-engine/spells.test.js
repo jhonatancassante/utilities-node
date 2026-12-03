@@ -216,6 +216,13 @@ describe("catálogo de magias de Tormenta20", () => {
       "roubar-a-alma",
       "desejo",
       "criar-elementos",
+      "colera-de-azgher",
+      "aura-divina",
+      "lagrimas-de-wynna",
+      "intervencao-divina",
+      "furia-do-panteao",
+      "segunda-chance",
+      "reanimacao-impura",
     ];
 
     for (const spellId of detailedSpellIds) {
