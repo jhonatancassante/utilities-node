@@ -150,6 +150,11 @@ describe("catálogo de magias de Tormenta20", () => {
       "imobilizar",
       "marionete",
       "muralha-elemental",
+      "ferver-sangue",
+      "forma-eterea",
+      "muralha-de-ossos",
+      "selo-de-mana",
+      "tentaculos-de-trevas",
       "raio-polar",
       "relampago-flamejante-de-reynard",
       "talho-invisivel-de-edauros",
@@ -230,6 +235,21 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "marionete").enhancements,
     ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "ferver-sangue").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "forma-eterea").enhancements,
+    ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "muralha-de-ossos").enhancements,
+    ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "selo-de-mana").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "tentaculos-de-trevas").enhancements,
+    ).toHaveLength(2);
     expect(
       spells.find(({ id }) => id === "soco-de-arsenal").enhancements,
     ).toHaveLength(4);
