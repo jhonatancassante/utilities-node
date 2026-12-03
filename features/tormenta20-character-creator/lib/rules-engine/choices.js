@@ -231,6 +231,10 @@ export function resolveHumanVersatility({
     errors.push("Não é permitido escolher a mesma perícia duas vezes.");
   }
 
+  if (selectedSkills.some((skillId) => !Object.hasOwn(skillsById, skillId))) {
+    errors.push("Escolha perícias válidas para a habilidade Versátil.");
+  }
+
   if (selectedGeneralPower) {
     if (!generalPowersById[selectedGeneralPower]) {
       errors.push("Escolha um poder geral válido.");
@@ -410,15 +414,26 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
       }
 
       if (
-        (value.type === "trained-skill" || value.type === "general-power") &&
-        !value.id
+        value.type === "trained-skill" &&
+        !Object.hasOwn(skillsById, value.id)
       ) {
-        errors.push("Informe a opção escolhida para Memória Póstuma.");
+        errors.push("Escolha uma perícia válida para Memória Póstuma.");
         continue;
       }
 
-      if (value.type === "humanoid-race-feature" && !value.raceId) {
-        errors.push("Escolha a raça humanoide da Memória Póstuma.");
+      if (
+        value.type === "general-power" &&
+        !generalPowersById[value.id]
+      ) {
+        errors.push("Escolha um poder geral válido para Memória Póstuma.");
+        continue;
+      }
+
+      if (
+        value.type === "humanoid-race-feature" &&
+        (!racesById[value.raceId] || value.raceId === "golem")
+      ) {
+        errors.push("Escolha uma raça humanoide válida para Memória Póstuma.");
         continue;
       }
 
@@ -502,6 +517,10 @@ export function resolveLefouDeformity({
 
   if (new Set(selectedSkills).size !== selectedSkills.length) {
     errors.push("As perícias escolhidas devem ser diferentes.");
+  }
+
+  if (selectedSkills.some((skillId) => !Object.hasOwn(skillsById, skillId))) {
+    errors.push("Escolha perícias válidas para a Deformidade.");
   }
 
   if (selectedTormentaPower) {
