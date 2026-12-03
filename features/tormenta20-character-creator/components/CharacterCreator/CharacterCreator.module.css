@@ -663,8 +663,9 @@
 
 
 .rollControls {
-  display: grid;
-  justify-items: start;
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 8px 0 14px;
 }
@@ -696,8 +697,9 @@
 
 .rolledResults {
   display: grid;
+  flex: 1;
   gap: 9px;
-  width: 100%;
+  min-width: 250px;
   padding: 13px;
   border: 1px solid var(--border-color);
   border-radius: 10px;
