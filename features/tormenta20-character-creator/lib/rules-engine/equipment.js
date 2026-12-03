@@ -1,0 +1,166 @@
+import { armors } from "./data/armors.js";
+import { itemImprovements, superiorItemPriceIncreases } from "./data/item-improvements.js";
+import { specialMaterials } from "./data/special-materials.js";
+import { weapons } from "./data/weapons.js";
+
+const improvementById = Object.fromEntries(
+  itemImprovements.map((improvement) => [improvement.id, improvement]),
+);
+const materialById = Object.fromEntries(
+  specialMaterials.map((material) => [material.id, material]),
+);
+
+function getMaterialPriceKey(itemCategory, armorCategory) {
+  if (itemCategory === "weapon") return "weapon";
+  if (itemCategory === "esoteric") return "esoteric";
+  if (itemCategory === "shield") return "shield";
+  if (itemCategory === "armor") {
+    return armorCategory === "heavy" ? "heavyArmor" : "lightArmor";
+  }
+  return null;
+}
+
+export function getSuperiorItemPriceIncrease(improvementCount) {
+  if (!Number.isInteger(improvementCount) || improvementCount < 0 || improvementCount > 4) {
+    throw new Error("Um item superior deve possuir de uma a quatro melhorias.");
+  }
+
+  return improvementCount === 0 ? 0 : superiorItemPriceIncreases[improvementCount];
+}
+
+export function validateItemImprovements({
+  itemCategory,
+  itemId,
+  armorCategory,
+  improvementIds = [],
+  materialId,
+}) {
+  const errors = [];
+  const selected = new Set(improvementIds);
+
+  if (selected.size !== improvementIds.length) {
+    errors.push("Uma mesma melhoria não pode ser aplicada mais de uma vez.");
+  }
+
+  if (improvementIds.length > 4) {
+    errors.push("Um item superior pode possuir no máximo quatro melhorias.");
+  }
+
+  for (const improvementId of improvementIds) {
+    const improvement = improvementById[improvementId];
+
+    if (!improvement) {
+      errors.push(`Melhoria não encontrada: ${improvementId}.`);
+      continue;
+    }
+
+    if (
+      !improvement.categories.includes("any") &&
+      !improvement.categories.includes(itemCategory)
+    ) {
+      errors.push(`A melhoria ${improvement.name} não pode ser aplicada a esta categoria de item.`);
+    }
+
+    for (const requirement of improvement.requires || []) {
+      if (!selected.has(requirement)) {
+        errors.push(`${improvement.name} exige a melhoria ${improvementById[requirement].name}.`);
+      }
+    }
+
+    for (const incompatible of improvement.incompatible || []) {
+      if (selected.has(incompatible)) {
+        errors.push(`${improvement.name} não pode ser combinada com ${improvementById[incompatible].name}.`);
+      }
+    }
+
+    if (improvement.requiresAnyOtherImprovement && improvementIds.length < 2) {
+      errors.push(`${improvement.name} exige outra melhoria no mesmo item.`);
+    }
+
+    if (improvement.requiresHeavyArmor && armorCategory !== "heavy") {
+      errors.push(`${improvement.name} exige uma armadura pesada.`);
+    }
+  }
+
+  if (materialId && !selected.has("special-material")) {
+    errors.push("A escolha de material especial exige a melhoria Material Especial.");
+  }
+
+  if (selected.has("special-material") && !materialId) {
+    errors.push("Escolha o material especial do item.");
+  }
+
+  if (materialId && !materialById[materialId]) {
+    errors.push(`Material especial não encontrado: ${materialId}.`);
+  }
+
+  if (materialId && materialById[materialId]) {
+    const material = materialById[materialId];
+    const priceKey = getMaterialPriceKey(itemCategory, armorCategory);
+
+    if (!priceKey || material.additionalPrice[priceKey] === null) {
+      errors.push(`${material.name} não pode ser aplicado a esta categoria de item.`);
+    }
+
+    if (material.compatibleWeaponIds && itemCategory === "weapon" && !material.compatibleWeaponIds.includes(itemId)) {
+      errors.push(`${material.name} não é compatível com esta arma.`);
+    }
+
+    if (material.compatibleShieldIds && itemCategory === "shield" && !material.compatibleShieldIds.includes(itemId)) {
+      errors.push(`${material.name} não é compatível com este escudo.`);
+    }
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+export function calculateSuperiorItemPrice({
+  basePrice,
+  improvementCount,
+  itemCategory,
+  armorCategory,
+  materialId,
+}) {
+  if (typeof basePrice !== "number" || basePrice < 0) {
+    throw new Error("O preço-base do item deve ser um número não negativo.");
+  }
+
+  const improvementIncrease = getSuperiorItemPriceIncrease(improvementCount);
+  const material = materialId ? materialById[materialId] : null;
+
+  if (materialId && !material) {
+    throw new Error(`Material especial não encontrado: ${materialId}.`);
+  }
+
+  const priceKey = getMaterialPriceKey(itemCategory, armorCategory);
+  const materialIncrease = material
+    ? material.additionalPrice[priceKey]
+    : 0;
+
+  if (materialIncrease === null || materialIncrease === undefined) {
+    throw new Error("O material especial não pode ser aplicado a esta categoria de item.");
+  }
+
+  return basePrice + improvementIncrease + materialIncrease;
+}
+
+export function calculateSuperiorItemCrafting({
+  basePrice,
+  improvementCount,
+}) {
+  const price = basePrice + getSuperiorItemPriceIncrease(improvementCount);
+
+  return {
+    price,
+    craftingCost: Math.floor(price / 3),
+    difficultyClass: 15 + improvementCount * 5,
+  };
+}
+
+export function getEquipmentCatalogItem(itemId) {
+  return (
+    weapons.find((item) => item.id === itemId) ||
+    armors.find((item) => item.id === itemId) ||
+    null
+  );
+}

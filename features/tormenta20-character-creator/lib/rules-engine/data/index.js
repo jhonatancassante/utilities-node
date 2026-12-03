@@ -10,6 +10,8 @@ export { tormentaPowers } from "./tormenta-powers.js";
 export { origins } from "./origins.js";
 export { originPowers } from "./origin-powers.js";
 export { equipmentItems } from "./items.js";
+export { itemImprovements, superiorItemPriceIncreases } from "./item-improvements.js";
+export { specialMaterials } from "./special-materials.js";
 export { races } from "./races.js";
 export { skills } from "./skills.js";
 export { spells } from "./spells.js";
