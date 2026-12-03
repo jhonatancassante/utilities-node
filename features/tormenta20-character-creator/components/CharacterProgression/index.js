@@ -8,6 +8,7 @@ import {
   classPowers,
   druidAnimalCompanionTypes,
   druidWildShapeForms,
+  sorcererBloodlines,
 } from "../../lib/rules-engine/data/class-powers.js";
 import { deities } from "../../lib/rules-engine/data/deities.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
