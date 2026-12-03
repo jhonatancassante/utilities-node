@@ -115,6 +115,7 @@ function CharacterProgression({
         attributes: creationValidation.attributes,
         raceId: draft.raceId,
         raceChoices: draft.raceSelections || {},
+        gender: draft.gender,
         classChoices,
         primaryClassId: draft.classId,
         trainedSkills,
@@ -178,6 +179,7 @@ function CharacterProgression({
       attributes: creationValidation.attributes,
       raceId: draft.raceId,
       raceChoices: draft.raceSelections || {},
+      gender: draft.gender,
       classChoices,
       primaryClassId: draft.classId,
       trainedSkills,
@@ -534,7 +536,10 @@ function CharacterProgression({
                         <span>Divindade do Paladino</span>
                         <select
                           value={deityId}
-                          onChange={(event) => setDeityId(event.target.value)}
+                          onChange={(event) => {
+                            setDeityId(event.target.value);
+                            if (event.target.value) setWorshipGood(false);
+                          }}
                         >
                           <option value="">Selecione uma divindade</option>
                           {deityOptions.map((deityOption) => (
@@ -548,7 +553,10 @@ function CharacterProgression({
                         <input
                           type="checkbox"
                           checked={worshipGood}
-                          onChange={(event) => setWorshipGood(event.target.checked)}
+                          onChange={(event) => {
+                            setWorshipGood(event.target.checked);
+                            if (event.target.checked) setDeityId("");
+                          }}
                         />
                         Cultuar o bem em vez de uma divindade
                       </label>
