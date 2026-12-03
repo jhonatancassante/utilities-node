@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
 
-import {
-  validateCharacterProgression,
-} from "../../lib/character-progression.js";
+import { validateCharacterProgression } from "../../lib/character-progression.js";
 import { ATTRIBUTE_IDS, ATTRIBUTE_LABELS } from "../../lib/character-creation.js";
 import { classPowers } from "../../lib/rules-engine/data/class-powers.js";
 import { classes } from "../../lib/rules-engine/data/classes.js";
@@ -119,6 +117,7 @@ function CharacterProgression({
       proficiencies,
       deity,
       knownSpellsByClass,
+      preparedSpellsByClass,
       selectedSchoolsByClass,
     ],
   );
@@ -148,9 +147,25 @@ function CharacterProgression({
     const currentSelectedPowers = getSelectedPowers(levels.slice(0, index));
     const currentClassId = levels[index].classId;
     const classLevel = currentClassLevels[currentClassId] || 0;
-    const classProgression = Object.keys(currentClassLevels).length
-      ? progression.progression
-      : null;
+    const prefixLevels = previousLevels.map((entry, entryIndex) =>
+      entryIndex === index ? { ...entry, power: undefined } : entry,
+    );
+    const prefixValidation = validateCharacterProgression({
+      levels: prefixLevels,
+      attributes: creationValidation.attributes,
+      raceId: draft.raceId,
+      classChoices,
+      primaryClassId: draft.classId,
+      trainedSkills,
+      proficiencies,
+      deity,
+    });
+    let classProgression = null;
+    try {
+      classProgression = getCharacterClassProgression(currentClassLevels);
+    } catch {
+      classProgression = null;
+    }
 
     return {
       classId: currentClassId,
