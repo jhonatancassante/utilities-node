@@ -117,10 +117,12 @@ export function getAvailableClassPowers(classId, character = {}) {
   ]);
 
   return getClassPowers(classId).filter((power) => {
-    const requirementsMet = power.requirements.every((requirement) =>
-      hasRequirement(requirement, classId, character),
+    const { eligible } = evaluateClassPowerRequirements(
+      classId,
+      power,
+      character,
     );
-    return requirementsMet && (power.repeatable || !selectedIds.has(power.id));
+    return eligible && (power.repeatable || !selectedIds.has(power.id));
   });
 }
 
