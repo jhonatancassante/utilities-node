@@ -4001,7 +4001,64 @@ const spellDetailsById = {
         "description": "Se escolher fogo, aumenta em +1d6 o dano inicial de cada chama."
       }
     ]
-  }
+  },
+  "despertar-consciencia": {
+    "execution": "completa",
+    "range": "toque",
+    "effect": "Desperta a consciência de um animal ou planta, tornando-o um parceiro racional.",
+    "target": "1 animal ou planta",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "O alvo torna-se um parceiro veterano de um tipo escolhido entre ajudante, combatente, fortão, guardião, médico, perseguidor ou vigilante. Se a magia for usada em um parceiro que você já possua, o nível de poder de um de seus tipos aumenta um passo, uma única vez por parceiro. Se ele já for mestre, recebe também os benefícios de outro tipo de parceiro iniciante da lista. O alvo torna-se uma criatura racional, com Inteligência –1, e pode falar.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alvo para uma escultura mundana inanimada. Além do normal, ela recebe as características de um construto."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda a duração para permanente e adiciona uma penalidade de –3 PM."
+      }
+    ]
+  },
+  "protecao-contra-magia": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Protege uma criatura contra efeitos mágicos nocivos.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "O alvo recebe +5 em testes de resistência contra magias.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta o bônus nos testes de resistência para +10. Requer 4º círculo."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Em vez do bônus normal, torna o alvo imune a uma escola de magia escolhida. Requer 4º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Em vez do bônus normal, torna o alvo imune a duas escolas de magia escolhidas. Requer 5º círculo."
+      }
+    ]
+  },
+  "viagem-arborea": {
+    "execution": "completa",
+    "range": "pessoal",
+    "effect": "Permite entrar em uma árvore e sair de outra a até 1 km.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Como parte da execução, você entra em uma árvore adjacente maior do que você. Pode permanecer dentro dela, percebendo os arredores normalmente, mas sem realizar ações. Como ação de movimento, pode sair pela árvore em que entrou ou por qualquer outra árvore a até 1 km. Se a árvore em que estiver for destruída, a magia termina, você sofre 10d6 pontos de dano de impacto e sai em um espaço livre adjacente.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para toque, o alvo para até cinco criaturas e a duração para instantânea. Os alvos entram em uma planta de tamanho Médio ou maior e saem por outra planta do mesmo tamanho a até 100 km, indicada por direção e distância aproximada."
+      }
+    ]
+  },
 };
 
 function createSpellEntries(type, entries) {
