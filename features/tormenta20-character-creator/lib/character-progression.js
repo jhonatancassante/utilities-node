@@ -14,7 +14,13 @@ function getPowerCatalog(type) {
   return null;
 }
 
-function validatePowerChoice({ choice, classId, character, selectedPowers }) {
+function validatePowerChoice({
+  choice,
+  classId,
+  character,
+  selectedPowers,
+  selectedClassPowers = [],
+}) {
   if (!choice || !["class", "general", "tormenta"].includes(choice.type)) {
     return "Escolha um poder válido para este nível.";
   }
@@ -26,7 +32,7 @@ function validatePowerChoice({ choice, classId, character, selectedPowers }) {
   if (choice.type === "class") {
     const available = getAvailableClassPowers(classId, {
       ...character,
-      classPowerIds: selectedPowers.class,
+      classPowerIds: selectedClassPowers,
     });
 
     return available.some(({ id }) => id === choice.id)
@@ -86,6 +92,7 @@ export function validateCharacterProgression({
     general: [],
     tormenta: [],
   };
+  const selectedClassPowersByClass = {};
 
   if (!Array.isArray(levels) || levels.length === 0) {
     return {
@@ -112,6 +119,10 @@ export function validateCharacterProgression({
     }
 
     classLevels[entry.classId] = (classLevels[entry.classId] || 0) + 1;
+
+    if (characterLevel > 20) {
+      continue;
+    }
 
     if (characterLevel === 1 && entry.power) {
       errors.push("O personagem não escolhe um poder de progressão no 1º nível.");
@@ -151,6 +162,8 @@ export function validateCharacterProgression({
         classId: entry.classId,
         character,
         selectedPowers,
+        selectedClassPowers:
+          selectedClassPowersByClass[entry.classId] || [],
       });
 
       if (error) {
@@ -159,6 +172,11 @@ export function validateCharacterProgression({
       }
 
       selectedPowers[entry.power.type].push(entry.power.id);
+
+      if (entry.power.type === "class") {
+        selectedClassPowersByClass[entry.classId] ||= [];
+        selectedClassPowersByClass[entry.classId].push(entry.power.id);
+      }
     }
   }
 
