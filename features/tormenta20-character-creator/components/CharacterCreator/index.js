@@ -59,7 +59,6 @@ const sortedOptions = (catalog) =>
 const skillOptions = sortedOptions(skills);
 const powerOptions = sortedOptions(generalPowers);
 const tormentaPowerOptions = sortedOptions(tormentaPowers);
-const grantedPowerOptions = sortedOptions(grantedPowers);
 
 function labelForId(id) {
   return id
@@ -127,22 +126,6 @@ function CharacterCreator() {
         [key]: selected.includes(value)
           ? selected.filter((entry) => entry !== value)
           : [...selected, value],
-      };
-    });
-    setSubmitted(false);
-  }
-
-  function toggleNestedArray(key, field, value) {
-    setDraft((current) => {
-      const selected = current[key]?.[field] || [];
-      return {
-        ...current,
-        [key]: {
-          ...current[key],
-          [field]: selected.includes(value)
-            ? selected.filter((entry) => entry !== value)
-            : [...selected, value],
-        },
       };
     });
     setSubmitted(false);
