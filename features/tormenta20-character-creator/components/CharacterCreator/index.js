@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import FieldError from "../../../../components/FieldError";
+import CharacterProgression from "../CharacterProgression";
 import { rollAttributeSet } from "../../lib/attribute-rolling.js";
 import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
 
@@ -2178,6 +2179,10 @@ function CharacterCreator() {
           </div>
         </aside>
       </form>
+
+      {validation.valid && (
+        <CharacterProgression draft={draft} creationValidation={validation} />
+      )}
 
       {submitted && (
         <section
