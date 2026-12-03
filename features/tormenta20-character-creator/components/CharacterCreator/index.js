@@ -2231,7 +2231,7 @@ function CharacterCreator() {
             <strong>Regras aplicadas</strong>
             <p>
               Cálculos e requisitos são consultados no motor de regras da edição
-              Jogo do Ano v1.2. Esta etapa cria uma ficha inicial de 1º nível.
+              Jogo do Ano v1.2. A ficha inicial pode ser evoluída na seção de progressão logo abaixo.
             </p>
           </div>
         </aside>

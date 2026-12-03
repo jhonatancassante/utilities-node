@@ -10,7 +10,7 @@ function Tormenta20CharacterCreatorPage() {
     <>
       <AppHead
         title="Criador de Personagens de Tormenta20"
-        description="Crie uma ficha inicial de Tormenta20 com validação de escolhas e cálculos automáticos."
+        description="Crie e evolua personagens de Tormenta20 com validação de escolhas, progressão de níveis e cálculos automáticos."
       />
 
       <Layout>
