@@ -157,19 +157,26 @@ function getSpellChoicesForClass(classId, levels) {
   };
 }
 
-function getSelectedKnownSpellIds(knownSpellsByClass, levels) {
+function getSelectedKnownSpellIds(knownSpellsByClass, levels, classChoices) {
   const classIds = [
     ...new Set([
       ...Object.keys(knownSpellsByClass),
       ...levels.map((entry) => entry.classId),
     ]),
   ];
+  const bloodlineChoices = classChoices.arcanist?.bloodlineChoices || {};
   return [
     ...Object.values(knownSpellsByClass).flat(),
     ...classIds.flatMap((classId) => {
       const choices = getSpellChoicesForClass(classId, levels);
       return [...choices.fixedSpellIds, ...choices.selectedSpellIds];
     }),
+    ...(classChoices.arcanist?.bloodlineId === "fey" && bloodlineChoices.spellId
+      ? [bloodlineChoices.spellId]
+      : []),
+    ...(classChoices.arcanist?.bloodlineId === "red"
+      ? bloodlineChoices.spellIds || []
+      : []),
   ];
 }
 
@@ -257,6 +264,7 @@ function CharacterProgression({
   const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
     knownSpellsByClass,
     levels,
+    classChoices,
   );
 
   const trainedSkills = creationValidation.trainedSkills || [];
