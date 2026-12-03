@@ -2376,8 +2376,6 @@ function CharacterCreator() {
         onSpellSelectionChange={updateSpellSelection}
         onSchoolSelectionChange={updateSchoolSelection}
         onDeityPowersChange={(powers) => updateDraft("deityPowers", powers)}
-        onWorshipPantheonChange={(value) => updateDraft("worshipPantheon", value)}
-        onPantheonEnergyChange={(value) => updateDraft("pantheonEnergy", value)}
       />
 
       {submitted && (
