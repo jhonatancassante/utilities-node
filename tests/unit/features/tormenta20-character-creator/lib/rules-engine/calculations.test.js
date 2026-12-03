@@ -129,4 +129,44 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     expect(golem.defense).toBe(13);
   });
 
+  test("aplica bônus raciais situacionais e de linhagem às perícias", () => {
+    expect(
+      calculateSkillBonus({
+        skillId: "mysticism",
+        attributes: { intelligence: 2 },
+        level: 1,
+        raceId: "elf",
+      }),
+    ).toBe(4);
+
+    expect(
+      calculateSkillBonus({
+        skillId: "perception",
+        attributes: { wisdom: 1 },
+        level: 1,
+        raceId: "dwarf",
+        environment: "underground",
+      }),
+    ).toBe(3);
+
+    expect(
+      calculateSkillBonus({
+        skillId: "diplomacy",
+        attributes: { charisma: 1 },
+        level: 1,
+        raceId: "suraggel",
+        raceChoices: { lineage: "aggelus" },
+      }),
+    ).toBe(3);
+
+    expect(
+      calculateSkillBonus({
+        skillId: "acrobatics",
+        attributes: { dexterity: 2 },
+        level: 1,
+        raceId: "golem",
+      }),
+    ).toBe(0);
+  });
+
 });
