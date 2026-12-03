@@ -302,4 +302,21 @@ describe("criação de personagem de Tormenta20", () => {
       "Poder(es) selecionado(s) mais de uma vez: Sortudo.",
     );
   });
+
+  test("não trata Vitalidade como repetível na edição Jogo do Ano v1.2", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "slave",
+      classSkills: ["fight", "perception", "war"],
+      originSkills: ["athletics"],
+      originPowers: ["vitalidade"],
+      versatilitySkills: ["acrobatics"],
+      versatilityPower: "vitalidade",
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Poder(es) selecionado(s) mais de uma vez: Vitalidade.",
+    );
+  });
 });
