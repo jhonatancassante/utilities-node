@@ -1757,11 +1757,6 @@ function CharacterProgression({
                     selectedSchools,
                   });
                   spellProgress.knownSpells += spellChoices.additionalKnownSpells;
-                  if (spellProgress.preparedSpells !== null) {
-                    spellProgress.preparedSpells = Math.floor(
-                      spellProgress.knownSpells * 0.5,
-                    );
-                  }
                   initialSpellProgress = getSpellcastingProgress({
                     classId,
                     classLevel: 1,
@@ -1770,11 +1765,6 @@ function CharacterProgression({
                   });
                   initialSpellProgress.knownSpells +=
                     initialSpellChoices.additionalKnownSpells;
-                  if (initialSpellProgress.preparedSpells !== null) {
-                    initialSpellProgress.preparedSpells = Math.floor(
-                      initialSpellProgress.knownSpells * 0.5,
-                    );
-                  }
                 } catch (error) {
                   spellProgressError = error.message;
                 }
