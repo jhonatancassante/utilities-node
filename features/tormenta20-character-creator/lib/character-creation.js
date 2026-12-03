@@ -26,7 +26,7 @@ function normalizeCraftSpecialization(value) {
     .trim()
     .toLocaleLowerCase("pt-BR")
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/g, "");
+    .replace(/[\u0300-\u036f]/g, "");
   const aliases = {
     alchemist: "alchemist",
     alquimista: "alchemist",
