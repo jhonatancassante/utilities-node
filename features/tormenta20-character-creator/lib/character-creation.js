@@ -110,6 +110,25 @@ export function validateCharacterCreation(draft) {
     }
   }
 
+  const racialSkills = draft.racialSkills || [];
+  const requiredRacialSkillCount = race?.traits?.bonusTrainedSkillCount || 0;
+  if (racialSkills.length !== requiredRacialSkillCount) {
+    if (requiredRacialSkillCount > 0) {
+      errors.push(
+        `Escolha ${requiredRacialSkillCount} perícia(s) adicional(is) concedida(s) pela raça.`,
+      );
+    } else if (racialSkills.length > 0) {
+      errors.push("Esta raça não concede perícias adicionais livres.");
+    }
+  }
+
+  if (
+    new Set(racialSkills).size !== racialSkills.length ||
+    racialSkills.some((skillId) => !Object.hasOwn(skills, skillId))
+  ) {
+    errors.push("Escolha perícias raciais válidas e diferentes.");
+  }
+
   let classSkillResult = { valid: true, errors: [], selected: [] };
   if (characterClass && attributes) {
     classSkillResult = resolveClassSkillSelection({
@@ -202,9 +221,15 @@ export function validateCharacterCreation(draft) {
         raceId: draft.raceId,
       });
 
+      const raceMemorySkill =
+        draft.raceSelections?.posthumousMemory?.type === "trained-skill"
+          ? [draft.raceSelections.posthumousMemory.id]
+          : [];
       const trainedSkills = new Set([
         ...(classSkillResult.selected || []),
         ...(originResult.selected?.skills || []),
+        ...(draft.racialSkills || []),
+        ...raceMemorySkill,
         ...(draft.versatilitySkills || []),
         ...(draft.deformitySkills || []),
       ]);
@@ -239,7 +264,16 @@ export function validateCharacterCreation(draft) {
     attributes,
     derivedStats,
     skillScores,
-    trainedSkills: classSkillResult.selected || [],
+    trainedSkills: [
+      ...(classSkillResult.selected || []),
+      ...(draft.racialSkills || []),
+      ...(draft.raceSelections?.posthumousMemory?.type === "trained-skill"
+        ? [draft.raceSelections.posthumousMemory.id]
+        : []),
+      ...(draft.versatilitySkills || []),
+      ...(draft.deformitySkills || []),
+      ...(originResult.selected?.skills || []),
+    ],
     originBenefits: originResult.selected,
     raceChoices: raceChoiceResult,
   };
