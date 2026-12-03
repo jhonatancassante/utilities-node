@@ -92,11 +92,7 @@ function hasRequirement(requirement, classId, character) {
   return false;
 }
 
-export function evaluateClassPowerRequirements(
-  classId,
-  power,
-  character = {},
-) {
+export function evaluateClassPowerRequirements(classId, power, character = {}) {
   const missing = (power.requirements || []).filter(
     (requirement) => !hasRequirement(requirement, classId, character),
   );

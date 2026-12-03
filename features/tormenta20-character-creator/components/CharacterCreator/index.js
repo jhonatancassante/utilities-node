@@ -2,7 +2,9 @@ import { useMemo, useState } from "react";
 
 import FieldError from "../../../../components/FieldError";
 import PowerChoiceList from "../PowerChoiceList";
-import CharacterProgression, { classFeatureLabels } from "../CharacterProgression";
+import CharacterProgression, {
+  classFeatureLabels,
+} from "../CharacterProgression";
 import { rollAttributeSet } from "../../lib/attribute-rolling.js";
 import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
 
@@ -1208,13 +1210,16 @@ function CharacterCreator() {
     progressionSummary?.stats?.maximumHitPoints ??
     validation.derivedStats?.maximumHitPoints;
   const summaryMana =
-    progressionSummary?.stats?.maximumMana ?? validation.derivedStats?.maximumMana;
+    progressionSummary?.stats?.maximumMana ??
+    validation.derivedStats?.maximumMana;
   const summaryDefense =
     progressionSummary?.stats?.defense ?? validation.derivedStats?.defense;
   const summaryLevel = progressionSummary?.characterLevel || 1;
   const summaryClassLabel = progressionSummary?.classLevels
     ? Object.entries(progressionSummary.classLevels)
-        .map(([classId, level]) => `${classes[classId]?.name || classId} ${level}`)
+        .map(
+          ([classId, level]) => `${classes[classId]?.name || classId} ${level}`,
+        )
         .join(" / ")
     : selectedClass?.name || "Classe";
   const summarySkillRows = skillSummaryRows.map((skill) => {
@@ -1415,17 +1420,25 @@ function CharacterCreator() {
               <div className={styles.subsection}>
                 <h3>Especialista</h3>
                 <p className={styles.helper}>
-                  Escolha {Math.max(1, validation.attributes?.intelligence || 0)} perícia(s)
-                  nas quais o personagem já seja treinado.
+                  Escolha{" "}
+                  {Math.max(1, validation.attributes?.intelligence || 0)}{" "}
+                  perícia(s) nas quais o personagem já seja treinado.
                 </p>
                 <ToggleList
                   name="Perícias de Especialista"
                   options={skillOptions
-                    .filter(({ id }) => (validation.trainedSkills || []).includes(id))
+                    .filter(({ id }) =>
+                      (validation.trainedSkills || []).includes(id),
+                    )
                     .map(({ id, name }) => ({ id, name }))}
                   selected={draft.classFeatureChoices?.specialistSkillIds || []}
-                  maxSelection={Math.max(1, validation.attributes?.intelligence || 0)}
-                  onToggle={(id) => toggleClassFeatureArray("specialistSkillIds", id)}
+                  maxSelection={Math.max(
+                    1,
+                    validation.attributes?.intelligence || 0,
+                  )}
+                  onToggle={(id) =>
+                    toggleClassFeatureArray("specialistSkillIds", id)
+                  }
                 />
                 <FieldError id="initial-specialist-error">
                   {getFieldErrors("especialista").join(" ")}
@@ -1447,24 +1460,32 @@ function CharacterCreator() {
                         description: "",
                         items:
                           type === "alchemical-items"
-                            ? Array.from({ length: 10 }, () => ({ name: "", price: "" }))
+                            ? Array.from({ length: 10 }, () => ({
+                                name: "",
+                                price: "",
+                              }))
                             : [],
                       });
                     }}
                   >
                     <option value="">Selecione o protótipo</option>
                     <option value="superior-item">Um item superior</option>
-                    <option value="alchemical-items">Dez itens alquímicos (até T$ 500)</option>
+                    <option value="alchemical-items">
+                      Dez itens alquímicos (até T$ 500)
+                    </option>
                   </select>
                   <FieldError id="initial-prototype-type-error">
                     {getFieldErrors("escolha o tipo de protótipo").join(" ")}
                   </FieldError>
                 </label>
-                {draft.classFeatureChoices?.prototype?.type === "superior-item" && (
+                {draft.classFeatureChoices?.prototype?.type ===
+                  "superior-item" && (
                   <label className={styles.field}>
                     <span>Item superior escolhido</span>
                     <input
-                      value={draft.classFeatureChoices.prototype.description || ""}
+                      value={
+                        draft.classFeatureChoices.prototype.description || ""
+                      }
                       onChange={(event) =>
                         updateClassFeatureChoice("prototype", {
                           ...draft.classFeatureChoices.prototype,
@@ -1478,11 +1499,15 @@ function CharacterCreator() {
                     </FieldError>
                   </label>
                 )}
-                {draft.classFeatureChoices?.prototype?.type === "alchemical-items" && (
+                {draft.classFeatureChoices?.prototype?.type ===
+                  "alchemical-items" && (
                   <div className={styles.subsection}>
                     <strong>Itens alquímicos (10)</strong>
                     {Array.from({ length: 10 }, (_, itemIndex) => {
-                      const item = draft.classFeatureChoices.prototype.items?.[itemIndex] || {};
+                      const item =
+                        draft.classFeatureChoices.prototype.items?.[
+                          itemIndex
+                        ] || {};
                       return (
                         <div className={styles.fieldGrid} key={itemIndex}>
                           <label className={styles.field}>
@@ -1490,7 +1515,11 @@ function CharacterCreator() {
                             <input
                               value={item.name || ""}
                               onChange={(event) =>
-                                updatePrototypeItem(itemIndex, "name", event.target.value)
+                                updatePrototypeItem(
+                                  itemIndex,
+                                  "name",
+                                  event.target.value,
+                                )
                               }
                               placeholder="Nome do item"
                             />
@@ -1503,7 +1532,11 @@ function CharacterCreator() {
                               step="1"
                               value={item.price || ""}
                               onChange={(event) =>
-                                updatePrototypeItem(itemIndex, "price", event.target.value)
+                                updatePrototypeItem(
+                                  itemIndex,
+                                  "price",
+                                  event.target.value,
+                                )
                               }
                               placeholder="Preço"
                             />
@@ -1512,14 +1545,18 @@ function CharacterCreator() {
                       );
                     })}
                     <FieldError id="initial-prototype-items-error">
-                      {getFieldErrors("protótipo alquímico", "t$ 500").join(" ")}
+                      {getFieldErrors("protótipo alquímico", "t$ 500").join(
+                        " ",
+                      )}
                     </FieldError>
                   </div>
                 )}
               </div>
             )}
 
-            {["arcanist", "bard", "cleric", "druid"].includes(draft.classId) && (
+            {["arcanist", "bard", "cleric", "druid"].includes(
+              draft.classId,
+            ) && (
               <section className={styles.subsection}>
                 <h3>Conjuração e magias iniciais</h3>
                 <p className={styles.helper}>
@@ -1535,13 +1572,16 @@ function CharacterCreator() {
                         id,
                         name,
                       }))}
-                      selected={draft.selectedSchoolsByClass?.[draft.classId] || []}
+                      selected={
+                        draft.selectedSchoolsByClass?.[draft.classId] || []
+                      }
                       maxSelection={3}
                       onToggle={updateSelectedSchool}
                     />
                     <FieldError id="initial-magic-schools-error">
                       {hasStarted &&
-                      (draft.selectedSchoolsByClass?.[draft.classId] || []).length !== 3
+                      (draft.selectedSchoolsByClass?.[draft.classId] || [])
+                        .length !== 3
                         ? "Escolha exatamente três escolas de magia."
                         : ""}
                     </FieldError>
@@ -1559,8 +1599,9 @@ function CharacterCreator() {
                 {initialSpellcastingProgress && (
                   <>
                     <p className={styles.helper}>
-                      {initialSpellcastingProgress.knownSpells} magias conhecidas
-                      · círculo máximo {initialSpellcastingProgress.maximumCircle}
+                      {initialSpellcastingProgress.knownSpells} magias
+                      conhecidas · círculo máximo{" "}
+                      {initialSpellcastingProgress.maximumCircle}
                     </p>
                     <div className={styles.fieldGrid}>
                       {Array.from(
@@ -1572,8 +1613,10 @@ function CharacterCreator() {
                           const availableSpells = spells.filter(
                             (spell) =>
                               spell.type === initialSpellcastingProgress.type &&
-                              spell.circle <= initialSpellcastingProgress.maximumCircle &&
-                              (!initialSpellcastingProgress.selectedSchools.length ||
+                              spell.circle <=
+                                initialSpellcastingProgress.maximumCircle &&
+                              (!initialSpellcastingProgress.selectedSchools
+                                .length ||
                                 initialSpellcastingProgress.selectedSchools.includes(
                                   spell.school,
                                 )),
@@ -1617,7 +1660,6 @@ function CharacterCreator() {
                         },
                       )}
                     </div>
-
                   </>
                 )}
               </section>
@@ -2375,31 +2417,29 @@ function CharacterCreator() {
                   }}
                 />
                 <span className={styles.switchTrack} aria-hidden="true" />
-                <span>
-                  Clérigo do Panteão — não recebe poderes concedidos
-                </span>
+                <span>Clérigo do Panteão — não recebe poderes concedidos</span>
               </label>
             )}
             {draft.classId === "cleric" && draft.worshipPantheon && (
               <>
-              <p className={styles.note}>
-                O Clérigo do Panteão não recebe poderes concedidos, usa a maça
-                como arma preferida e não pode usar armas cortantes ou
-                perfurantes.
-              </p>
-              <label className={styles.field}>
-                <span>Energia canalizada</span>
-                <select
-                  value={draft.pantheonEnergy}
-                  onChange={(event) =>
-                    updateDraft("pantheonEnergy", event.target.value)
-                  }
-                >
-                  <option value="">Selecione a energia</option>
-                  <option value="positive">Positiva</option>
-                  <option value="negative">Negativa</option>
-                </select>
-              </label>
+                <p className={styles.note}>
+                  O Clérigo do Panteão não recebe poderes concedidos, usa a maça
+                  como arma preferida e não pode usar armas cortantes ou
+                  perfurantes.
+                </p>
+                <label className={styles.field}>
+                  <span>Energia canalizada</span>
+                  <select
+                    value={draft.pantheonEnergy}
+                    onChange={(event) =>
+                      updateDraft("pantheonEnergy", event.target.value)
+                    }
+                  >
+                    <option value="">Selecione a energia</option>
+                    <option value="positive">Positiva</option>
+                    <option value="negative">Negativa</option>
+                  </select>
+                </label>
               </>
             )}
             {selectedDeity && (
@@ -2454,9 +2494,7 @@ function CharacterCreator() {
             <div className={styles.statGrid}>
               <div>
                 <span>Pontos de vida</span>
-                <strong>
-                  {summaryHitPoints ?? "—"}
-                </strong>
+                <strong>{summaryHitPoints ?? "—"}</strong>
               </div>
               <div>
                 <span>Pontos de mana</span>
@@ -2563,7 +2601,8 @@ function CharacterCreator() {
             <strong>Regras aplicadas</strong>
             <p>
               Cálculos e requisitos são consultados no motor de regras da edição
-              Jogo do Ano v1.2. A ficha inicial pode ser evoluída na seção de progressão logo abaixo.
+              Jogo do Ano v1.2. A ficha inicial pode ser evoluída na seção de
+              progressão logo abaixo.
             </p>
           </div>
         </aside>

@@ -43,7 +43,11 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.valid).toBe(true);
     expect(result.classLevels).toEqual({ warrior: 1, rogue: 1 });
     expect(result.stats.maximumHitPoints).toBe(25);
-    expect(result.proficiencies).toEqual(["martial-weapons", "heavy-armor", "shields"]);
+    expect(result.proficiencies).toEqual([
+      "martial-weapons",
+      "heavy-armor",
+      "shields",
+    ]);
   });
 
   test("valida pré-requisitos de poderes gerais na progressão", () => {
@@ -417,7 +421,10 @@ describe("progressão de personagens de Tormenta20", () => {
     const result = validateCharacterProgression({
       levels: [
         { classId: "warrior" },
-        { classId: "warrior", power: { type: "class", id: "weapon-specialization" } },
+        {
+          classId: "warrior",
+          power: { type: "class", id: "weapon-specialization" },
+        },
       ],
       attributes: {},
     });
@@ -561,10 +568,18 @@ describe("progressão de personagens de Tormenta20", () => {
           options: { skillId },
         },
         ...(index === 1
-          ? { featureChoices: { explorer: { mode: "new", terrainId: "forest" } } }
+          ? {
+              featureChoices: {
+                explorer: { mode: "new", terrainId: "forest" },
+              },
+            }
           : {}),
         ...(index === 5
-          ? { featureChoices: { explorer: { mode: "improve", terrainId: "forest" } } }
+          ? {
+              featureChoices: {
+                explorer: { mode: "improve", terrainId: "forest" },
+              },
+            }
           : {}),
       })),
     ];
