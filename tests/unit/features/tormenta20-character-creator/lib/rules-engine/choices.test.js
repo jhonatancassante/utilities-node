@@ -38,6 +38,28 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
     expect(result.missing).toEqual([]);
   });
 
+  test("identifica todos os pré-requisitos pendentes de Fanático", () => {
+    const result = evaluateRequirements(generalPowers.fanatico.requirements, {
+      level: 1,
+      powers: [],
+    });
+
+    expect(result.eligible).toBe(false);
+    expect(result.missing).toEqual([
+      "poder encouracado",
+      "nível de personagem 12",
+    ]);
+  });
+
+  test("libera Fanático quando nível e Encouraçado são atendidos", () => {
+    const result = evaluateRequirements(generalPowers.fanatico.requirements, {
+      level: 12,
+      powers: ["encouracado"],
+    });
+
+    expect(result.eligible).toBe(true);
+  });
+
   test("exige o nível mínimo mesmo que o poder anterior esteja escolhido", () => {
     const result = evaluateRequirements(
       generalPowers.inexpugnavel.requirements,
