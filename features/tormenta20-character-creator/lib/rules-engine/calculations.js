@@ -39,13 +39,7 @@ export function calculateSkillBonus({
     throw new Error("Esta perícia exige treinamento.");
   }
 
-  const trainingBonus = trained
-    ? level <= 6
-      ? 2
-      : level <= 14
-        ? 4
-        : 6
-    : 0;
+  const trainingBonus = trained ? (level <= 6 ? 2 : level <= 14 ? 4 : 6) : 0;
   const race = raceId ? races[raceId] : null;
 
   if (raceId && !race) {
@@ -107,7 +101,9 @@ export function calculateDerivedStats({
   const dexterity = attributes?.dexterity || 0;
   const racialHitPoints = race?.traits?.hitPoints || {};
   const firstLevelHitPoints =
-    characterClass.hitPoints.initial + constitution + (racialHitPoints.initial || 0);
+    characterClass.hitPoints.initial +
+    constitution +
+    (racialHitPoints.initial || 0);
   const hitPointsPerLevel = Math.max(
     1,
     characterClass.hitPoints.perLevel +
@@ -132,8 +128,7 @@ export function calculateDerivedStats({
   }
 
   const maximumMana =
-    (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) *
-      level +
+    (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) * level +
     manaAttribute;
 
   return {

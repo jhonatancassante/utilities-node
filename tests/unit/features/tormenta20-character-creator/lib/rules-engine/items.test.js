@@ -3,9 +3,15 @@ import { equipmentItems } from "@/features/tormenta20-character-creator/lib/rule
 
 describe("catálogo de itens e munições de Tormenta20", () => {
   test("organiza os itens gerais por categoria", () => {
-    expect(equipmentItems.some((item) => item.category === "adventure")).toBe(true);
-    expect(equipmentItems.some((item) => item.category === "esoteric")).toBe(true);
-    expect(equipmentItems.some((item) => item.category === "poison")).toBe(true);
+    expect(equipmentItems.some((item) => item.category === "adventure")).toBe(
+      true,
+    );
+    expect(equipmentItems.some((item) => item.category === "esoteric")).toBe(
+      true,
+    );
+    expect(equipmentItems.some((item) => item.category === "poison")).toBe(
+      true,
+    );
   });
 
   test("registra os quatro tipos de munição e seus preços", () => {

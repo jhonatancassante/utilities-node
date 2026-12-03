@@ -182,5 +182,4 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     expect(calculateSkillBonus({ ...common, wearingArmor: true })).toBe(1);
     expect(calculateSkillBonus({ ...common, heavyClothing: true })).toBe(1);
   });
-
 });

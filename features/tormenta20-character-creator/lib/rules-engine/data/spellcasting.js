@@ -35,8 +35,18 @@ export const spellcastingRules = Object.freeze({
     startingSpells: 3,
     learning: "every-level",
     paths: {
-      bruxo: { requiresFocus: true, focusDurability: "RD 10; PV = half maximum character PV", destroyedFocusStunRounds: 1, focusRecoveryDays: 7, focusRecoveryCost: 100 },
-      feiticeiro: { learning: "odd-levels-after-first", requiresBloodline: true, bloodlineGrantsBasicHeritage: true },
+      bruxo: {
+        requiresFocus: true,
+        focusDurability: "RD 10; PV = half maximum character PV",
+        destroyedFocusStunRounds: 1,
+        focusRecoveryDays: 7,
+        focusRecoveryCost: 100,
+      },
+      feiticeiro: {
+        learning: "odd-levels-after-first",
+        requiresBloodline: true,
+        bloodlineGrantsBasicHeritage: true,
+      },
       mago: {
         startingSpells: 4,
         extraSpellOnNewCircle: true,

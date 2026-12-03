@@ -1,7 +1,4 @@
-export {
-  calculateDerivedStats,
-  calculateSkillBonus,
-} from "./calculations.js";
+export { calculateDerivedStats, calculateSkillBonus } from "./calculations.js";
 export {
   calculateMulticlassStats,
   getCharacterClassProgression,

@@ -90,9 +90,12 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
       throw new Error("Os atributos escolhidos devem ser diferentes.");
     }
 
-    if (selected.some((attribute) =>
-      !race.flexibleBonuses.allowedAttributes.includes(attribute),
-    )) {
+    if (
+      selected.some(
+        (attribute) =>
+          !race.flexibleBonuses.allowedAttributes.includes(attribute),
+      )
+    ) {
       throw new Error("A raça não permite um dos atributos escolhidos.");
     }
 
@@ -102,7 +105,8 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   }
 
   if (race.alternativeAttributeSets) {
-    const selectedSet = race.alternativeAttributeSets[choices.lineage || choices.attributeSet];
+    const selectedSet =
+      race.alternativeAttributeSets[choices.lineage || choices.attributeSet];
 
     if (!selectedSet) {
       throw new Error("Escolha uma opção válida de modificadores raciais.");
@@ -119,9 +123,7 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
 export function validateRolledAttributes(values) {
   const errors = [];
   const attributeValues = attributes.names.map((name) => values?.[name]);
-  const allowedValues = new Set(
-    attributes.rollTable.map(({ value }) => value),
-  );
+  const allowedValues = new Set(attributes.rollTable.map(({ value }) => value));
 
   if (
     Object.keys(values || {}).length !== attributes.names.length ||
@@ -131,7 +133,9 @@ export function validateRolledAttributes(values) {
   }
 
   if (attributeValues.some((value) => !allowedValues.has(value))) {
-    errors.push("Os atributos devem corresponder aos resultados da tabela de rolagem.");
+    errors.push(
+      "Os atributos devem corresponder aos resultados da tabela de rolagem.",
+    );
   }
 
   const total = attributeValues.reduce(

@@ -13,30 +13,39 @@ import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules
 
 describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   test("bloqueia Inexpugnável sem Encouraçado", () => {
-    const result = evaluateRequirements(generalPowers.inexpugnavel.requirements, {
-      level: 6,
-      powers: [],
-    });
+    const result = evaluateRequirements(
+      generalPowers.inexpugnavel.requirements,
+      {
+        level: 6,
+        powers: [],
+      },
+    );
 
     expect(result.eligible).toBe(false);
     expect(result.missing).toContain("poder encouracado");
   });
 
   test("libera Inexpugnável quando todos os requisitos são atendidos", () => {
-    const result = evaluateRequirements(generalPowers.inexpugnavel.requirements, {
-      level: 6,
-      powers: ["encouracado"],
-    });
+    const result = evaluateRequirements(
+      generalPowers.inexpugnavel.requirements,
+      {
+        level: 6,
+        powers: ["encouracado"],
+      },
+    );
 
     expect(result.eligible).toBe(true);
     expect(result.missing).toEqual([]);
   });
 
   test("exige o nível mínimo mesmo que o poder anterior esteja escolhido", () => {
-    const result = evaluateRequirements(generalPowers.inexpugnavel.requirements, {
-      level: 5,
-      powers: ["encouracado"],
-    });
+    const result = evaluateRequirements(
+      generalPowers.inexpugnavel.requirements,
+      {
+        level: 5,
+        powers: ["encouracado"],
+      },
+    );
 
     expect(result.eligible).toBe(false);
   });
@@ -92,9 +101,9 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   });
 
   test("exige duas perícias quando não escolhe poder geral", () => {
-    expect(
-      resolveHumanVersatility({ selectedSkills: ["stealth"] }).valid,
-    ).toBe(false);
+    expect(resolveHumanVersatility({ selectedSkills: ["stealth"] }).valid).toBe(
+      false,
+    );
   });
 });
 
@@ -176,7 +185,10 @@ describe("motor de regras de Tormenta20 — escolhas raciais", () => {
     expect(
       resolveRaceChoices({
         raceId: "golem",
-        selections: { elementalSource: "fire", generalPower: "combate-defensivo" },
+        selections: {
+          elementalSource: "fire",
+          generalPower: "combate-defensivo",
+        },
       }).valid,
     ).toBe(true);
   });
@@ -201,9 +213,9 @@ describe("motor de regras de Tormenta20 — deformidade do lefou", () => {
   });
 
   test("rejeita a escolha de uma única perícia sem poder da Tormenta", () => {
-    expect(
-      resolveLefouDeformity({ selectedSkills: ["stealth"] }).valid,
-    ).toBe(false);
+    expect(resolveLefouDeformity({ selectedSkills: ["stealth"] }).valid).toBe(
+      false,
+    );
   });
 });
 
@@ -225,7 +237,13 @@ describe("motor de regras de Tormenta20 — perícias iniciais de classe", () =>
   test("exige uma perícia de um grupo alternativo", () => {
     const result = resolveClassSkillSelection({
       classId: "buccaneer",
-      selectedSkills: ["athletics", "performance", "deception", "stealth", "perception"],
+      selectedSkills: [
+        "athletics",
+        "performance",
+        "deception",
+        "stealth",
+        "perception",
+      ],
       intelligence: 0,
       intelligenceSkills: [],
     });
@@ -247,9 +265,9 @@ describe("motor de regras de Tormenta20 — perícias iniciais de classe", () =>
 
 describe("motor de regras de Tormenta20 — devoções", () => {
   test("permite que humanos escolham qualquer divindade", () => {
-    expect(
-      canChooseDeity({ deityId: "wynna", raceId: "human" }).eligible,
-    ).toBe(true);
+    expect(canChooseDeity({ deityId: "wynna", raceId: "human" }).eligible).toBe(
+      true,
+    );
   });
 
   test("permite que clérigos escolham qualquer divindade", () => {

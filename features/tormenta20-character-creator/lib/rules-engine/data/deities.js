@@ -5,7 +5,12 @@ export const deities = Object.freeze({
     energy: "negative",
     allowedRaces: "any",
     allowedClasses: "any",
-    grantedPowers: ["afinidade-com-a-tormenta", "extase-da-loucura", "percepcao-temporal", "rejeicao-divina"],
+    grantedPowers: [
+      "afinidade-com-a-tormenta",
+      "extase-da-loucura",
+      "percepcao-temporal",
+      "rejeicao-divina",
+    ],
     sourcePage: 96,
   },
   allihanna: {
@@ -14,7 +19,12 @@ export const deities = Object.freeze({
     energy: "positive",
     allowedRaces: ["dahllan", "elf", "sylph"],
     allowedClasses: ["barbarian", "hunter", "druid"],
-    grantedPowers: ["compreender-os-ermos", "dedo-verde", "descanso-natural", "voz-da-natureza"],
+    grantedPowers: [
+      "compreender-os-ermos",
+      "dedo-verde",
+      "descanso-natural",
+      "voz-da-natureza",
+    ],
     sourcePage: 97,
   },
   arsenal: {
@@ -22,8 +32,21 @@ export const deities = Object.freeze({
     name: "Arsenal",
     energy: "any",
     allowedRaces: ["aggelus", "qareen"],
-    allowedClasses: ["arcanist", "barbarian", "hunter", "knight", "warrior", "noble", "paladin"],
-    grantedPowers: ["conjurar-arma", "coragem-total", "fe-guerreira", "sangue-de-ferro"],
+    allowedClasses: [
+      "arcanist",
+      "barbarian",
+      "hunter",
+      "knight",
+      "warrior",
+      "noble",
+      "paladin",
+    ],
+    grantedPowers: [
+      "conjurar-arma",
+      "coragem-total",
+      "fe-guerreira",
+      "sangue-de-ferro",
+    ],
     sourcePage: 97,
   },
   azgher: {
@@ -32,7 +55,12 @@ export const deities = Object.freeze({
     energy: "positive",
     allowedRaces: ["dwarf", "minotaur"],
     allowedClasses: ["barbarian", "knight", "warrior", "fighter"],
-    grantedPowers: ["espada-solar", "fulgor-solar", "habitante-do-deserto", "inimigo-de-tenebra"],
+    grantedPowers: [
+      "espada-solar",
+      "fulgor-solar",
+      "habitante-do-deserto",
+      "inimigo-de-tenebra",
+    ],
     sourcePage: 97,
   },
   hyninn: {
@@ -41,7 +69,12 @@ export const deities = Object.freeze({
     energy: "any",
     allowedRaces: ["hynne", "goblin", "sylph"],
     allowedClasses: ["bard", "buccaneer", "rogue", "inventor", "noble"],
-    grantedPowers: ["apostar-com-o-trapaceiro", "farsa-do-fingidor", "forma-de-macaco", "golpista-divino"],
+    grantedPowers: [
+      "apostar-com-o-trapaceiro",
+      "farsa-do-fingidor",
+      "forma-de-macaco",
+      "golpista-divino",
+    ],
     sourcePage: 98,
   },
   kallyadranoch: {
@@ -50,7 +83,12 @@ export const deities = Object.freeze({
     energy: "negative",
     allowedRaces: ["aggelus", "dwarf"],
     allowedClasses: ["knight", "warrior", "noble", "paladin"],
-    grantedPowers: ["aura-de-medo", "escamas-draconicas", "presas-primordiais", "servos-do-dragao"],
+    grantedPowers: [
+      "aura-de-medo",
+      "escamas-draconicas",
+      "presas-primordiais",
+      "servos-do-dragao",
+    ],
     sourcePage: 98,
   },
   khalmyr: {
@@ -59,7 +97,12 @@ export const deities = Object.freeze({
     energy: "positive",
     allowedRaces: ["elf", "medusa", "sulfure"],
     allowedClasses: ["arcanist", "knight", "warrior", "fighter", "noble"],
-    grantedPowers: ["coragem-total", "dom-da-verdade", "espada-justiceira", "reparar-injustica"],
+    grantedPowers: [
+      "coragem-total",
+      "dom-da-verdade",
+      "espada-justiceira",
+      "reparar-injustica",
+    ],
     sourcePage: 98,
   },
   lena: {
@@ -68,7 +111,12 @@ export const deities = Object.freeze({
     energy: "positive",
     allowedRaces: ["dahllan", "qareen"],
     allowedClasses: ["noble", "paladin"],
-    grantedPowers: ["ataque-piedoso", "aura-restauradora", "cura-gentil", "curandeira-perfeita"],
+    grantedPowers: [
+      "ataque-piedoso",
+      "aura-restauradora",
+      "cura-gentil",
+      "curandeira-perfeita",
+    ],
     restrictions: { gender: ["female", "paladin-male-exception"] },
     sourcePage: 99,
   },
@@ -78,7 +126,12 @@ export const deities = Object.freeze({
     energy: "any",
     allowedRaces: ["dwarf"],
     allowedClasses: ["knight", "warrior", "noble", "paladin"],
-    grantedPowers: ["coragem-total", "kiai-divino", "mente-vazia", "tradicao-de-lin-wu"],
+    grantedPowers: [
+      "coragem-total",
+      "kiai-divino",
+      "mente-vazia",
+      "tradicao-de-lin-wu",
+    ],
     sourcePage: 99,
   },
   marah: {
@@ -87,7 +140,12 @@ export const deities = Object.freeze({
     energy: "positive",
     allowedRaces: ["aggelus", "elf", "hynne", "qareen"],
     allowedClasses: ["bard", "noble", "paladin"],
-    grantedPowers: ["aura-de-paz", "dom-da-esperanca", "palavras-de-bondade", "talento-artistico"],
+    grantedPowers: [
+      "aura-de-paz",
+      "dom-da-esperanca",
+      "palavras-de-bondade",
+      "talento-artistico",
+    ],
     sourcePage: 99,
   },
   megalokk: {
@@ -95,8 +153,20 @@ export const deities = Object.freeze({
     name: "Megalokk",
     energy: "negative",
     allowedRaces: ["goblin", "qareen", "sylph"],
-    allowedClasses: ["arcanist", "barbarian", "bard", "buccaneer", "inventor", "rogue"],
-    grantedPowers: ["olhar-amedrontador", "presas-primordiais", "urro-divino", "voz-dos-monstros"],
+    allowedClasses: [
+      "arcanist",
+      "barbarian",
+      "bard",
+      "buccaneer",
+      "inventor",
+      "rogue",
+    ],
+    grantedPowers: [
+      "olhar-amedrontador",
+      "presas-primordiais",
+      "urro-divino",
+      "voz-dos-monstros",
+    ],
     sourcePage: 100,
   },
   nimb: {
@@ -105,7 +175,12 @@ export const deities = Object.freeze({
     energy: "any",
     allowedRaces: ["goblin", "medusa", "minotaur", "sulfure", "trog"],
     allowedClasses: ["barbarian", "hunter", "druid", "fighter"],
-    grantedPowers: ["extase-da-loucura", "poder-oculto", "sorte-dos-loucos", "transmissao-da-loucura"],
+    grantedPowers: [
+      "extase-da-loucura",
+      "poder-oculto",
+      "sorte-dos-loucos",
+      "transmissao-da-loucura",
+    ],
     sourcePage: 100,
   },
   oceano: {
@@ -114,7 +189,12 @@ export const deities = Object.freeze({
     energy: "any",
     allowedRaces: ["dahllan", "hynne", "minotaur", "merfolk"],
     allowedClasses: ["barbarian", "buccaneer", "hunter", "druid"],
-    grantedPowers: ["anfibio", "arsenal-das-profundezas", "mestre-dos-mares", "sopro-do-mar"],
+    grantedPowers: [
+      "anfibio",
+      "arsenal-das-profundezas",
+      "mestre-dos-mares",
+      "sopro-do-mar",
+    ],
     sourcePage: 100,
   },
   sszzaas: {
@@ -122,8 +202,20 @@ export const deities = Object.freeze({
     name: "Sszzaas",
     energy: "negative",
     allowedRaces: ["medusa"],
-    allowedClasses: ["arcanist", "bard", "buccaneer", "inventor", "rogue", "noble"],
-    grantedPowers: ["astucia-da-serpente", "familiar-ofidico", "presas-venenosas", "sangue-ofidico"],
+    allowedClasses: [
+      "arcanist",
+      "bard",
+      "buccaneer",
+      "inventor",
+      "rogue",
+      "noble",
+    ],
+    grantedPowers: [
+      "astucia-da-serpente",
+      "familiar-ofidico",
+      "presas-venenosas",
+      "sangue-ofidico",
+    ],
     sourcePage: 101,
   },
   tannaToh: {
@@ -132,7 +224,12 @@ export const deities = Object.freeze({
     energy: "any",
     allowedRaces: ["golem", "kliren"],
     allowedClasses: ["arcanist", "bard", "inventor", "noble", "paladin"],
-    grantedPowers: ["conhecimento-enciclopedico", "mente-analitica", "pesquisa-abencoada", "voz-da-civilizacao"],
+    grantedPowers: [
+      "conhecimento-enciclopedico",
+      "mente-analitica",
+      "pesquisa-abencoada",
+      "voz-da-civilizacao",
+    ],
     sourcePage: 101,
   },
   tenebra: {
@@ -141,7 +238,12 @@ export const deities = Object.freeze({
     energy: "negative",
     allowedRaces: ["dwarf", "medusa", "qareen", "osteon", "sulfure", "trog"],
     allowedClasses: ["arcanist", "bard", "rogue"],
-    grantedPowers: ["caricia-sombria", "manto-da-penumbra", "visao-nas-trevas", "zumbificar"],
+    grantedPowers: [
+      "caricia-sombria",
+      "manto-da-penumbra",
+      "visao-nas-trevas",
+      "zumbificar",
+    ],
     sourcePage: 102,
   },
   thwor: {
@@ -151,7 +253,12 @@ export const deities = Object.freeze({
     allowedRaces: ["duyshidakk"],
     allowedClasses: [],
     specialDevoteeGroup: "duyshidakk",
-    grantedPowers: ["almejar-o-impossivel", "furia-divina", "olhar-amedrontador", "tropas-duyshidakk"],
+    grantedPowers: [
+      "almejar-o-impossivel",
+      "furia-divina",
+      "olhar-amedrontador",
+      "tropas-duyshidakk",
+    ],
     sourcePage: 102,
   },
   thyatis: {
@@ -160,7 +267,12 @@ export const deities = Object.freeze({
     energy: "positive",
     allowedRaces: ["aggelus"],
     allowedClasses: ["knight", "warrior", "inventor", "fighter", "paladin"],
-    grantedPowers: ["ataque-piedoso", "dom-da-imortalidade", "dom-da-profecia", "dom-da-ressurreicao"],
+    grantedPowers: [
+      "ataque-piedoso",
+      "dom-da-imortalidade",
+      "dom-da-profecia",
+      "dom-da-ressurreicao",
+    ],
     sourcePage: 103,
   },
   valkaria: {
@@ -169,7 +281,12 @@ export const deities = Object.freeze({
     energy: "positive",
     allowedRaces: "any",
     allowedClasses: "any",
-    grantedPowers: ["almejar-o-impossivel", "armas-da-ambicao", "coragem-total", "liberdade-divina"],
+    grantedPowers: [
+      "almejar-o-impossivel",
+      "armas-da-ambicao",
+      "coragem-total",
+      "liberdade-divina",
+    ],
     sourcePage: 103,
   },
   wynna: {
@@ -178,7 +295,12 @@ export const deities = Object.freeze({
     energy: "any",
     allowedRaces: ["elf", "golem", "qareen", "sylph"],
     allowedClasses: ["arcanist", "bard"],
-    grantedPowers: ["bencao-do-mana", "centelha-magica", "escudo-magico", "teurgista-mistico"],
+    grantedPowers: [
+      "bencao-do-mana",
+      "centelha-magica",
+      "escudo-magico",
+      "teurgista-mistico",
+    ],
     sourcePage: 104,
   },
 });

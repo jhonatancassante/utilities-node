@@ -11,9 +11,7 @@ describe("linhagens sobrenaturais do Feiticeiro", () => {
   });
 
   test("exige uma magia de 1º círculo para a linhagem feérica básica", () => {
-    expect(
-      resolveSorcererBloodline({ bloodlineId: "fey" }).valid,
-    ).toBe(false);
+    expect(resolveSorcererBloodline({ bloodlineId: "fey" }).valid).toBe(false);
   });
 
   test("exige uma magia por poder da Tormenta na herança rubra aprimorada", () => {

@@ -5,7 +5,14 @@ export const races = Object.freeze({
     attributeModifiers: {},
     flexibleBonuses: {
       count: 3,
-      allowedAttributes: ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"],
+      allowedAttributes: [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma",
+      ],
     },
     features: ["versatile"],
     choices: {
@@ -20,7 +27,12 @@ export const races = Object.freeze({
     id: "dwarf",
     name: "Anão",
     attributeModifiers: { constitution: 2, wisdom: 1, dexterity: -1 },
-    features: ["rock-knowledge", "slow-and-steady", "tough-as-stone", "heredrimm-tradition"],
+    features: [
+      "rock-knowledge",
+      "slow-and-steady",
+      "tough-as-stone",
+      "heredrimm-tradition",
+    ],
     traits: {
       darkvision: true,
       undergroundPerceptionBonus: 2,
@@ -29,7 +41,10 @@ export const races = Object.freeze({
       ignoresArmorAndLoadMovementPenalty: true,
       hitPoints: { initial: 3, perLevel: 1 },
       simpleWeapons: ["axes", "hammers", "mauls", "picks"],
-      weaponAttackBonus: { weaponGroups: ["axes", "hammers", "mauls", "picks"], bonus: 2 },
+      weaponAttackBonus: {
+        weaponGroups: ["axes", "hammers", "mauls", "picks"],
+        bonus: 2,
+      },
     },
     sourcePage: 20,
   },
@@ -40,7 +55,12 @@ export const races = Object.freeze({
     features: ["friend-of-plants", "allihanna-armor", "wild-empathy"],
     traits: {
       grantedSpells: [{ id: "controlar-plantas", attribute: "wisdom" }],
-      defenseBonus: { value: 2, cost: 1, duration: "scene", activation: "movement" },
+      defenseBonus: {
+        value: 2,
+        cost: 1,
+        duration: "scene",
+        activation: "movement",
+      },
       animalEmpathy: true,
     },
     sourcePage: 21,
@@ -81,10 +101,22 @@ export const races = Object.freeze({
     attributeModifiers: { charisma: -1 },
     flexibleBonuses: {
       count: 3,
-      allowedAttributes: ["strength", "dexterity", "constitution", "intelligence", "wisdom"],
+      allowedAttributes: [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+      ],
     },
     features: ["spawn-of-tormenta", "deformity"],
-    choices: { deformity: { skillBonuses: 2, bonus: 2, canTradeOneForTormentaPower: true } },
+    choices: {
+      deformity: {
+        skillBonuses: 2,
+        bonus: 2,
+        canTradeOneForTormentaPower: true,
+      },
+    },
     traits: {
       creatureType: "monster",
       resistanceBonusAgainstLefeuAndTormenta: 5,
@@ -99,7 +131,13 @@ export const races = Object.freeze({
     attributeModifiers: { strength: 2, constitution: 1, wisdom: -1 },
     features: ["horns", "rigid-hide", "scent", "fear-of-heights"],
     traits: {
-      naturalWeapon: { id: "horns", damage: "1d6", critical: "x2", damageType: "piercing", extraAttackCost: 1 },
+      naturalWeapon: {
+        id: "horns",
+        damage: "1d6",
+        critical: "x2",
+        damageType: "piercing",
+        extraAttackCost: 1,
+      },
       defenseBonus: 1,
       scent: true,
       noFlatFootedAgainstUnseenEnemiesInCloseRange: true,
@@ -114,7 +152,14 @@ export const races = Object.freeze({
     attributeModifiers: { charisma: 2, intelligence: 1, wisdom: -1 },
     features: ["wishes", "elemental-resistance", "mystic-tattoo"],
     choices: {
-      elementalResistance: ["cold", "electricity", "fire", "acid", "light", "darkness"],
+      elementalResistance: [
+        "cold",
+        "electricity",
+        "fire",
+        "acid",
+        "light",
+        "darkness",
+      ],
       mysticTattoo: { spellCircle: 1, attribute: "charisma" },
     },
     traits: {
@@ -127,7 +172,12 @@ export const races = Object.freeze({
     id: "golem",
     name: "Golem",
     attributeModifiers: { strength: 2, constitution: 1, charisma: -1 },
-    features: ["chassis", "artificial-creature", "created-purpose", "elemental-source"],
+    features: [
+      "chassis",
+      "artificial-creature",
+      "created-purpose",
+      "elemental-source",
+    ],
     choices: {
       elementalSource: ["water", "air", "fire", "earth"],
       origin: { allowed: false },
@@ -189,7 +239,14 @@ export const races = Object.freeze({
       darkvision: true,
       poisonResistance: 5,
       weaponPoison: { activation: "movement", cost: 1, hitPointLoss: "1d12" },
-      stunningGaze: { range: "close", activation: "movement", cost: 1, save: "fortitude", durationRounds: 1, oncePerScene: true },
+      stunningGaze: {
+        range: "close",
+        activation: "movement",
+        cost: 1,
+        save: "fortitude",
+        durationRounds: 1,
+        oncePerScene: true,
+      },
     },
     sourcePage: 29,
   },
@@ -199,11 +256,26 @@ export const races = Object.freeze({
     attributeModifiers: { constitution: -1 },
     flexibleBonuses: {
       count: 3,
-      allowedAttributes: ["strength", "dexterity", "intelligence", "wisdom", "charisma"],
+      allowedAttributes: [
+        "strength",
+        "dexterity",
+        "intelligence",
+        "wisdom",
+        "charisma",
+      ],
     },
-    features: ["bone-armor", "posthumous-memory", "skeletal-nature", "price-of-undeath"],
+    features: [
+      "bone-armor",
+      "posthumous-memory",
+      "skeletal-nature",
+      "price-of-undeath",
+    ],
     choices: {
-      posthumousMemory: ["trained-skill", "general-power", "humanoid-race-feature"],
+      posthumousMemory: [
+        "trained-skill",
+        "general-power",
+        "humanoid-race-feature",
+      ],
     },
     traits: {
       damageReduction: { cutting: 5, cold: 5, piercing: 5 },
@@ -223,11 +295,29 @@ export const races = Object.freeze({
     attributeModifiers: {},
     flexibleBonuses: {
       count: 3,
-      allowedAttributes: ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"],
+      allowedAttributes: [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma",
+      ],
     },
-    features: ["song-of-the-seas", "master-of-the-trident", "amphibious-transformation"],
+    features: [
+      "song-of-the-seas",
+      "master-of-the-trident",
+      "amphibious-transformation",
+    ],
     choices: {
-      songOfTheSeas: ["amedrontar", "comando", "despedacar", "enfeiticar", "hipnotismo", "sono"],
+      songOfTheSeas: [
+        "amedrontar",
+        "comando",
+        "despedacar",
+        "enfeiticar",
+        "hipnotismo",
+        "sono",
+      ],
     },
     traits: {
       tridentIsSimpleWeapon: true,
@@ -281,7 +371,11 @@ export const races = Object.freeze({
       },
       sulfure: {
         skillBonuses: { deception: 2, stealth: 2 },
-        grantedSpell: { id: "escuridao", attribute: "intelligence", type: "divine" },
+        grantedSpell: {
+          id: "escuridao",
+          attribute: "intelligence",
+          type: "divine",
+        },
       },
     },
     sourcePage: 31,
@@ -292,8 +386,20 @@ export const races = Object.freeze({
     attributeModifiers: { constitution: 2, strength: 1, intelligence: -1 },
     features: ["foul-odor", "bite", "reptilian", "cold-blooded"],
     traits: {
-      foulOdor: { activation: "standard", cost: 2, range: "close", save: "fortitude", duration: "1d6-rounds" },
-      naturalWeapon: { id: "bite", damage: "1d6", critical: "x2", damageType: "piercing", extraAttackCost: 1 },
+      foulOdor: {
+        activation: "standard",
+        cost: 2,
+        range: "close",
+        save: "fortitude",
+        duration: "1d6-rounds",
+      },
+      naturalWeapon: {
+        id: "bite",
+        damage: "1d6",
+        critical: "x2",
+        damageType: "piercing",
+        extraAttackCost: 1,
+      },
       creatureType: "monster",
       darkvision: true,
       defenseBonus: 1,

@@ -107,7 +107,12 @@ export const classProgressions = Object.freeze({
   druid: {
     classPowerLevels,
     featuresByLevel: {
-      1: ["faithful-devotee", "wild-empathy", "spellcasting", "spells-circle-1"],
+      1: [
+        "faithful-devotee",
+        "wild-empathy",
+        "spellcasting",
+        "spells-circle-1",
+      ],
       2: ["wilderness-path"],
       6: ["spells-circle-2"],
       10: ["spells-circle-3"],

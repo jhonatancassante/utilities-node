@@ -74,9 +74,7 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
   });
 
   test("retorna o custo-base por círculo", () => {
-    expect([1, 2, 3, 4, 5].map(getSpellManaCost)).toEqual([
-      1, 3, 6, 10, 15,
-    ]);
+    expect([1, 2, 3, 4, 5].map(getSpellManaCost)).toEqual([1, 3, 6, 10, 15]);
   });
 
   test("soma aprimoramentos e reduções de custo", () => {
@@ -230,7 +228,6 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
     });
   });
 
-
   test("exige foco do Bruxo e grimório do Mago para validar a preparação", () => {
     const bruxo = resolveSpellcastingLoadout({
       classId: "arcanist",
@@ -245,17 +242,14 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
       hasGrimoire: false,
     });
 
-    expect(bruxo.errors).toContain("O caminho Bruxo exige que o foco esteja disponível.");
+    expect(bruxo.errors).toContain(
+      "O caminho Bruxo exige que o foco esteja disponível.",
+    );
     expect(mago.errors).toContain("O caminho Mago exige um grimório.");
   });
 
   test("valida a quantidade de magias conhecidas e preparadas pelo Mago", () => {
-    const knownSpellIds = [
-      "alarme",
-      "armadura-arcana",
-      "aviso",
-      "compreensao",
-    ];
+    const knownSpellIds = ["alarme", "armadura-arcana", "aviso", "compreensao"];
 
     expect(
       resolveSpellcastingLoadout({

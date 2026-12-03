@@ -11,7 +11,10 @@ import {
 function hasRequirement(requirement, classId, character) {
   if (requirement.startsWith("class-level:")) {
     const requiredLevel = Number(requirement.split(":")[1]);
-    return (character.classLevels?.[classId] || character.classLevel || 0) >= requiredLevel;
+    return (
+      (character.classLevels?.[classId] || character.classLevel || 0) >=
+      requiredLevel
+    );
   }
 
   if (requirement.startsWith("path:")) {
@@ -50,7 +53,9 @@ function hasRequirement(requirement, classId, character) {
   if (requirement === "musical-instrument") {
     return Boolean(
       character.hasMusicalInstrument ||
-      (character.equipment || []).some((item) => item.category === "musical-instrument"),
+      (character.equipment || []).some(
+        (item) => item.category === "musical-instrument",
+      ),
     );
   }
 
@@ -74,14 +79,17 @@ function hasRequirement(requirement, classId, character) {
   }
 
   if (requirement === "any-mass-power") {
-    return (character.classPowerIds || []).some((powerId) => powerId.startsWith("mass-"));
+    return (character.classPowerIds || []).some((powerId) =>
+      powerId.startsWith("mass-"),
+    );
   }
 
   return false;
 }
 
 export function getAvailableClassPowers(classId, character = {}) {
-  const classLevel = character.classLevels?.[classId] || character.classLevel || 0;
+  const classLevel =
+    character.classLevels?.[classId] || character.classLevel || 0;
 
   if (classLevel < 2) {
     return [];
@@ -101,10 +109,14 @@ export function getAvailableClassPowers(classId, character = {}) {
 }
 
 export function getClassPowerById(classId, powerId) {
-  const power = (classPowers[classId] || []).find((entry) => entry.id === powerId);
+  const power = (classPowers[classId] || []).find(
+    (entry) => entry.id === powerId,
+  );
 
   if (!power) {
-    throw new Error(`Poder ${powerId} não encontrado para a classe ${classId}.`);
+    throw new Error(
+      `Poder ${powerId} não encontrado para a classe ${classId}.`,
+    );
   }
 
   return power;
@@ -120,7 +132,9 @@ export function validateClassPowerSelection({
 
   for (const [index, power] of powers.entries()) {
     if (!power.repeatable && powerIds.indexOf(power.id) !== index) {
-      errors.push(`O poder ${power.name} não pode ser escolhido mais de uma vez.`);
+      errors.push(
+        `O poder ${power.name} não pode ser escolhido mais de uma vez.`,
+      );
     }
 
     const available = getAvailableClassPowers(classId, {
@@ -176,7 +190,12 @@ export function getHunterTrapRules() {
   return hunterTrapRules;
 }
 
-export function getDruidWildShapeForm({ formId, tier = "basic", classLevel, movementType }) {
+export function getDruidWildShapeForm({
+  formId,
+  tier = "basic",
+  classLevel,
+  movementType,
+}) {
   const form = druidWildShapeForms[formId];
 
   if (!form) {
@@ -199,7 +218,9 @@ export function getDruidWildShapeForm({ formId, tier = "basic", classLevel, move
 
   if (rules.movementOptions) {
     if (!movementType || !Object.hasOwn(rules.movementOptions, movementType)) {
-      throw new Error("Escolha uma opção de deslocamento válida para a forma veloz.");
+      throw new Error(
+        "Escolha uma opção de deslocamento válida para a forma veloz.",
+      );
     }
     rules.selectedMovement = {
       type: movementType,

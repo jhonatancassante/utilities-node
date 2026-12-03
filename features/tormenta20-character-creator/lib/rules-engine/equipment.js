@@ -1,5 +1,8 @@
 import { armors } from "./data/armors.js";
-import { itemImprovements, superiorItemPriceIncreases } from "./data/item-improvements.js";
+import {
+  itemImprovements,
+  superiorItemPriceIncreases,
+} from "./data/item-improvements.js";
 import { specialMaterials } from "./data/special-materials.js";
 import { weapons } from "./data/weapons.js";
 
@@ -27,11 +30,17 @@ function getMaterialPriceKey(itemCategory, armorCategory) {
 }
 
 export function getSuperiorItemPriceIncrease(improvementCount) {
-  if (!Number.isInteger(improvementCount) || improvementCount < 0 || improvementCount > 4) {
+  if (
+    !Number.isInteger(improvementCount) ||
+    improvementCount < 0 ||
+    improvementCount > 4
+  ) {
     throw new Error("Um item superior deve possuir de uma a quatro melhorias.");
   }
 
-  return improvementCount === 0 ? 0 : superiorItemPriceIncreases[improvementCount];
+  return improvementCount === 0
+    ? 0
+    : superiorItemPriceIncreases[improvementCount];
 }
 
 export function validateItemImprovements({
@@ -65,18 +74,24 @@ export function validateItemImprovements({
       !improvement.categories.includes("any") &&
       !improvement.categories.includes(itemCategory)
     ) {
-      errors.push(`A melhoria ${improvement.name} não pode ser aplicada a esta categoria de item.`);
+      errors.push(
+        `A melhoria ${improvement.name} não pode ser aplicada a esta categoria de item.`,
+      );
     }
 
     for (const requirement of improvement.requires || []) {
       if (!selected.has(requirement)) {
-        errors.push(`${improvement.name} exige a melhoria ${improvementById[requirement].name}.`);
+        errors.push(
+          `${improvement.name} exige a melhoria ${improvementById[requirement].name}.`,
+        );
       }
     }
 
     for (const incompatible of improvement.incompatible || []) {
       if (selected.has(incompatible)) {
-        errors.push(`${improvement.name} não pode ser combinada com ${improvementById[incompatible].name}.`);
+        errors.push(
+          `${improvement.name} não pode ser combinada com ${improvementById[incompatible].name}.`,
+        );
       }
     }
 
@@ -84,17 +99,24 @@ export function validateItemImprovements({
       errors.push(`${improvement.name} exige outra melhoria no mesmo item.`);
     }
 
-    if (improvement.requiresHeavyArmor && (itemCategory !== "armor" || armorCategory !== "heavy")) {
+    if (
+      improvement.requiresHeavyArmor &&
+      (itemCategory !== "armor" || armorCategory !== "heavy")
+    ) {
       errors.push(`${improvement.name} exige uma armadura pesada.`);
     }
 
     if (improvement.requiresSkillModifyingItem && !itemModifiesSkill) {
-      errors.push("A melhoria Aprimorado exige uma ferramenta ou peça de vestuário que modifique uma perícia.");
+      errors.push(
+        "A melhoria Aprimorado exige uma ferramenta ou peça de vestuário que modifique uma perícia.",
+      );
     }
   }
 
   if (materialId && !selected.has("special-material")) {
-    errors.push("A escolha de material especial exige a melhoria Material Especial.");
+    errors.push(
+      "A escolha de material especial exige a melhoria Material Especial.",
+    );
   }
 
   if (selected.has("special-material") && !materialId) {
@@ -109,15 +131,29 @@ export function validateItemImprovements({
     const material = materialById[materialId];
     const priceKey = getMaterialPriceKey(itemCategory, armorCategory);
 
-    if (!priceKey || material.additionalPrice[priceKey] === null || material.additionalPrice[priceKey] === undefined) {
-      errors.push(`${material.name} não pode ser aplicado a esta categoria de item.`);
+    if (
+      !priceKey ||
+      material.additionalPrice[priceKey] === null ||
+      material.additionalPrice[priceKey] === undefined
+    ) {
+      errors.push(
+        `${material.name} não pode ser aplicado a esta categoria de item.`,
+      );
     }
 
-    if (material.compatibleWeaponIds && itemCategory === "weapon" && !material.compatibleWeaponIds.includes(itemId)) {
+    if (
+      material.compatibleWeaponIds &&
+      itemCategory === "weapon" &&
+      !material.compatibleWeaponIds.includes(itemId)
+    ) {
       errors.push(`${material.name} não é compatível com esta arma.`);
     }
 
-    if (material.compatibleShieldIds && itemCategory === "shield" && !material.compatibleShieldIds.includes(itemId)) {
+    if (
+      material.compatibleShieldIds &&
+      itemCategory === "shield" &&
+      !material.compatibleShieldIds.includes(itemId)
+    ) {
       errors.push(`${material.name} não é compatível com este escudo.`);
     }
   }
@@ -125,7 +161,12 @@ export function validateItemImprovements({
   if (selected.has("telescopic-sight")) {
     const weapon = weapons.find((entry) => entry.id === itemId);
 
-    if (!weapon || weapon.group !== "ranged" || !weapon.ammunition || itemId === "sling") {
+    if (
+      !weapon ||
+      weapon.group !== "ranged" ||
+      !weapon.ammunition ||
+      itemId === "sling"
+    ) {
       errors.push("Mira Telescópica exige uma arma de disparo, exceto funda.");
     }
   }
@@ -155,7 +196,9 @@ export function calculateSuperiorItemPrice({
   const materialIncrease = material ? material.additionalPrice[priceKey] : 0;
 
   if (materialIncrease === null || materialIncrease === undefined) {
-    throw new Error("O material especial não pode ser aplicado a esta categoria de item.");
+    throw new Error(
+      "O material especial não pode ser aplicado a esta categoria de item.",
+    );
   }
 
   return basePrice + improvementIncrease + materialIncrease;

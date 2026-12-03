@@ -79,7 +79,6 @@ describe("motor de regras de Tormenta20 — características de classe", () => {
 });
 
 describe("motor de regras de Tormenta20 — classe inicial", () => {
-
   test("rejeita níveis de classe negativos ou não inteiros", () => {
     expect(() =>
       calculateMulticlassStats({

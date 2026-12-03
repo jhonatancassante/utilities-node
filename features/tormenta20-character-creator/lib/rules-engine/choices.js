@@ -68,13 +68,12 @@ function evaluateSingleRequirement(requirement, character) {
     );
     return alternatives.some((missing) => missing.length === 0)
       ? []
-      : [`um dos seguintes requisitos: ${alternatives.map((items) => items.join(", ")).join(" ou ")}`];
+      : [
+          `um dos seguintes requisitos: ${alternatives.map((items) => items.join(", ")).join(" ou ")}`,
+        ];
   }
 
-  if (
-    requirement.minLevel &&
-    (character.level || 1) < requirement.minLevel
-  ) {
+  if (requirement.minLevel && (character.level || 1) < requirement.minLevel) {
     return [describeMissingRequirement(requirement)];
   }
 
@@ -88,8 +87,7 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (
     requirement.attribute &&
-    (character.attributes?.[requirement.attribute] || 0) <
-      requirement.minimum
+    (character.attributes?.[requirement.attribute] || 0) < requirement.minimum
   ) {
     return [describeMissingRequirement(requirement)];
   }
@@ -100,10 +98,7 @@ function evaluateSingleRequirement(requirement, character) {
     ...(character.grantedPowers || []),
   ];
 
-  if (
-    requirement.power &&
-    !selectedPowerIds.includes(requirement.power)
-  ) {
+  if (requirement.power && !selectedPowerIds.includes(requirement.power)) {
     return [describeMissingRequirement(requirement)];
   }
 
@@ -121,10 +116,7 @@ function evaluateSingleRequirement(requirement, character) {
     return [describeMissingRequirement(requirement)];
   }
 
-  if (
-    requirement.deity &&
-    character.deity !== requirement.deity
-  ) {
+  if (requirement.deity && character.deity !== requirement.deity) {
     return [describeMissingRequirement(requirement)];
   }
 
@@ -154,9 +146,10 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (requirement.minPowers) {
     const tormentaPowerIds = new Set(Object.keys(tormentaPowersById));
-    const selectedTormentaPowers = [...(character.powers || []), ...(character.tormentaPowers || [])].filter((powerId) =>
-      tormentaPowerIds.has(powerId),
-    );
+    const selectedTormentaPowers = [
+      ...(character.powers || []),
+      ...(character.tormentaPowers || []),
+    ].filter((powerId) => tormentaPowerIds.has(powerId));
 
     if (selectedTormentaPowers.length < requirement.minPowers) {
       return [describeMissingRequirement(requirement)];
@@ -260,9 +253,10 @@ export function resolveHumanVersatility({
   return {
     valid: errors.length === 0,
     errors,
-    selected: errors.length === 0
-      ? { skills: selectedSkills, generalPower: selectedGeneralPower }
-      : null,
+    selected:
+      errors.length === 0
+        ? { skills: selectedSkills, generalPower: selectedGeneralPower }
+        : null,
   };
 }
 
@@ -283,11 +277,15 @@ export function resolveOriginBenefits({
 
   if (originId === "amnesiac") {
     if (!Object.hasOwn(skillsById, specialSelections.gameMasterSkill)) {
-      errors.push("O mestre deve definir uma perícia válida para o personagem amnésico.");
+      errors.push(
+        "O mestre deve definir uma perícia válida para o personagem amnésico.",
+      );
     }
 
     if (!generalPowersById[specialSelections.gameMasterPower]) {
-      errors.push("O mestre deve definir um poder geral válido para o personagem amnésico.");
+      errors.push(
+        "O mestre deve definir um poder geral válido para o personagem amnésico.",
+      );
     }
 
     if (
@@ -323,7 +321,9 @@ export function resolveOriginBenefits({
       origin.specializations?.length &&
       !origin.specializations.includes(specialSelections.craftSpecialization)
     ) {
-      errors.push("Escolha uma especialização de Ofício válida para esta origem.");
+      errors.push(
+        "Escolha uma especialização de Ofício válida para esta origem.",
+      );
     }
 
     const specialPowerIds = [
@@ -387,17 +387,20 @@ export function resolveOriginBenefits({
   return {
     valid: errors.length === 0,
     errors,
-    selected: errors.length === 0
-      ? {
-          skills: originId === "amnesiac"
-            ? [specialSelections.gameMasterSkill]
-            : selectedSkills,
-          powers: originId === "amnesiac"
-            ? [specialSelections.gameMasterPower, "gradual-memories"]
-            : [...selectedPowers],
-          specialSelections,
-        }
-      : null,
+    selected:
+      errors.length === 0
+        ? {
+            skills:
+              originId === "amnesiac"
+                ? [specialSelections.gameMasterSkill]
+                : selectedSkills,
+            powers:
+              originId === "amnesiac"
+                ? [specialSelections.gameMasterPower, "gradual-memories"]
+                : [...selectedPowers],
+            specialSelections,
+          }
+        : null,
   };
 }
 
@@ -428,10 +431,7 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
         continue;
       }
 
-      if (
-        value.type === "general-power" &&
-        !generalPowersById[value.id]
-      ) {
+      if (value.type === "general-power" && !generalPowersById[value.id]) {
         errors.push("Escolha um poder geral válido para Memória Póstuma.");
         continue;
       }
@@ -453,7 +453,9 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       if (choiceId === "songOfTheSeas" || choiceId === "faerieMagic") {
         if (!Array.isArray(value) || value.length !== 2) {
-          errors.push("Escolha exatamente duas magias para a habilidade racial.");
+          errors.push(
+            "Escolha exatamente duas magias para a habilidade racial.",
+          );
           continue;
         }
 
@@ -482,8 +484,7 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
     if (choiceId === "mysticTattoo") {
       const selectedSpell = spellsCatalog.find(
-        (spell) =>
-          spell.id === selections.mysticTattoo && spell.circle === 1,
+        (spell) => spell.id === selections.mysticTattoo && spell.circle === 1,
       );
 
       if (!selectedSpell) {
@@ -499,7 +500,9 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
     if (choiceId === "generalPower") {
       if (!generalPowersById[selections.generalPower]) {
-        errors.push("Escolha um poder geral válido para o Propósito de Criação.");
+        errors.push(
+          "Escolha um poder geral válido para o Propósito de Criação.",
+        );
         continue;
       }
 
@@ -547,9 +550,10 @@ export function resolveLefouDeformity({
   return {
     valid: errors.length === 0,
     errors,
-    selected: errors.length === 0
-      ? { skills: selectedSkills, tormentaPower: selectedTormentaPower }
-      : null,
+    selected:
+      errors.length === 0
+        ? { skills: selectedSkills, tormentaPower: selectedTormentaPower }
+        : null,
   };
 }
 
@@ -590,9 +594,7 @@ export function resolveClassSkillSelection({
   }
 
   for (const group of groups) {
-    const selectedFromGroup = selectedSkills.filter((id) =>
-      group.includes(id),
-    );
+    const selectedFromGroup = selectedSkills.filter((id) => group.includes(id));
 
     if (selectedFromGroup.length !== 1) {
       errors.push("Escolha exatamente uma perícia de cada grupo obrigatório.");
@@ -623,15 +625,18 @@ export function resolveClassSkillSelection({
         selectedSkills.includes(id),
     )
   ) {
-    errors.push("Uma perícia adicional de Inteligência não é válida ou já foi escolhida.");
+    errors.push(
+      "Uma perícia adicional de Inteligência não é válida ou já foi escolhida.",
+    );
   }
 
   return {
     valid: errors.length === 0,
     errors,
-    selected: errors.length === 0
-      ? [...fixedSkills, ...selectedSkills, ...intelligenceSkills]
-      : [],
+    selected:
+      errors.length === 0
+        ? [...fixedSkills, ...selectedSkills, ...intelligenceSkills]
+        : [],
   };
 }
 
@@ -673,8 +678,7 @@ export function canChooseDeity({
 
   const effectiveRace = raceId === "suraggel" ? lineage : raceId;
   const raceAllowed =
-    deity.allowedRaces === "any" ||
-    deity.allowedRaces.includes(effectiveRace);
+    deity.allowedRaces === "any" || deity.allowedRaces.includes(effectiveRace);
 
   if (raceAllowed) {
     return { eligible: true, reason: null };
@@ -735,7 +739,9 @@ export function resolveSpellSelection({
   }
 
   if (selectedSpellIds.some((id) => !availableIds.has(id))) {
-    errors.push("Uma ou mais magias não estão disponíveis para esta classe ou círculo.");
+    errors.push(
+      "Uma ou mais magias não estão disponíveis para esta classe ou círculo.",
+    );
   }
 
   return {

@@ -4,7 +4,9 @@ export function getOriginStartingEquipment(originId) {
   const equipment = originStartingEquipment[originId];
 
   if (!equipment) {
-    throw new Error(`Equipamento inicial não encontrado para a origem: ${originId}.`);
+    throw new Error(
+      `Equipamento inicial não encontrado para a origem: ${originId}.`,
+    );
   }
 
   return equipment;
@@ -20,7 +22,9 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
       const choice = choices[index];
 
       if (!entry.chooseOne.includes(choice)) {
-        errors.push(`Escolha uma opção válida para o item inicial ${index + 1}.`);
+        errors.push(
+          `Escolha uma opção válida para o item inicial ${index + 1}.`,
+        );
         return;
       }
 
@@ -34,11 +38,12 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
       if (
         !Array.isArray(items) ||
         items.length === 0 ||
-        items.some((item) =>
-          !item ||
-          typeof item.item !== "string" ||
-          typeof item.value !== "number" ||
-          item.value < 0,
+        items.some(
+          (item) =>
+            !item ||
+            typeof item.item !== "string" ||
+            typeof item.value !== "number" ||
+            item.value < 0,
         )
       ) {
         errors.push("Informe um ou mais itens válidos para a origem Amnésico.");
@@ -48,7 +53,9 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
       const totalValue = items.reduce((total, item) => total + item.value, 0);
 
       if (totalValue > entry.maximumTotalValue) {
-        errors.push(`Os itens iniciais não podem ultrapassar T$ ${entry.maximumTotalValue}.`);
+        errors.push(
+          `Os itens iniciais não podem ultrapassar T$ ${entry.maximumTotalValue}.`,
+        );
         return;
       }
 

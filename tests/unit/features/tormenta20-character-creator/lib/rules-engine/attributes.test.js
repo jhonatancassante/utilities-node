@@ -83,7 +83,14 @@ describe("motor de regras de Tormenta20 — atributos", () => {
   test("aplica os modificadores fixos e flexíveis de raça", () => {
     expect(
       applyRaceModifiers(
-        { strength: 0, dexterity: 0, constitution: 0, intelligence: 0, wisdom: 0, charisma: 0 },
+        {
+          strength: 0,
+          dexterity: 0,
+          constitution: 0,
+          intelligence: 0,
+          wisdom: 0,
+          charisma: 0,
+        },
         "human",
         { flexibleAttributes: ["strength", "dexterity", "wisdom"] },
       ),
@@ -99,11 +106,9 @@ describe("motor de regras de Tormenta20 — atributos", () => {
 
   test("impede bônus flexível em Carisma para lefou", () => {
     expect(() =>
-      applyRaceModifiers(
-        { charisma: 0 },
-        "lefou",
-        { flexibleAttributes: ["strength", "dexterity", "charisma"] },
-      ),
+      applyRaceModifiers({ charisma: 0 }, "lefou", {
+        flexibleAttributes: ["strength", "dexterity", "charisma"],
+      }),
     ).toThrow();
   });
 

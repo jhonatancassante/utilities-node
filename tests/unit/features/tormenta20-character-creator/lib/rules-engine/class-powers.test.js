@@ -144,8 +144,14 @@ describe("poderes específicos de classe", () => {
   });
 
   test("inclui os poderes de classe que dependem de opções específicas", () => {
-    expect(getClassPowers("inventor").map(({ id }) => id)).toContain("prototype-automaton");
-    expect(getClassPowers("hunter").map(({ id }) => id)).toContain("animal-companion");
-    expect(getClassPowers("warrior").map(({ id }) => id)).toContain("demolishing-blow");
+    expect(getClassPowers("inventor").map(({ id }) => id)).toContain(
+      "prototype-automaton",
+    );
+    expect(getClassPowers("hunter").map(({ id }) => id)).toContain(
+      "animal-companion",
+    );
+    expect(getClassPowers("warrior").map(({ id }) => id)).toContain(
+      "demolishing-blow",
+    );
   });
 });

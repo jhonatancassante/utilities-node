@@ -10,7 +10,10 @@ export function resolveSorcererBloodline({
   const bloodline = sorcererBloodlines[bloodlineId];
 
   if (!bloodline) {
-    return { valid: false, errors: ["Escolha uma linhagem sobrenatural válida."] };
+    return {
+      valid: false,
+      errors: ["Escolha uma linhagem sobrenatural válida."],
+    };
   }
   if (!["basic", "improved", "superior"].includes(tier)) {
     return { valid: false, errors: ["Patamar de linhagem inválido."] };
@@ -29,7 +32,10 @@ export function resolveSorcererBloodline({
     errors.push("A herança superior exige Herança Aprimorada.");
   }
 
-  if (bloodlineId === "draconic" && !bloodline.damageTypes.includes(characterChoices.damageType)) {
+  if (
+    bloodlineId === "draconic" &&
+    !bloodline.damageTypes.includes(characterChoices.damageType)
+  ) {
     errors.push("Escolha um tipo de dano válido para a linhagem dracônica.");
   }
 
@@ -42,7 +48,9 @@ export function resolveSorcererBloodline({
       selectedSpell.circle !== 1 ||
       !["enchantment", "illusion"].includes(selectedSpell.school)
     ) {
-      errors.push("Escolha uma magia arcana ou divina de 1º círculo de Encantamento ou Ilusão.");
+      errors.push(
+        "Escolha uma magia arcana ou divina de 1º círculo de Encantamento ou Ilusão.",
+      );
     }
   }
 
@@ -52,9 +60,18 @@ export function resolveSorcererBloodline({
       characterChoices.spellIds.length !== characterChoices.tormentaPowerCount
     ) {
       errors.push("Escolha uma magia para cada poder da Tormenta que possuir.");
-    } else if (new Set(characterChoices.spellIds).size !== characterChoices.spellIds.length) {
-      errors.push("As magias escolhidas para a linhagem rubra devem ser diferentes.");
-    } else if (characterChoices.spellIds.some((id) => !spells.some((spell) => spell.id === id))) {
+    } else if (
+      new Set(characterChoices.spellIds).size !==
+      characterChoices.spellIds.length
+    ) {
+      errors.push(
+        "As magias escolhidas para a linhagem rubra devem ser diferentes.",
+      );
+    } else if (
+      characterChoices.spellIds.some(
+        (id) => !spells.some((spell) => spell.id === id),
+      )
+    ) {
       errors.push("Escolha magias válidas para a linhagem rubra.");
     }
   }

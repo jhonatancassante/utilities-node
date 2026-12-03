@@ -31,9 +31,7 @@ export const tormentaPowers = Object.freeze(
         id,
         name,
         category: "tormenta",
-        requirements: minimumPowers
-          ? { minPowers: minimumPowers }
-          : {},
+        requirements: minimumPowers ? { minPowers: minimumPowers } : {},
       },
     ]),
   ),

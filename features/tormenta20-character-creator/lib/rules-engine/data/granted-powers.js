@@ -16,7 +16,11 @@ const entries = [
   ["compreender-os-ermos", "Compreender os Ermos", ["allihanna"]],
   ["conhecimento-enciclopedico", "Conhecimento Enciclopédico", ["tannaToh"]],
   ["conjurar-arma", "Conjurar Arma", ["arsenal"]],
-  ["coragem-total", "Coragem Total", ["arsenal", "khalmyr", "linwu", "valkaria"]],
+  [
+    "coragem-total",
+    "Coragem Total",
+    ["arsenal", "khalmyr", "linwu", "valkaria"],
+  ],
   ["cura-gentil", "Cura Gentil", ["lena"]],
   ["curandeira-perfeita", "Curandeira Perfeita", ["lena"]],
   ["dedo-verde", "Dedo Verde", ["allihanna"]],

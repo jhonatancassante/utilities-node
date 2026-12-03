@@ -77,7 +77,8 @@ describe("melhorias e materiais especiais de Tormenta20", () => {
 
   test("usa +5 na Defesa para Polida, conforme a descrição detalhada do livro", () => {
     expect(
-      itemImprovements.find(({ id }) => id === "polished").effect.firstRoundDefense,
+      itemImprovements.find(({ id }) => id === "polished").effect
+        .firstRoundDefense,
     ).toBe(5);
   });
 

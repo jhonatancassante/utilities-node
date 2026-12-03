@@ -31,8 +31,7 @@ export function getCharacterLevel(experience) {
   }
 
   return characterLevels.reduce(
-    (level, entry) =>
-      experience >= entry.experience ? entry.level : level,
+    (level, entry) => (experience >= entry.experience ? entry.level : level),
     1,
   );
 }
@@ -85,10 +84,7 @@ export function calculateMulticlassStats({
     throw new Error("Informe ao menos um nível de classe.");
   }
 
-  const characterLevel = entries.reduce(
-    (total, [, level]) => total + level,
-    0,
-  );
+  const characterLevel = entries.reduce((total, [, level]) => total + level, 0);
   const race = raceId ? races[raceId] : null;
 
   if (raceId && !race) {

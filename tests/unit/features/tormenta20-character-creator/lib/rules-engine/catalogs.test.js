@@ -74,13 +74,12 @@ describe("catálogos de Tormenta20", () => {
       races.dahllan.traits.grantedSpells.every(({ id }) => spellIds.has(id)),
     ).toBe(true);
 
-    expect(
-      spellIds.has(races.suraggel.traits.aggelus.grantedSpell.id),
-    ).toBe(true);
+    expect(spellIds.has(races.suraggel.traits.aggelus.grantedSpell.id)).toBe(
+      true,
+    );
 
-    expect(
-      spellIds.has(races.suraggel.traits.sulfure.grantedSpell.id),
-    ).toBe(true);
+    expect(spellIds.has(races.suraggel.traits.sulfure.grantedSpell.id)).toBe(
+      true,
+    );
   });
-
 });
