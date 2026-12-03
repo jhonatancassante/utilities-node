@@ -257,6 +257,7 @@ export function validateCharacterProgression({
   const effectiveProficiencies = [...proficiencies];
   const selectedPowers = { class: [], general: [], tormenta: [], options: [] };
   const selectedClassPowersByClass = {};
+  const effectiveKnownSpellIds = [...knownSpellIds];
   const attributeIncreaseSelections = {};
   const powerChoices = [];
   const classFeaturesByLevel = [];
@@ -914,7 +915,7 @@ export function validateCharacterProgression({
     spellcastingResults,
     knownSpellIds: [
       ...new Set([
-        ...knownSpellIds,
+        ...effectiveKnownSpellIds,
         ...powerChoices
           .map((choice) => choice.options?.spellId)
           .filter(Boolean),
