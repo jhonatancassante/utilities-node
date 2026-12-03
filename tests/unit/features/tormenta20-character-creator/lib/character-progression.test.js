@@ -1,4 +1,5 @@
 import { validateCharacterProgression } from "@/features/tormenta20-character-creator/lib/character-progression.js";
+import { spells } from "@/features/tormenta20-character-creator/lib/rules-engine/data/spells.js";
 
 describe("progressão de personagens de Tormenta20", () => {
   test("aceita personagem de 1º nível na classe inicial", () => {
@@ -180,6 +181,30 @@ describe("progressão de personagens de Tormenta20", () => {
 
     expect(result.valid).toBe(true);
     expect(result.skillScores.fight).toBe(5);
+  });
+
+  test("contabiliza a magia adicional da linhagem Feérica na progressão", () => {
+    const knownSpells = spells
+      .filter((spell) => spell.type === "arcane" && spell.circle === 1)
+      .slice(0, 3)
+      .map((spell) => spell.id);
+
+    const result = validateCharacterProgression({
+      levels: [{ classId: "arcanist" }],
+      attributes: { charisma: 2 },
+      classChoices: {
+        arcanist: {
+          magicPath: "feiticeiro",
+          bloodlineId: "fey",
+          bloodlineChoices: { spellId: "acalmar-animal" },
+        },
+      },
+      knownSpellsByClass: { arcanist: knownSpells },
+      preparedSpellsByClass: { arcanist: [] },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.knownSpellIds).toContain("acalmar-animal");
   });
 
   test("valida Foco em Magia e sua escola escolhida", () => {
