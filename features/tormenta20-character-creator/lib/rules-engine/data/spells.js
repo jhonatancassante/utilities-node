@@ -2609,6 +2609,21 @@ const spellDetailsById = {
         "description": "Muda o alvo para um objeto de qualquer tamanho, podendo afetar até os portões de um castelo. Requer 3º círculo."
       }
     ]
+  },
+  "resistencia-a-energia": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Concede redução de dano contra um tipo de energia escolhido.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Ao lançar a magia, escolha ácido, eletricidade, fogo, frio, luz ou trevas. O alvo recebe redução de dano 10 contra o tipo escolhido.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em 5 a redução de dano contra o tipo escolhido."
+      }
+    ]
   }
 };
 
