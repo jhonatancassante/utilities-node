@@ -128,6 +128,25 @@ describe("criação de personagem de Tormenta20", () => {
     expect(result.derivedStats.maximumMana).toBe(5);
   });
 
+  test("aplica os benefícios especiais da origem Amnésico", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "amnesiac",
+      originSkills: [],
+      originPowers: [],
+      originSpecialSelections: {
+        gameMasterSkill: "medicine",
+        gameMasterPower: "sortudo",
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.originBenefits).toMatchObject({
+      skills: ["medicine"],
+      powers: ["sortudo", "gradual-memories"],
+    });
+  });
+
   test("exige que o Paladino escolha uma divindade ou cultue o bem", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
