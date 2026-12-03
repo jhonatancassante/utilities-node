@@ -207,17 +207,22 @@ export function validateCharacterCreation(draft) {
       ]);
 
       skillScores = Object.fromEntries(
-        Object.keys(skills).map((skillId) => [
-          skillId,
-          calculateSkillBonus({
+        Object.keys(skills).map((skillId) => {
+          const trained = trainedSkills.has(skillId);
+          return [
             skillId,
-            attributes,
-            level: 1,
-            trained: trainedSkills.has(skillId),
-            raceId: draft.raceId,
-            raceChoices: draft.raceSelections || {},
-          }),
-        ]),
+            skills[skillId].trainedOnly && !trained
+              ? null
+              : calculateSkillBonus({
+                  skillId,
+                  attributes,
+                  level: 1,
+                  trained,
+                  raceId: draft.raceId,
+                  raceChoices: draft.raceSelections || {},
+                }),
+          ];
+        }),
       );
     } catch (error) {
       errors.push(error.message);
