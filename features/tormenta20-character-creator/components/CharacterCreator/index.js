@@ -2049,6 +2049,12 @@ function CharacterCreator() {
               </label>
             )}
             {draft.classId === "cleric" && draft.worshipPantheon && (
+              <>
+              <p className={styles.note}>
+                O Clérigo do Panteão não recebe poderes concedidos, usa a maça
+                como arma preferida e não pode usar armas cortantes ou
+                perfurantes.
+              </p>
               <label className={styles.field}>
                 <span>Energia canalizada</span>
                 <select
@@ -2062,6 +2068,7 @@ function CharacterCreator() {
                   <option value="negative">Negativa</option>
                 </select>
               </label>
+              </>
             )}
             {selectedDeity && (
               <div className={styles.subsection}>
