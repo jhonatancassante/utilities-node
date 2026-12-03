@@ -114,6 +114,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "mapear",
       "silencio",
       "servos-invisiveis",
+      "seta-infalivel-de-talude",
       "servo-divino",
       "servo-morto-vivo",
       "teia",
@@ -176,6 +177,9 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "servos-invisiveis").enhancements,
     ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "seta-infalivel-de-talude").enhancements,
+    ).toHaveLength(4);
     expect(
       spells.find(({ id }) => id === "alarme").resistance,
     ).toBeNull();
