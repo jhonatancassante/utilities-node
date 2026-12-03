@@ -322,6 +322,7 @@ describe("criação de personagem de Tormenta20", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       classId: "arcanist",
+      classChoices: { magicPath: "mago" },
       baseAttributes: {
         ...validHumanDraft.baseAttributes,
         intelligence: 1,
