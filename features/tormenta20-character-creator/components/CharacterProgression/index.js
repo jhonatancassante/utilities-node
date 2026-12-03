@@ -484,8 +484,6 @@ function CharacterProgression({
   onSpellSelectionChange,
   onSchoolSelectionChange,
   onDeityPowersChange,
-  onWorshipPantheonChange,
-  onPantheonEnergyChange,
 }) {
   const [levels, setLevels] = useState([{ classId: draft.classId }]);
   const [classChoices, setClassChoices] = useState(() => {
@@ -784,19 +782,6 @@ function CharacterProgression({
     : deity
       ? 1
       : 0;
-  const eligibleDeityOptions = deityOptions.filter((deityOption) =>
-    devotionClasses
-      .filter((classId) => ["paladin", "druid"].includes(classId))
-      .every((classId) =>
-        canChooseDeity({
-          deityId: deityOption.id,
-          raceId: draft.raceId,
-          lineage: draft.raceSelections?.lineage,
-          classIds: [classId],
-          gender: draft.gender,
-        }).eligible,
-      ),
-  );
   const deityPowerContext = {
     level: progression.characterLevel,
     classLevels,
@@ -1679,38 +1664,6 @@ function CharacterProgression({
               </button>
             </div>
           )}
-
-          {classLevels.cleric > 0 &&
-            levels.findIndex((entry) => entry.classId === "cleric") > 0 &&
-            !deity && (
-              <div className={styles.devotionSection}>
-                <h3>Clérigo do Panteão</h3>
-                <label className={styles.choiceCheck}>
-                  <input
-                    type="checkbox"
-                    checked={worshipPantheon}
-                    onChange={(event) => {
-                      onWorshipPantheonChange(event.target.checked);
-                      if (!event.target.checked) onPantheonEnergyChange("");
-                    }}
-                  />
-                  Cultuar o Panteão como um todo (sem poderes concedidos).
-                </label>
-                {worshipPantheon && (
-                  <label className={styles.field}>
-                    <span>Energia canalizada pelo Panteão</span>
-                    <select
-                      value={pantheonEnergy}
-                      onChange={(event) => onPantheonEnergyChange(event.target.value)}
-                    >
-                      <option value="">Selecione a energia</option>
-                      <option value="positive">Positiva</option>
-                      <option value="negative">Negativa</option>
-                    </select>
-                  </label>
-                )}
-              </div>
-            )}
 
           {additionalDeityPowerRequired && selectedDeity && (
             <div className={styles.devotionSection}>
