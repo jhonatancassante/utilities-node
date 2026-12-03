@@ -115,3 +115,39 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
 
   return result;
 }
+
+export function validateRolledAttributes(values) {
+  const errors = [];
+  const attributeValues = attributes.names.map((name) => values?.[name]);
+  const allowedValues = new Set(
+    attributes.rollTable.map(({ value }) => value),
+  );
+
+  if (
+    Object.keys(values || {}).length !== attributes.names.length ||
+    attributes.names.some((name) => !Object.hasOwn(values || {}, name))
+  ) {
+    errors.push("Informe os seis atributos.");
+  }
+
+  if (attributeValues.some((value) => !allowedValues.has(value))) {
+    errors.push("Os atributos devem corresponder aos resultados da tabela de rolagem.");
+  }
+
+  const total = attributeValues.reduce(
+    (sum, value) => sum + (Number.isInteger(value) ? value : 0),
+    0,
+  );
+
+  if (errors.length === 0 && total < 6) {
+    errors.push(
+      "A soma dos atributos deve ser pelo menos 6. Role novamente o menor resultado.",
+    );
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    total: errors.length === 0 ? total : null,
+  };
+}

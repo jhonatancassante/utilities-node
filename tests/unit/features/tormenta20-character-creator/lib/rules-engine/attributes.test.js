@@ -2,6 +2,7 @@ import {
   applyRaceModifiers,
   convertRollToAttribute,
   validatePointBuy,
+  validateRolledAttributes,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/attributes.js";
 
 describe("motor de regras de Tormenta20 — atributos", () => {
@@ -112,5 +113,41 @@ describe("motor de regras de Tormenta20 — atributos", () => {
         lineage: "aggelus",
       }),
     ).toEqual({ wisdom: 2, charisma: 1 });
+  });
+  test("valida a soma mínima dos atributos obtidos por rolagem", () => {
+    expect(
+      validateRolledAttributes({
+        strength: 1,
+        dexterity: 1,
+        constitution: 1,
+        intelligence: 1,
+        wisdom: 1,
+        charisma: 1,
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      validateRolledAttributes({
+        strength: 0,
+        dexterity: 0,
+        constitution: 0,
+        intelligence: 0,
+        wisdom: 0,
+        charisma: 0,
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("rejeita valores que não podem ser obtidos na tabela de rolagem", () => {
+    expect(
+      validateRolledAttributes({
+        strength: -1,
+        dexterity: -1,
+        constitution: 0,
+        intelligence: 0,
+        wisdom: 0,
+        charisma: 0,
+      }).valid,
+    ).toBe(false);
   });
 });

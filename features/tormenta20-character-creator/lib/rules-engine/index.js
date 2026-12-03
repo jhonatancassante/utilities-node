@@ -12,6 +12,7 @@ export {
 export {
   applyRaceModifiers,
   validatePointBuy,
+  validateRolledAttributes,
   convertRollToAttribute,
 } from "./attributes.js";
 export {
