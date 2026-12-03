@@ -1431,31 +1431,42 @@ function CharacterCreator() {
                 Os poderes específicos da classe são escolhas de evolução. Esta
                 ficha inicial representa o 1º nível, antes dessas escolhas.
               </p>
-              {classSkillRules?.chooseGroups?.map((group, index) => (
-                <fieldset className={styles.field} key={index}>
-                  <legend>
-                    Perícia obrigatória {index + 1} — escolha uma opção
-                  </legend>
-                  <div className={styles.radioGroup}>
-                    {group.map((id) => (
-                      <label key={id}>
-                        <input
-                          type="radio"
-                          name={`class-skill-group-${index}`}
-                          value={id}
-                          checked={
-                            draft.classSkillGroupSelections?.[index] === id
-                          }
-                          onChange={() =>
-                            updateNested("classSkillGroupSelections", index, id)
-                          }
-                        />
-                        {skills[id]?.name || labelForId(id)}
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-              ))}
+              {classSkillRules?.chooseGroups?.map((group, index) => {
+                const unavailableGroupSkills = getUnavailableSkillIds(
+                  "classSkillGroupSelections",
+                );
+
+                return (
+                  <fieldset className={styles.field} key={index}>
+                    <legend>
+                      Perícia obrigatória {index + 1} — escolha uma opção
+                    </legend>
+                    <div className={styles.radioGroup}>
+                      {group.map((id) => (
+                        <label key={id}>
+                          <input
+                            type="radio"
+                            name={`class-skill-group-${index}`}
+                            value={id}
+                            checked={
+                              draft.classSkillGroupSelections?.[index] === id
+                            }
+                            disabled={unavailableGroupSkills.includes(id)}
+                            onChange={() =>
+                              updateNested(
+                                "classSkillGroupSelections",
+                                index,
+                                id,
+                              )
+                            }
+                          />
+                          {skills[id]?.name || labelForId(id)}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                );
+              })}
               <FieldError id="class-skill-groups-error">
                 {getFieldErrors("grupo obrigatório").join(" ")}
               </FieldError>
@@ -1470,7 +1481,27 @@ function CharacterCreator() {
                   name: skills[id]?.name || labelForId(id),
                 }))}
                 selected={draft.classSkills}
-                disabledIds={getUnavailableSkillIds("classSkills")}
+                disabledIds={[
+                  ...getUnavailableSkillIds("classSkills"),
+                  ...(classSkillRules?.chooseGroups || []).flatMap(
+                    (group, index) => {
+                      const groupSelection =
+                        draft.classSkillGroupSelections?.[index];
+
+                      if (groupSelection) {
+                        return [];
+                      }
+
+                      const selectedGroupSkill = group.find((id) =>
+                        draft.classSkills.includes(id),
+                      );
+
+                      return selectedGroupSkill
+                        ? group.filter((id) => id !== selectedGroupSkill)
+                        : [];
+                    },
+                  ),
+                ]}
                 maxSelection={expectedClassSkills}
                 onToggle={(id) => toggleArrayValue("classSkills", id)}
               />
