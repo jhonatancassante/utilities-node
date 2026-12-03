@@ -37,6 +37,19 @@ const powerCatalogs = {
 };
 
 const spellcastingClassIds = ["arcanist", "bard", "cleric", "druid"];
+const hunterTerrainOptions = [
+  ["aquatic", "Aquático"],
+  ["arctic", "Ártico"],
+  ["hill", "Colina"],
+  ["desert", "Deserto"],
+  ["forest", "Floresta"],
+  ["mountain", "Montanha"],
+  ["swamp", "Pântano"],
+  ["plains", "Planície"],
+  ["underground", "Subterrâneo"],
+  ["urban", "Urbano"],
+  ["tormenta", "Área de Tormenta"],
+];
 const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
@@ -324,7 +337,9 @@ function CharacterProgression({
     const currentClassId = levels[index].classId;
     const classLevel = currentClassLevels[currentClassId] || 0;
     const prefixLevels = previousLevels.map((entry, entryIndex) =>
-      entryIndex === index ? { ...entry, power: undefined } : entry,
+      entryIndex === index
+        ? { ...entry, power: undefined, featureChoices: undefined }
+        : entry,
     );
     const prefixValidation = validateCharacterProgression({
       levels: prefixLevels,
@@ -358,6 +373,7 @@ function CharacterProgression({
         .slice(0, index)
         .filter((entry) => entry.power?.type === "class" && entry.classId === currentClassId)
         .map((entry) => entry.power.id),
+      previousExplorerTerrainBonuses: prefixValidation.explorerTerrainBonuses || {},
       character: {
         level: index + 1,
         classLevels: currentClassLevels,
@@ -408,6 +424,45 @@ function CharacterProgression({
         options: { ...(entry.power?.options || {}), [key]: value },
       },
     });
+  }
+
+  function updateFeatureChoice(index, key, value) {
+    const entry = levels[index];
+    updateLevel(index, {
+      featureChoices: {
+        ...(entry.featureChoices || {}),
+        [key]: value,
+      },
+    });
+  }
+
+  function updateNestedFeatureChoice(index, parentKey, key, value) {
+    const entry = levels[index];
+    updateLevel(index, {
+      featureChoices: {
+        ...(entry.featureChoices || {}),
+        [parentKey]: {
+          ...(entry.featureChoices?.[parentKey] || {}),
+          [key]: value,
+        },
+      },
+    });
+  }
+
+  function updatePrototypeItem(index, itemIndex, key, value) {
+    const entry = levels[index];
+    const items = [...(entry.featureChoices?.prototype?.items || [])];
+    while (items.length < 10) items.push({ name: "", price: "" });
+    items[itemIndex] = { ...items[itemIndex], [key]: value };
+    updateNestedFeatureChoice(index, "prototype", "items", items);
+  }
+
+  function toggleSpecialistSkill(index, skillId) {
+    const selected = levels[index].featureChoices?.specialistSkillIds || [];
+    const next = selected.includes(skillId)
+      ? selected.filter((id) => id !== skillId)
+      : [...selected, skillId];
+    updateFeatureChoice(index, "specialistSkillIds", next);
   }
 
   function updateSpellSelection(setter, classId, index, value) {
@@ -1000,6 +1055,240 @@ function CharacterProgression({
                           )}
                       </div>
                     )}
+
+                  {classId === "rogue" && classLevel === 1 && (
+                    <div className={styles.classChoiceFields}>
+                      <strong>
+                        Especialista (
+                        {entry.featureChoices?.specialistSkillIds?.length || 0}/
+                        {Math.max(1, context.character.attributes.intelligence || 0)})
+                      </strong>
+                      <p className={styles.note}>
+                        Escolha perícias treinadas. Ao usar Especialista, você
+                        poderá gastar 1 PM para dobrar o bônus de treinamento.
+                      </p>
+                      {skillOptions
+                        .filter((skill) =>
+                          context.character.trainedSkills.includes(skill.id),
+                        )
+                        .map((skill) => {
+                          const selected = (
+                            entry.featureChoices?.specialistSkillIds || []
+                          ).includes(skill.id);
+                          const limit = Math.max(
+                            1,
+                            context.character.attributes.intelligence || 0,
+                          );
+                          return (
+                            <label className={styles.choiceCheck} key={skill.id}>
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                disabled={
+                                  !selected &&
+                                  (entry.featureChoices?.specialistSkillIds || [])
+                                    .length >= limit
+                                }
+                                onChange={() =>
+                                  toggleSpecialistSkill(index, skill.id)
+                                }
+                              />
+                              {skill.name}
+                            </label>
+                          );
+                        })}
+                    </div>
+                  )}
+
+                  {classId === "inventor" && classLevel === 1 && (
+                    <div className={styles.classChoiceFields}>
+                      <label className={styles.field}>
+                        <span>Protótipo inicial</span>
+                        <select
+                          value={entry.featureChoices?.prototype?.type || ""}
+                          onChange={(event) => {
+                            const type = event.target.value;
+                            updateFeatureChoice(index, "prototype", {
+                              type,
+                              description: "",
+                              items:
+                                type === "alchemical-items"
+                                  ? Array.from({ length: 10 }, () => ({
+                                      name: "",
+                                      price: "",
+                                    }))
+                                  : [],
+                            });
+                          }}
+                        >
+                          <option value="">Selecione o protótipo</option>
+                          <option value="superior-item">Um item superior</option>
+                          <option value="alchemical-items">
+                            Dez itens alquímicos (até T$ 500)
+                          </option>
+                        </select>
+                      </label>
+                      {entry.featureChoices?.prototype?.type === "superior-item" && (
+                        <label className={styles.field}>
+                          <span>Item superior escolhido</span>
+                          <input
+                            value={entry.featureChoices.prototype.description || ""}
+                            onChange={(event) =>
+                              updateNestedFeatureChoice(
+                                index,
+                                "prototype",
+                                "description",
+                                event.target.value,
+                              )
+                            }
+                            placeholder="Descreva o item superior"
+                          />
+                        </label>
+                      )}
+                      {entry.featureChoices?.prototype?.type === "alchemical-items" && (
+                        <div className={styles.prototypeItems}>
+                          <strong>Itens alquímicos (10)</strong>
+                          {Array.from({ length: 10 }, (_, itemIndex) => {
+                            const item =
+                              entry.featureChoices.prototype.items?.[itemIndex] || {};
+                            return (
+                              <div key={itemIndex}>
+                                <input
+                                  value={item.name || ""}
+                                  onChange={(event) =>
+                                    updatePrototypeItem(
+                                      index,
+                                      itemIndex,
+                                      "name",
+                                      event.target.value,
+                                    )
+                                  }
+                                  placeholder={`Item ${itemIndex + 1}`}
+                                />
+                                <input
+                                  type="number"
+                                  min="0"
+                                  step="1"
+                                  value={item.price || ""}
+                                  onChange={(event) =>
+                                    updatePrototypeItem(
+                                      index,
+                                      itemIndex,
+                                      "price",
+                                      event.target.value,
+                                    )
+                                  }
+                                  placeholder="Preço em T$"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {classId === "hunter" &&
+                    [3, 7, 11, 15, 19].includes(classLevel) && (
+                      <div className={styles.classChoiceFields}>
+                        <strong>Explorador</strong>
+                        {classLevel > 3 && (
+                          <label className={styles.field}>
+                            <span>Tipo de escolha</span>
+                            <select
+                              value={entry.featureChoices?.explorer?.mode || ""}
+                              onChange={(event) =>
+                                updateNestedFeatureChoice(
+                                  index,
+                                  "explorer",
+                                  "mode",
+                                  event.target.value,
+                                )
+                              }
+                            >
+                              <option value="">Selecione</option>
+                              <option value="new">Escolher novo terreno</option>
+                              <option value="improve">Aumentar bônus de terreno existente (+2)</option>
+                            </select>
+                          </label>
+                        )}
+                        <label className={styles.field}>
+                          <span>Terreno</span>
+                          <select
+                            value={entry.featureChoices?.explorer?.terrainId || ""}
+                            onChange={(event) =>
+                              updateNestedFeatureChoice(
+                                index,
+                                "explorer",
+                                "terrainId",
+                                event.target.value,
+                              )
+                            }
+                          >
+                            <option value="">Selecione um terreno</option>
+                            {hunterTerrainOptions
+                              .filter(([id]) => {
+                                const previous =
+                                  context.previousExplorerTerrainBonuses;
+                                const mode =
+                                  classLevel === 3
+                                    ? "new"
+                                    : entry.featureChoices?.explorer?.mode;
+                                if (id === "tormenta" && classLevel < 11) {
+                                  return false;
+                                }
+                                return mode === "improve"
+                                  ? Object.hasOwn(previous, id)
+                                  : !Object.hasOwn(previous, id);
+                              })
+                              .map(([id, label]) => (
+                                <option key={id} value={id}>
+                                  {label}
+                                  {context.previousExplorerTerrainBonuses[id]
+                                    ? ` (+${context.previousExplorerTerrainBonuses[id]})`
+                                    : ""}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      </div>
+                    )}
+
+                  {classId === "knight" && classLevel === 5 && (
+                    <label className={styles.field}>
+                      <span>Caminho do Cavaleiro</span>
+                      <select
+                        value={entry.featureChoices?.knightPath || ""}
+                        onChange={(event) =>
+                          updateFeatureChoice(index, "knightPath", event.target.value)
+                        }
+                      >
+                        <option value="">Selecione o caminho</option>
+                        <option value="bastion">Bastião</option>
+                        <option value="mount">Montaria</option>
+                      </select>
+                    </label>
+                  )}
+
+                  {classId === "paladin" && classLevel === 5 && (
+                    <label className={styles.field}>
+                      <span>Bênção da Justiça</span>
+                      <select
+                        value={entry.featureChoices?.paladinBlessing || ""}
+                        onChange={(event) =>
+                          updateFeatureChoice(
+                            index,
+                            "paladinBlessing",
+                            event.target.value,
+                          )
+                        }
+                      >
+                        <option value="">Selecione a bênção</option>
+                        <option value="sacred-aegis">Égide Sagrada</option>
+                        <option value="sacred-mount">Montaria Sagrada</option>
+                      </select>
+                    </label>
+                  )}
 
                   {index > 0 && (
                     <button
