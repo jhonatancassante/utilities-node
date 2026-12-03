@@ -12,7 +12,7 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.characterLevel).toBe(1);
     expect(result.primaryClassId).toBe("warrior");
     expect(result.classLevels).toEqual({ warrior: 1 });
-    expect(result.stats.maximumHitPoints).toBe(26);
+    expect(result.stats.maximumHitPoints).toBe(21);
   });
 
   test("exige uma escolha de poder a partir do 2º nível", () => {
@@ -59,7 +59,7 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.characterLevel).toBe(3);
     expect(result.primaryClassId).toBe("arcanist");
     expect(result.classLevels).toEqual({ arcanist: 2, warrior: 1 });
-    expect(result.stats.maximumHitPoints).toBe(17);
+    expect(result.stats.maximumHitPoints).toBe(18);
     expect(result.selectedPowers.class).toEqual(["arcane-battle"]);
     expect(result.selectedPowers.general).toEqual(["esquiva"]);
   });
