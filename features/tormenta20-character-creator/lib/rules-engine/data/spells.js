@@ -2610,6 +2610,118 @@ const spellDetailsById = {
       }
     ]
   },
+  "disfarce-ilusorio": {
+    execution: "padrão",
+    range: "pessoal",
+    effect: "Altera a aparência do conjurador e de seu equipamento.",
+    target: "você",
+    duration: "cena",
+    resistance: "Vontade desacredita",
+    description:
+      "A aparência do conjurador e de tudo que veste ou carrega é alterada, incluindo altura, peso, pele, cabelo e voz. A magia concede +10 em Enganação para disfarces, mas não concede habilidades de outra raça nem modifica o funcionamento real do equipamento disfarçado.",
+    enhancements: [
+      {
+        cost: "Truque",
+        description:
+          "Muda o alcance para toque, o alvo para uma criatura e a duração para uma semana. Permite apenas uma pequena alteração cosmética, sem reproduzir o efeito completo.",
+      },
+    ],
+  },
+  "localizacao": {
+    execution: "padrão",
+    range: "pessoal",
+    effect: "Detecta a direção e a distância aproximada da criatura ou objeto escolhido dentro da área.",
+    target: "área: esfera com 90 m de raio",
+    duration: "cena",
+    resistance: null,
+    description:
+      "Permite procurar uma criatura ou objeto. A busca pode ser formulada de modo amplo, como procurar alguém de determinada raça ou algo feito de metal, ou identificar um indivíduo ou objeto específico. A magia indica a direção e a distância aproximada do alvo mais próximo que corresponda à descrição.",
+    enhancements: [
+      {
+        cost: "+3 PM",
+        description:
+          "Muda o alvo para uma criatura e a duração para uma hora. O alvo descobre o caminho mais direto para entrar ou sair de um local conhecido, mas não pode usar esse efeito para localizar criaturas ou objetos.",
+      },
+    ],
+  },
+  "montaria-arcana": {
+    execution: "padrão",
+    range: "curto",
+    effect: "Conjura um parceiro cavalo ou pônei de guerra veterano.",
+    target: "criatura conjurada",
+    duration: "1 dia",
+    resistance: null,
+    description:
+      "Convoca uma montaria mágica que atua como parceiro cavalo ou pônei de guerra veterano. Ela pode atravessar terreno difícil sem sofrer redução de deslocamento, e o conjurador pode usar Misticismo no lugar de Cavalgar para conduzi-la e realizar os testes relacionados.",
+    enhancements: [
+      {
+        cost: "+1 PM",
+        description:
+          "Animais em alcance curto da montaria devem resistir; os que falharem ficam apavorados por 1d4 rodadas e depois abalados pela cena, enquanto os que resistirem ficam abalados pela cena.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "A duração torna-se permanente, mas a montaria passa a impor uma penalidade de –3 PM.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "Aumenta o tamanho da montaria em uma categoria e sua capacidade de transporte: pode levar duas criaturas se Enorme ou seis se Colossal. Apenas uma criatura a controla; as demais são transportadas.",
+      },
+      {
+        cost: "+3 PM",
+        description: "O parceiro passa a ser mestre. Requer 3º círculo.",
+      },
+    ],
+  },
+  "salto-dimensional": {
+    execution: "padrão",
+    range: "curto",
+    effect: "Teletransporta o conjurador para outro ponto dentro do alcance.",
+    target: "você",
+    duration: "instantânea",
+    resistance: null,
+    description:
+      "Transporta o conjurador para um local escolhido dentro do alcance. Não é necessário enxergar o destino nem ter linha de efeito até ele; basta imaginá-lo. Se o espaço escolhido estiver ocupado, o conjurador reaparece no espaço desocupado mais próximo.",
+    enhancements: [
+      {
+        cost: "+1 PM",
+        description: "Aumenta o alcance para médio.",
+      },
+      {
+        cost: "+1 PM",
+        description:
+          "Muda o alvo para você e uma criatura voluntária tocada. Este aprimoramento pode ser escolhido novamente para incluir mais criaturas, desde que todas sejam tocadas.",
+      },
+      {
+        cost: "+2 PM",
+        description:
+          "Muda a execução para reação. Concede +5 na Defesa e nos testes de Reflexos contra um ataque ou efeito prestes a atingir o conjurador; depois da resolução, ele salta para um espaço adjacente.",
+      },
+      {
+        cost: "+3 PM",
+        description: "Aumenta o alcance para longo.",
+      },
+    ],
+  },
+  "transmutar-objetos": {
+    execution: "padrão",
+    range: "toque",
+    effect: "Transforma matéria-prima mundana em um objeto temporário.",
+    target: "matéria-prima, como madeira, rochas ou ossos",
+    duration: "cena",
+    resistance: null,
+    description:
+      "Molda matéria-prima mundana para criar um objeto Pequeno ou menor, com preço máximo de T$ 25. O objeto retorna à matéria-prima ao fim da cena ou se for tocado por chumbo. Não permite criar consumíveis, itens alquímicos ou objetos de mecanismos complexos, como bestas e armas de fogo. A magia também anula Despedaçar.",
+    enhancements: [
+      {
+        cost: "Truque",
+        description:
+          "Muda o alvo para um objeto mundano Minúsculo ou quantidade equivalente de material e a duração para instantânea. Em vez de criar um objeto, permite fazer pequenas alterações físicas, limpar, sujar, aquecer, esfriar, temperar ou reparar danos menores, recuperando 1 PV do objeto. Cada objeto só pode ser afetado por esse truque uma vez por dia.",
+      },
+    ],
+  },
   "resistencia-a-energia": {
     "execution": "padrão",
     "range": "toque",
