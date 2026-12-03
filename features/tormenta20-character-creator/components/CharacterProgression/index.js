@@ -141,7 +141,15 @@ function getSpellChoicesForClass(classId, levels) {
       0,
     ),
     fixedSpellIds: powers
-      .map((power) => power?.effect?.learnSpell)
+      .map((power, index) => {
+        if (typeof power?.effect?.learnSpell === "string") {
+          return power.effect.learnSpell;
+        }
+        if (choices[index]?.power.id === "spirit-totem") {
+          return barbarianTotems[choices[index].power.options?.totemId]?.spell;
+        }
+        return null;
+      })
       .filter((spellId) => typeof spellId === "string"),
     selectedSpellIds: choices
       .map((entry) => entry.power.options?.spellId)
