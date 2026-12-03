@@ -15,7 +15,7 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.stats.maximumHitPoints).toBe(21);
   });
 
-  test("exige uma escolha de poder a partir do 2º nível", () => {
+  test("exige uma escolha de poder a partir do 2º nível da mesma classe", () => {
     const result = validateCharacterProgression({
       levels: [{ classId: "warrior" }, { classId: "warrior" }],
       attributes: { constitution: 0, dexterity: 1 },
@@ -23,6 +23,18 @@ describe("progressão de personagens de Tormenta20", () => {
 
     expect(result.valid).toBe(false);
     expect(result.errors).toContain("Escolha um poder para o 2º nível.");
+  });
+
+  test("não exige poder nem concede perícias e proficiências iniciais ao ingressar em outra classe", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "warrior" }, { classId: "rogue" }],
+      attributes: { constitution: 1, dexterity: 1 },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.classLevels).toEqual({ warrior: 1, rogue: 1 });
+    expect(result.stats.maximumHitPoints).toBe(25);
+    expect(result.proficiencies).toEqual(["martial-weapons", "heavy-armor", "shields"]);
   });
 
   test("valida pré-requisitos de poderes gerais na progressão", () => {
@@ -35,49 +47,149 @@ describe("progressão de personagens de Tormenta20", () => {
     });
 
     expect(result.valid).toBe(false);
-    expect(result.errors[0]).toContain("Pré-requisitos não atendidos para Esquiva");
+    expect(result.errors[0]).toContain(
+      "Pré-requisitos não atendidos para Esquiva",
+    );
   });
 
-  test("aceita progressão multiclasse e calcula os níveis por classe", () => {
-    const result = validateCharacterProgression({
-      levels: [
-        { classId: "arcanist" },
-        {
-          classId: "arcanist",
-          power: { type: "class", id: "arcane-battle" },
-        },
-        {
-          classId: "warrior",
-          power: { type: "general", id: "esquiva" },
-        },
-      ],
-      attributes: { constitution: 1, dexterity: 1, intelligence: 2 },
-      classChoices: { arcanist: { magicPath: "mago" } },
-    });
-
-    expect(result.valid).toBe(true);
-    expect(result.characterLevel).toBe(3);
-    expect(result.primaryClassId).toBe("arcanist");
-    expect(result.classLevels).toEqual({ arcanist: 2, warrior: 1 });
-    expect(result.stats.maximumHitPoints).toBe(18);
-    expect(result.selectedPowers.class).toEqual(["arcane-battle"]);
-    expect(result.selectedPowers.general).toEqual(["esquiva"]);
-  });
-
-  test("impede repetir poder geral não repetível", () => {
+  test("aceita progressão multiclasse e calcula níveis e atributos", () => {
     const result = validateCharacterProgression({
       levels: [
         { classId: "warrior" },
-        { classId: "warrior", power: { type: "general", id: "esquiva" } },
-        { classId: "warrior", power: { type: "general", id: "esquiva" } },
+        {
+          classId: "warrior",
+          power: {
+            type: "class",
+            id: "attribute-increase",
+            options: { attributeId: "strength" },
+          },
+        },
+        { classId: "rogue" },
+        {
+          classId: "rogue",
+          power: { type: "general", id: "esquiva" },
+        },
       ],
-      attributes: { constitution: 0, dexterity: 1 },
+      attributes: { constitution: 1, dexterity: 1, strength: 0 },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.characterLevel).toBe(4);
+    expect(result.primaryClassId).toBe("warrior");
+    expect(result.classLevels).toEqual({ warrior: 2, rogue: 2 });
+    expect(result.stats.maximumHitPoints).toBe(35);
+    expect(result.stats.maximumMana).toBe(14);
+    expect(result.effectiveAttributes.strength).toBe(1);
+    expect(result.selectedPowers.class).toEqual(["attribute-increase"]);
+    expect(result.selectedPowers.general).toEqual(["esquiva"]);
+  });
+
+  test("impede aumentar o mesmo atributo duas vezes no mesmo patamar", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "warrior" },
+        {
+          classId: "warrior",
+          power: {
+            type: "class",
+            id: "attribute-increase",
+            options: { attributeId: "strength" },
+          },
+        },
+        {
+          classId: "warrior",
+          power: {
+            type: "class",
+            id: "attribute-increase",
+            options: { attributeId: "strength" },
+          },
+        },
+      ],
+      attributes: { strength: 0 },
     });
 
     expect(result.valid).toBe(false);
     expect(result.errors).toContain(
-      "Nível 3: Esquiva não pode ser escolhido mais de uma vez.",
+      "Nível 3: Aumento de Atributo só pode ser escolhido uma vez por patamar para cada atributo.",
     );
+  });
+
+  test("permite treinar perícia por meio de poder geral e recalcula o bônus", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "rogue" },
+        {
+          classId: "rogue",
+          power: {
+            type: "general",
+            id: "treinamento-em-pericia",
+            options: { skillId: "stealth" },
+          },
+        },
+      ],
+      attributes: { dexterity: 1 },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.trainedSkills).toContain("stealth");
+    expect(result.skillScores.stealth).toBe(4);
+  });
+
+  test("valida a escolha de perícia para Foco em Perícia", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "warrior" },
+        {
+          classId: "warrior",
+          power: {
+            type: "general",
+            id: "foco-em-pericia",
+            options: { skillId: "fight" },
+          },
+        },
+      ],
+      attributes: {},
+      trainedSkills: ["fight"],
+    });
+
+    expect(result.valid).toBe(true);
+  });
+
+  test("valida a escolha de proficiência concedida por poder", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "rogue" },
+        {
+          classId: "rogue",
+          power: {
+            type: "general",
+            id: "proficiencia",
+            options: { proficiencyId: "shields" },
+          },
+        },
+      ],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.proficiencies).toContain("shields");
+  });
+
+  test("valida magias conhecidas e preparadas conforme a progressão de Arcanista", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "arcanist" }],
+      attributes: { intelligence: 2 },
+      classChoices: { arcanist: { magicPath: "mago" } },
+      knownSpellsByClass: {
+        arcanist: ["alarme", "armadura-arcana", "aviso", "compreensao"],
+      },
+      preparedSpellsByClass: {
+        arcanist: ["alarme", "armadura-arcana"],
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.spellcastingResults.arcanist.progress.knownSpells).toBe(4);
+    expect(result.spellcastingResults.arcanist.progress.preparedSpells).toBe(2);
   });
 
   test("rejeita personagem acima do 20º nível", () => {
@@ -90,6 +202,8 @@ describe("progressão de personagens de Tormenta20", () => {
     const result = validateCharacterProgression({ levels });
 
     expect(result.valid).toBe(false);
-    expect(result.errors).toContain("O personagem não pode ultrapassar o 20º nível.");
+    expect(result.errors).toContain(
+      "O personagem não pode ultrapassar o 20º nível.",
+    );
   });
 });
