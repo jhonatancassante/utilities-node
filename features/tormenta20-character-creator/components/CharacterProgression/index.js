@@ -396,7 +396,6 @@ function getPowerOptions({
   classId,
   character,
   selectedPowers,
-  selectedClassPowers,
 }) {
   if (type === "class") {
     return (classPowers[classId] || [])
@@ -659,10 +658,6 @@ function CharacterProgression({
       classLevel,
       classLevels: currentClassLevels,
       selectedPowers: currentSelectedPowers,
-      selectedClassPowers: levels
-        .slice(0, index)
-        .filter((entry) => entry.power?.type === "class" && entry.classId === currentClassId)
-        .map((entry) => entry.power.id),
       previousExplorerTerrainBonuses: prefixValidation.explorerTerrainBonuses || {},
       character: {
         level: index + 1,
@@ -900,7 +895,6 @@ function CharacterProgression({
                     classId,
                     character: context.character,
                     selectedPowers: context.selectedPowers,
-                    selectedClassPowers: context.selectedClassPowers,
                   })
                 : [];
               const selectedPower =
