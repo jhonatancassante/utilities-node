@@ -209,7 +209,9 @@ export function resolveChoice({
 
   if (
     selectedIds.some((id, index) => {
-      if (selectedIds.indexOf(id) === index) return false;
+      if (selectedIds.indexOf(id) === index) {
+        return false;
+      }
       return !optionById.get(id)?.repeatable;
     })
   ) {
