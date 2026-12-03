@@ -433,3 +433,60 @@ export const druidWildShapeForms = Object.freeze({
     superior: { dexterity: 6, naturalWeapons: 1, damage: "1d6", movementOptions: { swim: 18, flight: 24 } },
   },
 });
+
+export const sorcererBloodlines = Object.freeze({
+  draconic: {
+    name: "Dracônica",
+    damageTypes: ["acid", "electricity", "fire", "cold"],
+    basic: {
+      initialHitPointsCharisma: true,
+      damageResistance: 5,
+    },
+    improved: {
+      spellManaCostReduction: 1,
+      damageBonusPerDie: 1,
+    },
+    superior: {
+      initialHitPointsCharismaMultiplier: 2,
+      damageImmunity: true,
+      temporaryManaOnSpellKill: "spell-circle",
+    },
+  },
+  fey: {
+    name: "Feérica",
+    basic: {
+      trainedSkill: "deception",
+      spellCircle: 1,
+      spellSchools: ["enchantment", "illusion"],
+      spellTypes: ["arcane", "divine"],
+    },
+    improved: {
+      spellSaveDcBonus: 2,
+      spellManaCostReduction: 1,
+      spellSchools: ["enchantment", "illusion"],
+    },
+    superior: {
+      charismaBonus: 2,
+      failedSpellSaveCondition: "weakened",
+      spellSchools: ["enchantment", "illusion"],
+    },
+  },
+  red: {
+    name: "Rubra",
+    basic: {
+      tormentaPowerBonus: 1,
+      alternativeAttributeLoss: true,
+    },
+    improved: {
+      spellManaCostReduction: 1,
+      spellsPerTormentaPower: true,
+      countsAsTormentaPower: true,
+      excludedFromCharismaLoss: true,
+    },
+    superior: {
+      manaPerTormentaPower: 4,
+      countsAsTormentaPower: true,
+      excludedFromCharismaLoss: true,
+    },
+  },
+});
