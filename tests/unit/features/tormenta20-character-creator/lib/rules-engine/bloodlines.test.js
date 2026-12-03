@@ -34,6 +34,8 @@ describe("linhagens sobrenaturais do Feiticeiro", () => {
   test("exige que magias da herança rubra estejam entre as conhecidas", () => {
     const result = resolveSorcererBloodline({
       bloodlineId: "red",
+      tier: "improved",
+      classLevel: 6,
       characterChoices: {
         hasImprovedHeritage: true,
         tormentaPowerCount: 2,
