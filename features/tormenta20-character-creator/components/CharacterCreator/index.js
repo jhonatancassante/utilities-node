@@ -169,6 +169,7 @@ const featureLabels = {
   "bulwark-2": "Baluarte +2",
   "code-of-honor": "Código de Honra",
   "faithful-devotee": "Devoto Fiel",
+  tough: "Durão",
   "special-attack-4": "Ataque Especial +4",
   ingenuity: "Engenhosidade",
   prototype: "Protótipo",
