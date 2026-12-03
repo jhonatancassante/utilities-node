@@ -398,28 +398,10 @@ const magicSchools = [
   ["transmutation", "Transmutação"],
 ];
 
-function SchoolSelection({ classId, selectedSchools, onChange }) {
-  return (
-    <fieldset className={styles.schoolField}>
-      <legend>Escolas de magia ({selectedSchools.length}/3)</legend>
-      {magicSchools.map(([schoolId, label]) => (
-        <label key={schoolId}>
-          <input
-            type="checkbox"
-            checked={selectedSchools.includes(schoolId)}
-            disabled={!selectedSchools.includes(schoolId) && selectedSchools.length >= 3}
-            onChange={(event) => onChange(classId, schoolId, event.target.checked)}
-          />
-          {label}
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
 function CharacterProgression({
   draft,
   creationValidation,
+  onSpellSelectionChange,
 }) {
   const [levels, setLevels] = useState([{ classId: draft.classId }]);
   const [classChoices, setClassChoices] = useState(() => {
@@ -445,9 +427,9 @@ function CharacterProgression({
   const [pantheonEnergy, setPantheonEnergy] = useState(
     draft.pantheonEnergy || "",
   );
-  const [knownSpellsByClass, setKnownSpellsByClass] = useState({});
-  const [preparedSpellsByClass, setPreparedSpellsByClass] = useState({});
-  const [selectedSchoolsByClass, setSelectedSchoolsByClass] = useState({});
+  const knownSpellsByClass = draft.knownSpellsByClass || {};
+  const preparedSpellsByClass = draft.preparedSpellsByClass || {};
+  const selectedSchoolsByClass = draft.selectedSchoolsByClass || {};
   const [showProgression, setShowProgression] = useState(true);
   const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
     knownSpellsByClass,
@@ -670,24 +652,8 @@ function CharacterProgression({
     updateFeatureChoice(index, "specialistSkillIds", next);
   }
 
-  function updateSpellSelection(setter, classId, index, value) {
-    setter((current) => {
-      const selections = [...(current[classId] || [])];
-      selections[index] = value;
-      return { ...current, [classId]: selections };
-    });
-  }
-
-  function updateSelectedSchools(classId, schoolId, checked) {
-    setSelectedSchoolsByClass((current) => {
-      const selected = current[classId] || [];
-      return {
-        ...current,
-        [classId]: checked
-          ? [...selected, schoolId]
-          : selected.filter((item) => item !== schoolId),
-      };
-    });
+  function updateSpellSelection(key, classId, index, value) {
+    onSpellSelectionChange(key, classId, index, value);
   }
 
   const spellcastingClasses = Object.entries(classLevels).filter(
@@ -1705,57 +1671,64 @@ function CharacterProgression({
 
           {spellcastingClasses.length > 0 && (
             <div className={styles.spellSection}>
-              <h3>Magias conhecidas e preparação</h3>
+              <h3>Magias dos níveis seguintes</h3>
               <p className={styles.note}>
-                A quantidade de magias e os círculos disponíveis acompanham o
-                nível individual de cada classe conjuradora.
+                As magias iniciais são escolhidas na criação da ficha. Aqui
+                aparecem somente as novas escolhas liberadas pela evolução.
               </p>
               {spellcastingClasses.map(([classId, classLevel]) => {
                 const classPath =
                   classChoices[classId]?.magicPath || classChoices[classId]?.path;
                 const spellChoices = getSpellChoicesForClass(classId, levels, classChoices);
-                const additionalKnownSpells = spellChoices.additionalKnownSpells;
+                const initialSpellChoices = getSpellChoicesForClass(
+                  classId,
+                  levels.slice(0, 1),
+                  classChoices,
+                );
                 let spellProgress = null;
+                let initialSpellProgress = null;
                 let spellProgressError = "";
+                const selectedSchools = selectedSchoolsByClass[classId] || [];
+
                 try {
                   spellProgress = getSpellcastingProgress({
                     classId,
                     classLevel,
                     classPath,
-                    selectedSchools: selectedSchoolsByClass[classId] || [],
+                    selectedSchools,
                   });
-                  spellProgress.knownSpells += additionalKnownSpells;
+                  spellProgress.knownSpells += spellChoices.additionalKnownSpells;
                   if (spellProgress.preparedSpells !== null) {
                     spellProgress.preparedSpells = Math.floor(
                       spellProgress.knownSpells * 0.5,
                     );
                   }
+                  initialSpellProgress = getSpellcastingProgress({
+                    classId,
+                    classLevel: 1,
+                    classPath,
+                    selectedSchools,
+                  });
+                  initialSpellProgress.knownSpells +=
+                    initialSpellChoices.additionalKnownSpells;
+                  if (initialSpellProgress.preparedSpells !== null) {
+                    initialSpellProgress.preparedSpells = Math.floor(
+                      initialSpellProgress.knownSpells * 0.5,
+                    );
+                  }
                 } catch (error) {
                   spellProgressError = error.message;
                 }
-                if (!spellProgress) {
+
+                if (!spellProgress || !initialSpellProgress) {
                   return (
                     <div className={styles.spellClass} key={classId}>
                       <h4>{classes[classId].name}</h4>
-                      {["bard", "druid"].includes(classId) && (
-                        <>
-                          <p className={styles.note}>
-                            Escolha três escolas de magia para liberar as
-                            magias disponíveis desta classe.
-                          </p>
-                          <SchoolSelection
-                            classId={classId}
-                            selectedSchools={selectedSchoolsByClass[classId] || []}
-                            onChange={updateSelectedSchools}
-                          />
-                        </>
-                      )}
-                      {classId === "arcanist" && classLevel === 1 && (
-                        <p className={styles.note}>
-                          Selecione o caminho do Arcanista em um dos níveis
-                          acima para liberar a lista de magias.
-                        </p>
-                      )}
+                      <p className={styles.note}>
+                        {classId === "arcanist"
+                          ? "Defina o caminho do Arcanista na criação inicial."
+                          : "Defina as escolas e as magias iniciais na criação da ficha."}
+                      </p>
                       {spellProgressError && (
                         <p className={styles.error}>{spellProgressError}</p>
                       )}
@@ -1767,8 +1740,8 @@ function CharacterProgression({
                   (spell) =>
                     spell.type === spellProgress.type &&
                     spell.circle <= spellProgress.maximumCircle &&
-                    (!selectedSchoolsByClass[classId]?.length ||
-                      selectedSchoolsByClass[classId].includes(spell.school)),
+                    (!selectedSchools.length ||
+                      selectedSchools.includes(spell.school)),
                 );
                 const knownSelections = knownSpellsByClass[classId] || [];
                 const allKnownSelections = [
@@ -1776,11 +1749,30 @@ function CharacterProgression({
                   ...spellChoices.fixedSpellIds,
                   ...spellChoices.selectedSpellIds,
                 ];
-                const manualSpellSelectionCount =
+                const initialManualSpellCount = Math.max(
+                  0,
+                  initialSpellProgress.knownSpells -
+                    initialSpellChoices.fixedSpellIds.length -
+                    initialSpellChoices.selectedSpellIds.length,
+                );
+                const currentManualSpellCount = Math.max(
+                  0,
                   spellProgress.knownSpells -
-                  spellChoices.fixedSpellIds.length -
-                  spellChoices.selectedSpellIds.length;
+                    spellChoices.fixedSpellIds.length -
+                    spellChoices.selectedSpellIds.length,
+                );
+                const additionalManualSpellCount = Math.max(
+                  0,
+                  currentManualSpellCount - initialManualSpellCount,
+                );
                 const preparedSelections = preparedSpellsByClass[classId] || [];
+                const additionalPreparedSpellCount = Math.max(
+                  0,
+                  (spellProgress.preparedSpells || 0) -
+                    (initialSpellProgress.preparedSpells || 0),
+                );
+                const initialPreparedSpellCount =
+                  initialSpellProgress.preparedSpells || 0;
 
                 return (
                   <div className={styles.spellClass} key={classId}>
@@ -1788,88 +1780,110 @@ function CharacterProgression({
                       {classes[classId].name} — {classLevel}º nível de classe
                     </h4>
                     <p className={styles.note}>
-                      {spellProgress.knownSpells} magias conhecidas · círculo
-                      máximo {spellProgress.maximumCircle}
+                      {additionalManualSpellCount} nova(s) magia(s) conhecida(s)
+                      · {additionalPreparedSpellCount} nova(s) magia(s) preparada(s)
                     </p>
-                    {["bard", "druid"].includes(classId) && (
-                      <SchoolSelection
-                        classId={classId}
-                        selectedSchools={selectedSchoolsByClass[classId] || []}
-                        onChange={updateSelectedSchools}
-                      />
-                    )}
-                    <div className={styles.spellGrid}>
-                      {Array.from({ length: manualSpellSelectionCount }, (_, index) => (
-                        <label className={styles.field} key={index}>
-                          <span>Magia conhecida {index + 1}</span>
-                          <select
-                            value={knownSelections[index] || ""}
-                            onChange={(event) =>
-                              updateSpellSelection(
-                                setKnownSpellsByClass,
-                                classId,
-                                index,
-                                event.target.value,
-                              )
-                            }
-                          >
-                            <option value="">Selecione uma magia</option>
-                            {options.map((spell) => (
-                              <option
-                                key={spell.id}
-                                value={spell.id}
-                                disabled={
-                                  allKnownSelections.includes(spell.id) &&
-                                  knownSelections[index] !== spell.id
-                                }
-                              >
-                                {spell.name} ({spell.circle}º círculo)
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      ))}
-                    </div>
-                    {spellProgress.preparedSpells !== null && (
+                    {additionalManualSpellCount > 0 && (
                       <div className={styles.spellGrid}>
                         {Array.from(
-                          { length: spellProgress.preparedSpells },
-                          (_, index) => (
-                            <label className={styles.field} key={index}>
-                              <span>Magia preparada {index + 1}</span>
-                              <select
-                                value={preparedSelections[index] || ""}
-                                onChange={(event) =>
-                                  updateSpellSelection(
-                                    setPreparedSpellsByClass,
-                                    classId,
-                                    index,
-                                    event.target.value,
-                                  )
-                                }
-                              >
-                                <option value="">Selecione uma magia</option>
-                                {allKnownSelections.map((spellId) => {
-                                  const spell = spells.find(({ id }) => id === spellId);
-                                  return (
+                          { length: additionalManualSpellCount },
+                          (_, index) => {
+                            const selectionIndex = initialManualSpellCount + index;
+                            const selectedSpell = knownSelections[selectionIndex] || "";
+                            return (
+                              <label className={styles.field} key={selectionIndex}>
+                                <span>Nova magia conhecida {index + 1}</span>
+                                <select
+                                  value={selectedSpell}
+                                  onChange={(event) =>
+                                    updateSpellSelection(
+                                      "knownSpellsByClass",
+                                      classId,
+                                      selectionIndex,
+                                      event.target.value,
+                                    )
+                                  }
+                                >
+                                  <option value="">Selecione uma magia</option>
+                                  {options.map((spell) => (
                                     <option
-                                      key={spellId}
-                                      value={spellId}
+                                      key={spell.id}
+                                      value={spell.id}
                                       disabled={
-                                        preparedSelections.includes(spellId) &&
-                                        preparedSelections[index] !== spellId
+                                        allKnownSelections.includes(spell.id) &&
+                                        selectedSpell !== spell.id
                                       }
                                     >
-                                      {spell?.name || spellId}
+                                      {spell.name} ({spell.circle}º círculo)
                                     </option>
-                                  );
-                                })}
-                              </select>
-                            </label>
-                          ),
+                                  ))}
+                                </select>
+                                <p className={styles.error}>
+                                  {!selectedSpell
+                                    ? "Escolha uma magia para este nível."
+                                    : ""}
+                                </p>
+                              </label>
+                            );
+                          },
                         )}
                       </div>
                     )}
+                    {additionalPreparedSpellCount > 0 && (
+                      <div className={styles.spellGrid}>
+                        {Array.from(
+                          { length: additionalPreparedSpellCount },
+                          (_, index) => {
+                            const selectionIndex = initialPreparedSpellCount + index;
+                            const selectedSpell = preparedSelections[selectionIndex] || "";
+                            return (
+                              <label className={styles.field} key={selectionIndex}>
+                                <span>Nova magia preparada {index + 1}</span>
+                                <select
+                                  value={selectedSpell}
+                                  onChange={(event) =>
+                                    updateSpellSelection(
+                                      "preparedSpellsByClass",
+                                      classId,
+                                      selectionIndex,
+                                      event.target.value,
+                                    )
+                                  }
+                                >
+                                  <option value="">Selecione uma magia</option>
+                                  {allKnownSelections.filter(Boolean).map((spellId) => {
+                                    const spell = spells.find(({ id }) => id === spellId);
+                                    return (
+                                      <option
+                                        key={spellId}
+                                        value={spellId}
+                                        disabled={
+                                          preparedSelections.includes(spellId) &&
+                                          selectedSpell !== spellId
+                                        }
+                                      >
+                                        {spell?.name || spellId}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                                <p className={styles.error}>
+                                  {!selectedSpell
+                                    ? "Escolha uma magia para preparar."
+                                    : ""}
+                                </p>
+                              </label>
+                            );
+                          },
+                        )}
+                      </div>
+                    )}
+                    {additionalManualSpellCount === 0 &&
+                      additionalPreparedSpellCount === 0 && (
+                        <p className={styles.note}>
+                          Nenhuma nova escolha de magia neste nível de classe.
+                        </p>
+                      )}
                   </div>
                 );
               })}
