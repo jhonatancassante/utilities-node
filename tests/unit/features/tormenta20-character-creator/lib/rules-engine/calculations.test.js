@@ -169,4 +169,17 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     ).toBe(0);
   });
 
+  test("aplica o bônus de Furtividade do trog sem armadura ou roupa pesada", () => {
+    const common = {
+      skillId: "stealth",
+      attributes: { dexterity: 1 },
+      level: 1,
+      raceId: "trog",
+    };
+
+    expect(calculateSkillBonus(common)).toBe(6);
+    expect(calculateSkillBonus({ ...common, wearingArmor: true })).toBe(1);
+    expect(calculateSkillBonus({ ...common, heavyClothing: true })).toBe(1);
+  });
+
 });
