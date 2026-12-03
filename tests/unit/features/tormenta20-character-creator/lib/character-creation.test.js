@@ -286,6 +286,22 @@ describe("criação de personagem de Tormenta20", () => {
     expect(result.valid).toBe(true);
   });
 
+  test("permite repetir Foco em Arma quando escolhido por fontes diferentes", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "soldier",
+      classSkills: ["fight", "perception", "war"],
+      originSkills: ["fortitude", "aim"],
+      originSpecialSelections: { combatPower: "foco-em-arma" },
+      versatilitySkills: ["acrobatics"],
+      versatilityPower: "foco-em-arma",
+    });
+
+    expect(result.errors).not.toContain(
+      "Poder(es) selecionado(s) mais de uma vez: Foco em Arma.",
+    );
+  });
+
   test("impede repetir um poder que não permite escolhas múltiplas", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
