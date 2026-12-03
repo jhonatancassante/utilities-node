@@ -1670,7 +1670,58 @@ function CharacterProgression({
                 </span>
               </div>
             ))}
+            {progression.classFeatureChoicesByLevel.map((choice) => {
+              let description = "";
+              if (choice.specialistSkillIds) {
+                description = `Especialista: ${choice.specialistSkillIds
+                  .map((id) => skills[id]?.name || id)
+                  .join(", ")}`;
+              } else if (choice.prototype) {
+                description =
+                  choice.prototype.type === "superior-item"
+                    ? `Protótipo: ${choice.prototype.description}`
+                    : `Protótipo alquímico: ${(choice.prototype.items || [])
+                        .map((item) => item.name)
+                        .filter(Boolean)
+                        .join(", ")}`;
+              } else if (choice.explorer) {
+                const terrain = hunterTerrainOptions.find(
+                  ([id]) => id === choice.explorer.terrainId,
+                )?.[1] || choice.explorer.terrainId;
+                description = `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"})`;
+              } else if (choice.knightPath) {
+                description = `Caminho do Cavaleiro: ${choice.knightPath === "bastion" ? "Bastião" : "Montaria"}`;
+              } else if (choice.paladinBlessing) {
+                description = `Bênção da Justiça: ${choice.paladinBlessing === "sacred-aegis" ? "Égide Sagrada" : "Montaria Sagrada"}`;
+              }
+              return (
+                <div key={`choice-${choice.characterLevel}`}>
+                  <strong>
+                    {choice.characterLevel}º nível — {classes[choice.classId].name}
+                  </strong>
+                  <span>{description}</span>
+                </div>
+              );
+            })}
           </div>
+
+          {Object.keys(progression.explorerTerrainBonuses || {}).length > 0 && (
+            <div className={styles.terrainBonuses}>
+              <h3>Bônus de Explorador por terreno</h3>
+              {Object.entries(progression.explorerTerrainBonuses).map(
+                ([terrain, bonus]) => (
+                  <span key={terrain}>
+                    {hunterTerrainOptions.find(([id]) => id === terrain)?.[1] ||
+                      terrain}: +{bonus}
+                  </span>
+                ),
+              )}
+              <p className={styles.note}>
+                Aplicáveis à Defesa e a Acrobacia, Atletismo, Furtividade,
+                Percepção e Sobrevivência quando estiver no terreno escolhido.
+              </p>
+            </div>
+          )}
 
           <div className={styles.skillProgression}>
             <h3>Perícias na progressão</h3>
