@@ -157,10 +157,15 @@ export function calculateMulticlassStats({
       );
     }
 
+    const firstLevelManaBonus = characterClass.firstLevelManaBonus
+      ? attributes?.[characterClass.firstLevelManaBonus.attribute] || 0
+      : 0;
+
     maximumMana +=
       (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) *
         level +
-      manaAttribute;
+      manaAttribute +
+      firstLevelManaBonus;
   }
 
   return {
