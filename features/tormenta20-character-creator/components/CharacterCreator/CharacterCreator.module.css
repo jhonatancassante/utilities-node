@@ -643,7 +643,11 @@
 }
 
 .summarySkillName > span {
-  display: inline;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .skillLegend {
