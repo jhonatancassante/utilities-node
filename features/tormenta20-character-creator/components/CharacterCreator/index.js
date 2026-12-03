@@ -1208,6 +1208,11 @@ function CharacterCreator() {
   const summaryDefense =
     progressionSummary?.stats?.defense ?? validation.derivedStats?.defense;
   const summaryLevel = progressionSummary?.characterLevel || 1;
+  const summaryClassLabel = progressionSummary?.classLevels
+    ? Object.entries(progressionSummary.classLevels)
+        .map(([classId, level]) => `${classes[classId]?.name || classId} ${level}`)
+        .join(" / ")
+    : selectedClass?.name || "Classe";
   const summarySkillRows = skillSummaryRows.map((skill) => {
     const skillId = skill.id.startsWith("craft-") ? "craft" : skill.id;
     return {
@@ -2440,7 +2445,7 @@ function CharacterCreator() {
             <span className={styles.summaryEyebrow}>Resumo da ficha</span>
             <h2>{draft.name.trim() || "Personagem sem nome"}</h2>
             <p>
-              {selectedRace?.name || "Raça"} · {selectedClass?.name || "Classe"}
+              {selectedRace?.name || "Raça"} · {summaryClassLabel}
             </p>
             <div className={styles.statGrid}>
               <div>
