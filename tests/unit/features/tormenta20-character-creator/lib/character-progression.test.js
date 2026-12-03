@@ -231,6 +231,25 @@ describe("progressão de personagens de Tormenta20", () => {
     );
   });
 
+  test("usa o nível individual da classe para requisitos de poderes de classe", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "warrior" },
+        { classId: "rogue" },
+        {
+          classId: "rogue",
+          power: { type: "class", id: "assassinate" },
+        },
+      ],
+      attributes: { dexterity: 2 },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors.some((error) => error.includes("assassinate"))).toBe(
+      true,
+    );
+  });
+
   test("exige as opções específicas de um poder de classe", () => {
     const result = validateCharacterProgression({
       levels: [
