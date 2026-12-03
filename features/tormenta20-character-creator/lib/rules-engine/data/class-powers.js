@@ -13,9 +13,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1; só pode ser escolhido duas vezes para o mesmo atributo.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "witch-cauldron",
@@ -215,9 +215,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1; só pode ser escolhido duas vezes para o mesmo atributo.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "blade-dance",
@@ -416,9 +416,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1; só pode ser escolhido duas vezes para o mesmo atributo.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "ecclesiastical-authority",
@@ -657,9 +657,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1; só pode ser escolhido duas vezes para o mesmo atributo.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "animal-companion",
@@ -848,9 +848,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "feudal-authority",
@@ -1131,9 +1131,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "run-and-hit",
@@ -1516,9 +1516,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1 },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
   ],
   rogue: [
@@ -1572,9 +1572,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "tomb-raider",
@@ -1732,9 +1732,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "calloused-arms",
@@ -1936,9 +1936,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "feudal-authority",
@@ -2065,9 +2065,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1, limit: "twice-per-attribute" },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "anti-magic-aura",
@@ -2277,9 +2277,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1 },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "frightening-shout",
@@ -2504,9 +2504,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1 },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "eager-adventurer",
@@ -2831,9 +2831,9 @@ export const classPowers = Object.freeze({
       name: "Aumento de Atributo",
       requirements: [],
       repeatable: true,
-      effect: { attributeBonus: 1 },
+      effect: { attributeBonus: 1, limit: "once-per-tier" },
       effectDescription:
-        "Aumenta um atributo em 1, respeitando o limite por patamar.",
+        "Aumenta um atributo em 1. O mesmo atributo só pode receber este aumento uma vez por patamar: Iniciante (1º ao 4º nível), Veterano (5º ao 10º), Campeão (11º ao 16º) e Lenda (17º ao 20º).",
     },
     {
       id: "ambush-pounce",
