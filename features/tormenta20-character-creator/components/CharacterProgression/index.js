@@ -76,6 +76,9 @@ function getPowerOptions({
     .filter((power) => {
       const requirements = evaluateRequirements(power.requirements, {
         ...character,
+        trainedSkills: character.trainedSkills?.length
+          ? [...character.trainedSkills, "chosen-skill"]
+          : [],
         powers: [...selectedPowers.general, ...selectedPowers.class],
         tormentaPowers: selectedPowers.tormenta,
       });
@@ -451,7 +454,7 @@ function CharacterProgression({
                             {proficiencyOptions
                               .filter(
                                 (proficiency) =>
-                                  !proficiencies.includes(proficiency),
+                                  !context.character.proficiencies.includes(proficiency),
                               )
                               .map((proficiency) => (
                                 <option key={proficiency} value={proficiency}>
