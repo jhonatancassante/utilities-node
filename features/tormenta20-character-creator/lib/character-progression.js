@@ -668,7 +668,6 @@ export function validateCharacterProgression({
       classId: entry.classId,
       character: {
         ...character,
-        trainedSkills: effectiveTrainedSkills,
         proficiencies: effectiveProficiencies,
       },
       selectedPowers,
@@ -897,6 +896,15 @@ export function validateCharacterProgression({
     } catch (error) {
       errors.push(error.message);
     }
+
+    effectiveKnownSpellIds = getKnownSpellIdsAtProgression({
+      classLevels,
+      classChoices,
+      knownSpellsByClass,
+      selectedSchoolsByClass,
+      powerChoices,
+      knownSpellIds: effectiveKnownSpellIds,
+    });
 
     if (
       classLevels.arcanist > 0 &&
