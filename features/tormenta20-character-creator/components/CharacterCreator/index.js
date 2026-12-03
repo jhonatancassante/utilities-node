@@ -1008,6 +1008,9 @@ function CharacterCreator() {
                       </option>
                     ))}
                 </select>
+                <FieldError id="race-selection-error">
+                  {getFieldErrors("escolha uma raça").join(" ")}
+                </FieldError>
               </label>
               <label className={styles.field}>
                 <span>Classe</span>
@@ -1038,8 +1041,8 @@ function CharacterCreator() {
                         </option>
                       ))}
                   </select>
-                  <FieldError id="race-selection-error">
-                    {getFieldErrors("escolha uma raça").join(" ")}
+                  <FieldError id="origin-selection-error">
+                    {getFieldErrors("escolha uma origem").join(" ")}
                   </FieldError>
                 </label>
               )}
@@ -1057,8 +1060,8 @@ function CharacterCreator() {
                     <option value="feiticeiro">Feiticeiro</option>
                     <option value="mago">Mago</option>
                   </select>
-                  <FieldError id="origin-selection-error">
-                    {getFieldErrors("escolha uma origem").join(" ")}
+                  <FieldError id="arcanist-path-error">
+                    {getFieldErrors("caminho").join(" ")}
                   </FieldError>
                 </label>
               )}
@@ -1565,7 +1568,7 @@ function CharacterCreator() {
               <select
                 value={draft.deityId}
                 onChange={(event) => handleDeityChange(event.target.value)}
-                aria-invalid={getFieldErrors("divindade", "paladino deve").length > 0}
+                aria-invalid={getFieldErrors("divindade", "devoção", "paladino deve").length > 0}
               >
                 <option value="">Sem devoção</option>
                 {Object.values(deities)
@@ -1577,7 +1580,7 @@ function CharacterCreator() {
                   ))}
               </select>
               <FieldError id="deity-error">
-                {getFieldErrors("divindade", "paladino deve").join(" ")}
+                {getFieldErrors("divindade", "devoção", "paladino deve").join(" ")}
               </FieldError>
             </label>
             {draft.classId === "paladin" && (
