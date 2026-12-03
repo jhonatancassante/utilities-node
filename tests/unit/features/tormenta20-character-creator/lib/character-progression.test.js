@@ -247,7 +247,10 @@ describe("progressão de personagens de Tormenta20", () => {
       attributes: { intelligence: 2 },
       classChoices: { arcanist: { magicPath: "mago" } },
       knownSpellsByClass: {
-        arcanist: ["alarme", "armadura-arcana", "aviso", "compreensao"],
+        arcanist: spells
+          .filter((spell) => spell.type === "arcane" && spell.circle === 1)
+          .slice(0, 5)
+          .map(({ id }) => id),
       },
     });
 
