@@ -90,5 +90,8 @@ export function getSpellcastingProgress({
     knownSpells,
     preparedSpells,
     selectedSchools,
+    requiresFocus: Boolean(pathRules.requiresFocus),
+    requiresGrimoire: Boolean(pathRules.requiresGrimoire),
+    hasBloodline: Boolean(pathRules.hasBloodline),
   };
 }

@@ -10,12 +10,13 @@ export const spellcastingRules = Object.freeze({
     startingSpells: 3,
     learning: "every-level",
     paths: {
-      bruxo: {},
-      feiticeiro: { learning: "odd-levels-after-first" },
+      bruxo: { requiresFocus: true },
+      feiticeiro: { learning: "odd-levels-after-first", hasBloodline: true },
       mago: {
         startingSpells: 4,
         extraSpellOnNewCircle: true,
         preparedFraction: 0.5,
+        requiresGrimoire: true,
       },
     },
   },

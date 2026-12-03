@@ -13,6 +13,7 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
       attribute: "intelligence",
       maximumCircle: 3,
       knownSpells: 11,
+      requiresFocus: true,
     });
   });
 
@@ -38,6 +39,7 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
       maximumCircle: 2,
       knownSpells: 9,
       preparedSpells: 4,
+      requiresGrimoire: true,
     });
   });
 
