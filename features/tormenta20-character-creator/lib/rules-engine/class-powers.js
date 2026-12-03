@@ -83,7 +83,9 @@ function hasRequirement(requirement, classId, character) {
 export function getAvailableClassPowers(classId, character = {}) {
   const classLevel = character.classLevels?.[classId] || character.classLevel || 0;
 
-  if (classLevel < 2) return [];
+  if (classLevel < 2) {
+    return [];
+  }
 
   const selectedIds = new Set([
     ...(character.powers || []),
@@ -146,21 +148,27 @@ export { getClassPowers } from "./data/class-powers.js";
 export function getArcanistFamiliarOption(optionId) {
   const option = arcanistFamiliarOptions[optionId];
 
-  if (!option) throw new Error(`Opção de familiar inválida: ${optionId}.`);
+  if (!option) {
+    throw new Error(`Opção de familiar inválida: ${optionId}.`);
+  }
   return option;
 }
 
 export function getBarbarianTotem(totemId) {
   const totem = barbarianTotems[totemId];
 
-  if (!totem) throw new Error(`Totem bárbaro inválido: ${totemId}.`);
+  if (!totem) {
+    throw new Error(`Totem bárbaro inválido: ${totemId}.`);
+  }
   return totem;
 }
 
 export function getDruidAnimalCompanionType(typeId) {
   const type = druidAnimalCompanionTypes[typeId];
 
-  if (!type) throw new Error(`Tipo de companheiro animal inválido: ${typeId}.`);
+  if (!type) {
+    throw new Error(`Tipo de companheiro animal inválido: ${typeId}.`);
+  }
   return type;
 }
 
@@ -171,7 +179,9 @@ export function getHunterTrapRules() {
 export function getDruidWildShapeForm({ formId, tier = "basic", classLevel, movementType }) {
   const form = druidWildShapeForms[formId];
 
-  if (!form) throw new Error(`Forma selvagem inválida: ${formId}.`);
+  if (!form) {
+    throw new Error(`Forma selvagem inválida: ${formId}.`);
+  }
   if (!["basic", "improved", "superior"].includes(tier)) {
     throw new Error("Patamar de forma selvagem inválido.");
   }
