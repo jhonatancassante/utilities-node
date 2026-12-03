@@ -316,19 +316,22 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(4);
     expect(
       spells.find(({ id }) => id === "despedacar").enhancements,
-    ).toHaveLength(3);
+    ).toHaveLength(6);
     expect(
       spells.find(({ id }) => id === "profanar").enhancements,
-    ).toHaveLength(2);
+    ).toHaveLength(3);
     expect(
       spells.find(({ id }) => id === "controlar-plantas").enhancements,
-    ).toHaveLength(4);
+    ).toHaveLength(5);
     expect(
       spells.find(({ id }) => id === "oracao").enhancements,
     ).toHaveLength(2);
     expect(
       spells.find(({ id }) => id === "controlar-fogo").enhancements,
-    ).toHaveLength(2);
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "criar-elementos").enhancements,
+    ).toHaveLength(3);
     expect(
       spells.find(({ id }) => id === "tempestade-divina").enhancements,
     ).toHaveLength(6);
