@@ -128,6 +128,8 @@ describe("catálogo de magias de Tormenta20", () => {
       "sonho",
       "sopro-das-uivantes",
       "sussurros-insanos",
+      "soco-de-arsenal",
+      "servos-invisiveis",
     ];
 
     for (const spellId of detailedSpellIds) {
@@ -168,6 +170,12 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "sussurros-insanos").enhancements,
     ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "soco-de-arsenal").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "servos-invisiveis").enhancements,
+    ).toHaveLength(2);
     expect(
       spells.find(({ id }) => id === "alarme").resistance,
     ).toBeNull();
