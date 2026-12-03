@@ -90,6 +90,7 @@ export const weapons = Object.freeze([
     damage: "1d6/1d6",
     critical: "x2",
     damageType: "bludgeoning",
+    abilities: ["Dupla"],
     spaces: 2,
   },
   {
@@ -103,6 +104,7 @@ export const weapons = Object.freeze([
     damage: "1d8",
     critical: "x2",
     damageType: "piercing",
+    abilities: ["Alongada"],
     spaces: 2,
   },
   {
@@ -204,6 +206,7 @@ export const weapons = Object.freeze([
     damage: "1d6",
     critical: "18",
     damageType: "slashing",
+    abilities: ["Ágil"],
     spaces: 1,
   },
   {
@@ -256,6 +259,7 @@ export const weapons = Object.freeze([
     damage: "1d8",
     critical: "x2",
     damageType: "bludgeoning",
+    abilities: ["Versátil"],
     spaces: 1,
   },
   {
@@ -296,6 +300,7 @@ export const weapons = Object.freeze([
     critical: "x2",
     range: "short",
     damageType: "piercing",
+    abilities: ["Versátil"],
     spaces: 1,
     thrown: true,
   },
@@ -310,6 +315,7 @@ export const weapons = Object.freeze([
     damage: "1d10",
     critical: "x3",
     damageType: "slashing/piercing",
+    abilities: ["Alongada"],
     spaces: 2,
     reach: true,
   },
@@ -350,6 +356,7 @@ export const weapons = Object.freeze([
     damage: "1d8",
     critical: "x3",
     damageType: "piercing",
+    abilities: ["Alongada"],
     spaces: 2,
     mounted: true,
   },
@@ -433,6 +440,7 @@ export const weapons = Object.freeze([
     damage: "1d3",
     critical: "x2",
     damageType: "slashing",
+    abilities: ["Ágil","Versátil"],
     spaces: 1,
     reach: true,
   },
@@ -447,6 +455,7 @@ export const weapons = Object.freeze([
     damage: "1d10/1d12",
     critical: "19",
     damageType: "slashing",
+    abilities: ["Adaptável"],
     spaces: 1,
   },
   {
@@ -460,6 +469,7 @@ export const weapons = Object.freeze([
     damage: "1d8/1d10",
     critical: "19",
     damageType: "slashing",
+    abilities: ["Adaptável","Ágil"],
     spaces: 1,
   },
   {
@@ -486,6 +496,7 @@ export const weapons = Object.freeze([
     damage: "2d4/2d4",
     critical: "19",
     damageType: "slashing",
+    abilities: ["Ágil","Dupla","Versátil"],
     spaces: 2,
     reach: true,
   },
@@ -500,6 +511,7 @@ export const weapons = Object.freeze([
     damage: "2d8",
     critical: "x3",
     damageType: "slashing",
+    abilities: ["Desbalanceada"],
     spaces: 2,
   },
   {

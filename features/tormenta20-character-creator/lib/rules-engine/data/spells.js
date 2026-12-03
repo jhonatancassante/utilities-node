@@ -298,6 +298,2269 @@ const divineSpells = [
   [5, "necromancy", ["Reanimação Impura", "Roubar a Alma", "Toque da Morte"]],
 ];
 
+const spellDetailsById = {
+  "abencoar-alimentos": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Purifica e abençoa uma porção de alimento ou bebida; se consumida durante a duração, concede 5 PV temporários ou 1 PM temporário.",
+    "target": "alimento para 1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Purifica uma porção de comida ou bebida, tornando-a segura mesmo se estiver suja, estragada ou envenenada. Se consumida antes do fim da cena, concede 5 PV temporários ou 1 PM temporário, além de outros benefícios que já fornecesse. O bônus alimentar dura um dia e cada personagem só pode recebê-lo uma vez por dia. Truque: apenas remove os efeitos nocivos de alimento estragado ou envenenado, sem conceder bônus.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em um o número de alvos."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Torna a duração permanente, muda o alvo para um frasco com água e exige pó de prata no valor de T$ 5; em vez de purificar alimento, cria água benta.",
+        "specialCosts": "Pó de prata no valor de T$ 5."
+      }
+    ]
+  },
+  "acalmar-animal": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Torna um animal prestativo em relação ao conjurador.",
+    "target": "1 animal",
+    "duration": "cena",
+    "resistance": "Vontade anula",
+    "description": "O animal passa a considerar você de forma prestativa, embora não fique sob seu controle. Você recebe +10 em Adestramento e Diplomacia contra ele. Um animal hostil ou envolvido em combate recebe +5 no teste de resistência. Se você ou seus aliados agirem hostilmente contra ele, a magia termina e sua atitude retorna ao estado anterior ou piora, conforme o mestre. Se for bem tratado, pode continuar prestativo depois do fim da magia.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta o alcance para médio."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alvo para um monstro ou espírito com Inteligência –5 ou –4."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para um monstro ou espírito. Requer 3º círculo."
+      }
+    ]
+  },
+  "adaga-mental": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Projeta uma adaga imaterial contra a mente, causando dano psíquico e podendo atordoar.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Vontade parcial",
+    "description": "Uma adaga imaterial atinge a mente do alvo, causando 2d6 de dano psíquico e deixando-o atordoado por uma rodada. Se passar no teste de resistência, o alvo sofre metade do dano e evita a condição. Uma mesma criatura só pode ser atordoada por esta magia uma vez por cena.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Permite conjurar sem gestos ou palavras e torna a adaga invisível; se o alvo falhar na resistência, não percebe que foi alvo de uma magia."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "A duração passa a um dia. Enquanto durar e desde que estejam no mesmo mundo, você conhece a direção e a localização do alvo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em 1d6."
+      }
+    ]
+  },
+  "alarme": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Cria uma barreira invisível que detecta criaturas que toquem ou entrem na área protegida e emite um aviso.",
+    "target": "área: esfera com 9 m de raio",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Cria uma barreira protetora invisível que detecta qualquer criatura que toque ou entre na área. Ao conjurar, você escolhe quais criaturas podem entrar sem ativar o efeito e define se o aviso será telepático ou sonoro. O aviso telepático alerta apenas você, inclusive acordando-o, desde que esteja a até 1 km da área. O aviso sonoro alerta criaturas em alcance longo.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para pessoal; a área passa a se originar de você."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Você também percebe efeitos de adivinhação usados dentro da área ou que atravessem sua área. Pode fazer um teste oposto de Misticismo contra quem usou o efeito; se vencer, tem um vislumbre do rosto e uma noção aproximada da localização dessa pessoa."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "A duração passa a um dia ou até ser descarregada, e a resistência passa a Vontade anula. Quando um intruso entra, você pode descarregar a magia; se ele falhar, fica paralisado por 1d4 rodadas. Você e as criaturas escolhidas recebem +10 em Sobrevivência para rastreá-lo pelas 24 horas seguintes."
+      }
+    ]
+  },
+  "aliado-animal": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Cria um vínculo mental com um animal prestativo, que atua como parceiro.",
+    "target": "1 animal prestativo",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Cria um vínculo mental com um animal prestativo, que obedece às suas ordens mesmo quando isso o coloca em perigo. Ele funciona como parceiro veterano de um tipo escolhido entre ajudante, combatente, fortão, guardião, montaria ou perseguidor.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alvo para um animal Minúsculo e a duração para uma semana. O animal viaja até um destino indicado para entregar um item ou mensagem e aguarda até que as criaturas escolhidas recolham o que carrega."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "O parceiro passa a ser mestre. Requer 3º círculo."
+      },
+      {
+        "cost": "+12 PM",
+        "description": "Muda o alvo para dois animais prestativos. Cada um funciona como parceiro de tipo diferente; ambos podem ajudar, respeitando o limite de parceiros do personagem. Requer 4º círculo."
+      }
+    ]
+  },
+  "alterar-destino": {
+    "execution": "reação",
+    "range": "pessoal",
+    "effect": "Permite refazer um teste de resistência próprio ou forçar um inimigo a repetir um ataque contra você.",
+    "target": "você",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Sua mente antevê diferentes desdobramentos de um acontecimento. Você pode rolar novamente um teste de resistência com bônus de +10 ou fazer um inimigo rolar novamente um ataque contra você com penalidade de –10."
+  },
+  "alterar-memoria": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Altera ou apaga lembranças recentes do alvo.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Vontade anula",
+    "description": "Você invade a mente do alvo e modifica ou apaga as memórias que ele possui da última hora.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para pessoal e o alvo para uma área em cone de 4,5 m."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Permite alterar ou apagar as memórias das últimas 24 horas."
+      }
+    ]
+  },
+  "alterar-tamanho": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Aumenta ou reduz o tamanho de um objeto mundano em até três categorias e pode alterar sua consistência física.",
+    "target": "1 objeto",
+    "duration": "1 dia",
+    "resistance": "Vontade anula se o objeto estiver sendo carregado por criatura involuntária",
+    "description": "Aumenta ou diminui em até três categorias o tamanho de um objeto mundano. Também pode mudar sua consistência, tornando-o rígido como pedra ou flexível como seda, sem alterar seus PV ou redução de dano. Se o objeto estiver sendo carregado por uma criatura involuntária, ela pode fazer um teste de Vontade para anular o efeito.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em um o número de alvos."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para toque e o alvo para uma criatura. Em vez do efeito normal, aumenta o tamanho do alvo em uma categoria, ajusta seu equipamento e concede +2 em Força; uma criatura involuntária pode fazer Fortitude para negar."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alcance para toque e o alvo para uma criatura. Em vez do efeito normal, reduz seu tamanho em uma categoria, ajusta seu equipamento e concede +2 em Destreza; uma criatura involuntária pode fazer Fortitude para negar. Requer 3º círculo."
+      }
+    ]
+  },
+  "amarras-etereas": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria três laços de energia que agarram e prendem o alvo.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": "Reflexos anula",
+    "description": "Três laços de energia se prendem ao alvo, deixando-o agarrado. A vítima pode gastar uma ação padrão e fazer Atletismo para tentar destruir um laço, além de um laço adicional para cada 5 pontos pelos quais superar a CD. Cada laço também pode ser atacado: Defesa 10, 10 PV, RD 5 e imunidade a dano mágico. Se todos forem destruídos, a magia termina. Os laços afetam criaturas incorpóreas.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de alvos."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de laços que prendem um alvo escolhido; o bônus máximo é limitado pelo maior círculo de magia que você pode lançar."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Cada laço é destruído por um único ataque bem-sucedido, mas sua destruição causa 1d8+1 de dano de essência à criatura presa. Requer 3º círculo."
+      }
+    ]
+  },
+  "amedrontar": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Envolve o alvo em energia sombria e provoca medo.",
+    "target": "1 animal ou humanoide",
+    "duration": "cena",
+    "resistance": "Vontade parcial",
+    "description": "Energias sombrias assustam o alvo. Se falhar na resistência, fica apavorado por uma rodada e depois abalado; se passar, fica abalado por 1d4 rodadas.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Alvos que falharem ficam apavorados por 1d4+1 rodadas, em vez de uma rodada."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para uma criatura."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Afeta todos os alvos válidos à sua escolha dentro do alcance."
+      }
+    ]
+  },
+  "animar-objetos": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Anima objetos mundanos, que passam a atuar como parceiros sob seu controle.",
+    "target": "até 8 objetos Minúsculos ou Pequenos, 4 Médios, 2 Grandes ou 1 Enorme",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Dá vida a objetos mundanos, cada um se tornando um parceiro sob seu controle. O tipo de parceiro depende do tamanho e eles não contam no seu limite de parceiros. Com uma ação de movimento, você comanda mentalmente qualquer objeto animado dentro do alcance para auxiliar você ou outra criatura. Objetos animados são construtos com estatísticas definidas pelo tamanho: Minúsculo, Força –3, Destreza 4 e 5 PV, parceiro assassino ou combatente iniciante; Pequeno, Força –2, Destreza 2 e 10 PV, combatente ou guardião iniciante; Médio, Força 0, Destreza 1 e 20 PV, combatente ou guardião veterano; Grande, Força 2, Destreza 0 e 40 PV, fortão, guardião ou montaria (cavalo) veterano; Enorme, Força 4, Destreza –2 e 80 PV, fortão, guardião ou montaria (cavalo) mestre. Os demais atributos são nulos, não possuem Defesa ou testes de resistência e falham automaticamente em testes opostos. Diferentemente de parceiros comuns, podem ser alvos de ações hostis. A magia não afeta itens mágicos nem objetos carregados por outra criatura.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "Torna a duração permanente, exige prataria no valor de T$ 1.000 e limita o número de objetos animados a metade do seu nível."
+      }
+    ]
+  },
+  "anular-a-luz": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Emana uma onda de escuridão que dissipa magias e protege aliados, enquanto debilita inimigos.",
+    "target": "área: esfera com 6 m de raio",
+    "duration": "ver descrição",
+    "resistance": null,
+    "description": "Uma onda de escuridão dissipa magias de até 3º círculo na área, desde que você vença um teste de Religião contra a CD de cada magia. Seus aliados recebem +4 na Defesa até o fim da cena, enquanto inimigos ficam enjoados por 1d4 rodadas; cada criatura só pode sofrer esse efeito uma vez por cena. Anular a Luz também anula Dispersar as Trevas, encerrando esse efeito instantaneamente.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o bônus de Defesa concedido aos aliados."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Permite dissipar magias de até 4º círculo. Requer 4º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Permite dissipar magias de até 5º círculo. Requer 5º círculo."
+      }
+    ]
+  },
+  "aparencia-perfeita": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Aprimora a aparência, a voz e o porte do conjurador, elevando seu Carisma.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Concede a você aparência idealizada, porte elegante, voz melodiosa e olhar sedutor. Se seu Carisma for 5 ou maior, ele aumenta em +2; caso contrário, passa a ser 5.",
+    "enhancements": []
+  },
+  "aprisionamento": {
+    "execution": "completa",
+    "range": "curto",
+    "effect": "Prende uma criatura em uma prisão mágica escolhida pelo conjurador.",
+    "target": "1 criatura",
+    "duration": "permanente",
+    "resistance": "Vontade anula",
+    "specialCosts": "Componente material específico para a forma de prisão escolhida, no valor de T$ 1.000. O livro identifica corrente fina de mitral para Acorrentamento, pedra preciosa para Contenção Mínima e miniatura de jade para Prisão Dimensional; não especifica o componente de Sepultamento no trecho consultado.",
+    "description": "Cria uma prisão mágica para uma criatura. Se falhar na resistência, o alvo fica aprisionado; se passar, torna-se imune a esta magia por uma semana. Enquanto preso, não precisa respirar ou se alimentar, não envelhece e não pode ser localizado por magias de adivinhação. Ao lançar a magia, escolha uma forma de prisão; cada opção exige um componente material de T$ 1.000. Acorrentamento: correntes firmemente presas ao chão deixam o alvo paralisado e impedem que seja movido. Contenção Mínima: o alvo é reduzido a 2 cm e encerrado em uma pedra preciosa; luz atravessa a pedra, mas nada mais, inclusive teletransporte ou viagem planar, pode atravessá-la, e ela não pode ser quebrada enquanto o alvo estiver dentro. Prisão Dimensional: o alvo é enviado a um semiplano protegido contra teletransporte e viagens planares, cuja estrutura confinada é escolhida pelo conjurador. Sepultamento: o alvo é encerrado em uma esfera mágica nas profundezas da terra, que nada pode destruir ou atravessar.",
+    "enhancements": []
+  },
+  "area-escorregadia": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Reveste uma superfície ou objeto com uma substância gordurosa e escorregadia.",
+    "target": "quadrado de 3 m ou 1 objeto",
+    "duration": "cena",
+    "resistance": "Reflexos (veja descrição)",
+    "description": "Recobre uma superfície com uma camada escorregadia. Criaturas na área devem passar em Reflexos para não cair; nas rodadas seguintes, quem tentar atravessá-la precisa fazer Acrobacia contra CD 10 para manter o equilíbrio. Também pode afetar um objeto: uma criatura que o segure deve passar em Reflexos sempre que o usar ou deixá-lo cair.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta a área em um quadrado de 1,5 m."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta para 15 a CD dos testes de Acrobacia."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta para 20 a CD dos testes de Acrobacia."
+      }
+    ]
+  },
+  "arma-espiritual": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Invoca a arma preferida da divindade, que flutua ao lado do conjurador e contra-ataca.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Invoca a arma preferida de sua divindade, caso ela possua uma, que flutua ao seu lado. Uma vez por rodada, quando você sofre um ataque corpo a corpo, pode usar uma reação para a arma causar automaticamente 2d6 de dano do tipo correspondente contra o atacante. A magia termina se você morrer.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Além do efeito normal, a arma protege você e concede +1 na Defesa."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o bônus de Defesa concedido pela arma."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para sustentada. Uma vez por rodada, você pode gastar uma ação livre para fazer a arma acertar automaticamente um alvo adjacente; depois de atacar, ela não pode contra-atacar até seu próximo turno. Requer 2º círculo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o tipo de dano da arma para essência. Requer 2º círculo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em 1d6 o dano causado pela arma; o bônus máximo é limitado pelo círculo máximo de magia que você pode lançar."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Invoca duas armas, permitindo contra-atacar — ou atacar, se usar o aprimoramento de duração sustentada — duas vezes por rodada. Requer 3º círculo."
+      }
+    ]
+  },
+  "armamento-da-natureza": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Aprimora uma arma mundana primitiva, arma natural ou ataque desarmado.",
+    "target": "1 arma",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Fortalece uma arma mundana primitiva sem custo em tibares, uma arma natural ou um ataque desarmado. O dano aumenta em um passo e o ataque é considerado mágico. Ao lançar a magia, você pode escolher se o dano será de corte, impacto ou perfuração.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Concede +1 nos testes de ataque com a arma."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a execução para ação de movimento."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta em +1 o bônus nos testes de ataque."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta o dano da arma em mais um passo."
+      }
+    ]
+  },
+  "arma-magica": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Encanta uma arma empunhada, tornando-a mágica e aprimorando ataque e dano.",
+    "target": "1 arma empunhada",
+    "duration": "cena",
+    "resistance": null,
+    "description": "A arma se torna mágica e recebe +1 nos testes de ataque e nas rolagens de dano. Se você estiver empunhando-a, pode usar seu atributo-chave de magia no lugar do atributo normalmente usado nos testes de ataque; esse benefício não se acumula com outros efeitos que façam a mesma substituição.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o bônus de ataque e dano, até o limite permitido pelo círculo máximo de magia que você pode lançar."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "A arma causa 1d6 de dano adicional de ácido, eletricidade, fogo ou frio, escolhido ao lançar a magia. Este aprimoramento só pode ser aplicado uma vez."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta para 2d6 o dano adicional concedido pelo aprimoramento elemental anterior."
+      }
+    ]
+  },
+  "armadura-arcana": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Cria uma película protetora invisível e tangível que aumenta a Defesa.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Cria uma película protetora invisível, mas tangível, que concede +5 na Defesa. Esse bônus se acumula com outras magias, mas não com o bônus fornecido por armaduras.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda a execução para reação. Quando sofre um ataque, cria um escudo mágico que concede +5 na Defesa contra aquele ataque, cumulativo com o efeito básico e com armaduras."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o bônus na Defesa."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para um dia."
+      }
+    ]
+  },
+  "augurio": {
+    "execution": "completa",
+    "range": "pessoal",
+    "effect": "Prevê se uma ação futura trará resultados favoráveis, desfavoráveis ou neutros.",
+    "target": "você",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Indica se uma ação que você pretende realizar em até uma hora terá resultados bons ou ruins. O mestre rola 1d6 em segredo: resultados de 2 a 6 fazem a magia funcionar e fornecem uma resposta adequada — favorável, desfavorável, ambas ou nenhuma. Com resultado 1, a magia falha e responde que não haverá resultado relevante; não é possível saber se houve falha ou se a resposta realmente era neutra. Repetir a magia sobre o mesmo assunto sempre produz o primeiro resultado.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Muda a execução para um minuto e permite consultar uma divindade sobre um evento que ocorrerá em até um dia. A resposta pode ser uma frase, profecia ou enigma, geralmente oferecendo pistas. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda a execução para dez minutos e a duração para um minuto. Você pode fazer uma pergunta por rodada, que deve ser respondida com sim, não ou não sei; os deuses não são oniscientes. Requer 4º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "A chance de falha passa a ocorrer apenas com resultado 1 em 1d12."
+      },
+      {
+        "cost": "+12 PM",
+        "description": "A chance de falha passa a ocorrer apenas com resultado 1 em 1d20."
+      }
+    ]
+  },
+  "banimento": {
+    "execution": "1d3+1 rodadas",
+    "range": "curto",
+    "effect": "Expulsa uma criatura não nativa de Arton ou rompe a ligação de um morto-vivo com energias negativas.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Vontade parcial",
+    "description": "Expulsa uma criatura que não seja nativa de Arton. Um alvo originário de outro mundo é enviado a um local aleatório de seu mundo de origem; um morto-vivo tem sua ligação com energias negativas rompida e é reduzido a 0 PV. Se passar na resistência, em vez disso fica enjoado por 1d4 rodadas. Itens que se oponham ao alvo podem aumentar a CD em +2 cada, conforme avaliação do mestre.",
+    "enhancements": [
+      {
+        "cost": "+0 PM",
+        "description": "Remove a resistência. Em vez do efeito normal, devolve automaticamente uma criatura conjurada, como por uma magia de convocação, ao plano de origem."
+      }
+    ]
+  },
+  "barragem-elemental-de-vectorius": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Cria quatro esferas elementais que explodem em pontos escolhidos, causando dano e condições.",
+    "target": "efeito: 4 esferas elementais",
+    "duration": "instantânea",
+    "resistance": "Reflexos parcial",
+    "description": "Cria quatro esferas — ácido, eletricidade, fogo e frio — que voam até pontos escolhidos e explodem em áreas de 12 metros de raio, causando 6d6 de dano do respectivo tipo. Cada criatura atingida por mais de uma esfera faz um teste separado para cada explosão. Quem falhar também sofre o efeito correspondente: ácido deixa vulnerável até o fim da cena; eletricidade atordoa por uma rodada, uma vez por cena; fogo deixa em chamas; frio deixa lento até o fim da cena.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta em 2d6 o dano de cada esfera."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o tipo de dano de todas as esferas para essência, mantendo os efeitos adicionais como se o tipo original não tivesse mudado."
+      }
+    ]
+  },
+  "campo-antimagia": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Cria uma barreira móvel que suprime efeitos mágicos dentro de seu raio.",
+    "target": "você",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você é envolvido por uma barreira invisível de 3 metros de raio. Habilidades mágicas e itens mágicos que entrem nela ficam suprimidos enquanto permanecerem na área; criaturas convocadas que entrarem desaparecem e retornam à mesma posição quando o campo termina, se a duração da convocação ainda estiver ativa. Criaturas mágicas ou imbuídas de magia não são diretamente afetadas, mas não podem usar magias ou habilidades mágicas dentro do campo. Magias que dissipam outras não encerram o campo, dois campos na mesma área não se anulam, e artefatos e deuses maiores não são afetados.",
+    "enhancements": []
+  },
+  "campo-de-forca": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Cria uma película protetora que concede pontos de vida temporários.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Cria uma película protetora sobre você e concede 30 PV temporários.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda a execução para reação e a duração para instantânea. Em vez do efeito normal, concede RD 30 contra o próximo dano sofrido."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta os PV temporários ou a redução de dano para 50. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Aumenta os PV temporários ou a redução de dano para 70. Requer 4º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda o alcance para curto, o alvo para outra criatura ou objeto solto Enorme ou menor e a duração para sustentada. Cria uma esfera imóvel que impede a passagem de criaturas, objetos e efeitos que causem dano, embora permita respirar. Criaturas na área podem fazer Reflexos para evitar ficar presas; você pode se concentrar para manter o efeito. Requer 4º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Como o aprimoramento anterior, mas o conteúdo da esfera fica praticamente sem peso. Uma vez por rodada, você pode gastar uma ação livre para mover a esfera e seu conteúdo 9 metros em uma direção. Requer 4º círculo."
+      }
+    ]
+  },
+  "caminhos-da-natureza": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Espíritos naturais facilitam o deslocamento e a travessia de terrenos naturais.",
+    "target": "criaturas escolhidas",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Espíritos da natureza abrem caminho para as criaturas escolhidas, que recebem +3 metros de deslocamento e ignoram penalidades causadas por terreno difícil natural. Truque: muda o alcance para pessoal e o alvo para você; em vez do efeito normal, concede +5 em Sobrevivência para se orientar.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em +10 a CD para rastrear os alvos em terreno natural."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +3 metros o bônus de deslocamento."
+      }
+    ]
+  },
+  "camuflagem-ilusoria": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Distorce a imagem do alvo e concede camuflagem.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "A imagem do alvo fica enevoada, como se fosse vista através de um líquido, concedendo os benefícios de camuflagem leve.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Muda a duração para sustentada e distorce ainda mais a imagem, aumentando para 50% a chance de falha da camuflagem leve."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas. Requer 4º círculo."
+      }
+    ]
+  },
+  "circulo-da-justica": {
+    "execution": "completa",
+    "range": "curto",
+    "effect": "Cria uma área que dificulta ações furtivas e impede mentiras deliberadas.",
+    "target": "área: esfera com 9 m de raio",
+    "duration": "1 dia",
+    "resistance": "Vontade parcial",
+    "description": "Criaturas na área sofrem –10 em Acrobacia, Enganação, Furtividade e Ladinagem e não podem mentir deliberadamente, embora possam ser evasivas ou omitir informações. Quem passar na resistência sofre apenas –5 nas perícias e ainda pode mentir.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda a execução para padrão, o alcance para pessoal, o alvo para você, a duração para cena e remove a resistência. Em vez do efeito normal, torna visíveis criaturas e objetos invisíveis em alcance curto; o efeito de invisibilidade não é dissipado e retorna se o alvo sair do alcance."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta a penalidade nas perícias para –20 para quem falhar e –10 para quem passar. Requer 4º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda a duração para permanente e exige uma balança de prata no valor de T$ 5.000 como componente material.",
+        "specialCosts": "Balança de prata no valor de T$ 5.000."
+      }
+    ]
+  },
+  "circulo-da-restauracao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Cria um círculo luminoso que restaura pontos de vida e mana de criaturas vivas.",
+    "target": "área: esfera com 3 m de raio",
+    "duration": "5 rodadas",
+    "resistance": null,
+    "description": "Cria um círculo de luz. Toda criatura viva que terminar seu turno dentro dele recupera 3d8+3 PV e 1 PM. Mortos-vivos e criaturas que sofrem dano por luz perdem a mesma quantidade de PV e PM. Uma criatura pode recuperar no máximo 5 PM por dia com esta magia.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta a recuperação de PV em 1d8+1."
+      }
+    ]
+  },
+  "comando": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Dá uma ordem irresistível que o alvo deve obedecer em seu próximo turno.",
+    "target": "1 humanoide",
+    "duration": "1 rodada",
+    "resistance": "Vontade anula",
+    "description": "Você dá uma ordem que o alvo precisa ouvir e compreender. Se falhar na resistência, deve obedecer no próprio turno da melhor forma possível. Escolha uma opção: Fuja, afastando-se de você e usando suas ações para isso; Largue, soltando os itens que segura e sem poder pegá-los até o início do próximo turno; Pare, ficando pasmo por uma rodada, uma vez por cena; Senta, sentando-se como ação livre e sem poder se levantar até o início do próximo turno; ou Venha, aproximando-se de você e usando suas ações para isso.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alvo para 1 criatura."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um a quantidade de alvos."
+      }
+    ]
+  },
+  "concentracao-de-combate": {
+    "execution": "livre",
+    "range": "pessoal",
+    "effect": "Aprimora sua percepção de combate, permitindo escolher o melhor entre dois resultados de ataque.",
+    "target": "você",
+    "duration": "1 rodada",
+    "resistance": null,
+    "description": "Você antecipa os movimentos dos inimigos e identifica brechas em sua defesa. Quando faz um teste de ataque, rola dois dados e usa o melhor resultado.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda a execução para padrão e a duração para cena. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Além do normal, inimigos que atacarem você rolam dois dados e usam o pior resultado. Requer 3º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda a execução para padrão, o alcance para curto, o alvo para criaturas escolhidas e a duração para cena. Requer 4º círculo."
+      },
+      {
+        "cost": "+14 PM",
+        "description": "Muda a execução para padrão e a duração para um dia. Você recebe um sexto sentido que o alerta de perigos, fica imune às condições surpreendido e desprevenido e recebe +10 na Defesa e em Reflexos. Requer 5º círculo."
+      }
+    ]
+  },
+  "condicao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Permite acompanhar a posição e o estado físico e mágico dos alvos.",
+    "target": "até 5 criaturas",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Durante a duração, você conhece a posição e o estado dos alvos, incluindo PV atuais, condições e efeitos mágicos ativos. Depois de conjurada, a distância não importa; a magia deixa de detectar um alvo apenas se ele morrer ou for para outro plano.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em um o número de alvos."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda a duração para um dia."
+      }
+    ]
+  },
+  "compreensao": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Permite compreender idiomas escritos e se comunicar com criaturas sem idioma em comum.",
+    "target": "1 criatura ou texto",
+    "duration": "cena",
+    "resistance": "Vontade anula (veja descrição)",
+    "description": "Concede compreensão sobrenatural. Ao tocar um texto, você entende suas palavras mesmo sem conhecer o idioma. Ao tocar uma criatura inteligente, consegue se comunicar com ela mesmo sem compartilhar um idioma. Ao tocar uma criatura não inteligente, como um animal, percebe seus sentimentos.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para curto."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas. Você compreende todas as criaturas afetadas, mas só consegue ouvir os pensamentos de uma por vez."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, permite vasculhar os pensamentos dela para extrair informações; o alvo pode fazer Vontade para anular."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para pessoal e o alvo para você. Em vez do efeito normal, permite falar, entender e escrever qualquer idioma. Requer 3º círculo."
+      }
+    ]
+  },
+  "coluna-de-chamas": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Um pilar de fogo sagrado causa dano de fogo e luz na área.",
+    "target": "área: cilindro com 3 m de raio e 30 m de altura",
+    "duration": "instantânea",
+    "resistance": "Reflexos reduz à metade",
+    "description": "Um pilar de fogo sagrado desce dos céus e causa 6d6 de dano de fogo e 6d6 de dano de luz às criaturas e objetos livres na área.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em 1d6 o dano de fogo."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em 1d6 o dano de luz."
+      }
+    ]
+  },
+  "conjurar-elemental": {
+    "execution": "completa",
+    "range": "médio",
+    "effect": "Transforma uma porção de matéria elemental inerte em um parceiro elemental Grande.",
+    "target": "efeito: parceiro elemental",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Transforma uma porção de um elemento inerte em um elemental Grande do mesmo elemento. O elemental é um parceiro mestre do tipo destruidor e de mais um tipo permitido pelo elemento; a habilidade do destruidor custa apenas 2 PM. Ele auxilia somente você e não conta no seu limite de parceiros. Ar: assassino, perseguidor ou vigilante, com dano de eletricidade. Água: ajudante, guardião ou médico, com dano de frio. Fogo: atirador, combatente ou fortão, com dano de fogo. Terra: combatente, guardião ou montaria, com dano de impacto.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "O elemental passa a Enorme e recebe dois tipos de parceiro indicados para seu elemento."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Conjura um elemental de cada tipo. Ao lançar a magia, escolha se cada um auxiliará você ou um aliado em alcance. Requer 5º círculo."
+      }
+    ]
+  },
+  "consagrar": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Preenche a área com energia positiva e maximiza a cura fornecida por efeitos de luz.",
+    "target": "área: esfera com 9 m de raio",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Preenche a área com energia positiva. Dentro dela, os pontos de vida recuperados por efeitos de luz são maximizados.",
+    "enhancements": []
+  },
+  "contato-extraplanar": {
+    "execution": "completa",
+    "range": "pessoal",
+    "effect": "Estabelece contato mental com seres de outro plano e fornece dados de auxílio para testes.",
+    "target": "você",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Sua mente viaja a outro plano e entra em contato com entidades como gênios e demônios. Você firma um acordo pelo qual a entidade o auxilia em troca de consumir seu mana. Recebe 6d6 dados de auxílio; ao fazer um teste de perícia, pode gastar 1d6 e somar o resultado como bônus, mais dados conforme círculos acima do 3º que possa lançar. Sempre que um dado mostrar 6, a entidade consome 1 PM. A magia termina quando todos os dados forem gastos, você ficar sem PM ou o dia acabar.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um a quantidade de dados de auxílio."
+      },
+      {
+        "cost": "+8 PM",
+        "description": "Muda os dados de auxílio para d12. Sempre que um dado mostrar 12, a entidade consome 2 PM. Requer 4º círculo."
+      }
+    ]
+  },
+  "conjurar-monstro": {
+    "execution": "completa",
+    "range": "curto",
+    "effect": "Conjura uma criatura de energia que obedece a comandos e ataca seus inimigos.",
+    "target": "efeito: 1 criatura conjurada",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Conjura um monstro Pequeno feito de energia. Você escolhe sua aparência e se os ataques causam dano de corte, impacto ou perfuração. Ele surge em um espaço desocupado no alcance, age no início de seus turnos a partir da rodada seguinte e só pode existir um monstro desta magia por vez. Tem deslocamento 9 metros e pode realizar uma ação de movimento por rodada. Com uma ação padrão, você pode ordenar que se mova o dobro do deslocamento, ataque uma criatura adjacente causando 2d4+2 de dano do tipo escolhido ou sirva como ponto de origem para uma magia sua com execução padrão ou menor, pagando normalmente seus PM. O monstro tem Força 2, Destreza 3, os demais atributos nulos, Defesa igual à sua, 20 PV, usa seu valor de Reflexos e é imune a efeitos que exijam Fortitude ou Vontade. Não age sem ordens e desaparece se for destruído ou quando a magia terminar.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "O monstro recebe deslocamento de escalada ou natação igual ao seu deslocamento terrestre."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em 3 metros o deslocamento do monstro."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda o tipo de dano dos ataques do monstro para ácido, fogo, frio ou eletricidade."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta os PV do monstro em 10 para cada categoria de tamanho a partir de Pequeno."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o tamanho para Médio. Ele passa a ter Força 4, Destreza 3, 45 PV, deslocamento 12 metros e ataque de 2d6+6."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Concede redução de dano 5 contra dois tipos de dano escolhidos."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Concede a ordem Arma de Sopro: ao gastar 1 PM para ordená-la, o monstro causa o dobro do dano de seu ataque em um cone de 6 metros; Reflexos reduz à metade."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta o tamanho para Grande. Ele passa a ter Força 7, Destreza 2, 75 PV, deslocamento 12 metros e ataque de 4d6+10 com alcance de 3 metros. Requer 2º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Concede deslocamento de voo igual ao dobro do deslocamento terrestre."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Concede imunidade a dois tipos de dano escolhidos."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Aumenta o tamanho para Enorme. Ele passa a ter Força 11, Destreza 1, 110 PV, deslocamento 15 metros e ataque de 4d8+15 com alcance de 4,5 metros. Requer 4º círculo."
+      },
+      {
+        "cost": "+14 PM",
+        "description": "Aumenta o tamanho para Colossal. Ele passa a ter Força 15, Destreza 0, 180 PV, deslocamento 15 metros e ataque de 4d12+20 com alcance de 9 metros. Requer 5º círculo."
+      }
+    ]
+  },
+  "conjurar-mortos-vivos": {
+    "execution": "completa",
+    "range": "curto",
+    "effect": "Ergue seis esqueletos capangas feitos de energia negativa para lutar sob seu comando.",
+    "target": "efeito: 6 mortos-vivos",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Conjura seis esqueletos capangas Médios feitos de energia negativa em espaços desocupados dentro do alcance. Com uma ação de movimento, você os comanda para andar; cada esqueleto causa 1d6+2 de dano de trevas. Eles têm Força 2, Destreza 2, Defesa 18, 1 PV e os demais atributos nulos; falham automaticamente em testes de resistência e opostos, mas são imunes a atordoamento, cansaço, dano não letal, doença, encantamento, frio, ilusão, paralisia, sono e veneno. Desaparecem quando chegam a 0 PV ou quando a magia termina e não agem sem receber ordens. Usos criativos fora de combate ficam a critério do mestre.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de mortos-vivos conjurados."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Em vez de esqueletos, conjura carniçais. Eles mantêm as características gerais dos esqueletos, mas têm Força 3, Destreza 3, Defesa 27 e causam 1d8+3 de dano de trevas, além de perda de 1d8 PV por veneno. Uma criatura atingida deve passar em Fortitude ou fica paralisada por uma rodada; quem passar fica imune à paralisia dos carniçais por um dia. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Em vez de esqueletos, conjura sombras. Elas mantêm as características gerais dos esqueletos, mas têm Destreza 4, Defesa 35, são incorpóreas e causam 2d10 de dano de trevas. Criaturas vivas atingidas devem passar em Fortitude ou perdem 1d4 PM. As sombras perdem a incorporeidade quando expostas à luz do sol. Requer 4º círculo."
+      }
+    ]
+  },
+  "criar-ilusao": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria uma ilusão visual ou sonora simples em uma área.",
+    "target": "efeito: ilusão de até 4 cubos de 1,5 m",
+    "duration": "cena",
+    "resistance": "Vontade desacredita",
+    "description": "Cria uma ilusão visual, como uma criatura ou parede, ou sonora, como um grito ou uivo. A ilusão contém apenas imagens e sons simples, com volume equivalente a uma voz normal por cubo de 1,5 metro. Não cria cheiros, texturas, temperaturas ou sons complexos. Criaturas e objetos atravessam a ilusão sem sofrer dano, embora ela possa esconder armadilhas ou inimigos. A magia termina se você sair do alcance.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em um cubo de 1,5 metro a área da ilusão."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Permite criar imagens e sons combinados."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Permite criar sons complexos com volume equivalente ao de até cinco pessoas por cubo de 1,5 metro; você pode alterar o volume e a direção aparente do som com uma ação livre."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Permite criar odores e sensações térmicas, percebidos a uma distância igual ao dobro do tamanho máximo do efeito."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Permite criar sensações táteis. Criaturas que não saibam que a ilusão é falsa precisam passar em Vontade para atravessá-la; objetos ainda passam normalmente. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda a duração para sustentada e permite modificar livremente a ilusão com uma ação livre, sem acrescentar novos aprimoramentos depois da conjuração. Requer 3º círculo."
+      }
+    ]
+  },
+  "curar-ferimentos": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Canaliza luz para restaurar pontos de vida.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Você canaliza luz e recupera 2d8+2 PV da criatura tocada. Esta magia anula Infligir Ferimentos.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda o alvo para um morto-vivo. Em vez de curar, causa 1d8 de dano de luz; Vontade reduz à metade."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta a cura em 1d8+1."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Também remove uma condição de cansaço do alvo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para curto."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas."
+      }
+    ]
+  },
+  "escuridao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Faz um objeto emanar sombras que obscurecem uma área.",
+    "target": "1 objeto",
+    "duration": "cena",
+    "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
+    "description": "O objeto emana sombras em uma área de 6 metros de raio. Criaturas dentro dela recebem camuflagem leve por escuridão leve. Nenhuma fonte de luz natural ilumina essas sombras. Guardar o objeto interrompe a escuridão; ela retorna quando o objeto é revelado. Escuridão anula Luz.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em 1,5 metro o raio da área."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o efeito para escuridão total, bloqueando a visão dentro da área e através dela."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para uma criatura e a resistência para Fortitude parcial. Você lança a magia nos olhos do alvo, que fica cego pela cena; se passar na resistência, fica cego por uma rodada. Requer 2º círculo."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda a duração para um dia."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para pessoal e o alvo para você. Em vez do normal, você é envolto por sombras, recebe +10 em Furtividade e camuflagem leve. Requer 2º círculo."
+      }
+    ]
+  },
+  "explosao-de-chamas": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Um leque de chamas causa dano de fogo às criaturas na área.",
+    "target": "área: cone de 6 m",
+    "duration": "instantânea",
+    "resistance": "Reflexos reduz à metade",
+    "description": "Um leque de chamas irrompe de suas mãos, causando 2d6 de dano de fogo às criaturas na área.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda o alcance para curto, a área para alvo de um objeto e a resistência para Reflexos anula. Cria uma pequena explosão sem dano, capaz de acender vela, tocha ou fogueira, ou incendiar um objeto inflamável com RD 0; uma criatura que esteja com o objeto pode fazer o teste de resistência para evitar o efeito."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta o dano em 1d6."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda a resistência para Reflexos parcial. Quem passar sofre metade do dano; quem falhar também fica em chamas."
+      }
+    ]
+  },
+  "luz": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Faz um objeto emitir luz sem produzir calor.",
+    "target": "1 objeto",
+    "duration": "cena",
+    "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
+    "description": "O objeto emite luz em uma área de 6 metros de raio, sem produzir calor. Guardar o objeto interrompe a luz; ela retorna quando o objeto é revelado. Luz anula Escuridão.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em 3 metros o raio da área iluminada."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para um dia."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para permanente e exige pó de rubi no valor de T$ 50 como componente material. Não pode ser combinado com outros aprimoramentos.",
+        "specialCosts": "Pó de rubi no valor de T$ 50."
+      }
+    ]
+  },
+  "protecao-divina": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Cria uma barreira mística que melhora os testes de resistência do alvo.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Cria uma barreira mística invisível que concede +2 nos testes de resistência do alvo.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o bônus concedido."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a execução para reação, o alcance para curto e a duração para uma rodada. Em vez do normal, concede +5 no próximo teste de resistência do alvo, cumulativo com o efeito básico."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para uma esfera de 3 metros de raio. Todos os aliados dentro dela recebem o bônus. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Torna o alvo imune a efeitos mentais e de medo. Requer 3º círculo."
+      }
+    ]
+  },
+  "queda-suave": {
+    "execution": "reação",
+    "range": "curto",
+    "effect": "Reduz a velocidade de queda do alvo para evitar dano.",
+    "target": "1 criatura ou objeto Grande ou menor",
+    "duration": "até chegar ao solo ou cena, o que ocorrer primeiro",
+    "resistance": null,
+    "description": "O alvo cai lentamente, a 18 metros por rodada, o suficiente para não sofrer dano de queda. A execução como reação permite conjurar a magia rapidamente para salvar você ou um aliado de uma queda inesperada. Se lançada sobre um projétil, como uma flecha ou rocha, faz com que ele cause metade do dano normal. A magia só funciona com criaturas e objetos em queda livre; não reduz a força de golpes ou investidas.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda o alvo para um objeto Minúsculo. Em vez do efeito normal, permite gastar uma ação de movimento para levitar o objeto até 4,5 metros em qualquer direção."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para até dez criaturas ou objetos adequados."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em uma categoria o tamanho máximo do alvo."
+      }
+    ]
+  },
+  "enfeiticar": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Encanta o alvo, tornando-o prestativo em relação ao conjurador.",
+    "target": "1 humanoide",
+    "duration": "cena",
+    "resistance": "Vontade anula",
+    "description": "O alvo fica enfeitiçado. Um alvo hostil ou envolvido em combate recebe +5 no teste de resistência. Se você ou seus aliados realizarem qualquer ação hostil contra ele, a magia termina e sua atitude retorna ao estado anterior, ou piora conforme o mestre.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Em vez do efeito normal, sugere uma ação que o alvo deve realizar. A sugestão precisa parecer aceitável; ordens claramente perigosas ou absurdas encerram a magia. Quando o alvo executa a ação, o efeito termina."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para um espírito ou monstro. Requer 3º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Afeta todos os alvos dentro do alcance."
+      }
+    ]
+  },
+  "dissipar-magia": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Encerra efeitos mágicos ativos ou suprime temporariamente um item mágico.",
+    "target": "1 criatura, 1 objeto mágico ou esfera com 3 m de raio",
+    "duration": "instantânea",
+    "resistance": "Vontade anula contra item mágico",
+    "description": "Encerra os efeitos de magias ativas como se suas durações tivessem terminado; efeitos instantâneos, como dano já causado por Bola de Fogo ou Relâmpago, não podem ser dissipados. Ao afetar uma criatura ou área, faça um teste de Misticismo: você dissipa as magias cuja CD seja igual ou inferior ao resultado. Contra um item mágico, transforma-o em mundano por 1d6 rodadas; Vontade anula.",
+    "enhancements": [
+      {
+        "cost": "+12 PM",
+        "description": "Muda a área para uma esfera com 9 metros de raio e cria um efeito de disjunção: todas as magias na área são automaticamente dissipadas e todos os itens mágicos, exceto os que você carrega, tornam-se mundanos por uma cena. Cada item pode fazer Vontade para evitar o efeito. Requer 5º círculo."
+      }
+    ]
+  },
+  "hipnotismo": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Fascina o alvo com palavras e movimentos ritmados.",
+    "target": "1 animal ou humanoide",
+    "duration": "1d4 rodadas",
+    "resistance": "Vontade anula",
+    "description": "Suas palavras e movimentos ritmados deixam o alvo fascinado. A magia só afeta criaturas capazes de percebê-lo. Se usada em combate, o alvo recebe +5 no teste de resistência; se passar, fica imune a este efeito por um dia.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda a duração para uma rodada. Em vez de fascinado, o alvo fica pasmo; uma mesma criatura só pode ser afetada por este truque uma vez por cena."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Alvos que passem na resistência não percebem que foram vítimas de uma magia."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para animais ou humanoides escolhidos."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para sustentada."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Também afeta espíritos e monstros na área. Requer 2º círculo."
+      }
+    ]
+  },
+  "imagem-espelhada": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Cria duplicatas ilusórias que confundem inimigos e aumentam a Defesa.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Três cópias ilusórias suas surgem ao redor e imitam suas ações, dificultando que um inimigo saiba quem atacar. Você recebe +6 na Defesa. Cada ataque que erra contra você destrói uma cópia e reduz o bônus em 2. O atacante precisa ver as cópias para ser confundido; se você estiver invisível ou ele fechar os olhos, não recebe o bônus, embora ainda sofra as penalidades normais por não enxergar.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de cópias e em +2 o bônus na Defesa."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Quando uma cópia é destruída, emite um clarão que deixa ofuscada por uma rodada a criatura que a destruiu. Requer 2º círculo."
+      }
+    ]
+  },
+  "escudo-da-fe": {
+    "execution": "reação",
+    "range": "curto",
+    "effect": "Um escudo místico bloqueia momentaneamente um golpe e aumenta a Defesa do alvo.",
+    "target": "1 criatura",
+    "duration": "1 turno",
+    "resistance": null,
+    "description": "Um escudo místico se manifesta para bloquear um golpe e concede +2 na Defesa do alvo.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda a execução para padrão, o alcance para toque e a duração para cena."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Também concede camuflagem leve contra ataques à distância."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o bônus na Defesa."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a execução para padrão, o alcance para toque e a duração para cena. Cria uma ligação entre você e o alvo: ele sofre metade do dano de ataques e efeitos, e a outra metade é transferida a você. Se o alvo sair de alcance curto, a magia termina. Requer 2º círculo."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda a duração para um dia. Requer 2º círculo."
+      }
+    ]
+  },
+  "fisico-divino": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Fortalece o corpo do alvo, aumentando um ou mais atributos físicos.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Fortalece o corpo do alvo, concedendo +2 em Força, Destreza ou Constituição, à sua escolha. Esse aumento não concede PV ou PM adicionais.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Em vez do efeito normal, concede +2 nos três atributos físicos. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Em vez do efeito normal, concede +4 no atributo escolhido. Requer 4º círculo."
+      },
+      {
+        "cost": "+12 PM",
+        "description": "Em vez do efeito normal, concede +4 nos três atributos físicos. Requer 5º círculo."
+      }
+    ]
+  },
+  "erupcao-glacial": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Estacas de gelo irrompem do chão, causando dano e derrubando criaturas.",
+    "target": "área: quadrado de 6 m de lado",
+    "duration": "instantânea; as estacas permanecem pela cena",
+    "resistance": "Reflexos parcial",
+    "description": "Estacas de gelo irrompem do chão. Criaturas na área sofrem 4d6 de dano de corte e 4d6 de dano de frio, além de ficarem caídas. Quem passar em Reflexos evita o dano de corte e a queda. As estacas permanecem até o fim da cena, tornando a área terreno difícil e fornecendo cobertura leve às criaturas dentro dela ou atrás dela. As estacas são destruídas se sofrerem qualquer quantidade de dano por fogo mágico.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta em 2d6 o dano de frio e em 2d6 o dano de corte."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda a área para cilindro com 6 metros de raio e 6 metros de altura e a duração para sustentada. Em vez do efeito normal, cria uma tempestade de granizo que causa 3d6 de dano de impacto e 3d6 de dano de frio a todas as criaturas na área, sem teste de resistência. A tempestade fornece camuflagem leve e deixa o piso escorregadio, que conta como terreno difícil e exige testes de Acrobacia para manter o equilíbrio. Requer 4º círculo."
+      }
+    ]
+  },
+  "enxame-de-pestes": {
+    "execution": "completa",
+    "range": "médio",
+    "effect": "Conjura um enxame de pequenas criaturas que causa dano às criaturas em seu espaço.",
+    "target": "efeito: 1 enxame Médio, ocupando um quadrado de 1,5 m",
+    "duration": "sustentada",
+    "resistance": "Fortitude reduz à metade",
+    "description": "Conjura um enxame de criaturas à sua escolha, como besouros, gafanhotos, ratos, morcegos ou serpentes. O enxame pode atravessar espaços ocupados por outras criaturas e não impede que elas entrem em seu espaço. No fim de cada um de seus turnos, causa 2d12 de dano de corte a qualquer criatura em seu espaço. Você pode gastar uma ação de movimento para deslocá-lo 12 metros.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em 1d12."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda a resistência para Reflexos reduz à metade e o enxame para criaturas maiores, como gatos, guaxinins, compsognatos ou kobolds. Ele causa 3d12 de dano do tipo corte, impacto ou perfuração, à sua escolha."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta em um o número de enxames. Eles não podem ocupar o mesmo espaço. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda a resistência para Reflexos reduz à metade e o enxame para criaturas elementais. Ele causa 5d12 de dano de ácido, eletricidade, fogo ou frio, à sua escolha. Requer 4º círculo."
+      }
+    ]
+  },
+  "enxame-rubro-de-ichabod": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Conjura um enxame de pequenas criaturas da Tormenta que corrói as criaturas em seu espaço.",
+    "target": "efeito: 1 enxame Grande, ocupando um quadrado de 3 m",
+    "duration": "sustentada",
+    "resistance": "Reflexos reduz à metade",
+    "description": "Conjura um enxame de pequenas criaturas da Tormenta. Ele pode atravessar espaços ocupados por outras criaturas e não impede que outras entrem em seu espaço. No fim de cada um de seus turnos, causa 4d12 de dano de ácido a qualquer criatura em seu espaço. Você pode gastar uma ação de movimento para deslocá-lo 12 metros.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Além do dano normal, uma criatura que falhar no teste de Reflexos fica agarrada pelo enxame. Ela pode gastar uma ação padrão e fazer Acrobacia ou Atletismo para escapar; se você mover o enxame, a criatura fica livre."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em 1d12."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o tipo de dano para trevas."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta o enxame para Enorme, ocupando um quadrado de 6 metros de lado."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Concede deslocamento de voo de 18 metros e muda o espaço ocupado de quadrado para cubo."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Inclui parasitas que podem gerar novos enxames. No início de cada turno, role 1d6; com resultado 5 ou 6, surge um novo enxame adjacente a um já existente, à sua escolha. Você pode mover todos os enxames com uma única ação de movimento, mas eles não podem ocupar o mesmo espaço. Requer 4º círculo."
+      }
+    ]
+  },
+  "esculpir-sons": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Altera os sons emitidos pelo alvo, podendo omiti-los ou modificar suas características.",
+    "target": "1 criatura ou objeto",
+    "duration": "cena",
+    "resistance": "Vontade anula",
+    "description": "Altera os sons emitidos pelo alvo. A magia não cria sons novos, mas pode omiti-los, como silenciar uma carroça, ou transformá-los, como mudar uma voz para soar como o canto de um pássaro. Você não pode criar sons que não conhece nem fazer uma criatura falar em um idioma que desconhece. Depois de escolhida, a alteração não pode ser modificada. Se a voz de um conjurador for alterada drasticamente, ele não poderá lançar magias.",
+    "enhancements": []
+  },
+  "heroismo": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Imbui o alvo de coragem, proteção contra medo e poder de combate.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Imbui o alvo com coragem e valentia. Ele fica imune a medo, recebe 40 PV temporários e +4 nos testes de ataque e nas rolagens de dano contra o inimigo de maior ND na cena.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta para +6 o bônus nos testes de ataque e nas rolagens de dano."
+      }
+    ]
+  },
+  "infligir-ferimentos": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Canaliza energia negativa para causar dano de trevas ou curar mortos-vivos.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Fortitude reduz à metade",
+    "description": "Canaliza energia negativa contra o alvo, causando 2d8+2 de dano de trevas. Se o alvo for um morto-vivo, em vez disso recupera 2d8+2 PV. Infligir Ferimentos anula Curar Ferimentos.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Além do efeito normal, deixa o alvo fraco pela cena; passar na resistência evita a condição."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em 1d8+1."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Remove a resistência. Como parte da execução, você pode fazer um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e o efeito da magia."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas."
+      }
+    ]
+  },
+  "globo-da-verdade-de-gwen": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Cria um globo intangível que exibe uma cena vista anteriormente por uma criatura.",
+    "target": "efeito: 1 globo",
+    "duration": "cena",
+    "resistance": "Vontade anula quando a memória é de outra criatura",
+    "description": "Cria um globo flutuante e intangível de 50 cm de diâmetro. Ele mostra uma cena vista até uma semana antes por você ou por uma criatura que você toque ao conjurar a magia, permitindo que outras pessoas a vejam. Se a memória for de outra criatura, ela pode fazer Vontade para anular.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "O globo pode mostrar uma cena vista até um mês antes."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "O globo pode mostrar uma cena vista até um ano antes."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Ao conjurar, você pode tocar um cadáver; o globo mostra a última cena vista por essa criatura."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alcance para longo e cria dez globos, todos exibindo a mesma cena."
+      }
+    ]
+  },
+  "globo-de-invulnerabilidade": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Cria uma esfera mágica que suprime magias de círculo limitado dentro dela.",
+    "target": "você",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você é envolto por uma esfera mágica brilhante de 3 metros de raio que detém qualquer magia de 2º círculo ou menor. Magias não podem ser lançadas contra alvos dentro do globo e magias de área não produzem efeito nele; magias ainda podem ser lançadas de dentro para fora. Uma magia de dissipação só encerra o globo se for direcionada diretamente a você. Efeitos mágicos que entram na esfera são suprimidos, não dissipados, e voltam a funcionar ao sair, se ainda estiverem na duração. O globo é imóvel e não afeta criaturas ou objetos.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Passa a deter magias de até 3º círculo. Requer 4º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Passa a deter magias de até 4º círculo. Requer 5º círculo."
+      }
+    ]
+  },
+  "invisibilidade": {
+    "execution": "livre",
+    "range": "pessoal",
+    "effect": "Torna o alvo invisível, dificultando sua localização e ataques.",
+    "target": "você",
+    "duration": "1 rodada",
+    "resistance": null,
+    "description": "O alvo e seu equipamento ficam invisíveis, recebendo camuflagem total e +10 em Furtividade contra testes baseados em ouvir. Criaturas que não possam percebê-lo ficam desprevenidas contra seus ataques. A magia termina se o alvo realizar uma ação hostil contra uma criatura; ações contra objetos livres não a encerram. Objetos soltos pelo alvo ficam visíveis, enquanto objetos apanhados por ele também se tornam invisíveis. Partes de itens que ultrapassem seu alcance corpo a corpo natural permanecem visíveis, e uma fonte de luz nunca fica invisível.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda a execução para padrão, o alcance para toque e o alvo para uma criatura ou objeto Grande ou menor."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda a duração para cena. Requer 3º círculo."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda a duração para sustentada e cria uma esfera de invisibilidade: o alvo e criaturas a até 3 metros dele ficam invisíveis. A esfera acompanha o alvo; criaturas ainda ficam visíveis quando realizam ações hostis, e qualquer coisa que saia dela torna-se visível. Não pode ser combinado com outros aprimoramentos. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda a execução para padrão, o alcance para toque e o alvo para uma criatura. A magia não termina se o alvo realizar uma ação hostil. Requer 4º círculo."
+      }
+    ]
+  },
+  "ilusao-lacerante": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria uma ilusão de perigo mortal que causa dano psíquico não letal a quem acredita nela.",
+    "target": "área: cubo de 9 m",
+    "duration": "sustentada",
+    "resistance": "Vontade anula",
+    "description": "Cria uma ilusão de algum perigo mortal. Ao conjurar, criaturas na área fazem Vontade; quem falhar acredita que a ilusão é real e sofre 3d6 de dano psíquico não letal. No início de cada turno, uma criatura que permaneça na área repete o teste e sofre o dano novamente se falhar. Apenas criaturas que falharem veem a ilusão e racionalizam seus efeitos, mesmo que pareçam se repetir.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta o dano em 2d6."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta a área para um cubo de 90 metros. Requer 4º círculo."
+      }
+    ]
+  },
+  "guardiao-divino": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Invoca um elemental de luz que cura ferimentos e remove condições usando pontos de luz.",
+    "target": "efeito: elemental de luz Pequeno",
+    "duration": "cena ou até ser descarregado",
+    "resistance": null,
+    "description": "Invoca um elemental Pequeno na forma de um orbe de luz. Ele é incorpóreo, imune a dano e ilumina como uma tocha, possuindo 100 pontos de luz. Uma vez por rodada, durante seu turno, pode voar até 18 metros e gastar pontos de luz para curar criaturas em alcance curto: cada ponto restaura 1 PV ou, por 3 pontos, remove uma condição entre abalado, apavorado, alquebrado, atordoado, cego, confuso, debilitado, enjoado, esmorecido, exausto, fascinado, fatigado, fraco, frustrado, ofuscado, pasmo, sangrando, surdo ou vulnerável. A magia termina quando o elemental fica sem pontos de luz.",
+    "enhancements": []
+  },
+  "libertacao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Liberta o alvo de efeitos que restrinjam ou impeçam seu deslocamento.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "O alvo fica imune a efeitos de movimento e ignora efeitos que impeçam ou restrinjam seu deslocamento. Também pode usar habilidades que exigem liberdade de movimentos mesmo quando estiver usando armadura ou escudo.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Também permite caminhar sobre água ou outros líquidos com deslocamento normal, sem proteger contra os efeitos nocivos do líquido."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Também permite escolher 20 em todos os testes de Atletismo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Também permite escolher 20 em todos os testes de Acrobacia e realizar suas manobras mesmo sem treinamento."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para até cinco criaturas."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Também dissipa Aprisionamento."
+      }
+    ]
+  },
+  "lendas-e-historias": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Revela informações sobre uma criatura, objeto ou local tocado.",
+    "target": "1 criatura, objeto ou local",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você descobre informações sobre a criatura, objeto ou local tocado. A cada rodada em que mantém a magia, aprende todas as informações sobre o alvo como se tivesse passado em todos os testes de Conhecimento pertinentes; suas habilidades e, se for uma criatura, suas estatísticas de jogo, como raça, classe, nível, atributos, magias, resistências e fraquezas. Se for um item mágico, descobre seu efeito e funcionamento. Também descobre se o alvo está sob influência de alguma magia e todas as informações sobre os efeitos ativos.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Muda a execução para um dia e o alcance para ilimitado. Exige uma cuba de ouro cheia de água e ingredientes mágicos no valor de T$ 1.000 como componente material. Você ainda precisa ter alguma informação sobre o alvo, como nome, descrição ou localização.",
+        "specialCosts": "Cuba de ouro cheia de água e ingredientes mágicos no valor de T$ 1.000."
+      }
+    ]
+  },
+  "ligacao-telepatica": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Cria um elo mental que permite comunicação telepática entre os alvos.",
+    "target": "2 criaturas voluntárias com Inteligência –3 ou maior",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Cria um elo mental entre duas criaturas voluntárias com Inteligência –3 ou maior; você pode ser uma delas. As criaturas podem se comunicar independentemente do idioma ou da distância, mas não se estiverem em mundos diferentes.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de alvos."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, cria um elo que permite a você ver e ouvir pelos sentidos da criatura, desde que gaste uma ação de movimento."
+      }
+    ]
+  },
+  "perdicao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Amaldiçoa os alvos, reduzindo sua precisão e o dano causado.",
+    "target": "criaturas escolhidas",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Amaldiçoa os alvos, que sofrem –1 nos testes de ataque e nas rolagens de dano. Perdição anula Bênção.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em –1 as penalidades nos testes de ataque e nas rolagens de dano. A penalidade máxima é limitada pelo círculo máximo de magia que você pode lançar."
+      }
+    ]
+  },
+  "primor-atletico": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Aprimora os limites físicos do alvo, aumentando deslocamento e capacidade atlética.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Modifica os limites físicos do alvo, que recebe +9 metros de deslocamento e +10 em Atletismo.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Além do normal, concede +20 em testes de Atletismo para saltar, totalizando +30."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Além do normal, permite escalar paredes e tetos sem testes de Atletismo, desde que o alvo mantenha pelo menos uma mão livre. O alvo não fica desprevenido enquanto escala."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda a execução para movimento, o alcance para pessoal, o alvo para você e a duração para instantânea. Você salta até uma criatura em alcance curto e pousa adjacente a ela. Se fizer um ataque corpo a corpo contra ela neste turno, recebe os benefícios e penalidades de uma investida e causa um dado extra de dano com a arma."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Além do normal, ao fazer testes de perícias baseadas em Força, Destreza ou Constituição, o alvo rola dois dados e escolhe o melhor. Não afeta testes de ataque ou resistência. Requer 2º círculo."
+      }
+    ]
+  },
+  "pele-de-pedra": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Reveste a pele do alvo com pedra e concede redução de dano.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Sua pele ganha aspecto e dureza de rocha, concedendo redução de dano 5.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para toque e o alvo para uma criatura."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda a duração para um dia."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Sua pele ganha aspecto e dureza de aço e a redução de dano aumenta para 10. Requer 4º círculo."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alcance para toque, o alvo para uma criatura, a duração para 1d4 rodadas e adiciona Fortitude anula. Em vez do efeito normal, transforma o alvo e seu equipamento em uma estátua inerte e sem consciência, com os mesmos PV da criatura e RD 8. Se for quebrada, a criatura morre. Requer 4º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Como o aprimoramento de estátua, mas a duração passa a permanente. Requer 5º círculo."
+      }
+    ]
+  },
+  "premonicao": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Permite antever acontecimentos e refazer um teste recém realizado.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Vislumbres do futuro permitem reavaliar suas ações. Uma vez por rodada, você pode rolar novamente um teste que acabou de realizar, mas deve aceitar o novo resultado.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Muda a execução para reação, o alcance para curto, o alvo para uma criatura e a duração para instantânea. A magia só pode ser usada em uma criatura que acabou de fazer um teste; ela deve aceitar a nova rolagem. Uma criatura involuntária pode fazer Vontade para negar."
+      },
+      {
+        "cost": "+10 PM",
+        "description": "Muda a duração para um dia."
+      }
+    ]
+  },
+  "potencia-divina": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Aumenta o tamanho e a força do conjurador e concede redução de dano.",
+    "target": "você",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você canaliza o poder de sua divindade, aumenta uma categoria de tamanho (seu equipamento muda de acordo), recebe +4 em Força e redução de dano 10. Enquanto estiver sob o efeito, não pode lançar magias.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 o bônus de Força."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta em 5 a redução de dano."
+      }
+    ]
+  },
+  "nevoa": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Cria uma nuvem espessa que obscurece a visão.",
+    "target": "efeito: nuvem com 6 m de raio e 6 m de altura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Uma névoa espessa surge em um ponto escolhido e obscurece a visão. Criaturas a até 1,5 metro têm camuflagem leve; a partir de 3 metros, têm camuflagem total. Um vento forte dispersa a névoa em quatro rodadas e um vendaval em uma rodada. A magia não funciona sob a água.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "A magia também funciona sob a água, criando uma nuvem de tinta."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Você pode escolher criaturas no alcance ao conjurar; elas enxergam através da névoa. Requer 2º círculo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "A nuvem tem um cheiro horrível. No início de seus turnos, criaturas dentro dela e criaturas com faro em alcance curto devem fazer Fortitude; se falharem, ficam enjoadas por uma rodada."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "A nuvem fica esverdeada e cáustica. No início de seus turnos, criaturas dentro dela sofrem 2d4 de dano de ácido."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta em 2d4 o dano de ácido da nuvem cáustica."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "A nuvem fica espessa, quase sólida. Criaturas dentro dela têm deslocamento reduzido para 3 metros e sofrem –2 nos testes de ataque e nas rolagens de dano."
+      }
+    ]
+  },
+  "sono": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Um cansaço místico faz o alvo adormecer ou ficar exausto.",
+    "target": "1 humanoide",
+    "duration": "cena",
+    "resistance": "Vontade parcial",
+    "description": "Um cansaço místico recai sobre o alvo. Se falhar na resistência, fica inconsciente e caído; se estiver em combate ou outra situação perigosa, em vez disso fica exausto por uma rodada e depois fatigado. Se passar, fica fatigado por 1d4 rodadas.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Alvos que falharem na resistência ficam exaustos por 1d4+1 rodadas, em vez de apenas uma rodada."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para uma criatura."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Afeta todos os alvos válidos à sua escolha dentro do alcance."
+      }
+    ]
+  },
+  "vitalidade-fantasma": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Suga energia vital do ambiente e concede pontos de vida temporários.",
+    "target": "você",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Você suga energia vital da terra e recebe 2d10 PV temporários. Esses pontos de vida temporários desaparecem ao final da cena.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em 1d10 os PV temporários recebidos. Caso a magia cause dano em uma situação específica, em vez disso aumenta o dano causado em 1d10."
+      }
+    ]
+  },
+  "leque-cromatico": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Um cone de luzes brilhantes atordoa e ofusca criaturas na área.",
+    "target": "área: cone de 4,5 m",
+    "duration": "instantânea; ofuscamento pela cena",
+    "resistance": "Vontade parcial",
+    "description": "Um cone de luzes brilhantes surge de suas mãos. Animais e humanoides na área ficam atordoados por uma rodada (uma mesma criatura só pode sofrer esse efeito uma vez por cena; Vontade anula) e ofuscados pela cena. A magia não afeta criaturas cegas.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Além do normal, as criaturas afetadas ficam vulneráveis pela cena."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Também afeta espíritos e monstros na área. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Também afeta construtos, espíritos, monstros e mortos-vivos na área. Requer 3º círculo."
+      }
+    ]
+  },
+  "lanca-ignea-de-aleph": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Dispara um projétil de magma que causa dano de fogo e perfuração e incendeia o alvo.",
+    "target": "1 criatura",
+    "duration": "instantânea; chamas persistem",
+    "resistance": "Reflexos parcial",
+    "description": "Dispara um projétil de magma contra o alvo, causando 4d6 de dano de fogo e 4d6 de dano de perfuração e deixando-o em chamas. As chamas causam 2d6 de dano por rodada, em vez do dano normal de fogo. Se passar em Reflexos, o alvo sofre metade do dano e não fica em chamas. Respingos de rocha incandescente atingem as criaturas adjacentes ao alvo; cada uma deve fazer Reflexos ou também fica em chamas.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta em 2d6 o dano inicial e em 1d6 o dano causado pelas chamas."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda a duração para cena ou até ser descarregada. Em vez do efeito normal, cria quatro dardos de lava que flutuam ao seu lado. Uma vez por rodada, como ação livre, você pode disparar um dardo contra uma criatura, causando o efeito normal da magia. Requer 4º círculo."
+      }
+    ]
+  },
+  "manto-de-sombras": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Transforma o conjurador em uma forma fantasmagórica incorpórea.",
+    "target": "você",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você assume uma forma fantasmagórica invisível, mas pode se mostrar usando uma ação de movimento. Recebe deslocamento de voo 18 metros e, por ser incorpóreo, pode atravessar objetos sólidos, mas fica limitado aos limites do local ou a alcance curto da criatura-alvo. Você vê e ouve como se estivesse presente no local e pode falar mentalmente com qualquer criatura que veja, desde que compartilhem um idioma.",
+    "enhancements": [
+      {
+        "cost": "+10 PM",
+        "description": "Além do normal, sua projeção pode lançar magias sem componentes materiais e com duração diferente de sustentada. Sua forma funciona como na magia Forma Etérea, sendo afetada por magias de abjuração e essência, mas as magias lançadas por ela podem afetar criaturas corpóreas."
+      }
+    ]
+  },
+  "purificacao": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Remove uma condição prejudicial do alvo.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Purifica a criatura tocada, removendo uma condição entre abalado, apavorado, alquebrado, atordoado, cego, confuso, debilitado, enjoado, envenenado, esmorecido, exausto, fascinado, fatigado, fraco, frustrado, lento, ofuscado, paralisado, pasmo ou surdo.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Também recupera todos os PV perdidos por veneno."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Em vez de uma, remove todas as condições listadas."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Também permite que o alvo solte qualquer item amaldiçoado que esteja segurando, mas não remove a maldição do item."
+      }
+    ]
+  },
+  "raio-do-enfraquecimento": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Um raio púrpura drena as forças do alvo, deixando-o fatigado ou vulnerável.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": "Fortitude parcial",
+    "description": "Você dispara um raio púrpura que drena as forças do alvo. Se falhar na resistência, fica fatigado; se passar, fica vulnerável. Como efeitos mágicos não se acumulam, lançar esta magia duas vezes contra o mesmo alvo não o deixa exausto.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda o alcance para toque e a resistência para Fortitude anula. Em vez do normal, sua mão emana um brilho púrpura e, ao tocar o alvo, ele fica fatigado."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Se falhar na resistência, o alvo fica exausto; se passar, fica fatigado. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Como o aprimoramento anterior, mas muda o alvo para criaturas escolhidas. Requer 3º círculo."
+      }
+    ]
+  },
+  "orientacao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Guia o alvo, permitindo que escolha o melhor entre dois resultados em um teste de perícia.",
+    "target": "1 criatura",
+    "duration": "1 rodada",
+    "resistance": null,
+    "description": "No próximo teste de perícia, o alvo rola dois dados e usa o melhor resultado.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para cena. Em vez do efeito normal, escolha um atributo; sempre que o alvo fizer um teste de perícia baseado nele, rola dois dados e usa o melhor. Não se aplica a testes de ataque ou resistência. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Como o aprimoramento anterior, mas escolha entre os três atributos físicos ou os três atributos mentais. Requer 3º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para criaturas escolhidas. Requer 3º círculo."
+      }
+    ]
+  },
+  "raio-solar": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Uma rajada de energia positiva percorre uma linha, causando dano de luz e ofuscando criaturas.",
+    "target": "área: linha de 30 m",
+    "duration": "instantânea",
+    "resistance": "Reflexos reduz à metade e evita ofuscamento",
+    "description": "Você canaliza uma poderosa rajada de energia positiva que ilumina o campo de batalha. Criaturas na linha sofrem 4d8 de dano de luz (ou 4d12 se forem mortos-vivos) e ficam ofuscadas por uma rodada. Se passarem em Reflexos, sofrem metade do dano e não ficam ofuscadas.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda a duração para cena e remove a resistência. Em vez do normal, cria um facho de luz que ilumina a área; uma vez por rodada, você pode mudar sua direção como ação livre."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano ou a cura em 1d8, ou em 1d12 contra mortos-vivos."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Em vez do normal, criaturas vivas escolhidas na área recuperam 4d8 PV; as demais sofrem o dano normal."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Criaturas que falharem na resistência ficam cegas por 1d4 rodadas."
+      }
+    ]
+  },
+  "relampago": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Dispara um raio elétrico em linha reta, causando dano de eletricidade.",
+    "target": "área: linha de 30 m",
+    "duration": "instantânea",
+    "resistance": "Reflexos reduz à metade",
+    "description": "Você dispara um poderoso raio que causa 6d6 de dano de eletricidade em todas as criaturas e objetos livres na área.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em 2d6."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alcance para médio e a área para criaturas escolhidas. Em vez do normal, você dispara vários relâmpagos, um para cada alvo, causando 6d6 de dano de eletricidade. Requer 3º círculo."
+      }
+    ]
+  },
+  "mente-divina": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Fortalece a mente do alvo, aumentando um ou mais atributos mentais.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Fortalece a mente do alvo, que recebe +2 em Inteligência, Sabedoria ou Carisma, à sua escolha. Esse aumento não concede PV, PM ou perícias adicionais.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Em vez do normal, concede +2 nos três atributos mentais. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Em vez do normal, concede +4 no atributo escolhido. Requer 4º círculo."
+      },
+      {
+        "cost": "+12 PM",
+        "description": "Em vez do normal, concede +4 nos três atributos mentais. Requer 5º círculo."
+      }
+    ]
+  },
+  "suporte-ambiental": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Protege o alvo contra condições ambientais extremas e permite respirar em ambientes incompatíveis.",
+    "target": "1 criatura",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Facilita a sobrevivência em ambientes hostis. O alvo fica imune aos efeitos de calor e frio extremos, pode respirar na água se normalmente respira ar (ou vice-versa) e não sufoca em fumaça densa.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas."
+      }
+    ]
+  },
+  "voz-divina": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Permite conversar com criaturas de qualquer raça ou tipo, mesmo sem idioma em comum.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Você pode conversar com criaturas de qualquer raça e tipo — animais, construtos, espíritos, humanoides, monstros ou mortos-vivos. Pode fazer perguntas e entende as respostas mesmo sem idioma em comum ou se a criatura não for capaz de falar, respeitando os limites de sua Inteligência. A atitude da criatura não muda, mas você pode usar Diplomacia para tentar alterá-la.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Você concede vida temporária a um cadáver, suficiente para que responda a perguntas. O conhecimento é limitado ao que a criatura tinha em vida e as respostas são curtas e enigmáticas. Um corpo só pode ser alvo uma vez e a magia não funciona se a cabeça tiver sido destruída."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Você também pode conversar com plantas, inclusive monstruosas, e rochas. Elas têm percepção limitada dos arredores e normalmente fornecem respostas simples."
+      }
+    ]
+  },
+  "sopro-da-salvacao": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Um cone de energia positiva cura aliados e remove condições prejudiciais.",
+    "target": "área: cone de 9 m",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Você enche os pulmões de luz e energia positiva e sopra um cone de poeira reluzente. A magia afeta apenas seus aliados na área, curando 2d8+4 PV e removendo de cada alvo uma condição entre abalado, atordoado, apavorado, alquebrado, cego, confuso, debilitado, enfeitiçado, enjoado, esmorecido, exausto, fascinado, fatigado, fraco, frustrado, lento, paralisado, pasmo ou surdo.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta a cura em 1d8+2."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Além do normal, se um aliado estiver com PV negativos, seus PV são levados a 0 antes de receber a cura."
+      }
+    ]
+  },
+  "refugio": {
+    "execution": "completa",
+    "range": "curto",
+    "effect": "Cria um domo imóvel que protege contra condições ambientais e permite descanso.",
+    "target": "efeito: domo com 6 m de raio",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Cria um domo imóvel, quase opaco por fora e transparente por dentro. Ele protege contra calor, frio e forças pequenas, como neve e vento comuns, mas não contra efeitos capazes de causar dano, como flechas ou Bola de Fogo. Por ser quase opaco, criaturas dentro dele têm camuflagem total contra ataques vindos de fora. Criaturas podem entrar e sair livremente. Descansar dentro do domo permite recuperação normal de PV e PM.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Envolve os limites do domo com fumaça escura e espessa. Criaturas de fora não conseguem enxergar nem ouvir o que acontece dentro; criaturas de dentro enxergam e ouvem normalmente o exterior. A fumaça também bloqueia magias de adivinhação."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Em vez do domo, cria uma cabana que comporta até dez criaturas Médias. Descansar nela concede recuperação confortável, recuperando PV e PM iguais ao dobro do nível. A cabana possui paredes de madeira, telhado, porta, duas janelas e mobília simples."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Em vez do normal, cria uma mansão extradimensional que comporta até cem criaturas Médias, com quartos luxuosos, comida, bebida e dez servos fantasmagóricos como na magia Servos Invisíveis. Descansar nela concede recuperação luxuosa, recuperando PV e PM iguais ao triplo do nível. A mansão tem uma única entrada, uma porta de luz que você pode tornar visível ou invisível como ação livre; apenas criaturas escolhidas por você podem passar. Requer 4º círculo."
+      }
+    ]
+  },
+  "santuario": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Protege o alvo contra ações hostis, impedindo que criaturas o ataquem livremente.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": "Vontade anula",
+    "description": "Qualquer criatura que tente fazer uma ação hostil contra o alvo deve passar em Vontade. Se falhar, perde a ação e não pode tentar novamente enquanto a magia durar. Santuário não protege contra efeitos de área. O próprio alvo também não pode realizar ações hostis, incluindo forçar outras criaturas a atacá-lo, ou a magia é dissipada; pode, porém, usar habilidades e magias de cura e suporte.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas dentro do alcance. Requer 4º círculo."
+      }
+    ]
+  },
+  "bencao": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Abençoa aliados, aumentando seus ataques e danos.",
+    "target": "aliados",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Abençoa seus aliados, que recebem +1 nos testes de ataque e nas rolagens de dano. Bênção anula Perdição.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alvo para um cadáver e a duração para uma semana. O cadáver não se decompõe nem pode ser transformado em morto-vivo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +1 os bônus nos testes de ataque e nas rolagens de dano. O bônus máximo é limitado pelo círculo máximo de magia que você pode lançar."
+      }
+    ]
+  },
+  "aviso": {
+    "execution": "movimento",
+    "range": "longo",
+    "effect": "Envia um aviso telepático ao alvo, com alerta, mensagem ou indicação de localização.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Envia um aviso telepático a uma criatura, mesmo que você não possa vê-la ou não tenha linha de efeito. Escolha um modo: Alerta, que concede +5 no próximo teste de Iniciativa e nos testes de Percepção até o fim da próxima cena; Mensagem, que transmite uma mensagem sua de até 25 palavras, desde que vocês compartilhem um idioma; ou Localização, que informa ao alvo onde você está naquele momento, sem atualizar a posição se você se mover.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta o alcance em um fator de 10."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Se escolher Mensagem, o alvo pode enviar uma resposta de até 25 palavras até o fim do próximo turno dele."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Se escolher Localização, muda a duração para cena e o alvo continua sabendo onde você está mesmo que se mova."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta em um o número de alvos."
+      }
+    ]
+  },
+  "bola-de-fogo": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Uma esfera incandescente explode, causando dano de fogo em uma área.",
+    "target": "área: esfera com 6 m de raio",
+    "duration": "instantânea",
+    "resistance": "Reflexos reduz à metade",
+    "description": "Cria uma poderosa explosão que causa 6d6 de dano de fogo a todas as criaturas e objetos livres na área.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em 2d6."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a área para uma esfera flamejante de 1,5 metro de diâmetro e a duração para cena. Em vez do normal, cria uma esfera que causa 3d6 de dano a qualquer criatura no mesmo espaço. Você pode gastar uma ação de movimento para fazê-la voar 9 metros em qualquer direção. Ela é imune a dano, mas pode ser apagada com água. Uma criatura só pode sofrer dano da esfera uma vez por rodada."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda a duração para um dia ou até ser descarregada. Em vez do normal, cria uma pequena pedra flamejante que pode ser arremessada em alcance curto e detonada como reação, causando o dano da magia em uma esfera com 6 metros de raio."
+      }
+    ]
+  },
+  "flecha-acida": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Dispara um projétil corrosivo que causa dano de ácido e pode corroer equipamentos.",
+    "target": "1 criatura ou objeto",
+    "duration": "instantânea; muco corrosivo persiste",
+    "resistance": "Reflexos parcial",
+    "description": "Dispara um projétil que causa 4d6 de dano de ácido. Se falhar em Reflexos, o alvo fica coberto por muco corrosivo e sofre mais 2d6 de dano de ácido no início dos dois próximos turnos. Contra um objeto que não esteja em posse de uma criatura, a magia causa dano dobrado e ignora a redução de dano do objeto.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Além do normal, se o alvo coberto pelo muco estiver usando armadura ou escudo, o item é corroído e perde permanentemente 1 ponto do bônus na Defesa. O item pode ser consertado com Ofício."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em 1 o ponto de redução do bônus na Defesa do item corroído."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em 1d6 o dano inicial e o dano causado por rodada."
+      }
+    ]
+  },
+  "tranquilidade": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Emana serenidade, acalmando o alvo e impedindo ações agressivas.",
+    "target": "1 animal ou humanoide",
+    "duration": "cena",
+    "resistance": "Vontade parcial",
+    "description": "Você emana ondas de serenidade. Se falhar na resistência, o alvo tem sua atitude alterada para indiferente e não pode atacar nem realizar ações agressivas. Se passar, sofre –2 nos testes de ataque. Qualquer ação hostil contra o alvo ou seus aliados dissipa a magia e faz o alvo retornar à atitude anterior, ou pior, conforme o mestre.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alvo para uma criatura."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em um o número de alvos."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para médio e o alvo para criaturas escolhidas. Requer 3º círculo."
+      }
+    ]
+  },
+  "vestimenta-da-fe": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Fortalece uma armadura, escudo ou vestuário, aumentando a Defesa.",
+    "target": "1 armadura, escudo ou vestuário",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Fortalece o item tocado. Uma armadura ou escudo recebe +2 no bônus de Defesa; um vestuário passa a fornecer +2 na Defesa, sem se acumular com o bônus de uma armadura. Os efeitos desta magia contam como bônus de encanto.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "O objeto também concede o mesmo bônus nos testes de resistência. Requer 3º círculo."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta em +1 o bônus concedido."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "O objeto também concede redução de dano 5. Requer 4º círculo."
+      }
+    ]
+  },
+  "detectar-ameacas": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Detecta criaturas hostis e armadilhas que entram na área e alerta sobre sua origem e posição.",
+    "target": "área: esfera com 18 m de raio",
+    "duration": "cena ou até ser descarregada",
+    "resistance": null,
+    "description": "Você recebe uma intuição aguçada sobre perigos ao redor. Quando uma criatura hostil ou armadilha entra na área, faz um teste de Percepção contra CD definida pelo mestre. Se passar, descobre a origem, a direção e a distância do perigo; se falhar, sabe apenas que existe um perigo.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Também revela a raça ou espécie e o poder da criatura detectada, indicado pela intensidade de sua aura: tênue para criaturas de 1º a 6º nível ou ND, moderada de 7º a 12º, poderosa de 13º a 20º e avassaladora acima do 20º."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Você não fica surpreendido contra perigos detectados com sucesso e recebe +5 nos testes de resistência contra armadilhas. Requer 2º círculo."
+      }
+    ]
+  },
+  "visao-mistica": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Permite enxergar e identificar auras mágicas.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Seus olhos brilham com uma luz azul e passam a enxergar auras mágicas. Você detecta todas as auras mágicas em alcance médio e recebe informações sobre elas sem gastar ações. Além disso, pode gastar uma ação de movimento para descobrir se uma criatura que possa perceber em alcance médio é capaz de lançar magias e qual é a aura gerada pelas magias de círculo mais alto que ela pode lançar.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Concede visão no escuro."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para um dia."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Também permite enxergar objetos e criaturas invisíveis, que aparecem como formas translúcidas."
+      }
+    ]
+  },
+  "velocidade": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Acelera o alvo, permitindo realizar uma ação adicional por turno.",
+    "target": "1 criatura",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "O alvo pode realizar uma ação padrão ou de movimento adicional por turno. Essa ação adicional não pode ser usada para lançar magias ou ativar engenhocas.",
+    "enhancements": [
+      {
+        "cost": "+0 PM",
+        "description": "Muda a duração para cena. A ação adicional só pode ser de movimento. Uma criatura só pode receber uma ação adicional por turno por meio desta magia."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda o alvo para criaturas escolhidas no alcance. Requer 4º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda o alcance para pessoal e o alvo para você. Além do corpo, sua mente é acelerada e a ação adicional pode ser usada para lançar magias e ativar engenhocas. Requer 4º círculo."
+      }
+    ]
+  },
+  "voo": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Concede ao alvo deslocamento de voo.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Você recebe deslocamento de voo de 12 metros. Voar é tão simples quanto andar: você pode atacar e lançar magias normalmente enquanto voa. Quando a magia termina, você desce lentamente até o chão, como se estivesse sob efeito de Queda Suave.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para toque e o alvo para uma criatura."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda a duração para um dia. Requer 4º círculo."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alcance para curto e o alvo para até dez criaturas. Requer 4º círculo."
+      }
+    ]
+  },
+  "runa-de-protecao": {
+    "execution": "1 hora",
+    "range": "toque",
+    "effect": "Inscreve uma runa que explode quando uma criatura entra na área protegida.",
+    "target": "área com 6 m de raio",
+    "duration": "permanente até ser descarregada",
+    "resistance": "varia conforme o efeito",
+    "description": "Você escreve uma runa pessoal em uma superfície fixa, como parede ou chão, protegendo uma área de 6 metros de raio. Quando uma criatura entra na área, a runa explode e causa 6d6 de dano a todos os alvos a até 6 metros. A criatura que ativou a runa não tem direito a teste de resistência; as demais podem fazer Reflexos para reduzir o dano à metade. Ao conjurar, escolha ácido, eletricidade, fogo, frio, luz ou trevas e determine condições específicas para ativar a runa, como a presença de goblins ou mortos-vivos. Você também pode definir uma palavra mágica que impeça sua ativação. Uma criatura pode encontrar a runa com Investigação e desarmá-la com Ladinagem.",
+    "enhancements": []
+  },
+  "mapear": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Desenha um mapa da região em uma superfície plana.",
+    "target": "1 superfície ou objeto plano",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Uma fagulha percorre a superfície afetada, queimando-a enquanto desenha um mapa da região onde você está. Se conhecer o lugar, o mapa será completo; caso contrário, apresentará apenas um esboço geral e um ponto de referência. A magia não revela criaturas nem objetos, apenas o terreno e suas características."
+  },
+  "silencio": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria uma área onde nenhum som é produzido ou pode ser ouvido.",
+    "target": "área: esfera com 6 m de raio",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Um silêncio sepulcral recai sobre a área e nenhum som é produzido nela. Todas as criaturas dentro dela ficam surdas. Como lançar magias exige palavras mágicas, normalmente nenhuma magia pode ser lançada dentro da área.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda a área para alvo de um objeto. Em vez do normal, o objeto emana uma área de silêncio com 3 metros de raio. Se o objeto estiver com uma criatura involuntária, ela pode fazer Vontade para anular."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para cena. Em vez do normal, nenhum som pode deixar a área, mas criaturas dentro dela podem falar, ouvir e lançar magias com palavras mágicas normalmente."
+      }
+    ]
+  },
+  "servos-invisiveis": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Conjura servos invisíveis que realizam tarefas simples sob suas ordens.",
+    "target": "efeito: até 3 servos invisíveis",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Cria até três servos invisíveis e silenciosos, capazes de realizar tarefas simples, como apanhar lenha, colher frutos, varrer o chão ou alimentar um cavalo. Podem manter arrumada uma mansão ou pequena torre e preparar um acampamento. Também podem ajudar em tarefas mais complexas, como pesquisas ou preparação de poções, mas isso consome sua energia mágica. Você pode sacrificar um servo para receber +2 em um teste de perícia (exceto ataque ou resistência); esse bônus não é cumulativo. Os servos não são criaturas reais, não podem lutar nem resistir a dano ou efeitos e falham automaticamente em testes de resistência e opostos.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de servos conjurados."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Você pode comandar os servos a realizar uma única tarefa em seu lugar. Em termos de jogo, eles passam automaticamente em um teste de perícia com CD máxima igual ao seu nível +2 para cada servo conjurado."
+      }
+    ]
+  },
+  "servo-divino": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Invoca um espírito enviado pela divindade para cumprir uma tarefa.",
+    "target": "efeito: criatura conjurada",
+    "duration": "cena ou até ser descarregada",
+    "resistance": null,
+    "specialCosts": "Pagamento de T$ 100 ao espírito; a forma de pagamento é definida pelo mestre.",
+    "description": "Você pede à sua divindade que envie um espírito para ajudá-lo. Ele realiza uma tarefa à sua escolha que possa ser cumprida em até uma hora, desde algo simples, como usar suas asas para levá-lo ao topo de uma montanha, até algo complexo, como escoltar camponeses até um castelo. A magia é descarregada quando a criatura cumpre a tarefa, retornando ao seu plano natal. O tipo de criatura é escolhido pelo mestre, de acordo com as necessidades da tarefa.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Muda a duração para um dia ou até ser descarregada. O espírito realiza uma tarefa que exija até um dia; o pagamento aumenta para T$ 500.",
+        "specialCosts": "Pagamento de T$ 500 ao espírito."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda a duração para uma semana ou até ser descarregada. O espírito realiza uma tarefa que exija até uma semana; o pagamento aumenta para T$ 1.000.",
+        "specialCosts": "Pagamento de T$ 1.000 ao espírito."
+      }
+    ]
+  },
+  "servo-morto-vivo": {
+    "execution": "completa",
+    "range": "toque",
+    "effect": "Reanima um cadáver como esqueleto ou zumbi obediente.",
+    "target": "1 cadáver de humanoide, animal ou monstro",
+    "duration": "instantânea",
+    "resistance": null,
+    "specialCosts": "Ônix negro no valor de T$ 100.",
+    "description": "Transforma o cadáver tocado em um esqueleto ou zumbi, conforme o estado de conservação do corpo. O morto-vivo obedece a todos os seus comandos, mesmo que sejam suicidas. Se o acompanhar, funciona como parceiro iniciante de um tipo escolhido entre ajudante, atirador, combatente, fortão, guardião ou montaria. Uma vez por rodada, quando você sofre dano, pode sacrificar o servo morto-vivo para evitar esse dano; ele é destruído e não pode ser reanimado.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Em vez de esqueleto ou zumbi, cria uma sombra. Ela funciona como parceiro veterano, escolhido entre assassino, combatente ou perseguidor; o restante da magia permanece igual."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda o componente material para ferramentas de embalsamar no valor de T$ 1.000. Em vez de esqueleto ou zumbi, cria uma múmia, que funciona como parceiro mestre escolhido entre ajudante, destruidor, guardião ou médico. Requer 4º círculo.",
+        "specialCosts": "Ferramentas de embalsamar no valor de T$ 1.000."
+      }
+    ]
+  }
+};
+
 function createSpellEntries(type, entries) {
   return entries.flatMap(([circle, school, names]) =>
     names.map((name) => ({
@@ -311,6 +2574,12 @@ function createSpellEntries(type, entries) {
       type,
       circle,
       school,
+      ...spellDetailsById[name
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "")],
     })),
   );
 }

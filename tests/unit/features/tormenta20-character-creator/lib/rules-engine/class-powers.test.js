@@ -30,7 +30,15 @@ const classIds = [
 describe("poderes específicos de classe", () => {
   test("possui catálogo para as 14 classes", () => {
     for (const classId of classIds) {
-      expect(getClassPowers(classId).length).toBeGreaterThan(0);
+      const powers = getClassPowers(classId);
+
+      expect(powers.length).toBeGreaterThan(0);
+      expect(
+        powers.every(
+          ({ description }) =>
+            typeof description === "string" && description.length > 0,
+        ),
+      ).toBe(true);
     }
   });
 
