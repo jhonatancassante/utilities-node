@@ -368,6 +368,7 @@ function CharacterProgression({
         trainedSkills: prefixValidation.trainedSkills,
         proficiencies: prefixValidation.proficiencies,
         deity,
+        grantedPowers: deityPowers,
         knownSpellIds: allSelectedKnownSpellIds,
         powers: [...currentSelectedPowers.general, ...currentSelectedPowers.class],
         tormentaPowers: currentSelectedPowers.tormenta,
