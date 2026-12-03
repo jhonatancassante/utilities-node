@@ -265,6 +265,7 @@ function CharacterProgression({
       creationValidation.attributes,
       draft.raceId,
       draft.raceSelections,
+      draft.gender,
       draft.classId,
       classChoices,
       trainedSkills,
@@ -413,6 +414,62 @@ function CharacterProgression({
   const spellcastingClasses = Object.entries(classLevels).filter(
     ([classId, level]) => level > 0 && spellcastingClassIds.includes(classId),
   );
+
+  const devotionClasses = Object.keys(classLevels).filter((classId) =>
+    ["paladin", "cleric", "druid"].includes(classId),
+  );
+  const selectedDeity = deity ? deities[deity] : null;
+  const deityPowerCount = classLevels.cleric || classLevels.druid
+    ? 2
+    : deity
+      ? 1
+      : 0;
+  const eligibleDeityOptions = deityOptions.filter((deityOption) =>
+    devotionClasses
+      .filter((classId) => ["paladin", "druid"].includes(classId))
+      .every((classId) =>
+        canChooseDeity({
+          deityId: deityOption.id,
+          raceId: draft.raceId,
+          lineage: draft.raceSelections?.lineage,
+          classIds: [classId],
+          gender: draft.gender,
+        }).eligible,
+      ),
+  );
+  const deityPowerContext = {
+    level: progression.characterLevel,
+    classLevels,
+    classIds: Object.keys(classLevels),
+    classPaths: Object.fromEntries(
+      Object.entries(classChoices).map(([id, choices]) => [
+        id,
+        choices?.path || choices?.magicPath,
+      ]),
+    ),
+    classFeatures: progression.progression?.classFeatures || [],
+    maximumSpellCircle: progression.progression?.maximumSpellCircle || 0,
+    attributes: progression.effectiveAttributes,
+    trainedSkills: progression.trainedSkills,
+    proficiencies: progression.proficiencies,
+    deity,
+    grantedPowers: deityPowers,
+    powers: [...selectedPowers.general, ...selectedPowers.class],
+    tormentaPowers: selectedPowers.tormenta,
+    knownSpellIds: progression.knownSpellIds || allSelectedKnownSpellIds,
+  };
+  const deityPowerOptions = (selectedDeity?.grantedPowers || []).map((powerId) => {
+    const power = grantedPowers[powerId];
+    const requirements = power
+      ? evaluateRequirements(power.requirements, deityPowerContext)
+      : { eligible: false, missing: ["Poder concedido inválido"] };
+    return {
+      id: powerId,
+      name: power?.name || powerId,
+      eligible: requirements.eligible,
+      missing: requirements.missing,
+    };
+  });
 
   return (
     <section className={styles.section}>
@@ -937,68 +994,6 @@ function CharacterProgression({
                       </div>
                     )}
 
-                  {classId === "paladin" && classLevel === 1 && (
-                    <div className={styles.classChoiceFields}>
-                      <label className={styles.field}>
-                        <span>Divindade do Paladino</span>
-                        <select
-                          value={deityId}
-                          onChange={(event) => {
-                            setDeityId(event.target.value);
-                            if (event.target.value) setWorshipGood(false);
-                          }}
-                        >
-                          <option value="">Selecione uma divindade</option>
-                          {deityOptions.map((deityOption) => (
-                            <option key={deityOption.id} value={deityOption.id}>
-                              {deityOption.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className={styles.choiceCheck}>
-                        <input
-                          type="checkbox"
-                          checked={worshipGood}
-                          onChange={(event) => {
-                            setWorshipGood(event.target.checked);
-                            if (event.target.checked) setDeityId("");
-                          }}
-                        />
-                        Cultuar o bem em vez de uma divindade
-                      </label>
-                    </div>
-                  )}
-
-                  {classId === "cleric" && classLevel === 1 && (
-                    <div className={styles.classChoiceFields}>
-                      <label className={styles.field}>
-                        <span>Divindade do Clérigo</span>
-                        <select
-                          value={deityId}
-                          onChange={(event) => setDeityId(event.target.value)}
-                        >
-                          <option value="">Selecione uma divindade</option>
-                          {deityOptions.map((deityOption) => (
-                            <option key={deityOption.id} value={deityOption.id}>
-                              {deityOption.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className={styles.choiceCheck}>
-                        <input
-                          type="checkbox"
-                          checked={worshipPantheon}
-                          onChange={(event) =>
-                            setWorshipPantheon(event.target.checked)
-                          }
-                        />
-                        Cultuar o Panteão como um todo
-                      </label>
-                    </div>
-                  )}
-
                   {index > 0 && (
                     <button
                       type="button"
@@ -1030,6 +1025,108 @@ function CharacterProgression({
           >
             + Adicionar próximo nível
           </button>
+
+          <div className={styles.devotionSection}>
+            <h3>Devoção</h3>
+            <p className={styles.note}>
+              A devoção é única para o personagem. Clérigos e Druidas recebem
+              dois poderes concedidos; outras devoções concedem um.
+            </p>
+            <label className={styles.field}>
+              <span>Divindade</span>
+              <select
+                value={deityId}
+                disabled={Boolean(draft.deityId) || worshipGood || worshipPantheon}
+                onChange={(event) => {
+                  setDeityId(event.target.value);
+                  setDeityPowers([]);
+                  if (event.target.value) {
+                    setWorshipGood(false);
+                    setWorshipPantheon(false);
+                  }
+                }}
+              >
+                <option value="">Sem devoção</option>
+                {eligibleDeityOptions.map((deityOption) => (
+                  <option key={deityOption.id} value={deityOption.id}>
+                    {deityOption.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {classLevels.paladin > 0 && (
+              <label className={styles.choiceCheck}>
+                <input
+                  type="checkbox"
+                  checked={worshipGood}
+                  disabled={Boolean(draft.deityId) || worshipPantheon}
+                  onChange={(event) => {
+                    setWorshipGood(event.target.checked);
+                    if (event.target.checked) {
+                      setDeityId("");
+                      setDeityPowers([]);
+                    }
+                  }}
+                />
+                Cultuar o bem e a justiça como um todo (Paladino).
+              </label>
+            )}
+            {classLevels.cleric > 0 && (
+              <label className={styles.choiceCheck}>
+                <input
+                  type="checkbox"
+                  checked={worshipPantheon}
+                  disabled={Boolean(draft.deityId) || worshipGood}
+                  onChange={(event) => {
+                    setWorshipPantheon(event.target.checked);
+                    if (event.target.checked) {
+                      setDeityId("");
+                      setDeityPowers([]);
+                    }
+                  }}
+                />
+                Cultuar o Panteão como um todo (Clérigo; sem poderes concedidos).
+              </label>
+            )}
+            {selectedDeity && (
+              <div className={styles.deityPowerList}>
+                <strong>
+                  Poderes concedidos ({deityPowers.length}/{deityPowerCount})
+                </strong>
+                {deityPowerOptions.map((option) => {
+                  const selected = deityPowers.includes(option.id);
+                  const disabled =
+                    (!option.eligible || deityPowers.length >= deityPowerCount) &&
+                    !selected;
+                  return (
+                    <label
+                      className={styles.deityPowerOption}
+                      key={option.id}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        disabled={disabled}
+                        onChange={(event) =>
+                          setDeityPowers((current) =>
+                            event.target.checked
+                              ? [...current, option.id]
+                              : current.filter((id) => id !== option.id),
+                          )
+                        }
+                      />
+                      <span>
+                        <strong>{option.name}</strong>
+                        {!option.eligible && option.missing.length > 0 && (
+                          <small>{option.missing.join(", ")}</small>
+                        )}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           {spellcastingClasses.length > 0 && (
             <div className={styles.spellSection}>
