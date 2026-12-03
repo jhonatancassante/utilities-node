@@ -131,7 +131,7 @@ const classFeatureLabels = {
   "special-attack-12": "Ataque Especial +12",
   "special-attack-16": "Ataque Especial +16",
   "special-attack-20": "Ataque Especial +20",
-  tough: "Duro de Matar",
+  tough: "Durão",
   "extra-attack": "Ataque Extra",
   champion: "Campeão",
   ingenuity: "Engenhosidade",
