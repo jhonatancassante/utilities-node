@@ -111,6 +111,11 @@ export function validateCharacterCreation(draft) {
   }
 
   const racialSkills = draft.racialSkills || [];
+  const raceMemorySkill =
+    draft.raceSelections?.posthumousMemory?.type === "trained-skill"
+      ? [draft.raceSelections.posthumousMemory.id]
+      : [];
+  const raceGrantedSkills = [...racialSkills, ...raceMemorySkill];
   const requiredRacialSkillCount = race?.traits?.bonusTrainedSkillCount || 0;
   if (racialSkills.length !== requiredRacialSkillCount) {
     if (requiredRacialSkillCount > 0) {
@@ -173,12 +178,12 @@ export function validateCharacterCreation(draft) {
     ...(originResult.selected?.skills || []),
     ...(draft.versatilitySkills || []),
     ...(draft.deformitySkills || []),
-    ...(draft.raceSelections?.posthumousMemory?.type === "trained-skill"
-      ? [draft.raceSelections.posthumousMemory.id]
-      : []),
   ]);
-  if (racialSkills.some((skillId) => alreadyTrainedSkills.has(skillId))) {
-    errors.push("Uma perícia adicional da raça já foi escolhida por outra habilidade.");
+  if (
+    new Set(raceGrantedSkills).size !== raceGrantedSkills.length ||
+    raceGrantedSkills.some((skillId) => alreadyTrainedSkills.has(skillId))
+  ) {
+    errors.push("Uma perícia concedida pela raça já foi escolhida por outra habilidade.");
   }
 
   if (draft.deityId) {
@@ -234,15 +239,10 @@ export function validateCharacterCreation(draft) {
         raceId: draft.raceId,
       });
 
-      const raceMemorySkill =
-        draft.raceSelections?.posthumousMemory?.type === "trained-skill"
-          ? [draft.raceSelections.posthumousMemory.id]
-          : [];
       const trainedSkills = new Set([
         ...(classSkillResult.selected || []),
         ...(originResult.selected?.skills || []),
-        ...(draft.racialSkills || []),
-        ...raceMemorySkill,
+        ...raceGrantedSkills,
         ...(draft.versatilitySkills || []),
         ...(draft.deformitySkills || []),
       ]);
@@ -279,10 +279,7 @@ export function validateCharacterCreation(draft) {
     skillScores,
     trainedSkills: [
       ...(classSkillResult.selected || []),
-      ...(draft.racialSkills || []),
-      ...(draft.raceSelections?.posthumousMemory?.type === "trained-skill"
-        ? [draft.raceSelections.posthumousMemory.id]
-        : []),
+      ...raceGrantedSkills,
       ...(draft.versatilitySkills || []),
       ...(draft.deformitySkills || []),
       ...(originResult.selected?.skills || []),
