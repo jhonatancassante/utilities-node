@@ -660,3 +660,83 @@
   display: inline;
   white-space: nowrap;
 }
+
+
+.rollControls {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 8px 0 14px;
+}
+
+.rollButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 42px;
+  padding: 9px 15px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  background: var(--accent);
+  color: white;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.rollButton:hover {
+  filter: brightness(1.06);
+}
+
+.rollButton:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.rolledResults {
+  display: grid;
+  gap: 9px;
+  width: 100%;
+  padding: 13px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-primary);
+}
+
+.rolledResults > strong {
+  font-size: 0.84rem;
+}
+
+.rolledValues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rolledValue {
+  display: grid;
+  min-width: 58px;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+
+.rolledValue > strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolledValue small {
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+}
+
+.rolledResults p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
