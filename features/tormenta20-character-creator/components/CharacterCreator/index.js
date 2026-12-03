@@ -44,6 +44,7 @@ const initialDraft = {
   originId: "acolyte",
   deityId: "",
   worshipGood: false,
+  worshipPantheon: false,
   baseAttributes: initialAttributes,
   flexibleAttributes: [],
   racialSkills: [],
@@ -532,6 +533,9 @@ function CharacterCreator() {
       intelligenceSkills: [],
       classChoices: {},
       deityPowers: [],
+      deityId: "",
+      worshipGood: false,
+      worshipPantheon: false,
     }));
     setSubmitted(false);
     setHasStarted(true);
@@ -555,6 +559,7 @@ function CharacterCreator() {
       deityId,
       deityPowers: [],
       worshipGood: false,
+      worshipPantheon: false,
     }));
     setSubmitted(false);
     setHasStarted(true);
@@ -660,7 +665,7 @@ function CharacterCreator() {
   const intelligenceOptions = skillOptions.filter(
     ({ id }) => !getUnavailableSkillIds("intelligenceSkills").includes(id),
   );
-  const deityPowerCount = draft.classId === "paladin" ? 2 : 1;
+  const deityPowerCount = ["cleric", "druid"].includes(draft.classId) ? 2 : 1;
   const deityPowers = selectedDeity
     ? selectedDeity.grantedPowers
         .map((id) => grantedPowers[id])
