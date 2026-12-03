@@ -2558,6 +2558,57 @@ const spellDetailsById = {
         "specialCosts": "Ferramentas de embalsamar no valor de T$ 1.000."
       }
     ]
+  },
+  "teia": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Cria camadas de fibras pegajosas que enredam criaturas e dificultam o deslocamento.",
+    "target": "área: cubo com 6 m de lado",
+    "duration": "cena",
+    "resistance": "Reflexos anula",
+    "description": "Cria várias camadas de fibras entrelaçadas e pegajosas na área. Criaturas que falharem na resistência ficam enredadas e podem se libertar com uma ação padrão e um teste de Acrobacia ou Atletismo. A área ocupada é terreno difícil. A teia é inflamável: ataques que causem dano de fogo destroem as partes atingidas, libertando as criaturas enredadas, mas deixando-as em chamas.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Além do normal, criaturas que falharem na resistência também ficam imóveis."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "No início de seus turnos, a magia afeta novamente qualquer criatura na área, exigindo um novo teste de Reflexos. Requer 2º círculo."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta em uma categoria o tamanho máximo da criatura afetada, até Colossal, ou dobra a quantidade de espaços de um objeto."
+      }
+    ]
+  },
+  "tranca-arcana": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Tranca magicamente uma porta ou objeto que possa ser aberto ou fechado.",
+    "target": "1 objeto Grande ou menor",
+    "duration": "permanente",
+    "resistance": null,
+    "specialCosts": "Chave de bronze no valor de T$ 25.",
+    "description": "Tranca magicamente uma porta ou outro objeto que possa ser aberto ou fechado, como baú ou caixa, aumentando em +10 a CD dos testes de Força ou Ladinagem para abri-lo. Você pode abrir livremente sua própria tranca.",
+    "enhancements": [
+      {
+        "cost": "Truque",
+        "description": "Muda o alcance para curto. Em vez do normal, permite abrir ou fechar um objeto Grande ou menor, como porta ou baú, mas não afeta objetos trancados."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para curto e a duração para instantânea. Em vez do normal, abre portas, baús e janelas trancados, presos, barrados ou protegidos por Tranca Arcana à sua escolha; também afrouxa grilhões e solta correntes."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta em +5 a CD para abrir o objeto."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para um objeto de qualquer tamanho, podendo afetar até os portões de um castelo. Requer 3º círculo."
+      }
+    ]
   }
 };
 
