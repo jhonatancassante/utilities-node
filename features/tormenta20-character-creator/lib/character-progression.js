@@ -13,7 +13,10 @@ import {
   evaluateRequirements,
 } from "./rules-engine/choices.js";
 import { getAvailableClassPowers } from "./rules-engine/class-powers.js";
-import { resolveSpellcastingLoadout } from "./rules-engine/spellcasting.js";
+import {
+  getSpellcastingProgress,
+  resolveSpellcastingLoadout,
+} from "./rules-engine/spellcasting.js";
 import { calculateSkillBonus } from "./rules-engine/calculations.js";
 import { skills } from "./rules-engine/data/skills.js";
 import { spells } from "./rules-engine/data/spells.js";
