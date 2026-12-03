@@ -53,6 +53,11 @@ const spellSchoolOptions = [
   ["transmutation", "Transmutação"],
 ];
 const extraPowerOptions = {
+  "foco-em-magia": {
+    key: "schoolId",
+    label: "Escola de magia escolhida",
+    options: spellSchoolOptions,
+  },
   "school-specialist": {
     key: "schoolId",
     label: "Escola de magia escolhida",
