@@ -79,6 +79,18 @@ describe("motor de regras de Tormenta20 — características de classe", () => {
 });
 
 describe("motor de regras de Tormenta20 — classe inicial", () => {
+
+  test("rejeita níveis de classe negativos ou não inteiros", () => {
+    expect(() =>
+      calculateMulticlassStats({
+        attributes: {},
+        classLevels: { arcanist: 2, warrior: -1 },
+        primaryClassId: "arcanist",
+        classChoices: { arcanist: { magicPath: "mago" } },
+      }),
+    ).toThrow("O nível de cada classe deve estar entre 0 e 20.");
+  });
+
   test("exige classe inicial explícita para personagens multiclasse", () => {
     expect(() =>
       calculateMulticlassStats({

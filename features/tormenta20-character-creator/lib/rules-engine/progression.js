@@ -65,9 +65,17 @@ export function calculateMulticlassStats({
   shieldDefense = 0,
   otherDefense = 0,
 }) {
-  const entries = Object.entries(classLevels || {}).filter(
-    ([, level]) => level > 0,
-  );
+  const classEntries = Object.entries(classLevels || {});
+
+  if (
+    classEntries.some(
+      ([, level]) => !Number.isInteger(level) || level < 0 || level > 20,
+    )
+  ) {
+    throw new Error("O nível de cada classe deve estar entre 0 e 20.");
+  }
+
+  const entries = classEntries.filter(([, level]) => level > 0);
 
   if (entries.length === 0) {
     throw new Error("Informe ao menos um nível de classe.");
