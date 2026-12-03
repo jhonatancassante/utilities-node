@@ -342,11 +342,24 @@ const entries = [
   ],
 ];
 
+const repeatablePowerIds = new Set([
+  "foco-em-pericia",
+  "foco-em-magia",
+  "proficiencia",
+  "treinamento-em-pericia",
+]);
+
 export const generalPowers = Object.freeze(
   Object.fromEntries(
     entries.map(([id, name, category, requirements]) => [
       id,
-      { id, name, category, requirements },
+      {
+        id,
+        name,
+        category,
+        requirements,
+        repeatable: repeatablePowerIds.has(id),
+      },
     ]),
   ),
 );

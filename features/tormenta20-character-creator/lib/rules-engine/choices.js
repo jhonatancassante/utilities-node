@@ -306,8 +306,15 @@ export function resolveOriginBenefits({
       errors.push("Não escolha a mesma perícia mais de uma vez.");
     }
 
-    if (new Set(selectedPowers).size !== selectedPowers.length) {
-      errors.push("Não escolha o mesmo poder mais de uma vez.");
+    const duplicatedPowers = selectedPowers.filter(
+      (powerId, index) =>
+        selectedPowers.indexOf(powerId) !== index &&
+        !generalPowersById[powerId]?.repeatable &&
+        !tormentaPowersById[powerId]?.repeatable,
+    );
+
+    if (duplicatedPowers.length > 0) {
+      errors.push("Não escolha o mesmo poder mais de uma vez, exceto quando ele for repetível.");
     }
 
     if (selectedSkills.some((id) => !origin.skills.includes(id))) {
