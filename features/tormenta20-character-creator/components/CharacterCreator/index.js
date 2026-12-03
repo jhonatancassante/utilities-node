@@ -197,16 +197,55 @@ function ToggleList({
   disabledIds = [],
   maxSelection = Infinity,
 }) {
-  const selectedIds = new Set(selected);
+  const selectedCounts = selected.reduce((counts, id) => {
+    counts.set(id, (counts.get(id) || 0) + 1);
+    return counts;
+  }, new Map());
 
   return (
     <div className={styles.optionGrid}>
       {options.map((option) => {
-        const isSelected = selectedIds.has(option.id);
-        const disabled =
-          option.disabled ||
-          (disabledIds.includes(option.id) && !isSelected) ||
-          (!isSelected && selected.length >= maxSelection);
+        const selectedCount = selectedCounts.get(option.id) || 0;
+        const isSelected = selectedCount > 0;
+        const unavailable = disabledIds.includes(option.id) && !isSelected;
+        const limitReached = selected.length >= maxSelection;
+        const disabled = option.disabled || unavailable || (!isSelected && limitReached);
+
+        if (option.repeatable) {
+          return (
+            <div
+              className={
+                styles.repeatableOption +
+                (isSelected ? " " + styles.switchSelected : "") +
+                (disabled ? " " + styles.disabled : "")
+              }
+              key={option.id}
+            >
+              <span>{option.name}</span>
+              <div className={styles.repeatableControls}>
+                <button
+                  type="button"
+                  className={styles.repeatableButton}
+                  disabled={!isSelected}
+                  onClick={() => onToggle(option.id, "remove")}
+                  aria-label={"Remover uma escolha de " + option.name}
+                >
+                  −
+                </button>
+                <strong aria-live="polite">{selectedCount}</strong>
+                <button
+                  type="button"
+                  className={styles.repeatableButton}
+                  disabled={disabled}
+                  onClick={() => onToggle(option.id, "add")}
+                  aria-label={"Adicionar uma escolha de " + option.name}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          );
+        }
 
         return (
           <label
@@ -272,15 +311,23 @@ function CharacterCreator() {
     setHasStarted(true);
   }
 
-  function toggleArrayValue(key, value) {
+  function toggleArrayValue(key, value, action) {
     setDraft((current) => {
       const selected = current[key] || [];
-      return {
-        ...current,
-        [key]: selected.includes(value)
+      let nextSelected;
+
+      if (action === "add") {
+        nextSelected = [...selected, value];
+      } else if (action === "remove") {
+        const index = selected.indexOf(value);
+        nextSelected = selected.filter((_, itemIndex) => itemIndex !== index);
+      } else {
+        nextSelected = selected.includes(value)
           ? selected.filter((entry) => entry !== value)
-          : [...selected, value],
-      };
+          : [...selected, value];
+      }
+
+      return { ...current, [key]: nextSelected };
     });
     setSubmitted(false);
     setHasStarted(true);
@@ -342,6 +389,79 @@ function CharacterCreator() {
     event.preventDefault();
     setSubmitted(true);
     setHasStarted(true);
+  }
+
+  function updateKnowledgeSpecializations(source, nextValues) {
+    setDraft((current) => ({
+      ...current,
+      knowledgeSpecializations: {
+        ...current.knowledgeSpecializations,
+        [source]: nextValues,
+      },
+    }));
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function renderKnowledgeSpecializations(source, selected) {
+    if (!selected.includes("knowledge")) {
+      return null;
+    }
+
+    const specializations = draft.knowledgeSpecializations[source] || [""];
+
+    return (
+      <div className={styles.knowledgeSpecializations}>
+        <strong>Variações de Conhecimento</strong>
+        {specializations.map((specialization, index) => (
+          <div className={styles.knowledgeSpecializationRow} key={index}>
+            <input
+              value={specialization}
+              onChange={(event) => {
+                const nextValues = [...specializations];
+                nextValues[index] = event.target.value;
+                updateKnowledgeSpecializations(source, nextValues);
+              }}
+              placeholder="Ex.: História, Arcano, Geografia..."
+              maxLength={60}
+              aria-label={"Especialização de Conhecimento " + (index + 1)}
+            />
+            <button
+              type="button"
+              className={styles.repeatableButton}
+              disabled={specializations.length === 1}
+              onClick={() =>
+                updateKnowledgeSpecializations(
+                  source,
+                  specializations.filter((_, itemIndex) => itemIndex !== index),
+                )
+              }
+              aria-label={"Remover especialização " + (index + 1)}
+            >
+              −
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className={styles.addSpecialization}
+          onClick={() =>
+            updateKnowledgeSpecializations(source, [...specializations, ""])
+          }
+        >
+          + Adicionar variação
+        </button>
+      </div>
+    );
+  }
+
+  function renderSkillSpecializations(source, selected, allowedOptions = []) {
+    return (
+      <>
+        {renderCraftSpecialization(source, selected, allowedOptions)}
+        {renderKnowledgeSpecializations(source, selected)}
+      </>
+    );
   }
 
   function renderCraftSpecialization(source, selected, allowedOptions = []) {
@@ -520,6 +640,21 @@ function CharacterCreator() {
       }));
     }
 
+    const knowledgeLabels = Object.values(draft.knowledgeSpecializations || {})
+      .flat()
+      .map((value) => value.trim())
+      .filter(Boolean);
+
+    if (id === "knowledge" && knowledgeLabels.length > 0) {
+      return knowledgeLabels.map((specialization, index) => ({
+        id: "knowledge-" + index,
+        name: "Conhecimento (" + specialization + ")",
+        trained,
+        trainedOnly: true,
+        score,
+      }));
+    }
+
     return [
       {
         id,
@@ -583,7 +718,7 @@ function CharacterCreator() {
                   ))}
                 </select>
               </label>
-              {renderCraftSpecialization(
+              {renderSkillSpecializations(
                 "posthumousMemory",
                 selected.type === "trained-skill" ? [selected.id] : [],
               )}
@@ -920,7 +1055,7 @@ function CharacterCreator() {
                   maxSelection={draft.versatilityPower ? 1 : 2}
                   onToggle={(id) => toggleArrayValue("versatilitySkills", id)}
                 />
-                {renderCraftSpecialization("versatilitySkills", draft.versatilitySkills)}
+                {renderSkillSpecializations("versatilitySkills", draft.versatilitySkills)}
                 <label className={styles.field}>
                   <span>Trocar uma perícia por poder geral (opcional)</span>
                   <select
@@ -963,7 +1098,7 @@ function CharacterCreator() {
                   maxSelection={draft.deformityPower ? 1 : 2}
                   onToggle={(id) => toggleArrayValue("deformitySkills", id)}
                 />
-                {renderCraftSpecialization("deformitySkills", draft.deformitySkills)}
+                {renderSkillSpecializations("deformitySkills", draft.deformitySkills)}
                 <label className={styles.field}>
                   <span>Trocar um bônus por poder da Tormenta (opcional)</span>
                   <select
@@ -1007,7 +1142,7 @@ function CharacterCreator() {
                   maxSelection={selectedRace.traits.bonusTrainedSkillCount}
                   onToggle={(id) => toggleArrayValue("racialSkills", id)}
                 />
-                {renderCraftSpecialization("racialSkills", draft.racialSkills)}
+                {renderSkillSpecializations("racialSkills", draft.racialSkills)}
               </div>
             )}
 
@@ -1131,7 +1266,7 @@ function CharacterCreator() {
                   </span>
                 ))}
               </div>
-              {renderCraftSpecialization("fixedClassSkills", fixedSkills)}
+              {renderSkillSpecializations("fixedClassSkills", fixedSkills)}
               <p className={styles.helper}>
                 Os poderes específicos da classe são escolhas de evolução. Esta
                 ficha inicial representa o 1º nível, antes dessas escolhas.
@@ -1150,7 +1285,7 @@ function CharacterCreator() {
                 maxSelection={expectedClassSkills}
                 onToggle={(id) => toggleArrayValue("classSkills", id)}
               />
-              {renderCraftSpecialization("classSkills", draft.classSkills)}
+              {renderSkillSpecializations("classSkills", draft.classSkills)}
               {classSkillRules?.chooseGroups?.map((group, index) => (
                 <p className={styles.helper} key={index}>
                   O grupo obrigatório {index + 1} exige uma escolha entre{" "}
@@ -1170,7 +1305,7 @@ function CharacterCreator() {
                     maxSelection={intelligenceCount}
                     onToggle={(id) => toggleArrayValue("intelligenceSkills", id)}
                   />
-                  {renderCraftSpecialization(
+                  {renderSkillSpecializations(
                     "intelligenceSkills",
                     draft.intelligenceSkills,
                   )}
@@ -1216,7 +1351,7 @@ function CharacterCreator() {
                       ))}
                     </select>
                   </label>
-                  {renderCraftSpecialization(
+                  {renderSkillSpecializations(
                     "gameMasterSkill",
                     draft.originSpecialSelections.gameMasterSkill === "craft"
                       ? ["craft"]
@@ -1269,7 +1404,7 @@ function CharacterCreator() {
                         }
                         onToggle={(id) => toggleArrayValue("originSkills", id)}
                       />
-                      {renderCraftSpecialization(
+                      {renderSkillSpecializations(
                         "originSkills",
                         draft.originSkills,
                         selectedOrigin.specializations,
@@ -1282,6 +1417,7 @@ function CharacterCreator() {
                         options={selectedOrigin.powers.map((id) => ({
                           id,
                           name: originPowers[id]?.name || generalPowers[id]?.name || grantedPowers[id]?.name || labelForId(id),
+                          repeatable: getPowerRepeatable(id),
                         }))}
                         selected={draft.originPowers}
                         disabledIds={getUnavailablePowerIds("originPowers")}
