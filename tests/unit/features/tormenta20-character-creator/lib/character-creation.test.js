@@ -224,4 +224,82 @@ describe("criação de personagem de Tormenta20", () => {
       "A raça ou a classe do personagem não permite esta devoção.",
     );
   });
+
+  test("impede que uma perícia seja escolhida em mais de uma origem da ficha", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      versatilitySkills: ["athletics", "deception"],
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Perícia(s) selecionada(s) mais de uma vez: Atletismo.",
+    );
+  });
+
+  test("permite Ofício mais de uma vez quando cada especialização é diferente", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "artisan",
+      classSkills: ["fight", "perception", "craft"],
+      originSkills: ["craft"],
+      originPowers: ["fruits-of-labor"],
+      skillSpecializations: {
+        classSkills: "armeiro",
+        originSkills: "alquimista",
+      },
+    });
+
+    expect(result.valid).toBe(true);
+  });
+
+  test("rejeita treinamentos de Ofício sem especializações distintas", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "artisan",
+      classSkills: ["fight", "perception", "craft"],
+      originSkills: ["craft"],
+      originPowers: ["fruits-of-labor"],
+      skillSpecializations: {
+        classSkills: "armeiro",
+        originSkills: "armeiro",
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Cada treinamento em Ofício deve ter uma especialização informada e diferente das demais.",
+    );
+  });
+
+  test("permite repetir poderes explicitamente repetíveis, como Foco em Perícia", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "guild-member",
+      classSkills: ["fight", "perception", "war"],
+      originSkills: ["diplomacy"],
+      originPowers: ["foco-em-pericia"],
+      versatilitySkills: ["acrobatics"],
+      versatilityPower: "foco-em-pericia",
+    });
+
+    expect(result.valid).toBe(true);
+  });
+
+  test("impede repetir um poder que não permite escolhas múltiplas", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "artist",
+      classSkills: ["fight", "perception", "war"],
+      originSkills: ["performance"],
+      originPowers: ["sortudo"],
+      versatilitySkills: ["acrobatics"],
+      versatilityPower: "sortudo",
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Poder(es) selecionado(s) mais de uma vez: Sortudo.",
+    );
+  });
 });

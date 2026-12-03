@@ -17,6 +17,9 @@ import { deities } from "./rules-engine/data/deities.js";
 import { origins } from "./rules-engine/data/origins.js";
 import { races } from "./rules-engine/data/races.js";
 import { skills } from "./rules-engine/data/skills.js";
+import { generalPowers } from "./rules-engine/data/general-powers.js";
+import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
+import { grantedPowers } from "./rules-engine/data/granted-powers.js";
 
 export const ATTRIBUTE_IDS = Object.freeze([
   "strength",
@@ -200,17 +203,119 @@ export function validateCharacterCreation(draft) {
     errors.push("O Paladino deve escolher uma divindade ou cultuar o bem.");
   }
 
-  const alreadyTrainedSkills = new Set([
-    ...(classSkillResult.selected || []),
-    ...(originResult.selected?.skills || []),
-    ...(draft.versatilitySkills || []),
-    ...(draft.deformitySkills || []),
-  ]);
-  if (
-    new Set(raceGrantedSkills).size !== raceGrantedSkills.length ||
-    raceGrantedSkills.some((skillId) => alreadyTrainedSkills.has(skillId))
-  ) {
-    errors.push("Uma perícia concedida pela raça já foi escolhida por outra habilidade.");
+  const selectedSkillEntries = [
+    ...(classSkillRules?.fixed || []).map((id) => ({
+      id,
+      source: "fixedClassSkills",
+    })),
+    ...(draft.racialSkills || []).map((id) => ({ id, source: "racialSkills" })),
+    ...raceMemorySkill.map((id) => ({ id, source: "posthumousMemory" })),
+    ...(draft.classSkills || []).map((id) => ({ id, source: "classSkills" })),
+    ...(draft.intelligenceSkills || []).map((id) => ({
+      id,
+      source: "intelligenceSkills",
+    })),
+    ...(draft.originSkills || []).map((id) => ({ id, source: "originSkills" })),
+    ...(draft.versatilitySkills || []).map((id) => ({
+      id,
+      source: "versatilitySkills",
+    })),
+    ...(draft.deformitySkills || []).map((id) => ({
+      id,
+      source: "deformitySkills",
+    })),
+    ...(draft.originId === "amnesiac" &&
+    draft.originSpecialSelections.gameMasterSkill
+      ? [
+          {
+            id: draft.originSpecialSelections.gameMasterSkill,
+            source: "gameMasterSkill",
+          },
+        ]
+      : []),
+  ];
+  const skillSelectionsById = new Map();
+
+  for (const entry of selectedSkillEntries) {
+    const current = skillSelectionsById.get(entry.id) || [];
+    current.push(entry);
+    skillSelectionsById.set(entry.id, current);
+  }
+
+  const duplicatedSkills = [...skillSelectionsById.entries()]
+    .filter(([skillId, entries]) => skillId !== "craft" && entries.length > 1)
+    .map(([skillId]) => skills[skillId]?.name || skillId);
+
+  if (duplicatedSkills.length > 0) {
+    errors.push(
+      `Perícia(s) selecionada(s) mais de uma vez: ${duplicatedSkills.join(", ")}.`,
+    );
+  }
+
+  const selectedPowerEntries = [
+    ...(draft.originId === "amnesiac"
+      ? ["gradual-memories", draft.originSpecialSelections.gameMasterPower]
+      : [
+          ...(draft.originPowers || []),
+          draft.originSpecialSelections.combatPower,
+          draft.originSpecialSelections.tormentaPower,
+        ]),
+    ...(draft.deityPowers || []),
+    draft.versatilityPower,
+    draft.deformityPower,
+    draft.raceSelections?.generalPower,
+    draft.raceSelections?.posthumousMemory?.type === "general-power"
+      ? draft.raceSelections.posthumousMemory.id
+      : "",
+  ].filter(Boolean);
+  const selectedPowerCounts = new Map();
+
+  for (const powerId of selectedPowerEntries) {
+    selectedPowerCounts.set(
+      powerId,
+      (selectedPowerCounts.get(powerId) || 0) + 1,
+    );
+  }
+
+  const duplicatedPowers = [...selectedPowerCounts.entries()]
+    .filter(
+      ([powerId, count]) =>
+        count > 1 &&
+        !(
+          generalPowers[powerId]?.repeatable ||
+          tormentaPowers[powerId]?.repeatable ||
+          grantedPowers[powerId]?.repeatable
+        ),
+    )
+    .map(([powerId]) =>
+      generalPowers[powerId]?.name ||
+      tormentaPowers[powerId]?.name ||
+      grantedPowers[powerId]?.name ||
+      powerId,
+    );
+
+  if (duplicatedPowers.length > 0) {
+    errors.push(
+      `Poder(es) selecionado(s) mais de uma vez: ${duplicatedPowers.join(", ")}.`,
+    );
+  }
+
+  const craftSelections = skillSelectionsById.get("craft") || [];
+  if (craftSelections.length > 0) {
+    const specializations = craftSelections.map(({ source }) =>
+      source === "originSkills" && origin?.specializations?.length
+        ? draft.originSpecialSelections?.craftSpecialization?.trim()
+        : draft.skillSpecializations?.[source]?.trim(),
+    );
+
+    if (
+      specializations.some((specialization) => !specialization) ||
+      new Set(specializations).size !== specializations.length
+    ) {
+      errors.push(
+        "Cada treinamento em Ofício deve ter uma especialização informada e diferente das demais.",
+      );
+    }
   }
 
   if (draft.deityId) {
