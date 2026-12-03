@@ -11,9 +11,15 @@ const materialById = Object.fromEntries(
 );
 
 function getMaterialPriceKey(itemCategory, armorCategory) {
-  if (itemCategory === "weapon") return "weapon";
-  if (itemCategory === "esoteric") return "esoteric";
-  if (itemCategory === "shield") return "shield";
+  if (itemCategory === "weapon") {
+    return "weapon";
+  }
+  if (itemCategory === "esoteric") {
+    return "esoteric";
+  }
+  if (itemCategory === "shield") {
+    return "shield";
+  }
   if (itemCategory === "armor") {
     return armorCategory === "heavy" ? "heavyArmor" : "lightArmor";
   }
