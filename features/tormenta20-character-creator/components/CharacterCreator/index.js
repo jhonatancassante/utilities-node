@@ -1022,6 +1022,9 @@ function CharacterCreator() {
                         </option>
                       ))}
                   </select>
+                  <FieldError id="race-selection-error">
+                    {getFieldErrors("escolha uma raça").join(" ")}
+                  </FieldError>
                 </label>
               )}
               {draft.classId === "arcanist" && (
@@ -1038,6 +1041,9 @@ function CharacterCreator() {
                     <option value="feiticeiro">Feiticeiro</option>
                     <option value="mago">Mago</option>
                   </select>
+                  <FieldError id="origin-selection-error">
+                    {getFieldErrors("escolha uma origem").join(" ")}
+                  </FieldError>
                 </label>
               )}
             </div>
