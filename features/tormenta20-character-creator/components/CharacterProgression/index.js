@@ -1876,7 +1876,10 @@ function CharacterProgression({
                 description =
                   choice.prototype.type === "superior-item"
                     ? `Protótipo: ${choice.prototype.description}`
-                    : `Protótipo alquímico: ${(choice.prototype.items || [])
+                    : `Protótipo alquímico (${(choice.prototype.items || []).reduce(
+                        (total, item) => total + Number(item.price || 0),
+                        0,
+                      )} T$): ${(choice.prototype.items || [])
                         .map((item) => item.name)
                         .filter(Boolean)
                         .join(", ")}`;
@@ -1884,7 +1887,7 @@ function CharacterProgression({
                 const terrain = hunterTerrainOptions.find(
                   ([id]) => id === choice.explorer.terrainId,
                 )?.[1] || choice.explorer.terrainId;
-                description = `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"})`;
+                description = `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"}; bônus atual +${progression.explorerTerrainBonuses?.[choice.explorer.terrainId] || 0})`;
               } else if (choice.knightPath) {
                 description = `Caminho do Cavaleiro: ${choice.knightPath === "bastion" ? "Bastião" : "Montaria"}`;
               } else if (choice.paladinBlessing) {
