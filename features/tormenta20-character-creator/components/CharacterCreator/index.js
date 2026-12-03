@@ -363,8 +363,9 @@ function CharacterCreator() {
       );
       const alreadyAssigned = Object.entries(
         current.rolledAttributeAssignments,
-      ).some(([assignedAttribute, assignedId]) =>
-        assignedAttribute !== attribute && assignedId === resultId,
+      ).some(
+        ([assignedAttribute, assignedId]) =>
+          assignedAttribute !== attribute && assignedId === resultId,
       );
 
       if (resultId && (!result || alreadyAssigned)) {
@@ -1290,9 +1291,7 @@ function CharacterCreator() {
                               {result.modifier}
                             </strong>
                             <small>4d6: {result.roll}</small>
-                            {result.rerolls > 0 && (
-                              <small>Re-rolado</small>
-                            )}
+                            {result.rerolls > 0 && <small>Re-rolado</small>}
                           </span>
                         ))}
                       </div>
@@ -1310,8 +1309,8 @@ function CharacterCreator() {
                   )}
                 </div>
                 <p className={styles.helper}>
-                  Role 4d6, descarte o menor dado e some os três restantes.
-                  O sistema repete a menor rolagem até a soma dos modificadores
+                  Role 4d6, descarte o menor dado e some os três restantes. O
+                  sistema repete a menor rolagem até a soma dos modificadores
                   atingir pelo menos 6.
                 </p>
               </>

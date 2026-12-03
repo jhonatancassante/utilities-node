@@ -585,18 +585,18 @@ export function resolveClassSkillSelection({
   const groups = skillRules.chooseGroups || [];
   const expectedClassChoices = skillRules.choose || 0;
   const validClassChoices = new Set(skillRules.chooseFrom || []);
-  const selectedGroupSkills = groups.map((group, index) => {
-    const selected = groupSelections[index];
+  const selectedGroupSkills = groups
+    .map((group, index) => {
+      const selected = groupSelections[index];
 
-    if (!selected || !group.includes(selected)) {
-      errors.push(
-        `Escolha uma perícia do grupo obrigatório ${index + 1}.`,
-      );
-      return null;
-    }
+      if (!selected || !group.includes(selected)) {
+        errors.push(`Escolha uma perícia do grupo obrigatório ${index + 1}.`);
+        return null;
+      }
 
-    return selected;
-  }).filter(Boolean);
+      return selected;
+    })
+    .filter(Boolean);
 
   if (selectedSkills.length !== expectedClassChoices) {
     errors.push(
@@ -613,7 +613,9 @@ export function resolveClassSkillSelection({
   }
 
   if (selectedGroupSkills.some((id) => selectedSkills.includes(id))) {
-    errors.push("Uma perícia escolhida no grupo obrigatório não pode ser repetida.");
+    errors.push(
+      "Uma perícia escolhida no grupo obrigatório não pode ser repetida.",
+    );
   }
 
   if (selectedSkills.some((id) => fixedSkills.includes(id))) {
@@ -651,7 +653,12 @@ export function resolveClassSkillSelection({
     errors,
     selected:
       errors.length === 0
-        ? [...fixedSkills, ...selectedGroupSkills, ...selectedSkills, ...intelligenceSkills]
+        ? [
+            ...fixedSkills,
+            ...selectedGroupSkills,
+            ...selectedSkills,
+            ...intelligenceSkills,
+          ]
         : [],
   };
 }
