@@ -65,6 +65,46 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
+  test("valida Especialista do Ladino durante a criação inicial", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      classId: "rogue",
+      classSkillGroupSelections: {},
+      classSkills: [
+        "acrobatics",
+        "athletics",
+        "performance",
+        "ride",
+        "knowledge",
+        "diplomacy",
+        "deception",
+        "stealth",
+      ],
+      versatilitySkills: [],
+      classFeatureChoices: { specialistSkillIds: ["stealth"] },
+    });
+
+    expect(result.valid).toBe(true);
+  });
+
+  test("valida o Protótipo inicial do Inventor durante a criação", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      classId: "inventor",
+      classSkillGroupSelections: {},
+      classSkills: ["knowledge", "diplomacy", "fortitude", "initiative"],
+      versatilitySkills: [],
+      classFeatureChoices: {
+        prototype: {
+          type: "superior-item",
+          description: "Besta superior",
+        },
+      },
+    });
+
+    expect(result.valid).toBe(true);
+  });
+
   test("inclui perícias adicionais concedidas pela raça e por Inteligência", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
