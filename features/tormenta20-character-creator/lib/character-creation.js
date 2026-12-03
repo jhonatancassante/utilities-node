@@ -168,6 +168,19 @@ export function validateCharacterCreation(draft) {
     errors.push("O Paladino deve escolher uma divindade ou cultuar o bem.");
   }
 
+  const alreadyTrainedSkills = new Set([
+    ...(classSkillResult.selected || []),
+    ...(originResult.selected?.skills || []),
+    ...(draft.versatilitySkills || []),
+    ...(draft.deformitySkills || []),
+    ...(draft.raceSelections?.posthumousMemory?.type === "trained-skill"
+      ? [draft.raceSelections.posthumousMemory.id]
+      : []),
+  ]);
+  if (racialSkills.some((skillId) => alreadyTrainedSkills.has(skillId))) {
+    errors.push("Uma perícia adicional da raça já foi escolhida por outra habilidade.");
+  }
+
   if (draft.deityId) {
     if (!deity) {
       errors.push("Escolha uma divindade válida.");
