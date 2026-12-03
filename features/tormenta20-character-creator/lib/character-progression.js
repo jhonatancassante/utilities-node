@@ -91,6 +91,7 @@ function getKnownSpellIdsAtProgression({
   }
 
   for (const choice of powerChoices) {
+    if (choice.options?.spellId) result.push(choice.options.spellId);
     if (choice.id === "spirit-totem") {
       const totemSpell = barbarianTotems[choice.options?.totemId]?.spell;
       if (totemSpell) result.push(totemSpell);
