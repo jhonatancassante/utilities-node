@@ -649,8 +649,23 @@ function CharacterCreator() {
       }));
     }
 
-    const knowledgeLabels = Object.values(draft.knowledgeSpecializations || {})
-      .flat()
+    const knowledgeSources = [
+      fixedSkills.includes("knowledge") && "fixedClassSkills",
+      draft.racialSkills.includes("knowledge") && "racialSkills",
+      draft.classSkills.includes("knowledge") && "classSkills",
+      draft.intelligenceSkills.includes("knowledge") && "intelligenceSkills",
+      draft.originSkills.includes("knowledge") && "originSkills",
+      draft.versatilitySkills.includes("knowledge") && "versatilitySkills",
+      draft.deformitySkills.includes("knowledge") && "deformitySkills",
+      draft.originId === "amnesiac" &&
+        draft.originSpecialSelections.gameMasterSkill === "knowledge" &&
+        "gameMasterSkill",
+      draft.raceSelections.posthumousMemory?.type === "trained-skill" &&
+        draft.raceSelections.posthumousMemory.id === "knowledge" &&
+        "posthumousMemory",
+    ].filter(Boolean);
+    const knowledgeLabels = knowledgeSources
+      .flatMap((source) => draft.knowledgeSpecializations?.[source] || [])
       .map((value) => value.trim())
       .filter(Boolean);
 
@@ -1472,6 +1487,9 @@ function CharacterCreator() {
                         }
                         onToggle={(id, action) => toggleArrayValue("originPowers", id, action)}
                       />
+                      <FieldError id="origin-powers-error">
+                        {getFieldErrors("poder(es) selecionado(s) mais de uma vez", "não escolha o mesmo poder").join(" ")}
+                      </FieldError>
                     </div>
                   </div>
 
