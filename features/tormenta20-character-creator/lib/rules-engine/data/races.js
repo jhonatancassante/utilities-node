@@ -39,7 +39,7 @@ export const races = Object.freeze({
     attributeModifiers: { wisdom: 2, dexterity: 1, intelligence: -1 },
     features: ["friend-of-plants", "allihanna-armor", "wild-empathy"],
     traits: {
-      grantedSpells: [{ id: "control-plants", attribute: "wisdom" }],
+      grantedSpells: [{ id: "controlar-plantas", attribute: "wisdom" }],
       defenseBonus: { value: 2, cost: 1, duration: "scene", activation: "movement" },
       animalEmpathy: true,
     },
@@ -277,11 +277,11 @@ export const races = Object.freeze({
       darkvision: true,
       aggelus: {
         skillBonuses: { diplomacy: 2, insight: 2 },
-        grantedSpell: { id: "light", attribute: "charisma", type: "divine" },
+        grantedSpell: { id: "luz", attribute: "charisma", type: "divine" },
       },
       sulfure: {
         skillBonuses: { deception: 2, stealth: 2 },
-        grantedSpell: { id: "darkness", attribute: "intelligence", type: "divine" },
+        grantedSpell: { id: "escuridao", attribute: "intelligence", type: "divine" },
       },
     },
     sourcePage: 31,
