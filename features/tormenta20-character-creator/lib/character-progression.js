@@ -22,7 +22,6 @@ import { skills } from "./rules-engine/data/skills.js";
 import { spells } from "./rules-engine/data/spells.js";
 import { deities } from "./rules-engine/data/deities.js";
 import { grantedPowers } from "./rules-engine/data/granted-powers.js";
-import { getClassLevelFeatures } from "./rules-engine/data/class-progressions.js";
 import { resolveSorcererBloodline } from "./rules-engine/bloodlines.js";
 import {
   calculateMulticlassStats,
@@ -398,7 +397,6 @@ export function validateCharacterProgression({
 
     if (characterLevel > 20) continue;
 
-    const levelBenefits = getClassLevelFeatures(entry.classId, classLevel);
     const currentProgression = getCharacterClassProgression(classLevels);
     const classFeatures = currentProgression.classes
       .find(({ classId }) => classId === entry.classId)
