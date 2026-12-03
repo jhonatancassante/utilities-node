@@ -167,7 +167,9 @@ function validatePowerChoice({
       isValidSpell =
         isValidSpell &&
         (!allowedSchools[0] || allowedSchools.includes(selectedSpell.school)) &&
-        (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type));
+        (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type)) &&
+        (!character.selectedSchoolsByClass?.[classId]?.length ||
+          character.selectedSchoolsByClass[classId].includes(selectedSpell.school));
     }
 
     if (!isValidSpell) {
@@ -345,6 +347,7 @@ export function validateCharacterProgression({
       proficiencies: effectiveProficiencies,
       deity,
       knownSpellIds,
+      selectedSchoolsByClass,
       powers: [...selectedPowers.general, ...selectedPowers.class],
       tormentaPowers: [...selectedPowers.tormenta],
       classPowerIds: [...selectedPowers.class],
