@@ -22,6 +22,12 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
       maximumCircle: 3,
       knownSpells: 11,
       requiresFocus: true,
+      focusRules: {
+        durability: "RD 10; PV = half maximum character PV",
+        destroyedStunRounds: 1,
+        recoveryDays: 7,
+        recoveryCost: 100,
+      },
     });
   });
 
@@ -221,6 +227,25 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
       knownSpells: 6,
       preparedSpells: 3,
     });
+  });
+
+
+  test("exige foco do Bruxo e grimório do Mago para validar a preparação", () => {
+    const bruxo = resolveSpellcastingLoadout({
+      classId: "arcanist",
+      classLevel: 1,
+      classPath: "bruxo",
+      hasRequiredFocus: false,
+    });
+    const mago = resolveSpellcastingLoadout({
+      classId: "arcanist",
+      classLevel: 1,
+      classPath: "mago",
+      hasGrimoire: false,
+    });
+
+    expect(bruxo.errors).toContain("O caminho Bruxo exige que o foco esteja disponível.");
+    expect(mago.errors).toContain("O caminho Mago exige um grimório.");
   });
 
   test("valida a quantidade de magias conhecidas e preparadas pelo Mago", () => {

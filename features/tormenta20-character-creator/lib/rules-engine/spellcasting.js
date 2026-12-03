@@ -73,9 +73,18 @@ export function getSpellcastingProgress({
     selectedSchools,
     requiresFocus: Boolean(pathRules.requiresFocus),
     focusDurability: pathRules.focusDurability || null,
+    focusRules: pathRules.requiresFocus
+      ? {
+          durability: pathRules.focusDurability,
+          destroyedStunRounds: pathRules.destroyedFocusStunRounds,
+          recoveryDays: pathRules.focusRecoveryDays,
+          recoveryCost: pathRules.focusRecoveryCost,
+        }
+      : null,
     requiresGrimoire: Boolean(pathRules.requiresGrimoire),
     studyMinutes: pathRules.studyMinutes || null,
     hasBloodline: Boolean(pathRules.requiresBloodline),
+    requiresBloodline: Boolean(pathRules.requiresBloodline),
     basicHeritageGranted: Boolean(pathRules.bloodlineGrantsBasicHeritage),
     canCastInLightArmorWithoutCheck: Boolean(classRules.canCastInLightArmorWithoutCheck),
   };
@@ -264,6 +273,13 @@ export function resolveSpellcastingLoadout({
     progress.preparedSpells = Math.floor(progress.knownSpells * 0.5);
   }
 
+  if (progress.requiresFocus && !hasRequiredFocus) {
+    errors.push("O caminho Bruxo exige que o foco esteja disponível.");
+  }
+  if (progress.requiresGrimoire && !hasGrimoire) {
+    errors.push("O caminho Mago exige um grimório.");
+  }
+
   const available = spells.filter(
     (spell) =>
       spell.type === progress.type &&
@@ -304,5 +320,7 @@ export function resolveSpellcastingLoadout({
     preparedSpellIds: errors.length === 0 ? preparedSpellIds : [],
     requiresFocus: Boolean(classRules.paths?.[classPath]?.requiresFocus),
     requiresGrimoire: Boolean(classRules.paths?.[classPath]?.requiresGrimoire),
+    requiresBloodline: Boolean(classRules.paths?.[classPath]?.requiresBloodline),
+    basicHeritageGranted: Boolean(classRules.paths?.[classPath]?.bloodlineGrantsBasicHeritage),
   };
 }
