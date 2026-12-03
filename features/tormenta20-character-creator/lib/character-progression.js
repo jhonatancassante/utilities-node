@@ -4,10 +4,13 @@ import { generalPowers } from "./rules-engine/data/general-powers.js";
 import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import { evaluateRequirements } from "./rules-engine/choices.js";
 import { getAvailableClassPowers } from "./rules-engine/class-powers.js";
+import { resolveSpellcastingLoadout } from "./rules-engine/spellcasting.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
 } from "./rules-engine/progression.js";
+
+const classPowersById = classPowers;
 
 const ATTRIBUTE_IDS = [
   "strength",
@@ -115,7 +118,9 @@ export function validateCharacterProgression({
   proficiencies = [],
   deity = null,
   knownSpellIds = [],
-  selectedSchools = {},
+  knownSpellsByClass = {},
+  preparedSpellsByClass = {},
+  selectedSchoolsByClass = {},
 } = {}) {
   const errors = [];
   const classLevels = {};
@@ -125,6 +130,7 @@ export function validateCharacterProgression({
   const attributeIncreaseSelections = {};
   const powerChoices = [];
   const classFeaturesByLevel = [];
+  const spellcastingResults = {};
 
   if (!Array.isArray(levels) || levels.length === 0) {
     return {
@@ -275,6 +281,44 @@ export function validateCharacterProgression({
       errors.push(error.message);
     }
 
+    for (const [classId, classLevel] of Object.entries(classLevels)) {
+      if (!["arcanist", "bard", "cleric", "druid"].includes(classId)) {
+        continue;
+      }
+
+      const classPath =
+        classChoices[classId]?.magicPath || classChoices[classId]?.path;
+      const classPowers = powerChoices
+        .filter((choice) => choice.classId === classId && choice.type === "class")
+        .map((choice) => choice.id);
+      const additionalKnownSpells = classPowers.reduce((total, powerId) => {
+        const power = (classPowersById[classId] || []).find(
+          ({ id }) => id === powerId,
+        );
+        return total + (power?.effect?.additionalKnownSpells || 0);
+      }, 0);
+
+      try {
+        const spellcasting = resolveSpellcastingLoadout({
+          classId,
+          classLevel,
+          classPath,
+          knownSpellIds: knownSpellsByClass[classId] || [],
+          preparedSpellIds: preparedSpellsByClass[classId] || [],
+          selectedSchools: selectedSchoolsByClass[classId] || [],
+          additionalKnownSpells,
+        });
+        spellcastingResults[classId] = spellcasting;
+        errors.push(
+          ...spellcasting.errors.map(
+            (error) => `${classes[classId].name}: ${error}`,
+          ),
+        );
+      } catch (error) {
+        errors.push(`${classes[classId].name}: ${error.message}`);
+      }
+    }
+
     try {
       stats = calculateMulticlassStats({
         attributes: effectiveAttributes,
@@ -303,6 +347,7 @@ export function validateCharacterProgression({
     classFeaturesByLevel,
     trainedSkills,
     proficiencies,
-    selectedSchools,
+    selectedSchoolsByClass,
+    spellcastingResults,
   };
 }
