@@ -124,6 +124,10 @@ describe("catálogo de magias de Tormenta20", () => {
       "montaria-arcana",
       "salto-dimensional",
       "transmutar-objetos",
+      "sombra-assassina",
+      "sonho",
+      "sopro-das-uivantes",
+      "sussurros-insanos",
     ];
 
     for (const spellId of detailedSpellIds) {
@@ -155,6 +159,15 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "transmutar-objetos").enhancements,
     ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "sonho").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "sopro-das-uivantes").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "sussurros-insanos").enhancements,
+    ).toHaveLength(3);
     expect(
       spells.find(({ id }) => id === "alarme").resistance,
     ).toBeNull();
