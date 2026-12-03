@@ -36,10 +36,6 @@ const powerCatalogs = {
   tormenta: tormentaPowers,
   class: classPowers,
 };
-const generalPowerNamesById = Object.fromEntries(
-  Object.values(generalPowers).map((power) => [power.id, power.name]),
-);
-
 const spellcastingClassIds = ["arcanist", "bard", "cleric", "druid"];
 const hunterTerrainOptions = [
   ["aquatic", "Aquático"],
@@ -398,20 +394,20 @@ function formatGeneralPowerRequirement(requirement) {
   const humanizeId = (id) =>
     id
       .replace(/[-_]/g, " ")
-      .replace(/\\b\\w/g, (letter) => letter.toLocaleUpperCase("pt-BR"));
+      .replace(/\b\w/g, (letter) => letter.toLocaleUpperCase("pt-BR"));
 
-  const attributeMatch = requirement.match(/^(\\w+) (\\d+)$/);
+  const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
   if (attributeMatch) {
     const [, attributeId, minimum] = attributeMatch;
     return `${ATTRIBUTE_LABELS[attributeId] || humanizeId(attributeId)} ${minimum}`;
   }
 
-  const characterLevelMatch = requirement.match(/^nível de personagem (\\d+)$/);
+  const characterLevelMatch = requirement.match(/^nível de personagem (\d+)$/);
   if (characterLevelMatch) {
     return `${characterLevelMatch[1]}º nível de personagem`;
   }
 
-  const classLevelMatch = requirement.match(/^nível (\\d+) na classe (.+)$/);
+  const classLevelMatch = requirement.match(/^nível (\d+) na classe (.+)$/);
   if (classLevelMatch) {
     const [, level, classId] = classLevelMatch;
     return `${level}º nível de ${classes[classId]?.name || humanizeId(classId)}`;
@@ -486,7 +482,7 @@ function formatGeneralPowerRequirement(requirement) {
       .join(" ou ");
   }
 
-  const tormentaPowersMatch = requirement.match(/^(\\d+) poderes da Tormenta$/);
+  const tormentaPowersMatch = requirement.match(/^(\d+) poderes da Tormenta$/);
   if (tormentaPowersMatch) {
     return `${tormentaPowersMatch[1]} poderes da Tormenta`;
   }
