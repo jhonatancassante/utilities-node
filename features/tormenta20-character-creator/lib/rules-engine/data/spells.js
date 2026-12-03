@@ -3153,6 +3153,135 @@ const spellDetailsById = {
     "resistance": "Vontade anula",
     "description": "Por meio de uma superfície reflexiva adequada à sua tradição, você vê e ouve uma criatura escolhida e os arredores imediatos dela, mesmo que ela se mova. O alvo pode estar a qualquer distância, mas um teste de Vontade bem-sucedido faz a magia falhar. A resistência recebe modificadores conforme o quanto você conhece o alvo e que tipo de informação ou objeto pessoal possui sobre ele.",
     "enhancements": []
+  },
+  "teletransporte": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Transporta instantaneamente os alvos para um local conhecido ou descrito, a até 1.000 km.",
+    "target": "até 5 criaturas voluntárias",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Você transporta os alvos para um lugar à sua escolha a até 1.000 km. A precisão depende de um teste de Misticismo: CD 20 para um local familiar, CD 30 para um local conhecido e CD 40 para um local que você nunca visitou, mas que foi descrito por alguém que esteve lá. Em caso de falha, os alvos surgem a 1d10 × 10 km do destino, em direção aleatória; se falhar por 5 ou mais, chegam a um lugar semelhante, mas incorreto. Um resultado 1 natural faz a magia falhar e deixa você atordoado por 1d4 rodadas.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em cinco o número de alvos."
+      }
+    ]
+  },
+  "imobilizar": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Paralisa o alvo; se ele resistir parcialmente, fica lento.",
+    "target": "1 humanoide ou animal",
+    "duration": "cena",
+    "resistance": "Vontade parcial",
+    "description": "O alvo fica paralisado. Se passar no teste de resistência, em vez disso fica lento. A cada rodada, pode gastar uma ação completa para tentar novamente o teste de Vontade e encerrar o efeito.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alvo para um espírito."
+      }
+    ]
+  },
+  "marionete": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Assume o controle dos movimentos físicos do alvo.",
+    "target": "1 criatura",
+    "duration": "sustentada",
+    "resistance": "Fortitude anula",
+    "description": "A magia manipula o sistema nervoso do alvo. No lançamento e no início de cada turno dele, o alvo faz Fortitude; se passar, a magia termina. Se falhar, suas ações físicas ficam sob controle do conjurador naquele turno. A vítima continua consciente, pode perceber os arredores e falar com esforço, mas não consegue lançar magias. O conjurador precisa manter linha de efeito; se perdê-la, não pode controlar o alvo, que permanece paralisado até o contato ser restabelecido ou a magia terminar."
+  },
+  "muralha-elemental": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Ergue uma muralha elemental que pode formar um muro extenso ou uma cúpula.",
+    "target": "muro de até 30 m de comprimento e 3 m de altura, ou cúpula de 3 m de raio",
+    "duration": "cena",
+    "resistance": "veja descrição",
+    "description": "Você ergue uma muralha de fogo ou gelo. A versão de fogo cria uma cortina de chamas: um dos lados emite calor que causa dano a criaturas próximas, e atravessar a muralha causa dano intenso de fogo. Criaturas presentes quando ela surge podem tentar escapar com Reflexos. A versão de gelo cria uma parede espessa, capaz de formar uma cúpula e prender criaturas que não escapem com Reflexos. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 5; fogo causa dano dobrado à parede, e atravessar uma abertura causa dano de frio.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em +2d6 o dano de frio causado ao atravessar a muralha de gelo."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o comprimento em 15 m e a altura em 3 m, até o máximo de 60 m de comprimento e 9 m de altura."
+      }
+    ]
+  },
+  "raio-polar": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Dispara gelo concentrado que causa dano de frio e aprisiona o alvo em um bloco de gelo.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Fortitude parcial",
+    "description": "Um raio de gelo e ar congelante causa 10d8 de dano de frio e prende o alvo em um bloco de gelo, deixando-o paralisado. Se passar em Fortitude, sofre metade do dano e fica lento por uma rodada em vez de paralisado. O bloco tem 20 PV, RD 10 e vulnerabilidade a fogo; a criatura presa pode tentar rompê-lo com Atletismo.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta o dano em +2d8."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para uma esfera de 6 m de raio. Em vez de um raio, você dispara uma bola de gelo que explode e aplica o efeito da magia na área."
+      }
+    ]
+  },
+  "relampago-flamejante-de-reynard": {
+    "execution": "duas rodadas",
+    "range": "médio",
+    "effect": "Permite disparar bolas de fogo, relâmpagos ou uma descarga de energia mista.",
+    "target": "alvos e áreas escolhidos conforme o disparo",
+    "duration": "sustentada",
+    "resistance": "Reflexos reduz à metade",
+    "description": "Você invoca energias de fogo e eletricidade, deixando uma mão em chamas e a outra eletrificada. Durante a duração, pode gastar uma ação de movimento para disparar uma bola de fogo que causa 10d6 de dano em uma esfera de 6 m de raio ou um relâmpago que causa 10d6 de dano em uma linha. Também pode gastar uma ação padrão e usar as duas mãos livres para lançar um ataque misto, causando 20d12 de dano — metade fogo e metade eletricidade — em uma esfera de 9 m de raio."
+  },
+  "talho-invisivel-de-edauros": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Dispara uma lâmina de ar em um cone, causando dano de corte e sangramento.",
+    "target": "área: cone de 9 m",
+    "duration": "instantânea",
+    "resistance": "Fortitude parcial",
+    "description": "Você dispara uma lâmina de ar em alta velocidade. Criaturas na área sofrem 10d8 de dano de corte e ficam sangrando. Quem passar em Fortitude sofre metade do dano e evita a condição.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +2d8."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para você e a duração para sustentada. Uma vez por rodada, como ação de movimento, você pode disparar uma lâmina de ar contra um alvo em alcance médio, causando 6d8 de dano de corte; Fortitude reduz à metade."
+      }
+    ]
+  },
+  "duplicata-ilusoria": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria uma cópia ilusória semirreal do próprio conjurador.",
+    "target": "cópia ilusória",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Você cria uma duplicata intangível, idêntica em aparência, som e cheiro. A cada turno, escolhe perceber o mundo pelos sentidos da cópia ou do corpo original. A duplicata reproduz suas ações e pode ser a origem de magias de toque ou alcance maior; para fazê-la agir de modo diferente, é preciso gastar uma ação de movimento. Uma criatura que interaja com ela pode fazer Vontade para reconhecer a ilusão, mas as magias originadas pela cópia são reais. Ela desaparece se sair do alcance.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Cria uma cópia adicional."
+      }
+    ]
+  },
+  "explosao-caleidoscopica": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Desorienta criaturas com uma explosão de luzes estroboscópicas e sons cacofônicos.",
+    "target": "área: esfera com 6 m de raio",
+    "duration": "instantânea",
+    "resistance": "Fortitude parcial",
+    "description": "Uma explosão de luzes e sons desorientadores afeta as criaturas conforme seu nível ou ND. Alvos de nível ou ND 4 ou menor que falhem ficam inconscientes; se passarem, ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena. Alvos de nível ou ND entre 5 e 9 que falhem ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena; se passarem, ficam atordoados por uma rodada e enjoados por 1d4 rodadas."
   }
 };
 
