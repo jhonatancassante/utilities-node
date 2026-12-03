@@ -244,6 +244,7 @@ export function validateCharacterProgression({
   deityPowers = [],
   worshipGood = false,
   worshipPantheon = false,
+  pantheonEnergy,
   knownSpellIds = [],
   knownSpellsByClass = {},
   preparedSpellsByClass = {},
@@ -516,6 +517,15 @@ export function validateCharacterProgression({
   }
   if (worshipPantheon && !classLevels.cleric) {
     errors.push("Cultuar o Panteão é uma opção exclusiva do Clérigo.");
+  }
+  if (
+    worshipPantheon &&
+    !["positive", "negative"].includes(pantheonEnergy)
+  ) {
+    errors.push("Escolha a energia que o Clérigo do Panteão irá canalizar.");
+  }
+  if (!worshipPantheon && pantheonEnergy) {
+    errors.push("A energia canalizada só pode ser escolhida ao cultuar o Panteão.");
   }
   if (deity && (worshipGood || worshipPantheon)) {
     errors.push("Escolha uma divindade ou uma forma de culto, não ambos.");
