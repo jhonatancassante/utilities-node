@@ -157,6 +157,15 @@ describe("catálogo de magias de Tormenta20", () => {
       "explosao-caleidoscopica",
       "soco-de-arsenal",
       "servos-invisiveis",
+      "selo-de-mana",
+      "ferver-sangue",
+      "tentaculos-de-trevas",
+      "assassino-fantasmagorico",
+      "muralha-de-ossos",
+      "desintegrar",
+      "forma-eterea",
+      "transformacao-de-guerra",
+      "telecinesia",
     ];
 
     for (const spellId of detailedSpellIds) {
