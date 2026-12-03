@@ -10,6 +10,7 @@ import { classes } from "../../lib/rules-engine/data/classes.js";
 import { deities } from "../../lib/rules-engine/data/deities.js";
 import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
 import { grantedPowers } from "../../lib/rules-engine/data/granted-powers.js";
+import { originPowers } from "../../lib/rules-engine/data/origin-powers.js";
 import { origins } from "../../lib/rules-engine/data/origins.js";
 import { races } from "../../lib/rules-engine/data/races.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
@@ -799,7 +800,7 @@ function CharacterCreator() {
                         name="Poderes da origem"
                         options={selectedOrigin.powers.map((id) => ({
                           id,
-                          name: generalPowers[id]?.name || grantedPowers[id]?.name || labelForId(id),
+                          name: originPowers[id]?.name || generalPowers[id]?.name || grantedPowers[id]?.name || labelForId(id),
                         }))}
                         selected={draft.originPowers}
                         onToggle={(id) => toggleArrayValue("originPowers", id)}
