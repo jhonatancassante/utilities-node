@@ -398,17 +398,6 @@ const magicSchools = [
   ["transmutation", "Transmutação"],
 ];
 
-const magicSchools = [
-  ["abjuration", "Abjuração"],
-  ["conjuration", "Convocação"],
-  ["divination", "Adivinhação"],
-  ["enchantment", "Encantamento"],
-  ["evocation", "Evocação"],
-  ["illusion", "Ilusão"],
-  ["necromancy", "Necromancia"],
-  ["transmutation", "Transmutação"],
-];
-
 function SchoolSelection({ classId, selectedSchools, onChange }) {
   return (
     <fieldset className={styles.schoolField}>
@@ -1823,11 +1812,13 @@ function CharacterProgression({
                   currentManualSpellCount - initialManualSpellCount,
                 );
                 const preparedSelections = preparedSpellsByClass[classId] || [];
-                const additionalPreparedSpellCount = Math.max(
-                  0,
-                  (spellProgress.preparedSpells || 0) -
-                    (initialSpellProgress.preparedSpells || 0),
-                );
+                const additionalPreparedSpellCount = classStartedDuringProgression
+                  ? spellProgress.preparedSpells || 0
+                  : Math.max(
+                      0,
+                      (spellProgress.preparedSpells || 0) -
+                        (initialSpellProgress.preparedSpells || 0),
+                    );
                 const initialPreparedSpellCount = classStartedDuringProgression
                   ? 0
                   : initialSpellProgress.preparedSpells || 0;
@@ -1884,11 +1875,11 @@ function CharacterProgression({
                                     </option>
                                   ))}
                                 </select>
-                                <p className={styles.error}>
-                                  {!selectedSpell
-                                    ? "Escolha uma magia para este nível."
-                                    : ""}
-                                </p>
+                                {!selectedSpell && (
+                                  <p className={styles.error}>
+                                    Escolha uma magia para este nível.
+                                  </p>
+                                )}
                               </label>
                             );
                           },
@@ -1933,11 +1924,11 @@ function CharacterProgression({
                                     );
                                   })}
                                 </select>
-                                <p className={styles.error}>
-                                  {!selectedSpell
-                                    ? "Escolha uma magia para preparar."
-                                    : ""}
-                                </p>
+                                {!selectedSpell && (
+                                  <p className={styles.error}>
+                                    Escolha uma magia para preparar.
+                                  </p>
+                                )}
                               </label>
                             );
                           },
