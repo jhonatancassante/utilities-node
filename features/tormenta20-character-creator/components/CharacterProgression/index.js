@@ -226,6 +226,9 @@ function CharacterProgression({
   const [worshipPantheon, setWorshipPantheon] = useState(
     Boolean(draft.worshipPantheon),
   );
+  const [pantheonEnergy, setPantheonEnergy] = useState(
+    draft.pantheonEnergy || "",
+  );
   const [knownSpellsByClass, setKnownSpellsByClass] = useState({});
   const [preparedSpellsByClass, setPreparedSpellsByClass] = useState({});
   const [selectedSchoolsByClass, setSelectedSchoolsByClass] = useState({});
@@ -255,6 +258,7 @@ function CharacterProgression({
         deityPowers,
         worshipGood,
         worshipPantheon,
+        pantheonEnergy,
         knownSpellIds: allSelectedKnownSpellIds,
         knownSpellsByClass,
         preparedSpellsByClass,
@@ -274,6 +278,7 @@ function CharacterProgression({
       deityPowers,
       worshipGood,
       worshipPantheon,
+      pantheonEnergy,
       knownSpellsByClass,
       preparedSpellsByClass,
       selectedSchoolsByClass,
@@ -335,6 +340,7 @@ function CharacterProgression({
       deityPowers,
       worshipGood,
       worshipPantheon,
+      pantheonEnergy,
     });
     let classProgression = null;
     try {
@@ -1088,6 +1094,26 @@ function CharacterProgression({
                 />
                 Cultuar o Panteão como um todo (Clérigo; sem poderes concedidos).
               </label>
+            )}
+            {worshipPantheon && (
+              <div className={styles.classChoiceFields}>
+                <label className={styles.field}>
+                  <span>Energia canalizada pelo Panteão</span>
+                  <select
+                    value={pantheonEnergy}
+                    onChange={(event) => setPantheonEnergy(event.target.value)}
+                  >
+                    <option value="">Selecione a energia</option>
+                    <option value="positive">Positiva</option>
+                    <option value="negative">Negativa</option>
+                  </select>
+                </label>
+                <p className={styles.note}>
+                  O Clérigo do Panteão não recebe poderes concedidos, usa a maça
+                  como arma preferida e não pode usar armas cortantes ou
+                  perfurantes.
+                </p>
+              </div>
             )}
             {selectedDeity && (
               <div className={styles.deityPowerList}>
