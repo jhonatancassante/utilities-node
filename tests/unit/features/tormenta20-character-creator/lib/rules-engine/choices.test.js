@@ -13,19 +13,19 @@ import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules
 
 describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   test("bloqueia Inexpugnável sem Encouraçado", () => {
-    const result = evaluateRequirements(generalPowers.impregnable.requirements, {
+    const result = evaluateRequirements(generalPowers.inexpugnavel.requirements, {
       level: 6,
       powers: [],
     });
 
     expect(result.eligible).toBe(false);
-    expect(result.missing).toContain("poder armored");
+    expect(result.missing).toContain("poder encouracado");
   });
 
   test("libera Inexpugnável quando todos os requisitos são atendidos", () => {
     const result = evaluateRequirements(generalPowers.impregnable.requirements, {
       level: 6,
-      powers: ["armored"],
+      powers: ["encouracado"],
     });
 
     expect(result.eligible).toBe(true);
@@ -43,8 +43,8 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
 
   test("filtra escolhas indisponíveis por requisito e escolhas anteriores", () => {
     const options = [
-      { id: "armored", requirements: { proficiency: "heavy-armor" } },
-      { id: "impregnable", requirements: { power: "armored" } },
+      { id: "encouracado", requirements: { proficiency: "heavy-armor" } },
+      { id: "inexpugnavel", requirements: { power: "encouracado" } },
       { id: "free", requirements: {} },
     ];
 
@@ -55,7 +55,7 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
         powers: [],
         selections: ["free"],
       }).map(({ id }) => id),
-    ).toEqual(["armored"]);
+    ).toEqual(["encouracado"]);
   });
 
   test("valida quantidade e duplicidade das escolhas", () => {

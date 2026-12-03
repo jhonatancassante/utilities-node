@@ -4,6 +4,7 @@ import { classes as classesById } from "./data/classes.js";
 import { skills as skillsById } from "./data/skills.js";
 import { deities as deitiesById } from "./data/deities.js";
 import { spells as spellsCatalog } from "./data/spells.js";
+import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js";
 
 function describeMissingRequirement(requirement) {
   if (requirement.minLevel) {
@@ -32,6 +33,22 @@ function describeMissingRequirement(requirement) {
 
   if (requirement.deity) {
     return `devoção a ${requirement.deity}`;
+  }
+
+  if (requirement.classId) {
+    return `classe ${requirement.classId}`;
+  }
+
+  if (requirement.classFeature) {
+    return `habilidade de classe ${requirement.classFeature}`;
+  }
+
+  if (requirement.spellCircle) {
+    return `capacidade de lançar magias de ${requirement.spellCircle}º círculo`;
+  }
+
+  if (requirement.minPowers) {
+    return `${requirement.minPowers} poderes da Tormenta`;
   }
 
   return "outro requisito";
@@ -102,6 +119,40 @@ function evaluateSingleRequirement(requirement, character) {
     character.deity !== requirement.deity
   ) {
     return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.classId &&
+    !(character.classIds || Object.keys(character.classLevels || {})).includes(
+      requirement.classId,
+    )
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.classFeature &&
+    !(character.classFeatures || []).includes(requirement.classFeature)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.spellCircle &&
+    (character.maximumSpellCircle || 0) < requirement.spellCircle
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.minPowers) {
+    const tormentaPowerIds = new Set(Object.keys(tormentaPowersById));
+    const selectedTormentaPowers = (character.powers || []).filter((powerId) =>
+      tormentaPowerIds.has(powerId),
+    );
+
+    if (selectedTormentaPowers.length < requirement.minPowers) {
+      return [describeMissingRequirement(requirement)];
+    }
   }
 
   return [];
