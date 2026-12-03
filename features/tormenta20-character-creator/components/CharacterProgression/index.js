@@ -687,7 +687,11 @@ function CharacterProgression({
   }
 
   const spellcastingClasses = Object.entries(classLevels).filter(
-    ([classId, level]) => level > 0 && spellcastingClassIds.includes(classId),
+    ([classId, level]) =>
+      level > 0 &&
+      spellcastingClassIds.includes(classId) &&
+      (level > 1 ||
+        levels.findIndex((entry) => entry.classId === classId) > 0),
   );
 
   const devotionClasses = Object.keys(classLevels).filter((classId) =>
