@@ -697,6 +697,10 @@ function CharacterCreator() {
                   </span>
                 ))}
               </div>
+              <p className={styles.helper}>
+                Os poderes específicos da classe são escolhas de evolução. Esta
+                ficha inicial representa o 1º nível, antes dessas escolhas.
+              </p>
               <h3>
                 Escolhas da classe ({draft.classSkills.length}/{expectedClassSkills})
               </h3>
