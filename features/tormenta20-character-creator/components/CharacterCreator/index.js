@@ -205,9 +205,7 @@ function CharacterCreator() {
   );
   const intelligenceOptions = skillOptions.filter(
     ({ id }) =>
-      !fixedSkills.includes(id) &&
-      !(classSkillRules?.chooseFrom || []).includes(id) &&
-      !draft.classSkills.includes(id),
+      !fixedSkills.includes(id) && !draft.classSkills.includes(id),
   );
   const deityPowerCount = draft.classId === "paladin" ? 2 : 1;
   const deityPowers = selectedDeity
