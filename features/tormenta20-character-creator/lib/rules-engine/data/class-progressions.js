@@ -6,7 +6,7 @@ export const classProgressions = Object.freeze({
   arcanist: {
     classPowerLevels,
     featuresByLevel: {
-      1: ["arcanist-path", "spells-circle-1"],
+      1: ["arcanist-path", "spellcasting", "spells-circle-1"],
       5: ["spells-circle-2"],
       9: ["spells-circle-3"],
       13: ["spells-circle-4"],
@@ -34,7 +34,7 @@ export const classProgressions = Object.freeze({
   bard: {
     classPowerLevels,
     featuresByLevel: {
-      1: ["inspiration-1", "spells-circle-1"],
+      1: ["inspiration-1", "spellcasting", "spells-circle-1"],
       2: ["eclectic"],
       5: ["inspiration-2"],
       6: ["spells-circle-2"],
@@ -94,7 +94,7 @@ export const classProgressions = Object.freeze({
   cleric: {
     classPowerLevels,
     featuresByLevel: {
-      1: ["faithful-devotee", "spells-circle-1"],
+      1: ["faithful-devotee", "spellcasting", "spells-circle-1"],
       5: ["spells-circle-2"],
       9: ["spells-circle-3"],
       13: ["spells-circle-4"],
@@ -105,7 +105,7 @@ export const classProgressions = Object.freeze({
   druid: {
     classPowerLevels,
     featuresByLevel: {
-      1: ["faithful-devotee", "wild-empathy", "spells-circle-1"],
+      1: ["faithful-devotee", "wild-empathy", "spellcasting", "spells-circle-1"],
       2: ["wilderness-path"],
       6: ["spells-circle-2"],
       10: ["spells-circle-3"],

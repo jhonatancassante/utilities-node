@@ -123,9 +123,10 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (
     requirement.classId &&
-    !(character.classIds || Object.keys(character.classLevels || {})).includes(
-      requirement.classId,
-    )
+    ![
+      ...(character.classIds || []),
+      ...Object.keys(character.classLevels || {}),
+    ].includes(requirement.classId)
   ) {
     return [describeMissingRequirement(requirement)];
   }
@@ -146,7 +147,7 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (requirement.minPowers) {
     const tormentaPowerIds = new Set(Object.keys(tormentaPowersById));
-    const selectedTormentaPowers = (character.powers || []).filter((powerId) =>
+    const selectedTormentaPowers = [...(character.powers || []), ...(character.tormentaPowers || [])].filter((powerId) =>
       tormentaPowerIds.has(powerId),
     );
 

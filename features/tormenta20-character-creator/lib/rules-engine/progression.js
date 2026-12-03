@@ -178,9 +178,19 @@ export function getCharacterClassProgression(classLevels = {}) {
     throw new Error("A soma dos níveis de classe deve estar entre 1 e 20.");
   }
 
+  const classFeatures = progression.flatMap((entry) =>
+    entry.levels.flatMap(({ features }) => features),
+  );
+  const spellCircles = classFeatures
+    .map((feature) => feature.match(/^spells-circle-(\\d+)$/))
+    .filter(Boolean)
+    .map(([, circle]) => Number(circle));
+
   return {
     characterLevel,
     classes: progression,
+    classFeatures: [...new Set(classFeatures)],
+    maximumSpellCircle: spellCircles.length ? Math.max(...spellCircles) : 0,
     classPowerChoices: progression.reduce(
       (total, entry) =>
         total +
