@@ -403,12 +403,12 @@ function getPowerOptions({
       .map((power) => {
         const requirements = evaluateClassPowerRequirements(classId, power, {
           ...character,
-          classPowerIds: selectedClassPowers,
+          classPowerIds: selectedPowers.class,
         });
         const missingRequirements = requirements.missing.map((requirement) =>
           describeClassPowerRequirement(requirement, classId),
         );
-        if (!power.repeatable && selectedClassPowers.includes(power.id)) {
+        if (!power.repeatable && selectedPowers.class.includes(power.id)) {
           missingRequirements.push("Já escolhido em um nível anterior");
         }
 
