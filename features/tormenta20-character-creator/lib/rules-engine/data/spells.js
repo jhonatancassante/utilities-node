@@ -2610,6 +2610,86 @@ const spellDetailsById = {
       }
     ]
   },
+  "sombra-assassina": {
+    execution: "padrão",
+    range: "curto",
+    effect: "Cria uma duplicata sombria do alvo que repete suas ações hostis contra ele.",
+    target: "1 criatura",
+    duration: "cena",
+    resistance: "Vontade parcial",
+    description:
+      "A sombra do alvo ganha forma e passa a acompanhá-lo. Sempre que ele realiza uma ação hostil, a duplicata repete a mesma ação contra ele, usando as estatísticas e rolagens do próprio alvo. A sombra pode ser atacada e desaparece ao chegar a 0 PV. Se o alvo resistir, ela ainda reproduz a ação hostil daquela rodada, mas desaparece em seguida.",
+    enhancements: [
+      {
+        cost: "+10 PM",
+        description:
+          "Muda o alvo para criaturas escolhidas na área.",
+      },
+    ],
+  },
+  "sonho": {
+    execution: "10 minutos",
+    range: "ilimitado",
+    effect: "Permite entrar nos sonhos de uma criatura viva e conversar com ela.",
+    target: "1 criatura viva",
+    duration: "veja descrição",
+    resistance: null,
+    description:
+      "O conjurador entra no sonho de uma criatura e pode conversar com ela até que desperte. Se o alvo estiver acordado, o conjurador permanece em transe até que ele adormeça; durante esse período fica indefeso e sem percepção dos arredores. O transe pode ser encerrado voluntariamente, terminando a magia.",
+    enhancements: [
+      {
+        cost: "+2 PM",
+        description:
+          "Transforma o sonho em pesadelo. O alvo faz um teste de Vontade; se falhar, não recupera PV nem PM naquela noite, sofre 1d10 pontos de dano de trevas e desperta fatigado. Modificadores do teste dependem do quanto o conjurador conhece o alvo, seguindo os critérios usados por Vidência.",
+      },
+    ],
+  },
+  "sopro-das-uivantes": {
+    execution: "padrão",
+    range: "pessoal",
+    effect: "Libera um cone de ar congelante que causa dano de frio e pode derrubar e empurrar criaturas.",
+    target: "área: cone de 9 m",
+    duration: "instantânea",
+    resistance: "Fortitude parcial",
+    description:
+      "Um sopro de ar gélido causa 4d6 pontos de dano de frio às criaturas na área. Criaturas Médias ou menores que falharem na resistência ficam caídas e são empurradas 6 m para longe do conjurador. Se o deslocamento for interrompido por uma parede ou outro obstáculo sólido, a criatura para e sofre dano adicional de impacto.",
+    enhancements: [
+      {
+        cost: "+2 PM",
+        description: "Aumenta o dano de frio em +2d6.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "Aumenta em uma categoria o tamanho máximo das criaturas que podem ser afetadas. Requer 3º círculo.",
+      },
+    ],
+  },
+  "sussurros-insanos": {
+    execution: "padrão",
+    range: "curto",
+    effect: "Confunde a mente do alvo com palavras desconexas.",
+    target: "1 humanoide",
+    duration: "cena",
+    resistance: "Vontade anula",
+    description:
+      "O conjurador murmura palavras sem sentido que perturbam a mente do alvo, deixando-o confuso durante a duração da magia.",
+    enhancements: [
+      {
+        cost: "+2 PM",
+        description: "Aumenta o número de alvos em +1.",
+      },
+      {
+        cost: "+3 PM",
+        description: "Muda o alvo para uma criatura.",
+      },
+      {
+        cost: "+12 PM",
+        description:
+          "Muda o alvo para criaturas escolhidas. Requer 5º círculo.",
+      },
+    ],
+  },
   "disfarce-ilusorio": {
     execution: "padrão",
     range: "pessoal",
