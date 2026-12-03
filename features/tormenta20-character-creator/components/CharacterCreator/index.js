@@ -976,13 +976,23 @@ function CharacterCreator() {
             </ul>
             <div className={styles.summaryDivider} />
             <h3>Perícias treinadas</h3>
-            <p className={styles.summarySkills}>
-              {validation.trainedSkills.length
-                ? validation.trainedSkills
-                    .map((id) => skills[id]?.name || labelForId(id))
-                    .join(", ")
-                : "As escolhas aparecerão aqui."}
-            </p>
+            {validation.trainedSkills.length ? (
+              <ul className={styles.summarySkillList}>
+                {validation.trainedSkills.map((id) => (
+                  <li key={id}>
+                    <span>{skills[id]?.name || labelForId(id)}</span>
+                    <strong>
+                      {validation.skillScores[id] > 0 ? "+" : ""}
+                      {validation.skillScores[id] ?? "—"}
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className={styles.summarySkills}>
+                As escolhas aparecerão aqui.
+              </p>
+            )}
             {draft.deityId && (
               <>
                 <div className={styles.summaryDivider} />
