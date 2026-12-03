@@ -2,7 +2,7 @@
   width: min(1440px, calc(100% - 40px));
   margin: 0 auto;
   padding: 40px 0 72px;
-  color: var(--color-primary);
+  color: var(--text-primary);
 }
 
 .header {
@@ -13,7 +13,7 @@
 
 .eyebrow,
 .summaryEyebrow {
-  color: var(--color-accent);
+  color: var(--accent);
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -28,7 +28,7 @@
 
 .header p {
   margin: 0;
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   line-height: 1.65;
 }
 
@@ -49,9 +49,9 @@
 .rulesNote,
 .success,
 .errors {
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--border-color);
   border-radius: 14px;
-  background: var(--color-card);
+  background: var(--bg-card);
   box-shadow: 0 4px 18px rgb(0 0 0 / 4%);
 }
 
@@ -73,8 +73,8 @@
   flex: 0 0 38px;
   place-items: center;
   border-radius: 10px;
-  background: var(--color-background);
-  color: var(--color-accent);
+  background: var(--bg-primary);
+  color: var(--accent);
   font-size: 0.8rem;
   font-weight: 800;
 }
@@ -88,7 +88,7 @@
 .helper,
 .muted {
   margin: 0;
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   font-size: 0.88rem;
   line-height: 1.55;
 }
@@ -119,25 +119,25 @@
   width: 100%;
   min-height: 42px;
   padding: 9px 11px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
-  background: var(--color-background);
-  color: var(--color-primary);
+  background: var(--bg-primary);
+  color: var(--text-primary);
   font: inherit;
 }
 
 .field input:focus,
 .field select:focus,
 .attribute select:focus {
-  border-color: var(--color-accent);
-  outline: 2px solid color-mix(in srgb, var(--color-accent) 18%, transparent);
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 18%, transparent);
   outline-offset: 1px;
 }
 
 .subsection {
   margin-top: 22px;
   padding-top: 20px;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--border-color);
 }
 
 .subsection h3,
@@ -164,10 +164,10 @@
   gap: 9px;
   min-width: 0;
   padding: 9px 10px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--border-color);
   border-radius: 8px;
-  background: var(--color-background);
-  color: var(--color-primary);
+  background: var(--bg-primary);
+  color: var(--text-primary);
   cursor: pointer;
   font-size: 0.86rem;
   line-height: 1.35;
@@ -178,7 +178,7 @@
   height: 16px;
   flex: 0 0 16px;
   margin: 1px 0 0;
-  accent-color: var(--color-accent);
+  accent-color: var(--accent);
 }
 
 .pointBuy {
@@ -187,9 +187,9 @@
   gap: 16px;
   margin-bottom: 16px;
   padding: 13px 16px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--border-color);
   border-radius: 10px;
-  background: var(--color-background);
+  background: var(--bg-primary);
 }
 
 .pointBuy div {
@@ -199,7 +199,7 @@
 
 .pointBuy span,
 .statGrid span {
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   font-size: 0.75rem;
 }
 
@@ -209,7 +209,7 @@
 }
 
 .negative {
-  color: var(--color-danger);
+  color: var(--danger);
 }
 
 .attributeGrid {
@@ -224,13 +224,13 @@
   gap: 7px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--border-color);
   border-radius: 9px;
-  background: var(--color-background);
+  background: var(--bg-primary);
 }
 
 .attribute small {
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   font-size: 0.76rem;
 }
 
@@ -244,8 +244,8 @@
 .pill {
   padding: 6px 10px;
   border-radius: 999px;
-  background: var(--color-background);
-  color: var(--color-secondary);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
   font-size: 0.8rem;
 }
 
@@ -259,7 +259,7 @@
 .reset {
   min-height: 44px;
   padding: 10px 18px;
-  border: 1px solid var(--color-accent);
+  border: 1px solid var(--accent);
   border-radius: 9px;
   cursor: pointer;
   font: inherit;
@@ -267,13 +267,13 @@
 }
 
 .submit {
-  background: var(--color-accent);
+  background: var(--accent);
   color: white;
 }
 
 .reset {
   background: transparent;
-  color: var(--color-primary);
+  color: var(--text-primary);
 }
 
 .sidebar {
@@ -295,7 +295,7 @@
 
 .summary > p {
   margin: 0;
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   font-size: 0.88rem;
 }
 
@@ -311,7 +311,7 @@
   gap: 5px;
   padding: 12px;
   border-radius: 9px;
-  background: var(--color-background);
+  background: var(--bg-primary);
 }
 
 .statGrid strong {
@@ -322,7 +322,7 @@
 .summaryDivider {
   height: 1px;
   margin: 18px 0;
-  background: var(--color-border);
+  background: var(--border-color);
 }
 
 .summaryAttributes {
@@ -338,18 +338,18 @@
   display: flex;
   justify-content: space-between;
   gap: 8px;
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   font-size: 0.82rem;
 }
 
 .summaryAttributes strong {
-  color: var(--color-primary);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
 .summarySkills {
   margin: 0;
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   font-size: 0.84rem;
   line-height: 1.55;
 }
@@ -364,7 +364,7 @@
 
 .rulesNote p {
   margin: 7px 0 0;
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   font-size: 0.82rem;
   line-height: 1.55;
 }
@@ -376,11 +376,11 @@
 }
 
 .success {
-  border-color: var(--color-success);
+  border-color: var(--success);
 }
 
 .errors {
-  border-color: var(--color-danger);
+  border-color: var(--danger);
 }
 
 .success h2,
@@ -391,7 +391,7 @@
 
 .success p,
 .errors li {
-  color: var(--color-secondary);
+  color: var(--text-secondary);
   font-size: 0.9rem;
   line-height: 1.55;
 }
