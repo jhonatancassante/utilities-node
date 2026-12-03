@@ -4212,7 +4212,40 @@ const spellDetailsById = {
         "description": "Criaturas afetadas também fazem o teste de resistência quando realizam ataques ou efeitos à distância contra você; se falharem, o efeito é desviado pela cúpula. Requer 5º círculo."
       }
     ]
-  }
+  },
+  "conceder-milagre": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Transfere parte do poder divino do conjurador para permitir que o alvo lance uma magia.",
+    "target": "1 criatura",
+    "duration": "permanente até ser descarregada",
+    "resistance": null,
+    "description": "Escolha uma magia de até 2º círculo que você conheça. O alvo poderá lançá-la uma vez sem pagar seu custo em PM; pode usar aprimoramentos, mas deve pagar os custos adicionais com seus próprios PM. Você sofre uma penalidade de –3 PM até que o alvo lance a magia concedida.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta para 3º círculo o limite da magia concedida e para –6 PM a penalidade sofrida pelo conjurador."
+      }
+    ]
+  },
+  "manto-do-cruzado": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Reveste o conjurador com um manto de energia divina, em versão luminosa ou sombria.",
+    "target": "você",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Ao aprender a magia, escolha uma das versões; ela não pode ser alterada. Manto de Luz: um manto dourado e luminoso faz você e seus aliados em alcance curto recuperarem 2d8 PV no início de cada um de seus turnos. Você fica imune a dano de trevas e seus ataques corpo a corpo causam +2d8 pontos de dano de luz. Manto de Trevas: um manto negro faz todos os inimigos em alcance curto sofrerem 4d8 pontos de dano de trevas no início de cada um de seus turnos. Você recupera PV iguais à metade do dano causado pela magia."
+  },
+  "terremoto": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Provoca um tremor que rasga o solo e produz efeitos diferentes conforme o terreno.",
+    "target": "área: esfera com 30 m de raio",
+    "duration": "1 rodada",
+    "resistance": "veja descrição",
+    "description": "O terremoto dura uma rodada e deixa atordoadas, uma vez por cena, as criaturas sobre o solo; barreiras físicas não interrompem a área. Caverna ou subterrâneo: o teto desaba, causando 12d6 pontos de dano de impacto e agarrando criaturas na área; Reflexos reduz o dano à metade e evita a condição. Construção: estruturas sofrem 200 pontos de dano de impacto; criaturas dentro delas sofrem o efeito de desabamento descrito para cavernas. Espaço aberto: fendas se abrem no chão; cada criatura rola um dado e, em resultado ímpar, uma fenda surge sob ela. Reflexos evita a queda; quem cair pode escapar com ação completa e Atletismo antes de as fendas se fecharem no início do turno seguinte. Rio, lago ou pântano: fendas drenam a água e formam lamaçal; criaturas na área fazem Reflexos para não afundar. Penhasco: a encosta racha e provoca desmoronamento ao longo da distância horizontal equivalente à altura da queda; criaturas no caminho sofrem 12d6 pontos de dano de impacto e ficam agarradas, com Reflexos reduzindo o dano e evitando a condição."
+  },
 };
 
 function createSpellEntries(type, entries) {
