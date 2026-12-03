@@ -352,8 +352,6 @@ export function resolveSpellcastingLoadout({
     );
   }
 
-
-
   return {
     valid: errors.length === 0,
     errors,

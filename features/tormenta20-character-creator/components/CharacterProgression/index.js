@@ -5,7 +5,10 @@ import {
   validateCharacterProgression,
 } from "../../lib/character-progression.js";
 import PowerChoiceList from "../PowerChoiceList";
-import { ATTRIBUTE_IDS, ATTRIBUTE_LABELS } from "../../lib/character-creation.js";
+import {
+  ATTRIBUTE_IDS,
+  ATTRIBUTE_LABELS,
+} from "../../lib/character-creation.js";
 import {
   arcanistFamiliarOptions,
   barbarianTotems,
@@ -212,7 +215,9 @@ const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
 const proficiencyOptions = [
-  ...new Set(Object.values(classes).flatMap(({ proficiencies }) => proficiencies)),
+  ...new Set(
+    Object.values(classes).flatMap(({ proficiencies }) => proficiencies),
+  ),
 ];
 const spellSchoolOptions = [
   ["abjuration", "Abjuração"],
@@ -302,16 +307,17 @@ function getSpellChoicesForClass(classId, levels, classChoices = {}) {
       ) + (feySpellId ? 1 : 0),
     fixedSpellIds: [
       ...powers
-      .map((power, index) => {
-        if (typeof power?.effect?.learnSpell === "string") {
-          return power.effect.learnSpell;
-        }
-        if (choices[index]?.power.id === "spirit-totem") {
-          return barbarianTotems[choices[index].power.options?.totemId]?.spell;
-        }
-        return null;
-      })
-      .filter((spellId) => typeof spellId === "string"),
+        .map((power, index) => {
+          if (typeof power?.effect?.learnSpell === "string") {
+            return power.effect.learnSpell;
+          }
+          if (choices[index]?.power.id === "spirit-totem") {
+            return barbarianTotems[choices[index].power.options?.totemId]
+              ?.spell;
+          }
+          return null;
+        })
+        .filter((spellId) => typeof spellId === "string"),
       ...(feySpellId ? [feySpellId] : []),
     ],
     selectedSpellIds: choices
@@ -360,7 +366,8 @@ function getSkillRequirementName(skillId) {
     scribe: "Escriba",
   };
   const [baseSkillId, specialization] = skillId.split("-", 2);
-  const skillName = skills[skillId]?.name || skills[baseSkillId]?.name || skillId;
+  const skillName =
+    skills[skillId]?.name || skills[baseSkillId]?.name || skillId;
 
   return specialization
     ? `${skillName} (${specializationLabels[specialization] || specialization})`
@@ -369,7 +376,12 @@ function getSkillRequirementName(skillId) {
 
 function describeClassPowerRequirement(requirement, classId) {
   if (requirement.startsWith("class-level:")) {
-    return "Nível " + requirement.split(":")[1] + " de " + (classes[classId]?.name || "classe");
+    return (
+      "Nível " +
+      requirement.split(":")[1] +
+      " de " +
+      (classes[classId]?.name || "classe")
+    );
   }
 
   if (requirement.startsWith("attribute:")) {
@@ -386,22 +398,31 @@ function describeClassPowerRequirement(requirement, classId) {
     const paths = requirement
       .slice(5)
       .split("-or-")
-      .map((path) => ({ bruxo: "Bruxo", feiticeiro: "Feiticeiro", mago: "Mago" })[path] || path);
+      .map(
+        (path) =>
+          ({ bruxo: "Bruxo", feiticeiro: "Feiticeiro", mago: "Mago" })[path] ||
+          path,
+      );
     return "Caminho: " + paths.join(" ou ");
   }
 
   if (requirement.startsWith("power:")) {
-    const names = requirement.slice(6).split("-or-").map((id) => {
-      const classPower = Object.values(classPowers).flat().find((power) => power.id === id);
-      return (
-        classPower?.name ||
-        generalPowers[id]?.name ||
-        tormentaPowers[id]?.name ||
-        grantedPowers[id]?.name ||
-        spells.find((spell) => spell.id === id)?.name ||
-        id
-      );
-    });
+    const names = requirement
+      .slice(6)
+      .split("-or-")
+      .map((id) => {
+        const classPower = Object.values(classPowers)
+          .flat()
+          .find((power) => power.id === id);
+        return (
+          classPower?.name ||
+          generalPowers[id]?.name ||
+          tormentaPowers[id]?.name ||
+          grantedPowers[id]?.name ||
+          spells.find((spell) => spell.id === id)?.name ||
+          id
+        );
+      });
     return "Poder: " + names.join(" ou ");
   }
 
@@ -495,7 +516,9 @@ function formatGeneralPowerRequirement(requirement) {
     return classFeatureLabels[featureId] || humanizeId(featureId);
   }
 
-  const alternativeMatch = requirement.match(/^um dos seguintes requisitos: (.+)$/);
+  const alternativeMatch = requirement.match(
+    /^um dos seguintes requisitos: (.+)$/,
+  );
   if (alternativeMatch) {
     return alternativeMatch[1]
       .split(" ou ")
@@ -511,12 +534,7 @@ function formatGeneralPowerRequirement(requirement) {
   return requirement;
 }
 
-function getPowerOptions({
-  type,
-  classId,
-  character,
-  selectedPowers,
-}) {
+function getPowerOptions({ type, classId, character, selectedPowers }) {
   if (type === "class") {
     return (classPowers[classId] || [])
       .map((power) => {
@@ -608,10 +626,12 @@ function CharacterProgression({
   onInitialFeatureChoiceChange,
   onProgressionSummaryChange,
 }) {
-  const [levels, setLevels] = useState([{
-    classId: draft.classId,
-    featureChoices: draft.classFeatureChoices || {},
-  }]);
+  const [levels, setLevels] = useState([
+    {
+      classId: draft.classId,
+      featureChoices: draft.classFeatureChoices || {},
+    },
+  ]);
   const [classChoices, setClassChoices] = useState(() => {
     const initialChoices = draft.classChoices || {};
     if (draft.classId !== "arcanist" || !initialChoices.magicPath) {
@@ -627,7 +647,10 @@ function CharacterProgression({
     };
   });
   const deityId = draft.deityId || "";
-  const deityPowers = useMemo(() => draft.deityPowers || [], [draft.deityPowers]);
+  const deityPowers = useMemo(
+    () => draft.deityPowers || [],
+    [draft.deityPowers],
+  );
   const worshipGood = Boolean(draft.worshipGood);
   const worshipPantheon = Boolean(draft.worshipPantheon);
   const pantheonEnergy = draft.pantheonEnergy || "";
@@ -785,7 +808,8 @@ function CharacterProgression({
       classLevel,
       classLevels: currentClassLevels,
       selectedPowers: currentSelectedPowers,
-      previousExplorerTerrainBonuses: prefixValidation.explorerTerrainBonuses || {},
+      previousExplorerTerrainBonuses:
+        prefixValidation.explorerTerrainBonuses || {},
       character: {
         level: index + 1,
         classLevels: currentClassLevels,
@@ -799,13 +823,17 @@ function CharacterProgression({
         classFeatures: classProgression?.classFeatures || [],
         maximumSpellCircle: classProgression?.maximumSpellCircle || 0,
         attributes: prefixValidation.effectiveAttributes,
-        attributeIncreaseSelections: prefixValidation.attributeIncreaseSelections,
+        attributeIncreaseSelections:
+          prefixValidation.attributeIncreaseSelections,
         trainedSkills: prefixValidation.trainedSkills,
         proficiencies: prefixValidation.proficiencies,
         deity,
         grantedPowers: deityPowers,
         knownSpellIds: prefixValidation.knownSpellIds,
-        powers: [...currentSelectedPowers.general, ...currentSelectedPowers.class],
+        powers: [
+          ...currentSelectedPowers.general,
+          ...currentSelectedPowers.class,
+        ],
         tormentaPowers: currentSelectedPowers.tormenta,
         classPowerIds: currentSelectedPowers.class,
       },
@@ -817,7 +845,9 @@ function CharacterProgression({
   }
 
   function handlePowerTypeChange(index, type) {
-    updateLevel(index, { power: type ? { type, id: "", options: {} } : undefined });
+    updateLevel(index, {
+      power: type ? { type, id: "", options: {} } : undefined,
+    });
   }
 
   function handlePowerChange(index, powerId) {
@@ -904,8 +934,7 @@ function CharacterProgression({
     ([classId, level]) =>
       level > 0 &&
       spellcastingClassIds.includes(classId) &&
-      (level > 1 ||
-        levels.findIndex((entry) => entry.classId === classId) > 0),
+      (level > 1 || levels.findIndex((entry) => entry.classId === classId) > 0),
   );
 
   const devotionClasses = Object.keys(classLevels).filter((classId) =>
@@ -940,11 +969,8 @@ function CharacterProgression({
       (classId) => levels.findIndex((entry) => entry.classId === classId) > 0,
     );
   const selectedDeity = deity ? deities[deity] : null;
-  const deityPowerCount = classLevels.cleric || classLevels.druid
-    ? 2
-    : deity
-      ? 1
-      : 0;
+  const deityPowerCount =
+    classLevels.cleric || classLevels.druid ? 2 : deity ? 1 : 0;
   const deityPowerContext = {
     level: progression.characterLevel,
     classLevels,
@@ -966,18 +992,20 @@ function CharacterProgression({
     tormentaPowers: selectedPowers.tormenta,
     knownSpellIds: progression.knownSpellIds || allSelectedKnownSpellIds,
   };
-  const deityPowerOptions = (selectedDeity?.grantedPowers || []).map((powerId) => {
-    const power = grantedPowers[powerId];
-    const requirements = power
-      ? evaluateRequirements(power.requirements, deityPowerContext)
-      : { eligible: false, missing: ["Poder concedido inválido"] };
-    return {
-      id: powerId,
-      name: power?.name || powerId,
-      eligible: requirements.eligible,
-      missing: requirements.missing,
-    };
-  });
+  const deityPowerOptions = (selectedDeity?.grantedPowers || []).map(
+    (powerId) => {
+      const power = grantedPowers[powerId];
+      const requirements = power
+        ? evaluateRequirements(power.requirements, deityPowerContext)
+        : { eligible: false, missing: ["Poder concedido inválido"] };
+      return {
+        id: powerId,
+        name: power?.name || powerId,
+        eligible: requirements.eligible,
+        missing: requirements.missing,
+      };
+    },
+  );
 
   return (
     <section className={styles.section}>
@@ -1040,9 +1068,7 @@ function CharacterProgression({
                   ({ id }) => id === entry.power?.id,
                 ) ||
                 powerCatalogs[powerType]?.[entry.power?.id] ||
-                classPowers[classId]?.find(
-                  ({ id }) => id === entry.power?.id,
-                );
+                classPowers[classId]?.find(({ id }) => id === entry.power?.id);
 
               return (
                 <article className={styles.levelCard} key={index}>
@@ -1095,15 +1121,17 @@ function CharacterProgression({
                       </label>
                       {powerType && (
                         <div className={styles.field}>
-                        <span>Poder escolhido</span>
-                        <PowerChoiceList
-                          name="Poder escolhido"
-                          options={powerOptions}
-                          selected={entry.power?.id || ""}
-                          onChange={(value) => handlePowerChange(index, value)}
-                          emptyLabel="Selecione um poder"
-                        />
-                      </div>
+                          <span>Poder escolhido</span>
+                          <PowerChoiceList
+                            name="Poder escolhido"
+                            options={powerOptions}
+                            selected={entry.power?.id || ""}
+                            onChange={(value) =>
+                              handlePowerChange(index, value)
+                            }
+                            emptyLabel="Selecione um poder"
+                          />
+                        </div>
                       )}
                       {selectedPower?.effectDescription && (
                         <p className={styles.note}>
@@ -1117,7 +1145,11 @@ function CharacterProgression({
                             <select
                               value={entry.power?.options?.spellId || ""}
                               onChange={(event) =>
-                                updatePowerOption(index, "spellId", event.target.value)
+                                updatePowerOption(
+                                  index,
+                                  "spellId",
+                                  event.target.value,
+                                )
                               }
                             >
                               <option value="">Selecione uma magia</option>
@@ -1131,12 +1163,16 @@ function CharacterProgression({
                                     ? rule.type
                                     : [rule.type];
                                   return (
-                                    (!schools[0] || schools.includes(spell.school)) &&
+                                    (!schools[0] ||
+                                      schools.includes(spell.school)) &&
                                     (!types[0] || types.includes(spell.type)) &&
                                     (!selectedSchoolsByClass[classId]?.length ||
-                                      selectedSchoolsByClass[classId].includes(spell.school)) &&
+                                      selectedSchoolsByClass[classId].includes(
+                                        spell.school,
+                                      )) &&
                                     spell.circle <=
-                                      (context.character.maximumSpellCircle || 1)
+                                      (context.character.maximumSpellCircle ||
+                                        1)
                                   );
                                 })
                                 .map((spell) => (
@@ -1157,7 +1193,11 @@ function CharacterProgression({
                           <select
                             value={entry.power?.options?.spellId || ""}
                             onChange={(event) =>
-                              updatePowerOption(index, "spellId", event.target.value)
+                              updatePowerOption(
+                                index,
+                                "spellId",
+                                event.target.value,
+                              )
                             }
                           >
                             <option value="">Selecione uma magia</option>
@@ -1165,14 +1205,17 @@ function CharacterProgression({
                               .filter((spell) =>
                                 entry.power.id === "magic-trick"
                                   ? spell.circle <= 2
-                                  : spell.type === "divine" && spell.circle === 1,
+                                  : spell.type === "divine" &&
+                                    spell.circle === 1,
                               )
                               .map((spell) => (
                                 <option
                                   key={spell.id}
                                   value={spell.id}
                                   disabled={
-                                    allSelectedKnownSpellIds.includes(spell.id) &&
+                                    allSelectedKnownSpellIds.includes(
+                                      spell.id,
+                                    ) &&
                                     entry.power?.options?.spellId !== spell.id
                                   }
                                 >
@@ -1186,14 +1229,15 @@ function CharacterProgression({
                         entry.power?.options?.totemId && (
                           <p className={styles.note}>
                             Magia concedida:{" "}
-                            {barbarianTotems[entry.power.options.totemId]?.spell}
+                            {
+                              barbarianTotems[entry.power.options.totemId]
+                                ?.spell
+                            }
                           </p>
                         )}
                       {extraPowerOptions[entry.power?.id] && (
                         <label className={styles.field}>
-                          <span>
-                            {extraPowerOptions[entry.power.id].label}
-                          </span>
+                          <span>{extraPowerOptions[entry.power.id].label}</span>
                           <select
                             value={
                               entry.power?.options?.[
@@ -1260,15 +1304,23 @@ function CharacterProgression({
                           <select
                             value={entry.power?.options?.skillId || ""}
                             onChange={(event) =>
-                              updatePowerOption(index, "skillId", event.target.value)
+                              updatePowerOption(
+                                index,
+                                "skillId",
+                                event.target.value,
+                              )
                             }
                           >
                             <option value="">Selecione uma perícia</option>
                             {skillOptions
                               .filter((skill) =>
                                 entry.power.id === "foco-em-pericia"
-                                  ? context.character.trainedSkills.includes(skill.id)
-                                  : !context.character.trainedSkills.includes(skill.id),
+                                  ? context.character.trainedSkills.includes(
+                                      skill.id,
+                                    )
+                                  : !context.character.trainedSkills.includes(
+                                      skill.id,
+                                    ),
                               )
                               .map((skill) => (
                                 <option key={skill.id} value={skill.id}>
@@ -1295,7 +1347,9 @@ function CharacterProgression({
                             {proficiencyOptions
                               .filter(
                                 (proficiency) =>
-                                  !context.character.proficiencies.includes(proficiency),
+                                  !context.character.proficiencies.includes(
+                                    proficiency,
+                                  ),
                               )
                               .map((proficiency) => (
                                 <option key={proficiency} value={proficiency}>
@@ -1311,7 +1365,11 @@ function CharacterProgression({
                           <input
                             value={entry.power?.options?.weaponId || ""}
                             onChange={(event) =>
-                              updatePowerOption(index, "weaponId", event.target.value)
+                              updatePowerOption(
+                                index,
+                                "weaponId",
+                                event.target.value,
+                              )
                             }
                             placeholder="Informe o nome da arma"
                           />
@@ -1344,7 +1402,9 @@ function CharacterProgression({
                                   disabled={Boolean(alreadyIncreased)}
                                 >
                                   {ATTRIBUTE_LABELS[attributeId]} (
-                                  {context.character.attributes[attributeId] ?? 0})
+                                  {context.character.attributes[attributeId] ??
+                                    0}
+                                  )
                                   {alreadyIncreased
                                     ? " — já aumentado neste patamar"
                                     : ""}
@@ -1371,11 +1431,13 @@ function CharacterProgression({
                         }
                       >
                         <option value="">Selecione o caminho</option>
-                        {Object.keys(classes.arcanist.magicPaths).map((path) => (
-                          <option key={path} value={path}>
-                            {path.charAt(0).toUpperCase() + path.slice(1)}
-                          </option>
-                        ))}
+                        {Object.keys(classes.arcanist.magicPaths).map(
+                          (path) => (
+                            <option key={path} value={path}>
+                              {path.charAt(0).toUpperCase() + path.slice(1)}
+                            </option>
+                          ),
+                        )}
                       </select>
                     </label>
                   )}
@@ -1411,8 +1473,8 @@ function CharacterProgression({
                             <span>Tipo de dano dracônico</span>
                             <select
                               value={
-                                classChoices.arcanist?.bloodlineChoices?.damageType ||
-                                ""
+                                classChoices.arcanist?.bloodlineChoices
+                                  ?.damageType || ""
                               }
                               onChange={(event) =>
                                 updateBloodlineChoice(
@@ -1437,14 +1499,20 @@ function CharacterProgression({
                         )}
                         {classChoices.arcanist?.bloodlineId === "fey" && (
                           <label className={styles.field}>
-                            <span>Magia da linhagem feérica (magia adicional de 1º círculo)</span>
+                            <span>
+                              Magia da linhagem feérica (magia adicional de 1º
+                              círculo)
+                            </span>
                             <select
                               value={
-                                classChoices.arcanist?.bloodlineChoices?.spellId ||
-                                ""
+                                classChoices.arcanist?.bloodlineChoices
+                                  ?.spellId || ""
                               }
                               onChange={(event) =>
-                                updateBloodlineChoice("spellId", event.target.value)
+                                updateBloodlineChoice(
+                                  "spellId",
+                                  event.target.value,
+                                )
                               }
                             >
                               <option value="">Selecione uma magia</option>
@@ -1472,12 +1540,18 @@ function CharacterProgression({
                             <div className={styles.field}>
                               <span>
                                 Magias da linhagem rubra (
-                                {(classChoices.arcanist?.bloodlineChoices?.spellIds || []).length}/
-                                {progression.selectedPowers.tormenta.length})
+                                {
+                                  (
+                                    classChoices.arcanist?.bloodlineChoices
+                                      ?.spellIds || []
+                                  ).length
+                                }
+                                /{progression.selectedPowers.tormenta.length})
                               </span>
                               {Array.from(
                                 {
-                                  length: progression.selectedPowers.tormenta.length,
+                                  length:
+                                    progression.selectedPowers.tormenta.length,
                                 },
                                 (_, index) => (
                                   <select
@@ -1488,25 +1562,32 @@ function CharacterProgression({
                                     }
                                     onChange={(event) => {
                                       const spellIds = [
-                                        ...(classChoices.arcanist?.bloodlineChoices
-                                          ?.spellIds || []),
+                                        ...(classChoices.arcanist
+                                          ?.bloodlineChoices?.spellIds || []),
                                       ];
                                       spellIds[index] = event.target.value;
-                                      updateBloodlineChoice("spellIds", spellIds);
+                                      updateBloodlineChoice(
+                                        "spellIds",
+                                        spellIds,
+                                      );
                                     }}
                                   >
-                                    <option value="">Selecione uma magia conhecida</option>
+                                    <option value="">
+                                      Selecione uma magia conhecida
+                                    </option>
                                     {spells
                                       .filter((spell) =>
-                                        allSelectedKnownSpellIds.includes(spell.id),
+                                        allSelectedKnownSpellIds.includes(
+                                          spell.id,
+                                        ),
                                       )
                                       .map((spell) => (
                                         <option
                                           key={spell.id}
                                           value={spell.id}
                                           disabled={(
-                                            classChoices.arcanist?.bloodlineChoices
-                                              ?.spellIds || []
+                                            classChoices.arcanist
+                                              ?.bloodlineChoices?.spellIds || []
                                           ).some(
                                             (selectedId, selectedIndex) =>
                                               selectedIndex !== index &&
@@ -1529,7 +1610,11 @@ function CharacterProgression({
                       <strong>
                         Especialista (
                         {entry.featureChoices?.specialistSkillIds?.length || 0}/
-                        {Math.max(1, context.character.attributes.intelligence || 0)})
+                        {Math.max(
+                          1,
+                          context.character.attributes.intelligence || 0,
+                        )}
+                        )
                       </strong>
                       <p className={styles.note}>
                         Escolha perícias treinadas. Ao usar Especialista, você
@@ -1548,14 +1633,19 @@ function CharacterProgression({
                             context.character.attributes.intelligence || 0,
                           );
                           return (
-                            <label className={styles.choiceCheck} key={skill.id}>
+                            <label
+                              className={styles.choiceCheck}
+                              key={skill.id}
+                            >
                               <input
                                 type="checkbox"
                                 checked={selected}
                                 disabled={
                                   !selected &&
-                                  (entry.featureChoices?.specialistSkillIds || [])
-                                    .length >= limit
+                                  (
+                                    entry.featureChoices?.specialistSkillIds ||
+                                    []
+                                  ).length >= limit
                                 }
                                 onChange={() =>
                                   toggleSpecialistSkill(index, skill.id)
@@ -1590,17 +1680,22 @@ function CharacterProgression({
                           }}
                         >
                           <option value="">Selecione o protótipo</option>
-                          <option value="superior-item">Um item superior</option>
+                          <option value="superior-item">
+                            Um item superior
+                          </option>
                           <option value="alchemical-items">
                             Dez itens alquímicos (até T$ 500)
                           </option>
                         </select>
                       </label>
-                      {entry.featureChoices?.prototype?.type === "superior-item" && (
+                      {entry.featureChoices?.prototype?.type ===
+                        "superior-item" && (
                         <label className={styles.field}>
                           <span>Item superior escolhido</span>
                           <input
-                            value={entry.featureChoices.prototype.description || ""}
+                            value={
+                              entry.featureChoices.prototype.description || ""
+                            }
                             onChange={(event) =>
                               updateNestedFeatureChoice(
                                 index,
@@ -1613,12 +1708,15 @@ function CharacterProgression({
                           />
                         </label>
                       )}
-                      {entry.featureChoices?.prototype?.type === "alchemical-items" && (
+                      {entry.featureChoices?.prototype?.type ===
+                        "alchemical-items" && (
                         <div className={styles.prototypeItems}>
                           <strong>Itens alquímicos (10)</strong>
                           {Array.from({ length: 10 }, (_, itemIndex) => {
                             const item =
-                              entry.featureChoices.prototype.items?.[itemIndex] || {};
+                              entry.featureChoices.prototype.items?.[
+                                itemIndex
+                              ] || {};
                             return (
                               <div key={itemIndex}>
                                 <input
@@ -1676,14 +1774,18 @@ function CharacterProgression({
                             >
                               <option value="">Selecione</option>
                               <option value="new">Escolher novo terreno</option>
-                              <option value="improve">Aumentar bônus de terreno existente (+2)</option>
+                              <option value="improve">
+                                Aumentar bônus de terreno existente (+2)
+                              </option>
                             </select>
                           </label>
                         )}
                         <label className={styles.field}>
                           <span>Terreno</span>
                           <select
-                            value={entry.featureChoices?.explorer?.terrainId || ""}
+                            value={
+                              entry.featureChoices?.explorer?.terrainId || ""
+                            }
                             onChange={(event) => {
                               if (classLevel === 3) {
                                 updateLevel(index, {
@@ -1741,7 +1843,11 @@ function CharacterProgression({
                       <select
                         value={entry.featureChoices?.knightPath || ""}
                         onChange={(event) =>
-                          updateFeatureChoice(index, "knightPath", event.target.value)
+                          updateFeatureChoice(
+                            index,
+                            "knightPath",
+                            event.target.value,
+                          )
                         }
                       >
                         <option value="">Selecione o caminho</option>
@@ -1777,7 +1883,9 @@ function CharacterProgression({
                       className={styles.removeButton}
                       onClick={() =>
                         setLevels((current) =>
-                          current.filter((_, levelIndex) => levelIndex !== index),
+                          current.filter(
+                            (_, levelIndex) => levelIndex !== index,
+                          ),
                         )
                       }
                     >
@@ -1796,7 +1904,10 @@ function CharacterProgression({
             onClick={() =>
               setLevels((current) => [
                 ...current,
-                { classId: current[current.length - 1]?.classId || draft.classId },
+                {
+                  classId:
+                    current[current.length - 1]?.classId || draft.classId,
+                },
               ])
             }
           >
@@ -1807,9 +1918,12 @@ function CharacterProgression({
             <div className={styles.devotionSection}>
               <h3>Devoção pendente</h3>
               <p className={styles.note}>
-                {missingDevotionClasses.map((classId) => classes[classId].name).join(", ")}
-                {" "}exige(m) uma escolha de devoção. Faça essa escolha no campo
-                Devoção da criação inicial para manter uma única devoção na ficha.
+                {missingDevotionClasses
+                  .map((classId) => classes[classId].name)
+                  .join(", ")}{" "}
+                exige(m) uma escolha de devoção. Faça essa escolha no campo
+                Devoção da criação inicial para manter uma única devoção na
+                ficha.
               </p>
               <button
                 type="button"
@@ -1826,9 +1940,13 @@ function CharacterProgression({
               <h3>Devoção incompatível com a multiclasse</h3>
               <p className={styles.note}>
                 {deity ? deities[deity]?.name : "A devoção atual"} não atende às
-                restrições de {incompatibleDeityClasses.map((classId) => classes[classId].name).join(", ")}.
-                Ajuste a devoção no campo da criação inicial. A regra de multiclasse
-                exige uma devoção compatível com a classe de lista mais restrita.
+                restrições de{" "}
+                {incompatibleDeityClasses
+                  .map((classId) => classes[classId].name)
+                  .join(", ")}
+                . Ajuste a devoção no campo da criação inicial. A regra de
+                multiclasse exige uma devoção compatível com a classe de lista
+                mais restrita.
               </p>
               <button
                 type="button"
@@ -1845,7 +1963,8 @@ function CharacterProgression({
               <h3>Poder concedido da multiclasse</h3>
               <p className={styles.note}>
                 A entrada em Clérigo ou Druida exige dois poderes concedidos.
-                Selecione aqui o poder adicional da mesma divindade escolhida na criação.
+                Selecione aqui o poder adicional da mesma divindade escolhida na
+                criação.
               </p>
               <div className={styles.deityPowerList}>
                 <strong>
@@ -1854,7 +1973,8 @@ function CharacterProgression({
                 {deityPowerOptions.map((option) => {
                   const selected = deityPowers.includes(option.id);
                   const disabled =
-                    (!option.eligible || deityPowers.length >= deityPowerCount) &&
+                    (!option.eligible ||
+                      deityPowers.length >= deityPowerCount) &&
                     !selected;
                   return (
                     <label className={styles.deityPowerOption} key={option.id}>
@@ -1892,8 +2012,13 @@ function CharacterProgression({
               </p>
               {spellcastingClasses.map(([classId, classLevel]) => {
                 const classPath =
-                  classChoices[classId]?.magicPath || classChoices[classId]?.path;
-                const spellChoices = getSpellChoicesForClass(classId, levels, classChoices);
+                  classChoices[classId]?.magicPath ||
+                  classChoices[classId]?.path;
+                const spellChoices = getSpellChoicesForClass(
+                  classId,
+                  levels,
+                  classChoices,
+                );
                 const classStartIndex = levels.findIndex(
                   (entry) => entry.classId === classId,
                 );
@@ -1915,7 +2040,8 @@ function CharacterProgression({
                     classPath,
                     selectedSchools,
                   });
-                  spellProgress.knownSpells += spellChoices.additionalKnownSpells;
+                  spellProgress.knownSpells +=
+                    spellChoices.additionalKnownSpells;
                   initialSpellProgress = getSpellcastingProgress({
                     classId,
                     classLevel: 1,
@@ -2006,10 +2132,15 @@ function CharacterProgression({
                         {Array.from(
                           { length: additionalManualSpellCount },
                           (_, index) => {
-                            const selectionIndex = initialManualSpellCount + index;
-                            const selectedSpell = knownSelections[selectionIndex] || "";
+                            const selectionIndex =
+                              initialManualSpellCount + index;
+                            const selectedSpell =
+                              knownSelections[selectionIndex] || "";
                             return (
-                              <label className={styles.field} key={selectionIndex}>
+                              <label
+                                className={styles.field}
+                                key={selectionIndex}
+                              >
                                 <span>Nova magia conhecida {index + 1}</span>
                                 <select
                                   value={selectedSpell}
@@ -2048,10 +2179,10 @@ function CharacterProgression({
                       </div>
                     )}
                     {additionalManualSpellCount === 0 && (
-                        <p className={styles.note}>
-                          Nenhuma nova escolha de magia neste nível de classe.
-                        </p>
-                      )}
+                      <p className={styles.note}>
+                        Nenhuma nova escolha de magia neste nível de classe.
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -2063,57 +2194,64 @@ function CharacterProgression({
             {progression.classFeaturesByLevel
               .filter((entry) => entry.characterLevel > 1)
               .map((entry) => (
-              <div key={entry.characterLevel}>
-                <strong>
-                  {entry.characterLevel}º nível — {classes[entry.classId].name} {entry.classLevel}
-                </strong>
-                <span>
-                  {entry.features.length
-                    ? entry.features
-                        .map((feature) => classFeatureLabels[feature] || feature)
-                        .join(" · ")
-                    : "Nenhuma habilidade nova neste nível"}
-                </span>
-              </div>
-            ))}
+                <div key={entry.characterLevel}>
+                  <strong>
+                    {entry.characterLevel}º nível —{" "}
+                    {classes[entry.classId].name} {entry.classLevel}
+                  </strong>
+                  <span>
+                    {entry.features.length
+                      ? entry.features
+                          .map(
+                            (feature) => classFeatureLabels[feature] || feature,
+                          )
+                          .join(" · ")
+                      : "Nenhuma habilidade nova neste nível"}
+                  </span>
+                </div>
+              ))}
             {progression.classFeatureChoicesByLevel
               .filter((choice) => choice.characterLevel > 1)
               .map((choice) => {
-              let description = "";
-              if (choice.specialistSkillIds) {
-                description = `Especialista: ${choice.specialistSkillIds
-                  .map((id) => skills[id]?.name || id)
-                  .join(", ")}`;
-              } else if (choice.prototype) {
-                description =
-                  choice.prototype.type === "superior-item"
-                    ? `Protótipo: ${choice.prototype.description}`
-                    : `Protótipo alquímico (${(choice.prototype.items || []).reduce(
-                        (total, item) => total + Number(item.price || 0),
-                        0,
-                      )} T$): ${(choice.prototype.items || [])
-                        .map((item) => item.name)
-                        .filter(Boolean)
-                        .join(", ")}`;
-              } else if (choice.explorer) {
-                const terrain = hunterTerrainOptions.find(
-                  ([id]) => id === choice.explorer.terrainId,
-                )?.[1] || choice.explorer.terrainId;
-                description = `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"}; bônus atual +${progression.explorerTerrainBonuses?.[choice.explorer.terrainId] || 0})`;
-              } else if (choice.knightPath) {
-                description = `Caminho do Cavaleiro: ${choice.knightPath === "bastion" ? "Bastião" : "Montaria"}`;
-              } else if (choice.paladinBlessing) {
-                description = `Bênção da Justiça: ${choice.paladinBlessing === "sacred-aegis" ? "Égide Sagrada" : "Montaria Sagrada"}`;
-              }
-              return (
-                <div key={`choice-${choice.characterLevel}`}>
-                  <strong>
-                    {choice.characterLevel}º nível — {classes[choice.classId].name}
-                  </strong>
-                  <span>{description}</span>
-                </div>
-              );
-            })}
+                let description = "";
+                if (choice.specialistSkillIds) {
+                  description = `Especialista: ${choice.specialistSkillIds
+                    .map((id) => skills[id]?.name || id)
+                    .join(", ")}`;
+                } else if (choice.prototype) {
+                  description =
+                    choice.prototype.type === "superior-item"
+                      ? `Protótipo: ${choice.prototype.description}`
+                      : `Protótipo alquímico (${(
+                          choice.prototype.items || []
+                        ).reduce(
+                          (total, item) => total + Number(item.price || 0),
+                          0,
+                        )} T$): ${(choice.prototype.items || [])
+                          .map((item) => item.name)
+                          .filter(Boolean)
+                          .join(", ")}`;
+                } else if (choice.explorer) {
+                  const terrain =
+                    hunterTerrainOptions.find(
+                      ([id]) => id === choice.explorer.terrainId,
+                    )?.[1] || choice.explorer.terrainId;
+                  description = `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"}; bônus atual +${progression.explorerTerrainBonuses?.[choice.explorer.terrainId] || 0})`;
+                } else if (choice.knightPath) {
+                  description = `Caminho do Cavaleiro: ${choice.knightPath === "bastion" ? "Bastião" : "Montaria"}`;
+                } else if (choice.paladinBlessing) {
+                  description = `Bênção da Justiça: ${choice.paladinBlessing === "sacred-aegis" ? "Égide Sagrada" : "Montaria Sagrada"}`;
+                }
+                return (
+                  <div key={`choice-${choice.characterLevel}`}>
+                    <strong>
+                      {choice.characterLevel}º nível —{" "}
+                      {classes[choice.classId].name}
+                    </strong>
+                    <span>{description}</span>
+                  </div>
+                );
+              })}
           </div>
 
           {Object.keys(progression.explorerTerrainBonuses || {}).length > 0 && (
@@ -2123,7 +2261,8 @@ function CharacterProgression({
                 ([terrain, bonus]) => (
                   <span key={terrain}>
                     {hunterTerrainOptions.find(([id]) => id === terrain)?.[1] ||
-                      terrain}: +{bonus}
+                      terrain}
+                    : +{bonus}
                   </span>
                 ),
               )}
@@ -2163,7 +2302,10 @@ function CharacterProgression({
                 return (
                   <div key={skill.id}>
                     <span>{skill.name}</span>
-                    <strong>{score > 0 ? "+" : ""}{score}</strong>
+                    <strong>
+                      {score > 0 ? "+" : ""}
+                      {score}
+                    </strong>
                     <small>{trained ? "Treinada" : "Não treinada"}</small>
                   </div>
                 );
@@ -2188,7 +2330,8 @@ function CharacterProgression({
               <p>
                 Atributos atualizados:{" "}
                 {ATTRIBUTE_IDS.map(
-                  (id) => `${ATTRIBUTE_LABELS[id]} ${currentAttributes[id] ?? 0}`,
+                  (id) =>
+                    `${ATTRIBUTE_LABELS[id]} ${currentAttributes[id] ?? 0}`,
                 ).join(" · ")}
               </p>
             )}

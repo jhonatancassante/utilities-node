@@ -183,8 +183,12 @@ function getPowerCatalog(type) {
   return null;
 }
 
-
-function powerChoicesAlreadySelected(selectedPowers, powerId, optionKey, value) {
+function powerChoicesAlreadySelected(
+  selectedPowers,
+  powerId,
+  optionKey,
+  value,
+) {
   return Boolean(
     selectedPowers.options?.some(
       (choice) =>
@@ -309,15 +313,16 @@ function validatePowerChoice({
     let isValidSpell = Boolean(selectedSpell);
 
     if (choice.id === "magic-trick") {
-      isValidSpell =
-        isValidSpell &&
-        selectedSpell.circle <= 2;
+      isValidSpell = isValidSpell && selectedSpell.circle <= 2;
     } else if (choice.id === "prayer") {
       isValidSpell =
         isValidSpell &&
         selectedSpell.type === "divine" &&
         selectedSpell.circle === 1;
-    } else if (power.effect?.learnSpell && typeof power.effect.learnSpell === "object") {
+    } else if (
+      power.effect?.learnSpell &&
+      typeof power.effect.learnSpell === "object"
+    ) {
       const spellRule = power.effect.learnSpell;
       const allowedSchools = Array.isArray(spellRule.school)
         ? spellRule.school
@@ -330,7 +335,9 @@ function validatePowerChoice({
         (!allowedSchools[0] || allowedSchools.includes(selectedSpell.school)) &&
         (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type)) &&
         (!character.selectedSchoolsByClass?.[classId]?.length ||
-          character.selectedSchoolsByClass[classId].includes(selectedSpell.school));
+          character.selectedSchoolsByClass[classId].includes(
+            selectedSpell.school,
+          ));
     }
 
     if (!isValidSpell) {
@@ -430,9 +437,10 @@ export function validateCharacterProgression({
     const levelBenefits = getClassLevelFeatures(entry.classId, classLevel);
 
     const currentProgression = getCharacterClassProgression(classLevels);
-    const classFeatures = currentProgression.classes
-      .find(({ classId }) => classId === entry.classId)
-      ?.levels.find(({ level }) => level === classLevel)?.features || [];
+    const classFeatures =
+      currentProgression.classes
+        .find(({ classId }) => classId === entry.classId)
+        ?.levels.find(({ level }) => level === classLevel)?.features || [];
 
     classFeaturesByLevel.push({
       characterLevel,
@@ -441,7 +449,7 @@ export function validateCharacterProgression({
       features: classFeatures,
     });
 
-        const featureChoices = entry.featureChoices || {};
+    const featureChoices = entry.featureChoices || {};
 
     if (entry.classId === "rogue" && classLevel === 1) {
       const specialistSkillIds = Array.isArray(
@@ -466,7 +474,9 @@ export function validateCharacterProgression({
           (skillId) => !effectiveTrainedSkills.includes(skillId),
         )
       ) {
-        errors.push("Especialista só pode escolher perícias nas quais o personagem seja treinado.");
+        errors.push(
+          "Especialista só pode escolher perícias nas quais o personagem seja treinado.",
+        );
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
@@ -479,7 +489,9 @@ export function validateCharacterProgression({
     if (entry.classId === "inventor" && classLevel === 1) {
       const prototype = featureChoices.prototype || {};
       if (!["superior-item", "alchemical-items"].includes(prototype.type)) {
-        errors.push(`Nível ${characterLevel}: escolha o tipo de Protótipo do Inventor.`);
+        errors.push(
+          `Nível ${characterLevel}: escolha o tipo de Protótipo do Inventor.`,
+        );
       } else if (
         prototype.type === "superior-item" &&
         !prototype.description?.trim()
@@ -503,9 +515,13 @@ export function validateCharacterProgression({
           0,
         );
         if (invalidItems) {
-          errors.push("O Protótipo alquímico exige exatamente 10 itens com nome e preço válidos.");
+          errors.push(
+            "O Protótipo alquímico exige exatamente 10 itens com nome e preço válidos.",
+          );
         } else if (totalCost > 500) {
-          errors.push("Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.");
+          errors.push(
+            "Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.",
+          );
         }
       }
       classFeatureChoicesByLevel.push({
@@ -516,10 +532,7 @@ export function validateCharacterProgression({
       });
     }
 
-    if (
-      entry.classId === "hunter" &&
-      [3, 7, 11, 15, 19].includes(classLevel)
-    ) {
+    if (entry.classId === "hunter" && [3, 7, 11, 15, 19].includes(classLevel)) {
       const explorer = featureChoices.explorer || {};
       const selectedTerrain = explorer.terrainId;
       const previousImprovementCount =
@@ -546,17 +559,20 @@ export function validateCharacterProgression({
         );
       } else if (explorer.mode === "new") {
         if (previousImprovementCount !== undefined) {
-          errors.push("Explorador não pode escolher novamente um terreno já selecionado.");
-        } else if (
-          selectedTerrain === "tormenta" &&
-          classLevel < 11
-        ) {
-          errors.push("Área de Tormenta só pode ser escolhida a partir do 11º nível de Caçador.");
+          errors.push(
+            "Explorador não pode escolher novamente um terreno já selecionado.",
+          );
+        } else if (selectedTerrain === "tormenta" && classLevel < 11) {
+          errors.push(
+            "Área de Tormenta só pode ser escolhida a partir do 11º nível de Caçador.",
+          );
         } else {
           explorerTerrainImprovements[selectedTerrain] = 0;
         }
       } else if (previousImprovementCount === undefined) {
-        errors.push("Só é possível aprimorar um terreno já escolhido por Explorador.");
+        errors.push(
+          "Só é possível aprimorar um terreno já escolhido por Explorador.",
+        );
       } else {
         explorerTerrainImprovements[selectedTerrain] += 1;
       }
@@ -570,7 +586,9 @@ export function validateCharacterProgression({
 
     if (entry.classId === "knight" && classLevel === 5) {
       if (!["bastion", "mount"].includes(featureChoices.knightPath)) {
-        errors.push(`Nível ${characterLevel}: escolha o Caminho do Cavaleiro (Bastião ou Montaria).`);
+        errors.push(
+          `Nível ${characterLevel}: escolha o Caminho do Cavaleiro (Bastião ou Montaria).`,
+        );
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
@@ -581,8 +599,14 @@ export function validateCharacterProgression({
     }
 
     if (entry.classId === "paladin" && classLevel === 5) {
-      if (!["sacred-aegis", "sacred-mount"].includes(featureChoices.paladinBlessing)) {
-        errors.push(`Nível ${characterLevel}: escolha a Bênção da Justiça do Paladino.`);
+      if (
+        !["sacred-aegis", "sacred-mount"].includes(
+          featureChoices.paladinBlessing,
+        )
+      ) {
+        errors.push(
+          `Nível ${characterLevel}: escolha a Bênção da Justiça do Paladino.`,
+        );
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
@@ -599,7 +623,9 @@ export function validateCharacterProgression({
         );
       }
       if (entry.powerOptions && Object.keys(entry.powerOptions).length > 0) {
-        errors.push("Não há opções de poder para o primeiro nível de uma classe.");
+        errors.push(
+          "Não há opções de poder para o primeiro nível de uma classe.",
+        );
       }
       if (entry.classId === "paladin" && !deity && !worshipGood) {
         errors.push(
@@ -607,7 +633,9 @@ export function validateCharacterProgression({
         );
       }
       if (entry.classId === "paladin" && deity && worshipGood) {
-        errors.push("O Paladino deve escolher uma divindade ou cultuar o bem, não ambos.");
+        errors.push(
+          "O Paladino deve escolher uma divindade ou cultuar o bem, não ambos.",
+        );
       }
       if (entry.classId === "cleric" && !deity && !worshipPantheon) {
         errors.push(
@@ -615,10 +643,14 @@ export function validateCharacterProgression({
         );
       }
       if (entry.classId === "druid" && !deity) {
-        errors.push("O primeiro nível de druida exige devoção a uma divindade.");
+        errors.push(
+          "O primeiro nível de druida exige devoção a uma divindade.",
+        );
       }
       if (entry.classId === "cleric" && deity && worshipPantheon) {
-        errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão, não ambos.");
+        errors.push(
+          "O Clérigo deve escolher uma divindade ou cultuar o Panteão, não ambos.",
+        );
       }
       if (deity && ["paladin", "cleric"].includes(entry.classId)) {
         const deityEligibility = canChooseDeity({
@@ -635,7 +667,7 @@ export function validateCharacterProgression({
       continue;
     }
 
-        if (!levelBenefits.classPowerChoice) {
+    if (!levelBenefits.classPowerChoice) {
       if (entry.power) {
         errors.push(
           `O ${classes[entry.classId].name} não concede escolha de poder neste nível de classe.`,
@@ -664,7 +696,10 @@ export function validateCharacterProgression({
       attributes: { ...effectiveAttributes },
       trainedSkills: effectiveTrainedSkills.includes("chosen-skill")
         ? effectiveTrainedSkills
-        : [...effectiveTrainedSkills, ...(effectiveTrainedSkills.length ? ["chosen-skill"] : [])],
+        : [
+            ...effectiveTrainedSkills,
+            ...(effectiveTrainedSkills.length ? ["chosen-skill"] : []),
+          ],
       proficiencies: effectiveProficiencies,
       deity,
       grantedPowers: deityPowers,
@@ -746,7 +781,9 @@ export function validateCharacterProgression({
     if (entry.power.id === "proficiencia") {
       const proficiencyId = entry.power.options?.proficiencyId;
       const validProficiencies = [
-        ...new Set(Object.values(classes).flatMap(({ proficiencies }) => proficiencies)),
+        ...new Set(
+          Object.values(classes).flatMap(({ proficiencies }) => proficiencies),
+        ),
       ];
       if (
         typeof proficiencyId !== "string" ||
@@ -763,11 +800,13 @@ export function validateCharacterProgression({
 
     if (entry.power.id === "foco-em-arma") {
       const weaponId = entry.power.options?.weaponId?.trim();
-      const alreadyFocused = powerChoices.slice(0, -1).some(
-        (choice) =>
-          choice.id === "foco-em-arma" &&
-          choice.options?.weaponId === weaponId,
-      );
+      const alreadyFocused = powerChoices
+        .slice(0, -1)
+        .some(
+          (choice) =>
+            choice.id === "foco-em-arma" &&
+            choice.options?.weaponId === weaponId,
+        );
       if (!weaponId || alreadyFocused) {
         errors.push(
           `Nível ${characterLevel}: informe uma arma válida ainda não escolhida para Foco em Arma.`,
@@ -803,20 +842,21 @@ export function validateCharacterProgression({
   if (worshipPantheon && !classLevels.cleric) {
     errors.push("Cultuar o Panteão é uma opção exclusiva do Clérigo.");
   }
-  if (
-    worshipPantheon &&
-    !["positive", "negative"].includes(pantheonEnergy)
-  ) {
+  if (worshipPantheon && !["positive", "negative"].includes(pantheonEnergy)) {
     errors.push("Escolha a energia que o Clérigo do Panteão irá canalizar.");
   }
   if (!worshipPantheon && pantheonEnergy) {
-    errors.push("A energia canalizada só pode ser escolhida ao cultuar o Panteão.");
+    errors.push(
+      "A energia canalizada só pode ser escolhida ao cultuar o Panteão.",
+    );
   }
   if (deity && (worshipGood || worshipPantheon)) {
     errors.push("Escolha uma divindade ou uma forma de culto, não ambos.");
   }
   if (!deity && deityPowers.length > 0) {
-    errors.push("Escolha uma divindade antes de selecionar poderes concedidos.");
+    errors.push(
+      "Escolha uma divindade antes de selecionar poderes concedidos.",
+    );
   }
   if (deity) {
     const selectedDeity = deities[deity];
@@ -899,10 +939,12 @@ export function validateCharacterProgression({
   let stats = null;
   let skillScores = {};
   const explorerTerrainBonuses = Object.fromEntries(
-    Object.entries(explorerTerrainImprovements).map(([terrain, improvements]) => [
-      terrain,
-      Math.max(1, effectiveAttributes.wisdom || 0) + improvements * 2,
-    ]),
+    Object.entries(explorerTerrainImprovements).map(
+      ([terrain, improvements]) => [
+        terrain,
+        Math.max(1, effectiveAttributes.wisdom || 0) + improvements * 2,
+      ],
+    ),
   );
   const skillBonuses = {};
 
@@ -944,7 +986,9 @@ export function validateCharacterProgression({
         },
         knownSpellIds: effectiveKnownSpellIds,
       });
-      errors.push(...bloodline.errors.map((error) => `Linhagem sobrenatural: ${error}`));
+      errors.push(
+        ...bloodline.errors.map((error) => `Linhagem sobrenatural: ${error}`),
+      );
     }
 
     for (const [classId, classLevel] of Object.entries(classLevels)) {
@@ -1026,10 +1070,11 @@ export function validateCharacterProgression({
       const manaBonusAttributes = new Set(
         powerChoices
           .filter((choice) => choice.type === "class")
-          .map((choice) =>
-            (classPowers[choice.classId] || []).find(
-              ({ id }) => id === choice.id,
-            )?.effect?.manaBonus,
+          .map(
+            (choice) =>
+              (classPowers[choice.classId] || []).find(
+                ({ id }) => id === choice.id,
+              )?.effect?.manaBonus,
           )
           .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
       );
@@ -1061,7 +1106,9 @@ export function validateCharacterProgression({
                 });
           return [
             skillId,
-            baseScore === null ? null : baseScore + (skillBonuses[skillId] || 0),
+            baseScore === null
+              ? null
+              : baseScore + (skillBonuses[skillId] || 0),
           ];
         }),
       );

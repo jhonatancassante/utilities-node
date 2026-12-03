@@ -284,7 +284,9 @@ export function validateCharacterCreation(draft) {
     errors.push("Escolha a energia que o Clérigo do Panteão irá canalizar.");
   }
   if (!draft.worshipPantheon && draft.pantheonEnergy) {
-    errors.push("A energia canalizada só pode ser escolhida ao cultuar o Panteão.");
+    errors.push(
+      "A energia canalizada só pode ser escolhida ao cultuar o Panteão.",
+    );
   }
   if (draft.worshipGood && draft.worshipPantheon) {
     errors.push("Escolha apenas uma forma de devoção.");
@@ -499,7 +501,9 @@ export function validateCharacterCreation(draft) {
           errors.push("As perícias de Especialista devem ser diferentes.");
         }
         if (specialistSkillIds.some((skillId) => !trainedSkills.has(skillId))) {
-          errors.push("Especialista só pode escolher perícias nas quais o personagem seja treinado.");
+          errors.push(
+            "Especialista só pode escolher perícias nas quais o personagem seja treinado.",
+          );
         }
       }
 
@@ -530,9 +534,13 @@ export function validateCharacterCreation(draft) {
             0,
           );
           if (invalidItems) {
-            errors.push("O Protótipo alquímico exige exatamente 10 itens com nome e preço válidos.");
+            errors.push(
+              "O Protótipo alquímico exige exatamente 10 itens com nome e preço válidos.",
+            );
           } else if (totalCost > 500) {
-            errors.push("Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.");
+            errors.push(
+              "Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.",
+            );
           }
         }
       }
