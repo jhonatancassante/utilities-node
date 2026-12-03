@@ -49,6 +49,38 @@ describe("equipamentos iniciais por origem", () => {
     ).toBe(false);
   });
 
+  test("valida o valor do item escolhido pelo Artesão", () => {
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "artisan",
+        choices: { 1: { item: "Ferramenta artesanal", value: 50 } },
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "artisan",
+        choices: { 1: { item: "Armadura", value: 51 } },
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("valida a perícia beneficiada pela coleção de livros do Estudioso", () => {
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "scholar",
+        choices: { 0: "knowledge" },
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "scholar",
+        choices: { 0: "diplomacy" },
+      }).valid,
+    ).toBe(false);
+  });
+
   test("retorna erro para origem inexistente", () => {
     expect(() => getOriginStartingEquipment("unknown")).toThrow(
       "Equipamento inicial não encontrado para a origem: unknown.",

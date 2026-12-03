@@ -56,6 +56,41 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
       return;
     }
 
+    if (entry.chooseItem) {
+      const item = choices[index];
+
+      if (
+        !item ||
+        typeof item.item !== "string" ||
+        typeof item.value !== "number" ||
+        item.value < 0 ||
+        item.value > entry.maximumValue
+      ) {
+        errors.push(`Escolha um item válido de até T$ ${entry.maximumValue}.`);
+        return;
+      }
+
+      selected.push(item);
+      return;
+    }
+
+    if (entry.chooseSkill) {
+      const skillId = choices[index];
+      const validSkill =
+        typeof skillId === "string" &&
+        (Array.isArray(entry.chooseSkill)
+          ? entry.chooseSkill.includes(skillId)
+          : Boolean(skillId));
+
+      if (!validSkill) {
+        errors.push("Escolha uma perícia válida para o benefício da origem.");
+        return;
+      }
+
+      selected.push({ ...entry, selectedSkill: skillId });
+      return;
+    }
+
     selected.push(entry);
   });
 
