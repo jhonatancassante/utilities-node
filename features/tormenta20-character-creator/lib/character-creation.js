@@ -124,7 +124,10 @@ export function validateCharacterCreation(draft) {
   let originResult = { valid: true, errors: [], selected: null };
   if (origin && draft.raceId !== "golem") {
     const specialSelections = { ...(draft.originSpecialSelections || {}) };
-    const selectedPowers = [...(draft.originPowers || [])];
+    const selectedPowers =
+      draft.originId === "amnesiac"
+        ? ["gradual-memories"]
+        : [...(draft.originPowers || [])];
 
     if (specialSelections.combatPower) {
       selectedPowers.push(specialSelections.combatPower);
