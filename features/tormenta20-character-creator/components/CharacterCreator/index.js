@@ -45,6 +45,7 @@ const initialDraft = {
   deityId: "",
   worshipGood: false,
   worshipPantheon: false,
+  pantheonEnergy: "",
   baseAttributes: initialAttributes,
   flexibleAttributes: [],
   racialSkills: [],
@@ -536,6 +537,7 @@ function CharacterCreator() {
       deityId: "",
       worshipGood: false,
       worshipPantheon: false,
+      pantheonEnergy: "",
     }));
     setSubmitted(false);
     setHasStarted(true);
@@ -560,6 +562,7 @@ function CharacterCreator() {
       deityPowers: [],
       worshipGood: false,
       worshipPantheon: false,
+      pantheonEnergy: "",
     }));
     setSubmitted(false);
     setHasStarted(true);
@@ -2041,6 +2044,21 @@ function CharacterCreator() {
                 <span>
                   Clérigo do Panteão — não recebe poderes concedidos
                 </span>
+              </label>
+            )}
+            {draft.classId === "cleric" && draft.worshipPantheon && (
+              <label className={styles.field}>
+                <span>Energia canalizada</span>
+                <select
+                  value={draft.pantheonEnergy}
+                  onChange={(event) =>
+                    updateDraft("pantheonEnergy", event.target.value)
+                  }
+                >
+                  <option value="">Selecione a energia</option>
+                  <option value="positive">Positiva</option>
+                  <option value="negative">Negativa</option>
+                </select>
               </label>
             )}
             {selectedDeity && (
