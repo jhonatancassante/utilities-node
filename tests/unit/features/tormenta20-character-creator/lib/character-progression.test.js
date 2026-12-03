@@ -85,33 +85,43 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.selectedPowers.general).toEqual(["esquiva"]);
   });
 
-  test("impede aumentar o mesmo atributo duas vezes no mesmo patamar", () => {
+  test("permite aumentar o mesmo atributo duas vezes, mas não uma terceira", () => {
+    const levels = [
+      { classId: "warrior" },
+      {
+        classId: "warrior",
+        power: {
+          type: "class",
+          id: "attribute-increase",
+          options: { attributeId: "strength" },
+        },
+      },
+      {
+        classId: "warrior",
+        power: {
+          type: "class",
+          id: "attribute-increase",
+          options: { attributeId: "strength" },
+        },
+      },
+      {
+        classId: "warrior",
+        power: {
+          type: "class",
+          id: "attribute-increase",
+          options: { attributeId: "strength" },
+        },
+      },
+    ];
     const result = validateCharacterProgression({
-      levels: [
-        { classId: "warrior" },
-        {
-          classId: "warrior",
-          power: {
-            type: "class",
-            id: "attribute-increase",
-            options: { attributeId: "strength" },
-          },
-        },
-        {
-          classId: "warrior",
-          power: {
-            type: "class",
-            id: "attribute-increase",
-            options: { attributeId: "strength" },
-          },
-        },
-      ],
+      levels,
       attributes: { strength: 0 },
     });
 
     expect(result.valid).toBe(false);
+    expect(result.effectiveAttributes.strength).toBe(2);
     expect(result.errors).toContain(
-      "Nível 3: Aumento de Atributo só pode ser escolhido uma vez por patamar para cada atributo.",
+      "Nível 4: Aumento de Atributo só pode ser escolhido duas vezes para o mesmo atributo.",
     );
   });
 
