@@ -154,6 +154,33 @@ describe("progressão de personagens de Tormenta20", () => {
     });
 
     expect(result.valid).toBe(true);
+    expect(result.skillScores.fight).toBe(5);
+  });
+
+  test("valida Foco em Magia e sua escola escolhida", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "arcanist" },
+        {
+          classId: "arcanist",
+          power: {
+            type: "general",
+            id: "foco-em-magia",
+            options: { schoolId: "evocation" },
+          },
+        },
+      ],
+      attributes: { intelligence: 2 },
+      classChoices: { arcanist: { magicPath: "mago" } },
+      knownSpellsByClass: {
+        arcanist: ["alarme", "armadura-arcana", "aviso", "compreensao"],
+      },
+      preparedSpellsByClass: {
+        arcanist: ["alarme", "armadura-arcana"],
+      },
+    });
+
+    expect(result.valid).toBe(true);
   });
 
   test("valida a escolha de proficiência concedida por poder", () => {
