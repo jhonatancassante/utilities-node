@@ -1216,14 +1216,27 @@ function CharacterProgression({
                           <span>Terreno</span>
                           <select
                             value={entry.featureChoices?.explorer?.terrainId || ""}
-                            onChange={(event) =>
-                              updateNestedFeatureChoice(
-                                index,
-                                "explorer",
-                                "terrainId",
-                                event.target.value,
-                              )
-                            }
+                            onChange={(event) => {
+                              if (classLevel === 3) {
+                                updateLevel(index, {
+                                  featureChoices: {
+                                    ...(entry.featureChoices || {}),
+                                    explorer: {
+                                      ...(entry.featureChoices?.explorer || {}),
+                                      mode: "new",
+                                      terrainId: event.target.value,
+                                    },
+                                  },
+                                });
+                              } else {
+                                updateNestedFeatureChoice(
+                                  index,
+                                  "explorer",
+                                  "terrainId",
+                                  event.target.value,
+                                );
+                              }
+                            }}
                           >
                             <option value="">Selecione um terreno</option>
                             {hunterTerrainOptions
