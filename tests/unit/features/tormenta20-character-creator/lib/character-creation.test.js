@@ -55,9 +55,9 @@ describe("criação de personagem de Tormenta20", () => {
     expect(result.trainedSkills).toEqual(
       expect.arrayContaining([
         "fortitude",
+        "aim",
         "fight",
         "athletics",
-        "perception",
         "medicine",
         "acrobatics",
         "deception",
