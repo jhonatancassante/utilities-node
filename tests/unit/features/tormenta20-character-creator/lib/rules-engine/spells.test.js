@@ -119,6 +119,11 @@ describe("catálogo de magias de Tormenta20", () => {
       "teia",
       "tranca-arcana",
       "resistencia-a-energia",
+      "disfarce-ilusorio",
+      "localizacao",
+      "montaria-arcana",
+      "salto-dimensional",
+      "transmutar-objetos",
     ];
 
     for (const spellId of detailedSpellIds) {
@@ -141,6 +146,15 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "adaga-mental").enhancements,
     ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "montaria-arcana").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "salto-dimensional").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "transmutar-objetos").enhancements,
+    ).toHaveLength(1);
     expect(
       spells.find(({ id }) => id === "alarme").resistance,
     ).toBeNull();
