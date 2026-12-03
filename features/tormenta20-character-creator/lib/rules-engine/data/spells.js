@@ -3277,16 +3277,7 @@ const spellDetailsById = {
     "duration": "sustentada",
     "resistance": "Vontade anula",
     "description": "Por meio de uma superfície reflexiva adequada à sua tradição, você vê e ouve uma criatura escolhida e os arredores imediatos dela, mesmo que ela se mova. O alvo pode estar a qualquer distância, mas um teste de Vontade bem-sucedido faz a magia falhar. A resistência recebe modificadores conforme o quanto você conhece o alvo e que tipo de informação ou objeto pessoal possui sobre ele.",
-    "enhancements": [
-      {
-        "cost": "+1 PM",
-        "description": "Aumenta em +1 o número de alvos."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Permite ouvir os pensamentos do alvo ao gastar uma ação de movimento. Uma criatura involuntária pode fazer Vontade para suprimir esse efeito por uma hora. Requer 3º círculo."
-      }
-    ]
+    "enhancements": []
   }
 };
 
