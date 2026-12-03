@@ -114,6 +114,7 @@ export function validateCharacterProgression({
   levels = [],
   attributes = {},
   raceId,
+  raceChoices = {},
   classChoices = {},
   primaryClassId,
   trainedSkills = [],
@@ -423,6 +424,7 @@ export function validateCharacterProgression({
                   level: characterLevel,
                   trained,
                   raceId,
+                  raceChoices,
                 }),
           ];
         }),
