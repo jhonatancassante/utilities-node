@@ -3782,7 +3782,55 @@ const spellDetailsById = {
         "description": "Além do normal, o alvo enxerga através de paredes e barreiras com até 30 cm de espessura, que parecem translúcidas."
       }
     ]
+  },,
+  "mata-dragao": {
+    "execution": "duas rodadas",
+    "range": "pessoal",
+    "effect": "Dispara uma carga devastadora de energia em um cone amplo.",
+    "target": "área: cone de 30 m",
+    "duration": "instantânea",
+    "resistance": "Reflexos reduz à metade",
+    "description": "Após entoar longos cânticos, você dispara uma carga de energia que varre uma enorme área à sua frente, causando 20d12 pontos de dano de essência."
   },
+  "requiem": {
+    "execution": "completa",
+    "range": "curto",
+    "effect": "Cria uma ilusão individual que faz cada alvo repetir as próprias ações.",
+    "target": "criaturas escolhidas",
+    "duration": "sustentada",
+    "resistance": "Vontade anula",
+    "description": "A magia cria uma ilusão particular para cada criatura atingida. No início de cada um de seus turnos, cada alvo faz Vontade; se falhar, acredita que não realizou as ações do turno anterior e é obrigado a repeti-las, sofrendo uma penalidade cumulativa de –5 em todos os testes a cada repetição. A penalidade não se aplica ao teste contra esta magia. Ações repetidas consomem PM e recursos normalmente, e qualquer teste de resistência feito por um alvo recebe bônus igual à penalidade acumulada."
+  },
+  "roubar-a-alma": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Arranca a alma do alvo e a aprisiona em um objeto.",
+    "target": "1 criatura",
+    "duration": "permanente",
+    "resistance": "Vontade parcial",
+    "specialCosts": "Sacrifício de 1 PM e um objeto no valor de T$ 1.000 por nível ou ND da criatura, sem outra alma aprisionada.",
+    "description": "Você rouba a alma da vítima e a armazena em um objeto. Se o alvo passar em Vontade, sente a dor da alma sendo arrancada e fica abalado por uma rodada. Se falhar, seu corpo cai inconsciente e inerte enquanto a alma é transportada para o objeto; o corpo permanece em estase, sem envelhecer ou se decompor, mas pode ser atacado e destruído. O objeto deve custar T$ 1.000 por nível ou ND da criatura e não pode conter outra alma, ou se quebra quando a magia é lançada. Se o objeto for destruído, a magia termina: se o corpo ainda existir, a alma retorna a ele; caso contrário, escapa para os Mundos dos Deuses.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "O objeto que abriga a alma também detém os PM totais do alvo. Enquanto o empunhar, você pode gastar esses PM para lançar magias; o objeto recupera PM diariamente como um personagem em descanso normal."
+      },
+      {
+        "cost": "+10 PM",
+        "description": "Como reação ao lançar a magia, você também possui o corpo sem alma do alvo, como na magia Possessão, mesmo que não conheça essa magia."
+      }
+    ]
+  },
+  "desejo": {
+    "execution": "completa",
+    "range": "veja descrição",
+    "effect": "Altera a realidade para produzir um dos efeitos expressamente permitidos pela magia.",
+    "target": "veja descrição",
+    "duration": "veja descrição",
+    "resistance": "veja descrição",
+    "specialCosts": "Sacrifício de 2 PM para efeitos mais poderosos além da lista básica, sujeitos à decisão do mestre.",
+    "description": "Esta poderosa magia permite alterar a realidade. Entre os efeitos possíveis estão dissipar magias de até 4º círculo; transportar até dez criaturas voluntárias em alcance longo para outro local, inclusive em outro plano; desfazer um acontecimento recente, fazendo uma criatura repetir um teste realizado na rodada anterior; criar um item mundano de até T$ 30.000; duplicar os efeitos de uma magia de até 4º círculo, providenciando seus componentes materiais; ou aumentar um atributo de uma criatura em +1, sendo que cada atributo só pode receber esse aumento uma vez por meio de Desejo. Efeitos além dessa lista exigem o sacrifício adicional de 2 PM e decisão do mestre. Desejos muito poderosos podem produzir consequências inesperadas."
+  }
 };
 
 function createSpellEntries(type, entries) {
