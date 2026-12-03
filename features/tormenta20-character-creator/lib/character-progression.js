@@ -477,6 +477,7 @@ export function validateCharacterProgression({
         classLevel: classLevels.arcanist,
         characterChoices: {
           ...(classChoices.arcanist.bloodlineChoices || {}),
+          spellIds: classChoices.arcanist.bloodlineChoices?.spellIds || [],
           hasImprovedHeritage: arcanistPowers.includes("improved-heritage"),
           tormentaPowerCount: selectedPowers.tormenta.length,
         },
