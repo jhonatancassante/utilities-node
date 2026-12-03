@@ -119,6 +119,8 @@ export function validateCharacterProgression({
   trainedSkills = [],
   proficiencies = [],
   deity = null,
+  worshipGood = false,
+  worshipPantheon = false,
   knownSpellIds = [],
   knownSpellsByClass = {},
   preparedSpellsByClass = {},
@@ -189,6 +191,16 @@ export function validateCharacterProgression({
       if (entry.powerOptions && Object.keys(entry.powerOptions).length > 0) {
         errors.push("Não há opções de poder para o primeiro nível de uma classe.");
       }
+      if (entry.classId === "paladin" && !deity && !worshipGood) {
+        errors.push(
+          "O primeiro nível de paladino exige uma divindade ou o culto ao bem.",
+        );
+      }
+      if (entry.classId === "cleric" && !deity && !worshipPantheon) {
+        errors.push(
+          "O primeiro nível de clérigo exige devoção a uma divindade ou ao Panteão.",
+        );
+      }
       continue;
     }
 
@@ -210,7 +222,9 @@ export function validateCharacterProgression({
       classFeatures: currentProgression.classFeatures,
       maximumSpellCircle: currentProgression.maximumSpellCircle,
       attributes: { ...effectiveAttributes },
-      trainedSkills: effectiveTrainedSkills,
+      trainedSkills: effectiveTrainedSkills.includes("chosen-skill")
+        ? effectiveTrainedSkills
+        : [...effectiveTrainedSkills, ...(effectiveTrainedSkills.length ? ["chosen-skill"] : [])],
       proficiencies: effectiveProficiencies,
       deity,
       knownSpellIds,
@@ -270,11 +284,13 @@ export function validateCharacterProgression({
 
     if (entry.power.id === "foco-em-pericia") {
       const skillId = entry.power.options?.skillId;
-      const alreadyFocused = powerChoices.some(
-        (choice) =>
-          choice.id === "foco-em-pericia" &&
-          choice.options?.skillId === skillId,
-      );
+      const alreadyFocused = powerChoices
+        .slice(0, -1)
+        .some(
+          (choice) =>
+            choice.id === "foco-em-pericia" &&
+            choice.options?.skillId === skillId,
+        );
       if (!effectiveTrainedSkills.includes(skillId) || alreadyFocused) {
         errors.push(
           `Nível ${characterLevel}: Foco em Perícia exige uma perícia treinada ainda não escolhida para este poder.`,
