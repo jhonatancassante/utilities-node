@@ -328,6 +328,9 @@ export function validateCharacterProgression({
           "O primeiro nível de clérigo exige devoção a uma divindade ou ao Panteão.",
         );
       }
+      if (entry.classId === "druid" && !deity) {
+        errors.push("O primeiro nível de druida exige devoção a uma divindade.");
+      }
       if (entry.classId === "cleric" && deity && worshipPantheon) {
         errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão, não ambos.");
       }
