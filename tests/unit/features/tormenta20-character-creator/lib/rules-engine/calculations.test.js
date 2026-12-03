@@ -100,4 +100,33 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     expect(calculateSkillBonus({ ...common, skillId: "perception" })).toBe(4);
   });
 
+  test("aplica bônus raciais de PV, PM e Defesa", () => {
+    const dwarf = calculateDerivedStats({
+      attributes: { constitution: 2, dexterity: 0 },
+      classId: "barbarian",
+      raceId: "dwarf",
+      level: 2,
+    });
+
+    expect(dwarf.maximumHitPoints).toBe(38);
+
+    const elf = calculateDerivedStats({
+      attributes: { constitution: 0, dexterity: 0, intelligence: 2 },
+      classId: "arcanist",
+      raceId: "elf",
+      classChoices: { magicPath: "mago" },
+      level: 3,
+    });
+
+    expect(elf.maximumMana).toBe(21);
+
+    const golem = calculateDerivedStats({
+      attributes: { constitution: 0, dexterity: 1 },
+      classId: "warrior",
+      raceId: "golem",
+    });
+
+    expect(golem.defense).toBe(13);
+  });
+
 });

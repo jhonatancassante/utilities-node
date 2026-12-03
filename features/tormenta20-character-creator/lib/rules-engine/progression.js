@@ -1,5 +1,6 @@
 import { classes } from "./data/classes.js";
 import { getClassLevelFeatures } from "./data/class-progressions.js";
+import { races } from "./data/races.js";
 
 export const characterLevels = Object.freeze([
   { level: 1, experience: 0 },
@@ -59,6 +60,7 @@ export function calculateMulticlassStats({
   classLevels,
   primaryClassId,
   classChoices = {},
+  raceId,
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
@@ -75,6 +77,11 @@ export function calculateMulticlassStats({
     (total, [, level]) => total + level,
     0,
   );
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
   const effectivePrimaryClassId =
     primaryClassId || (entries.length === 1 ? entries[0][0] : null);
 
@@ -103,14 +110,19 @@ export function calculateMulticlassStats({
     }
 
     const constitution = attributes?.constitution || 0;
+    const racialHitPoints = race?.traits?.hitPoints || {};
     const isPrimaryClass = classId === effectivePrimaryClassId;
     const firstLevelHitPoints = isPrimaryClass
-      ? characterClass.hitPoints.initial + constitution
+      ? characterClass.hitPoints.initial +
+        constitution +
+        (racialHitPoints.initial || 0)
       : characterClass.hitPoints.perLevel + constitution;
     const additionalLevels = level - 1;
     const hitPointsPerLevel = Math.max(
       1,
-      characterClass.hitPoints.perLevel + constitution,
+      characterClass.hitPoints.perLevel +
+        constitution +
+        (racialHitPoints.perLevel || 0),
     );
 
     maximumHitPoints +=
@@ -135,7 +147,10 @@ export function calculateMulticlassStats({
       );
     }
 
-    maximumMana += characterClass.mana.perLevel * level + manaAttribute;
+    maximumMana +=
+      (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) *
+        level +
+      manaAttribute;
   }
 
   return {
@@ -146,6 +161,9 @@ export function calculateMulticlassStats({
     defense:
       10 +
       (attributes?.dexterity || 0) +
+      (typeof race?.traits?.defenseBonus === "number"
+        ? race.traits.defenseBonus
+        : 0) +
       armorDefense +
       shieldDefense +
       otherDefense,

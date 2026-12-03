@@ -1,5 +1,6 @@
 import { classes } from "./data/classes.js";
 import { skills } from "./data/skills.js";
+import { races } from "./data/races.js";
 
 function getClass(classId) {
   const characterClass = classes[classId];
@@ -18,6 +19,9 @@ export function calculateSkillBonus({
   trained = false,
   otherBonus = 0,
   armorPenalty = 0,
+  raceId,
+  raceChoices = {},
+  environment,
 }) {
   const skill = skills[skillId];
 
@@ -40,12 +44,27 @@ export function calculateSkillBonus({
         ? 4
         : 6
     : 0;
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  const racialSkillBonus = race?.traits?.skillBonuses?.[skillId] || 0;
+  const undergroundBonus =
+    environment === "underground" && raceId === "dwarf"
+      ? skillId === "perception" || skillId === "survival"
+        ? 2
+        : 0
+      : 0;
 
   return (
     Math.floor(level / 2) +
     (attributes?.[skill.attribute] || 0) +
     trainingBonus +
     otherBonus +
+    racialSkillBonus +
+    undergroundBonus +
     (skill.armorPenalty ? armorPenalty : 0)
   );
 }
@@ -55,6 +74,7 @@ export function calculateDerivedStats({
   classId,
   level = 1,
   classChoices = {},
+  raceId,
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
@@ -64,13 +84,22 @@ export function calculateDerivedStats({
   }
 
   const characterClass = getClass(classId);
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
   const constitution = attributes?.constitution || 0;
   const dexterity = attributes?.dexterity || 0;
+  const racialHitPoints = race?.traits?.hitPoints || {};
   const firstLevelHitPoints =
-    characterClass.hitPoints.initial + constitution;
+    characterClass.hitPoints.initial + constitution + (racialHitPoints.initial || 0);
   const hitPointsPerLevel = Math.max(
     1,
-    characterClass.hitPoints.perLevel + constitution,
+    characterClass.hitPoints.perLevel +
+      constitution +
+      (racialHitPoints.perLevel || 0),
   );
   const maximumHitPoints =
     firstLevelHitPoints + (level - 1) * hitPointsPerLevel;
@@ -89,14 +118,24 @@ export function calculateDerivedStats({
     throw new Error("Escolha um atributo-chave válido para a classe.");
   }
 
-  const maximumMana = characterClass.mana.perLevel * level + manaAttribute;
+  const maximumMana =
+    (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) *
+      level +
+    manaAttribute;
 
   return {
     level,
     maximumHitPoints,
     maximumMana,
     defense:
-      10 + dexterity + armorDefense + shieldDefense + otherDefense,
+      10 +
+      dexterity +
+      (typeof race?.traits?.defenseBonus === "number"
+        ? race.traits.defenseBonus
+        : 0) +
+      armorDefense +
+      shieldDefense +
+      otherDefense,
     skillTrainingBonus: level <= 6 ? 2 : level <= 14 ? 4 : 6,
     halfLevel: Math.floor(level / 2),
   };
