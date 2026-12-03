@@ -25,6 +25,8 @@ const initialAttributes = Object.fromEntries(
 const initialDraft = {
   name: "",
   gender: "",
+  attributeMethod: "point-buy",
+  attributeRolls: Object.fromEntries(ATTRIBUTE_IDS.map((attribute) => [attribute, 0])),
   raceId: "human",
   classId: "warrior",
   originId: "acolyte",
@@ -671,39 +673,73 @@ function CharacterCreator() {
                 <p>Distribua os 10 pontos da compra de atributos.</p>
               </div>
             </div>
-            <div className={styles.pointBuy}>
-              <div>
-                <span>Pontos utilizados</span>
-                <strong>{pointsSpent} / 10</strong>
+            <label className={styles.field}>
+              <span>Método de distribuição</span>
+              <select
+                value={draft.attributeMethod}
+                onChange={(event) => updateDraft("attributeMethod", event.target.value)}
+              >
+                <option value="point-buy">Compra de pontos</option>
+                <option value="roll">Rolagem de atributos</option>
+              </select>
+            </label>
+            {draft.attributeMethod === "point-buy" ? (
+              <div className={styles.pointBuy}>
+                <div>
+                  <span>Pontos utilizados</span>
+                  <strong>{pointsSpent} / 10</strong>
+                </div>
+                <div>
+                  <span>Saldo</span>
+                  <strong className={remainingPoints < 0 ? styles.negative : ""}>
+                    {remainingPoints}
+                  </strong>
+                </div>
               </div>
-              <div>
-                <span>Saldo</span>
-                <strong className={remainingPoints < 0 ? styles.negative : ""}>
-                  {remainingPoints}
-                </strong>
-              </div>
-            </div>
+            ) : (
+              <p className={styles.helper}>
+                Informe os resultados de rolagem obtidos para cada atributo.
+                O motor converte cada resultado em modificador e valida a soma.
+              </p>
+            )}
             <div className={styles.attributeGrid}>
               {ATTRIBUTE_IDS.map((attribute) => (
                 <label className={styles.attribute} key={attribute}>
                   <span>{ATTRIBUTE_LABELS[attribute]}</span>
-                  <select
-                    value={draft.baseAttributes[attribute]}
-                    onChange={(event) =>
-                      updateNested(
-                        "baseAttributes",
-                        attribute,
-                        Number(event.target.value),
-                      )
-                    }
-                  >
-                    {attributeValues.map((value) => (
-                      <option value={value} key={value}>
-                        {value > 0 ? "+" : ""}
-                        {value} ({ATTRIBUTE_COSTS[value]} pt)
-                      </option>
-                    ))}
-                  </select>
+                  {draft.attributeMethod === "point-buy" ? (
+                    <select
+                      value={draft.baseAttributes[attribute]}
+                      onChange={(event) =>
+                        updateNested(
+                          "baseAttributes",
+                          attribute,
+                          Number(event.target.value),
+                        )
+                      }
+                    >
+                      {attributeValues.map((value) => (
+                        <option value={value} key={value}>
+                          {value > 0 ? "+" : ""}
+                          {value} ({ATTRIBUTE_COSTS[value]} pt)
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      type="number"
+                      min="3"
+                      max="18"
+                      step="1"
+                      value={draft.attributeRolls[attribute]}
+                      onChange={(event) =>
+                        updateNested(
+                          "attributeRolls",
+                          attribute,
+                          Number(event.target.value),
+                        )
+                      }
+                    />
+                  )}
                   <small>
                     Final:{" "}
                     {validation.attributes
