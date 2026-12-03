@@ -34,6 +34,7 @@ const requiredPowerOptions = {
   "favored-enemy": ["creatureType"],
   "weapon-specialization": ["weaponId"],
   "foco-em-arma": ["weaponId"],
+  "foco-em-magia": ["schoolId"],
   "magic-trick": ["spellId"],
   prayer: ["spellId"],
 };
@@ -515,6 +516,7 @@ export function validateCharacterProgression({
   let progression = null;
   let stats = null;
   let skillScores = {};
+  const skillBonuses = {};
 
   if (characterLevel > 0 && characterLevel <= 20) {
     try {
@@ -611,11 +613,17 @@ export function validateCharacterProgression({
         raceId,
       });
 
+      for (const choice of powerChoices) {
+        if (choice.id === "foco-em-pericia" && choice.options?.skillId) {
+          const skillId = choice.options.skillId;
+          skillBonuses[skillId] = (skillBonuses[skillId] || 0) + 2;
+        }
+      }
+
       skillScores = Object.fromEntries(
         Object.keys(skills).map((skillId) => {
           const trained = effectiveTrainedSkills.includes(skillId);
-          return [
-            skillId,
+          const baseScore =
             skills[skillId].trainedOnly && !trained
               ? null
               : calculateSkillBonus({
@@ -625,7 +633,10 @@ export function validateCharacterProgression({
                   trained,
                   raceId,
                   raceChoices,
-                }),
+                });
+          return [
+            skillId,
+            baseScore === null ? null : baseScore + (skillBonuses[skillId] || 0),
           ];
         }),
       );
@@ -650,6 +661,7 @@ export function validateCharacterProgression({
     trainedSkills: effectiveTrainedSkills,
     proficiencies: effectiveProficiencies,
     skillScores,
+    skillBonuses,
     selectedSchoolsByClass,
     spellcastingResults,
     knownSpellIds: [
