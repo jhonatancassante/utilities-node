@@ -8,6 +8,7 @@ export { generalPowers } from "./general-powers.js";
 export { grantedPowers } from "./granted-powers.js";
 export { tormentaPowers } from "./tormenta-powers.js";
 export { origins } from "./origins.js";
+export { originPowers } from "./origin-powers.js";
 export { equipmentItems } from "./items.js";
 export { races } from "./races.js";
 export { skills } from "./skills.js";
