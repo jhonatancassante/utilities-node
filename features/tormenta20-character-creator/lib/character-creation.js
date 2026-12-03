@@ -225,7 +225,7 @@ export function validateCharacterCreation(draft) {
       source: "deformitySkills",
     })),
     ...(draft.originId === "amnesiac" &&
-    draft.originSpecialSelections.gameMasterSkill
+    draft.originSpecialSelections?.gameMasterSkill
       ? [
           {
             id: draft.originSpecialSelections.gameMasterSkill,
@@ -254,11 +254,11 @@ export function validateCharacterCreation(draft) {
 
   const selectedPowerEntries = [
     ...(draft.originId === "amnesiac"
-      ? ["gradual-memories", draft.originSpecialSelections.gameMasterPower]
+      ? ["gradual-memories", draft.originSpecialSelections?.gameMasterPower]
       : [
           ...(draft.originPowers || []),
-          draft.originSpecialSelections.combatPower,
-          draft.originSpecialSelections.tormentaPower,
+          draft.originSpecialSelections?.combatPower,
+          draft.originSpecialSelections?.tormentaPower,
         ]),
     ...(draft.deityPowers || []),
     draft.versatilityPower,
