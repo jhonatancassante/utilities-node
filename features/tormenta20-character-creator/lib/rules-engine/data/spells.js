@@ -290,6 +290,8 @@ const divineSpells = [
       "Terremoto",
     ],
   ],
+  [4, "necromancy", ["Ligação Sombria"]],
+  [4, "transmutation", ["Controlar o Clima"]],
   [5, "abjuration", ["Aura Divina", "Invulnerabilidade", "Lágrimas de Wynna"]],
   [5, "divination", ["Projetar Consciência"]],
   [5, "conjuration", ["Buraco Negro", "Intervenção Divina"]],
@@ -2897,29 +2899,60 @@ const spellDetailsById = {
         "description": "Aumenta em 5 a redução de dano contra o tipo escolhido."
       }
     ]
+  },
+  "ligacao-sombria": {
+    "execution": "padrão",
+    "range": "longo",
+    "effect": "Vincula o corpo do conjurador ao de uma criatura, compartilhando dano e condições.",
+    "target": "1 criatura",
+    "duration": "1 dia",
+    "resistance": "Fortitude anula",
+    "description": "Uma marca idêntica surge na pele do conjurador e do alvo, conectando seus corpos. Enquanto a magia durar, sempre que o conjurador sofrer dano ou receber uma condição, o alvo deve fazer um teste de Fortitude; se falhar, sofre o mesmo dano ou adquire a mesma condição. A magia termina se o alvo chegar a 0 PV.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "A magia deixa de terminar quando o alvo chega a 0 PV; assim, o dano compartilhado pode efetivamente matá-lo."
+      }
+    ]
+  },
+  "controlar-o-clima": {
+    "execution": "completa",
+    "range": "2 km",
+    "effect": "Altera as condições climáticas em uma área extensa ao redor do conjurador.",
+    "target": "área: esfera com 2 km de raio",
+    "duration": "4d12 horas",
+    "resistance": null,
+    "description": "Você altera o clima da região, podendo produzir condições como chuva, neve, ventos ou névoa. Os efeitos concretos de cada condição seguem as regras de clima do capítulo do mestre.",
+    "enhancements": [
+      {
+        "cost": "+1 PM (apenas druidas)",
+        "description": "Aumenta o raio da área para 3 km e a duração para 1d4 dias."
+      }
+    ]
   }
 };
 
 function createSpellEntries(type, entries) {
   return entries.flatMap(([circle, school, names]) =>
-    names.map((name) => ({
-      id: name
+    names.map((name) => {
+      const id = name
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, ""),
-      name,
-      type,
-      circle,
-      school,
-      ...spellDetailsById[name
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "")],
-    })),
+        .replace(/^-|-$/g, "");
+      const details = spellDetailsById[id];
+
+      return {
+        id,
+        name,
+        type,
+        circle,
+        school,
+        ...details,
+        enhancements: details?.enhancements ?? [],
+      };
+    }),
   );
 }
 
