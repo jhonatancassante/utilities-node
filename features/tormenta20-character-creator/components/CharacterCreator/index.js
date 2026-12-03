@@ -51,7 +51,6 @@ const initialDraft = {
   deformitySkills: [],
   deformityPower: "",
   skillSpecializations: {},
-  knowledgeSpecializations: {},
 };
 
 const attributeValues = Object.keys(ATTRIBUTE_COSTS)
@@ -176,7 +175,7 @@ function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
       Object.entries(selections)
         .filter(([source]) => source !== excludedSource)
         .flatMap(([, ids]) => ids)
-        .filter((id) => id && id !== "craft" && id !== "knowledge"),
+        .filter((id) => id && id !== "craft"),
     ),
   ];
 }
@@ -392,78 +391,10 @@ function CharacterCreator() {
     setHasStarted(true);
   }
 
-  function updateKnowledgeSpecializations(source, nextValues) {
-    setDraft((current) => ({
-      ...current,
-      knowledgeSpecializations: {
-        ...current.knowledgeSpecializations,
-        [source]: nextValues,
-      },
-    }));
-    setSubmitted(false);
-    setHasStarted(true);
-  }
-
-  function renderKnowledgeSpecializations(source, selected) {
-    if (!selected.includes("knowledge")) {
-      return null;
-    }
-
-    const specializations = draft.knowledgeSpecializations[source] || [""];
-
-    return (
-      <div className={styles.knowledgeSpecializations}>
-        <strong>Variações de Conhecimento</strong>
-        {specializations.map((specialization, index) => (
-          <div className={styles.knowledgeSpecializationRow} key={index}>
-            <input
-              value={specialization}
-              onChange={(event) => {
-                const nextValues = [...specializations];
-                nextValues[index] = event.target.value;
-                updateKnowledgeSpecializations(source, nextValues);
-              }}
-              placeholder="Ex.: Armeiro, artesão, alquimista, cozinheiro, alfaiate, mineiro..."
-              maxLength={60}
-              aria-label={"Especialização de Conhecimento " + (index + 1)}
-            />
-            <button
-              type="button"
-              className={styles.repeatableButton}
-              disabled={specializations.length === 1}
-              onClick={() =>
-                updateKnowledgeSpecializations(
-                  source,
-                  specializations.filter((_, itemIndex) => itemIndex !== index),
-                )
-              }
-              aria-label={"Remover especialização " + (index + 1)}
-            >
-              −
-            </button>
-          </div>
-        ))}
-        <button
-          type="button"
-          className={styles.addSpecialization}
-          onClick={() =>
-            updateKnowledgeSpecializations(source, [...specializations, ""])
-          }
-        >
-          + Adicionar variação
-        </button>
-        <FieldError id={"knowledge-" + source + "-error"}>
-          {getFieldErrors("conhecimento")[0]}
-        </FieldError>
-      </div>
-    );
-  }
-
   function renderSkillSpecializations(source, selected, allowedOptions = []) {
     return (
       <>
         {renderCraftSpecialization(source, selected, allowedOptions)}
-        {renderKnowledgeSpecializations(source, selected)}
       </>
     );
   }
@@ -650,35 +581,6 @@ function CharacterCreator() {
       }));
     }
 
-    const knowledgeSources = [
-      fixedSkills.includes("knowledge") && "fixedClassSkills",
-      draft.racialSkills.includes("knowledge") && "racialSkills",
-      draft.classSkills.includes("knowledge") && "classSkills",
-      draft.intelligenceSkills.includes("knowledge") && "intelligenceSkills",
-      draft.originSkills.includes("knowledge") && "originSkills",
-      draft.versatilitySkills.includes("knowledge") && "versatilitySkills",
-      draft.deformitySkills.includes("knowledge") && "deformitySkills",
-      draft.originId === "amnesiac" &&
-        draft.originSpecialSelections.gameMasterSkill === "knowledge" &&
-        "gameMasterSkill",
-      draft.raceSelections.posthumousMemory?.type === "trained-skill" &&
-        draft.raceSelections.posthumousMemory.id === "knowledge" &&
-        "posthumousMemory",
-    ].filter(Boolean);
-    const knowledgeLabels = knowledgeSources
-      .flatMap((source) => draft.knowledgeSpecializations?.[source] || [])
-      .map((value) => value.trim())
-      .filter(Boolean);
-
-    if (id === "knowledge" && knowledgeLabels.length > 0) {
-      return knowledgeLabels.map((specialization, index) => ({
-        id: "knowledge-" + index,
-        name: "Conhecimento (" + specialization + ")",
-        trained,
-        trainedOnly: true,
-        score,
-      }));
-    }
 
     return [
       {
@@ -1413,9 +1315,7 @@ function CharacterCreator() {
                   </label>
                   {renderSkillSpecializations(
                     "gameMasterSkill",
-                    ["craft", "knowledge"].includes(
-                      draft.originSpecialSelections.gameMasterSkill,
-                    )
+                    draft.originSpecialSelections.gameMasterSkill === "craft"
                       ? [draft.originSpecialSelections.gameMasterSkill]
                       : [],
                   )}
