@@ -11,10 +11,8 @@ import { spells } from "../../lib/rules-engine/data/spells.js";
 import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
 import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
 import { getAvailableClassPowers } from "../../lib/rules-engine/class-powers.js";
-import {
-  getSpellcastingProgress,
-  resolveSpellcastingLoadout,
-} from "../../lib/rules-engine/spellcasting.js";
+import { getSpellcastingProgress } from "../../lib/rules-engine/spellcasting.js";
+import { getCharacterClassProgression } from "../../lib/rules-engine/progression.js";
 import styles from "./CharacterProgression.module.css";
 
 const classOptions = Object.values(classes).sort((a, b) =>
@@ -107,7 +105,9 @@ function CharacterProgression({
         proficiencies,
         deity,
         knownSpellIds: Object.values(knownSpellsByClass).flat(),
-        selectedSchools: selectedSchoolsByClass,
+        knownSpellsByClass,
+        preparedSpellsByClass,
+        selectedSchoolsByClass,
       }),
     [
       levels,
@@ -173,7 +173,7 @@ function CharacterProgression({
         ),
         classFeatures: classProgression?.classFeatures || [],
         maximumSpellCircle: classProgression?.maximumSpellCircle || 0,
-        attributes: currentAttributes,
+        attributes: prefixValidation.effectiveAttributes,
         trainedSkills,
         proficiencies,
         deity,
@@ -386,7 +386,7 @@ function CharacterProgression({
                             {ATTRIBUTE_IDS.map((attributeId) => (
                               <option key={attributeId} value={attributeId}>
                                 {ATTRIBUTE_LABELS[attributeId]} (
-                                {currentAttributes[attributeId] ?? 0})
+                                {context.character.attributes[attributeId] ?? 0})
                               </option>
                             ))}
                           </select>
@@ -458,7 +458,17 @@ function CharacterProgression({
                 nível individual de cada classe conjuradora.
               </p>
               {spellcastingClasses.map(([classId, classLevel]) => {
-                const classPath = classChoices[classId]?.magicPath;
+                const classPath =
+                  classChoices[classId]?.magicPath || classChoices[classId]?.path;
+                const additionalKnownSpells = levels.reduce((total, entry) => {
+                  if (entry.classId !== classId || entry.power?.type !== "class") {
+                    return total;
+                  }
+                  const power = (classPowers[classId] || []).find(
+                    ({ id }) => id === entry.power.id,
+                  );
+                  return total + (power?.effect?.additionalKnownSpells || 0);
+                }, 0);
                 let spellProgress = null;
                 let spellProgressError = "";
                 try {
@@ -468,6 +478,12 @@ function CharacterProgression({
                     classPath,
                     selectedSchools: selectedSchoolsByClass[classId] || [],
                   });
+                  spellProgress.knownSpells += additionalKnownSpells;
+                  if (spellProgress.preparedSpells !== null) {
+                    spellProgress.preparedSpells = Math.floor(
+                      spellProgress.knownSpells * 0.5,
+                    );
+                  }
                 } catch (error) {
                   spellProgressError = error.message;
                 }
