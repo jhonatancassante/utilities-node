@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import FieldError from "../../../../components/FieldError";
 import PowerChoiceList from "../PowerChoiceList";
-import CharacterProgression from "../CharacterProgression";
+import CharacterProgression, { classFeatureLabels } from "../CharacterProgression";
 import { rollAttributeSet } from "../../lib/attribute-rolling.js";
 import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
 
@@ -183,6 +183,7 @@ const featureLabels = {
   blessed: "Abençoado",
   "hero-code": "Código do Herói",
   "divine-strike-1d8": "Golpe Divino (1d8)",
+  ...classFeatureLabels,
 };
 
 function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
