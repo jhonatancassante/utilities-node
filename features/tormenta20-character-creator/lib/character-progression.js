@@ -74,12 +74,11 @@ function getKnownSpellIdsAtProgression({
       .filter((spellId) => typeof spellId === "string");
     if (
       classId === "arcanist" &&
-      classChoices.arcanist?.bloodlineId === "fey"
+      classChoices.arcanist?.bloodlineId === "fey" &&
+      classChoices.arcanist.bloodlineChoices?.spellId
     ) {
       additionalKnownSpells += 1;
-      if (classChoices.arcanist.bloodlineChoices?.spellId) {
-        fixedSpellIds.push(classChoices.arcanist.bloodlineChoices.spellId);
-      }
+      fixedSpellIds.push(classChoices.arcanist.bloodlineChoices.spellId);
     }
     const optionSpellIds = selectedClassPowerChoices
       .map((choice) => choice.options?.spellId)
@@ -930,15 +929,14 @@ export function validateCharacterProgression({
       const additionalAllowedSpellIds = [];
       if (
         classId === "arcanist" &&
-        classChoices.arcanist?.bloodlineId === "fey"
+        classChoices.arcanist?.bloodlineId === "fey" &&
+        classChoices.arcanist.bloodlineChoices?.spellId
       ) {
         additionalKnownSpells += 1;
-        if (classChoices.arcanist.bloodlineChoices?.spellId) {
-          fixedKnownSpellIds.push(classChoices.arcanist.bloodlineChoices.spellId);
-          additionalAllowedSpellIds.push(
-            classChoices.arcanist.bloodlineChoices.spellId,
-          );
-        }
+        fixedKnownSpellIds.push(classChoices.arcanist.bloodlineChoices.spellId);
+        additionalAllowedSpellIds.push(
+          classChoices.arcanist.bloodlineChoices.spellId,
+        );
       }
       const optionKnownSpellIds = selectedClassPowerChoices
         .map((choice) => choice.options?.spellId)
