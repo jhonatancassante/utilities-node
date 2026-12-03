@@ -628,8 +628,8 @@ export function resolveClassSkillSelection({
     intelligenceSkills.some(
       (id) =>
         !Object.hasOwn(skillsById, id) ||
-        fixedSkills.includes(id) ||
-        selectedSkills.includes(id),
+        (id !== "knowledge" &&
+          (fixedSkills.includes(id) || selectedSkills.includes(id))),
     )
   ) {
     errors.push(
