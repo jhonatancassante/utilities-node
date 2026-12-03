@@ -3565,6 +3565,68 @@ const spellDetailsById = {
         "specialCosts": "Maquete do semiplano feita de materiais preciosos no valor de T$ 5.000."
       }
     ]
+  },
+  "controlar-a-gravidade": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Controla a gravidade dentro de uma área cúbica.",
+    "target": "área: cubo de 12 m de lado",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você altera a gravidade na área e pode mudar o efeito como ação padrão enquanto sustenta a magia. Aumentar: no início de seus turnos, cada criatura na área faz Atletismo; se passar, fica fatigada, e se falhar, fica fatigada e caída. Inverter: criaturas e objetos caem para cima até o teto ou limite superior, a 12 m, em uma rodada. Se um obstáculo interromper a subida, sofrem 1d6 de dano de impacto por 1,5 m de deslocamento; podem caminhar no obstáculo de cabeça para baixo. Sem obstáculo, ficam flutuando no topo e não conseguem sair por conta própria. Reduzir: criaturas e objetos livres Médios ou menores flutuam para cima ou para baixo conforme sua vontade, deslocando-se até 6 m; criaturas na área recebem +20 em Atletismo para escalar e saltar, enquanto criaturas levitando de forma instável sofrem –2 em ataques."
+  },
+  "desintegrar": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Dispara um raio esverdeado que causa dano de essência e pode desintegrar o alvo.",
+    "target": "1 criatura ou objeto",
+    "duration": "instantânea",
+    "resistance": "Fortitude parcial",
+    "description": "Você dispara um raio fino e esverdeado que causa 10d12 pontos de dano de essência. Se o alvo passar no teste de resistência, sofre apenas 2d12 pontos de dano. Independentemente do resultado, se seus PV forem reduzidos a 0 ou menos, ele é completamente desintegrado, restando apenas pó.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta o dano total em +2d12 e o dano mínimo em +1d12."
+      }
+    ]
+  },
+  "palavra-primordial": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Pronuncia uma palavra primordial que atordoa, cega ou pode matar o alvo.",
+    "target": "1 criatura com menos níveis que você",
+    "duration": "instantânea ou veja descrição",
+    "resistance": "Vontade parcial",
+    "description": "Você pronuncia uma palavra do idioma primordial da Criação e escolhe um efeito. Atordoar: o alvo fica atordoado por 1d4+1 rodadas, uma vez por cena; se passar na resistência ou já tiver sido atordoado por esta magia, fica desprevenido por 1d4 rodadas. Cegar: o alvo fica cego; se passar na resistência, fica ofuscado por 1d4 rodadas. Matar: o alvo morre. Se tiver mais da metade de seus PV, também pode fazer Fortitude; se passar em qualquer um dos testes, em vez de morrer perde 10d8 PV e fica sangrando."
+  },
+  "semiplano": {
+    "execution": "completa",
+    "range": "curto",
+    "effect": "Cria uma dimensão particular com 30 m de lado.",
+    "target": "efeito: semiplano com 30 m de lado",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Você cria uma dimensão particular e pode entrar nela com uma ação padrão e 10 PM, desaparecendo do plano material. Pode levar criaturas voluntárias que esteja tocando, pagando 1 PM por criatura adicional, e objetos tocados, com custo conforme o tamanho: 1 PM para Médio ou menor, 2 PM para Grande, 5 PM para Enorme e 10 PM para Colossal. Dentro do semiplano, uma ação completa permite voltar ao plano material no mesmo local de onde partiu; se conhecer Viagem Planar, pode usá-la para retornar a outro local. Você escolhe a aparência do espaço, que contém ar, luz e calor, mas é vazio além dos itens que levar consigo.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Adiciona como alvo uma criatura e cria um semiplano labiríntico para onde ela é expulsa. A cada rodada, pode tentar escapar com Investigação ou Sobrevivência, recebendo bônus cumulativo de +1 por tentativa. Ao escapar, retorna ao plano material no local de onde foi removida. Salto Dimensional e Teletransporte não permitem escapar, mas Viagem Planar permite."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda a duração para permanente e exige uma maquete do semiplano feita de materiais preciosos no valor de T$ 5.000. Você pode lançar a magia novamente para aumentar as dimensões do semiplano em 30 m de lado a cada conjuração.",
+        "specialCosts": "Maquete do semiplano feita de materiais preciosos no valor de T$ 5.000."
+      }
+    ]
+  },
+  "telecinesia": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Move criaturas e objetos com a mente ou os arremessa violentamente.",
+    "target": "veja descrição",
+    "duration": "sustentada ou instantânea",
+    "resistance": "Vontade anula o movimento de uma criatura ou de um objeto que ela possua; Reflexos reduz o dano de objetos arremessados à metade",
+    "description": "Ao lançar a magia, escolha um modo. Força Contínua: enquanto se concentra, move uma criatura Média ou menor ou um objeto de até 10 espaços a até 6 m por rodada, em qualquer direção dentro do alcance. Uma criatura, ou quem possuir o objeto, pode anular o efeito com Vontade. O alvo cai se sair do alcance ou quando a magia termina. Empurrão Violento: libera a energia de uma só vez para arremessar até dez objetos, totalizando no máximo dez espaços. Eles devem estar a até 3 m uns dos outros e podem ser lançados até o alcance da magia. Objetos arremessados podem atingir criaturas no caminho: causam 1 ponto de dano de impacto por espaço se forem macios, sem pontas ou sem fio, ou até 1d6 por espaço se forem duros, pontudos ou afiados. Criaturas atingidas podem fazer Reflexos para reduzir o dano à metade."
   }
 };
 
