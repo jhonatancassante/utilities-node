@@ -277,6 +277,15 @@ export function validateCharacterCreation(draft) {
   if (draft.worshipPantheon && draft.classId !== "cleric") {
     errors.push("A opção de cultuar o Panteão é exclusiva do Clérigo.");
   }
+  if (
+    draft.worshipPantheon &&
+    !["positive", "negative"].includes(draft.pantheonEnergy)
+  ) {
+    errors.push("Escolha a energia que o Clérigo do Panteão irá canalizar.");
+  }
+  if (!draft.worshipPantheon && draft.pantheonEnergy) {
+    errors.push("A energia canalizada só pode ser escolhida ao cultuar o Panteão.");
+  }
   if (draft.worshipGood && draft.worshipPantheon) {
     errors.push("Escolha apenas uma forma de devoção.");
   }
