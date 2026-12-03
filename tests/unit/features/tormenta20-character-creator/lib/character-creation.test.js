@@ -93,6 +93,7 @@ describe("criação de personagem de Tormenta20", () => {
       classId: "inventor",
       classSkillGroupSelections: {},
       classSkills: ["knowledge", "diplomacy", "fortitude", "initiative"],
+      skillSpecializations: { fixedClassSkills: "armeiro" },
       versatilitySkills: ["acrobatics", "deception"],
       classFeatureChoices: {
         prototype: {
