@@ -2,7 +2,12 @@ import { useMemo, useState } from "react";
 
 import { validateCharacterProgression } from "../../lib/character-progression.js";
 import { ATTRIBUTE_IDS, ATTRIBUTE_LABELS } from "../../lib/character-creation.js";
-import { classPowers } from "../../lib/rules-engine/data/class-powers.js";
+import {
+  arcanistFamiliarOptions,
+  barbarianTotems,
+  classPowers,
+  druidAnimalCompanionTypes,
+} from "../../lib/rules-engine/data/class-powers.js";
 import { deities } from "../../lib/rules-engine/data/deities.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
 import { classes } from "../../lib/rules-engine/data/classes.js";
@@ -35,6 +40,47 @@ const deityOptions = Object.values(deities).sort((a, b) =>
 const proficiencyOptions = [
   ...new Set(Object.values(classes).flatMap(({ proficiencies }) => proficiencies)),
 ];
+const spellSchoolOptions = [
+  ["abjuration", "Abjuração"],
+  ["conjuration", "Convocação"],
+  ["divination", "Adivinhação"],
+  ["enchantment", "Encantamento"],
+  ["evocation", "Evocação"],
+  ["illusion", "Ilusão"],
+  ["necromancy", "Necromancia"],
+  ["transmutation", "Transmutação"],
+];
+const extraPowerOptions = {
+  "school-specialist": {
+    key: "schoolId",
+    label: "Escola de magia escolhida",
+    options: spellSchoolOptions,
+  },
+  familiar: {
+    key: "familiarId",
+    label: "Benefício do familiar",
+    options: Object.entries(arcanistFamiliarOptions).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+  "spirit-totem": {
+    key: "totemId",
+    label: "Animal totêmico",
+    options: Object.entries(barbarianTotems).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+  "animal-companion": {
+    key: "companionType",
+    label: "Tipo de companheiro animal",
+    options: Object.entries(druidAnimalCompanionTypes).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+};
 
 function getClassLevels(levels) {
   return levels.reduce((result, entry) => {
@@ -411,6 +457,65 @@ function CharacterProgression({
                         <p className={styles.note}>
                           {selectedPower.effectDescription}
                         </p>
+                      )}
+                      {extraPowerOptions[entry.power?.id] && (
+                        <label className={styles.field}>
+                          <span>
+                            {extraPowerOptions[entry.power.id].label}
+                          </span>
+                          <select
+                            value={
+                              entry.power?.options?.[
+                                extraPowerOptions[entry.power.id].key
+                              ] || ""
+                            }
+                            onChange={(event) =>
+                              updatePowerOption(
+                                index,
+                                extraPowerOptions[entry.power.id].key,
+                                event.target.value,
+                              )
+                            }
+                          >
+                            <option value="">Selecione uma opção</option>
+                            {extraPowerOptions[entry.power.id].options.map(
+                              ([id, label]) => (
+                                <option key={id} value={id}>
+                                  {label}
+                                </option>
+                              ),
+                            )}
+                          </select>
+                        </label>
+                      )}
+                      {["favored-enemy", "weapon-specialization"].includes(
+                        entry.power?.id,
+                      ) && (
+                        <label className={styles.field}>
+                          <span>
+                            {entry.power.id === "favored-enemy"
+                              ? "Tipo de criatura ou raça escolhida"
+                              : "Arma escolhida"}
+                          </span>
+                          <input
+                            value={
+                              entry.power?.options?.[
+                                entry.power.id === "favored-enemy"
+                                  ? "creatureType"
+                                  : "weaponId"
+                              ] || ""
+                            }
+                            onChange={(event) =>
+                              updatePowerOption(
+                                index,
+                                entry.power.id === "favored-enemy"
+                                  ? "creatureType"
+                                  : "weaponId",
+                                event.target.value,
+                              )
+                            }
+                          />
+                        </label>
                       )}
                       {["treinamento-em-pericia", "foco-em-pericia"].includes(
                         entry.power?.id,
