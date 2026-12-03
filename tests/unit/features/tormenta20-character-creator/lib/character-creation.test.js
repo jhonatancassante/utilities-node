@@ -303,6 +303,49 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
+  test("permite variações distintas para Conhecimento", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "scholar",
+      originSkills: ["knowledge"],
+      originPowers: ["educated-guess"],
+      knowledgeSpecializations: {
+        originSkills: ["História", "Arcano", "Geografia"],
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.trainedSkills).toContain("knowledge");
+  });
+
+  test("exige ao menos uma variação para cada treinamento em Conhecimento", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "scholar",
+      originSkills: ["knowledge"],
+      originPowers: ["educated-guess"],
+      knowledgeSpecializations: {
+        originSkills: ["", "História"],
+      },
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Cada treinamento em Conhecimento deve ter ao menos uma variação informada, sem repetir variações.",
+    );
+  });
+
+  test("permite selecionar mais de uma vez um poder marcado como repetível", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      originId: "merchant",
+      originSkills: [],
+      originPowers: ["proficiencia", "proficiencia"],
+    });
+
+    expect(result.valid).toBe(true);
+  });
+
   test("não trata Vitalidade como repetível na edição Jogo do Ano v1.2", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
