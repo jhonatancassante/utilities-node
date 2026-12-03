@@ -674,7 +674,7 @@ function CharacterCreator() {
         .trim()
         .toLocaleLowerCase("pt-BR")
         .normalize("NFD")
-        .replace(/[\\u0300-\\u036f]/g, ""),
+        .replace(/[\u0300-\u036f]/g, ""),
     );
   const craftSpecializationSkillIds = Object.entries({
     alquimista: "craft-alchemist",
