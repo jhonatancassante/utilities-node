@@ -265,6 +265,35 @@ export function validateCharacterCreation(draft) {
   if (draft.classId === "paladin" && !draft.deityId && !draft.worshipGood) {
     errors.push("O Paladino deve escolher uma divindade ou cultuar o bem.");
   }
+  if (draft.classId === "cleric" && !draft.deityId && !draft.worshipPantheon) {
+    errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão.");
+  }
+  if (draft.classId === "druid" && !draft.deityId) {
+    errors.push("O Druida deve escolher uma divindade.");
+  }
+  if (draft.worshipGood && draft.classId !== "paladin") {
+    errors.push("A opção de cultuar o bem é exclusiva do Paladino.");
+  }
+  if (draft.worshipPantheon && draft.classId !== "cleric") {
+    errors.push("A opção de cultuar o Panteão é exclusiva do Clérigo.");
+  }
+  if (
+    draft.worshipPantheon &&
+    !["positive", "negative"].includes(draft.pantheonEnergy)
+  ) {
+    errors.push("Escolha a energia que o Clérigo do Panteão irá canalizar.");
+  }
+  if (!draft.worshipPantheon && draft.pantheonEnergy) {
+    errors.push(
+      "A energia canalizada só pode ser escolhida ao cultuar o Panteão.",
+    );
+  }
+  if (draft.worshipGood && draft.worshipPantheon) {
+    errors.push("Escolha apenas uma forma de devoção.");
+  }
+  if (draft.deityId && (draft.worshipGood || draft.worshipPantheon)) {
+    errors.push("Escolha uma divindade ou uma forma de culto, não ambos.");
+  }
 
   const selectedSkillEntries = [
     ...(characterClass?.trainedSkills?.fixed || []).map((id) => ({
@@ -405,7 +434,9 @@ export function validateCharacterCreation(draft) {
         errors.push(eligibility.reason);
       }
 
-      const requiredGrantedPowers = draft.classId === "paladin" ? 2 : 1;
+      const requiredGrantedPowers = ["cleric", "druid"].includes(draft.classId)
+        ? 2
+        : 1;
       const selectedGrantedPowers = draft.deityPowers || [];
 
       if (selectedGrantedPowers.length !== requiredGrantedPowers) {
@@ -453,6 +484,66 @@ export function validateCharacterCreation(draft) {
         ...(draft.versatilitySkills || []),
         ...(draft.deformitySkills || []),
       ]);
+
+      if (draft.classId === "rogue") {
+        const specialistSkillIds =
+          draft.classFeatureChoices?.specialistSkillIds || [];
+        const requiredSpecialistSkills = Math.max(
+          1,
+          attributes.intelligence || 0,
+        );
+        if (specialistSkillIds.length !== requiredSpecialistSkills) {
+          errors.push(
+            `Especialista exige escolher exatamente ${requiredSpecialistSkills} perícia(s) treinada(s).`,
+          );
+        }
+        if (new Set(specialistSkillIds).size !== specialistSkillIds.length) {
+          errors.push("As perícias de Especialista devem ser diferentes.");
+        }
+        if (specialistSkillIds.some((skillId) => !trainedSkills.has(skillId))) {
+          errors.push(
+            "Especialista só pode escolher perícias nas quais o personagem seja treinado.",
+          );
+        }
+      }
+
+      if (draft.classId === "inventor") {
+        const prototype = draft.classFeatureChoices?.prototype || {};
+        if (!["superior-item", "alchemical-items"].includes(prototype.type)) {
+          errors.push("Escolha o tipo de Protótipo do Inventor.");
+        } else if (
+          prototype.type === "superior-item" &&
+          !prototype.description?.trim()
+        ) {
+          errors.push("Descreva o item superior do Protótipo.");
+        } else if (prototype.type === "alchemical-items") {
+          const items = Array.isArray(prototype.items) ? prototype.items : [];
+          const invalidItems =
+            items.length !== 10 ||
+            items.some(
+              (item) =>
+                !item?.name?.trim() ||
+                item.price === "" ||
+                item.price === null ||
+                item.price === undefined ||
+                !Number.isFinite(Number(item.price)) ||
+                Number(item.price) < 0,
+            );
+          const totalCost = items.reduce(
+            (total, item) => total + Number(item?.price || 0),
+            0,
+          );
+          if (invalidItems) {
+            errors.push(
+              "O Protótipo alquímico exige exatamente 10 itens com nome e preço válidos.",
+            );
+          } else if (totalCost > 500) {
+            errors.push(
+              "Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.",
+            );
+          }
+        }
+      }
 
       skillScores = Object.fromEntries(
         Object.keys(skills).map((skillId) => {

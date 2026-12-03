@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 
 import FieldError from "../../../../components/FieldError";
+import PowerChoiceList from "../PowerChoiceList";
+import CharacterProgression, {
+  classFeatureLabels,
+} from "../CharacterProgression";
 import { rollAttributeSet } from "../../lib/attribute-rolling.js";
 import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
 
@@ -11,6 +15,7 @@ import {
   validateCharacterCreation,
 } from "../../lib/character-creation.js";
 import { classes } from "../../lib/rules-engine/data/classes.js";
+import { classPowers } from "../../lib/rules-engine/data/class-powers.js";
 import { deities } from "../../lib/rules-engine/data/deities.js";
 import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
 import { grantedPowers } from "../../lib/rules-engine/data/granted-powers.js";
@@ -19,6 +24,10 @@ import { origins } from "../../lib/rules-engine/data/origins.js";
 import { races } from "../../lib/rules-engine/data/races.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
 import { spells } from "../../lib/rules-engine/data/spells.js";
+import {
+  getSpellcastingProgress,
+  resolveSpellcastingLoadout,
+} from "../../lib/rules-engine/spellcasting.js";
 import { getClassLevelFeatures } from "../../lib/rules-engine/data/class-progressions.js";
 import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
 import styles from "./CharacterCreator.module.css";
@@ -43,11 +52,16 @@ const initialDraft = {
   originId: "acolyte",
   deityId: "",
   worshipGood: false,
+  worshipPantheon: false,
+  pantheonEnergy: "",
   baseAttributes: initialAttributes,
   flexibleAttributes: [],
   racialSkills: [],
   raceSelections: {},
   classChoices: {},
+  classFeatureChoices: {},
+  selectedSchoolsByClass: {},
+  knownSpellsByClass: {},
   classSkills: [],
   classSkillGroupSelections: {},
   intelligenceSkills: [],
@@ -61,6 +75,17 @@ const initialDraft = {
   deformityPower: "",
   skillSpecializations: {},
 };
+
+const spellSchoolOptions = [
+  ["abjuration", "Abjuração"],
+  ["conjuration", "Convocação"],
+  ["divination", "Adivinhação"],
+  ["enchantment", "Encantamento"],
+  ["evocation", "Evocação"],
+  ["illusion", "Ilusão"],
+  ["necromancy", "Necromancia"],
+  ["transmutation", "Transmutação"],
+];
 
 const attributeValues = Object.keys(ATTRIBUTE_COSTS)
   .map(Number)
@@ -146,6 +171,7 @@ const featureLabels = {
   "bulwark-2": "Baluarte +2",
   "code-of-honor": "Código de Honra",
   "faithful-devotee": "Devoto Fiel",
+  tough: "Durão",
   "special-attack-4": "Ataque Especial +4",
   ingenuity: "Engenhosidade",
   prototype: "Protótipo",
@@ -159,6 +185,7 @@ const featureLabels = {
   blessed: "Abençoado",
   "hero-code": "Código do Herói",
   "divine-strike-1d8": "Golpe Divino (1d8)",
+  ...classFeatureLabels,
 };
 
 function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
@@ -305,89 +332,56 @@ function ToggleList({
   );
 }
 
-function PowerChoiceList({
-  name,
-  options,
-  selected,
-  onChange,
-  disabled = false,
-  emptyLabel = "Não escolher",
-}) {
-  const [open, setOpen] = useState(false);
-  const selectedOption = options.find((option) => option.id === selected);
-
-  return (
-    <div className={styles.powerChoiceDropdown}>
-      <button
-        type="button"
-        className={styles.powerChoiceTrigger}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={name}
-        disabled={disabled && !selected}
-        onClick={() => setOpen((current) => !current)}
-      >
-        <span>{selectedOption?.name || emptyLabel}</span>
-        <span aria-hidden="true">{open ? "▴" : "▾"}</span>
-      </button>
-      {open && (
-        <div
-          className={styles.powerChoiceMenu}
-          role="listbox"
-          aria-label={name}
-        >
-          <button
-            type="button"
-            className={styles.powerChoiceOption}
-            onClick={() => {
-              onChange("");
-              setOpen(false);
-            }}
-          >
-            {emptyLabel}
-          </button>
-          {options.map((option) => {
-            const missing = option.missingRequirements || [];
-            const optionDisabled =
-              (disabled && selected !== option.id) ||
-              (option.disabled && selected !== option.id) ||
-              (missing.length > 0 && selected !== option.id);
-
-            return (
-              <button
-                type="button"
-                className={styles.powerChoiceOption}
-                key={option.id}
-                role="option"
-                aria-selected={selected === option.id}
-                disabled={optionDisabled}
-                onClick={() => {
-                  onChange(option.id);
-                  setOpen(false);
-                }}
-              >
-                <span className={styles.optionDetails}>
-                  <span>{option.name}</span>
-                  {missing.length > 0 && (
-                    <small className={styles.missingRequirements}>
-                      Pré-requisitos: {missing.join(", ")}.
-                    </small>
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function CharacterCreator() {
   const [draft, setDraft] = useState(initialDraft);
   const [submitted, setSubmitted] = useState(false);
+  const [progressionSummary, setProgressionSummary] = useState(null);
   const [hasStarted, setHasStarted] = useState(false);
   const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
+  const initialSpellcastingProgress = useMemo(() => {
+    if (!["arcanist", "bard", "cleric", "druid"].includes(draft.classId)) {
+      return null;
+    }
+
+    try {
+      return getSpellcastingProgress({
+        classId: draft.classId,
+        classLevel: 1,
+        classPath: draft.classChoices.magicPath,
+        selectedSchools: draft.selectedSchoolsByClass?.[draft.classId] || [],
+      });
+    } catch {
+      return null;
+    }
+  }, [
+    draft.classId,
+    draft.classChoices.magicPath,
+    draft.selectedSchoolsByClass,
+  ]);
+  const initialSpellcastingValidation = useMemo(() => {
+    if (!["arcanist", "bard", "cleric", "druid"].includes(draft.classId)) {
+      return { valid: true, errors: [] };
+    }
+
+    try {
+      return resolveSpellcastingLoadout({
+        classId: draft.classId,
+        classLevel: 1,
+        classPath: draft.classChoices.magicPath,
+        selectedSchools: draft.selectedSchoolsByClass?.[draft.classId] || [],
+        knownSpellIds: draft.knownSpellsByClass?.[draft.classId] || [],
+      });
+    } catch (error) {
+      return { valid: false, errors: [error.message] };
+    }
+  }, [
+    draft.classId,
+    draft.classChoices.magicPath,
+    draft.selectedSchoolsByClass,
+    draft.knownSpellsByClass,
+  ]);
+  const characterValid =
+    validation.valid && initialSpellcastingValidation.valid;
 
   const selectedRace = races[draft.raceId];
   const selectedClass = classes[draft.classId];
@@ -415,6 +409,88 @@ function CharacterCreator() {
     }));
     setSubmitted(false);
     setHasStarted(true);
+  }
+
+  function updateClassFeatureChoice(key, value) {
+    setDraft((current) => ({
+      ...current,
+      classFeatureChoices: {
+        ...current.classFeatureChoices,
+        [key]: value,
+      },
+    }));
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function toggleClassFeatureArray(key, value) {
+    setDraft((current) => {
+      const selected = current.classFeatureChoices?.[key] || [];
+      return {
+        ...current,
+        classFeatureChoices: {
+          ...current.classFeatureChoices,
+          [key]: selected.includes(value)
+            ? selected.filter((id) => id !== value)
+            : [...selected, value],
+        },
+      };
+    });
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function updatePrototypeItem(itemIndex, key, value) {
+    const prototype = draft.classFeatureChoices?.prototype || {};
+    const items = [...(prototype.items || [])];
+    while (items.length < 10) {
+      items.push({ name: "", price: "" });
+    }
+    items[itemIndex] = { ...items[itemIndex], [key]: value };
+    updateClassFeatureChoice("prototype", { ...prototype, items });
+  }
+
+  function updateSpellSelection(key, classId, index, value) {
+    setDraft((current) => {
+      const classSelections = [...(current[key]?.[classId] || [])];
+      classSelections[index] = value;
+      return {
+        ...current,
+        [key]: {
+          ...current[key],
+          [classId]: classSelections,
+        },
+      };
+    });
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function updateSchoolSelection(classId, schoolId, checked) {
+    setDraft((current) => {
+      const selected = current.selectedSchoolsByClass?.[classId] || [];
+      const next = checked
+        ? selected.length < 3 && !selected.includes(schoolId)
+          ? [...selected, schoolId]
+          : selected
+        : selected.filter((id) => id !== schoolId);
+
+      return {
+        ...current,
+        selectedSchoolsByClass: {
+          ...current.selectedSchoolsByClass,
+          [classId]: next,
+        },
+      };
+    });
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function updateSelectedSchool(schoolId) {
+    const classId = draft.classId;
+    const selected = draft.selectedSchoolsByClass?.[classId] || [];
+    updateSchoolSelection(classId, schoolId, !selected.includes(schoolId));
   }
 
   function handleAttributeMethodChange(attributeMethod) {
@@ -530,7 +606,12 @@ function CharacterCreator() {
       classSkillGroupSelections: {},
       intelligenceSkills: [],
       classChoices: {},
+      classFeatureChoices: {},
       deityPowers: [],
+      deityId: "",
+      worshipGood: false,
+      worshipPantheon: false,
+      pantheonEnergy: "",
     }));
     setSubmitted(false);
     setHasStarted(true);
@@ -554,6 +635,8 @@ function CharacterCreator() {
       deityId,
       deityPowers: [],
       worshipGood: false,
+      worshipPantheon: false,
+      pantheonEnergy: "",
     }));
     setSubmitted(false);
     setHasStarted(true);
@@ -659,7 +742,7 @@ function CharacterCreator() {
   const intelligenceOptions = skillOptions.filter(
     ({ id }) => !getUnavailableSkillIds("intelligenceSkills").includes(id),
   );
-  const deityPowerCount = draft.classId === "paladin" ? 2 : 1;
+  const deityPowerCount = ["cleric", "druid"].includes(draft.classId) ? 2 : 1;
   const deityPowers = selectedDeity
     ? selectedDeity.grantedPowers
         .map((id) => grantedPowers[id])
@@ -1121,6 +1204,56 @@ function CharacterCreator() {
     return null;
   }
 
+  const summaryAttributes =
+    progressionSummary?.effectiveAttributes || validation.attributes;
+  const summaryHitPoints =
+    progressionSummary?.stats?.maximumHitPoints ??
+    validation.derivedStats?.maximumHitPoints;
+  const summaryMana =
+    progressionSummary?.stats?.maximumMana ??
+    validation.derivedStats?.maximumMana;
+  const summaryDefense =
+    progressionSummary?.stats?.defense ?? validation.derivedStats?.defense;
+  const summaryLevel = progressionSummary?.characterLevel || 1;
+  const summaryClassLabel = progressionSummary?.classLevels
+    ? Object.entries(progressionSummary.classLevels)
+        .map(
+          ([classId, level]) => `${classes[classId]?.name || classId} ${level}`,
+        )
+        .join(" / ")
+    : selectedClass?.name || "Classe";
+  const summarySkillRows = skillSummaryRows.map((skill) => {
+    const skillId = skill.id.startsWith("craft-") ? "craft" : skill.id;
+    return {
+      ...skill,
+      trained:
+        progressionSummary?.trainedSkills?.includes(skillId) ?? skill.trained,
+      score: progressionSummary?.skillScores?.[skillId] ?? skill.score,
+    };
+  });
+  const progressionClassFeatureNames = progressionSummary?.classFeaturesByLevel
+    ?.flatMap(({ features }) => features)
+    .map((id) => featureLabels[id] || labelForId(id));
+  const summaryClassFeatureNames =
+    progressionClassFeatureNames?.length > 0
+      ? [...new Set(progressionClassFeatureNames)]
+      : classFeatureNames;
+  const progressionPowerNames = (progressionSummary?.powerChoices || []).map(
+    ({ id, classId }) =>
+      generalPowers[id]?.name ||
+      tormentaPowers[id]?.name ||
+      grantedPowers[id]?.name ||
+      originPowers[id]?.name ||
+      classPowers[classId]?.find((power) => power.id === id)?.name ||
+      id,
+  );
+  const summaryPowerNames = [
+    ...selectedPowerNames,
+    ...progressionPowerNames.filter(
+      (name) => name && !selectedPowerNames.includes(name),
+    ),
+  ];
+
   return (
     <main className={styles.main}>
       <header className={styles.header}>
@@ -1282,6 +1415,255 @@ function CharacterCreator() {
                 </label>
               )}
             </div>
+
+            {draft.classId === "rogue" && (
+              <div className={styles.subsection}>
+                <h3>Especialista</h3>
+                <p className={styles.helper}>
+                  Escolha{" "}
+                  {Math.max(1, validation.attributes?.intelligence || 0)}{" "}
+                  perícia(s) nas quais o personagem já seja treinado.
+                </p>
+                <ToggleList
+                  name="Perícias de Especialista"
+                  options={skillOptions
+                    .filter(({ id }) =>
+                      (validation.trainedSkills || []).includes(id),
+                    )
+                    .map(({ id, name }) => ({ id, name }))}
+                  selected={draft.classFeatureChoices?.specialistSkillIds || []}
+                  maxSelection={Math.max(
+                    1,
+                    validation.attributes?.intelligence || 0,
+                  )}
+                  onToggle={(id) =>
+                    toggleClassFeatureArray("specialistSkillIds", id)
+                  }
+                />
+                <FieldError id="initial-specialist-error">
+                  {getFieldErrors("especialista").join(" ")}
+                </FieldError>
+              </div>
+            )}
+
+            {draft.classId === "inventor" && (
+              <div className={styles.subsection}>
+                <h3>Protótipo inicial</h3>
+                <label className={styles.field}>
+                  <span>Tipo de protótipo</span>
+                  <select
+                    value={draft.classFeatureChoices?.prototype?.type || ""}
+                    onChange={(event) => {
+                      const type = event.target.value;
+                      updateClassFeatureChoice("prototype", {
+                        type,
+                        description: "",
+                        items:
+                          type === "alchemical-items"
+                            ? Array.from({ length: 10 }, () => ({
+                                name: "",
+                                price: "",
+                              }))
+                            : [],
+                      });
+                    }}
+                  >
+                    <option value="">Selecione o protótipo</option>
+                    <option value="superior-item">Um item superior</option>
+                    <option value="alchemical-items">
+                      Dez itens alquímicos (até T$ 500)
+                    </option>
+                  </select>
+                  <FieldError id="initial-prototype-type-error">
+                    {getFieldErrors("escolha o tipo de protótipo").join(" ")}
+                  </FieldError>
+                </label>
+                {draft.classFeatureChoices?.prototype?.type ===
+                  "superior-item" && (
+                  <label className={styles.field}>
+                    <span>Item superior escolhido</span>
+                    <input
+                      value={
+                        draft.classFeatureChoices.prototype.description || ""
+                      }
+                      onChange={(event) =>
+                        updateClassFeatureChoice("prototype", {
+                          ...draft.classFeatureChoices.prototype,
+                          description: event.target.value,
+                        })
+                      }
+                      placeholder="Descreva o item superior"
+                    />
+                    <FieldError id="initial-prototype-description-error">
+                      {getFieldErrors("item superior").join(" ")}
+                    </FieldError>
+                  </label>
+                )}
+                {draft.classFeatureChoices?.prototype?.type ===
+                  "alchemical-items" && (
+                  <div className={styles.subsection}>
+                    <strong>Itens alquímicos (10)</strong>
+                    {Array.from({ length: 10 }, (_, itemIndex) => {
+                      const item =
+                        draft.classFeatureChoices.prototype.items?.[
+                          itemIndex
+                        ] || {};
+                      return (
+                        <div className={styles.fieldGrid} key={itemIndex}>
+                          <label className={styles.field}>
+                            <span>Item {itemIndex + 1}</span>
+                            <input
+                              value={item.name || ""}
+                              onChange={(event) =>
+                                updatePrototypeItem(
+                                  itemIndex,
+                                  "name",
+                                  event.target.value,
+                                )
+                              }
+                              placeholder="Nome do item"
+                            />
+                          </label>
+                          <label className={styles.field}>
+                            <span>Preço em T$</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              value={item.price || ""}
+                              onChange={(event) =>
+                                updatePrototypeItem(
+                                  itemIndex,
+                                  "price",
+                                  event.target.value,
+                                )
+                              }
+                              placeholder="Preço"
+                            />
+                          </label>
+                        </div>
+                      );
+                    })}
+                    <FieldError id="initial-prototype-items-error">
+                      {getFieldErrors("protótipo alquímico", "t$ 500").join(
+                        " ",
+                      )}
+                    </FieldError>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {["arcanist", "bard", "cleric", "druid"].includes(
+              draft.classId,
+            ) && (
+              <section className={styles.subsection}>
+                <h3>Conjuração e magias iniciais</h3>
+                <p className={styles.helper}>
+                  As escolas e as magias conhecidas são definidas durante a
+                  criação do personagem.
+                </p>
+
+                {["bard", "druid"].includes(draft.classId) && (
+                  <>
+                    <ToggleList
+                      name="Escolas de magia"
+                      options={spellSchoolOptions.map(([id, name]) => ({
+                        id,
+                        name,
+                      }))}
+                      selected={
+                        draft.selectedSchoolsByClass?.[draft.classId] || []
+                      }
+                      maxSelection={3}
+                      onToggle={updateSelectedSchool}
+                    />
+                    <FieldError id="initial-magic-schools-error">
+                      {hasStarted &&
+                      (draft.selectedSchoolsByClass?.[draft.classId] || [])
+                        .length !== 3
+                        ? "Escolha exatamente três escolas de magia."
+                        : ""}
+                    </FieldError>
+                  </>
+                )}
+
+                {draft.classId === "arcanist" &&
+                  !draft.classChoices.magicPath && (
+                    <p className={styles.helper}>
+                      Selecione o caminho do Arcanista para liberar as escolhas
+                      de magias iniciais.
+                    </p>
+                  )}
+
+                {initialSpellcastingProgress && (
+                  <>
+                    <p className={styles.helper}>
+                      {initialSpellcastingProgress.knownSpells} magias
+                      conhecidas · círculo máximo{" "}
+                      {initialSpellcastingProgress.maximumCircle}
+                    </p>
+                    <div className={styles.fieldGrid}>
+                      {Array.from(
+                        { length: initialSpellcastingProgress.knownSpells },
+                        (_, index) => {
+                          const selectedSpells =
+                            draft.knownSpellsByClass?.[draft.classId] || [];
+                          const selectedSpell = selectedSpells[index] || "";
+                          const availableSpells = spells.filter(
+                            (spell) =>
+                              spell.type === initialSpellcastingProgress.type &&
+                              spell.circle <=
+                                initialSpellcastingProgress.maximumCircle &&
+                              (!initialSpellcastingProgress.selectedSchools
+                                .length ||
+                                initialSpellcastingProgress.selectedSchools.includes(
+                                  spell.school,
+                                )),
+                          );
+
+                          return (
+                            <label className={styles.field} key={index}>
+                              <span>Magia conhecida {index + 1}</span>
+                              <select
+                                value={selectedSpell}
+                                onChange={(event) =>
+                                  updateSpellSelection(
+                                    "knownSpellsByClass",
+                                    draft.classId,
+                                    index,
+                                    event.target.value,
+                                  )
+                                }
+                              >
+                                <option value="">Selecione uma magia</option>
+                                {availableSpells.map((spell) => (
+                                  <option
+                                    key={spell.id}
+                                    value={spell.id}
+                                    disabled={
+                                      selectedSpells.includes(spell.id) &&
+                                      selectedSpell !== spell.id
+                                    }
+                                  >
+                                    {spell.name} ({spell.circle}º círculo)
+                                  </option>
+                                ))}
+                              </select>
+                              <FieldError id={"initial-known-spell-" + index}>
+                                {hasStarted && !selectedSpell
+                                  ? "Escolha uma magia para este espaço."
+                                  : ""}
+                              </FieldError>
+                            </label>
+                          );
+                        },
+                      )}
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
 
             {selectedRace?.flexibleBonuses && (
               <div className={styles.subsection}>
@@ -1965,6 +2347,7 @@ function CharacterCreator() {
             <label className={styles.field}>
               <span>Divindade</span>
               <select
+                id="deity-select"
                 value={draft.deityId}
                 onChange={(event) => handleDeityChange(event.target.value)}
                 aria-invalid={
@@ -2011,6 +2394,53 @@ function CharacterCreator() {
                   Paladino do bem — cultuar a bondade e a justiça como um todo
                 </span>
               </label>
+            )}
+            {draft.classId === "cleric" && (
+              <label
+                className={
+                  styles.switchOption +
+                  (draft.worshipPantheon ? " " + styles.switchSelected : "")
+                }
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={draft.worshipPantheon}
+                  onChange={(event) => {
+                    updateDraft("worshipPantheon", event.target.checked);
+                    if (event.target.checked) {
+                      updateDraft("deityId", "");
+                      updateDraft("deityPowers", []);
+                    } else {
+                      updateDraft("pantheonEnergy", "");
+                    }
+                  }}
+                />
+                <span className={styles.switchTrack} aria-hidden="true" />
+                <span>Clérigo do Panteão — não recebe poderes concedidos</span>
+              </label>
+            )}
+            {draft.classId === "cleric" && draft.worshipPantheon && (
+              <>
+                <p className={styles.note}>
+                  O Clérigo do Panteão não recebe poderes concedidos, usa a maça
+                  como arma preferida e não pode usar armas cortantes ou
+                  perfurantes.
+                </p>
+                <label className={styles.field}>
+                  <span>Energia canalizada</span>
+                  <select
+                    value={draft.pantheonEnergy}
+                    onChange={(event) =>
+                      updateDraft("pantheonEnergy", event.target.value)
+                    }
+                  >
+                    <option value="">Selecione a energia</option>
+                    <option value="positive">Positiva</option>
+                    <option value="negative">Negativa</option>
+                  </select>
+                </label>
+              </>
             )}
             {selectedDeity && (
               <div className={styles.subsection}>
@@ -2059,26 +2489,24 @@ function CharacterCreator() {
             <span className={styles.summaryEyebrow}>Resumo da ficha</span>
             <h2>{draft.name.trim() || "Personagem sem nome"}</h2>
             <p>
-              {selectedRace?.name || "Raça"} · {selectedClass?.name || "Classe"}
+              {selectedRace?.name || "Raça"} · {summaryClassLabel}
             </p>
             <div className={styles.statGrid}>
               <div>
                 <span>Pontos de vida</span>
-                <strong>
-                  {validation.derivedStats?.maximumHitPoints ?? "—"}
-                </strong>
+                <strong>{summaryHitPoints ?? "—"}</strong>
               </div>
               <div>
                 <span>Pontos de mana</span>
-                <strong>{validation.derivedStats?.maximumMana ?? "—"}</strong>
+                <strong>{summaryMana ?? "—"}</strong>
               </div>
               <div>
                 <span>Defesa</span>
-                <strong>{validation.derivedStats?.defense ?? "—"}</strong>
+                <strong>{summaryDefense ?? "—"}</strong>
               </div>
               <div>
                 <span>Nível</span>
-                <strong>1</strong>
+                <strong>{summaryLevel}</strong>
               </div>
             </div>
             <div className={styles.summaryDivider} />
@@ -2088,9 +2516,9 @@ function CharacterCreator() {
                 <li key={attribute}>
                   <span>{ATTRIBUTE_LABELS[attribute]}</span>
                   <strong>
-                    {validation.attributes
-                      ? (validation.attributes[attribute] > 0 ? "+" : "") +
-                        validation.attributes[attribute]
+                    {summaryAttributes
+                      ? (summaryAttributes[attribute] > 0 ? "+" : "") +
+                        summaryAttributes[attribute]
                       : "—"}
                   </strong>
                 </li>
@@ -2099,7 +2527,7 @@ function CharacterCreator() {
             <div className={styles.summaryDivider} />
             <h3>Perícias</h3>
             <ul className={styles.summarySkillList}>
-              {skillSummaryRows.map((skill) => (
+              {summarySkillRows.map((skill) => (
                 <li key={skill.id}>
                   <span className={styles.summarySkillName}>
                     <input
@@ -2144,16 +2572,16 @@ function CharacterCreator() {
             <div className={styles.summaryDivider} />
             <h3>Habilidades de classe</h3>
             <ul className={styles.summaryPowerList}>
-              {classFeatureNames.map((name) => (
+              {summaryClassFeatureNames.map((name) => (
                 <li key={name}>{name}</li>
               ))}
             </ul>
             <div className={styles.summaryDivider} />
             <h3>Benefícios e poderes escolhidos</h3>
-            {selectedPowerNames.length ? (
+            {summaryPowerNames.length ? (
               <ul className={styles.summaryPowerList}>
-                {selectedPowerNames.map((name) => (
-                  <li key={name}>{name}</li>
+                {summaryPowerNames.map((name, index) => (
+                  <li key={`${name}-${index}`}>{name}</li>
                 ))}
               </ul>
             ) : (
@@ -2173,23 +2601,37 @@ function CharacterCreator() {
             <strong>Regras aplicadas</strong>
             <p>
               Cálculos e requisitos são consultados no motor de regras da edição
-              Jogo do Ano v1.2. Esta etapa cria uma ficha inicial de 1º nível.
+              Jogo do Ano v1.2. A ficha inicial pode ser evoluída na seção de
+              progressão logo abaixo.
             </p>
           </div>
         </aside>
       </form>
 
+      <CharacterProgression
+        key={draft.classId}
+        draft={draft}
+        creationValidation={validation}
+        onSpellSelectionChange={updateSpellSelection}
+        onSchoolSelectionChange={updateSchoolSelection}
+        onDeityPowersChange={(powers) => updateDraft("deityPowers", powers)}
+        onInitialFeatureChoiceChange={(key, value) =>
+          updateNested("classFeatureChoices", key, value)
+        }
+        onProgressionSummaryChange={setProgressionSummary}
+      />
+
       {submitted && (
         <section
-          className={validation.valid ? styles.success : styles.errors}
+          className={characterValid ? styles.success : styles.errors}
           aria-live="polite"
         >
           <h2>
-            {validation.valid
-              ? "Personagem validado!"
+            {characterValid
+              ? "Criação inicial validada!"
               : "Há escolhas que precisam de atenção"}
           </h2>
-          {validation.valid ? (
+          {characterValid ? (
             <p>
               A ficha de {draft.name} está consistente com as regras de criação
               verificadas. A persistência e a exportação serão tratadas em

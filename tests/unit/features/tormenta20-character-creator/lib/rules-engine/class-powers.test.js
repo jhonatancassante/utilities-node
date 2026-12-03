@@ -1,5 +1,6 @@
 import {
   getArcanistFamiliarOption,
+  evaluateClassPowerRequirements,
   getAvailableClassPowers,
   getBarbarianTotem,
   getClassPowers,
@@ -31,6 +32,22 @@ describe("poderes específicos de classe", () => {
     for (const classId of classIds) {
       expect(getClassPowers(classId).length).toBeGreaterThan(0);
     }
+  });
+
+  test("retorna os pré-requisitos não atendidos para exibição na ficha", () => {
+    const result = evaluateClassPowerRequirements(
+      "arcanist",
+      { requirements: ["attribute:strength:2", "class-level:3"] },
+      {
+        classLevels: { arcanist: 3 },
+        attributes: { strength: -1 },
+      },
+    );
+
+    expect(result).toEqual({
+      eligible: false,
+      missing: ["attribute:strength:2"],
+    });
   });
 
   test("não permite escolher poder de classe antes do 2º nível", () => {
