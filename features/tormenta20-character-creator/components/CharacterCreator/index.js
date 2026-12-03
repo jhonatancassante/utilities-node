@@ -20,7 +20,10 @@ import { origins } from "../../lib/rules-engine/data/origins.js";
 import { races } from "../../lib/rules-engine/data/races.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
 import { spells } from "../../lib/rules-engine/data/spells.js";
-import { getSpellcastingProgress } from "../../lib/rules-engine/spellcasting.js";
+import {
+  getSpellcastingProgress,
+  resolveSpellcastingLoadout,
+} from "../../lib/rules-engine/spellcasting.js";
 import { getClassLevelFeatures } from "../../lib/rules-engine/data/class-progressions.js";
 import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
 import styles from "./CharacterCreator.module.css";
@@ -426,6 +429,32 @@ function CharacterCreator() {
     draft.classChoices.magicPath,
     draft.selectedSchoolsByClass,
   ]);
+  const initialSpellcastingValidation = useMemo(() => {
+    if (!["arcanist", "bard", "cleric", "druid"].includes(draft.classId)) {
+      return { valid: true, errors: [] };
+    }
+
+    try {
+      return resolveSpellcastingLoadout({
+        classId: draft.classId,
+        classLevel: 1,
+        classPath: draft.classChoices.magicPath,
+        selectedSchools: draft.selectedSchoolsByClass?.[draft.classId] || [],
+        knownSpellIds: draft.knownSpellsByClass?.[draft.classId] || [],
+        preparedSpellIds: draft.preparedSpellsByClass?.[draft.classId] || [],
+      });
+    } catch (error) {
+      return { valid: false, errors: [error.message] };
+    }
+  }, [
+    draft.classId,
+    draft.classChoices.magicPath,
+    draft.selectedSchoolsByClass,
+    draft.knownSpellsByClass,
+    draft.preparedSpellsByClass,
+  ]);
+  const characterValid =
+    validation.valid && initialSpellcastingValidation.valid;
 
   const selectedRace = races[draft.raceId];
   const selectedClass = classes[draft.classId];
@@ -2484,15 +2513,15 @@ function CharacterCreator() {
 
       {submitted && (
         <section
-          className={validation.valid ? styles.success : styles.errors}
+          className={characterValid ? styles.success : styles.errors}
           aria-live="polite"
         >
           <h2>
-            {validation.valid
-              ? "Personagem validado!"
+            {characterValid
+              ? "Criação inicial validada!"
               : "Há escolhas que precisam de atenção"}
           </h2>
-          {validation.valid ? (
+          {characterValid ? (
             <p>
               A ficha de {draft.name} está consistente com as regras de criação
               verificadas. A persistência e a exportação serão tratadas em
