@@ -1050,6 +1050,7 @@ function CharacterProgression({
                   if (event.target.value) {
                     setWorshipGood(false);
                     setWorshipPantheon(false);
+                    setPantheonEnergy("");
                   }
                 }}
               >
@@ -1072,6 +1073,8 @@ function CharacterProgression({
                     if (event.target.checked) {
                       setDeityId("");
                       setDeityPowers([]);
+                      setWorshipPantheon(false);
+                      setPantheonEnergy("");
                     }
                   }}
                 />
@@ -1089,6 +1092,9 @@ function CharacterProgression({
                     if (event.target.checked) {
                       setDeityId("");
                       setDeityPowers([]);
+                      setWorshipGood(false);
+                    } else {
+                      setPantheonEnergy("");
                     }
                   }}
                 />
