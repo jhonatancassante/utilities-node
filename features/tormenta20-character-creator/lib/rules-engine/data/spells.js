@@ -3758,7 +3758,7 @@ const spellDetailsById = {
     "target": "1 criatura ou objeto mundano Pequeno",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
-    "description": "A magia emite um som alto e agudo. O alvo sofre 1d8+2 pontos de dano de impacto — ou o dobro, ignorando redução de dano, se for um construto ou objeto mundano — e fica atordoado por uma rodada, efeito que só pode ocorrer uma vez por cena. Fortitude reduz o dano à metade e evita o atordoamento. Despedaçar anula Transmutar Objetos.",
+    "description": "A magia emite um som alto e agudo. O alvo sofre 1d8+2 de dano de impacto — ou o dobro, ignorando RD, se for um construto ou objeto mundano — e fica atordoado por uma rodada, efeito que só pode ocorrer uma vez por cena. Fortitude reduz o dano à metade e evita o atordoamento. Despedaçar anula Transmutar Objetos.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -3771,6 +3771,18 @@ const spellDetailsById = {
       {
         "cost": "+5 PM",
         "description": "Muda o alvo para um objeto mundano Grande. Requer 3º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda o alvo para um objeto mundano Enorme. Requer 4º círculo."
+      },
+      {
+        "cost": "+14 PM",
+        "description": "Muda o alvo para um objeto mundano Colossal. Requer 5º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para pessoal e o alvo para uma esfera de 6 m de raio. Todas as criaturas e objetos mundanos na área são afetados."
       }
     ]
   },
@@ -3790,6 +3802,11 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Aumenta em +1 os bônus concedidos aos mortos-vivos, respeitando o limite determinado pelo círculo máximo de magia que você pode lançar."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda a execução para uma hora, a duração para permanente e acrescenta componente material de incenso e óleos no valor de T$ 1.000. Requer 4º círculo.",
+        "specialCosts": "Incenso e óleos no valor de T$ 1.000."
       }
     ]
   },
@@ -3817,6 +3834,10 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Muda o alcance para pessoal, o alvo para você e remove a resistência. Em vez do efeito normal, permite comunicar-se com plantas, que passam a ter atitude prestativa em relação a você; também permite fazer testes de Diplomacia com elas."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta a área em um cubo de 1,5 m."
       }
     ]
   },
@@ -3856,6 +3877,10 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Aumenta o dano em +1d6, exceto no efeito Chamejar."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alvo para uma criatura composta principalmente por fogo, lava ou magma e acrescenta Fortitude parcial. Se falhar, é reduzida a 0 PV; se passar, sofre 5d6 de dano."
       }
     ]
   },
@@ -3953,7 +3978,30 @@ const spellDetailsById = {
         "description": "Aumenta a área para um cilindro com 90 m de raio e 90 m de altura."
       }
     ]
-  },
+  },,
+  "criar-elementos": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Cria uma pequena porção real de água, ar, fogo ou terra.",
+    "target": "elemento escolhido",
+    "duration": "instantânea",
+    "resistance": null,
+    "description": "Você cria uma pequena porção de um elemento, que é real e não mágico. Água: enche um recipiente Minúsculo com água potável ou cria um cubo de gelo Minúsculo. Ar: cria vento fraco em um quadrado de 1,5 m, purificando gases e fumaça ou removendo névoa por uma rodada. Fogo: cria uma chama que ilumina como uma tocha; se surgir no espaço ocupado por criatura ou objeto, causa 1d6 de dano de fogo e pode deixar a criatura em chamas. Terra: cria um cubo Minúsculo de terra, argila ou pedra; também pode formar objetos simples sem partes móveis.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta a quantidade criada em um passo: uma categoria de tamanho para água ou terra, ou um quadrado de 1,5 m para ar ou fogo."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda o efeito para alvo de uma criatura ou objeto e acrescenta resistência de Reflexos reduz à metade. Água ou terra podem ser arremessadas, causando 2d4 de dano de impacto; cada categoria de tamanho acima de Minúsculo aumenta o dano em um passo. O cubo se desfaz depois."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Se escolher fogo, aumenta em +1d6 o dano inicial de cada chama."
+      }
+    ]
+  }
 };
 
 function createSpellEntries(type, entries) {
