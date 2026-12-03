@@ -189,16 +189,7 @@ export function validateCharacterProgression({
       features: classFeatures,
     });
 
-    if (!levelBenefits.classPowerChoice) {
-      if (entry.power) {
-        errors.push(
-          `O ${classes[entry.classId].name} não concede escolha de poder neste nível de classe.`,
-        );
-      }
-      continue;
-    }
-
-    if (classLevel === 1) {
+        if (classLevel === 1) {
       if (entry.power) {
         errors.push(
           `O primeiro nível em ${classes[entry.classId].name} não concede escolha de poder de classe.`,
@@ -234,6 +225,15 @@ export function validateCharacterProgression({
         if (!deityEligibility.eligible) {
           errors.push(deityEligibility.reason);
         }
+      }
+      continue;
+    }
+
+        if (!levelBenefits.classPowerChoice) {
+      if (entry.power) {
+        errors.push(
+          `O ${classes[entry.classId].name} não concede escolha de poder neste nível de classe.`,
+        );
       }
       continue;
     }
