@@ -135,6 +135,7 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
         skillId: "mysticism",
         attributes: { intelligence: 2 },
         level: 1,
+        trained: true,
         raceId: "elf",
       }),
     ).toBe(4);
