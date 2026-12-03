@@ -7,6 +7,7 @@ import {
   barbarianTotems,
   classPowers,
   druidAnimalCompanionTypes,
+  druidWildShapeForms,
 } from "../../lib/rules-engine/data/class-powers.js";
 import { deities } from "../../lib/rules-engine/data/deities.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
@@ -76,6 +77,14 @@ const extraPowerOptions = {
     key: "companionType",
     label: "Tipo de companheiro animal",
     options: Object.entries(druidAnimalCompanionTypes).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+  "wild-shape": {
+    key: "formId",
+    label: "Forma selvagem",
+    options: Object.entries(druidWildShapeForms).map(([id, option]) => [
       id,
       option.name,
     ]),
@@ -517,6 +526,41 @@ function CharacterProgression({
                           {selectedPower.effectDescription}
                         </p>
                       )}
+                      {selectedPower?.effect?.learnSpell &&
+                        typeof selectedPower.effect.learnSpell === "object" && (
+                          <label className={styles.field}>
+                            <span>Magia aprendida por este poder</span>
+                            <select
+                              value={entry.power?.options?.spellId || ""}
+                              onChange={(event) =>
+                                updatePowerOption(index, "spellId", event.target.value)
+                              }
+                            >
+                              <option value="">Selecione uma magia</option>
+                              {spells
+                                .filter((spell) => {
+                                  const rule = selectedPower.effect.learnSpell;
+                                  const schools = Array.isArray(rule.school)
+                                    ? rule.school
+                                    : [rule.school];
+                                  const types = Array.isArray(rule.type)
+                                    ? rule.type
+                                    : [rule.type];
+                                  return (
+                                    (!schools[0] || schools.includes(spell.school)) &&
+                                    (!types[0] || types.includes(spell.type)) &&
+                                    spell.circle <=
+                                      (context.character.maximumSpellCircle || 1)
+                                  );
+                                })
+                                .map((spell) => (
+                                  <option key={spell.id} value={spell.id}>
+                                    {spell.name} ({spell.circle}º círculo)
+                                  </option>
+                                ))}
+                            </select>
+                          </label>
+                        )}
                       {["magic-trick", "prayer"].includes(entry.power?.id) && (
                         <label className={styles.field}>
                           <span>
