@@ -184,6 +184,12 @@ describe("catálogo de magias de Tormenta20", () => {
       "mao-poderosa-de-talude",
       "viagem-planar",
       "semiplano",
+      "visao-da-verdade",
+      "invulnerabilidade",
+      "projetar-consciencia",
+      "possessao",
+      "deflagracao-de-mana",
+      "controlar-o-tempo",
     ];
 
     for (const spellId of detailedSpellIds) {
