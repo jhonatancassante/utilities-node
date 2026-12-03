@@ -666,6 +666,13 @@ function CharacterCreator() {
     ];
   });
 
+  const getFieldErrors = (...terms) =>
+    hasStarted
+      ? validation.errors.filter((error) =>
+          terms.some((term) => error.toLocaleLowerCase("pt-BR").includes(term)),
+        )
+      : [];
+
   const raceChoiceFields = Object.entries(selectedRace?.choices || {}).filter(
     ([id]) => !["versatile", "deformity", "origin"].includes(id),
   );
@@ -932,7 +939,11 @@ function CharacterCreator() {
                   onChange={(event) => updateDraft("name", event.target.value)}
                   placeholder="Como será conhecido em Arton?"
                   maxLength={80}
+                  aria-invalid={getFieldErrors("nome do personagem").length > 0}
                 />
+                <FieldError id="character-name-error">
+                  {getFieldErrors("nome do personagem")[0]}
+                </FieldError>
               </label>
               <label className={styles.field}>
                 <span>Gênero (para restrições de devoção)</span>
@@ -1143,6 +1154,9 @@ function CharacterCreator() {
                   onToggle={(id) => toggleArrayValue("racialSkills", id)}
                 />
                 {renderSkillSpecializations("racialSkills", draft.racialSkills)}
+                <FieldError id="racial-skills-error">
+                  {getFieldErrors("perícia(s) adicional(is) concedida(s)", "perícias raciais").join(" ")}
+                </FieldError>
               </div>
             )}
 
@@ -1243,6 +1257,9 @@ function CharacterCreator() {
                 </label>
               ))}
             </div>
+            <FieldError id="attributes-error">
+              {getFieldErrors("pontos disponíveis", "distribuição", "atributo").join(" ")}
+            </FieldError>
             <p className={styles.helper}>
               Os modificadores raciais e as escolhas flexíveis são aplicados
               automaticamente após a distribuição.
@@ -1286,6 +1303,9 @@ function CharacterCreator() {
                 onToggle={(id) => toggleArrayValue("classSkills", id)}
               />
               {renderSkillSpecializations("classSkills", draft.classSkills)}
+              <FieldError id="class-skills-error">
+                {getFieldErrors("perícia(s) entre as opções da classe").join(" ")}
+              </FieldError>
               {classSkillRules?.chooseGroups?.map((group, index) => (
                 <p className={styles.helper} key={index}>
                   O grupo obrigatório {index + 1} exige uma escolha entre{" "}
@@ -1309,6 +1329,9 @@ function CharacterCreator() {
                     "intelligenceSkills",
                     draft.intelligenceSkills,
                   )}
+                  <FieldError id="intelligence-skills-error">
+                    {getFieldErrors("inteligência concede").join(" ")}
+                  </FieldError>
                 </>
               ) : (
                 <p className={styles.helper}>
