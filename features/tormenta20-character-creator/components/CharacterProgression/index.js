@@ -522,6 +522,20 @@ function CharacterProgression({
       ),
     );
   }, [draft.classFeatureChoices]);
+
+  useEffect(() => {
+    setClassChoices((current) => ({
+      ...current,
+      ...(draft.classChoices || {}),
+      arcanist: {
+        ...current.arcanist,
+        ...draft.classChoices?.arcanist,
+        ...(draft.classChoices?.magicPath
+          ? { magicPath: draft.classChoices.magicPath }
+          : {}),
+      },
+    }));
+  }, [draft.classChoices]);
   const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
     knownSpellsByClass,
     levels,
@@ -1900,7 +1914,9 @@ function CharacterProgression({
 
           <div className={styles.classFeatureProgression}>
             <h3>Habilidades de classe adquiridas</h3>
-            {progression.classFeaturesByLevel.map((entry) => (
+            {progression.classFeaturesByLevel
+              .filter((entry) => entry.characterLevel > 1)
+              .map((entry) => (
               <div key={entry.characterLevel}>
                 <strong>
                   {entry.characterLevel}º nível — {classes[entry.classId].name} {entry.classLevel}
