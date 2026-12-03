@@ -66,7 +66,7 @@ export const classProgressions = Object.freeze({
     featuresByLevel: {
       1: ["prey-mark-1d4", "tracker"],
       3: ["explorer"],
-      5: ["explorer-path"],
+      5: ["explorer-path", "prey-mark-1d8"],
       7: ["explorer"],
       9: ["prey-mark-1d12"],
       11: ["explorer"],
@@ -86,6 +86,8 @@ export const classProgressions = Object.freeze({
       7: ["bulwark-adjacent-allies", "duel-3"],
       9: ["bulwark-6"],
       11: ["resolute"],
+      12: ["duel-4"],
+      13: ["bulwark-8"],
       15: ["bulwark-close-allies"],
       17: ["bulwark-10", "duel-5"],
       20: ["final-bravery"],

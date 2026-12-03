@@ -18,6 +18,9 @@ describe("progressão das classes de Tormenta20", () => {
     expect(getClassLevelFeatures("warrior", 1).features).toContain("special-attack-4");
     expect(getClassLevelFeatures("warrior", 20).features).toContain("champion");
     expect(getClassLevelFeatures("arcanist", 17).features).toContain("spells-circle-5");
+    expect(getClassLevelFeatures("hunter", 5).features).toContain("prey-mark-1d8");
+    expect(getClassLevelFeatures("knight", 12).features).toContain("duel-4");
+    expect(getClassLevelFeatures("knight", 13).features).toContain("bulwark-8");
     expect(getClassLevelFeatures("paladin", 20).features).toContain("holy-avenger");
   });
 
