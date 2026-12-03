@@ -330,6 +330,7 @@ function ToggleList({
 function CharacterCreator() {
   const [draft, setDraft] = useState(initialDraft);
   const [submitted, setSubmitted] = useState(false);
+  const [progressionSummary, setProgressionSummary] = useState(null);
   const [hasStarted, setHasStarted] = useState(false);
   const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
   const initialSpellcastingProgress = useMemo(() => {
@@ -1195,6 +1196,47 @@ function CharacterCreator() {
 
     return null;
   }
+
+  const summaryAttributes =
+    progressionSummary?.effectiveAttributes || validation.attributes;
+  const summaryHitPoints =
+    progressionSummary?.stats?.maximumHitPoints ??
+    validation.derivedStats?.maximumHitPoints;
+  const summaryMana =
+    progressionSummary?.stats?.maximumMana ?? validation.derivedStats?.maximumMana;
+  const summaryDefense =
+    progressionSummary?.stats?.defense ?? validation.derivedStats?.defense;
+  const summaryLevel = progressionSummary?.characterLevel || 1;
+  const summarySkillRows = skillSummaryRows.map((skill) => {
+    const skillId = skill.id.startsWith("craft-") ? "craft" : skill.id;
+    return {
+      ...skill,
+      trained:
+        progressionSummary?.trainedSkills?.includes(skillId) ?? skill.trained,
+      score: progressionSummary?.skillScores?.[skillId] ?? skill.score,
+    };
+  });
+  const progressionClassFeatureNames = progressionSummary?.classFeaturesByLevel
+    ?.flatMap(({ features }) => features)
+    .map((id) => featureLabels[id] || labelForId(id));
+  const summaryClassFeatureNames =
+    progressionClassFeatureNames?.length > 0
+      ? [...new Set(progressionClassFeatureNames)]
+      : classFeatureNames;
+  const progressionPowerNames = (progressionSummary?.powerChoices || []).map(
+    ({ id }) =>
+      generalPowers[id]?.name ||
+      tormentaPowers[id]?.name ||
+      grantedPowers[id]?.name ||
+      originPowers[id]?.name ||
+      id,
+  );
+  const summaryPowerNames = [
+    ...selectedPowerNames,
+    ...progressionPowerNames.filter(
+      (name) => name && !selectedPowerNames.includes(name),
+    ),
+  ];
 
   return (
     <main className={styles.main}>
@@ -2402,20 +2444,20 @@ function CharacterCreator() {
               <div>
                 <span>Pontos de vida</span>
                 <strong>
-                  {validation.derivedStats?.maximumHitPoints ?? "—"}
+                  {summaryHitPoints ?? "—"}
                 </strong>
               </div>
               <div>
                 <span>Pontos de mana</span>
-                <strong>{validation.derivedStats?.maximumMana ?? "—"}</strong>
+                <strong>{summaryMana ?? "—"}</strong>
               </div>
               <div>
                 <span>Defesa</span>
-                <strong>{validation.derivedStats?.defense ?? "—"}</strong>
+                <strong>{summaryDefense ?? "—"}</strong>
               </div>
               <div>
                 <span>Nível</span>
-                <strong>1</strong>
+                <strong>{summaryLevel}</strong>
               </div>
             </div>
             <div className={styles.summaryDivider} />
@@ -2425,9 +2467,9 @@ function CharacterCreator() {
                 <li key={attribute}>
                   <span>{ATTRIBUTE_LABELS[attribute]}</span>
                   <strong>
-                    {validation.attributes
-                      ? (validation.attributes[attribute] > 0 ? "+" : "") +
-                        validation.attributes[attribute]
+                    {summaryAttributes
+                      ? (summaryAttributes[attribute] > 0 ? "+" : "") +
+                        summaryAttributes[attribute]
                       : "—"}
                   </strong>
                 </li>
@@ -2436,7 +2478,7 @@ function CharacterCreator() {
             <div className={styles.summaryDivider} />
             <h3>Perícias</h3>
             <ul className={styles.summarySkillList}>
-              {skillSummaryRows.map((skill) => (
+              {summarySkillRows.map((skill) => (
                 <li key={skill.id}>
                   <span className={styles.summarySkillName}>
                     <input
@@ -2481,15 +2523,15 @@ function CharacterCreator() {
             <div className={styles.summaryDivider} />
             <h3>Habilidades de classe</h3>
             <ul className={styles.summaryPowerList}>
-              {classFeatureNames.map((name) => (
+              {summaryClassFeatureNames.map((name) => (
                 <li key={name}>{name}</li>
               ))}
             </ul>
             <div className={styles.summaryDivider} />
             <h3>Benefícios e poderes escolhidos</h3>
-            {selectedPowerNames.length ? (
+            {summaryPowerNames.length ? (
               <ul className={styles.summaryPowerList}>
-                {selectedPowerNames.map((name) => (
+                {summaryPowerNames.map((name) => (
                   <li key={name}>{name}</li>
                 ))}
               </ul>
@@ -2526,6 +2568,7 @@ function CharacterCreator() {
         onInitialFeatureChoiceChange={(key, value) =>
           updateNested("classFeatureChoices", key, value)
         }
+        onProgressionSummaryChange={setProgressionSummary}
       />
 
       {submitted && (
