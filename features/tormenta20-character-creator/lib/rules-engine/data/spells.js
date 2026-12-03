@@ -2929,6 +2929,220 @@ const spellDetailsById = {
         "description": "Aumenta o raio da área para 3 km e a duração para 1d4 dias."
       }
     ]
+  },
+  "ancora-dimensional": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Impede o alvo de realizar movimentos planares, inclusive por teletransporte.",
+    "target": "1 criatura ou objeto",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Um campo de força esmeralda envolve o alvo e impede qualquer movimento planar, incluindo magias de convocação, viagens astrais e deslocamento incorpóreo.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para médio, cria uma esfera de 3 m de raio e afeta criaturas escolhidas."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Cria um fio de energia que prende o alvo a um ponto fixo no espaço. O alvo não pode se afastar mais de 3 m desse ponto; o fio tem 20 PV e RD 20 e pode ser dissipado por efeitos que libertem criaturas."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Como o aprimoramento anterior, mas o fio é substituído por uma corrente com 20 PV e RD 40."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alvo para uma área cúbica de 9 m, a duração para permanente e impede qualquer movimento planar de entrada ou saída. Exige uma chave de esmeralda no valor de T$ 2.000.",
+        "specialCosts": "Chave de esmeralda no valor de T$ 2.000."
+      }
+    ]
+  },
+  "cranio-voador-de-vladislav": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Dispara um crânio de energia negativa que causa dano de trevas e amedronta criaturas próximas.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Fortitude parcial",
+    "description": "Um crânio envolto em energia negativa atinge o alvo, causando 4d8+4 de dano de trevas. O impacto produz um som horrendo: o alvo fica abalado e inimigos a até 3 m também podem ficar abalados; criaturas já abaladas ficam apavoradas por 1d4 rodadas. Passar em Fortitude reduz o dano à metade e evita a condição.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +1d8+1."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o número de alvos em +1."
+      }
+    ]
+  },
+  "convocacao-instantanea": {
+    "execution": "padrão",
+    "range": "ilimitado",
+    "effect": "Convoca para a mão um objeto previamente marcado com uma runa pessoal.",
+    "target": "1 objeto de até 2 espaços",
+    "duration": "instantânea",
+    "resistance": null,
+    "specialCosts": "Preparação do objeto com uma runa pessoal do conjurador, ao custo de T$ 5.",
+    "description": "Você chama para sua mão um objeto de qualquer lugar, desde que ele tenha sido previamente preparado com uma runa pessoal sua. A preparação custa T$ 5.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para um objeto de até 10 espaços. Se for grande ou pesado demais para surgir em suas mãos, aparece em um espaço adjacente à sua escolha."
+      }
+    ]
+  },
+  "desespero-esmagador": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Emite uma onda de tristeza que enfraquece e frustra humanoides.",
+    "target": "área: cone de 6 m",
+    "duration": "instantânea",
+    "resistance": "Vontade parcial",
+    "description": "Humanoides na área são acometidos por grande tristeza e ficam fracos e frustrados até o fim da cena. Se passarem no teste de resistência, sofrem as condições por apenas uma rodada."
+  },
+  "dificultar-deteccao": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Oculta o alvo de meios mágicos de detecção e localização.",
+    "target": "1 criatura ou objeto",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "A magia oculta o alvo de qualquer meio mágico de detecção, inclusive Detectar Magia. Um conjurador que tente localizá-lo com adivinhação deve vencer um teste de Vontade do alvo; se falhar, a magia de detecção não funciona, mas seus PM são gastos. Quando lançada sobre uma criatura, também protege seu equipamento.",
+    "enhancements": [
+      {
+        "cost": "+4 PM",
+        "description": "Muda o alvo para uma área cúbica de 9 m. Criaturas e objetos dentro dela recebem o efeito enquanto permanecerem na área."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta a duração para uma semana."
+      }
+    ]
+  },
+  "marca-da-obediencia": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Grava uma marca mágica que obriga a criatura a cumprir uma ordem específica.",
+    "target": "1 criatura",
+    "duration": "cena",
+    "resistance": "Vontade anula",
+    "description": "Você toca o alvo e grava uma marca mística em seu corpo enquanto profere uma ordem específica. A criatura deve gastar as ações de seus turnos para obedecê-la, mas a ordem não pode ser vaga nem obrigá-la a cometer suicídio. No fim de cada rodada, o alvo pode fazer Vontade para encerrar a magia.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta a duração para um dia. Fora de combate, o alvo só pode tentar o teste de Vontade uma vez por hora. Requer 3º círculo."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Sempre que o alvo falhar no teste de Vontade para encerrar a magia, a marca causa 3d6 de dano psíquico. Requer 3º círculo."
+      }
+    ]
+  },
+  "metamorfose": {
+    "execution": "padrão",
+    "range": "pessoal",
+    "effect": "Transforma a aparência e a forma do conjurador, inclusive seu equipamento.",
+    "target": "você",
+    "duration": "cena",
+    "resistance": null,
+    "description": "Você assume a aparência e a forma de outra criatura, real ou imaginária, incluindo seu equipamento, e recebe +20 em Enganação para disfarce. Características não descritas pela magia não mudam. Formas humanoides podem alterar o tipo de dano de suas armas e variar uma categoria de tamanho. Outras formas seguem as limitações e benefícios das formas selvagens do druida; nelas, você não pode atacar com armas, falar ou lançar magias, mas recebe armas naturais e os benefícios da forma escolhida.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "A forma escolhida recebe um sentido especial: faro, visão na penumbra ou visão no escuro."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "A forma escolhida recebe percepção às cegas. Requer 3º círculo."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alcance para toque, o alvo para uma criatura e acrescenta resistência de Vontade para anular."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alcance para médio, o alvo para uma criatura e a resistência para Vontade anula. Em vez do normal, transforma o alvo em uma criatura ou objeto inofensivo; ele não pode atacar, falar ou lançar magias, tem deslocamento 3 m e Defesa 10. No início de seus turnos, pode tentar Vontade para voltar à forma normal. Requer 3º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Ao assumir uma forma não humanoide, permite escolher uma Forma Selvagem Aprimorada do druida. Requer 3º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Ao assumir uma forma não humanoide, permite escolher uma Forma Selvagem Superior do druida. Requer 4º círculo."
+      },
+      {
+        "cost": "+12 PM",
+        "description": "No início de cada turno, o alvo pode mudar novamente de forma como ação livre, fazendo novas escolhas. Requer 5º círculo."
+      }
+    ]
+  },
+  "toque-chocante": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Descarrega eletricidade pelo toque, causando dano elétrico.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Fortitude reduz à metade",
+    "description": "Arcos elétricos envolvem sua mão e causam 2d8+2 pontos de dano de eletricidade. Se o alvo usa armadura de metal ou carrega muito metal, a critério do mestre, sofre –5 no teste de resistência.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta o dano em +1d8+1."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a resistência para nenhuma. Como parte da execução, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para pessoal e o alvo para uma esfera de 6 m. Você dispara raios pelas pontas dos dedos, afetando todas as criaturas na área."
+      }
+    ]
+  },
+  "toque-vampirico": {
+    "execution": "padrão",
+    "range": "toque",
+    "effect": "Causa dano de trevas ao alvo e restaura PV ao conjurador com parte do dano causado.",
+    "target": "1 criatura",
+    "duration": "instantânea",
+    "resistance": "Fortitude reduz à metade",
+    "description": "Sua mão brilha com energia sombria e causa 6d6 pontos de dano de trevas. Você recupera PV iguais à metade do dano causado.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda a resistência para nenhuma. Como parte da execução, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia e recupera PV iguais à metade do dano da magia."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano em +2d6."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para pessoal, o alvo para você e a duração para cena. Uma vez por rodada, como ação padrão, você pode tocar uma criatura e causar 3d6 de dano, recuperando PV iguais à metade do dano causado. Requer 3º círculo."
+      }
+    ]
+  },
+  "videncia": {
+    "execution": "completa",
+    "range": "ilimitado",
+    "effect": "Permite observar e ouvir uma criatura distante por meio de uma superfície reflexiva.",
+    "target": "1 criatura",
+    "duration": "sustentada",
+    "resistance": "Vontade anula",
+    "description": "Por meio de uma superfície reflexiva adequada à sua tradição, você vê e ouve uma criatura escolhida e os arredores imediatos dela, mesmo que ela se mova. O alvo pode estar a qualquer distância, mas um teste de Vontade bem-sucedido faz a magia falhar. A resistência recebe modificadores conforme o quanto você conhece o alvo e que tipo de informação ou objeto pessoal possui sobre ele.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em +1 o número de alvos."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Permite ouvir os pensamentos do alvo ao gastar uma ação de movimento. Uma criatura involuntária pode fazer Vontade para suprimir esse efeito por uma hora. Requer 3º círculo."
+      }
+    ]
   }
 };
 
