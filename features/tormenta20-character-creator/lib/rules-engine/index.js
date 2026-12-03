@@ -57,3 +57,4 @@ export {
   resolveOriginStartingEquipment,
 } from "./origin-equipment.js";
 export { resolveSorcererBloodline } from "./bloodlines.js";
+export { validateCharacterProgression } from "../character-progression.js";
