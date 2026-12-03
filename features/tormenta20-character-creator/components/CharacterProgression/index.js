@@ -1914,7 +1914,9 @@ function CharacterProgression({
                 </span>
               </div>
             ))}
-            {progression.classFeatureChoicesByLevel.map((choice) => {
+            {progression.classFeatureChoicesByLevel
+              .filter((choice) => choice.characterLevel > 1)
+              .map((choice) => {
               let description = "";
               if (choice.specialistSkillIds) {
                 description = `Especialista: ${choice.specialistSkillIds
