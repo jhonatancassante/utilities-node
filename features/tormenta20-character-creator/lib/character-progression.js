@@ -24,6 +24,7 @@ const requiredPowerOptions = {
   familiar: ["familiarId"],
   "spirit-totem": ["totemId"],
   "animal-companion": ["companionType"],
+  "wild-shape": ["formId"],
   "favored-enemy": ["creatureType"],
   "weapon-specialization": ["weaponId"],
   "magic-trick": ["spellId"],
@@ -136,19 +137,41 @@ function validatePowerChoice({
     }
   }
 
-  if (choice.id === "magic-trick" || choice.id === "prayer") {
+  if (
+    choice.id === "magic-trick" ||
+    choice.id === "prayer" ||
+    (power.effect?.learnSpell && typeof power.effect.learnSpell === "object")
+  ) {
     const selectedSpell = spells.find(
       ({ id }) => id === choice.options?.spellId,
     );
-    const isValidSpell =
-      selectedSpell &&
-      (choice.id === "magic-trick"
-        ? selectedSpell.circle <= 2
-        : selectedSpell.type === "divine" && selectedSpell.circle === 1);
+    let isValidSpell = Boolean(selectedSpell);
+
+    if (choice.id === "magic-trick") {
+      isValidSpell =
+        isValidSpell &&
+        selectedSpell.circle <= 2;
+    } else if (choice.id === "prayer") {
+      isValidSpell =
+        isValidSpell &&
+        selectedSpell.type === "divine" &&
+        selectedSpell.circle === 1;
+    } else if (power.effect?.learnSpell && typeof power.effect.learnSpell === "object") {
+      const spellRule = power.effect.learnSpell;
+      const allowedSchools = Array.isArray(spellRule.school)
+        ? spellRule.school
+        : [spellRule.school];
+      const allowedTypes = Array.isArray(spellRule.type)
+        ? spellRule.type
+        : [spellRule.type];
+      isValidSpell =
+        isValidSpell &&
+        (!allowedSchools[0] || allowedSchools.includes(selectedSpell.school)) &&
+        (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type));
+    }
+
     if (!isValidSpell) {
-      return choice.id === "magic-trick"
-        ? "Truque Mágico exige uma magia arcana ou divina de 1º ou 2º círculo."
-        : "Orar exige uma magia divina de 1º círculo.";
+      return "Escolha uma magia que atenda aos requisitos do poder selecionado.";
     }
   }
 
