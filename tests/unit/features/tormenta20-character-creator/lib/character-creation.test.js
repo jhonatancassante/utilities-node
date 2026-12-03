@@ -19,7 +19,8 @@ const validHumanDraft = {
   flexibleAttributes: ["strength", "dexterity", "wisdom"],
   raceSelections: {},
   classChoices: {},
-  classSkills: ["fight", "athletics", "perception"],
+  classSkillGroupSelections: { 0: "aim" },
+  classSkills: ["fight", "athletics"],
   intelligenceSkills: [],
   originSkills: ["medicine"],
   originPowers: ["church-member"],
@@ -199,7 +200,7 @@ describe("criação de personagem de Tormenta20", () => {
 
     expect(result.valid).toBe(false);
     expect(result.errors).toContain(
-      "Escolha 3 perícia(s) entre as opções da classe.",
+      "Escolha 2 perícia(s) entre as opções da classe.",
     );
   });
 
@@ -300,7 +301,7 @@ describe("criação de personagem de Tormenta20", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       originId: "artisan",
-      classSkills: ["fight", "perception", "craft"],
+      classSkills: ["fight", "craft"],
       originSkills: ["craft"],
       originPowers: ["fruits-of-labor"],
       skillSpecializations: {
@@ -316,7 +317,7 @@ describe("criação de personagem de Tormenta20", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       originId: "artisan",
-      classSkills: ["fight", "perception", "craft"],
+      classSkills: ["fight", "craft"],
       originSkills: ["craft"],
       originPowers: ["fruits-of-labor"],
       skillSpecializations: {
@@ -335,7 +336,7 @@ describe("criação de personagem de Tormenta20", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       originId: "guild-member",
-      classSkills: ["fight", "perception", "war"],
+      classSkills: ["fight", "war"],
       originSkills: ["diplomacy"],
       originPowers: ["foco-em-pericia"],
       versatilitySkills: ["acrobatics"],
@@ -349,7 +350,7 @@ describe("criação de personagem de Tormenta20", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       originId: "soldier",
-      classSkills: ["fight", "perception", "war"],
+      classSkills: ["fight", "war"],
       originSkills: ["fortitude"],
       originPowers: [],
       originSpecialSelections: { combatPower: "foco-em-arma" },
@@ -366,7 +367,7 @@ describe("criação de personagem de Tormenta20", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       originId: "artist",
-      classSkills: ["fight", "perception", "war"],
+      classSkills: ["fight", "war"],
       originSkills: ["performance"],
       originPowers: ["sortudo"],
       versatilitySkills: ["acrobatics"],
@@ -427,7 +428,7 @@ describe("criação de personagem de Tormenta20", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
       originId: "slave",
-      classSkills: ["fight", "perception", "war"],
+      classSkills: ["fight", "war"],
       originSkills: ["athletics"],
       originPowers: ["vitalidade"],
       versatilitySkills: ["acrobatics"],
