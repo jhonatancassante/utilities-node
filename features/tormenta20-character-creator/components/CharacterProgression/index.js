@@ -1,0 +1,652 @@
+import { useMemo, useState } from "react";
+
+import {
+  validateCharacterProgression,
+} from "../../lib/character-progression.js";
+import { ATTRIBUTE_IDS, ATTRIBUTE_LABELS } from "../../lib/character-creation.js";
+import { classPowers } from "../../lib/rules-engine/data/class-powers.js";
+import { classes } from "../../lib/rules-engine/data/classes.js";
+import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
+import { spells } from "../../lib/rules-engine/data/spells.js";
+import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
+import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
+import { getAvailableClassPowers } from "../../lib/rules-engine/class-powers.js";
+import {
+  getSpellcastingProgress,
+  resolveSpellcastingLoadout,
+} from "../../lib/rules-engine/spellcasting.js";
+import styles from "./CharacterProgression.module.css";
+
+const classOptions = Object.values(classes).sort((a, b) =>
+  a.name.localeCompare(b.name, "pt-BR"),
+);
+
+const powerCatalogs = {
+  general: generalPowers,
+  tormenta: tormentaPowers,
+  class: classPowers,
+};
+
+const spellcastingClassIds = ["arcanist", "bard", "cleric", "druid"];
+
+function getClassLevels(levels) {
+  return levels.reduce((result, entry) => {
+    if (entry?.classId && classes[entry.classId]) {
+      result[entry.classId] = (result[entry.classId] || 0) + 1;
+    }
+    return result;
+  }, {});
+}
+
+function getSelectedPowers(levels) {
+  return levels.reduce(
+    (result, entry) => {
+      if (entry?.power?.type && entry.power.id) {
+        result[entry.power.type].push(entry.power.id);
+      }
+      return result;
+    },
+    { class: [], general: [], tormenta: [] },
+  );
+}
+
+function getPowerOptions({
+  type,
+  classId,
+  character,
+  selectedPowers,
+  selectedClassPowers,
+}) {
+  if (type === "class") {
+    return getAvailableClassPowers(classId, {
+      ...character,
+      classPowerIds: selectedClassPowers,
+    });
+  }
+
+  const catalog = powerCatalogs[type] || {};
+  return Object.values(catalog)
+    .filter((power) => {
+      const requirements = evaluateRequirements(power.requirements, {
+        ...character,
+        powers: [...selectedPowers.general, ...selectedPowers.class],
+        tormentaPowers: selectedPowers.tormenta,
+      });
+      return (
+        requirements.eligible &&
+        (power.repeatable || !selectedPowers[type].includes(power.id))
+      );
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}
+
+function CharacterProgression({
+  draft,
+  creationValidation,
+}) {
+  const [levels, setLevels] = useState([{ classId: draft.classId }]);
+  const [classChoices, setClassChoices] = useState(draft.classChoices || {});
+  const [knownSpellsByClass, setKnownSpellsByClass] = useState({});
+  const [preparedSpellsByClass, setPreparedSpellsByClass] = useState({});
+  const [selectedSchoolsByClass, setSelectedSchoolsByClass] = useState({});
+  const [showProgression, setShowProgression] = useState(false);
+
+  const trainedSkills = creationValidation.trainedSkills || [];
+  const proficiencies = classes[draft.classId]?.proficiencies || [];
+  const deity = draft.deityId || null;
+
+  const progression = useMemo(
+    () =>
+      validateCharacterProgression({
+        levels,
+        attributes: creationValidation.attributes,
+        raceId: draft.raceId,
+        classChoices,
+        primaryClassId: draft.classId,
+        trainedSkills,
+        proficiencies,
+        deity,
+        knownSpellIds: Object.values(knownSpellsByClass).flat(),
+        selectedSchools: selectedSchoolsByClass,
+      }),
+    [
+      levels,
+      creationValidation.attributes,
+      draft.raceId,
+      draft.classId,
+      classChoices,
+      trainedSkills,
+      proficiencies,
+      deity,
+      knownSpellsByClass,
+      selectedSchoolsByClass,
+    ],
+  );
+
+  const classLevels = progression.classLevels;
+  const selectedPowers = progression.selectedPowers;
+  const currentAttributes = progression.effectiveAttributes;
+
+  function updateLevel(index, changes) {
+    setLevels((current) =>
+      current.map((entry, entryIndex) =>
+        entryIndex === index ? { ...entry, ...changes } : entry,
+      ),
+    );
+  }
+
+  function updateClassChoice(classId, key, value) {
+    setClassChoices((current) => ({
+      ...current,
+      [classId]: { ...current[classId], [key]: value },
+    }));
+  }
+
+  function getLevelContext(index) {
+    const previousLevels = levels.slice(0, index + 1);
+    const currentClassLevels = getClassLevels(previousLevels);
+    const currentSelectedPowers = getSelectedPowers(levels.slice(0, index));
+    const currentClassId = levels[index].classId;
+    const classLevel = currentClassLevels[currentClassId] || 0;
+    const classProgression = Object.keys(currentClassLevels).length
+      ? progression.progression
+      : null;
+
+    return {
+      classId: currentClassId,
+      classLevel,
+      classLevels: currentClassLevels,
+      selectedPowers: currentSelectedPowers,
+      selectedClassPowers: levels
+        .slice(0, index)
+        .filter((entry) => entry.power?.type === "class" && entry.classId === currentClassId)
+        .map((entry) => entry.power.id),
+      character: {
+        level: index + 1,
+        classLevels: currentClassLevels,
+        classIds: Object.keys(currentClassLevels),
+        classPaths: Object.fromEntries(
+          Object.entries(classChoices).map(([id, choices]) => [
+            id,
+            choices?.path || choices?.magicPath,
+          ]),
+        ),
+        classFeatures: classProgression?.classFeatures || [],
+        maximumSpellCircle: classProgression?.maximumSpellCircle || 0,
+        attributes: currentAttributes,
+        trainedSkills,
+        proficiencies,
+        deity,
+        knownSpellIds: Object.values(knownSpellsByClass).flat(),
+        powers: [...currentSelectedPowers.general, ...currentSelectedPowers.class],
+        tormentaPowers: currentSelectedPowers.tormenta,
+        classPowerIds: currentSelectedPowers.class,
+      },
+    };
+  }
+
+  function handleClassChange(index, classId) {
+    updateLevel(index, { classId, power: undefined });
+  }
+
+  function handlePowerTypeChange(index, type) {
+    updateLevel(index, { power: type ? { type, id: "", options: {} } : undefined });
+  }
+
+  function handlePowerChange(index, powerId) {
+    const entry = levels[index];
+    updateLevel(index, {
+      power: powerId
+        ? { ...entry.power, id: powerId, options: {} }
+        : { ...entry.power, id: "", options: {} },
+    });
+  }
+
+  function updatePowerOption(index, key, value) {
+    const entry = levels[index];
+    updateLevel(index, {
+      power: {
+        ...entry.power,
+        options: { ...(entry.power?.options || {}), [key]: value },
+      },
+    });
+  }
+
+  function updateSpellSelection(setter, classId, index, value) {
+    setter((current) => {
+      const selections = [...(current[classId] || [])];
+      selections[index] = value;
+      return { ...current, [classId]: selections };
+    });
+  }
+
+  const spellcastingClasses = Object.entries(classLevels).filter(
+    ([classId, level]) => level > 0 && spellcastingClassIds.includes(classId),
+  );
+
+  return (
+    <section className={styles.section}>
+      <div className={styles.heading}>
+        <div>
+          <span className={styles.eyebrow}>Etapa seguinte</span>
+          <h2>Evolução do personagem</h2>
+          <p>
+            Registre cada nível na ordem em que foi adquirido. A classe inicial
+            vem da ficha criada acima; níveis posteriores podem avançar a classe
+            atual ou iniciar uma nova classe.
+          </p>
+        </div>
+        <button
+          type="button"
+          className={styles.toggleButton}
+          onClick={() => setShowProgression((current) => !current)}
+        >
+          {showProgression ? "Ocultar evolução" : "Começar evolução"}
+        </button>
+      </div>
+
+      {showProgression && (
+        <>
+          <div className={styles.summary}>
+            <div>
+              <span>Nível total</span>
+              <strong>{progression.characterLevel}/20</strong>
+            </div>
+            <div>
+              <span>PV máximos</span>
+              <strong>{progression.stats?.maximumHitPoints ?? "—"}</strong>
+            </div>
+            <div>
+              <span>PM máximos</span>
+              <strong>{progression.stats?.maximumMana ?? "—"}</strong>
+            </div>
+            <div>
+              <span>Defesa</span>
+              <strong>{progression.stats?.defense ?? "—"}</strong>
+            </div>
+          </div>
+
+          <div className={styles.levelList}>
+            {levels.map((entry, index) => {
+              const context = getLevelContext(index);
+              const { classId, classLevel } = context;
+              const powerType = entry.power?.type || "";
+              const powerOptions = powerType
+                ? getPowerOptions({
+                    type: powerType,
+                    classId,
+                    character: context.character,
+                    selectedPowers: context.selectedPowers,
+                    selectedClassPowers: context.selectedClassPowers,
+                  })
+                : [];
+              const selectedPower =
+                powerCatalogs[powerType]?.[classId]?.find?.(
+                  ({ id }) => id === entry.power?.id,
+                ) ||
+                powerCatalogs[powerType]?.[entry.power?.id] ||
+                classPowers[classId]?.find(
+                  ({ id }) => id === entry.power?.id,
+                );
+
+              return (
+                <article className={styles.levelCard} key={index}>
+                  <div className={styles.levelHeading}>
+                    <h3>{index + 1}º nível de personagem</h3>
+                    {index > 0 && (
+                      <span>
+                        {classLevel}º nível de {classes[classId]?.name}
+                      </span>
+                    )}
+                  </div>
+                  <label className={styles.field}>
+                    <span>Classe neste nível</span>
+                    <select
+                      value={entry.classId}
+                      disabled={index === 0}
+                      onChange={(event) =>
+                        handleClassChange(index, event.target.value)
+                      }
+                    >
+                      {classOptions.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  {classLevel === 1 ? (
+                    <p className={styles.note}>
+                      Primeiro nível nesta classe: recebe as habilidades de 1º
+                      nível, mas não escolhe poder de classe nem recebe
+                      novamente as perícias e proficiências iniciais.
+                    </p>
+                  ) : (
+                    <div className={styles.powerFields}>
+                      <label className={styles.field}>
+                        <span>Categoria do poder</span>
+                        <select
+                          value={powerType}
+                          onChange={(event) =>
+                            handlePowerTypeChange(index, event.target.value)
+                          }
+                        >
+                          <option value="">Selecione</option>
+                          <option value="class">Poder de classe</option>
+                          <option value="general">Poder geral</option>
+                          <option value="tormenta">Poder da Tormenta</option>
+                        </select>
+                      </label>
+                      {powerType && (
+                        <label className={styles.field}>
+                          <span>Poder escolhido</span>
+                          <select
+                            value={entry.power?.id || ""}
+                            onChange={(event) =>
+                              handlePowerChange(index, event.target.value)
+                            }
+                          >
+                            <option value="">Selecione um poder</option>
+                            {powerOptions.map((option) => (
+                              <option key={option.id} value={option.id}>
+                                {option.name}
+                              </option>
+                            ))}
+                            {entry.power?.id &&
+                              !powerOptions.some(
+                                ({ id }) => id === entry.power.id,
+                              ) && (
+                                <option value={entry.power.id}>
+                                  {selectedPower?.name || entry.power.id}
+                                </option>
+                              )}
+                          </select>
+                        </label>
+                      )}
+                      {selectedPower?.effectDescription && (
+                        <p className={styles.note}>
+                          {selectedPower.effectDescription}
+                        </p>
+                      )}
+                      {selectedPower?.effect?.attributeBonus && (
+                        <label className={styles.field}>
+                          <span>Atributo que receberá +1</span>
+                          <select
+                            value={entry.power?.options?.attributeId || ""}
+                            onChange={(event) =>
+                              updatePowerOption(
+                                index,
+                                "attributeId",
+                                event.target.value,
+                              )
+                            }
+                          >
+                            <option value="">Selecione o atributo</option>
+                            {ATTRIBUTE_IDS.map((attributeId) => (
+                              <option key={attributeId} value={attributeId}>
+                                {ATTRIBUTE_LABELS[attributeId]} (
+                                {currentAttributes[attributeId] ?? 0})
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      )}
+                    </div>
+                  )}
+
+                  {classId === "arcanist" && (
+                    <label className={styles.field}>
+                      <span>Caminho do Arcanista</span>
+                      <select
+                        value={classChoices.arcanist?.magicPath || ""}
+                        onChange={(event) =>
+                          updateClassChoice(
+                            "arcanist",
+                            "magicPath",
+                            event.target.value,
+                          )
+                        }
+                      >
+                        <option value="">Selecione o caminho</option>
+                        {Object.keys(classes.arcanist.magicPaths).map((path) => (
+                          <option key={path} value={path}>
+                            {path.charAt(0).toUpperCase() + path.slice(1)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+
+                  {index > 0 && (
+                    <button
+                      type="button"
+                      className={styles.removeButton}
+                      onClick={() =>
+                        setLevels((current) =>
+                          current.filter((_, levelIndex) => levelIndex !== index),
+                        )
+                      }
+                    >
+                      Remover este nível e os posteriores
+                    </button>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className={styles.addButton}
+            disabled={levels.length >= 20}
+            onClick={() =>
+              setLevels((current) => [
+                ...current,
+                { classId: current[current.length - 1]?.classId || draft.classId },
+              ])
+            }
+          >
+            + Adicionar próximo nível
+          </button>
+
+          {spellcastingClasses.length > 0 && (
+            <div className={styles.spellSection}>
+              <h3>Magias conhecidas e preparação</h3>
+              <p className={styles.note}>
+                A quantidade de magias e os círculos disponíveis acompanham o
+                nível individual de cada classe conjuradora.
+              </p>
+              {spellcastingClasses.map(([classId, classLevel]) => {
+                const classPath = classChoices[classId]?.magicPath;
+                let spellProgress = null;
+                let spellProgressError = "";
+                try {
+                  spellProgress = getSpellcastingProgress({
+                    classId,
+                    classLevel,
+                    classPath,
+                    selectedSchools: selectedSchoolsByClass[classId] || [],
+                  });
+                } catch (error) {
+                  spellProgressError = error.message;
+                }
+                if (!spellProgress) {
+                  return (
+                    <div className={styles.spellClass} key={classId}>
+                      <h4>{classes[classId].name}</h4>
+                      {classId === "arcanist" && (
+                        <p className={styles.note}>
+                          Selecione o caminho do Arcanista em um dos níveis
+                          acima para liberar a lista de magias.
+                        </p>
+                      )}
+                      {spellProgressError && (
+                        <p className={styles.error}>{spellProgressError}</p>
+                      )}
+                    </div>
+                  );
+                }
+
+                const options = spells.filter(
+                  (spell) =>
+                    spell.type === spellProgress.type &&
+                    spell.circle <= spellProgress.maximumCircle &&
+                    (!selectedSchoolsByClass[classId]?.length ||
+                      selectedSchoolsByClass[classId].includes(spell.school)),
+                );
+                const knownSelections = knownSpellsByClass[classId] || [];
+                const preparedSelections = preparedSpellsByClass[classId] || [];
+
+                return (
+                  <div className={styles.spellClass} key={classId}>
+                    <h4>
+                      {classes[classId].name} — {classLevel}º nível de classe
+                    </h4>
+                    <p className={styles.note}>
+                      {spellProgress.knownSpells} magias conhecidas · círculo
+                      máximo {spellProgress.maximumCircle}
+                    </p>
+                    {["bard", "druid"].includes(classId) && (
+                      <fieldset className={styles.schoolField}>
+                        <legend>
+                          Escolas de magia ({selectedSchoolsByClass[classId]?.length || 0}/3)
+                        </legend>
+                        {[
+                          "abjuration",
+                          "conjuration",
+                          "divination",
+                          "enchantment",
+                          "evocation",
+                          "illusion",
+                          "necromancy",
+                          "transmutation",
+                        ].map((school) => (
+                          <label key={school}>
+                            <input
+                              type="checkbox"
+                              checked={(selectedSchoolsByClass[classId] || []).includes(school)}
+                              onChange={(event) =>
+                                setSelectedSchoolsByClass((current) => {
+                                  const selected = current[classId] || [];
+                                  return {
+                                    ...current,
+                                    [classId]: event.target.checked
+                                      ? [...selected, school]
+                                      : selected.filter((item) => item !== school),
+                                  };
+                                })
+                              }
+                            />
+                            {school}
+                          </label>
+                        ))}
+                      </fieldset>
+                    )}
+                    <div className={styles.spellGrid}>
+                      {Array.from({ length: spellProgress.knownSpells }, (_, index) => (
+                        <label className={styles.field} key={index}>
+                          <span>Magia conhecida {index + 1}</span>
+                          <select
+                            value={knownSelections[index] || ""}
+                            onChange={(event) =>
+                              updateSpellSelection(
+                                setKnownSpellsByClass,
+                                classId,
+                                index,
+                                event.target.value,
+                              )
+                            }
+                          >
+                            <option value="">Selecione uma magia</option>
+                            {options.map((spell) => (
+                              <option
+                                key={spell.id}
+                                value={spell.id}
+                                disabled={
+                                  knownSelections.includes(spell.id) &&
+                                  knownSelections[index] !== spell.id
+                                }
+                              >
+                                {spell.name} ({spell.circle}º círculo)
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      ))}
+                    </div>
+                    {spellProgress.preparedSpells !== null && (
+                      <div className={styles.spellGrid}>
+                        {Array.from(
+                          { length: spellProgress.preparedSpells },
+                          (_, index) => (
+                            <label className={styles.field} key={index}>
+                              <span>Magia preparada {index + 1}</span>
+                              <select
+                                value={preparedSelections[index] || ""}
+                                onChange={(event) =>
+                                  updateSpellSelection(
+                                    setPreparedSpellsByClass,
+                                    classId,
+                                    index,
+                                    event.target.value,
+                                  )
+                                }
+                              >
+                                <option value="">Selecione uma magia</option>
+                                {knownSelections.filter(Boolean).map((spellId) => {
+                                  const spell = spells.find(({ id }) => id === spellId);
+                                  return (
+                                    <option
+                                      key={spellId}
+                                      value={spellId}
+                                      disabled={
+                                        preparedSelections.includes(spellId) &&
+                                        preparedSelections[index] !== spellId
+                                      }
+                                    >
+                                      {spell?.name || spellId}
+                                    </option>
+                                  );
+                                })}
+                              </select>
+                            </label>
+                          ),
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          <div className={progression.valid ? styles.valid : styles.errors}>
+            <strong>
+              {progression.valid
+                ? "Progressão válida"
+                : "A progressão precisa de ajustes"}
+            </strong>
+            {progression.errors.length > 0 && (
+              <ul>
+                {progression.errors.map((error) => (
+                  <li key={error}>{error}</li>
+                ))}
+              </ul>
+            )}
+            {progression.valid && (
+              <p>
+                Atributos atualizados:{" "}
+                {ATTRIBUTE_IDS.map(
+                  (id) => `${ATTRIBUTE_LABELS[id]} ${currentAttributes[id] ?? 0}`,
+                ).join(" · ")}
+              </p>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+export default CharacterProgression;
