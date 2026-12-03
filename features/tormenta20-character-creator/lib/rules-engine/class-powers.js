@@ -92,6 +92,18 @@ function hasRequirement(requirement, classId, character) {
   return false;
 }
 
+export function evaluateClassPowerRequirements(
+  classId,
+  power,
+  character = {},
+) {
+  const missing = (power.requirements || []).filter(
+    (requirement) => !hasRequirement(requirement, classId, character),
+  );
+
+  return { eligible: missing.length === 0, missing };
+}
+
 export function getAvailableClassPowers(classId, character = {}) {
   const classLevel = getClassLevel(classId, character);
 
