@@ -2037,6 +2037,8 @@ function CharacterCreator() {
                     if (event.target.checked) {
                       updateDraft("deityId", "");
                       updateDraft("deityPowers", []);
+                    } else {
+                      updateDraft("pantheonEnergy", "");
                     }
                   }}
                 />
