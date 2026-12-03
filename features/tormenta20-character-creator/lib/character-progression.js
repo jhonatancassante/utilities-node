@@ -343,16 +343,31 @@ export function validateCharacterProgression({
     if (entry.classId === "inventor" && classLevel === 1) {
       const prototype = featureChoices.prototype || {};
       if (!["superior-item", "alchemical-items"].includes(prototype.type)) {
-        errors.push("Nível ${characterLevel}: escolha o tipo de Protótipo do Inventor.");
-      } else if (!prototype.description?.trim()) {
-        errors.push("Descreva o item superior ou os itens alquímicos do Protótipo.");
+        errors.push(`Nível ${characterLevel}: escolha o tipo de Protótipo do Inventor.`);
       } else if (
-        prototype.type === "alchemical-items" &&
-        (!Number.isFinite(Number(prototype.totalCost)) ||
-          Number(prototype.totalCost) < 0 ||
-          Number(prototype.totalCost) > 500)
+        prototype.type === "superior-item" &&
+        !prototype.description?.trim()
       ) {
-        errors.push("Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.");
+        errors.push("Descreva o item superior do Protótipo.");
+      } else if (prototype.type === "alchemical-items") {
+        const items = prototype.items || [];
+        const invalidItems =
+          items.length !== 10 ||
+          items.some(
+            (item) =>
+              !item?.name?.trim() ||
+              !Number.isFinite(Number(item.price)) ||
+              Number(item.price) < 0,
+          );
+        const totalCost = items.reduce(
+          (total, item) => total + Number(item?.price || 0),
+          0,
+        );
+        if (invalidItems) {
+          errors.push("O Protótipo alquímico exige exatamente 10 itens com nome e preço válidos.");
+        } else if (totalCost > 500) {
+          errors.push("Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.");
+        }
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
@@ -370,9 +385,25 @@ export function validateCharacterProgression({
       const selectedTerrain = explorer.terrainId;
       const previousImprovementCount =
         explorerTerrainImprovements[selectedTerrain];
-      if (!["new", "improve"].includes(explorer.mode) || !selectedTerrain) {
+      const validTerrains = [
+        "aquatic",
+        "arctic",
+        "hill",
+        "desert",
+        "forest",
+        "mountain",
+        "swamp",
+        "plains",
+        "underground",
+        "urban",
+        "tormenta",
+      ];
+      if (
+        !["new", "improve"].includes(explorer.mode) ||
+        !validTerrains.includes(selectedTerrain)
+      ) {
         errors.push(
-          `Nível ${characterLevel}: escolha um terreno para a habilidade Explorador.`,
+          `Nível ${characterLevel}: escolha um terreno válido para a habilidade Explorador.`,
         );
       } else if (explorer.mode === "new") {
         if (previousImprovementCount !== undefined) {
@@ -400,7 +431,7 @@ export function validateCharacterProgression({
 
     if (entry.classId === "knight" && classLevel === 5) {
       if (!["bastion", "mount"].includes(featureChoices.knightPath)) {
-        errors.push("Nível ${characterLevel}: escolha o Caminho do Cavaleiro (Bastião ou Montaria).");
+        errors.push(`Nível ${characterLevel}: escolha o Caminho do Cavaleiro (Bastião ou Montaria).`);
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
@@ -412,7 +443,7 @@ export function validateCharacterProgression({
 
     if (entry.classId === "paladin" && classLevel === 5) {
       if (!["sacred-aegis", "sacred-mount"].includes(featureChoices.paladinBlessing)) {
-        errors.push("Nível ${characterLevel}: escolha a Bênção da Justiça do Paladino.");
+        errors.push(`Nível ${characterLevel}: escolha a Bênção da Justiça do Paladino.`);
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
