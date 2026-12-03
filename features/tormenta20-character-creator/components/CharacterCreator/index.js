@@ -1205,7 +1205,7 @@ function CharacterCreator() {
               </div>
             )}
             <FieldError id="race-choices-error">
-              {getFieldErrors("memória póstuma", "tatuagem mística", "poder geral válido", "habilidade racial", "perícias escolhidas").join(" ")}
+              {getFieldErrors("memória póstuma", "tatuagem mística", "poder geral válido", "habilidade racial", "perícias escolhidas", "magias escolhidas", "ao trocar uma perícia", "poder(es) selecionado(s) mais de uma vez").join(" ")}
             </FieldError>
           </section>
 
