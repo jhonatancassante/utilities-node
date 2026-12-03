@@ -217,7 +217,10 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(1);
     expect(
       spells.find(({ id }) => id === "muralha-elemental").enhancements,
-    ).toHaveLength(2);
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "marionete").enhancements,
+    ).toHaveLength(0);
     expect(
       spells.find(({ id }) => id === "soco-de-arsenal").enhancements,
     ).toHaveLength(4);
