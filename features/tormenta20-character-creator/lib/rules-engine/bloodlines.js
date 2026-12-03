@@ -6,6 +6,7 @@ export function resolveSorcererBloodline({
   tier = "basic",
   classLevel = 1,
   characterChoices = {},
+  knownSpellIds = [],
 }) {
   const bloodline = sorcererBloodlines[bloodlineId];
 
@@ -73,6 +74,12 @@ export function resolveSorcererBloodline({
       )
     ) {
       errors.push("Escolha magias válidas para a linhagem rubra.");
+    } else if (
+      characterChoices.spellIds.some((id) => !knownSpellIds.includes(id))
+    ) {
+      errors.push(
+        "As magias da linhagem rubra devem estar entre as magias conhecidas do personagem.",
+      );
     }
   }
 
