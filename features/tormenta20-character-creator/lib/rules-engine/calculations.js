@@ -127,9 +127,13 @@ export function calculateDerivedStats({
     throw new Error("Escolha um atributo-chave válido para a classe.");
   }
 
+  const firstLevelManaBonus = characterClass.firstLevelManaBonus
+    ? attributes?.[characterClass.firstLevelManaBonus.attribute] || 0
+    : 0;
   const maximumMana =
     (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) * level +
-    manaAttribute;
+    manaAttribute +
+    firstLevelManaBonus;
 
   return {
     level,
