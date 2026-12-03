@@ -264,7 +264,10 @@ export function validateCharacterCreation(draft) {
   }
 
   const duplicatedSkills = [...skillSelectionsById.entries()]
-    .filter(([skillId, entries]) => skillId !== "craft" && entries.length > 1)
+    .filter(
+      ([skillId, entries]) =>
+        !["craft", "knowledge"].includes(skillId) && entries.length > 1,
+    )
     .map(([skillId]) => skills[skillId]?.name || skillId);
 
   if (duplicatedSkills.length > 0) {
@@ -339,6 +342,34 @@ export function validateCharacterCreation(draft) {
     ) {
       errors.push(
         "Cada treinamento em Ofício deve ter uma especialização informada e diferente das demais.",
+      );
+    }
+  }
+
+  const knowledgeSelections = skillSelectionsById.get("knowledge") || [];
+  if (knowledgeSelections.length > 0) {
+    const knowledgeSpecializations = knowledgeSelections.flatMap(({ source }) =>
+      (draft.knowledgeSpecializations?.[source] || [])
+        .map((specialization) => specialization.trim())
+        .filter(Boolean),
+    );
+    const normalizedKnowledge = knowledgeSpecializations.map((specialization) =>
+      specialization
+        .toLocaleLowerCase("pt-BR")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, ""),
+    );
+
+    const hasMissingSpecialization = knowledgeSelections.some(({ source }) =>
+      !(draft.knowledgeSpecializations?.[source] || []).some((value) => value.trim()),
+    );
+
+    if (
+      hasMissingSpecialization ||
+      new Set(normalizedKnowledge).size !== normalizedKnowledge.length
+    ) {
+      errors.push(
+        "Cada treinamento em Conhecimento deve ter ao menos uma variação informada, sem repetir variações.",
       );
     }
   }
