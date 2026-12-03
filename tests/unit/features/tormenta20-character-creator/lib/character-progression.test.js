@@ -322,6 +322,145 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.knownSpellIds).toContain("alarme");
   });
 
+  test("valida perícias escolhidas para Especialista do Ladino", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        {
+          classId: "rogue",
+          featureChoices: { specialistSkillIds: ["stealth"] },
+        },
+      ],
+      attributes: { intelligence: 1 },
+      trainedSkills: ["stealth", "fight"],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.classFeatureChoicesByLevel[0].specialistSkillIds).toEqual([
+      "stealth",
+    ]);
+  });
+
+  test("valida Explorador e melhorias de terreno do Caçador", () => {
+    const skillChoices = [
+      "stealth",
+      "perception",
+      "athletics",
+      "survival",
+      "acrobatics",
+      "intimidation",
+    ];
+    const levels = [
+      { classId: "warrior" },
+      { classId: "hunter" },
+      ...skillChoices.map((skillId, index) => ({
+        classId: "hunter",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId },
+        },
+        ...(index === 1
+          ? { featureChoices: { explorer: { mode: "new", terrainId: "forest" } } }
+          : {}),
+        ...(index === 5
+          ? { featureChoices: { explorer: { mode: "improve", terrainId: "forest" } } }
+          : {}),
+      })),
+    ];
+
+    const result = validateCharacterProgression({
+      levels,
+      attributes: { wisdom: 1 },
+      trainedSkills: ["fight"],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.explorerTerrainBonuses.forest).toBe(3);
+  });
+
+  test("exige escolha do Caminho do Cavaleiro no 5º nível de classe", () => {
+    const levels = [
+      { classId: "knight" },
+      ...["stealth", "perception", "athletics"].map((skillId) => ({
+        classId: "knight",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId },
+        },
+      })),
+      {
+        classId: "knight",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId: "survival" },
+        },
+        featureChoices: { knightPath: "bastion" },
+      },
+    ];
+
+    const result = validateCharacterProgression({ levels });
+
+    expect(result.valid).toBe(true);
+    expect(result.classFeatureChoicesByLevel[0].knightPath).toBe("bastion");
+  });
+
+  test("valida a Bênção da Justiça do Paladino no 5º nível de classe", () => {
+    const levels = [
+      { classId: "paladin" },
+      ...["stealth", "perception", "athletics"].map((skillId) => ({
+        classId: "paladin",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId },
+        },
+      })),
+      {
+        classId: "paladin",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId: "survival" },
+        },
+        featureChoices: { paladinBlessing: "sacred-aegis" },
+      },
+    ];
+
+    const result = validateCharacterProgression({
+      levels,
+      worshipGood: true,
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.classFeatureChoicesByLevel[0].paladinBlessing).toBe(
+      "sacred-aegis",
+    );
+  });
+
+  test("valida o Protótipo inicial do Inventor", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        {
+          classId: "inventor",
+          featureChoices: {
+            prototype: {
+              type: "superior-item",
+              description: "Besta superior",
+            },
+          },
+        },
+      ],
+      attributes: { intelligence: 2 },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.classFeatureChoicesByLevel[0].prototype.type).toBe(
+      "superior-item",
+    );
+  });
+
   test("rejeita personagem acima do 20º nível", () => {
     const levels = Array.from({ length: 21 }, () => ({
       classId: "warrior",
