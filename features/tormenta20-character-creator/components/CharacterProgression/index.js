@@ -395,13 +395,103 @@ function describeClassPowerRequirement(requirement, classId) {
 }
 
 function formatGeneralPowerRequirement(requirement) {
-  return requirement.replace(
-    /poder ([a-z0-9-]+)/gi,
-    (match, powerId) =>
-      generalPowerNamesById[powerId]
-        ? "Poder " + generalPowerNamesById[powerId]
-        : match,
-  );
+  const humanizeId = (id) =>
+    id
+      .replace(/[-_]/g, " ")
+      .replace(/\\b\\w/g, (letter) => letter.toLocaleUpperCase("pt-BR"));
+
+  const attributeMatch = requirement.match(/^(\\w+) (\\d+)$/);
+  if (attributeMatch) {
+    const [, attributeId, minimum] = attributeMatch;
+    return `${ATTRIBUTE_LABELS[attributeId] || humanizeId(attributeId)} ${minimum}`;
+  }
+
+  const characterLevelMatch = requirement.match(/^nível de personagem (\\d+)$/);
+  if (characterLevelMatch) {
+    return `${characterLevelMatch[1]}º nível de personagem`;
+  }
+
+  const classLevelMatch = requirement.match(/^nível (\\d+) na classe (.+)$/);
+  if (classLevelMatch) {
+    const [, level, classId] = classLevelMatch;
+    return `${level}º nível de ${classes[classId]?.name || humanizeId(classId)}`;
+  }
+
+  const powerMatch = requirement.match(/^poder (.+)$/);
+  if (powerMatch) {
+    const powerId = powerMatch[1];
+    const classPower = Object.values(classPowers)
+      .flat()
+      .find((power) => power.id === powerId);
+    const powerName =
+      generalPowers[powerId]?.name ||
+      tormentaPowers[powerId]?.name ||
+      grantedPowers[powerId]?.name ||
+      classPower?.name;
+    return powerName || humanizeId(powerId);
+  }
+
+  const skillMatch = requirement.match(/^treinamento em (.+)$/);
+  if (skillMatch) {
+    const skillId = skillMatch[1];
+    const [skillIdBase, specialization] = skillId.split("-", 2);
+    const skillName =
+      skills[skillId]?.name ||
+      skills[skillIdBase]?.name ||
+      humanizeId(skillId);
+    return specialization
+      ? `Treinamento em ${skillName} (${humanizeId(specialization)})`
+      : `Treinamento em ${skillName}`;
+  }
+
+  const proficiencyMatch = requirement.match(/^proficiência: (.+)$/);
+  if (proficiencyMatch) {
+    const proficiencyLabels = {
+      "heavy-armor": "armaduras pesadas",
+      "light-armor": "armaduras leves",
+      shields: "escudos",
+      "simple-weapons": "armas simples",
+      "martial-weapons": "armas marciais",
+      "exotic-weapons": "armas exóticas",
+      firearms: "armas de fogo",
+      "chosen-weapon": "arma escolhida",
+    };
+    const proficiencyId = proficiencyMatch[1];
+    return `Proficiência em ${proficiencyLabels[proficiencyId] || humanizeId(proficiencyId)}`;
+  }
+
+  const deityMatch = requirement.match(/^devoção a (.+)$/);
+  if (deityMatch) {
+    const deityId = deityMatch[1];
+    return `Devoção a ${deities[deityId]?.name || humanizeId(deityId)}`;
+  }
+
+  const classMatch = requirement.match(/^classe (.+)$/);
+  if (classMatch) {
+    const classId = classMatch[1];
+    return classes[classId]?.name || humanizeId(classId);
+  }
+
+  const featureMatch = requirement.match(/^habilidade de classe (.+)$/);
+  if (featureMatch) {
+    const featureId = featureMatch[1];
+    return classFeatureLabels[featureId] || humanizeId(featureId);
+  }
+
+  const alternativeMatch = requirement.match(/^um dos seguintes requisitos: (.+)$/);
+  if (alternativeMatch) {
+    return alternativeMatch[1]
+      .split(" ou ")
+      .map(formatGeneralPowerRequirement)
+      .join(" ou ");
+  }
+
+  const tormentaPowersMatch = requirement.match(/^(\\d+) poderes da Tormenta$/);
+  if (tormentaPowersMatch) {
+    return `${tormentaPowersMatch[1]} poderes da Tormenta`;
+  }
+
+  return requirement;
 }
 
 function getPowerOptions({
