@@ -5,6 +5,8 @@ import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import { evaluateRequirements } from "./rules-engine/choices.js";
 import { getAvailableClassPowers } from "./rules-engine/class-powers.js";
 import { resolveSpellcastingLoadout } from "./rules-engine/spellcasting.js";
+import { calculateSkillBonus } from "./rules-engine/calculations.js";
+import { skills } from "./rules-engine/data/skills.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
@@ -125,6 +127,8 @@ export function validateCharacterProgression({
   const errors = [];
   const classLevels = {};
   const effectiveAttributes = { ...attributes };
+  const effectiveTrainedSkills = [...trainedSkills];
+  const effectiveProficiencies = [...proficiencies];
   const selectedPowers = { class: [], general: [], tormenta: [] };
   const selectedClassPowersByClass = {};
   const attributeIncreaseSelections = {};
@@ -206,8 +210,8 @@ export function validateCharacterProgression({
       classFeatures: currentProgression.classFeatures,
       maximumSpellCircle: currentProgression.maximumSpellCircle,
       attributes: { ...effectiveAttributes },
-      trainedSkills,
-      proficiencies,
+      trainedSkills: effectiveTrainedSkills,
+      proficiencies: effectiveProficiencies,
       deity,
       knownSpellIds,
       powers: [...selectedPowers.general, ...selectedPowers.class],
@@ -218,7 +222,11 @@ export function validateCharacterProgression({
     const error = validatePowerChoice({
       choice: entry.power,
       classId: entry.classId,
-      character,
+      character: {
+        ...character,
+        trainedSkills: effectiveTrainedSkills,
+        proficiencies: effectiveProficiencies,
+      },
       selectedPowers,
       selectedClassPowers: selectedClassPowersByClass[entry.classId] || [],
       attributeIncreaseSelections,
@@ -249,6 +257,63 @@ export function validateCharacterProgression({
           )
         : getPowerCatalog(entry.power.type)?.[entry.power.id];
 
+    if (entry.power.id === "treinamento-em-pericia") {
+      const skillId = entry.power.options?.skillId;
+      if (!skills[skillId] || effectiveTrainedSkills.includes(skillId)) {
+        errors.push(
+          `Nível ${characterLevel}: escolha uma perícia válida ainda não treinada para Treinamento em Perícia.`,
+        );
+      } else {
+        effectiveTrainedSkills.push(skillId);
+      }
+    }
+
+    if (entry.power.id === "foco-em-pericia") {
+      const skillId = entry.power.options?.skillId;
+      const alreadyFocused = powerChoices.some(
+        (choice) =>
+          choice.id === "foco-em-pericia" &&
+          choice.options?.skillId === skillId,
+      );
+      if (!effectiveTrainedSkills.includes(skillId) || alreadyFocused) {
+        errors.push(
+          `Nível ${characterLevel}: Foco em Perícia exige uma perícia treinada ainda não escolhida para este poder.`,
+        );
+      }
+    }
+
+    if (entry.power.id === "proficiencia") {
+      const proficiencyId = entry.power.options?.proficiencyId;
+      const validProficiencies = [
+        ...new Set(Object.values(classes).flatMap(({ proficiencies }) => proficiencies)),
+      ];
+      if (
+        typeof proficiencyId !== "string" ||
+        !validProficiencies.includes(proficiencyId) ||
+        effectiveProficiencies.includes(proficiencyId)
+      ) {
+        errors.push(
+          `Nível ${characterLevel}: escolha uma proficiência válida que o personagem ainda não possua.`,
+        );
+      } else {
+        effectiveProficiencies.push(proficiencyId);
+      }
+    }
+
+    if (entry.power.id === "foco-em-arma") {
+      const weaponId = entry.power.options?.weaponId?.trim();
+      const alreadyFocused = powerChoices.some(
+        (choice) =>
+          choice.id === "foco-em-arma" &&
+          choice.options?.weaponId === weaponId,
+      );
+      if (!weaponId || alreadyFocused) {
+        errors.push(
+          `Nível ${characterLevel}: informe uma arma válida ainda não escolhida para Foco em Arma.`,
+        );
+      }
+    }
+
     if (selectedPower?.effect?.attributeBonus) {
       const attributeId = entry.power.options.attributeId;
       const tier = getGameTier(characterLevel);
@@ -273,6 +338,7 @@ export function validateCharacterProgression({
 
   let progression = null;
   let stats = null;
+  let skillScores = {};
 
   if (characterLevel > 0 && characterLevel <= 20) {
     try {
@@ -327,6 +393,24 @@ export function validateCharacterProgression({
         classChoices,
         raceId,
       });
+
+      skillScores = Object.fromEntries(
+        Object.keys(skills).map((skillId) => {
+          const trained = effectiveTrainedSkills.includes(skillId);
+          return [
+            skillId,
+            skills[skillId].trainedOnly && !trained
+              ? null
+              : calculateSkillBonus({
+                  skillId,
+                  attributes: effectiveAttributes,
+                  level: characterLevel,
+                  trained,
+                  raceId,
+                }),
+          ];
+        }),
+      );
     } catch (error) {
       errors.push(error.message);
     }
@@ -345,8 +429,9 @@ export function validateCharacterProgression({
     attributeIncreaseSelections,
     powerChoices,
     classFeaturesByLevel,
-    trainedSkills,
-    proficiencies,
+    trainedSkills: effectiveTrainedSkills,
+    proficiencies: effectiveProficiencies,
+    skillScores,
     selectedSchoolsByClass,
     spellcastingResults,
   };
