@@ -164,6 +164,9 @@ describe("catálogo de magias de Tormenta20", () => {
       "dispersar-as-trevas",
       "missao-divina",
       "poeira-da-podridao",
+      "conceder-milagre",
+      "manto-do-cruzado",
+      "terremoto",
       "protecao-contra-magia",
       "viagem-arborea",
       "despedacar",
@@ -376,6 +379,15 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "poeira-da-podridao").enhancements,
     ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "conceder-milagre").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "manto-do-cruzado").enhancements,
+    ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "terremoto").enhancements,
+    ).toHaveLength(0);
     expect(
       spells.find(({ id }) => id === "controlar-terra").specialCosts,
     ).toContain("T$ 1.000");
