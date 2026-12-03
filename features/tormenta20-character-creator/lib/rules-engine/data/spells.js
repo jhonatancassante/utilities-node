@@ -3437,7 +3437,135 @@ const spellDetailsById = {
     "duration": "sustentada ou instantânea",
     "resistance": "Vontade anula a Força Contínua; Reflexos reduz à metade o dano do Empurrão Violento",
     "description": "Ao lançar a magia, escolha um modo. Força Contínua: move uma criatura Média ou menor, ou um objeto de até 10 espaços, até 6 m por rodada em qualquer direção; o alvo pode resistir com Vontade e cai se sair do alcance ou a magia terminar. Empurrão Violento: arremessa até dez objetos, somando no máximo 10 espaços, que estejam a até 3 m uns dos outros. Eles podem atingir criaturas no caminho, causando dano de impacto conforme o peso e a forma do objeto; Reflexos reduz o dano à metade."
+  },,
+  "engenho-de-mana": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria um disco de energia que anula magias e absorve os PM usados para lançá-las.",
+    "target": "disco de energia com 1,5 m de diâmetro",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Você cria um disco imóvel e imune a dano. Ele realiza automaticamente uma contramágica contra qualquer magia lançada em alcance médio, exceto as suas, usando seu teste de Misticismo. Se vencer, anula a magia e absorve os PM gastos, acumulando PM temporários. Enquanto estiver ao alcance do disco, você pode gastar os PM acumulados para lançar magias.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "O disco passa a flutuar atrás de você, mantendo-se sempre adjacente."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta a duração para um dia."
+      }
+    ]
   },
+  "legiao": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Domina a mente de um grupo de criaturas, que obedece aos comandos do conjurador.",
+    "target": "até 10 criaturas na área",
+    "duration": "sustentada",
+    "resistance": "Vontade parcial",
+    "description": "Você domina a mente dos alvos, que obedecem cegamente a seus comandos, exceto ordens claramente suicidas. No fim de cada turno, cada alvo pode fazer Vontade para se libertar. Quem passar fica abalado por uma rodada enquanto recupera a consciência.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta em +1 o número de alvos."
+      }
+    ]
+  },
+  "palavra-primordial": {
+    "execution": "padrão",
+    "range": "curto",
+    "effect": "Pronuncia uma palavra primordial que atordoa, cega ou mata o alvo.",
+    "target": "1 criatura com menos níveis que você",
+    "duration": "instantânea ou veja descrição",
+    "resistance": "Vontade parcial; Matar também permite Fortitude",
+    "description": "Você pronuncia uma palavra do idioma primordial da Criação e escolhe um efeito. Atordoar: o alvo fica atordoado por 1d4+1 rodadas, limitado a uma vez por cena; se passar na resistência ou já tiver sido atordoado por esta magia, fica desprevenido por 1d4 rodadas. Cegar: o alvo fica cego; se passar, fica ofuscado por 1d4 rodadas. Matar: o alvo morre; se tiver mais da metade dos PV, também pode fazer Fortitude. Se passar em qualquer resistência, em vez de morrer perde 10d8 PV e fica sangrando."
+  },
+  "buraco-negro": {
+    "execution": "completa",
+    "range": "longo",
+    "effect": "Cria um vácuo que puxa criaturas e objetos em sua direção e pode engoli-los.",
+    "target": "1 espaço desocupado",
+    "duration": "3 rodadas",
+    "resistance": "Fortitude parcial",
+    "description": "Você cria um buraco negro em um espaço desocupado. No início de cada um dos três turnos seguintes, todas as criaturas em alcance longo, inclusive você, fazem Fortitude; quem falhar fica caído e é puxado 30 m em direção ao buraco. Objetos soltos também são puxados. Criaturas podem gastar uma ação de movimento para se segurar em algo fixo, recebendo +2 no teste. Criaturas e objetos que iniciem o turno no espaço do buraco devem gastar uma ação de movimento e fazer Fortitude para escapar rastejando; quem falhar perde a ação. Quem terminar o turno no espaço é sugado e desaparece para sempre.",
+    "enhancements": [
+      {
+        "cost": "+5 PM",
+        "description": "Você não é afetado pelo buraco negro."
+      }
+    ]
+  },
+  "chuva-de-meteoros": {
+    "execution": "completa",
+    "range": "longo",
+    "effect": "Faz meteoros caírem sobre uma grande área, causando dano de impacto e fogo.",
+    "target": "área: quadrado com 18 m de lado",
+    "duration": "instantânea",
+    "resistance": "Reflexos parcial",
+    "description": "Meteoros devastam a área, causando 15d6 de dano de impacto e 15d6 de dano de fogo. Quem passar em Reflexos sofre metade do dano total e não fica caído nem agarrado sob os escombros. A área fica coberta de destroços, tornando-se terreno difícil, e por uma nuvem de poeira que fornece camuflagem leve. A magia só pode ser usada a céu aberto.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o número de meteoros, acrescentando +2d6 de dano de impacto e +2d6 de dano de fogo."
+      }
+    ]
+  },
+  "mao-poderosa-de-talude": {
+    "execution": "padrão",
+    "range": "médio",
+    "effect": "Cria uma mão gigante de energia que protege o conjurador e pode agarrar, esmagar ou empurrar um oponente.",
+    "target": "1 oponente escolhido",
+    "duration": "sustentada",
+    "resistance": null,
+    "description": "Uma mão flutuante Grande posiciona-se entre você e um oponente, fornecendo cobertura leve (+5 na Defesa) contra ele. A mão tem Defesa 20 e PV e resistências iguais aos seus. Com uma ação de movimento, você pode direcioná-la contra outro oponente ou ordenar uma ação: Agarrar, usando Misticismo com +10; Esmagar um oponente agarrado, causando 2d6+10 de dano de impacto; ou Empurrar, usando Misticismo com +10.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o dano de Esmagar em +1d6+5."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta para +20 o bônus de Misticismo usado nas manobras da mão. Requer 5º círculo."
+      }
+    ]
+  },
+  "viagem-planar": {
+    "execution": "completa",
+    "range": "toque",
+    "effect": "Transporta o conjurador para outro plano da Criação.",
+    "target": "você",
+    "duration": "instantânea",
+    "resistance": null,
+    "specialCosts": "Bastão de metal precioso em forma de forquilha, no valor de T$ 1.000; o tipo de metal determina o plano de destino.",
+    "description": "Você viaja instantaneamente para outro plano da Criação. Ao chegar, surge a uma distância aleatória entre 10 km e 1.000 km do destino pretendido. O tipo do metal da forquilha usada como componente material determina para qual plano você será enviado.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para até cinco criaturas voluntárias que você esteja tocando."
+      }
+    ]
+  },
+  "semiplano": {
+    "execution": "completa",
+    "range": "curto",
+    "effect": "Cria uma dimensão particular vazia, com 30 m de lado.",
+    "target": "semiplano",
+    "duration": "1 dia",
+    "resistance": null,
+    "description": "Você cria uma dimensão particular com ar, luz e calor, mas inicialmente vazia. Para entrar, gasta uma ação padrão e 10 PM; pode levar criaturas voluntárias que esteja tocando, pagando 1 PM por criatura extra, e objetos, com custo em PM conforme o tamanho. Para voltar, gasta uma ação completa e retorna ao local de onde partiu. Se conhecer Viagem Planar, pode usá-la para retornar a outro local do plano material.",
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Adiciona uma criatura como alvo e cria um semiplano labiríntico que aprisiona o alvo. A cada rodada, ele pode tentar escapar com Investigação ou Sobrevivência; ao escapar, retorna ao local em que estava quando a magia foi lançada. Salto Dimensional e Teletransporte não permitem fugir do labirinto, mas Viagem Planar permite."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Aumenta a duração para permanente e adiciona como componente material uma maquete do semiplano feita de materiais preciosos no valor de T$ 5.000. A magia pode ser lançada novamente para aumentar as dimensões em 30 m de lado por lançamento.",
+        "specialCosts": "Maquete do semiplano feita de materiais preciosos no valor de T$ 5.000."
+      }
+    ]
+  }
 };
 
 function createSpellEntries(type, entries) {
