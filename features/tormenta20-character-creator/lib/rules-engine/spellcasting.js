@@ -127,6 +127,29 @@ export function calculateSpellManaCost({
   return isTrick ? 0 : Math.max(0, baseCost + totalEnhancementCost - totalReduction);
 }
 
+
+export function validateSpellEnhancements({ enhancements = [], isTrick = false }) {
+  const errors = [];
+
+  if (isTrick && enhancements.length > 0) {
+    errors.push("Truques não podem ser combinados com outros aprimoramentos.");
+  }
+
+  const changedCharacteristics = enhancements.flatMap((enhancement) =>
+    enhancement.changes || [],
+  );
+  const duplicatedCharacteristics = changedCharacteristics.filter(
+    (characteristic, index) =>
+      changedCharacteristics.indexOf(characteristic) !== index,
+  );
+
+  if (duplicatedCharacteristics.length > 0) {
+    errors.push("Aprimoramentos que alteram a mesma característica não se acumulam.");
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
 export function getMagicPowerRules(powerId) {
   const rules = magicPowers[powerId];
 
@@ -221,6 +244,7 @@ export function resolveSpellcastingLoadout({
   knownSpellIds = [],
   preparedSpellIds = [],
   selectedSchools = [],
+  additionalKnownSpells = 0,
 }) {
   const progress = getSpellcastingProgress({
     classId,
@@ -230,6 +254,16 @@ export function resolveSpellcastingLoadout({
   });
   const errors = [];
   const classRules = spellcastingRules[classId];
+
+  if (!Number.isInteger(additionalKnownSpells) || additionalKnownSpells < 0) {
+    errors.push("A quantidade de magias adicionais deve ser um inteiro não negativo.");
+  }
+
+  progress.knownSpells += Math.max(0, additionalKnownSpells);
+  if (progress.preparedSpells !== null) {
+    progress.preparedSpells = Math.floor(progress.knownSpells * 0.5);
+  }
+
   const available = spells.filter(
     (spell) =>
       spell.type === progress.type &&

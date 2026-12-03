@@ -32,6 +32,7 @@ export {
   getSpellManaCost,
   getMaximumSpellMana,
   calculateSpellManaCost,
+  validateSpellEnhancements,
   getMagicPowerRules,
   validateSpellCasting,
   resolveSpellcastingLoadout,

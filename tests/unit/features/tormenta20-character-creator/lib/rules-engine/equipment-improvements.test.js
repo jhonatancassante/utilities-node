@@ -4,6 +4,7 @@ import {
   getSuperiorItemPriceIncrease,
   validateItemImprovements,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/equipment.js";
+import { itemImprovements } from "@/features/tormenta20-character-creator/lib/rules-engine/data/item-improvements.js";
 
 describe("melhorias e materiais especiais de Tormenta20", () => {
   test("calcula os aumentos de preço para uma a quatro melhorias", () => {
@@ -16,6 +17,17 @@ describe("melhorias e materiais especiais de Tormenta20", () => {
     expect(
       calculateSuperiorItemCrafting({ basePrice: 500, improvementCount: 2 }),
     ).toEqual({ price: 3500, craftingCost: 1166, difficultyClass: 25 });
+  });
+
+  test("inclui o custo do material especial no preço e fabricação", () => {
+    expect(
+      calculateSuperiorItemCrafting({
+        basePrice: 15,
+        improvementCount: 1,
+        itemCategory: "weapon",
+        materialId: "mithral",
+      }),
+    ).toEqual({ price: 1815, craftingCost: 605, difficultyClass: 20 });
   });
 
   test("soma o preço adicional do material especial ao preço das melhorias", () => {
@@ -41,6 +53,48 @@ describe("melhorias e materiais especiais de Tormenta20", () => {
       validateItemImprovements({
         itemCategory: "weapon",
         improvementIds: ["massive", "precise"],
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("exige armadura pesada para Delicada e Selada", () => {
+    expect(
+      validateItemImprovements({
+        itemCategory: "armor",
+        armorCategory: "light",
+        improvementIds: ["delicate"],
+      }).valid,
+    ).toBe(false);
+
+    expect(
+      validateItemImprovements({
+        itemCategory: "armor",
+        armorCategory: "heavy",
+        improvementIds: ["delicate"],
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("usa +5 na Defesa para Polida, conforme a descrição detalhada do livro", () => {
+    expect(
+      itemImprovements.find(({ id }) => id === "polished").effect.firstRoundDefense,
+    ).toBe(5);
+  });
+
+  test("restringe Mira Telescópica a armas de disparo, exceto fundas e armas arremessadas", () => {
+    expect(
+      validateItemImprovements({
+        itemCategory: "weapon",
+        itemId: "longbow",
+        improvementIds: ["telescopic-sight"],
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      validateItemImprovements({
+        itemCategory: "weapon",
+        itemId: "javelin",
+        improvementIds: ["telescopic-sight"],
       }).valid,
     ).toBe(false);
   });

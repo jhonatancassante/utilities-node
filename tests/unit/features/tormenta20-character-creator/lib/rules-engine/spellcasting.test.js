@@ -5,6 +5,7 @@ import {
   getSpellcastingProgress,
   resolveSpellcastingLoadout,
   validateSpellCasting,
+  validateSpellEnhancements,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/spellcasting.js";
 
 describe("motor de regras de Tormenta20 — progressão de magias", () => {
@@ -90,6 +91,17 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
         isTrick: true,
       }),
     ).toThrow("Truques não podem ser combinados com outros aprimoramentos.");
+  });
+
+  test("não acumula aprimoramentos que alteram a mesma característica", () => {
+    expect(
+      validateSpellEnhancements({
+        enhancements: [
+          { id: "area", changes: ["area"] },
+          { id: "area-larger", changes: ["area"] },
+        ],
+      }).valid,
+    ).toBe(false);
   });
 
   test("aplica o limite de PM do personagem e bônus de item", () => {
@@ -195,6 +207,20 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
         hasRequiredFocus: false,
       }).valid,
     ).toBe(true);
+  });
+
+  test("considera magias adicionais concedidas por poderes ao preparar o repertório", () => {
+    const result = resolveSpellcastingLoadout({
+      classId: "arcanist",
+      classLevel: 1,
+      classPath: "mago",
+      additionalKnownSpells: 2,
+    });
+
+    expect(result.progress).toMatchObject({
+      knownSpells: 6,
+      preparedSpells: 3,
+    });
   });
 
   test("valida a quantidade de magias conhecidas e preparadas pelo Mago", () => {

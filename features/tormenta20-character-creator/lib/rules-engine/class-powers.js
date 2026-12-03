@@ -31,17 +31,20 @@ function hasRequirement(requirement, classId, character) {
   }
 
   if (requirement.startsWith("power:")) {
-    const powerId = requirement.slice(6);
-
-    if (powerId === "dissipar-magia") {
-      return (character.knownSpellIds || []).includes("dissipar-magia");
-    }
-
-    return [
+    const requiredPowerIds = requirement.slice(6).split("-or-");
+    const selectedPowerIds = [
       ...(character.powers || []),
       ...(character.classPowerIds || []),
       ...(character.tormentaPowers || []),
-    ].includes(powerId);
+    ];
+
+    return requiredPowerIds.some((powerId) => {
+      if (powerId === "dissipar-magia") {
+        return (character.knownSpellIds || []).includes(powerId);
+      }
+
+      return selectedPowerIds.includes(powerId);
+    });
   }
 
   if (requirement === "musical-instrument") {
