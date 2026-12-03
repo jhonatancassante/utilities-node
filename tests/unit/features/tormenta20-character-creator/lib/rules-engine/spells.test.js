@@ -153,6 +153,10 @@ describe("catálogo de magias de Tormenta20", () => {
       "ferver-sangue",
       "forma-eterea",
       "muralha-de-ossos",
+      "despedacar",
+      "profanar",
+      "controlar-plantas",
+      "oracao",
       "toque-da-morte",
       "controlar-a-gravidade",
       "desintegrar",
@@ -304,6 +308,21 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "visao-da-verdade").enhancements,
     ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "despedacar").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "profanar").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "controlar-plantas").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "oracao").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "oracao").specialCosts,
+    ).toContain("T$ 20");
     expect(
       spells.find(({ id }) => id === "viagem-planar").specialCosts,
     ).toContain("T$ 1.000");
