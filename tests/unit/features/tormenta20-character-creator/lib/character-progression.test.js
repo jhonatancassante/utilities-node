@@ -29,6 +29,7 @@ describe("progressão de personagens de Tormenta20", () => {
     const result = validateCharacterProgression({
       levels: [{ classId: "warrior" }, { classId: "rogue" }],
       attributes: { constitution: 1, dexterity: 1 },
+      proficiencies: ["martial-weapons", "heavy-armor", "shields"],
     });
 
     expect(result.valid).toBe(true);
