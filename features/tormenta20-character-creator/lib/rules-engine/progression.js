@@ -42,8 +42,12 @@ export function getSkillTrainingBonus(level) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
   }
 
-  if (level >= 15) return 6;
-  if (level >= 7) return 4;
+  if (level >= 15) {
+    return 6;
+  }
+  if (level >= 7) {
+    return 4;
+  }
   return 2;
 }
 
@@ -190,7 +194,9 @@ export function getCharacterClassProgression(classLevels = {}) {
       throw new Error("O nível de cada classe deve estar entre 0 e 20.");
     }
 
-    if (classLevel === 0) continue;
+    if (classLevel === 0) {
+      continue;
+    }
 
     const classFeatures = [];
 
