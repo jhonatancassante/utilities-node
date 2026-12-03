@@ -234,31 +234,47 @@ describe("progressão de personagens de Tormenta20", () => {
   });
 
   test("registra a magia concedida pelo Totem Espiritual", () => {
+    const levels = [
+      { classId: "barbarian" },
+      {
+        classId: "barbarian",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId: "stealth" },
+        },
+      },
+      {
+        classId: "barbarian",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId: "perception" },
+        },
+      },
+      {
+        classId: "barbarian",
+        power: {
+          type: "class",
+          id: "spirit-totem",
+          options: { totemId: "owl" },
+        },
+      },
+    ];
     const result = validateCharacterProgression({
+      levels,
+      attributes: { wisdom: 1 },
+      trainedSkills: ["fight"],
+    });
+    const baseline = validateCharacterProgression({
       levels: [
-        { classId: "barbarian" },
+        ...levels.slice(0, 3),
         {
           classId: "barbarian",
           power: {
             type: "general",
             id: "treinamento-em-pericia",
-            options: { skillId: "stealth" },
-          },
-        },
-        {
-          classId: "barbarian",
-          power: {
-            type: "general",
-            id: "treinamento-em-pericia",
-            options: { skillId: "perception" },
-          },
-        },
-        {
-          classId: "barbarian",
-          power: {
-            type: "class",
-            id: "spirit-totem",
-            options: { totemId: "owl" },
+            options: { skillId: "survival" },
           },
         },
       ],
@@ -268,6 +284,7 @@ describe("progressão de personagens de Tormenta20", () => {
 
     expect(result.valid).toBe(true);
     expect(result.knownSpellIds).toContain("orientacao");
+    expect(result.stats.maximumMana).toBe(baseline.stats.maximumMana + 1);
   });
 
   test("valida a escolha de proficiência concedida por poder", () => {
