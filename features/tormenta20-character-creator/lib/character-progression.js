@@ -43,7 +43,7 @@ function validatePowerChoice({ choice, classId, character, selectedPowers }) {
 
   const requirements = evaluateRequirements(power.requirements, {
     ...character,
-    powers: selectedPowers.general,
+    powers: [...selectedPowers.general, ...selectedPowers.class],
     tormentaPowers: selectedPowers.tormenta,
   });
 
@@ -123,16 +123,25 @@ export function validateCharacterProgression({
         continue;
       }
 
+      const currentProgression = getCharacterClassProgression(classLevels);
       const character = {
         level: characterLevel,
         classLevels: { ...classLevels },
         classIds: Object.keys(classLevels),
+        classPaths: Object.fromEntries(
+          Object.entries(classChoices).map(([id, choices]) => [
+            id,
+            choices?.path || choices?.magicPath,
+          ]),
+        ),
+        classFeatures: currentProgression.classFeatures,
+        maximumSpellCircle: currentProgression.maximumSpellCircle,
         attributes,
         trainedSkills,
         proficiencies,
         deity,
         knownSpellIds,
-        powers: [...selectedPowers.general],
+        powers: [...selectedPowers.general, ...selectedPowers.class],
         tormentaPowers: [...selectedPowers.tormenta],
         classPowerIds: [...selectedPowers.class],
       };
