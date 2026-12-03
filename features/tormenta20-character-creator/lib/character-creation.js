@@ -101,22 +101,60 @@ export function validateCharacterCreation(draft) {
   let attributeSelectionValid = false;
 
   if ((draft.attributeMethod || "point-buy") === "roll") {
-    const convertedAttributes = {};
-    for (const attribute of ATTRIBUTE_IDS) {
-      try {
-        convertedAttributes[attribute] = convertRollToAttribute(
-          Number(draft.attributeRolls?.[attribute]),
-        );
-      } catch (error) {
-        errors.push(`${ATTRIBUTE_LABELS[attribute]}: ${error.message}`);
-      }
-    }
+    const hasGeneratedResults = Array.isArray(draft.rolledAttributeResults);
+    const hasResults = hasGeneratedResults
+      ? draft.rolledAttributeResults.length > 0
+      : true;
 
-    if (Object.keys(convertedAttributes).length === ATTRIBUTE_IDS.length) {
-      const rolledValidation = validateRolledAttributes(convertedAttributes);
-      errors.push(...rolledValidation.errors);
-      attributeSelectionValid = rolledValidation.valid;
-      baseAttributes = convertedAttributes;
+    if (hasResults) {
+      const assignments = draft.rolledAttributeAssignments || {};
+      const resultById = new Map(
+        (draft.rolledAttributeResults || []).map((result) => [
+          result.id,
+          result,
+        ]),
+      );
+      const assignedIds = ATTRIBUTE_IDS.map(
+        (attribute) => assignments[attribute],
+      );
+      const selectedResults = ATTRIBUTE_IDS.map((attribute) =>
+        resultById.get(assignments[attribute]),
+      );
+      const allAssigned = selectedResults.every(Boolean);
+      const uniqueAssignments = new Set(assignedIds.filter(Boolean)).size;
+
+      if (hasGeneratedResults && !allAssigned) {
+        errors.push("Distribua os seis resultados rolados entre os atributos.");
+      } else if (
+        hasGeneratedResults &&
+        uniqueAssignments !== ATTRIBUTE_IDS.length
+      ) {
+        errors.push("Cada resultado de rolagem só pode ser atribuído uma vez.");
+      } else {
+        const convertedAttributes = {};
+
+        for (const attribute of ATTRIBUTE_IDS) {
+          try {
+            const result = hasGeneratedResults
+              ? resultById.get(assignments[attribute])
+              : null;
+            const roll = hasGeneratedResults
+              ? result?.roll
+              : Number(draft.attributeRolls?.[attribute]);
+
+            convertedAttributes[attribute] = convertRollToAttribute(roll);
+          } catch (error) {
+            errors.push(`${ATTRIBUTE_LABELS[attribute]}: ${error.message}`);
+          }
+        }
+
+        if (Object.keys(convertedAttributes).length === ATTRIBUTE_IDS.length) {
+          const rolledValidation = validateRolledAttributes(convertedAttributes);
+          errors.push(...rolledValidation.errors);
+          attributeSelectionValid = rolledValidation.valid;
+          baseAttributes = convertedAttributes;
+        }
+      }
     }
   } else {
     pointBuy = validatePointBuy(baseAttributes);
