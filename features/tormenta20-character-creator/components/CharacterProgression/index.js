@@ -193,7 +193,20 @@ function CharacterProgression({
   creationValidation,
 }) {
   const [levels, setLevels] = useState([{ classId: draft.classId }]);
-  const [classChoices, setClassChoices] = useState(draft.classChoices || {});
+  const [classChoices, setClassChoices] = useState(() => {
+    const initialChoices = draft.classChoices || {};
+    if (draft.classId !== "arcanist" || !initialChoices.magicPath) {
+      return initialChoices;
+    }
+
+    return {
+      ...initialChoices,
+      arcanist: {
+        ...initialChoices.arcanist,
+        magicPath: initialChoices.magicPath,
+      },
+    };
+  });
   const [deityId, setDeityId] = useState(draft.deityId || "");
   const [worshipGood, setWorshipGood] = useState(Boolean(draft.worshipGood));
   const [worshipPantheon, setWorshipPantheon] = useState(false);
