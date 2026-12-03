@@ -86,6 +86,33 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
+  test("converte e valida resultados de rolagem para os seis atributos", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      attributeMethod: "roll",
+      attributeRolls: {
+        strength: 18,
+        dexterity: 16,
+        constitution: 14,
+        intelligence: 14,
+        wisdom: 12,
+        charisma: 10,
+      },
+      intelligenceSkills: ["knowledge", "religion"],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.pointBuy).toBeNull();
+    expect(result.baseAttributes).toEqual({
+      strength: 4,
+      dexterity: 3,
+      constitution: 2,
+      intelligence: 2,
+      wisdom: 1,
+      charisma: 0,
+    });
+  });
+
   test("rejeita distribuição de atributos acima do orçamento", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
