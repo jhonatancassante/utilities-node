@@ -644,6 +644,22 @@ export function resolveSpellSelection({
   minimum = 0,
   maximum = Number.POSITIVE_INFINITY,
 }) {
+  if (!["arcane", "divine"].includes(type)) {
+    return { valid: false, errors: ["Tipo de magia inválido."], selected: [] };
+  }
+
+  if (
+    !Number.isInteger(maximumCircle) ||
+    maximumCircle < 1 ||
+    maximumCircle > 5
+  ) {
+    return {
+      valid: false,
+      errors: ["O círculo máximo deve estar entre 1 e 5."],
+      selected: [],
+    };
+  }
+
   const availableSpells = spellsCatalog.filter(
     (spell) =>
       spell.type === type &&

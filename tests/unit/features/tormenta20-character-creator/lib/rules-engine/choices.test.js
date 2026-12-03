@@ -23,7 +23,7 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   });
 
   test("libera Inexpugnável quando todos os requisitos são atendidos", () => {
-    const result = evaluateRequirements(generalPowers.impregnable.requirements, {
+    const result = evaluateRequirements(generalPowers.inexpugnavel.requirements, {
       level: 6,
       powers: ["encouracado"],
     });
@@ -33,9 +33,9 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   });
 
   test("exige o nível mínimo mesmo que o poder anterior esteja escolhido", () => {
-    const result = evaluateRequirements(generalPowers.impregnable.requirements, {
+    const result = evaluateRequirements(generalPowers.inexpugnavel.requirements, {
       level: 5,
-      powers: ["armored"],
+      powers: ["encouracado"],
     });
 
     expect(result.eligible).toBe(false);

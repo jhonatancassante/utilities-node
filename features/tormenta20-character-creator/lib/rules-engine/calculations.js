@@ -28,6 +28,10 @@ export function calculateSkillBonus({
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
   }
 
+  if (skill.trainedOnly && !trained) {
+    throw new Error("Esta perícia exige treinamento.");
+  }
+
   const trainingBonus = trained
     ? level <= 6
       ? 2
