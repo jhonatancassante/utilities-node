@@ -35,6 +35,15 @@ describe("motor de regras de Tormenta20 — progressão", () => {
     expect(result.maximumMana).toBe(24);
   });
 
+  test("aplica o bônus de Abençoado uma única vez na multiclasse", () => {
+    const result = calculateMulticlassStats({
+      attributes: { constitution: 0, charisma: 3, dexterity: 0 },
+      classLevels: { paladin: 2, warrior: 1 },
+      primaryClassId: "paladin",
+    });
+
+    expect(result.maximumMana).toBe(12);
+  });
   test("não concede PV iniciais da segunda classe na multiclasse", () => {
     const result = calculateMulticlassStats({
       attributes: { constitution: 0, dexterity: 0 },
