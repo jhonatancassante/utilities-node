@@ -171,6 +171,14 @@ describe("catálogo de magias de Tormenta20", () => {
       "forma-eterea",
       "transformacao-de-guerra",
       "telecinesia",
+      "engenho-de-mana",
+      "legiao",
+      "palavra-primordial",
+      "buraco-negro",
+      "chuva-de-meteoros",
+      "mao-poderosa-de-talude",
+      "viagem-planar",
+      "semiplano",
     ];
 
     for (const spellId of detailedSpellIds) {
