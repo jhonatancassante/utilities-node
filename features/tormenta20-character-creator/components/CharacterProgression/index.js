@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { validateCharacterProgression } from "../../lib/character-progression.js";
+import {
+  getCharacterTier,
+  validateCharacterProgression,
+} from "../../lib/character-progression.js";
 import PowerChoiceList from "../PowerChoiceList";
 import { ATTRIBUTE_IDS, ATTRIBUTE_LABELS } from "../../lib/character-creation.js";
 import {
@@ -806,6 +809,7 @@ function CharacterProgression({
         classFeatures: classProgression?.classFeatures || [],
         maximumSpellCircle: classProgression?.maximumSpellCircle || 0,
         attributes: prefixValidation.effectiveAttributes,
+        attributeIncreaseSelections: prefixValidation.attributeIncreaseSelections,
         trainedSkills: prefixValidation.trainedSkills,
         proficiencies: prefixValidation.proficiencies,
         deity,
@@ -1327,12 +1331,26 @@ function CharacterProgression({
                             }
                           >
                             <option value="">Selecione o atributo</option>
-                            {ATTRIBUTE_IDS.map((attributeId) => (
-                              <option key={attributeId} value={attributeId}>
-                                {ATTRIBUTE_LABELS[attributeId]} (
-                                {context.character.attributes[attributeId] ?? 0})
-                              </option>
-                            ))}
+                            {ATTRIBUTE_IDS.map((attributeId) => {
+                              const alreadyIncreased =
+                                context.character.attributeIncreaseSelections?.[
+                                  getCharacterTier(context.character.level).id
+                                ]?.[attributeId];
+
+                              return (
+                                <option
+                                  key={attributeId}
+                                  value={attributeId}
+                                  disabled={Boolean(alreadyIncreased)}
+                                >
+                                  {ATTRIBUTE_LABELS[attributeId]} (
+                                  {context.character.attributes[attributeId] ?? 0})
+                                  {alreadyIncreased
+                                    ? " — já aumentado neste patamar"
+                                    : ""}
+                                </option>
+                              );
+                            })}
                           </select>
                         </label>
                       )}
