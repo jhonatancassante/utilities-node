@@ -64,6 +64,28 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
+  test("inclui perícias adicionais concedidas pela raça e por Inteligência", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      raceId: "kliren",
+      flexibleAttributes: [],
+      racialSkills: ["acrobatics"],
+      intelligenceSkills: ["knowledge", "religion"],
+      versatilitySkills: [],
+      versatilityPower: "",
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.trainedSkills).toEqual(
+      expect.arrayContaining([
+        "acrobatics",
+        "knowledge",
+        "religion",
+        "fortitude",
+      ]),
+    );
+  });
+
   test("rejeita distribuição de atributos acima do orçamento", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
