@@ -56,6 +56,7 @@ const initialDraft = {
   racialSkills: [],
   raceSelections: {},
   classChoices: {},
+  classFeatureChoices: {},
   selectedSchoolsByClass: {},
   knownSpellsByClass: {},
   classSkills: [],
@@ -404,6 +405,36 @@ function CharacterCreator() {
     setHasStarted(true);
   }
 
+  function updateClassFeatureChoice(key, value) {
+    setDraft((current) => ({
+      ...current,
+      classFeatureChoices: {
+        ...current.classFeatureChoices,
+        [key]: value,
+      },
+    }));
+    setSubmitted(false);
+    setHasStarted(true);
+  }
+
+  function toggleClassFeatureArray(key, value) {
+    const selected = draft.classFeatureChoices?.[key] || [];
+    updateClassFeatureChoice(
+      key,
+      selected.includes(value)
+        ? selected.filter((id) => id !== value)
+        : [...selected, value],
+    );
+  }
+
+  function updatePrototypeItem(itemIndex, key, value) {
+    const prototype = draft.classFeatureChoices?.prototype || {};
+    const items = [...(prototype.items || [])];
+    while (items.length < 10) items.push({ name: "", price: "" });
+    items[itemIndex] = { ...items[itemIndex], [key]: value };
+    updateClassFeatureChoice("prototype", { ...prototype, items });
+  }
+
   function updateSpellSelection(key, classId, index, value) {
     setDraft((current) => {
       const classSelections = [...(current[key]?.[classId] || [])];
@@ -560,6 +591,7 @@ function CharacterCreator() {
       classSkillGroupSelections: {},
       intelligenceSkills: [],
       classChoices: {},
+      classFeatureChoices: {},
       deityPowers: [],
       deityId: "",
       worshipGood: false,
@@ -1318,6 +1350,114 @@ function CharacterCreator() {
                 </label>
               )}
             </div>
+
+            {draft.classId === "rogue" && (
+              <div className={styles.subsection}>
+                <h3>Especialista</h3>
+                <p className={styles.helper}>
+                  Escolha {Math.max(1, validation.attributes?.intelligence || 0)} perícia(s)
+                  nas quais o personagem já seja treinado.
+                </p>
+                <ToggleList
+                  name="Perícias de Especialista"
+                  options={skillOptions
+                    .filter(({ id }) => (validation.trainedSkills || []).includes(id))
+                    .map(({ id, name }) => ({ id, name }))}
+                  selected={draft.classFeatureChoices?.specialistSkillIds || []}
+                  maxSelection={Math.max(1, validation.attributes?.intelligence || 0)}
+                  onToggle={(id) => toggleClassFeatureArray("specialistSkillIds", id)}
+                />
+                <FieldError id="initial-specialist-error">
+                  {getFieldErrors("especialista").join(" ")}
+                </FieldError>
+              </div>
+            )}
+
+            {draft.classId === "inventor" && (
+              <div className={styles.subsection}>
+                <h3>Protótipo inicial</h3>
+                <label className={styles.field}>
+                  <span>Tipo de protótipo</span>
+                  <select
+                    value={draft.classFeatureChoices?.prototype?.type || ""}
+                    onChange={(event) => {
+                      const type = event.target.value;
+                      updateClassFeatureChoice("prototype", {
+                        type,
+                        description: "",
+                        items:
+                          type === "alchemical-items"
+                            ? Array.from({ length: 10 }, () => ({ name: "", price: "" }))
+                            : [],
+                      });
+                    }}
+                  >
+                    <option value="">Selecione o protótipo</option>
+                    <option value="superior-item">Um item superior</option>
+                    <option value="alchemical-items">Dez itens alquímicos (até T$ 500)</option>
+                  </select>
+                  <FieldError id="initial-prototype-type-error">
+                    {getFieldErrors("Protótipo").join(" ")}
+                  </FieldError>
+                </label>
+                {draft.classFeatureChoices?.prototype?.type === "superior-item" && (
+                  <label className={styles.field}>
+                    <span>Item superior escolhido</span>
+                    <input
+                      value={draft.classFeatureChoices.prototype.description || ""}
+                      onChange={(event) =>
+                        updateClassFeatureChoice("prototype", {
+                          ...draft.classFeatureChoices.prototype,
+                          description: event.target.value,
+                        })
+                      }
+                      placeholder="Descreva o item superior"
+                    />
+                    <FieldError id="initial-prototype-description-error">
+                      {getFieldErrors("item superior").join(" ")}
+                    </FieldError>
+                  </label>
+                )}
+                {draft.classFeatureChoices?.prototype?.type === "alchemical-items" && (
+                  <div className={styles.subsection}>
+                    <strong>Itens alquímicos (10)</strong>
+                    {Array.from({ length: 10 }, (_, itemIndex) => {
+                      const item = draft.classFeatureChoices.prototype.items?.[itemIndex] || {};
+                      return (
+                        <div className={styles.fieldGrid} key={itemIndex}>
+                          <label className={styles.field}>
+                            <span>Item {itemIndex + 1}</span>
+                            <input
+                              value={item.name || ""}
+                              onChange={(event) =>
+                                updatePrototypeItem(itemIndex, "name", event.target.value)
+                              }
+                              placeholder="Nome do item"
+                            />
+                          </label>
+                          <label className={styles.field}>
+                            <span>Preço em T$</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="1"
+                              value={item.price || ""}
+                              onChange={(event) =>
+                                updatePrototypeItem(itemIndex, "price", event.target.value)
+                              }
+                              placeholder="Preço"
+                            />
+                          </label>
+                        </div>
+                      );
+                    })}
+                    <FieldError id="initial-prototype-items-error">
+                      {getFieldErrors("protótipo alquímico").join(" ")}
+                    </FieldError>
+                  </div>
+                )}
+              </div>
+            )}
 
             {["arcanist", "bard", "cleric", "druid"].includes(draft.classId) && (
               <section className={styles.subsection}>
@@ -2376,6 +2516,9 @@ function CharacterCreator() {
         onSpellSelectionChange={updateSpellSelection}
         onSchoolSelectionChange={updateSchoolSelection}
         onDeityPowersChange={(powers) => updateDraft("deityPowers", powers)}
+        onInitialFeatureChoiceChange={(key, value) =>
+          updateNested("classFeatureChoices", key, value)
+        }
       />
 
       {submitted && (
