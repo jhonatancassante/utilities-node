@@ -27,3 +27,5 @@ export {
   canChooseDeity,
   resolveSpellSelection,
 } from "./choices.js";
+
+export { getSpellcastingProgress } from "./spellcasting.js";

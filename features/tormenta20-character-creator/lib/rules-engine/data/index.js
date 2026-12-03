@@ -13,4 +13,5 @@ export { equipmentItems } from "./items.js";
 export { races } from "./races.js";
 export { skills } from "./skills.js";
 export { spells } from "./spells.js";
+export { spellcastingRules } from "./spellcasting.js";
 export { weapons } from "./weapons.js";
