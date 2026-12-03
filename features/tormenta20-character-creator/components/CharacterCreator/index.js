@@ -48,6 +48,7 @@ const initialDraft = {
   raceSelections: {},
   classChoices: {},
   classSkills: [],
+  classSkillGroupSelections: {},
   intelligenceSkills: [],
   originSkills: [],
   originPowers: [],
@@ -162,6 +163,9 @@ const featureLabels = {
 function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
   const selections = {
     fixedClassSkills: fixedSkills,
+    classSkillGroupSelections: Object.values(
+      draft.classSkillGroupSelections || {},
+    ).filter(Boolean),
     racialSkills: draft.racialSkills || [],
     classSkills: draft.classSkills || [],
     intelligenceSkills: draft.intelligenceSkills || [],
@@ -428,6 +432,7 @@ function CharacterCreator() {
       ...current,
       classId,
       classSkills: [],
+      classSkillGroupSelections: {},
       intelligenceSkills: [],
       classChoices: {},
       deityPowers: [],
@@ -521,9 +526,7 @@ function CharacterCreator() {
   }
 
   const classSkillRules = selectedClass?.trainedSkills;
-  const expectedClassSkills =
-    (classSkillRules?.choose || 0) +
-    (classSkillRules?.chooseGroups?.length || 0);
+  const expectedClassSkills = classSkillRules?.choose || 0;
   const fixedSkills = classSkillRules?.fixed || [];
   const getUnavailableSkillIds = (source) =>
     getSelectedSkillIds(draft, source, fixedSkills);
@@ -1428,8 +1431,36 @@ function CharacterCreator() {
                 Os poderes específicos da classe são escolhas de evolução. Esta
                 ficha inicial representa o 1º nível, antes dessas escolhas.
               </p>
+              {classSkillRules?.chooseGroups?.map((group, index) => (
+                <fieldset className={styles.field} key={index}>
+                  <legend>
+                    Perícia obrigatória {index + 1} — escolha uma opção
+                  </legend>
+                  <div className={styles.radioGroup}>
+                    {group.map((id) => (
+                      <label key={id}>
+                        <input
+                          type="radio"
+                          name={`class-skill-group-${index}`}
+                          value={id}
+                          checked={
+                            draft.classSkillGroupSelections?.[index] === id
+                          }
+                          onChange={() =>
+                            updateNested("classSkillGroupSelections", index, id)
+                          }
+                        />
+                        {skills[id]?.name || labelForId(id)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              <FieldError id="class-skill-groups-error">
+                {getFieldErrors("grupo obrigatório").join(" ")}
+              </FieldError>
               <h3>
-                Escolhas da classe ({draft.classSkills.length}/
+                Perícias adicionais da classe ({draft.classSkills.length}/
                 {expectedClassSkills})
               </h3>
               <ToggleList
@@ -1447,20 +1478,10 @@ function CharacterCreator() {
               <FieldError id="class-skills-error">
                 {getFieldErrors(
                   "perícia(s) entre as opções da classe",
-                  "grupo obrigatório",
                   "perícia(s) adicionais de inteligência",
                   "perícia(s) selecionada(s) mais de uma vez",
                 ).join(" ")}
               </FieldError>
-              {classSkillRules?.chooseGroups?.map((group, index) => (
-                <p className={styles.helper} key={index}>
-                  O grupo obrigatório {index + 1} exige uma escolha entre{" "}
-                  {group
-                    .map((id) => skills[id]?.name || labelForId(id))
-                    .join(" ou ")}
-                  .
-                </p>
-              ))}
               <h3>
                 Perícias adicionais por Inteligência (
                 {draft.intelligenceSkills.length}/{intelligenceCount})
