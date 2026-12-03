@@ -1,10 +1,8 @@
 import { classes } from "./rules-engine/data/classes.js";
 import { generalPowers } from "./rules-engine/data/general-powers.js";
 import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
-import {
-  evaluateRequirements,
-  getAvailableClassPowers,
-} from "./rules-engine/index.js";
+import { evaluateRequirements } from "./rules-engine/choices.js";
+import { getAvailableClassPowers } from "./rules-engine/class-powers.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
