@@ -172,16 +172,12 @@ function getSelectedKnownSpellIds(knownSpellsByClass, levels, classChoices) {
       ...levels.map((entry) => entry.classId),
     ]),
   ];
-  const bloodlineChoices = classChoices.arcanist?.bloodlineChoices || {};
   return [
     ...Object.values(knownSpellsByClass).flat(),
     ...classIds.flatMap((classId) => {
       const choices = getSpellChoicesForClass(classId, levels, classChoices);
       return [...choices.fixedSpellIds, ...choices.selectedSpellIds];
     }),
-    ...(classChoices.arcanist?.bloodlineId === "fey" && bloodlineChoices.spellId
-      ? [bloodlineChoices.spellId]
-      : []),
   ];
 }
 
