@@ -550,6 +550,8 @@ function CharacterProgression({
                                   return (
                                     (!schools[0] || schools.includes(spell.school)) &&
                                     (!types[0] || types.includes(spell.type)) &&
+                                    (!selectedSchoolsByClass[classId]?.length ||
+                                      selectedSchoolsByClass[classId].includes(spell.school)) &&
                                     spell.circle <=
                                       (context.character.maximumSpellCircle || 1)
                                   );
