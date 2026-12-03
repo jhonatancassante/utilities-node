@@ -309,58 +309,70 @@ function PowerChoiceList({
   selected,
   onChange,
   disabled = false,
-  disabledIds = [],
   emptyLabel = "Não escolher",
 }) {
-  return (
-    <div className={styles.powerChoiceList} role="radiogroup" aria-label={name}>
-      <label className={styles.powerChoiceOption}>
-        <input
-          type="radio"
-          name={name}
-          value=""
-          checked={!selected}
-          disabled={disabled}
-          onChange={() => onChange("")}
-        />
-        <span>{emptyLabel}</span>
-      </label>
-      {options.map((option) => {
-        const missing = option.missingRequirements || [];
-        const unavailable = disabledIds.includes(option.id);
-        const optionDisabled =
-          disabled ||
-          (option.disabled && selected !== option.id) ||
-          unavailable ||
-          (missing.length > 0 && selected !== option.id);
+  const [open, setOpen] = useState(false);
+  const selectedOption = options.find((option) => option.id === selected);
 
-        return (
-          <label
-            className={
-              styles.powerChoiceOption +
-              (optionDisabled ? " " + styles.disabled : "")
-            }
-            key={option.id}
+  return (
+    <div className={styles.powerChoiceDropdown}>
+      <button
+        type="button"
+        className={styles.powerChoiceTrigger}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={name}
+        disabled={disabled && !selected}
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span>{selectedOption?.name || emptyLabel}</span>
+        <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      {open && (
+        <div className={styles.powerChoiceMenu} role="listbox" aria-label={name}>
+          <button
+            type="button"
+            className={styles.powerChoiceOption}
+            onClick={() => {
+              onChange("");
+              setOpen(false);
+            }}
           >
-            <input
-              type="radio"
-              name={name}
-              value={option.id}
-              checked={selected === option.id}
-              disabled={optionDisabled}
-              onChange={() => onChange(option.id)}
-            />
-            <span className={styles.optionDetails}>
-              <span>{option.name}</span>
-              {missing.length > 0 && (
-                <small className={styles.missingRequirements}>
-                  Pré-requisitos: {missing.join(", ")}.
-                </small>
-              )}
-            </span>
-          </label>
-        );
-      })}
+            {emptyLabel}
+          </button>
+          {options.map((option) => {
+            const missing = option.missingRequirements || [];
+            const optionDisabled =
+              (disabled && selected !== option.id) ||
+              (option.disabled && selected !== option.id) ||
+              (missing.length > 0 && selected !== option.id);
+
+            return (
+              <button
+                type="button"
+                className={styles.powerChoiceOption}
+                key={option.id}
+                role="option"
+                aria-selected={selected === option.id}
+                disabled={optionDisabled}
+                onClick={() => {
+                  onChange(option.id);
+                  setOpen(false);
+                }}
+              >
+                <span className={styles.optionDetails}>
+                  <span>{option.name}</span>
+                  {missing.length > 0 && (
+                    <small className={styles.missingRequirements}>
+                      Pré-requisitos: {missing.join(", ")}.
+                    </small>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -793,9 +805,14 @@ function CharacterCreator() {
       return {
         ...option,
         disabled: unavailable,
-        missingRequirements: evaluation.missing.map(
-          formatMissingPowerRequirement,
-        ),
+        missingRequirements: evaluation.missing
+          .map(formatMissingPowerRequirement)
+          .sort((a, b) => {
+            const aIsLevel = a.includes("nível de personagem");
+            const bIsLevel = b.includes("nível de personagem");
+
+            return Number(bIsLevel) - Number(aIsLevel);
+          }),
       };
     });
   const selectedPowerIds = [
