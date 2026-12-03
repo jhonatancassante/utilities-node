@@ -191,6 +191,10 @@ describe("catálogo de magias de Tormenta20", () => {
       "possessao",
       "deflagracao-de-mana",
       "controlar-o-tempo",
+      "mata-dragao",
+      "requiem",
+      "roubar-a-alma",
+      "desejo",
     ];
 
     for (const spellId of detailedSpellIds) {
