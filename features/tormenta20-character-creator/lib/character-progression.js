@@ -54,12 +54,6 @@ function getPowerCatalog(type) {
   return null;
 }
 
-function getGameTier(level) {
-  if (level <= 4) return "beginner";
-  if (level <= 10) return "veteran";
-  if (level <= 16) return "champion";
-  return "legend";
-}
 
 function powerChoicesAlreadySelected(selectedPowers, powerId, optionKey, value) {
   return Boolean(
@@ -220,10 +214,8 @@ function validatePowerChoice({
       return "Escolha um atributo válido para o poder Aumento de Atributo.";
     }
 
-    const tier = getGameTier(character.level);
-    const previous = attributeIncreaseSelections[tier] || [];
-    if (previous.includes(attributeId)) {
-      return "Aumento de Atributo só pode ser escolhido uma vez por patamar para cada atributo.";
+    if ((attributeIncreaseSelections[attributeId] || 0) >= 2) {
+      return "Aumento de Atributo só pode ser escolhido duas vezes para o mesmo atributo.";
     }
   }
 
@@ -493,9 +485,8 @@ export function validateCharacterProgression({
 
     if (selectedPower?.effect?.attributeBonus) {
       const attributeId = entry.power.options.attributeId;
-      const tier = getGameTier(characterLevel);
-      attributeIncreaseSelections[tier] ||= [];
-      attributeIncreaseSelections[tier].push(attributeId);
+      attributeIncreaseSelections[attributeId] =
+        (attributeIncreaseSelections[attributeId] || 0) + 1;
       effectiveAttributes[attributeId] =
         (effectiveAttributes[attributeId] || 0) +
         selectedPower.effect.attributeBonus;
