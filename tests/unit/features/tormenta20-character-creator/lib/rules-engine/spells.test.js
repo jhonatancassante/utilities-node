@@ -159,6 +159,11 @@ describe("catálogo de magias de Tormenta20", () => {
       "rogar-maldicao",
       "controlar-madeira",
       "despertar-consciencia",
+      "controlar-agua",
+      "controlar-terra",
+      "dispersar-as-trevas",
+      "missao-divina",
+      "poeira-da-podridao",
       "protecao-contra-magia",
       "viagem-arborea",
       "despedacar",
@@ -356,6 +361,25 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "viagem-arborea").enhancements,
     ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "controlar-agua").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "controlar-terra").enhancements,
+    ).toHaveLength(6);
+    expect(
+      spells.find(({ id }) => id === "dispersar-as-trevas").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "missao-divina").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "poeira-da-podridao").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "controlar-terra").specialCosts,
+    ).toContain("T$ 1.000");
+
     expect(
       spells.find(({ id }) => id === "miasma-mefitico").enhancements[0].specialCosts,
     ).toContain("T$ 10");
