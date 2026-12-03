@@ -388,7 +388,14 @@ function describeClassPowerRequirement(requirement, classId) {
   if (requirement.startsWith("power:")) {
     const names = requirement.slice(6).split("-or-").map((id) => {
       const classPower = Object.values(classPowers).flat().find((power) => power.id === id);
-      return classPower?.name || generalPowers[id]?.name || tormentaPowers[id]?.name || grantedPowers[id]?.name || id;
+      return (
+        classPower?.name ||
+        generalPowers[id]?.name ||
+        tormentaPowers[id]?.name ||
+        grantedPowers[id]?.name ||
+        spells.find((spell) => spell.id === id)?.name ||
+        id
+      );
     });
     return "Poder: " + names.join(" ou ");
   }
@@ -438,7 +445,8 @@ function formatGeneralPowerRequirement(requirement) {
       generalPowers[powerId]?.name ||
       tormentaPowers[powerId]?.name ||
       grantedPowers[powerId]?.name ||
-      classPower?.name;
+      classPower?.name ||
+      spells.find((spell) => spell.id === powerId)?.name;
     return powerName || humanizeId(powerId);
   }
 
