@@ -208,6 +208,26 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.valid).toBe(true);
   });
 
+  test("registra a magia concedida pelo Totem Espiritual", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "barbarian" },
+        {
+          classId: "barbarian",
+          power: {
+            type: "class",
+            id: "spirit-totem",
+            options: { totemId: "owl" },
+          },
+        },
+      ],
+      attributes: { wisdom: 1 },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.knownSpellIds).toContain("orientacao");
+  });
+
   test("valida a escolha de proficiência concedida por poder", () => {
     const result = validateCharacterProgression({
       levels: [
