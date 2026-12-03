@@ -27,6 +27,85 @@ import {
 } from "./rules-engine/progression.js";
 
 const classPowersById = classPowers;
+const spellcastingClassIds = ["arcanist", "bard", "cleric", "druid"];
+
+function getKnownSpellIdsAtProgression({
+  classLevels,
+  classChoices,
+  knownSpellsByClass,
+  selectedSchoolsByClass,
+  powerChoices,
+  knownSpellIds,
+}) {
+  const result = [...knownSpellIds];
+
+  for (const [classId, classLevel] of Object.entries(classLevels)) {
+    if (!spellcastingClassIds.includes(classId)) continue;
+
+    const classPath =
+      classChoices[classId]?.path || classChoices[classId]?.magicPath;
+    const selectedClassPowerChoices = powerChoices.filter(
+      (choice) => choice.classId === classId && choice.type === "class",
+    );
+    const selectedClassPowerData = selectedClassPowerChoices.map((choice) =>
+      (classPowers[classId] || []).find(({ id }) => id === choice.id),
+    );
+    const additionalKnownSpells = selectedClassPowerData.reduce(
+      (total, power) =>
+        total +
+        (power?.effect?.additionalKnownSpells || 0) +
+        (power?.effect?.learnOneDivineSpell || 0) +
+        (power?.effect?.learnOneSpell ? 1 : 0) +
+        (power?.effect?.learnSpell ? 1 : 0),
+      0,
+    );
+    const fixedSpellIds = selectedClassPowerData
+      .map((power) => power?.effect?.learnSpell)
+      .filter((spellId) => typeof spellId === "string");
+    const optionSpellIds = selectedClassPowerChoices
+      .map((choice) => choice.options?.spellId)
+      .filter(Boolean);
+
+    try {
+      const spellProgress = getSpellcastingProgress({
+        classId,
+        classLevel,
+        classPath,
+        selectedSchools: selectedSchoolsByClass[classId] || [],
+      });
+      const manualSpellCount = Math.max(
+        0,
+        spellProgress.knownSpells +
+          additionalKnownSpells -
+          fixedSpellIds.length -
+          optionSpellIds.length,
+      );
+      result.push(
+        ...(knownSpellsByClass[classId] || []).slice(0, manualSpellCount),
+        ...fixedSpellIds,
+        ...optionSpellIds,
+      );
+    } catch {
+      // A missing class path or school selection is reported by the final validation.
+    }
+  }
+
+  for (const choice of powerChoices) {
+    if (choice.id === "spirit-totem") {
+      const totemSpell = barbarianTotems[choice.options?.totemId]?.spell;
+      if (totemSpell) result.push(totemSpell);
+    }
+    const selectedClassPower = classPowers[choice.classId]?.find(
+      ({ id }) => id === choice.id,
+    );
+    if (typeof selectedClassPower?.effect?.learnSpell === "string") {
+      result.push(selectedClassPower.effect.learnSpell);
+    }
+  }
+
+  return [...new Set(result)];
+}
+
 const requiredPowerOptions = {
   "school-specialist": ["schoolId"],
   familiar: ["familiarId"],
@@ -257,7 +336,7 @@ export function validateCharacterProgression({
   const effectiveProficiencies = [...proficiencies];
   const selectedPowers = { class: [], general: [], tormenta: [], options: [] };
   const selectedClassPowersByClass = {};
-  const effectiveKnownSpellIds = [...knownSpellIds];
+  let effectiveKnownSpellIds = [...knownSpellIds];
   const attributeIncreaseSelections = {};
   const powerChoices = [];
   const classFeaturesByLevel = [];
