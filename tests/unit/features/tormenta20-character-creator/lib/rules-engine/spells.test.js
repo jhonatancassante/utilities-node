@@ -204,6 +204,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "requiem",
       "roubar-a-alma",
       "desejo",
+      "criar-elementos",
     ];
 
     for (const spellId of detailedSpellIds) {
