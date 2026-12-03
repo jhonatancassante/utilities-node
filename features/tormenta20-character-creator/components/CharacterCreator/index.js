@@ -2540,8 +2540,8 @@ function CharacterCreator() {
             <h3>Benefícios e poderes escolhidos</h3>
             {summaryPowerNames.length ? (
               <ul className={styles.summaryPowerList}>
-                {summaryPowerNames.map((name) => (
-                  <li key={name}>{name}</li>
+                {summaryPowerNames.map((name, index) => (
+                  <li key={`${name}-${index}`}>{name}</li>
                 ))}
               </ul>
             ) : (
