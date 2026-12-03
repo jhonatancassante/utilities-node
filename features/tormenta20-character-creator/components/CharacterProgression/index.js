@@ -814,8 +814,10 @@ function CharacterProgression({
                           </label>
                         )}
                         {classChoices.arcanist?.bloodlineId === "red" &&
-                          (classChoices.arcanist?.bloodlineChoices?.spellIds || [])
-                            .length < progression.selectedPowers.tormenta.length && (
+                          progression.selectedPowers.class.includes(
+                            "improved-heritage",
+                          ) &&
+                          progression.selectedPowers.tormenta.length > 0 && (
                             <div className={styles.field}>
                               <span>
                                 Magias da linhagem rubra (
