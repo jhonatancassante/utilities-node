@@ -1456,7 +1456,7 @@ function CharacterCreator() {
                           Number(Boolean(draft.originSpecialSelections.combatPower)) -
                           Number(Boolean(draft.originSpecialSelections.tormentaPower))
                         }
-                        onToggle={(id) => toggleArrayValue("originPowers", id)}
+                        onToggle={(id, action) => toggleArrayValue("originPowers", id, action)}
                       />
                     </div>
                   </div>
