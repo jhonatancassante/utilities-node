@@ -2643,6 +2643,150 @@ const spellDetailsById = {
       },
     ],
   },
+  "marca-da-obediencia": {
+    execution: "padrão",
+    range: "toque",
+    effect: "Grava uma marca mística no alvo e o obriga a cumprir uma ordem.",
+    target: "1 criatura",
+    duration: "cena",
+    resistance: "Vontade anula",
+    description:
+      "Ao tocar o alvo, você grava uma marca mística em seu corpo e profere uma ordem. O alvo pode receber instruções como não atacar você ou seus aliados, seguir você ou não sair de determinado local. Ele precisa gastar suas ações para cumprir a ordem, mas não pode ser obrigado a realizar ações suicidas nem tarefas impossíveis. A cada rodada, pode fazer um teste de Vontade; se passar, a magia termina.",
+    enhancements: [
+      {
+        cost: "+3 PM",
+        description:
+          "Muda a duração para um dia. Se o alvo não estiver em combate, pode fazer o teste de Vontade apenas uma vez por hora.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "Sempre que o alvo fizer o teste de Vontade e falhar, a marca causa 3d6 pontos de dano psíquico. Requer 3º círculo.",
+      },
+    ],
+  },
+  "metamorfose": {
+    execution: "padrão",
+    range: "pessoal",
+    effect: "Transforma sua aparência, forma e equipamento em outra criatura.",
+    target: "você",
+    duration: "cena",
+    resistance: null,
+    description:
+      "Você assume a aparência e a forma de qualquer criatura existente ou imaginada, incluindo seu equipamento, e recebe +20 em Enganação para disfarces. Características que não sejam expressamente alteradas permanecem iguais. Em forma humanoide, pode ajustar o tipo de dano de suas armas e assumir uma categoria de tamanho acima ou abaixo da sua, aplicando os modificadores pertinentes. Em outras formas, pode escolher uma Forma Selvagem de druida; nessa condição, não pode atacar com armas, falar ou lançar magias, mas recebe as armas naturais e os benefícios da forma escolhida.",
+    enhancements: [
+      {
+        cost: "+1 PM",
+        description:
+          "A forma escolhida recebe uma habilidade sensorial entre faro, visão na penumbra e visão no escuro.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "A forma escolhida recebe percepção às cegas. Requer 3º círculo.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "Muda o alcance para toque, o alvo para uma criatura e adiciona resistência Vontade anula.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "Muda o alcance para médio, o alvo para uma criatura e a resistência para Vontade anula. Em vez do efeito normal, transforma o alvo em uma criatura ou objeto inofensivo. Ele não pode atacar, falar ou lançar magias, seu deslocamento passa a 3 m e sua Defesa a 10; as demais características não mudam. No início de cada turno, pode fazer um teste de Vontade para voltar à forma normal. Requer 3º círculo.",
+      },
+      {
+        cost: "+5 PM",
+        description:
+          "Se assumir uma forma não humanoide, permite escolher uma Forma Selvagem Aprimorada. Requer 3º círculo.",
+      },
+      {
+        cost: "+9 PM",
+        description:
+          "Se assumir uma forma não humanoide, permite escolher uma Forma Selvagem Superior. Requer 4º círculo.",
+      },
+      {
+        cost: "+12 PM",
+        description:
+          "No início de cada turno, permite mudar novamente de forma como ação livre, fazendo novas escolhas. Requer 5º círculo.",
+      },
+    ],
+  },
+  "miragem": {
+    execution: "padrão",
+    range: "longo",
+    effect: "Faz uma região parecer outro terreno, incluindo sons, cheiros e estruturas.",
+    target: "área: cubo de até 90 m de lado",
+    duration: "1 dia",
+    resistance: "Vontade desacredita",
+    description:
+      "Você altera a aparência de um terreno para que pareça outro, incluindo sons e cheiros. Pode disfarçar características naturais, criar armadilhas ilusórias e alterar, incluir ou ocultar estruturas dentro da área. A magia não altera a aparência das criaturas, embora elas possam se esconder nas estruturas ilusórias.",
+    enhancements: [
+      {
+        cost: "+4 PM",
+        description:
+          "Além do normal, permite alterar a aparência de criaturas escolhidas na área, como se estivessem sob Disfarce Ilusório.",
+      },
+      {
+        cost: "+9 PM",
+        description:
+          "Muda a duração para permanente e adiciona componente material: pó de diamante no valor de T$ 1.000. Requer 4º círculo.",
+        specialCosts: "Pó de diamante no valor de T$ 1.000.",
+      },
+    ],
+  },
+  "toque-chocante": {
+    execution: "padrão",
+    range: "toque",
+    effect: "Arcos elétricos envolvem sua mão e causam dano de eletricidade.",
+    target: "1 criatura",
+    duration: "instantânea",
+    resistance: "Fortitude reduz à metade",
+    description:
+      "Sua mão é envolvida por arcos elétricos que causam 2d8+2 pontos de dano de eletricidade. Se o alvo usa armadura de metal ou carrega uma quantidade significativa de metal, a critério do mestre, sofre –5 no teste de resistência.",
+    enhancements: [
+      {
+        cost: "+1 PM",
+        description: "Aumenta o dano em +1d8+1.",
+      },
+      {
+        cost: "+2 PM",
+        description:
+          "Remove a resistência. Como parte da execução, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia.",
+      },
+      {
+        cost: "+2 PM",
+        description:
+          "Muda o alcance para pessoal e o alvo para uma esfera com 6 m de raio. Em vez de tocar o alvo, você dispara raios pelas pontas dos dedos que afetam todas as criaturas na área.",
+      },
+    ],
+  },
+  "toque-vampirico": {
+    execution: "padrão",
+    range: "toque",
+    effect: "Um toque de energia sombria causa dano de trevas e restaura seus pontos de vida.",
+    target: "1 criatura",
+    duration: "instantânea",
+    resistance: "Fortitude reduz à metade",
+    description:
+      "Sua mão brilha com energia sombria, causando 6d6 pontos de dano de trevas. Você recupera pontos de vida iguais à metade do dano causado, caso cause dano.",
+    enhancements: [
+      {
+        cost: "+2 PM",
+        description:
+          "Remove a resistência. Como parte da execução, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia e recupera PV iguais à metade do dano causado pela magia.",
+      },
+      {
+        cost: "+2 PM",
+        description: "Aumenta o dano em +2d6.",
+      },
+      {
+        cost: "+2 PM",
+        description:
+          "Muda o alcance para pessoal, o alvo para você e a duração para cena. Uma vez por rodada, você pode gastar uma ação padrão para tocar uma criatura e causar 3d6 pontos de dano, recuperando PV iguais à metade do dano causado. Requer 3º círculo.",
+      },
+    ],
+  },
   "soco-de-arsenal": {
     execution: "padrão",
     range: "médio",
