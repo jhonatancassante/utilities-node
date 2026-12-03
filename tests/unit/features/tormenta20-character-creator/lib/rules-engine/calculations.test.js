@@ -44,7 +44,6 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     expect(
       calculateDerivedStats({ attributes, classId: "druid" }).maximumMana,
     ).toBe(6);
-
   });
 
   test("aplica o Carisma de Abençoado uma única vez aos PM do paladino", () => {
