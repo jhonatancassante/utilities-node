@@ -69,7 +69,9 @@ function getKnownSpellIdsAtProgression({
   }
 
   for (const [classId, classLevel] of Object.entries(classLevels)) {
-    if (!spellcastingClassIds.includes(classId)) continue;
+    if (!spellcastingClassIds.includes(classId)) {
+      continue;
+    }
 
     const classPath =
       classChoices[classId]?.path || classChoices[classId]?.magicPath;
@@ -128,10 +130,14 @@ function getKnownSpellIdsAtProgression({
   }
 
   for (const choice of powerChoices) {
-    if (choice.options?.spellId) result.push(choice.options.spellId);
+    if (choice.options?.spellId) {
+      result.push(choice.options.spellId);
+    }
     if (choice.id === "spirit-totem") {
       const totemSpell = barbarianTotems[choice.options?.totemId]?.spell;
-      if (totemSpell) result.push(totemSpell);
+      if (totemSpell) {
+        result.push(totemSpell);
+      }
     }
     const selectedClassPower = classPowers[choice.classId]?.find(
       ({ id }) => id === choice.id,
@@ -168,8 +174,12 @@ const ATTRIBUTE_IDS = [
 ];
 
 function getPowerCatalog(type) {
-  if (type === "general") return generalPowers;
-  if (type === "tormenta") return tormentaPowers;
+  if (type === "general") {
+    return generalPowers;
+  }
+  if (type === "tormenta") {
+    return tormentaPowers;
+  }
   return null;
 }
 
@@ -413,7 +423,9 @@ export function validateCharacterProgression({
     classLevels[entry.classId] = (classLevels[entry.classId] || 0) + 1;
     const classLevel = classLevels[entry.classId];
 
-    if (characterLevel > 20) continue;
+    if (characterLevel > 20) {
+      continue;
+    }
 
     const levelBenefits = getClassLevelFeatures(entry.classId, classLevel);
 
@@ -830,7 +842,9 @@ export function validateCharacterProgression({
       }
 
       for (const classId of ["paladin", "cleric", "druid"]) {
-        if (!classLevels[classId]) continue;
+        if (!classLevels[classId]) {
+          continue;
+        }
         const eligibility = canChooseDeity({
           deityId: deity,
           raceId,
@@ -865,7 +879,9 @@ export function validateCharacterProgression({
       };
       for (const powerId of deityPowers) {
         const power = grantedPowers[powerId];
-        if (!power) continue;
+        if (!power) {
+          continue;
+        }
         const requirements = evaluateRequirements(
           power.requirements,
           deityContext,
