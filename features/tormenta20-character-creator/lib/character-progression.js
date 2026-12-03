@@ -246,6 +246,7 @@ function validatePowerChoice({
     totemId: Object.keys(barbarianTotems),
     companionType: Object.keys(druidAnimalCompanionTypes),
     formId: Object.keys(druidWildShapeForms),
+    spellId: spells.map(({ id }) => id),
   };
   for (const [optionKey, validValues] of Object.entries(validOptionValues)) {
     if (
@@ -396,6 +397,8 @@ export function validateCharacterProgression({
     const classLevel = classLevels[entry.classId];
 
     if (characterLevel > 20) continue;
+
+    const levelBenefits = getClassLevelFeatures(entry.classId, classLevel);
 
     const currentProgression = getCharacterClassProgression(classLevels);
     const classFeatures = currentProgression.classes
@@ -636,7 +639,7 @@ export function validateCharacterProgression({
       proficiencies: effectiveProficiencies,
       deity,
       grantedPowers: deityPowers,
-      knownSpellIds,
+      knownSpellIds: effectiveKnownSpellIds,
       selectedSchoolsByClass,
       powers: [...selectedPowers.general, ...selectedPowers.class],
       tormentaPowers: [...selectedPowers.tormenta],
@@ -732,7 +735,7 @@ export function validateCharacterProgression({
 
     if (entry.power.id === "foco-em-arma") {
       const weaponId = entry.power.options?.weaponId?.trim();
-      const alreadyFocused = powerChoices.some(
+      const alreadyFocused = powerChoices.slice(0, -1).some(
         (choice) =>
           choice.id === "foco-em-arma" &&
           choice.options?.weaponId === weaponId,
