@@ -1063,6 +1063,7 @@ function CharacterCreator() {
                   })
                 }
                 emptyLabel="Selecione um poder"
+                styles={styles}
               />
             </div>
           )}
@@ -1127,6 +1128,7 @@ function CharacterCreator() {
             selected={draft.raceSelections[choiceId] || ""}
             onChange={(id) => updateNested("raceSelections", choiceId, id)}
             emptyLabel="Selecione um poder"
+                styles={styles}
           />
         </div>
       );
@@ -1613,6 +1615,7 @@ function CharacterCreator() {
                     selected={draft.versatilityPower}
                     onChange={(id) => updateDraft("versatilityPower", id)}
                     disabled={draft.versatilitySkills.length >= 2}
+                styles={styles}
                   />
                 </div>
               </div>
@@ -1648,6 +1651,7 @@ function CharacterCreator() {
                     selected={draft.deformityPower}
                     onChange={(id) => updateDraft("deformityPower", id)}
                     disabled={draft.deformitySkills.length >= 2}
+                styles={styles}
                   />
                 </div>
               </div>
@@ -2081,6 +2085,7 @@ function CharacterCreator() {
                         )
                       }
                       emptyLabel="Selecione um poder"
+                styles={styles}
                     />
                   </div>
                   <p className={styles.helper}>
@@ -2191,6 +2196,7 @@ function CharacterCreator() {
                           )
                         }
                         emptyLabel="Selecione um poder"
+                styles={styles}
                       />
                     </div>
                   )}
@@ -2218,6 +2224,7 @@ function CharacterCreator() {
                           )
                         }
                         emptyLabel="Selecione um poder"
+                styles={styles}
                       />
                     </div>
                   )}
