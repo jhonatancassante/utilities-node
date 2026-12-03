@@ -153,6 +153,11 @@ describe("catálogo de magias de Tormenta20", () => {
       "ferver-sangue",
       "forma-eterea",
       "muralha-de-ossos",
+      "controlar-fogo",
+      "tempestade-divina",
+      "miasma-mefitico",
+      "rogar-maldicao",
+      "controlar-madeira",
       "despedacar",
       "profanar",
       "controlar-plantas",
@@ -320,6 +325,24 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "oracao").enhancements,
     ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "controlar-fogo").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "tempestade-divina").enhancements,
+    ).toHaveLength(6);
+    expect(
+      spells.find(({ id }) => id === "miasma-mefitico").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "rogar-maldicao").enhancements,
+    ).toHaveLength(0);
+    expect(
+      spells.find(({ id }) => id === "controlar-madeira").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "miasma-mefitico").enhancements[0].specialCosts,
+    ).toContain("T$ 10");
     expect(
       spells.find(({ id }) => id === "oracao").specialCosts,
     ).toContain("T$ 20");
