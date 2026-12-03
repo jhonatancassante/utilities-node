@@ -265,6 +265,24 @@ export function validateCharacterCreation(draft) {
   if (draft.classId === "paladin" && !draft.deityId && !draft.worshipGood) {
     errors.push("O Paladino deve escolher uma divindade ou cultuar o bem.");
   }
+  if (draft.classId === "cleric" && !draft.deityId && !draft.worshipPantheon) {
+    errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão.");
+  }
+  if (draft.classId === "druid" && !draft.deityId) {
+    errors.push("O Druida deve escolher uma divindade.");
+  }
+  if (draft.worshipGood && draft.classId !== "paladin") {
+    errors.push("A opção de cultuar o bem é exclusiva do Paladino.");
+  }
+  if (draft.worshipPantheon && draft.classId !== "cleric") {
+    errors.push("A opção de cultuar o Panteão é exclusiva do Clérigo.");
+  }
+  if (draft.worshipGood && draft.worshipPantheon) {
+    errors.push("Escolha apenas uma forma de devoção.");
+  }
+  if (draft.deityId && (draft.worshipGood || draft.worshipPantheon)) {
+    errors.push("Escolha uma divindade ou uma forma de culto, não ambos.");
+  }
 
   const selectedSkillEntries = [
     ...(characterClass?.trainedSkills?.fixed || []).map((id) => ({
@@ -405,7 +423,9 @@ export function validateCharacterCreation(draft) {
         errors.push(eligibility.reason);
       }
 
-      const requiredGrantedPowers = draft.classId === "paladin" ? 2 : 1;
+      const requiredGrantedPowers = ["cleric", "druid"].includes(draft.classId)
+        ? 2
+        : 1;
       const selectedGrantedPowers = draft.deityPowers || [];
 
       if (selectedGrantedPowers.length !== requiredGrantedPowers) {
