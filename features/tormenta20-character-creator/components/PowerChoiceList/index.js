@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import styles from "./PowerChoiceList.module.css";
+
 function PowerChoiceList({
   name,
   options,
@@ -7,7 +9,6 @@ function PowerChoiceList({
   onChange,
   disabled = false,
   emptyLabel = "Não escolher",
-  styles,
 }) {
   const [open, setOpen] = useState(false);
   const selectedOption = options.find((option) => option.id === selected);
