@@ -1,3 +1,4 @@
+import { spells } from "@/features/tormenta20-character-creator/lib/rules-engine/data/spells.js";
 import {
   calculateSpellManaCost,
   getMaximumSpellMana,
