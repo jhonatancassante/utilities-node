@@ -735,7 +735,7 @@ export function validateCharacterProgression({
         ),
         powers: [...selectedPowers.general, ...selectedPowers.class],
         tormentaPowers: selectedPowers.tormenta,
-        knownSpellIds,
+        knownSpellIds: effectiveKnownSpellIds,
       };
       for (const powerId of deityPowers) {
         const power = grantedPowers[powerId];
