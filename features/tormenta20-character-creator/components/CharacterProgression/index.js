@@ -61,7 +61,7 @@ const proficiencyLabels = {
 };
 export const classFeatureLabels = {
   "arcanist-path": "Caminho do Arcanista",
-  spellcasting: "Conjuração",
+  spellcasting: "Magias",
   "spells-circle-1": "Magias de 1º círculo",
   "spells-circle-2": "Magias de 2º círculo",
   "spells-circle-3": "Magias de 3º círculo",
