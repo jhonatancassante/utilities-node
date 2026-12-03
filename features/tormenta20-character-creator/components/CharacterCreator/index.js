@@ -1437,7 +1437,7 @@ function CharacterCreator() {
                 );
 
                 return (
-                  <fieldset className={styles.field} key={index}>
+                  <fieldset className={styles.skillChoiceGroup} key={index}>
                     <legend>
                       Perícia obrigatória {index + 1} — escolha uma opção
                     </legend>
