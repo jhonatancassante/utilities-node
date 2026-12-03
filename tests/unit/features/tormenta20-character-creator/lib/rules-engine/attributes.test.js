@@ -141,7 +141,7 @@ describe("motor de regras de Tormenta20 — atributos", () => {
   test("rejeita valores que não podem ser obtidos na tabela de rolagem", () => {
     expect(
       validateRolledAttributes({
-        strength: -1,
+        strength: -3,
         dexterity: -1,
         constitution: 0,
         intelligence: 0,
