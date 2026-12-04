@@ -32,6 +32,19 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve corretamente o Caminho do Explorador", () => {
+    const feature = getClassLevelFeatures("hunter", 5).featureDetails.find(
+      ({ id }) => id === "explorer-path",
+    );
+
+    expect(feature.description).toContain(
+      "a CD para rastreá-lo aumenta em +10",
+    );
+    expect(feature.description).not.toContain(
+      "+10 em testes de Sobrevivência",
+    );
+  });
+
   test("descreve corretamente o aprendizado de magias do clérigo", () => {
     const spellcasting = getClassLevelFeatures("cleric", 1).featureDetails.find(
       ({ id }) => id === "spellcasting",
