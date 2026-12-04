@@ -173,7 +173,6 @@ export function calculateDefenseAttributeBonus({
   immobile = false,
   allowCharismaInHeavyArmor = false,
 } = {}) {
-  const dexterity = attributes?.dexterity || 0;
   const charisma = attributes?.charisma || 0;
   const nobleLevel = classLevels.noble || 0;
   const buccaneerLevel = classLevels.buccaneer || 0;
