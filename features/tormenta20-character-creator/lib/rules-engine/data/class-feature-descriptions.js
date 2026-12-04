@@ -41,7 +41,7 @@ const classFeatureDefinitions = {
   "druid:spellcasting": {
     name: "Magias",
     description:
-      "Escolha três escolas de magia. Você começa com duas magias divinas de 1º círculo e aprende uma nova magia a cada nível par. Sabedoria é seu atributo-chave e é somada ao total de PM.",
+      "Escolha três escolas de magia; essa escolha não pode ser mudada. Você pode lançar magias divinas dessas escolas, começa com duas magias de 1º círculo e aprende uma nova magia de qualquer círculo e escola disponível a cada nível par. Sabedoria é seu atributo-chave e é somada ao total de PM.",
   },
   "cleric:faithful-devotee": {
     name: "Devoto Fiel",
