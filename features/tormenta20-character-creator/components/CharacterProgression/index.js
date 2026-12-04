@@ -375,6 +375,22 @@ function getSkillRequirementName(skillId) {
 }
 
 function describeClassPowerRequirement(requirement, classId) {
+  if (requirement.startsWith("class-feature:")) {
+    const [, requiredClassId, featureId, expectedValue] =
+      requirement.split(":");
+    const className = classes[requiredClassId]?.name || requiredClassId;
+    const featureName =
+      ({ knightPath: "Caminho do Cavaleiro" })[featureId] || featureId;
+    const optionName =
+      ({ mount: "Montaria", bastion: "Bastião" })[expectedValue] ||
+      expectedValue;
+    return featureName + " (" + className + "): " + optionName;
+  }
+
+  if (requirement.startsWith("devotee-except:")) {
+    return "Devoto de uma divindade (exceto Lena e Marah)";
+  }
+
   if (requirement.startsWith("class-level:")) {
     return (
       "Nível " +
@@ -810,6 +826,26 @@ function CharacterProgression({
       }
     })();
 
+    const classFeatureChoices = previousLevels.reduce(
+      (choices, entry) => {
+        const selected = entry.featureChoices || {};
+        if (selected.knightPath) {
+          choices[entry.classId] = {
+            ...(choices[entry.classId] || {}),
+            knightPath: selected.knightPath,
+          };
+        }
+        if (selected.paladinBlessing) {
+          choices[entry.classId] = {
+            ...(choices[entry.classId] || {}),
+            paladinBlessing: selected.paladinBlessing,
+          };
+        }
+        return choices;
+      },
+      {},
+    );
+
     return {
       classId: currentClassId,
       classLevel,
@@ -828,6 +864,7 @@ function CharacterProgression({
           ]),
         ),
         classFeatures: classProgression?.classFeatures || [],
+        classFeatureChoices,
         maximumSpellCircle: classProgression?.maximumSpellCircle || 0,
         attributes: prefixValidation.effectiveAttributes,
         attributeIncreaseSelections:
