@@ -32,6 +32,25 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("fornece descrição para todas as habilidades de classe", () => {
+    for (const [classId, progression] of Object.entries(classProgressions)) {
+      for (const [level, featureIds] of Object.entries(
+        progression.featuresByLevel,
+      )) {
+        const result = getClassLevelFeatures(classId, Number(level));
+
+        expect(result.featureDetails).toHaveLength(featureIds.length);
+        expect(result.featureDetails.map(({ id }) => id)).toEqual(featureIds);
+
+        for (const feature of result.featureDetails) {
+          expect(feature.name).toEqual(expect.any(String));
+          expect(feature.description).toEqual(expect.any(String));
+          expect(feature.description.trim().length).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
   test("rejeita classe ou nível inválido", () => {
     expect(() => getClassLevelFeatures("unknown", 1)).toThrow();
     expect(() => getClassLevelFeatures("warrior", 21)).toThrow();
