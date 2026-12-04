@@ -3290,7 +3290,7 @@ const spellDetailsById = {
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
     "description": "Uma explosão de luzes e sons desorientadores afeta as criaturas conforme seu nível ou ND. Alvos de nível ou ND 4 ou menor que falhem ficam inconscientes; se passarem, ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena. Alvos de nível ou ND entre 5 e 9 que falhem ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena; se passarem, ficam atordoados por uma rodada e enjoados por 1d4 rodadas."
-  },,
+  },
   "selo-de-mana": {
     "execution": "padrão",
     "range": "toque",
@@ -3437,7 +3437,7 @@ const spellDetailsById = {
     "duration": "sustentada ou instantânea",
     "resistance": "Vontade anula a Força Contínua; Reflexos reduz à metade o dano do Empurrão Violento",
     "description": "Ao lançar a magia, escolha um modo. Força Contínua: move uma criatura Média ou menor, ou um objeto de até 10 espaços, até 6 m por rodada em qualquer direção; o alvo pode resistir com Vontade e cai se sair do alcance ou a magia terminar. Empurrão Violento: arremessa até dez objetos, somando no máximo 10 espaços, que estejam a até 3 m uns dos outros. Eles podem atingir criaturas no caminho, causando dano de impacto conforme o peso e a forma do objeto; Reflexos reduz o dano à metade."
-  },,
+  },
   "engenho-de-mana": {
     "execution": "padrão",
     "range": "médio",
@@ -3574,7 +3574,7 @@ const spellDetailsById = {
     "duration": "sustentada",
     "resistance": null,
     "description": "Você altera a gravidade na área e pode mudar o efeito como ação padrão enquanto sustenta a magia. Aumentar: no início de seus turnos, cada criatura na área faz Atletismo; se passar, fica fatigada, e se falhar, fica fatigada e caída. Inverter: criaturas e objetos caem para cima até o teto ou limite superior, a 12 m, em uma rodada. Se um obstáculo interromper a subida, sofrem 1d6 de dano de impacto por 1,5 m de deslocamento; podem caminhar no obstáculo de cabeça para baixo. Sem obstáculo, ficam flutuando no topo e não conseguem sair por conta própria. Reduzir: criaturas e objetos livres Médios ou menores flutuam para cima ou para baixo conforme sua vontade, deslocando-se até 6 m; criaturas na área recebem +20 em Atletismo para escalar e saltar, enquanto criaturas levitando de forma instável sofrem –2 em ataques."
-  },,
+  },
   "visao-da-verdade": {
     "execution": "movimento",
     "range": "pessoal",
@@ -3860,7 +3860,7 @@ const spellDetailsById = {
         "description": "Aumenta em –1 as penalidades impostas aos inimigos, respeitando o limite do círculo máximo de magia que você pode lançar."
       }
     ]
-  },,
+  },
   "controlar-fogo": {
     "execution": "padrão",
     "range": "curto",
@@ -3978,7 +3978,7 @@ const spellDetailsById = {
         "description": "Aumenta a área para um cilindro com 90 m de raio e 90 m de altura."
       }
     ]
-  },,
+  },
   "criar-elementos": {
     "execution": "padrão",
     "range": "curto",
@@ -4058,7 +4058,7 @@ const spellDetailsById = {
         "description": "Muda o alcance para toque, o alvo para até cinco criaturas e a duração para instantânea. Os alvos entram em uma planta de tamanho Médio ou maior e saem por outra planta do mesmo tamanho a até 100 km, indicada por direção e distância aproximada."
       }
     ]
-  },,
+  },
   "controlar-agua": {
     "execution": "padrão",
     "range": "longo",
@@ -4170,7 +4170,7 @@ const spellDetailsById = {
         "description": "Aumenta em –1 as penalidades impostas pela magia, respeitando o limite do círculo máximo de magia que você pode lançar."
       }
     ]
-  },,
+  },
   "comunhao-com-a-natureza": {
     "execution": "completa",
     "range": "pessoal",
@@ -4245,7 +4245,7 @@ const spellDetailsById = {
     "duration": "1 rodada",
     "resistance": "veja descrição",
     "description": "O terremoto dura uma rodada e deixa atordoadas, uma vez por cena, as criaturas sobre o solo; barreiras físicas não interrompem a área. Caverna ou subterrâneo: o teto desaba, causando 12d6 pontos de dano de impacto e agarrando criaturas na área; Reflexos reduz o dano à metade e evita a condição. Construção: estruturas sofrem 200 pontos de dano de impacto; criaturas dentro delas sofrem o efeito de desabamento descrito para cavernas. Espaço aberto: fendas se abrem no chão; cada criatura rola um dado e, em resultado ímpar, uma fenda surge sob ela. Reflexos evita a queda; quem cair pode escapar com ação completa e Atletismo antes de as fendas se fecharem no início do turno seguinte. Rio, lago ou pântano: fendas drenam a água e formam lamaçal; criaturas na área fazem Reflexos para não afundar. Penhasco: a encosta racha e provoca desmoronamento ao longo da distância horizontal equivalente à altura da queda; criaturas no caminho sofrem 12d6 pontos de dano de impacto e ficam agarradas, com Reflexos reduzindo o dano e evitando a condição."
-  },,
+  },
   "colera-de-azgher": {
     "execution": "padrão",
     "range": "médio",
