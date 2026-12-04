@@ -258,8 +258,28 @@ export function calculateEquipmentLoad({ attributes = {}, equipment = {} } = {})
 
   let carriedSpaces = (armor?.spaces || 0) + (shield?.spaces || 0);
   for (const entry of Array.isArray(equipment.items) ? equipment.items : []) {
+    if (!Number.isInteger(entry?.quantity) || entry.quantity < 1) {
+      errors.push("O inventário contém um item ou quantidade inválida.");
+      continue;
+    }
+
+    if (entry.type === "custom") {
+      if (typeof entry.name !== "string" || !entry.name.trim()) {
+        errors.push("Itens personalizados precisam ter um nome.");
+        continue;
+      }
+      if (entry.spaces !== null && entry.spaces !== undefined) {
+        if (!Number.isFinite(entry.spaces) || entry.spaces < 0) {
+          errors.push(`O item personalizado "${entry.name}" possui espaços de carga inválidos.`);
+          continue;
+        }
+        carriedSpaces += entry.spaces * entry.quantity;
+      }
+      continue;
+    }
+
     const item = equipmentCatalogs[entry?.type]?.find(({ id }) => id === entry.id);
-    if (!item || !Number.isInteger(entry?.quantity) || entry.quantity < 1) {
+    if (!item) {
       errors.push("O inventário contém um item ou quantidade inválida.");
       continue;
     }

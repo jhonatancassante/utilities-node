@@ -13,25 +13,51 @@ const inventoryOptions = [
 
 function EquipmentInventory({ value = {}, onChange, summary, movement }) {
   const [newItem, setNewItem] = useState("");
+  const [customName, setCustomName] = useState("");
+  const [customSpaces, setCustomSpaces] = useState("");
   const equipment = {
     armorId: value.armorId || "",
     shieldId: value.shieldId || "",
     items: Array.isArray(value.items) ? value.items : [],
   };
-  function updateEquipment(changes) { onChange({ ...equipment, ...changes }); }
+
+  function updateEquipment(changes) {
+    onChange({ ...equipment, ...changes });
+  }
+
   function addItem() {
     if (!newItem) return;
     const [type, id] = newItem.split(":");
     const existing = equipment.items.find((item) => item.type === type && item.id === id);
     const items = existing
-      ? equipment.items.map((item) => item === existing ? { ...item, quantity: item.quantity + 1 } : item)
+      ? equipment.items.map((item) =>
+          item === existing ? { ...item, quantity: item.quantity + 1 } : item,
+        )
       : [...equipment.items, { type, id, quantity: 1 }];
     updateEquipment({ items });
     setNewItem("");
   }
-  function getItemName(entry) {
-    return inventoryOptions.find((item) => item.type === entry.type && item.id === entry.id)?.name || entry.id;
+
+  function addCustomItem() {
+    const name = customName.trim();
+    if (!name) return;
+    const spaces = customSpaces === "" ? null : Number(customSpaces);
+    if (spaces !== null && (!Number.isFinite(spaces) || spaces < 0)) return;
+    const id = "custom-" + Date.now();
+    updateEquipment({
+      items: [...equipment.items, { type: "custom", id, name, spaces, quantity: 1 }],
+    });
+    setCustomName("");
+    setCustomSpaces("");
   }
+
+  function getItemName(entry) {
+    if (entry.type === "custom") return entry.name;
+    return inventoryOptions.find(
+      (item) => item.type === entry.type && item.id === entry.id,
+    )?.name || entry.id;
+  }
+
   return (
     <div className={styles.inventory}>
       <div className={styles.equipmentGrid}>
@@ -56,15 +82,29 @@ function EquipmentInventory({ value = {}, onChange, summary, movement }) {
       </div>
       <div className={styles.addItem}>
         <label>
-          <span>Adicionar item ao inventário</span>
+          <span>Adicionar item do catálogo</span>
           <select value={newItem} onChange={(event) => setNewItem(event.target.value)}>
             <option value="">Selecione uma arma, item ou munição</option>
             {inventoryOptions.map((item) => (
-              <option value={item.type + ":" + item.id} key={item.type + ":" + item.id}>{item.name} — {item.spaces} espaço(s) ({item.categoryLabel})</option>
+              <option value={item.type + ":" + item.id} key={item.type + ":" + item.id}>
+                {item.name} — {item.spaces} espaço(s) ({item.categoryLabel})
+              </option>
             ))}
           </select>
         </label>
         <button type="button" onClick={addItem} disabled={!newItem}>Adicionar</button>
+      </div>
+      <div className={styles.customItem}>
+        <label>
+          <span>Item inicial ou personalizado</span>
+          <input value={customName} onChange={(event) => setCustomName(event.target.value)} placeholder="Ex.: ferramenta agrícola, uniforme militar..." />
+        </label>
+        <label>
+          <span>Espaços de carga (opcional)</span>
+          <input type="number" min="0" step="0.5" value={customSpaces} onChange={(event) => setCustomSpaces(event.target.value)} placeholder="Não definido" />
+        </label>
+        <button type="button" onClick={addCustomItem} disabled={!customName.trim()}>Adicionar item</button>
+        <p className={styles.note}>Registre aqui itens iniciais de classe ou origem que não existam no catálogo. Se o livro não definir espaços, deixe em branco: o item fica listado sem peso inventado.</p>
       </div>
       {equipment.items.length ? (
         <ul className={styles.itemList}>
@@ -95,4 +135,5 @@ function EquipmentInventory({ value = {}, onChange, summary, movement }) {
     </div>
   );
 }
+
 export default EquipmentInventory;
