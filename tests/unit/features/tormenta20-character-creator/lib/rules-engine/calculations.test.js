@@ -22,6 +22,49 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     });
   });
 
+  test("calcula a Defesa com Autoconfiança e Insolência", () => {
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 4, charisma: 2 },
+        classId: "noble",
+      }).defense,
+    ).toBe(12);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 3 },
+        classId: "buccaneer",
+      }).defense,
+    ).toBe(13);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "buccaneer",
+        level: 3,
+      }).defense,
+    ).toBe(16);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "noble",
+        armorDefense: 8,
+        wearingHeavyArmor: true,
+      }).defense,
+    ).toBe(18);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "noble",
+        armorDefense: 8,
+        wearingHeavyArmor: true,
+        allowCharismaInHeavyArmor: true,
+      }).defense,
+    ).toBe(22);
+  });
+
   test("calcula PV por nível respeitando o mínimo de 1 PV por nível ganho", () => {
     const result = calculateDerivedStats({
       attributes: { constitution: -5, dexterity: 0 },
