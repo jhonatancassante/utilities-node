@@ -270,7 +270,7 @@ describe("progressão de personagens de Tormenta20", () => {
         wisdom: 1,
         dexterity: 1,
       },
-      trainedSkills: ["perception"],
+      trainedSkills: ["perception", "fortitude"],
     });
 
     expect(result.valid).toBe(true);
@@ -295,7 +295,12 @@ describe("progressão de personagens de Tormenta20", () => {
   test("Maestria em Perícia permite escolher 10 em perícias treinadas selecionadas", () => {
     const result = validateCharacterProgression({
       levels: [
-        { classId: "inventor" },
+        {
+          classId: "inventor",
+          featureChoices: {
+            prototype: { type: "superior-item", description: "Ferramenta de precisão" },
+          },
+        },
         {
           classId: "inventor",
           power: {

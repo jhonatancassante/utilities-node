@@ -2583,7 +2583,7 @@ const spellDetailsById = {
     "range": "toque",
     "summary": "Inscreve uma runa que explode quando uma criatura entra na área protegida.",
     "area": "esfera com 6 m de raio",
-    "target": null,
+    "target": "1 passagem ou objeto",
     "duration": "permanente até ser descarregada",
     "resistance": "varia conforme o efeito",
     "specialCosts": "Pó de diamante no valor de T$ 200, usado para desenhar a runa.",

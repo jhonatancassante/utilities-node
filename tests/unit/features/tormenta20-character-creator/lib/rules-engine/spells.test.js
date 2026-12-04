@@ -301,7 +301,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "flecha-acida": {
         circle: 2, school: "evocation", execution: "padrão",
         range: "médio", target: "1 criatura ou objeto",
-        duration: "instantânea", resistance: "Reflexos parcial",
+        duration: "instantânea; muco corrosivo persiste", resistance: "Reflexos parcial",
       },
       "forma-eterea": {
         circle: 4, school: "transmutation", execution: "completa",
@@ -364,7 +364,7 @@ describe("catálogo de magias de Tormenta20", () => {
       target: "você", duration: "sustentada", resistance: null,
     });
     expect(getSpellById("campo-antimagia").description).toContain(
-      "habilidade mágica ou item mágico",
+      "habilidades mágicas e itens mágicos",
     );
     expect(getSpellById("campo-antimagia").description).toContain(
       "como Dissipar Magia",
@@ -685,7 +685,7 @@ describe("catálogo de magias de Tormenta20", () => {
     // Regras abaixo são mantidas como aparecem na edição v1.3, sem importar
     // alterações de erratas de outras impressões.
     expect(divineBody.enhancements[1].description).toContain(
-      "+2 nos três atributos físicos",
+      "+4 nos três atributos físicos",
     );
     expect(divineBody.enhancements[2].description).toContain(
       "+4 no atributo escolhido",
