@@ -116,6 +116,23 @@ describe("progressão das classes de Tormenta20", () => {
       "A CD para resistir à sua Presença Aristocrática aumenta em +5",
     );
     expect(royalty.description).toContain(
+      "segue suas ordens, se puder entendê-lo",
+    );
+    expect(royalty.description).toContain(
+      "não sofre esse dano; em vez disso",
+    );
+    expect(royalty.description).not.toContain(
+      "A CD de suas habilidades de nobre",
+    );
+  });
+    const royalty = getClassLevelFeatures("noble", 20).featureDetails.find(
+      ({ id }) => id === "royalty",
+    );
+
+    expect(royalty.description).toContain(
+      "A CD para resistir à sua Presença Aristocrática aumenta em +5",
+    );
+    expect(royalty.description).toContain(
       "passa a lutar ao seu lado pelo resto da cena",
     );
     expect(royalty.description).not.toContain(
