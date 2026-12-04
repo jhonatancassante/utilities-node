@@ -140,6 +140,8 @@ describe("catálogos de Tormenta20", () => {
         ({ description }) => typeof description === "string" && description.length > 0,
       ),
     ).toBe(true);
+    expect(generalPowers["desarmar-aprimorado"].description).toContain("1d8");
+    expect(generalPowers["desarmar-aprimorado"].description).toContain("1d6");
     expect(Object.keys(grantedPowers)).toHaveLength(72);
     expect(
       Object.values(grantedPowers).every(
@@ -180,6 +182,7 @@ describe("catálogos de Tormenta20", () => {
       ),
     ).toBe(true);
     expect(Object.keys(classPowers)).toHaveLength(14);
+    expect(Object.values(classPowers).flat()).toHaveLength(300);
     expect(
       Object.values(classPowers)
         .flat()
@@ -267,4 +270,10 @@ describe("catálogos de Tormenta20", () => {
       true,
     );
   });
+  test("preserva o limite de Inteligência de Voz dos Monstros", () => {
+    expect(grantedPowers["voz-dos-monstros"].description).toContain(
+      "Inteligência –4 ou menor",
+    );
+  });
+
 });

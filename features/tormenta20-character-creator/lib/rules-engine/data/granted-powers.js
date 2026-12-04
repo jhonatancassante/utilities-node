@@ -148,7 +148,7 @@ const grantedPowerDescriptions = {
   "visao-nas-trevas": "Permite enxergar perfeitamente na escuridão, inclusive em áreas criadas por magias de escuridão.",
   "voz-da-civilizacao": "Você permanece continuamente sob o efeito da magia Compreensão.",
   "voz-da-natureza": "Permite falar com animais como pelo efeito de Voz Divina e aprender e lançar Acalmar Animal apenas contra animais. Aprender novamente a magia reduz seu custo em 1 PM.",
-  "voz-dos-monstros": "Você conhece os idiomas de todos os monstros inteligentes e pode se comunicar com monstros não inteligentes como se estivesse sob o efeito de Voz Divina.",
+  "voz-dos-monstros": "Você conhece os idiomas de todos os monstros inteligentes e pode se comunicar com monstros não inteligentes (Inteligência –4 ou menor) como se estivesse sob o efeito de Voz Divina.",
   "zumbificar": "Como ação completa e gastando 3 PM, reanima por um dia o cadáver adjacente de uma criatura Pequena ou Média como parceiro iniciante combatente, fortão ou guardião. Ao sofrer dano, pode sacrificar o parceiro para receber apenas metade do dano, destruindo o cadáver."
 };
 

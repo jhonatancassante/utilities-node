@@ -369,7 +369,7 @@ const powerDescriptions = {
   "carga-de-cavalaria": "Durante uma investida montada, acrescenta 2d8 ao dano e permite continuar o deslocamento após o ataque, desde que siga em linha reta e não ultrapasse o dobro do deslocamento.",
   "combate-defensivo": "Ao realizar a ação agredir, permite trocar precisão por proteção: sofre –2 nos testes de ataque e recebe +5 na Defesa até seu próximo turno.",
   "derrubar-aprimorado": "Concede +2 nos testes de ataque para derrubar. Quando derruba uma criatura, permite gastar 1 PM para fazer um ataque adicional contra ela.",
-  "desarmar-aprimorado": "Concede +2 nos testes de ataque para desarmar. Ao desarmar uma criatura, permite gastar 1 PM para arremessar a arma dela para longe; a direção e a distância são determinadas aleatoriamente.",
+  "desarmar-aprimorado": "Concede +2 nos testes de ataque para desarmar. Ao desarmar uma criatura, permite gastar 1 PM para arremessar a arma dela para longe. Para determinar onde ela cai, role 1d8 para a direção (1 diretamente à sua frente, 2 à frente e à direita, e assim por diante) e 1d6 para a distância, medida em quadrados de 1,5 m a partir da criatura desarmada.",
   "disparo-preciso": "Permite fazer ataques à distância contra oponentes envolvidos em combate corpo a corpo sem a penalidade habitual de –5 no teste de ataque.",
   "disparo-rapido": "Com uma arma de disparo que possa ser recarregada como ação livre, ao usar uma ação completa para agredir permite fazer um ataque adicional; todos os ataques sofrem –2 até seu próximo turno.",
   "empunhadura-poderosa": "Ao usar uma arma feita para uma categoria de tamanho maior que a sua, reduz para –2 a penalidade nos testes de ataque que normalmente seria –5.",
