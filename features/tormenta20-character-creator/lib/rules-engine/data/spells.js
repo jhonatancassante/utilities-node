@@ -3489,7 +3489,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "cena",
     "resistance": "veja descrição",
-    "description": "Você ergue uma muralha de fogo ou gelo, com até 30 m de comprimento e 3 m de altura (ou o contrário), ou em forma de cúpula com 3 m de raio. A versão de fogo cria uma cortina de chamas: um dos lados emite calor que causa 2d6 pontos de dano de fogo a criaturas a até 6 m quando surge e no início dos turnos do conjurador; atravessar a muralha causa 8d6 de dano de fogo. Criaturas presentes quando ela surge podem tentar escapar com Reflexos, reduzindo o dano à metade. A versão de gelo cria uma parede espessa de 15 cm, capaz de formar uma cúpula e prender criaturas que não escapem com Reflexos. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 5; efeitos de fogo causam dano dobrado à parede, e atravessar um trecho rompido causa 4d6 de dano de frio. A parede pode ser escalada com Atletismo, causando 4d8 de dano de corte para cada 3 m escalados.",
+    "description": "Você ergue uma muralha de fogo ou gelo, com até 30 m de comprimento e 3 m de altura (ou o contrário), ou em forma de cúpula com 3 m de raio. A versão de fogo cria uma cortina de chamas. Um dos lados da muralha, à sua escolha, emite ondas de calor que causam 2d6 pontos de dano de fogo a criaturas a até 6 m quando você lança a magia e no início de seus turnos. Atravessar a muralha causa 8d6 pontos de dano de fogo. Caso seja criada em uma área onde existem criaturas, elas sofrem dano como se estivessem atravessando a muralha, mas podem fazer um teste de Reflexos para reduzir o dano à metade. A criatura escolhe para qual lado quer escapar; se escapar para o lado quente, sofre mais 2d6 pontos de dano. A versão de gelo cria uma parede grossa de gelo denso, com 15 cm de espessura. Na forma de cúpula, pode prender uma ou mais criaturas, mas elas têm direito a um teste de Reflexos para escapar antes que a cúpula se forme. Cada trecho de 3 m da muralha tem Defesa 8, 40 PV e RD 5. Um trecho que atinja 0 PV é rompido. Qualquer efeito de fogo causa dano dobrado à muralha. Uma criatura que atravesse um trecho rompido sofre 4d6 pontos de dano de frio.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -3657,7 +3657,7 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+3 PM",
-        "description": "Aumenta o comprimento em +15 m e a altura em +3 m."
+        "description": "Aumenta o comprimento em +15 m e a altura em +3 m, até 60 m de comprimento e 15 m de altura."
       },
       {
         "cost": "+5 PM",
@@ -3756,7 +3756,7 @@ const spellDetailsById = {
     "target": "1 criatura com menos níveis que você",
     "duration": "instantânea ou veja descrição",
     "resistance": "Vontade parcial; Matar também permite Fortitude",
-    "description": "Você pronuncia uma palavra do idioma primordial da Criação e escolhe um efeito. Atordoar: o alvo fica atordoado por 1d4+1 rodadas, limitado a uma vez por cena; se passar na resistência ou já tiver sido atordoado por esta magia, fica desprevenido por 1d4 rodadas. Cegar: o alvo fica cego; se passar, fica ofuscado por 1d4 rodadas. Matar: o alvo morre; se tiver mais da metade dos PV, também pode fazer Fortitude. Se passar em qualquer resistência, em vez de morrer perde 10d8 PV e fica sangrando."
+    "description": "Você pronuncia uma palavra do idioma primordial da Criação e escolhe um efeito. Atordoar: o alvo fica atordoado por 2d4 rodadas. Se passar no teste de resistência, fica desprevenido por 1d4 rodadas e não pode mais ser atordoado por esta magia até o final da cena. Cegar: o alvo fica cego; se passar, fica ofuscado por 1d4 rodadas. Matar: o alvo morre; se tiver mais da metade dos PV, também pode fazer Fortitude. Se passar em qualquer resistência, em vez de morrer perde 10d8 PV e fica sangrando."
   },
   "buraco-negro": {
     "execution": "completa",
@@ -3929,7 +3929,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+5 PM",
-        "description": "Aumenta a duração para permanente, mas destrói seu corpo original."
+        "description": "Aumenta a duração para permanente, mas destrói seu corpo original. Uma criatura possuída pode fazer um teste de Vontade no começo do dia para retomar seu corpo. Se passar, recobra a consciência e a sua própria consciência fica inerte. O teste se repete no início de cada dia. Se o corpo de uma criatura possuída morrer e houver outra criatura em alcance curto, você pode tentar possuí-la. Enquanto houver novos corpos para possuir, você é imortal!"
       }
     ]
   },
