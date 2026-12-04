@@ -26,9 +26,9 @@ const entries = [
   ["dedo-verde", "Dedo Verde", ["allihanna"]],
   ["descanso-natural", "Descanso Natural", ["allihanna"]],
   ["dom-da-esperanca", "Dom da Esperança", ["marah"]],
-  ["dom-da-imortalidade", "Dom da Imortalidade", ["thyatis"]],
+  ["dom-da-imortalidade", "Dom da Imortalidade", ["thyatis"], { classId: "paladin" }],
   ["dom-da-profecia", "Dom da Profecia", ["thyatis"]],
-  ["dom-da-ressurreicao", "Dom da Ressurreição", ["thyatis"]],
+  ["dom-da-ressurreicao", "Dom da Ressurreição", ["thyatis"], { classId: "cleric" }],
   ["dom-da-verdade", "Dom da Verdade", ["khalmyr"]],
   ["escamas-draconicas", "Escamas Dracônicas", ["kallyadranoch"]],
   ["escudo-magico", "Escudo Mágico", ["wynna"]],
@@ -65,7 +65,7 @@ const entries = [
   ["sopro-do-mar", "Sopro do Mar", ["oceano"]],
   ["sorte-dos-loucos", "Sorte dos Loucos", ["nimb"]],
   ["talento-artistico", "Talento Artístico", ["marah"]],
-  ["teurgista-mistico", "Teurgista Místico", ["wynna"]],
+  ["teurgista-mistico", "Teurgista Místico", ["wynna"], { classFeature: "spellcasting" }],
   ["tradicao-de-lin-wu", "Tradição de Lin-Wu", ["linwu"]],
   ["transmissao-da-loucura", "Transmissão da Loucura", ["nimb"]],
   ["tropas-duyshidakk", "Tropas Duyshidakk", ["thwor"]],
@@ -152,18 +152,39 @@ const grantedPowerDescriptions = {
   "zumbificar": "Como ação completa e gastando 3 PM, reanima por um dia o cadáver adjacente de uma criatura Pequena ou Média como parceiro iniciante combatente, fortão ou guardião. Ao sofrer dano, pode sacrificar o parceiro para receber apenas metade do dano, destruindo o cadáver."
 };
 
+const additionalRequirementsById = {
+  "dom-da-imortalidade": { classId: "paladin" },
+  "dom-da-ressurreicao": { classId: "cleric" },
+  "teurgista-mistico": { classFeature: "spellcasting" },
+};
+
+const mutuallyExclusivePowerIds = {
+  "dom-da-imortalidade": ["dom-da-ressurreicao"],
+  "dom-da-ressurreicao": ["dom-da-imortalidade"],
+};
+
 export const grantedPowers = Object.freeze(
   Object.fromEntries(
-    entries.map(([id, name, deities]) => [
+    entries.map(([id, name, deities, additionalRequirement]) => [
       id,
       {
         id,
         name,
         category: "granted",
         description: grantedPowerDescriptions[id],
-        requirements: {
-          any: deities.map((deity) => ({ deity })),
-        },
+        requirements: additionalRequirement
+          ? {
+              all: [
+                { any: deities.map((deity) => ({ deity })) },
+                additionalRequirement,
+              ],
+            }
+          : {
+              any: deities.map((deity) => ({ deity })),
+            },
+        ...(mutuallyExclusivePowerIds[id]
+          ? { mutuallyExclusiveWith: mutuallyExclusivePowerIds[id] }
+          : {}),
       },
     ]),
   ),
