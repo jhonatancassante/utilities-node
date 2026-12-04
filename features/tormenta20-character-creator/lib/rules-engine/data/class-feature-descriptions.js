@@ -17,7 +17,7 @@ const spellCircles = scaled(
     `Você passa a poder lançar magias de ${circle}º círculo. A lista disponível e o aprendizado continuam seguindo as regras da sua classe.`,
 );
 
-const classFeatureDescriptions = {
+const classFeatureDefinitions = {
   "arcanist-path": {
     name: "Caminho do Arcanista",
     description:
@@ -376,7 +376,7 @@ const classFeatureDescriptions = {
     description:
       "Seu dano desarmado aumenta para 2d10. Quando usa a ação agredir, você pode realizar dois ataques desarmados; ainda pode usar Golpe Relâmpago para fazer um ataque adicional.",
   },
-  self-confidence: {
+  "self-confidence": {
     name: "Autoconfiança",
     description:
       "Você pode somar seu modificador de Carisma à Defesa no lugar de Destreza. Esse benefício não funciona se estiver usando armadura pesada.",
@@ -459,4 +459,4 @@ const classFeatureDescriptions = {
   },
 };
 
-export const classFeatureDescriptions = Object.freeze(classFeatureDescriptions);
+export const classFeatureDescriptions = Object.freeze(classFeatureDefinitions);
