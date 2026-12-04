@@ -912,7 +912,7 @@ const spellDetailsById = {
     "target": "1 humanoide",
     "duration": "1 rodada",
     "resistance": "Vontade anula",
-    "description": "Você dá uma ordem que o alvo precisa ouvir e compreender. Se falhar na resistência, deve obedecer no próprio turno da melhor forma possível. Escolha uma opção: Fuja, afastando-se de você e usando suas ações para isso; Largue, soltando os itens que segura e sem poder pegá-los até o início do próximo turno; Pare, ficando pasmo por uma rodada, uma vez por cena; Senta, sentando-se como ação livre e sem poder se levantar até o início do próximo turno; ou Venha, aproximando-se de você e usando suas ações para isso.",
+    "description": "Você dá uma ordem irresistível que o alvo deve ser capaz de ouvir, mas não precisa compreender. Se falhar na resistência, deve obedecer no próprio turno da melhor forma possível. Escolha uma opção: Fuja, afastando-se de você e usando suas ações para isso; Largue, soltando os itens que segura e sem poder pegá-los até o início do próximo turno; Pare, ficando pasmo por uma rodada, uma vez por cena; Senta, sentando-se como ação livre e sem poder se levantar até o início do próximo turno; ou Venha, aproximando-se de você e usando suas ações para isso.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -989,7 +989,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, permite vasculhar os pensamentos dela para extrair informações; o alvo pode fazer Vontade para anular. O mestre decide se a criatura sabe ou não a informação procurada."
+        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, permite vasculhar os pensamentos dela para extrair informações; o alvo pode fazer Vontade para anular. O mestre decide se a criatura sabe ou não a informação procurada. Requer 2º círculo."
       },
       {
         "cost": "+5 PM",
@@ -2503,7 +2503,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Você não fica surpreendido contra perigos detectados com sucesso e recebe +5 nos testes de resistência contra armadilhas. Requer 2º círculo."
+        "description": "Você não fica surpreendido nem desprevenido contra perigos detectados com sucesso e recebe +5 nos testes de resistência contra armadilhas. Requer 2º círculo."
       }
     ]
   },
@@ -4187,7 +4187,7 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+1 PM",
-        "description": "Muda o alcance para pessoal, o alvo para você e a duração para um dia. Você e seu equipamento se transformam em uma árvore Grande; não pode falar nem realizar ações físicas, mas percebe os arredores. Pequenos danos não afetam a forma. Se a árvore for destruída, a magia termina, você surge em um espaço livre adjacente e sofre 10d6 pontos de dano de impacto. Sobrevivência CD 30 revela que você não é uma árvore verdadeira."
+        "description": "Muda o alcance para pessoal, o alvo para você e a duração para um dia. Você e seu equipamento se transformam em uma árvore Grande. Nessa forma, não pode falar nem realizar ações físicas, mas percebe os arredores normalmente. Se for atacado nessa forma, a magia é dissipada. Sobrevivência CD 30 revela que você não é uma árvore verdadeira."
       },
       {
         "cost": "+3 PM",
@@ -4291,7 +4291,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "instantânea",
     "resistance": null,
-    "description": "Você cria uma pequena porção de um elemento, que é real e não mágico. Água: enche um recipiente Minúsculo com água potável ou cria um cubo de gelo Minúsculo. Ar: cria vento fraco em um quadrado de 1,5 m, purificando gases e fumaça ou removendo névoa por uma rodada. Fogo: cria uma chama que ilumina como uma tocha; se surgir no espaço ocupado por criatura ou objeto, causa 1d6 de dano de fogo e pode deixar a criatura em chamas. Terra: cria um cubo Minúsculo de terra, argila ou pedra; também pode formar objetos simples sem partes móveis.",
+    "description": "Você cria uma pequena porção de um elemento, que é real e não mágico. Elementos físicos devem surgir em uma superfície. Em vez de um cubo, pode criar objetos simples, sem partes móveis, feitos de gelo, terra ou pedra. Água: enche um recipiente Minúsculo com água potável ou cria um cubo de gelo Minúsculo. Ar: cria vento fraco em um quadrado de 1,5 m, purificando gases e fumaça ou removendo névoa por uma rodada. Fogo: cria uma chama que ilumina como uma tocha; você pode segurá-la na palma da mão sem se queimar ou fazê-la surgir em um quadrado de 1,5 m. Se uma criatura ou objeto estiver no quadrado, sofre 1d6 pontos de dano de fogo; se a criatura falhar em Reflexos, fica em chamas. Terra: cria um cubo Minúsculo de terra, argila ou pedra.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -4396,7 +4396,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+1 PM",
-        "description": "Muda o alcance para pessoal, o alvo para você e a duração para um dia. Você e seu equipamento se fundem a uma superfície ou objeto adjacente de pedra, terra, argila ou areia que possa acomodá-lo. Pode retornar a um espaço adjacente como ação livre, encerrando a magia. Enquanto fundido, não pode falar nem realizar ações físicas, mas percebe os arredores. Se o objeto ou trecho for destruído, a magia termina, você surge em espaço livre adjacente e sofre 10d6 pontos de dano de impacto."
+        "description": "Muda o alcance para pessoal, o alvo para você e a duração para um dia. Você e seu equipamento se fundem a uma superfície ou objeto adjacente de pedra, terra, argila ou areia que possa acomodá-lo. Pode retornar a um espaço adjacente como ação livre, encerrando a magia. Enquanto fundido, não pode falar nem realizar ações físicas, mas percebe os arredores. Pequenos danos não o afetam. Se o objeto ou trecho for destruído, a magia termina, você surge em espaço livre adjacente e sofre 10d6 pontos de dano de impacto."
       }
     ]
   },
