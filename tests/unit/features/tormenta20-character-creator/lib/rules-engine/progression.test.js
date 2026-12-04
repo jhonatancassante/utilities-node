@@ -44,6 +44,33 @@ describe("motor de regras de Tormenta20 — progressão", () => {
 
     expect(result.maximumMana).toBe(12);
   });
+  test("não acumula duas vezes o mesmo atributo nos PM de uma multiclasse", () => {
+    const clericDruid = calculateMulticlassStats({
+      attributes: { constitution: 0, wisdom: 3, dexterity: 0 },
+      classLevels: { cleric: 1, druid: 1 },
+      primaryClassId: "cleric",
+    });
+
+    expect(clericDruid.maximumMana).toBe(12);
+
+    const bardPaladin = calculateMulticlassStats({
+      attributes: { constitution: 0, charisma: 3, dexterity: 0 },
+      classLevels: { bard: 1, paladin: 1 },
+      primaryClassId: "paladin",
+    });
+
+    expect(bardPaladin.maximumMana).toBe(10);
+
+    const withClassPowerBonus = calculateMulticlassStats({
+      attributes: { constitution: 0, wisdom: 3, dexterity: 0 },
+      classLevels: { cleric: 1, druid: 1 },
+      primaryClassId: "cleric",
+      additionalManaBonusAttributes: ["wisdom"],
+    });
+
+    expect(withClassPowerBonus.maximumMana).toBe(12);
+  });
+
   test("não concede PV iniciais da segunda classe na multiclasse", () => {
     const result = calculateMulticlassStats({
       attributes: { constitution: 0, dexterity: 0 },
