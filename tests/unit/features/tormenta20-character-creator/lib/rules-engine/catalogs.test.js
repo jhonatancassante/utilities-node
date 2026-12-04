@@ -2,7 +2,12 @@ import { attributes } from "@/features/tormenta20-character-creator/lib/rules-en
 import { deities } from "@/features/tormenta20-character-creator/lib/rules-engine/data/deities.js";
 import { classes } from "@/features/tormenta20-character-creator/lib/rules-engine/data/classes.js";
 import { origins } from "@/features/tormenta20-character-creator/lib/rules-engine/data/origins.js";
-import { races } from "@/features/tormenta20-character-creator/lib/rules-engine/data/races.js";
+import {
+  getRaceFeatureDetails,
+  races,
+  racesWithFeatureDetails,
+} from "@/features/tormenta20-character-creator/lib/rules-engine/data/races.js";
+import { raceFeatureDescriptions } from "@/features/tormenta20-character-creator/lib/rules-engine/data/race-feature-descriptions.js";
 import { skills } from "@/features/tormenta20-character-creator/lib/rules-engine/data/skills.js";
 import { spells } from "@/features/tormenta20-character-creator/lib/rules-engine/data/spells.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
@@ -28,6 +33,25 @@ describe("catálogos de Tormenta20", () => {
   test("disponibiliza as 17 raças e as 14 classes básicas", () => {
     expect(Object.keys(races)).toHaveLength(17);
     expect(Object.keys(classes)).toHaveLength(14);
+  });
+
+  test("fornece descrições para todas as habilidades raciais", () => {
+    expect(Object.keys(raceFeatureDescriptions)).toHaveLength(55);
+
+    for (const [raceId, race] of Object.entries(races)) {
+      const featureDetails = getRaceFeatureDetails(raceId);
+
+      expect(featureDetails).toHaveLength(race.features.length);
+      expect(racesWithFeatureDetails[raceId].featureDetails).toEqual(
+        featureDetails,
+      );
+
+      for (const feature of featureDetails) {
+        expect(feature.name).toEqual(expect.any(String));
+        expect(feature.description).toEqual(expect.any(String));
+        expect(feature.description.trim().length).toBeGreaterThan(0);
+      }
+    }
   });
 
   test("preserva restrições e recuperação das habilidades raciais da v1.3", () => {
