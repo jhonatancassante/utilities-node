@@ -69,6 +69,19 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve corretamente a progressão de Fabricar Item Superior", () => {
+    const feature = getClassLevelFeatures(
+      "inventor",
+      2,
+    ).featureDetails.find(({ id }) => id === "craft-superior-item-1");
+
+    expect(feature.description).toContain("até T$ 2.000");
+    expect(feature.description).toContain("1 melhoria");
+    expect(feature.description).toContain(
+      "itens fabricados depois seguem as regras normais",
+    );
+  });
+
   test("descreve corretamente a habilidade Especialista do ladino", () => {
     const expertise = getClassLevelFeatures("rogue", 1).featureDetails.find(
       ({ id }) => id === "expertise",
