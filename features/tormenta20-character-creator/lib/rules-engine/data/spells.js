@@ -3115,18 +3115,31 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "ilimitado",
     "effect": "Convoca para a mão um objeto previamente marcado com uma runa pessoal.",
-    "target": "1 objeto de até 2 espaços",
-    "duration": "instantânea",
+    "target": "1 objeto de até 2 espaços; com aprimoramentos, até 10 espaços ou um baú Médio",
+    "duration": "instantânea; com aprimoramento, permanente",
     "resistance": null,
     "specialCosts": "Preparação do objeto com uma runa pessoal do conjurador, ao custo de T$ 5.",
-    "description": "Você chama para sua mão um objeto de qualquer lugar, desde que ele tenha sido previamente preparado com uma runa pessoal sua. A preparação custa T$ 5.",
+    "description": "Você invoca para sua mão um objeto de qualquer lugar, desde que ele tenha sido previamente preparado com uma runa pessoal sua, cuja inscrição custa T$ 5. A magia não funciona se o objeto estiver com outra criatura; nesse caso, você descobre onde ele está e quem o carrega, ou a descrição física dessa criatura caso não a conheça.",
     "enhancements": [
       {
+        "cost": "+1 PM",
+        "description": "Até uma hora após lançar a magia, você pode gastar uma ação de movimento para enviar o objeto de volta ao local em que estava antes."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alvo para um baú Médio, a duração para permanente e adiciona sacrifício de 1 PM. Em vez do normal, esconde o baú no Éter Entre Mundos, com até 20 espaços de equipamento, fazendo qualquer objeto caber nele independentemente do tamanho. Depois de escondê-lo, você pode convocá-lo para um espaço livre adjacente ou devolvê-lo ao Éter com uma ação padrão.",
+        "specialCosts": "Baú construído com matéria-prima da melhor qualidade (T$ 1.000) e miniatura do baú (T$ 100)."
+      },
+      {
         "cost": "+2 PM",
-        "description": "Muda o alvo para um objeto de até 10 espaços. Se for grande ou pesado demais para surgir em suas mãos, aparece em um espaço adjacente à sua escolha."
+        "description": "Aumenta o número de alvos em +1."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alvo para 1 objeto de até 10 espaços. Um objeto grande ou pesado demais para aparecer em suas mãos surge em um espaço adjacente à sua escolha."
       }
     ]
-  },
+  }
   "desespero-esmagador": {
     "execution": "padrão",
     "range": "pessoal",
@@ -3397,22 +3410,22 @@ const spellDetailsById = {
   "muralha-de-ossos": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Ergue uma parede de ossos que causa dano e pode prender criaturas.",
-    "target": "muro de ossos com até 15 m de comprimento, 9 m de altura e 1,5 m de espessura",
+    "effect": "Ergue um muro de ossos que causa dano e pode agarrar criaturas.",
+    "target": "muro de ossos com 15 m de comprimento, 9 m de altura e 1,5 m de espessura",
     "duration": "cena",
     "resistance": "Reflexos evita ficar preso",
-    "description": "Uma parede de ossos emerge do solo, podendo assumir qualquer formato, desde que sua base toque o chão. Criaturas na área ocupada ou adjacentes sofrem 4d8 de dano de corte e podem ficar presas no emaranhado; uma criatura presa pode tentar se soltar com Atletismo. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 10 contra corte, frio e perfuração. É possível destruir trechos para atravessar ou libertar criaturas; escalar a parede também causa dano de corte.",
+    "description": "Uma parede de ossos se eleva da terra. Ela tem 15 m de comprimento, 9 m de altura e 1,5 m de espessura, pode assumir qualquer forma, mas sua base deve tocar o solo. Quando surge, criaturas na área ocupada ou adjacentes sofrem 4d8 pontos de dano de corte e fazem Reflexos para evitar ficar presas no emaranhado. Uma criatura presa fica agarrada e pode gastar uma ação padrão para fazer Atletismo e se soltar; se passar, sai da muralha por um dos lados adjacentes, mas, se falhar, sofre 4d8 pontos de dano de corte. É possível destruir o muro para atravessá-lo ou libertar uma criatura agarrada. Cada trecho de 3 m tem Defesa 8, 40 PV e redução de dano 10 contra corte, frio e perfuração. Também é possível escalar a parede; isso exige Atletismo e causa 4d8 pontos de dano de corte para cada 3 m escalados.",
     "enhancements": [
       {
         "cost": "+3 PM",
-        "description": "Aumenta o comprimento em 15 m e a altura em 3 m."
+        "description": "Aumenta o comprimento em +15 m e a altura em +3 m."
       },
       {
         "cost": "+5 PM",
-        "description": "Transforma o muro em uma massa de esqueletos animados. Criaturas que iniciem o turno adjacentes ou escalando a muralha fazem Reflexos; se falharem, ficam agarradas."
+        "description": "Transforma o muro em uma massa de esqueletos animados. Sempre que uma criatura iniciar seu turno adjacente ou escalando a muralha, deve fazer Reflexos; se falhar, fica agarrada e sofre os efeitos normais de estar agarrada pela magia."
       }
     ]
-  },
+  }
   "desintegrar": {
     "execution": "padrão",
     "range": "médio",
@@ -3742,7 +3755,7 @@ const spellDetailsById = {
     "target": "área: cone de 30 m",
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
-    "description": "Após entoar longos cânticos, você dispara uma carga de energia que varre uma enorme área à sua frente, causando 20d12 pontos de dano de essência em todas as criaturas, construções e objetos livres atingidos. A magia é lenta e pode provocar danos colaterais consideráveis.",
+    "description": "Após entoar longos cânticos, você dispara uma carga de energia que varre uma enorme área à sua frente, causando 20d12 pontos de dano de essência.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -3852,7 +3865,7 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "curto",
     "effect": "Faz a vegetação enredar criaturas em uma área.",
-    "target": "área: quadrado com 9 m de lado",
+    "target": "área: quadrado de 9 m de lado",
     "duration": "cena",
     "resistance": "Reflexos anula",
     "description": "A magia só funciona em uma área com vegetação. As plantas se enroscam nas criaturas; as que falharem em Reflexos ficam enredadas. A vítima pode gastar uma ação padrão e passar em Acrobacia ou Atletismo para se libertar. A área se torna terreno difícil e, no início de seus turnos, a vegetação tenta enredar novamente as criaturas, exigindo novos testes de Reflexos.",
@@ -3871,14 +3884,10 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Muda o alcance para pessoal, o alvo para você e remove a resistência. Em vez do efeito normal, permite comunicar-se com plantas, que passam a ter atitude prestativa em relação a você; também permite fazer testes de Diplomacia com elas."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Aumenta a área em um cubo de 1,5 m."
+        "description": "Muda o alcance para pessoal, a área para alvo (você) e a resistência para nenhuma. Em vez do efeito normal, permite comunicar-se com plantas, que passam a ter atitude prestativa em relação a você; também permite fazer testes de Diplomacia com elas."
       }
     ]
-  },
+  }
   "oracao": {
     "execution": "padrão",
     "range": "curto",
@@ -4128,26 +4137,9 @@ const spellDetailsById = {
       {
         "cost": "+1 PM",
         "description": "Muda o alcance para pessoal, o alvo para você e a duração para um dia. Você e seu equipamento se fundem a uma superfície ou objeto adjacente de pedra, terra, argila ou areia que possa acomodá-lo. Pode retornar a um espaço adjacente como ação livre, encerrando a magia. Enquanto fundido, não pode falar nem realizar ações físicas, mas percebe os arredores. Se o objeto ou trecho for destruído, a magia termina, você surge em espaço livre adjacente e sofre 10d6 pontos de dano de impacto."
-      },
-      {
-        "cost": "+1 PM",
-        "description": "Até uma hora após lançar a magia, permite gastar uma ação de movimento para enviar o objeto afetado de volta ao local em que estava antes."
-      },
-      {
-        "cost": "+1 PM",
-        "description": "Muda o alvo para um baú Médio, a duração para permanente e exige sacrifício de 1 PM. Em vez do efeito normal, esconde o baú no Éter Entre Mundos, com até 20 espaços de equipamento, permitindo que qualquer objeto caiba nele. Você pode convocá-lo para um espaço livre adjacente ou devolvê-lo ao Éter com uma ação padrão. Exige baú de matéria-prima de qualidade superior no valor de T$ 1.000 e miniatura no valor de T$ 100.",
-        "specialCosts": "Baú de matéria-prima de qualidade superior no valor de T$ 1.000 e miniatura no valor de T$ 100."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Aumenta em +1 o número de alvos."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Muda o alvo para um objeto de até 10 espaços. Um objeto muito grande ou pesado para surgir em suas mãos aparece em um espaço adjacente escolhido."
       }
     ]
-  },
+  }
   "dispersar-as-trevas": {
     "execution": "padrão",
     "range": "pessoal",
