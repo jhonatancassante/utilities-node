@@ -50,6 +50,19 @@ describe("progressão de personagens de Tormenta20", () => {
     ]);
   });
 
+  test("exige dois poderes concedidos quando a progressão inclui Abençoado do Paladino", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "warrior" }, { classId: "paladin" }],
+      attributes: { constitution: 1, dexterity: 1 },
+      deity: "valkaria",
+      deityPowers: ["almejar-o-impossivel"],
+    });
+
+    expect(result.errors).toContain(
+      "Escolha exatamente 2 poder(es) concedido(s) pela divindade.",
+    );
+  });
+
   test("valida pré-requisitos de poderes gerais na progressão", () => {
     const result = validateCharacterProgression({
       levels: [
