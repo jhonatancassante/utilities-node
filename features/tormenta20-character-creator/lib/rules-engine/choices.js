@@ -146,12 +146,13 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (requirement.minPowers) {
     const tormentaPowerIds = new Set(Object.keys(tormentaPowersById));
-    const selectedTormentaPowers = [
-      ...(character.powers || []),
-      ...(character.tormentaPowers || []),
-    ].filter((powerId) => tormentaPowerIds.has(powerId));
+    const selectedTormentaPowers = new Set(
+      [...(character.powers || []), ...(character.tormentaPowers || [])].filter(
+        (powerId) => tormentaPowerIds.has(powerId),
+      ),
+    );
 
-    if (selectedTormentaPowers.length < requirement.minPowers) {
+    if (selectedTormentaPowers.size < requirement.minPowers) {
       return [describeMissingRequirement(requirement)];
     }
   }
