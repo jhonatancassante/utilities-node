@@ -70,6 +70,78 @@ describe("catálogo de magias de Tormenta20", () => {
     );
   });
 
+  test("confere as magias da letra B na lista arcana da v1.3", () => {
+    const elementalBarrage = getSpellById("barragem-elemental-de-vectorius");
+    expect(elementalBarrage).toMatchObject({
+      circle: 5,
+      school: "evocation",
+      execution: "padrão",
+      range: "longo",
+      effect: "4 esferas elementais",
+      duration: "instantânea",
+      resistance: "Reflexos parcial",
+      enhancements: [
+        {
+          cost: "+5 PM",
+          description: "Aumenta em 2d6 o dano de cada esfera.",
+        },
+        {
+          cost: "+5 PM",
+          description:
+            "Muda o tipo de dano de todas as esferas para essência, mantendo os efeitos adicionais como se o tipo original não tivesse mudado.",
+        },
+      ],
+    });
+    expect(elementalBarrage.description).toContain(
+      "mirar cada esfera em uma criatura ou ponto diferente",
+    );
+
+    const fireball = getSpellById("bola-de-fogo");
+    expect(fireball).toMatchObject({
+      circle: 2,
+      school: "evocation",
+      execution: "padrão",
+      range: "médio",
+      area: "esfera com 6 m de raio",
+      duration: "instantânea",
+      resistance: "Reflexos reduz à metade",
+    });
+    expect(fireball.enhancements.map(({ cost }) => cost)).toEqual([
+      "+2 PM",
+      "+2 PM",
+      "+3 PM",
+    ]);
+    expect(fireball.description).toContain(
+      "6d6 de dano de fogo em todas as criaturas e objetos livres na área",
+    );
+
+    const blackHoleEntries = spells.filter(
+      ({ id }) => id === "buraco-negro",
+    );
+    expect(blackHoleEntries.map(({ type }) => type).sort()).toEqual([
+      "arcane",
+      "divine",
+    ]);
+    expect(blackHoleEntries[0]).toMatchObject({
+      circle: 5,
+      school: "conjuration",
+      execution: "completa",
+      range: "longo",
+      effect: "buraco negro",
+      duration: "3 rodadas",
+      resistance: "Fortitude parcial",
+      enhancements: [
+        {
+          cost: "+5 PM",
+          description: "Você não é afetado pelo buraco negro.",
+        },
+      ],
+    });
+    expect(blackHoleEntries[0].description).toContain(
+      "são sugadas, desaparecendo para sempre",
+    );
+  });
+
   test("classifica corretamente as magias arcanas da letra A na v1.3", () => {
     expect(getSpellById("alterar-memoria")).toMatchObject({
       circle: 4,
