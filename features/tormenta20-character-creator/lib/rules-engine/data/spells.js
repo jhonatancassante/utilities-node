@@ -1150,7 +1150,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "sustentada",
     "resistance": null,
-    "description": "Conjura seis esqueletos capangas Médios feitos de energia negativa em espaços desocupados dentro do alcance. Com uma ação de movimento, você os comanda para andar; cada esqueleto causa 1d6+2 de dano de trevas. Eles têm Força 2, Destreza 2, Defesa 18, 1 PV e os demais atributos nulos; falham automaticamente em testes de resistência e opostos, mas são imunes a atordoamento, cansaço, dano não letal, doença, encantamento, frio, ilusão, paralisia, sono e veneno. Desaparecem quando chegam a 0 PV ou quando a magia termina e não agem sem receber ordens. Usos criativos fora de combate ficam a critério do mestre.",
+    "description": "Você conjura seis esqueletos capangas de tamanho Médio feitos de energia negativa em espaços desocupados dentro do alcance. Você pode gastar uma ação de movimento para fazer os mortos-vivos andarem (eles têm deslocamento 9m) ou uma ação padrão para fazê-los causar dano a criaturas adjacentes (1d6+2 pontos de dano de trevas cada). Os esqueletos têm For 2, Des 2, Defesa 18 e todos os outros atributos nulos; eles têm 1 PV e falham automaticamente em qualquer teste de resistência ou oposto, mas são imunes a atordoamento, cansaço, dano não letal, doença, encantamento, frio, ilusão, paralisia, sono e veneno. Eles desaparecem quando são reduzidos a 0 PV ou no fim da cena. Os mortos-vivos não agem sem receber uma ordem. Usos criativos para capangas fora de combate ficam a critério do mestre.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -1453,6 +1453,10 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Também afeta espíritos e monstros na área. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Também afeta construtos, espíritos, monstros e mortos-vivos na área. Requer 3º círculo."
       }
     ]
   },
@@ -1709,7 +1713,7 @@ const spellDetailsById = {
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
-    "description": "Você é envolto por uma esfera mágica brilhante de 3 metros de raio que detém qualquer magia de 2º círculo ou menor. Magias não podem ser lançadas contra alvos dentro do globo e magias de área não produzem efeito nele; magias ainda podem ser lançadas de dentro para fora. Uma magia de dissipação só encerra o globo se for direcionada diretamente a você. Efeitos mágicos que entram na esfera são suprimidos, não dissipados, e voltam a funcionar ao sair, se ainda estiverem na duração. O globo é imóvel e não afeta criaturas ou objetos.",
+    "description": "Você cria uma esfera imóvel de energia que protege contra magias de 1º e 2º círculos. O globo tem 3m de raio e acompanha você. Magias de 1º e 2º círculos não afetam criaturas dentro da esfera, e magias lançadas de dentro da esfera não afetam criaturas fora dela. Uma magia que dissipe outras magias só dissipa o globo se for usada diretamente sobre você, não o afetando se usada em área. Efeitos mágicos não são dissipados quando entram na esfera, apenas suprimidos (voltam a funcionar fora do globo, caso sua duração não tenha acabado). O globo é imóvel e não tem efeito sobre criaturas ou objetos. Após lançá-lo, você pode entrar ou sair livremente.",
     "enhancements": [
       {
         "cost": "+4 PM",
@@ -2902,17 +2906,17 @@ const spellDetailsById = {
   "telecinesia": {
     execution: "padrão",
     range: "médio",
-    summary:
-      "Move criaturas e objetos com força mental contínua ou os arremessa violentamente.",
+    summary: "Move e arremessa criaturas e objetos com a mente.",
     target: "veja texto",
-    duration: "sustentada ou instantânea",
-    resistance: "Vontade anula (veja texto)",
+    duration: "sustentada ou instantânea (veja texto)",
+    resistance: "veja texto",
     description:
-      "Você move criaturas e objetos por concentração. Com Força Contínua, desloca uma criatura ou objeto de até 200 kg em até 6 m por rodada, em qualquer direção dentro do alcance; uma criatura pode anular o efeito sobre si ou sobre um objeto que possua com um teste de Vontade. O alvo cai se sair do alcance ou quando a magia terminar. Com Empurrão Violento, arremessa de uma só vez até dez objetos, respeitando o limite total de 200 kg e mantendo-os a até 3 m uns dos outros. Objetos arremessados podem atingir criaturas no trajeto, causando dano de impacto proporcional ao peso: de 1 ponto por 10 kg, para objetos macios, até 1d6 por 10 kg, para objetos duros, pontiagudos ou afiados. Criaturas também podem ser arremessadas, mas podem evitar o efeito com um teste de Vontade; se atingirem uma superfície sólida, sofrem 1d6 pontos de dano de impacto para cada 3 m percorridos.",
+      "Você move objetos ou criaturas se concentrando. Ao lançar a magia, escolha uma das opções a seguir. Força Contínua: você move uma criatura Média ou menor, ou objeto de até 10 espaços, a até 6m por rodada. Uma criatura pode anular o efeito sobre ela, ou sobre um objeto que possua, passando num teste de Vontade. O alvo pode ser movido em qualquer direção dentro do alcance. Ele cai no chão se sair do alcance ou a magia terminar. Duração: sustentada. Empurrão Violento: nesta versão a energia mágica é expelida de uma única vez e arremessa até 10 objetos (no máximo 10 espaços). Os objetos devem estar a até 3m uns dos outros e podem ser arremessados até o alcance da magia. Objetos arremessados podem atingir criaturas em seu caminho, causando de 1 ponto de dano de impacto por espaço (objetos macios, sem pontas ou sem fio) até 1d6 pontos de dano por espaço (objetos duros, pontudos ou afiados). Criaturas atingidas têm direito a um teste de Reflexos para reduzir o dano à metade. Criaturas Médias ou menores podem ser arremessadas, mas têm direito a um teste de Vontade para evitar o efeito (em si mesmas ou em objetos que estejam segurando). Uma criatura arremessada contra uma superfície sólida sofre 1d6 pontos de dano de impacto para cada 3m que “voou” no deslocamento (incluindo outras criaturas; nesse caso, ambas sofrem o dano). Duração: instantânea.",
     enhancements: [
       {
         cost: "+3 PM",
-        description: "Aumenta o limite de peso em 100 kg.",
+        description:
+          "Aumenta o tamanho máximo da criatura em uma categoria (para Grande, Enorme e Colossal) ou dobra a quantidade de espaços do objeto.",
       },
     ],
   },
@@ -3305,7 +3309,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+9 PM",
-        "description": "Muda o alcance para médio, a área para uma esfera com 3 m de raio e o alvo para criaturas escolhidas. Cria um fio de energia que prende todos os alvos ao centro da área. Requer 4º círculo."
+        "description": "Muda o alcance para médio, a área para uma esfera com 3 m de raio e o alvo para criaturas escolhidas. Cria um fio de energia que prende todos os alvos ao centro da área."
       }
     ]
   },
@@ -3396,7 +3400,7 @@ const spellDetailsById = {
     "target": "1 criatura ou objeto",
     "duration": "1 dia",
     "resistance": null,
-    "description": "A magia oculta o alvo de qualquer meio mágico de detecção, inclusive Detectar Magia. Um conjurador que tente localizá-lo com adivinhação deve vencer um teste de Vontade do alvo; se falhar, a magia de detecção não funciona, mas seus PM são gastos. Quando lançada sobre uma criatura, também protege seu equipamento.",
+    "description": "Esta magia oculta a presença do alvo contra qualquer meio mágico de detecção, inclusive detectar magia. Um conjurador que lance uma magia de adivinhação para detectar a presença ou localização do alvo deve fazer um teste de Vontade. Se falhar, a magia não funciona, mas os PM são gastos mesmo assim. Se for lançada sobre uma criatura, Dificultar Detecção protege tanto a criatura quanto seu equipamento.",
     "enhancements": [
       {
         "cost": "+4 PM",
@@ -3502,7 +3506,7 @@ const spellDetailsById = {
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
-    "description": "Um raio de gelo e ar congelante causa 10d8 de dano de frio e prende o alvo em um bloco de gelo, deixando-o paralisado. Se passar em Fortitude, sofre metade do dano e fica lento por uma rodada em vez de paralisado. O bloco tem 20 PV, RD 10 e vulnerabilidade a fogo; a criatura presa pode tentar rompê-lo com Atletismo.",
+    "description": "Você dispara um raio azul esbranquiçado de gelo e ar congelante. O alvo sofre 10d8 pontos de dano de frio e fica preso em um bloco de gelo (paralisado). Se passar no teste de resistência, sofre metade do dano e, em vez de paralisado, fica lento por uma rodada. É possível quebrar o gelo para libertar uma criatura presa: o bloco tem 20 PV, RD 10 e é vulnerável a fogo. Uma criatura presa pode gastar uma ação completa para fazer um teste de Atletismo e se libertar do gelo (mesma CD para resistir à magia); cada vez que passar no teste, causa 10 pontos de dano ao bloco, ignorando a RD.",
     "enhancements": [
       {
         "cost": "+3 PM",
@@ -3637,7 +3641,7 @@ const spellDetailsById = {
     "target": "1 criatura",
     "duration": "cena ou até ser descarregada",
     "resistance": "Vontade anula; Fortitude parcial",
-    "description": "Você manifesta a imagem daquilo que o alvo mais teme. Apenas a vítima vê a aparição com nitidez; outras criaturas percebem apenas um espectro sombrio. O alvo pode reconhecer a ilusão com Vontade. Se falhar, acredita nela e o espectro avança 18 m por rodada em sua direção. Ao terminar o turno adjacente à vítima, o espectro exige Fortitude: se passar, causa 6d6 de dano de trevas, que não pode reduzir o alvo abaixo de 0 PV nem deixá-lo sangrando; se falhar, a vítima fica com –1 PV e sangrando. O espectro é incorpóreo e imune a magias, exceto efeitos que dissipam outras magias. Desaparece se a vítima ficar inconsciente, se afastar além de alcance longo dele ou se for dissipado."
+    "description": "Usando os medos subconscientes do alvo, você cria uma imagem daquilo que ele mais teme. Apenas a própria vítima pode ver o Assassino Fantasmagórico com nitidez; outras criaturas presentes (incluindo o conjurador) enxergam apenas um espectro sombrio. Quando você lança a magia, o espectro surge adjacente a você e a vítima faz um teste de Vontade. Se ela passar, percebe que o espectro é uma ilusão e a magia é dissipada. Se falhar, acredita na existência do espectro, que então flutua 18m por rodada em direção à vítima, sempre no fim do seu turno. Ele é incorpóreo e imune a magias (exceto magias que dissipam outras). Se o espectro terminar seu turno adjacente à vítima, ela deve fazer um teste de Fortitude. Se passar, sofre 6d6 pontos de dano de trevas (este dano não pode reduzir o alvo a menos de 0 PV e não o deixa sangrando). Se falhar, sofre um colapso, ficando imediatamente com –1 PV e sangrando. O espectro persegue o alvo implacavelmente. Ele desaparece se o alvo ficar inconsciente ou se afastar além de alcance longo dele, ou se for dissipado."
   },
   "muralha-de-ossos": {
     "execution": "padrão",
@@ -3681,7 +3685,7 @@ const spellDetailsById = {
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
-    "description": "Você e seu equipamento passam ao Plano Etéreo, tornando-se invisíveis e incorpóreos, com deslocamento de voo 18 m e capacidade de atravessar objetos sólidos. Você enxerga o plano material em tons de cinza, com visão e audição limitadas a 18 m. Magias de abjuração e essência ainda podem afetá-lo; você não pode atacar nem lançar magias contra criaturas do plano material. Pode se materializar como ação de movimento, encerrando a magia.",
+    "description": "Você e todo o equipamento que está com você são transportados para o plano etéreo, que existe paralelamente ao plano material (o mundo físico). Na prática, é como ser transformado em um fantasma (mas você ainda é considerado uma criatura viva). Uma criatura etérea é invisível (pode alternar entre visível e invisível como ação livre), incorpórea e capaz de se mover em qualquer direção, inclusive para cima e para baixo. Ela enxerga o plano material, mas tudo parece cinza e insubstancial, reduzindo o alcance da visão e audição para 18m. Magias de abjuração e essência afetam criaturas etéreas, mas outras magias, não. Da mesma forma, uma criatura etérea não pode atacar nem lançar magias contra criaturas no plano material. Duas criaturas etéreas podem se afetar normalmente. Uma criatura afetada pode se materializar como uma ação de movimento, encerrando a magia. Uma criatura etérea que se materialize em um espaço ocupado é jogada para o espaço não ocupado mais próximo e sofre 1d6 pontos de dano de impacto para cada 1,5m de deslocamento.",
     "enhancements": [
       {
         "cost": "+5 PM",
@@ -3705,21 +3709,6 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Adiciona uma barra de adamante no valor de T$ 100 como componente material. Você ganha aparência metálica, RD 10, imunidade a atordoamento e a efeitos de cansaço, encantamento, metabolismo, trevas e veneno, além de não precisar respirar."
-      }
-    ]
-  },
-  "telecinese": {
-    "execution": "padrão",
-    "range": "médio",
-    "summary": "Move criaturas e objetos por força mental ou os arremessa violentamente.",
-    "target": "veja descrição",
-    "duration": "sustentada ou instantânea",
-    "resistance": "Vontade anula a Força Contínua; Reflexos reduz à metade o dano do Empurrão Violento",
-    "description": "Ao lançar a magia, escolha um modo. Força Contínua: move uma criatura Média ou menor, ou um objeto de até 10 espaços, até 6 m por rodada em qualquer direção; o alvo pode resistir com Vontade e cai se sair do alcance ou a magia terminar. Empurrão Violento: arremessa até dez objetos, somando no máximo 10 espaços, que estejam a até 3 m uns dos outros. Objetos arremessados podem atingir criaturas no caminho, causando de 1 ponto de dano de impacto por espaço (objetos macios, sem pontas ou sem fio) até 1d6 por espaço (objetos duros, pontudos ou afiados); Reflexos reduz o dano à metade. Criaturas Médias ou menores também podem ser arremessadas, mas podem resistir com Vontade. Uma criatura arremessada contra uma superfície sólida sofre 1d6 pontos de dano de impacto para cada 3 m percorridos; se atingir outra criatura, ambas sofrem o dano.",
-    "enhancements": [
-      {
-        "cost": "+3 PM",
-        "description": "Aumenta em uma categoria o tamanho máximo da criatura afetada (até Grande, Enorme e Colossal) ou dobra a quantidade de espaços do objeto."
       }
     ]
   },
@@ -3775,7 +3764,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "3 rodadas",
     "resistance": "Fortitude parcial",
-    "description": "Você cria um buraco negro em um espaço desocupado. No início de cada um dos três turnos seguintes, todas as criaturas em alcance longo, inclusive você, fazem Fortitude; quem falhar fica caído e é puxado 30 m em direção ao buraco. Objetos soltos também são puxados. Criaturas podem gastar uma ação de movimento para se segurar em algo fixo, recebendo +2 no teste. Criaturas e objetos que iniciem o turno no espaço do buraco devem gastar uma ação de movimento e fazer Fortitude para escapar rastejando; quem falhar perde a ação. Quem terminar o turno no espaço é sugado e desaparece para sempre.",
+    "description": "Esta magia cria um vácuo capaz de sugar tudo nas proximidades. Escolha um espaço desocupado para o buraco negro. No início de cada um de seus três turnos seguintes, todas as criaturas a até alcance longo do buraco negro, incluindo você, devem fazer um teste de Fortitude. Em caso de falha, ficam caídas e são puxadas 30m na direção do buraco. Objetos soltos também são puxados. Criaturas podem gastar uma ação de movimento para se segurar em algum objeto fixo, recebendo +2 em seus testes de resistência. Criaturas e objetos que iniciem seu turno no espaço do buraco negro devem gastar uma ação de movimento e fazer um teste de Fortitude. Se passarem, podem escapar se arrastando (deslocamento de 1,5m) para longe dele. Se falharem, perdem a ação (mas podem gastar outra para tentar novamente). Se terminarem seu turno no espaço do buraco negro, são sugadas, desaparecendo para sempre. Não se conhece o destino das coisas sugadas pelo buraco negro. Alguns estudiosos sugerem que são enviadas para outros mundos — provavelmente Sombria, reino da deusa Tenebra.",
     "enhancements": [
       {
         "cost": "+5 PM",
@@ -3791,7 +3780,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos parcial",
-    "description": "Meteoros devastam a área, causando 15d6 de dano de impacto e 15d6 de dano de fogo. Quem passar em Reflexos sofre metade do dano total e não fica caído nem agarrado sob os escombros. A área fica coberta de destroços, tornando-se terreno difícil, e por uma nuvem de poeira que fornece camuflagem leve. A magia só pode ser usada a céu aberto.",
+    "description": "Meteoros caem dos céus, devastando a área afetada. Criaturas na área sofrem 15d6 pontos de dano de impacto, 15d6 pontos de dano de fogo e ficam caídas e presas sob os escombros (agarradas). Uma criatura que passe no teste de resistência sofre metade do dano total e não fica caída e agarrada. Uma criatura agarrada pode escapar gastando uma ação padrão e passando em um teste de Atletismo. Toda a área afetada fica coberta de escombros, sendo considerada terreno difícil, e imersa numa nuvem de poeira (camuflagem leve). Esta magia só pode ser utilizada a céu aberto.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -4665,15 +4654,37 @@ const spellDetailsById = {
   }
 };
 
+function getSpellId(name) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+const catalogSpellIds = new Set(
+  [...arcaneSpells, ...divineSpells].flatMap(([, , names]) =>
+    names.map(getSpellId),
+  ),
+);
+const missingSpellDetailIds = [...catalogSpellIds].filter(
+  (id) => !Object.hasOwn(spellDetailsById, id),
+);
+const orphanSpellDetailIds = Object.keys(spellDetailsById).filter(
+  (id) => !catalogSpellIds.has(id),
+);
+
+if (missingSpellDetailIds.length > 0 || orphanSpellDetailIds.length > 0) {
+  throw new Error(
+    `Catálogo de magias inconsistente. Sem detalhes: ${missingSpellDetailIds.join(", ") || "nenhum"}. Registros órfãos: ${orphanSpellDetailIds.join(", ") || "nenhum"}.`,
+  );
+}
+
 function createSpellEntries(type, entries) {
   return entries.flatMap(([circle, school, names]) =>
     names.map((name) => {
-      const id = name
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
+      const id = getSpellId(name);
       const details = spellDetailsById[id];
 
       return {
