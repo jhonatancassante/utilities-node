@@ -171,7 +171,12 @@ describe("progressão das classes de Tormenta20", () => {
     expect(blessing.description).toContain(
       "a magia é revertida ao conjurador",
     );
-    expect(blessing.description).toContain("invocar sua montaria");
+    expect(blessing.description).toContain("invocar uma montaria até o fim da cena");
+    expect(blessing.description).toContain("parceiro veterano");
+    expect(blessing.description).toContain("mestre a partir do 11º nível");
+    expect(blessing.description).toContain("fica atordoado por uma rodada");
+    expect(blessing.description).toContain("após um dia de prece e meditação");
+    expect(blessing.description).toContain("cumulativo com outros efeitos");
   });
 
   test("descreve corretamente o aprendizado de magias do clérigo", () => {
