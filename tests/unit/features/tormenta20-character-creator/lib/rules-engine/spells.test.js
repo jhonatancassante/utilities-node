@@ -70,6 +70,147 @@ describe("catálogo de magias de Tormenta20", () => {
     );
   });
 
+  test("confere as magias da letra C na lista arcana da v1.3", () => {
+    expect(getSpellById("campo-antimagia")).toMatchObject({
+      circle: 4, school: "abjuration", execution: "padrão", range: "pessoal",
+      target: "você", duration: "sustentada", resistance: null,
+    });
+    expect(getSpellById("campo-antimagia").description).toContain(
+      "habilidade mágica ou item mágico",
+    );
+    expect(getSpellById("campo-antimagia").description).toContain(
+      "como Dissipar Magia",
+    );
+
+    expect(getSpellById("campo-de-forca")).toMatchObject({
+      circle: 2, school: "abjuration",
+      enhancements: expect.arrayContaining([
+        expect.objectContaining({ cost: "+1 PM" }),
+        expect.objectContaining({ cost: "+3 PM" }),
+        expect.objectContaining({ cost: "+7 PM" }),
+        expect.objectContaining({ cost: "+9 PM" }),
+      ]),
+    });
+    expect(getSpellById("camuflagem-ilusoria")).toMatchObject({
+      circle: 2, school: "illusion", execution: "padrão", range: "toque",
+      target: "1 criatura", duration: "cena",
+      enhancements: [
+        expect.objectContaining({ cost: "+3 PM" }),
+        expect.objectContaining({ cost: "+7 PM" }),
+      ],
+    });
+
+    const meteorSwarm = getSpellById("chuva-de-meteoros");
+    expect(meteorSwarm).toMatchObject({
+      circle: 5, school: "conjuration", execution: "completa", range: "longo",
+      area: "quadrado com 18 m de lado", duration: "instantânea",
+      resistance: "Reflexos parcial", enhancements: [{ cost: "+2 PM" }],
+    });
+    expect(meteorSwarm.description).toContain("Atletismo (CD da magia)");
+    expect(meteorSwarm.description).toContain("camuflagem parcial");
+
+    for (const id of ["compreensao", "conjurar-mortos-vivos"]) {
+      expect(
+        spells.filter(({ id: spellId }) => spellId === id).map(({ type }) => type).sort(),
+      ).toEqual(["arcane", "divine"]);
+    }
+    expect(getSpellById("compreensao").description).toContain(
+      "ouvir os pensamentos de uma criatura tocada",
+    );
+    expect(getSpellById("compreensao").enhancements[2].description).toContain(
+      "O mestre decide se a criatura sabe ou não a informação procurada",
+    );
+    expect(getSpellById("concentracao-de-combate")).toMatchObject({
+      circle: 1, school: "divination", execution: "livre", range: "pessoal",
+      target: "você", duration: "1 rodada",
+    });
+
+    expect(getSpellById("conjurar-elemental")).toMatchObject({
+      circle: 4, school: "conjuration", execution: "completa", range: "médio",
+      effect: "parceiro elemental", duration: "sustentada",
+    });
+    const conjureMonster = getSpellById("conjurar-monstro");
+    expect(conjureMonster).toMatchObject({
+      circle: 1, school: "conjuration", execution: "completa", range: "curto",
+      effect: "1 criatura conjurada", duration: "sustentada",
+    });
+    expect(conjureMonster.enhancements.map(({ cost }) => cost)).toEqual([
+      "+1 PM", "+1 PM", "+1 PM", "+2 PM", "+2 PM", "+2 PM",
+      "+4 PM", "+5 PM", "+9 PM", "+9 PM", "+9 PM", "+14 PM",
+    ]);
+    expect(getSpellById("contato-extraplanar")).toMatchObject({
+      circle: 3, school: "divination", execution: "completa", range: "pessoal",
+      target: "você", duration: "1 dia",
+      enhancements: [
+        expect.objectContaining({ cost: "+2 PM" }),
+        expect.objectContaining({ cost: "+8 PM" }),
+      ],
+    });
+
+    expect(getSpellById("controlar-a-gravidade")).toMatchObject({
+      circle: 4, school: "transmutation", area: "cubo de 12 m de lado",
+      duration: "sustentada",
+    });
+    expect(getSpellById("controlar-o-tempo")).toMatchObject({
+      circle: 5, school: "transmutation", execution: "padrão",
+      range: "veja descrição", target: "veja descrição",
+      duration: "veja descrição",
+    });
+    expect(getSpellById("convocacao-instantanea")).toMatchObject({
+      circle: 3, school: "conjuration", execution: "padrão",
+      range: "ilimitado", duration: "instantânea",
+      enhancements: expect.arrayContaining([
+        expect.objectContaining({ cost: "+1 PM" }),
+        expect.objectContaining({ cost: "+2 PM" }),
+      ]),
+    });
+
+    expect(getSpellById("cranio-voador-de-vladislav")).toMatchObject({
+      circle: 2, school: "necromancy", execution: "padrão", range: "médio",
+      target: "1 criatura", duration: "instantânea",
+      resistance: "Fortitude parcial",
+      enhancements: [
+        expect.objectContaining({ cost: "+2 PM" }),
+        expect.objectContaining({ cost: "+2 PM" }),
+      ],
+    });
+    expect(getSpellById("cranio-voador-de-vladislav").description).toContain(
+      "demais criaturas na área também têm direito ao teste de resistência",
+    );
+    expect(getSpellById("criar-ilusao")).toMatchObject({
+      circle: 1, school: "illusion", execution: "padrão", range: "médio",
+      effect: "ilusão de até 4 cubos de 1,5 m", duration: "cena",
+      resistance: "Vontade desacredita",
+    });
+
+    const expectedEnhancementCosts = {
+      "campo-de-forca": ["+1 PM", "+3 PM", "+7 PM", "+7 PM", "+9 PM"],
+      "camuflagem-ilusoria": ["+3 PM", "+7 PM"],
+      "chuva-de-meteoros": ["+2 PM"],
+      compreensao: ["+1 PM", "+2 PM", "+2 PM", "+5 PM"],
+      "concentracao-de-combate": ["+2 PM", "+5 PM", "+9 PM", "+14 PM"],
+      "conjurar-elemental": ["+5 PM", "+5 PM"],
+      "conjurar-monstro": [
+        "+1 PM", "+1 PM", "+1 PM", "+2 PM", "+2 PM", "+2 PM",
+        "+4 PM", "+5 PM", "+9 PM", "+9 PM", "+9 PM", "+14 PM",
+      ],
+      "conjurar-mortos-vivos": ["+2 PM", "+3 PM", "+7 PM"],
+      "contato-extraplanar": ["+2 PM", "+8 PM"],
+      "convocacao-instantanea": ["+1 PM", "+1 PM", "+2 PM", "+2 PM"],
+      "cranio-voador-de-vladislav": ["+2 PM", "+2 PM"],
+      "criar-ilusao": [
+        "+1 PM", "+1 PM", "+1 PM", "+1 PM",
+        "+2 PM", "+2 PM", "+2 PM", "+5 PM",
+      ],
+    };
+
+    for (const [id, costs] of Object.entries(expectedEnhancementCosts)) {
+      expect(getSpellById(id).enhancements.map(({ cost }) => cost)).toEqual(
+        costs,
+      );
+    }
+  });
+
   test("confere as magias da letra B na lista arcana da v1.3", () => {
     const elementalBarrage = getSpellById("barragem-elemental-de-vectorius");
     expect(elementalBarrage).toMatchObject({
@@ -112,7 +253,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "+3 PM",
     ]);
     expect(fireball.description).toContain(
-      "6d6 de dano de fogo em todas as criaturas e objetos livres na área",
+      "6d6 de dano de fogo a todas as criaturas e objetos livres na área",
     );
 
     const blackHoleEntries = spells.filter(
