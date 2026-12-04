@@ -97,7 +97,7 @@ describe("auditoria das raças de Tormenta20 v1.3", () => {
       kliren: 28,
       medusa: 28,
       osteon: 29,
-      merfolk: 29,
+      merfolk: 30,
       sylph: 30,
       suraggel: 30,
       trog: 31,
