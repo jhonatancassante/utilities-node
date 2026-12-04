@@ -19,6 +19,8 @@ export const spellcastingRules = Object.freeze({
     maximumManaSpentPerSpell: "characterLevel + applicableBonuses",
     enhancementRules: {
       increasesAreCumulative: true,
+      reductionsAreCumulative: false,
+      minimumManaCost: 1,
       sameCharacteristicChangesDoNotStack: true,
       trickIsMutuallyExclusive: true,
       classSpellCirclePrerequisiteUsesLearningClass: true,

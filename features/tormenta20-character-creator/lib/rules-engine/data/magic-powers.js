@@ -29,7 +29,10 @@ export const magicPowers = Object.freeze({
   "foco-em-magia": {
     requirements: { classFeature: "spellcasting" },
     repeatable: true,
-    effect: { selectedSpellManaCost: -1 },
+    effect: {
+      selectedSpellManaCost: -1,
+      cumulativeWithOtherReductions: true,
+    },
     description:
       "Escolhe uma magia que possa lançar; o custo dela diminui em 1 PM. Pode ser escolhido novamente para outra magia.",
   },
