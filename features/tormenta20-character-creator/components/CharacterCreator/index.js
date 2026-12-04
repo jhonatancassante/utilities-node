@@ -35,6 +35,7 @@ import {
 } from "../../lib/rules-engine/spellcasting.js";
 import { getClassLevelFeatures } from "../../lib/rules-engine/data/class-progressions.js";
 import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
+import { initialMoneyByLevel, rollInitialMoney } from "../../lib/rules-engine/starting-money.js";
 import styles from "./CharacterCreator.module.css";
 
 const initialAttributes = Object.fromEntries(
@@ -344,8 +345,17 @@ function CharacterCreator() {
   const [draft, setDraft] = useState(initialDraft);
   const [submitted, setSubmitted] = useState(false);
   const [progressionSummary, setProgressionSummary] = useState(null);
+  const [initialMoneyState, setInitialMoneyState] = useState(null);
   const [hasStarted, setHasStarted] = useState(false);
   const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
+
+  const currentCharacterLevel = progressionSummary?.characterLevel;
+  const initialMoney =
+    initialMoneyState?.level === currentCharacterLevel
+      ? initialMoneyState.value
+      : currentCharacterLevel === 1
+        ? null
+        : initialMoneyByLevel[currentCharacterLevel];
   const initialSpellcastingProgress = useMemo(() => {
     if (!["arcanist", "bard", "cleric", "druid"].includes(draft.classId)) {
       return null;
@@ -2482,7 +2492,7 @@ function CharacterCreator() {
             )}
             {draft.classId === "cleric" && draft.worshipPantheon && (
               <>
-                <p className={styles.note}>
+                <p className={styles.helper}>
                   O Clérigo do Panteão não recebe poderes concedidos, usa a maça
                   como arma preferida e não pode usar armas cortantes ou
                   perfurantes.
@@ -2550,7 +2560,7 @@ function CharacterCreator() {
               )}
             {selectedDeity && (
               <div className={styles.subsection}>
-                <p className={styles.note}>
+                <p className={styles.helper}>
                   <strong>Obrigações e restrições:</strong>{" "}
                   {selectedDeity.obligationsAndRestrictions}
                 </p>
@@ -2590,6 +2600,36 @@ function CharacterCreator() {
               summary={validation.equipmentLoad}
               movement={validation.derivedStats?.movement}
             />
+            <div className={styles.subsection}>
+              <h3>Dinheiro inicial</h3>
+              <p className={styles.helper}>
+                {progressionSummary?.characterLevel > 1
+                  ? "Valor fixo da Tabela 3-1 para o nível atual. O valor é atualizado automaticamente ao subir ou descer de nível."
+                  : "No 1º nível, role 4d6 e some os resultados para determinar o dinheiro inicial."}
+              </p>
+              {progressionSummary?.characterLevel === 1 ? (
+                <div className={styles.actions}>
+                  <button type="button" onClick={() => setInitialMoneyState({ level: 1, value: rollInitialMoney() })}>
+                    Rolar 4d6 T$
+                  </button>
+                  {initialMoney !== null && <strong>Saldo inicial: T$ {initialMoney}</strong>}
+                </div>
+              ) : (
+                <label className={styles.field}>
+                  <span>Saldo inicial (T$ {initialMoneyByLevel[progressionSummary?.characterLevel] ?? "—"})</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={initialMoney ?? initialMoneyByLevel[progressionSummary?.characterLevel] ?? ""}
+                    onChange={(event) => setInitialMoneyState({ level: currentCharacterLevel, value: Math.max(0, Number(event.target.value) || 0) })}
+                  />
+                </label>
+              )}
+              {progressionSummary?.characterLevel === 1 && initialMoney === null && (
+                <p className={styles.helper}>Ao retornar ao 1º nível, o saldo é zerado para uma nova rolagem de 4d6.</p>
+              )}
+            </div>
           </section>
 
           <div className={styles.actions}>

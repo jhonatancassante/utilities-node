@@ -348,3 +348,32 @@ describe("cálculo integrado de equipamentos e carga", () => {
     expect(result.errors).toContain("O inventário contém um item ou quantidade inválida.");
   });
 });
+
+
+describe("itens personalizados no inventário", () => {
+  test("contabiliza itens personalizados quando seus espaços são informados", () => {
+    const result = calculateEquipmentLoad({
+      attributes: { strength: 0 },
+      equipment: { items: [{ type: "custom", id: "custom-1", name: "Ferramenta agrícola", spaces: 2, quantity: 3 }] },
+    });
+    expect(result.carriedSpaces).toBe(6);
+    expect(result.errors).toEqual([]);
+  });
+
+  test("mantém itens personalizados sem peso na lista sem inventar carga", () => {
+    const result = calculateEquipmentLoad({
+      attributes: { strength: 0 },
+      equipment: { items: [{ type: "custom", id: "custom-2", name: "Uniforme militar", spaces: null, quantity: 1 }] },
+    });
+    expect(result.carriedSpaces).toBe(0);
+    expect(result.errors).toEqual([]);
+  });
+
+  test("rejeita itens personalizados sem nome", () => {
+    const result = calculateEquipmentLoad({
+      attributes: { strength: 0 },
+      equipment: { items: [{ type: "custom", id: "custom-3", name: " ", spaces: null, quantity: 1 }] },
+    });
+    expect(result.errors).toContain("Itens personalizados precisam ter um nome.");
+  });
+});
