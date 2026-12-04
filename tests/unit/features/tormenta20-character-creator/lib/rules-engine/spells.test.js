@@ -374,6 +374,9 @@ describe("catálogo de magias de Tormenta20", () => {
       ({ id }) => id === "disfarce-ilusorio",
     );
     expect(illusoryDisguise.enhancements).toHaveLength(5);
+    expect(illusoryDisguise.enhancements[0].description).toContain(
+      "pequena alteração inofensiva e persistente",
+    );
     expect(illusoryDisguise.enhancements[1]).toEqual({
       cost: "+1 PM",
       description:
