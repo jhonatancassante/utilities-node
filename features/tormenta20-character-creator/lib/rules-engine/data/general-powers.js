@@ -112,7 +112,7 @@ const entries = [
     "estilo-de-arma-e-escudo",
     "Estilo de Arma e Escudo",
     "combat",
-    { proficiency: "shields" },
+    { all: [{ trainedSkill: "fight" }, { proficiency: "shields" }] },
   ],
   [
     "estilo-de-arma-longa",
@@ -183,7 +183,12 @@ const entries = [
     { trainedSkill: "intimidation" },
   ],
   ["proficiencia", "Proficiência", "combat", {}],
-  ["quebrar-aprimorado", "Quebrar Aprimorado", "combat", {}],
+  [
+    "quebrar-aprimorado",
+    "Quebrar Aprimorado",
+    "combat",
+    { power: "ataque-poderoso" },
+  ],
   [
     "reflexos-de-combate",
     "Reflexos de Combate",
@@ -191,7 +196,7 @@ const entries = [
     { attribute: "dexterity", minimum: 1 },
   ],
   ["saque-rapido", "Saque Rápido", "combat", { trainedSkill: "initiative" }],
-  ["trespassar", "Trespassar", "combat", {}],
+  ["trespassar", "Trespassar", "combat", { power: "ataque-poderoso" }],
   [
     "vitalidade",
     "Vitalidade",
