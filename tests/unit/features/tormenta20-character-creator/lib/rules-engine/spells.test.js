@@ -398,6 +398,12 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(dragonSlayer.description).toContain(
       "20d12 pontos de dano de essência",
     );
+    expect(dragonSlayer.description).toContain(
+      "Sempre que rola 12 em um dado de dano",
+    );
+    expect(dragonSlayer.description).toContain(
+      "execução lenta dificulta seu uso em combate",
+    );
     expect(dragonSlayer.enhancements).toEqual([
       {
         cost: "+1 PM",
