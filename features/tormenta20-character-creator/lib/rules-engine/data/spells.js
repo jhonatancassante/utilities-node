@@ -3702,7 +3702,6 @@ const spellDetailsById = {
       }
     ]
   },
-,
   "mata-dragao": {
     "execution": "duas rodadas",
     "range": "pessoal",
