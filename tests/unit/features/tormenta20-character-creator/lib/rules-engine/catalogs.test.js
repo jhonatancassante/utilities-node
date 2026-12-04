@@ -42,9 +42,14 @@ describe("catálogos de Tormenta20", () => {
       requiresOtherWeaponAttack: true,
     });
     expect(races.trog.traits.foulOdor).toMatchObject({
+      activation: "standard",
+      cost: 2,
+      range: "close",
+      excludedRaces: ["trog"],
       save: "fortitude",
       saveAgainst: "poison",
       difficultyAttribute: "constitution",
+      duration: "1d6-rounds",
       successfulSaveImmunityDays: 1,
     });
     expect(races.medusa.traits.stunningGaze).toMatchObject({

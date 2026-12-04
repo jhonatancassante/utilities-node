@@ -407,6 +407,7 @@ export const races = Object.freeze({
         activation: "standard",
         cost: 2,
         range: "close",
+        excludedRaces: ["trog"],
         save: "fortitude",
         saveAgainst: "poison",
         difficultyAttribute: "constitution",
