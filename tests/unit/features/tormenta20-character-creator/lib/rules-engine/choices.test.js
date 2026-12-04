@@ -550,7 +550,7 @@ describe("motor de regras de Tormenta20 — Memória Póstuma", () => {
           posthumousMemory: {
             type: "humanoid-race-feature",
             raceId: "dwarf",
-            featureId: "darkvision",
+            featureId: "rock-knowledge",
           },
         },
       }).valid,
