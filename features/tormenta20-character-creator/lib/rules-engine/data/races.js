@@ -398,7 +398,7 @@ export const races = Object.freeze({
         },
       },
     },
-    sourcePage: 31,
+    sourcePage: 30,
   },
   trog: {
     id: "trog",
