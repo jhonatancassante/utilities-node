@@ -267,7 +267,7 @@ const classFeatureDefinitions = {
     (value) => `craft-superior-item-${value}`,
     (value) => `Fabricar Item Superior ${value}`,
     (value) =>
-      `Você recebe um item superior com até ${value} melhorias e pode fabricar itens superiores com essa quantidade de melhorias. A progressão amplia o limite de melhorias que você consegue incorporar; o item recebido não exige custo ou tempo de fabricação.`,
+      `Você recebe um item superior de até T$ 2.000 com ${value} melhoria(s) e pode fabricar itens superiores com até esse número de melhorias. Nos níveis seguintes, substitui o item recebido por outro com mais melhorias. O item recebido não exige custo nem tempo de fabricação; itens fabricados depois seguem as regras normais.`,
   ),
   merchant: {
     name: "Comerciante",
