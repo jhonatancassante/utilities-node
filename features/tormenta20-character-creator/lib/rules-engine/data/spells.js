@@ -144,7 +144,6 @@ const arcaneSpells = [
       "Telecinesia",
       "Transformação de Guerra",
       "Voo",
-      "Controlar a Gravidade",
       "Desintegrar",
       "Forma Etérea",
     ],
@@ -158,7 +157,7 @@ const arcaneSpells = [
     ["Conjurar Elemental", "Mão Poderosa de Talude", "Viagem Planar"],
   ],
   [4, "necromancy", ["Assassino Fantasmagórico"]],
-  [4, "transmutation", ["Animar Objetos"]],
+  [4, "transmutation", ["Animar Objetos", "Controlar a Gravidade"]],
   [5, "abjuration", ["Aprisionamento", "Engenho de Mana", "Invulnerabilidade"]],
   [5, "divination", ["Alterar Destino", "Projetar Consciência"]],
   [5, "conjuration", ["Buraco Negro", "Chuva de Meteoros", "Semiplano"]],
@@ -790,7 +789,7 @@ const spellDetailsById = {
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
-    "description": "Você é envolvido por uma barreira invisível de 3 metros de raio. Habilidades mágicas e itens mágicos que entrem nela ficam suprimidos enquanto permanecerem na área; criaturas convocadas que entrarem desaparecem e retornam à mesma posição quando o campo termina, se a duração da convocação ainda estiver ativa. Criaturas mágicas ou imbuídas de magia não são diretamente afetadas, mas não podem usar magias ou habilidades mágicas dentro do campo. Magias que dissipam outras não encerram o campo, dois campos na mesma área não se anulam, e artefatos e deuses maiores não são afetados.",
+    "description": "Você é cercado por uma barreira invisível com 3 metros de raio que o acompanha. A barreira suprime habilidades mágicas e itens mágicos que entrem em sua área enquanto permanecerem nela. Criaturas convocadas que entrem em um Campo Antimagia desaparecem e reaparecem na mesma posição quando a duração do campo termina, desde que a duração da magia que as convocou ainda esteja ativa. Criaturas mágicas ou imbuídas com magia durante sua criação não são diretamente afetadas pelo Campo Antimagia. Entretanto, como qualquer criatura, não podem usar magias ou habilidades mágicas dentro dele. Magias que dissipam outras magias, como Dissipar Magia, não dissipam um Campo Antimagia. Dois Campos na mesma área não se neutralizam. Artefatos e deuses maiores não são afetados por um Campo Antimagia.",
     "enhancements": []
   },
   "campo-de-forca": {
@@ -979,7 +978,7 @@ const spellDetailsById = {
     "target": "1 criatura ou texto",
     "duration": "cena",
     "resistance": "Vontade anula (veja descrição)",
-    "description": "Concede compreensão sobrenatural. Ao tocar um texto, você entende suas palavras mesmo sem conhecer o idioma. Ao tocar uma criatura inteligente, consegue se comunicar com ela mesmo sem compartilhar um idioma. Ao tocar uma criatura não inteligente, como um animal, percebe seus sentimentos.",
+    "description": "Concede compreensão sobrenatural. Ao tocar um texto, você entende suas palavras mesmo sem conhecer o idioma. Ao tocar uma criatura inteligente, consegue se comunicar com ela mesmo sem compartilhar um idioma. Ao tocar uma criatura não inteligente, como um animal, percebe seus sentimentos. Você também pode gastar uma ação de movimento para ouvir os pensamentos de uma criatura tocada (você “ouve” o que o alvo está pensando), mas um alvo involuntário tem direito a um teste de Vontade para proteger seus pensamentos e evitar este efeito.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -991,7 +990,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, permite vasculhar os pensamentos dela para extrair informações; o alvo pode fazer Vontade para anular."
+        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, permite vasculhar os pensamentos dela para extrair informações; o alvo pode fazer Vontade para anular. O mestre decide se a criatura sabe ou não a informação procurada."
       },
       {
         "cost": "+5 PM",
@@ -3321,7 +3320,7 @@ const spellDetailsById = {
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
-    "description": "Um crânio envolto em energia negativa atinge o alvo, causando 4d8+4 de dano de trevas. O impacto produz um som horrendo: o alvo fica abalado e inimigos a até 3 m também podem ficar abalados; criaturas já abaladas ficam apavoradas por 1d4 rodadas. Passar em Fortitude reduz o dano à metade e evita a condição.",
+    "description": "Um crânio envolto em energia negativa atinge o alvo, causando 4d8+4 de dano de trevas. O impacto produz um som horrendo: o alvo fica abalado e inimigos a até 3 m também podem ficar abalados; criaturas já abaladas ficam apavoradas por 1d4 rodadas. Passar em Fortitude reduz o dano à metade e evita a condição; as demais criaturas na área também têm direito ao teste de resistência para evitar a condição.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -3781,7 +3780,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos parcial",
-    "description": "Meteoros caem dos céus, devastando a área afetada. Criaturas na área sofrem 15d6 pontos de dano de impacto, 15d6 pontos de dano de fogo e ficam caídas e presas sob os escombros (agarradas). Uma criatura que passe no teste de resistência sofre metade do dano total e não fica caída e agarrada. Uma criatura agarrada pode escapar gastando uma ação padrão e passando em um teste de Atletismo. Toda a área afetada fica coberta de escombros, sendo considerada terreno difícil, e imersa numa nuvem de poeira (camuflagem leve). Esta magia só pode ser utilizada a céu aberto.",
+    "description": "Meteoros caem dos céus, devastando a área afetada. Criaturas na área sofrem 15d6 pontos de dano de impacto, 15d6 pontos de dano de fogo e ficam caídas e presas sob os escombros (agarradas). Uma criatura que passe no teste de resistência sofre metade do dano total e não fica caída e agarrada. Uma criatura agarrada pode escapar gastando uma ação padrão e passando em um teste de Atletismo (CD da magia). Toda a área afetada fica coberta de escombros, sendo considerada terreno difícil, e imersa numa nuvem de poeira densa (camuflagem parcial). Esta magia só pode ser utilizada a céu aberto.",
     "enhancements": [
       {
         "cost": "+2 PM",
