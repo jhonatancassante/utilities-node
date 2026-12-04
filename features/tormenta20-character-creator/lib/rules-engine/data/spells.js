@@ -1300,6 +1300,7 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "curto",
     "summary": "Faz um objeto emitir luz sem produzir calor.",
+    "area": "esfera com 6 m de raio",
     "target": "1 objeto",
     "duration": "cena",
     "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
@@ -1790,7 +1791,7 @@ const spellDetailsById = {
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
-    "description": "O alvo fica imune a efeitos de movimento e ignora efeitos que impeçam ou restrinjam seu deslocamento. Também pode usar habilidades que exigem liberdade de movimentos mesmo quando estiver usando armadura ou escudo.",
+    "description": "O alvo fica imune às condições agarrado e paralisado e ignora efeitos que impeçam, restrinjam ou reduzam seu deslocamento. Também pode usar habilidades que exigem liberdade de movimentos mesmo quando estiver usando armadura ou escudo.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -3256,11 +3257,11 @@ const spellDetailsById = {
     "target": "1 criatura",
     "duration": "1 dia",
     "resistance": "Fortitude anula",
-    "description": "Uma marca idêntica surge na pele do conjurador e do alvo, conectando seus corpos. Enquanto a magia durar, sempre que o conjurador sofrer dano ou receber uma condição, o alvo deve fazer um teste de Fortitude; se falhar, sofre o mesmo dano ou adquire a mesma condição. A magia termina se o alvo chegar a 0 PV.",
+    "description": "Uma marca idêntica surge na pele do conjurador e do alvo, conectando seus corpos. Enquanto a magia durar, sempre que o conjurador sofrer dano ou receber uma condição, o alvo deve fazer um teste de Fortitude; se falhar, sofre a mesma quantidade e tipo de dano ou adquire a mesma condição. A magia termina se o alvo chegar a 0 PV.",
     "enhancements": [
       {
         "cost": "+5 PM",
-        "description": "A magia deixa de terminar quando o alvo chega a 0 PV; assim, o dano compartilhado pode efetivamente matá-lo."
+        "description": "Além do normal, o alvo também pode morrer por perda de PV ou se o conjurador morrer. Um teste de Fortitude anula a morte."
       }
     ]
   },
