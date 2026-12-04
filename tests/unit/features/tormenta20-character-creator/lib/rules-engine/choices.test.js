@@ -364,6 +364,39 @@ describe("motor de regras de Tormenta20 — devoções", () => {
   });
 });
 
+describe("motor de regras de Tormenta20 — Memória Póstuma", () => {
+  test("exige outra raça humanoide que não seja humana", () => {
+    for (const raceId of ["human", "golem", "osteon"]) {
+      const result = resolveRaceChoices({
+        raceId: "osteon",
+        selections: {
+          posthumousMemory: {
+            type: "humanoid-race-feature",
+            raceId,
+          },
+        },
+      });
+
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        "Escolha uma raça humanoide válida para Memória Póstuma.",
+      );
+    }
+
+    expect(
+      resolveRaceChoices({
+        raceId: "osteon",
+        selections: {
+          posthumousMemory: {
+            type: "humanoid-race-feature",
+            raceId: "dwarf",
+          },
+        },
+      }).valid,
+    ).toBe(true);
+  });
+});
+
 describe("motor de regras de Tormenta20 — magias raciais", () => {
   test("exige magia de 1º círculo para a Tatuagem Mística do qareen", () => {
     expect(
