@@ -479,6 +479,8 @@ export function validateCharacterCreation(draft) {
         level: 1,
         classChoices: draft.classChoices || {},
         raceId: draft.raceId,
+        fanatic: selectedPowerEntries.includes("fanatico"),
+        additionalMovement: selectedPowerEntries.includes("atletico") ? 3 : 0,
       });
 
       const trainedSkills = new Set([

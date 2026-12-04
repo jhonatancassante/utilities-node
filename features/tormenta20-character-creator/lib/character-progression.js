@@ -1102,6 +1102,8 @@ export function validateCharacterProgression({
         classChoices,
         raceId,
         additionalManaBonusAttributes: [...manaBonusAttributes],
+        fanatic: selectedPowers.general.includes("fanatico"),
+        additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
       });
 
       for (const choice of powerChoices) {

@@ -125,6 +125,47 @@ export function getCombatManeuverSizeModifier({ raceId } = {}) {
   return sizeModifiers[race?.traits?.size || "medium"].combatManeuvers;
 }
 
+export function calculateMovement({
+  raceId,
+  wearingHeavyArmor = false,
+  overloaded = false,
+  fanatic = false,
+  additionalMovement = 0,
+} = {}) {
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  const traits = race?.traits || {};
+  const ignoresArmorAndLoad = traits.ignoresArmorAndLoadMovementPenalty;
+  const armorPenalty =
+    wearingHeavyArmor && !ignoresArmorAndLoad && !fanatic ? 3 : 0;
+  const loadPenalty = overloaded && !ignoresArmorAndLoad ? 3 : 0;
+  const adjustment = additionalMovement - armorPenalty - loadPenalty;
+  const adjusted = (movement) => Math.max(0, movement + adjustment);
+  const landMovement = adjusted(traits.landMovement ?? traits.movement ?? 9);
+  const result = { land: landMovement };
+
+  if (traits.swimmingMovement) {
+    result.swimming = adjusted(traits.swimmingMovement);
+  }
+
+  if (traits.climbMovementEqualsLandMovement) {
+    result.climbing = landMovement;
+  }
+
+  if (traits.flight) {
+    result.flight = {
+      movement: adjusted(traits.flight.movement),
+      costPerRound: traits.flight.costPerRound,
+    };
+  }
+
+  return result;
+}
+
 export function calculateDefenseAttributeBonus({
   attributes,
   classLevels = {},
@@ -173,6 +214,9 @@ export function calculateDerivedStats({
   wearingHeavyArmor = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
+  overloaded = false,
+  fanatic = false,
+  additionalMovement = 0,
 }) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
@@ -227,6 +271,14 @@ export function calculateDerivedStats({
     level,
     maximumHitPoints,
     maximumMana,
+    size: race?.traits?.size || "medium",
+    movement: calculateMovement({
+      raceId,
+      wearingHeavyArmor,
+      overloaded,
+      fanatic,
+      additionalMovement,
+    }),
     defense:
       10 +
       calculateDefenseAttributeBonus({
