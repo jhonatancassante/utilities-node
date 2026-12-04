@@ -59,6 +59,43 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(telekinesis.description).not.toContain("200 kg");
   });
 
+  test("aplica a resistência correta de Alterar Tamanho a objetos de terceiros", () => {
+    const spell = getSpellById("alterar-tamanho");
+
+    expect(spell.resistance).toBe(
+      "Vontade anula se o objeto pertencer a uma criatura involuntária",
+    );
+    expect(spell.description).toContain(
+      "objeto pertencente a uma criatura involuntária",
+    );
+  });
+
+  test("classifica corretamente as magias arcanas da letra A na v1.3", () => {
+    expect(getSpellById("alterar-memoria")).toMatchObject({
+      circle: 4,
+      school: "enchantment",
+    });
+    expect(getSpellById("animar-objetos")).toMatchObject({
+      circle: 4,
+      school: "transmutation",
+    });
+    expect(getSpellById("assassino-fantasmagorico")).toMatchObject({
+      circle: 4,
+      school: "necromancy",
+    });
+
+    const magicWeaponEntries = spells.filter(
+      ({ id }) => id === "arma-magica",
+    );
+    expect(magicWeaponEntries.map(({ type }) => type).sort()).toEqual([
+      "arcane",
+      "divine",
+    ]);
+    expect(magicWeaponEntries[0].description).toContain(
+      "bônus que conta como um encanto",
+    );
+  });
+
   test("completa os dados de magias conforme o texto da edição v1.3", () => {
     const perfectAppearance = spells.find(
       ({ id }) => id === "aparencia-perfeita",

@@ -101,7 +101,7 @@ const arcaneSpells = [
   [
     3,
     "enchantment",
-    ["Imobilizar", "Selo de Mana", "Alterar Memória", "Marionete"],
+    ["Imobilizar", "Selo de Mana", "Marionete"],
   ],
   [
     3,
@@ -133,7 +133,6 @@ const arcaneSpells = [
       "Ferver Sangue",
       "Servo Morto-Vivo",
       "Tentáculos de Trevas",
-      "Assassino Fantasmagórico",
       "Muralha de Ossos",
     ],
   ],
@@ -145,7 +144,6 @@ const arcaneSpells = [
       "Telecinesia",
       "Transformação de Guerra",
       "Voo",
-      "Animar Objetos",
       "Controlar a Gravidade",
       "Desintegrar",
       "Forma Etérea",
@@ -153,11 +151,14 @@ const arcaneSpells = [
   ],
   [4, "abjuration", ["Campo Antimagia", "Libertação"]],
   [4, "divination", ["Sonho", "Visão da Verdade"]],
+  [4, "enchantment", ["Alterar Memória"]],
   [
     4,
     "conjuration",
     ["Conjurar Elemental", "Mão Poderosa de Talude", "Viagem Planar"],
   ],
+  [4, "necromancy", ["Assassino Fantasmagórico"]],
+  [4, "transmutation", ["Animar Objetos"]],
   [5, "abjuration", ["Aprisionamento", "Engenho de Mana", "Invulnerabilidade"]],
   [5, "divination", ["Alterar Destino", "Projetar Consciência"]],
   [5, "conjuration", ["Buraco Negro", "Chuva de Meteoros", "Semiplano"]],
@@ -456,8 +457,8 @@ const spellDetailsById = {
     "summary": "Aumenta ou reduz o tamanho de um objeto mundano em até três categorias e pode alterar sua consistência física.",
     "target": "1 objeto",
     "duration": "1 dia",
-    "resistance": "Vontade anula se o objeto estiver sendo carregado por criatura involuntária",
-    "description": "Aumenta ou diminui em até três categorias o tamanho de um objeto mundano. Também pode mudar sua consistência, tornando-o rígido como pedra ou flexível como seda, sem alterar seus PV ou redução de dano. Se o objeto estiver sendo carregado por uma criatura involuntária, ela pode fazer um teste de Vontade para anular o efeito.",
+    "resistance": "Vontade anula se o objeto pertencer a uma criatura involuntária",
+    "description": "Aumenta ou diminui em até três categorias o tamanho de um objeto mundano. Também pode mudar sua consistência, tornando-o rígido como pedra ou flexível como seda, sem alterar seus PV ou redução de dano. Se lançar a magia em um objeto pertencente a uma criatura involuntária, ela pode fazer um teste de Vontade para anulá-la.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -569,7 +570,7 @@ const spellDetailsById = {
     "target": "você",
     "duration": "cena",
     "resistance": null,
-    "description": "Concede a você rosto idealizado, porte físico garboso, voz melodiosa e olhar sedutor. Se seu Carisma for 5 ou maior, ele aumenta em +2; caso contrário, passa a ser 5. Você também recebe +5 em Diplomacia e Enganação. Quando a magia termina, observadores percebem a mudança e tendem a suspeitar de você; quem o viu sob o efeito também sente que algo está errado ao vê-lo em condições normais. Quando a cena acabar, você pode gastar novamente os PM da magia como ação livre para mantê-la ativa; isso não fornece PV ou PM adicionais.",
+    "description": "Concede a você rosto idealizado, porte físico garboso, voz melodiosa e olhar sedutor. Se seu Carisma for 5 ou maior, ele aumenta em +2; caso contrário, passa a ser 5, contando como um bônus. Você também recebe +5 em Diplomacia e Enganação. Quando a magia termina, observadores percebem a mudança e tendem a suspeitar de você; quem o viu sob o efeito também sente que algo está errado ao vê-lo em condições normais. Quando a cena acabar, você pode gastar novamente os PM da magia como ação livre para mantê-la ativa; isso não fornece PV ou PM adicionais.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -681,7 +682,7 @@ const spellDetailsById = {
     "target": "1 arma empunhada",
     "duration": "cena",
     "resistance": null,
-    "description": "A arma se torna mágica e recebe +1 nos testes de ataque e nas rolagens de dano. Se você estiver empunhando-a, pode usar seu atributo-chave de magia no lugar do atributo normalmente usado nos testes de ataque; esse benefício não se acumula com outros efeitos que façam a mesma substituição.",
+    "description": "A arma é considerada mágica e recebe +1 nos testes de ataque e nas rolagens de dano, bônus que conta como um encanto. Se você a empunhar, pode usar seu atributo-chave de magia no lugar do atributo original nos testes de ataque; esse benefício não se acumula com efeitos que também somem esse atributo.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -3296,15 +3297,15 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Cria um fio de energia que prende o alvo a um ponto fixo no espaço. O alvo não pode se afastar mais de 3 m desse ponto; o fio tem 20 PV e RD 20 e pode ser dissipado por efeitos que libertem criaturas."
+        "description": "Cria um fio de energia esmeralda que prende o alvo a um ponto fixo no espaço dentro do alcance. O ponto não precisa de apoio ou superfície e pode flutuar. O alvo não pode se afastar mais de 3 m dele, nem fisicamente nem por movimento planar. O fio tem 20 PV e RD 20, mas pode ser dissipado por efeitos que libertem criaturas."
       },
       {
         "cost": "+4 PM",
-        "description": "Como o aprimoramento anterior, mas o fio é substituído por uma corrente com 20 PV e RD 40."
+        "description": "Como o aprimoramento anterior, mas substitui o fio por uma corrente de energia com 20 PV e RD 40."
       },
       {
         "cost": "+4 PM",
-        "description": "Muda o alvo para uma área cúbica de 9 m, a duração para permanente e impede qualquer movimento planar de entrada ou saída. Exige uma chave de esmeralda no valor de T$ 2.000.",
+        "description": "Muda o alvo para uma área cúbica de 9 m e a duração para permanente. Nenhum movimento planar pode ser usado para entrar ou sair da área. Exige uma chave de esmeralda no valor de T$ 2.000.",
         "specialCosts": "Chave de esmeralda no valor de T$ 2.000."
       },
       {
