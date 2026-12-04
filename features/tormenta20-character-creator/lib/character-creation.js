@@ -481,6 +481,7 @@ export function validateCharacterCreation(draft) {
         raceId: draft.raceId,
         fanatic: selectedPowerEntries.includes("fanatico"),
         additionalMovement: selectedPowerEntries.includes("atletico") ? 3 : 0,
+        generalPowerIds: selectedPowerEntries,
       });
 
       const trainedSkills = new Set([
@@ -563,6 +564,23 @@ export function validateCharacterCreation(draft) {
                   attributes,
                   level: 1,
                   trained,
+                  otherBonus:
+                    (selectedPowerEntries.includes("vitalidade") &&
+                    skillId === "fortitude"
+                      ? 2
+                      : 0) +
+                    (selectedPowerEntries.includes("esquiva") &&
+                    skillId === "reflexes"
+                      ? 2
+                      : 0) +
+                    (selectedPowerEntries.includes("vontade-de-ferro") &&
+                    skillId === "will"
+                      ? 2
+                      : 0) +
+                    (selectedPowerEntries.includes("sentidos-agucados") &&
+                    skillId === "perception"
+                      ? 2
+                      : 0),
                   raceId: draft.raceId,
                   raceChoices: draft.raceSelections || {},
                   skillAttributeOverrides: selectedPowerEntries.includes(

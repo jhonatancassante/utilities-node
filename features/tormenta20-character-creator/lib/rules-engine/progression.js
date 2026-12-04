@@ -79,6 +79,7 @@ export function calculateMulticlassStats({
   overloaded = false,
   fanatic = false,
   additionalMovement = 0,
+  generalPowerIds = [],
 }) {
   const classEntries = Object.entries(classLevels || {});
 
@@ -186,11 +187,16 @@ export function calculateMulticlassStats({
     0,
   );
 
+  const hasVitality = generalPowerIds.includes("vitalidade");
+  const hasIronWill = generalPowerIds.includes("vontade-de-ferro");
+  const hasDodge = generalPowerIds.includes("esquiva");
+  const hasKeenSenses = generalPowerIds.includes("sentidos-agucados");
+
   return {
     characterLevel,
     classLevels: { ...classLevels },
-    maximumHitPoints,
-    maximumMana,
+    maximumHitPoints: maximumHitPoints + (hasVitality ? characterLevel : 0),
+    maximumMana: maximumMana + (hasIronWill ? Math.floor(characterLevel / 2) : 0),
     size: race?.traits?.size || "medium",
     movement: calculateMovement({
       raceId,
@@ -217,7 +223,16 @@ export function calculateMulticlassStats({
         : 0) +
       armorDefense +
       shieldDefense +
-      otherDefense,
+      otherDefense + (hasDodge ? 2 : 0),
+    savingThrowBonuses: {
+      fortitude: hasVitality ? 2 : 0,
+      reflexes: hasDodge ? 2 : 0,
+      will: hasIronWill ? 2 : 0,
+    },
+    situationalAbilities: {
+      avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,
+      rerollsConcealmentFailure: hasKeenSenses,
+    },
     skillTrainingBonus: getSkillTrainingBonus(characterLevel),
     halfLevel: getSkillLevelBonus(characterLevel),
   };

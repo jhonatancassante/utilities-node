@@ -217,6 +217,7 @@ export function calculateDerivedStats({
   overloaded = false,
   fanatic = false,
   additionalMovement = 0,
+  generalPowerIds = [],
 }) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
@@ -241,8 +242,14 @@ export function calculateDerivedStats({
       constitution +
       (racialHitPoints.perLevel || 0),
   );
+  const hasVitality = generalPowerIds.includes("vitalidade");
+  const hasIronWill = generalPowerIds.includes("vontade-de-ferro");
+  const hasDodge = generalPowerIds.includes("esquiva");
+  const hasKeenSenses = generalPowerIds.includes("sentidos-agucados");
   const maximumHitPoints =
-    firstLevelHitPoints + (level - 1) * hitPointsPerLevel;
+    firstLevelHitPoints +
+    (level - 1) * hitPointsPerLevel +
+    (hasVitality ? level : 0);
   const manaAttribute = characterClass.mana.attribute
     ? attributes?.[characterClass.mana.attribute] || 0
     : characterClass.mana.attributeChoice
@@ -264,7 +271,8 @@ export function calculateDerivedStats({
   const maximumMana =
     (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) * level +
     manaAttribute +
-    firstLevelManaBonus;
+    firstLevelManaBonus +
+    (hasIronWill ? Math.floor(level / 2) : 0);
 
   return {
     level,
@@ -295,7 +303,16 @@ export function calculateDerivedStats({
         : 0) +
       armorDefense +
       shieldDefense +
-      otherDefense,
+      otherDefense + (hasDodge ? 2 : 0),
+    savingThrowBonuses: {
+      fortitude: hasVitality ? 2 : 0,
+      reflexes: hasDodge ? 2 : 0,
+      will: hasIronWill ? 2 : 0,
+    },
+    situationalAbilities: {
+      avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,
+      rerollsConcealmentFailure: hasKeenSenses,
+    },
     skillTrainingBonus: level <= 6 ? 2 : level <= 14 ? 4 : 6,
     halfLevel: Math.floor(level / 2),
   };

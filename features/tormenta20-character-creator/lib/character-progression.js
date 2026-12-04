@@ -161,6 +161,7 @@ const requiredPowerOptions = {
   "weapon-specialization": ["weaponId"],
   "foco-em-arma": ["weaponId"],
   "foco-em-magia": ["schoolId"],
+  "foco-em-pericia": ["skillId"],
   "magic-trick": ["spellId"],
   prayer: ["spellId"],
 };
@@ -264,6 +265,7 @@ function validatePowerChoice({
   }
 
   const validOptionValues = {
+    skillId: Object.keys(skills),
     schoolId: [
       "abjuration",
       "conjuration",
@@ -343,6 +345,33 @@ function validatePowerChoice({
 
     if (!isValidSpell) {
       return "Escolha uma magia que atenda aos requisitos do poder selecionado.";
+    }
+  }
+
+  if (choice.id === "foco-em-pericia") {
+    const skillId = choice.options?.skillId;
+    if (
+      !skills[skillId] ||
+      ["fight", "aim"].includes(skillId) ||
+      !character.trainedSkills.includes(skillId)
+    ) {
+      return "Foco em Perícia exige uma perícia treinada, exceto Luta e Pontaria.";
+    }
+  }
+
+  if (choice.id === "skill-mastery") {
+    const skillIds = choice.options?.skillIds;
+    const expectedCount = Math.max(0, character.attributes?.intelligence || 0);
+    if (
+      !Array.isArray(skillIds) ||
+      skillIds.length !== expectedCount ||
+      new Set(skillIds).size !== skillIds.length ||
+      skillIds.some(
+        (skillId) =>
+          !skills[skillId] || !character.trainedSkills.includes(skillId),
+      )
+    ) {
+      return `Maestria em Perícia exige escolher exatamente ${expectedCount} perícia(s) treinada(s), diferentes entre si.`;
     }
   }
 
@@ -962,6 +991,7 @@ export function validateCharacterProgression({
   let progression = null;
   let stats = null;
   let skillScores = {};
+  let skillTestOptions = { rerollWithAdvantage: [], chooseTen: [] };
   const explorerTerrainBonuses = Object.fromEntries(
     Object.entries(explorerTerrainImprovements).map(
       ([terrain, improvements]) => [
@@ -1104,14 +1134,41 @@ export function validateCharacterProgression({
         additionalManaBonusAttributes: [...manaBonusAttributes],
         fanatic: selectedPowers.general.includes("fanatico"),
         additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
+        generalPowerIds: selectedPowers.general,
       });
 
-      for (const choice of powerChoices) {
-        if (choice.id === "foco-em-pericia" && choice.options?.skillId) {
-          const skillId = choice.options.skillId;
-          skillBonuses[skillId] = (skillBonuses[skillId] || 0) + 2;
-        }
-      }
+      skillTestOptions = {
+        rerollWithAdvantage: powerChoices
+          .filter(
+            (choice) =>
+              choice.id === "foco-em-pericia" && choice.options?.skillId,
+          )
+          .map((choice) => ({
+            skillId: choice.options.skillId,
+            manaCost: 1,
+            roll: "two-dice-keep-highest",
+          })),
+        chooseTen: powerChoices
+          .filter(
+            (choice) =>
+              choice.id === "skill-mastery" &&
+              Array.isArray(choice.options?.skillIds),
+          )
+          .flatMap((choice) =>
+            choice.options.skillIds.map((skillId) => ({
+              skillId,
+              manaCost: 1,
+              excludesAttackTests: true,
+            })),
+          ),
+      };
+
+      const powerSkillBonuses = {
+        fortitude: selectedPowers.general.includes("vitalidade") ? 2 : 0,
+        reflexes: selectedPowers.general.includes("esquiva") ? 2 : 0,
+        will: selectedPowers.general.includes("vontade-de-ferro") ? 2 : 0,
+        perception: selectedPowers.general.includes("sentidos-agucados") ? 2 : 0,
+      };
 
       skillScores = Object.fromEntries(
         Object.keys(skills).map((skillId) => {
@@ -1124,6 +1181,7 @@ export function validateCharacterProgression({
                   attributes: effectiveAttributes,
                   level: characterLevel,
                   trained,
+                  otherBonus: powerSkillBonuses[skillId] || 0,
                   raceId,
                   raceChoices,
                   skillAttributeOverrides: selectedPowers.general.includes(
@@ -1168,6 +1226,7 @@ export function validateCharacterProgression({
     proficiencies: effectiveProficiencies,
     skillScores,
     skillBonuses,
+    skillTestOptions,
     deityPowers,
     selectedSchoolsByClass,
     spellcastingResults,

@@ -131,6 +131,37 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     ).toBe(22);
   });
 
+  test("aplica os efeitos derivados de Vitalidade, Vontade de Ferro e Esquiva", () => {
+    const result = calculateDerivedStats({
+      attributes: { constitution: 1, dexterity: 1, wisdom: 1 },
+      classId: "warrior",
+      level: 4,
+      generalPowerIds: ["vitalidade", "vontade-de-ferro", "esquiva"],
+    });
+
+    expect(result.maximumHitPoints).toBe(43);
+    expect(result.maximumMana).toBe(14);
+    expect(result.defense).toBe(13);
+    expect(result.savingThrowBonuses).toEqual({
+      fortitude: 2,
+      reflexes: 2,
+      will: 2,
+    });
+  });
+
+  test("registra os efeitos situacionais de Sentidos Aguçados", () => {
+    const result = calculateDerivedStats({
+      attributes: {},
+      classId: "warrior",
+      generalPowerIds: ["sentidos-agucados"],
+    });
+
+    expect(result.situationalAbilities).toEqual({
+      avoidsBeingUnawareOfUnperceivedEnemies: true,
+      rerollsConcealmentFailure: true,
+    });
+  });
+
   test("calcula PV por nível respeitando o mínimo de 1 PV por nível ganho", () => {
     const result = calculateDerivedStats({
       attributes: { constitution: -5, dexterity: 0 },
