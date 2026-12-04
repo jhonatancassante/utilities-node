@@ -411,7 +411,7 @@ const classFeatureDefinitions = {
   royalty: {
     name: "Realeza",
     description:
-      "A CD de suas habilidades de nobre aumenta em +5. Uma criatura que falhe por 10 ou mais em um teste contra Presença Aristocrática torna-se sua aliada; uma criatura reduzida a 0 PV por Palavras Afiadas também passa a servi-lo.",
+      "A CD para resistir à sua Presença Aristocrática aumenta em +5. Uma criatura que falhe por 10 ou mais no teste de Vontade contra essa habilidade passa a lutar ao seu lado pelo resto da cena. Além disso, uma criatura reduzida a 0 PV por Palavras Afiadas também passa a lutar ao seu lado pelo resto da cena.",
   },
   blessed: {
     name: "Abençoado",
