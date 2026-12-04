@@ -253,8 +253,12 @@ export function calculateEquipmentLoad({ attributes = {}, equipment = {} } = {})
   const errors = [];
   const armor = armors.find(({ id, category }) => category !== "shield" && id === equipment.armorId);
   const shield = armors.find(({ id, category }) => category === "shield" && id === equipment.shieldId);
-  if (equipment.armorId && !armor) errors.push("A armadura selecionada não existe no catálogo.");
-  if (equipment.shieldId && !shield) errors.push("O escudo selecionado não existe no catálogo.");
+  if (equipment.armorId && !armor) {
+    errors.push("A armadura selecionada não existe no catálogo.");
+  }
+  if (equipment.shieldId && !shield) {
+    errors.push("O escudo selecionado não existe no catálogo.");
+  }
 
   let carriedSpaces = (armor?.spaces || 0) + (shield?.spaces || 0);
   for (const entry of Array.isArray(equipment.items) ? equipment.items : []) {
@@ -284,7 +288,6 @@ export function calculateEquipmentLoad({ attributes = {}, equipment = {} } = {})
       continue;
     }
     if (!Number.isFinite(item.spaces)) {
-      errors.push(`${item.name} não possui espaços de carga definidos e não pode ser contabilizado como item transportado.`);
       continue;
     }
     carriedSpaces += item.spaces * entry.quantity;

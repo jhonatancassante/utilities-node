@@ -32,15 +32,19 @@ describe("catálogo de divindades de Tormenta20", () => {
           (Array.isArray(deity.allowedRaces) &&
             deity.allowedRaces.every((raceId) => Object.hasOwn(races, raceId))),
       ).toBe(true);
-      if (deity.allowedRaceLineages) {
-        expect(deity.allowedRaces).toContain("suraggel");
-        expect(deity.allowedRaceLineages.length).toBeGreaterThan(0);
-        expect(
+      expect(
+        !deity.allowedRaceLineages ||
+          deity.allowedRaces.includes("suraggel"),
+      ).toBe(true);
+      expect(
+        !deity.allowedRaceLineages || deity.allowedRaceLineages.length > 0,
+      ).toBe(true);
+      expect(
+        !deity.allowedRaceLineages ||
           deity.allowedRaceLineages.every((lineage) =>
             ["aggelus", "sulfure"].includes(lineage),
           ),
-        ).toBe(true);
-      }
+      ).toBe(true);
 
       expect(
         deity.allowedClasses === "any" ||
