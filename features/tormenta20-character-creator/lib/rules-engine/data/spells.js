@@ -2915,12 +2915,32 @@ const spellDetailsById = {
     duration: "cena",
     resistance: "Vontade desacredita",
     description:
-      "A aparência do conjurador e de tudo que veste ou carrega é alterada, incluindo altura, peso, pele, cabelo e voz. A magia concede +10 em Enganação para disfarces, mas não concede habilidades de outra raça nem modifica o funcionamento real do equipamento disfarçado.",
+      "A aparência do conjurador e de tudo que veste ou carrega é alterada, incluindo altura, peso, tom de pele, cor do cabelo e timbre de voz. A magia concede +10 em Enganação para disfarces, mas não concede habilidades de outra raça nem modifica o funcionamento real do equipamento disfarçado.",
     enhancements: [
       {
         cost: "Truque",
         description:
-          "Muda o alcance para toque, o alvo para uma criatura e a duração para uma semana. Permite apenas uma pequena alteração cosmética, sem reproduzir o efeito completo.",
+          "Muda o alcance para toque, o alvo para 1 criatura e a duração para uma semana. Permite apenas uma pequena alteração cosmética, sem reproduzir o efeito completo.",
+      },
+      {
+        cost: "+1 PM",
+        description:
+          "Muda o alcance para curto e o alvo para 1 objeto. Você pode, por exemplo, transformar pedaços de ferro em moedas de ouro. Você recebe +10 em testes de Enganação para falsificação.",
+      },
+      {
+        cost: "+2 PM",
+        description:
+          "Muda o alcance para curto e o alvo para 1 criatura. Uma criatura involuntária pode anular o efeito com um teste de Vontade.",
+      },
+      {
+        cost: "+2 PM",
+        description:
+          "A ilusão inclui odores e sensações. Isso muda o bônus em testes de Enganação para disfarce para +20.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "Muda o alcance para curto e o alvo para criaturas escolhidas. Cada criatura pode ter uma aparência diferente. Criaturas involuntárias podem anular o efeito com um teste de Vontade. Requer 2º círculo.",
       },
     ],
   },
