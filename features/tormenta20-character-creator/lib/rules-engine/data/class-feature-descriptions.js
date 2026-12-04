@@ -31,7 +31,7 @@ const classFeatureDefinitions = {
   "bard:spellcasting": {
     name: "Magias",
     description:
-      "Escolha três escolas de magia. Você pode lançar magias arcanas dessas escolas, começa com três magias de 1º círculo e aprende novas magias conforme avança de nível. Carisma é seu atributo-chave e é somado ao total de PM.",
+      "Escolha três escolas de magia e não poderá mudá-las depois. Você pode lançar magias arcanas dessas escolas, começa com duas magias de 1º círculo e aprende uma nova magia de qualquer círculo e escola disponível a cada nível par. Pode lançar essas magias usando armaduras leves sem teste de Misticismo. Carisma é seu atributo-chave e é somado ao total de PM.",
   },
   "cleric:spellcasting": {
     name: "Magias",
