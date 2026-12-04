@@ -56,6 +56,20 @@ describe("progressão das classes de Tormenta20", () => {
     expect(inspiration.description).not.toContain("aliados escolhidos");
   });
 
+  test("descreve corretamente o Caminho dos Ermos do druida", () => {
+    const features = getClassLevelFeatures("druid", 2);
+
+    expect(features.features).toContain("wilderness-path");
+    expect(features.features).not.toContain("wild-shape");
+    expect(features.classPowerChoice).toBe(true);
+    expect(features.featureDetails[0].description).toContain(
+      "a CD para rastreá-lo aumenta em +10",
+    );
+    expect(features.featureDetails[0].description).toContain(
+      "só funciona em terrenos naturais",
+    );
+  });
+
   test("descreve corretamente o Caminho do Explorador", () => {
     const feature = getClassLevelFeatures("hunter", 5).featureDetails.find(
       ({ id }) => id === "explorer-path",
