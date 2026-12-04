@@ -207,7 +207,8 @@ describe("catálogo de magias de Tormenta20", () => {
       spells.find(({ id }) => id === "terremoto").enhancements,
     ).toHaveLength(0);
     expect(
-      spells.find(({ id }) => id === "controlar-terra").specialCosts,
+      spells.find(({ id }) => id === "controlar-terra").enhancements[3]
+        .specialCosts,
     ).toContain("T$ 1.000");
 
     expect(
