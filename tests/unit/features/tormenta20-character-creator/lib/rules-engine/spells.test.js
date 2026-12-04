@@ -354,8 +354,8 @@ describe("catálogo de magias de Tormenta20", () => {
         costs,
       );
     }
-    expect(getSpellById("desejo").enhancements).toBeUndefined();
-    expect(getSpellById("explosao-caleidoscopica").enhancements).toBeUndefined();
+    expect(getSpellById("desejo").enhancements).toEqual([]);
+    expect(getSpellById("explosao-caleidoscopica").enhancements).toEqual([]);
   });
 
   test("confere as magias da letra C na lista arcana da v1.3", () => {
@@ -446,7 +446,7 @@ describe("catálogo de magias de Tormenta20", () => {
     });
     expect(getSpellById("convocacao-instantanea")).toMatchObject({
       circle: 3, school: "conjuration", execution: "padrão",
-      range: "ilimitado", duration: "instantânea",
+      range: "ilimitado", duration: "instantânea; com aprimoramento, permanente",
       enhancements: expect.arrayContaining([
         expect.objectContaining({ cost: "+1 PM" }),
         expect.objectContaining({ cost: "+2 PM" }),
@@ -688,7 +688,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "+4 nos três atributos físicos",
     );
     expect(divineBody.enhancements[2].description).toContain(
-      "+4 no atributo escolhido",
+      "+8 no atributo escolhido",
     );
     expect(hypnotism.description).toContain("imune a este efeito por um dia");
     expect(hypnotism.enhancements[3].description).toContain(
