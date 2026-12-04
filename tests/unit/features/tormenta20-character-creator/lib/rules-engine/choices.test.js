@@ -529,6 +529,20 @@ describe("motor de regras de Tormenta20 — Memória Póstuma", () => {
       );
     }
 
+    const missingFeature = resolveRaceChoices({
+      raceId: "osteon",
+      selections: {
+        posthumousMemory: {
+          type: "humanoid-race-feature",
+          raceId: "dwarf",
+        },
+      },
+    });
+    expect(missingFeature.valid).toBe(false);
+    expect(missingFeature.errors).toContain(
+      "Escolha uma habilidade racial válida para Memória Póstuma.",
+    );
+
     expect(
       resolveRaceChoices({
         raceId: "osteon",
@@ -536,10 +550,24 @@ describe("motor de regras de Tormenta20 — Memória Póstuma", () => {
           posthumousMemory: {
             type: "humanoid-race-feature",
             raceId: "dwarf",
+            featureId: "darkvision",
           },
         },
       }).valid,
     ).toBe(true);
+
+    expect(
+      resolveRaceChoices({
+        raceId: "osteon",
+        selections: {
+          posthumousMemory: {
+            type: "humanoid-race-feature",
+            raceId: "dwarf",
+            featureId: "invented-feature",
+          },
+        },
+      }).valid,
+    ).toBe(false);
   });
 });
 
