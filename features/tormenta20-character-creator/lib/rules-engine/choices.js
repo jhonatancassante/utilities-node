@@ -211,6 +211,17 @@ export function getAvailableOptions(options, character) {
   });
 }
 
+export function hasMutuallyExclusiveSelections(selectedIds, options) {
+  const selectedIdSet = new Set(selectedIds);
+  const optionById = new Map(options.map((option) => [option.id, option]));
+
+  return selectedIds.some((id) =>
+    (optionById.get(id)?.mutuallyExclusiveWith || []).some((conflictId) =>
+      selectedIdSet.has(conflictId),
+    ),
+  );
+}
+
 export function resolveChoice({
   options,
   selectedIds,
@@ -247,14 +258,7 @@ export function resolveChoice({
     errors.push("Uma ou mais opções não atendem aos requisitos.");
   }
 
-  const selectedIdSet = new Set(selectedIds);
-  const hasMutuallyExclusiveSelections = selectedIds.some((id) =>
-    (optionById.get(id)?.mutuallyExclusiveWith || []).some((conflictId) =>
-      selectedIdSet.has(conflictId),
-    ),
-  );
-
-  if (hasMutuallyExclusiveSelections) {
+  if (hasMutuallyExclusiveSelections(selectedIds, options)) {
     errors.push("Não é possível escolher poderes mutuamente exclusivos.");
   }
 

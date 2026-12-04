@@ -27,6 +27,7 @@ import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
 import {
   canChooseDeity,
   evaluateRequirements,
+  hasMutuallyExclusiveSelections,
 } from "../../lib/rules-engine/choices.js";
 import { evaluateClassPowerRequirements } from "../../lib/rules-engine/class-powers.js";
 import { getSpellcastingProgress } from "../../lib/rules-engine/spellcasting.js";
@@ -2031,8 +2032,13 @@ function CharacterProgression({
                 </strong>
                 {deityPowerOptions.map((option) => {
                   const selected = deityPowers.includes(option.id);
+                  const conflictsWithSelected = hasMutuallyExclusiveSelections(
+                    [option.id, ...deityPowers.filter((id) => id !== option.id)],
+                    Object.values(grantedPowers),
+                  );
                   const disabled =
                     (!option.eligible ||
+                      conflictsWithSelected ||
                       deityPowers.length >= deityPowerCount) &&
                     !selected;
                   return (
