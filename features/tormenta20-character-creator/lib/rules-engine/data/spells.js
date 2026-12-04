@@ -2033,7 +2033,11 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+2 PM",
-        "description": "Aumenta em +1d8 os PV temporários recebidos."
+        "description": "Aumenta em +1d8 os PV temporários recebidos. Caso a magia cause dano, em vez disso, aumenta o dano causado em +1d8."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alvo para área: esfera com 6 m de raio centrada em você e a resistência para Fortitude reduz à metade. Em vez do normal, você suga energia das criaturas vivas na área, causando 1d8 pontos de dano de trevas e recebendo PV temporários iguais ao dano total causado. Os PV temporários desaparecem ao final da cena. Requer 2º círculo."
       }
     ]
   },
@@ -3706,7 +3710,8 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Adiciona uma barra de adamante no valor de T$ 100 como componente material. Você ganha aparência metálica, RD 10, imunidade a atordoamento e a efeitos de cansaço, encantamento, metabolismo, trevas e veneno, além de não precisar respirar."
+        "description": "Adiciona uma barra de adamante no valor de T$ 100 como componente material. Você ganha aparência metálica, RD 10, imunidade a atordoamento e a efeitos de cansaço, encantamento, metabolismo, trevas e veneno, além de não precisar respirar.",
+        "specialCosts": "Componente material: barra de adamante no valor de T$ 100."
       }
     ]
   },
