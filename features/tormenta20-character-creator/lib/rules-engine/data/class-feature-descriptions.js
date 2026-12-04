@@ -64,7 +64,7 @@ const classFeatureDefinitions = {
     (bonus) => `rage-${bonus}`,
     (bonus) => `Fúria +${bonus}`,
     (bonus) =>
-      `Ao entrar em Fúria, você recebe +${bonus} em testes de ataque e rolagens de dano corpo a corpo. A Fúria custa 2 PM, dura até o fim da cena e termina antes disso se você ficar inconsciente ou passar uma rodada sem atacar nem ser alvo de um efeito hostil. Enquanto está em Fúria, não pode realizar ações que exijam calma ou concentração.`,
+      `Você pode gastar 2 PM para receber +2 em testes de ataque e rolagens de dano corpo a corpo. A cada cinco níveis, pode gastar +1 PM para aumentar esse bônus em +1, até +${bonus}. Enquanto está em Fúria, não pode realizar ações que exijam calma ou concentração. A Fúria termina se, ao fim da rodada, você não tiver atacado nem sido alvo de um efeito hostil.`,
   ),
   ...scaled(
     [1, 2, 3],
@@ -90,7 +90,7 @@ const classFeatureDefinitions = {
     (bonus) => `inspiration-${bonus}`,
     (bonus) => `Inspiração +${bonus}`,
     (bonus) =>
-      `Sua Inspiração concede +${bonus} em testes de perícia a você e aos aliados escolhidos em alcance curto, até o fim da cena. Ativar a habilidade exige uma ação padrão e 2 PM; os aprimoramentos de bônus aumentam o custo conforme a regra da classe.`,
+      `Com uma ação padrão e 2 PM, você inspira a si mesmo e todos os seus aliados em alcance curto, que recebem +${bonus} em testes de perícia até o fim da cena. A cada quatro níveis, você pode gastar +2 PM para aumentar o bônus em +1.`,
   ),
   eclectic: {
     name: "Ecletismo",
