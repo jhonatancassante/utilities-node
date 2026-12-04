@@ -85,11 +85,6 @@ const classFeatureDefinitions = {
     description:
       "No 20º nível, enquanto estiver em Fúria, você dobra os bônus concedidos por Fúria em testes de ataque e rolagens de dano corpo a corpo.",
   },
-  "bard:inspiration": {
-    name: "Inspiração",
-    description:
-      "Como ação padrão, gaste 2 PM para inspirar você e aliados em alcance curto. Cada beneficiado recebe o bônus indicado em testes de perícia até o fim da cena; a cada quatro níveis, você pode gastar +2 PM para aumentar esse bônus em +1.",
-  },
   ...scaled(
     [1, 2, 3, 4, 5],
     (bonus) => `inspiration-${bonus}`,
