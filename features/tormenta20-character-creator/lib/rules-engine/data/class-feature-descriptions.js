@@ -267,7 +267,7 @@ const classFeatureDefinitions = {
     (value) => `craft-superior-item-${value}`,
     (value) => `Fabricar Item Superior ${value}`,
     (value) =>
-      `Você recebe um item superior de até T$ 2.000 com ${value} melhoria(s) e pode fabricar itens superiores com até esse número de melhorias. Nos níveis seguintes, substitui o item recebido por outro com mais melhorias. O item recebido não exige custo nem tempo de fabricação; itens fabricados depois seguem as regras normais.`,
+      `Você recebe um item superior de até T$ 2.000 com ${value} ${value === 1 ? "melhoria" : "melhorias"} e pode fabricar itens superiores com até esse número de melhorias. Nos níveis 5, 8 e 11, pode substituir o item recebido por outro com duas, três e quatro melhorias, respectivamente. O item recebido não exige custo nem tempo de fabricação; itens fabricados depois seguem as regras normais.`,
   ),
   merchant: {
     name: "Comerciante",
@@ -411,7 +411,7 @@ const classFeatureDefinitions = {
   royalty: {
     name: "Realeza",
     description:
-      "A CD para resistir à sua Presença Aristocrática aumenta em +5. Uma criatura que falhe por 10 ou mais no teste de Vontade contra essa habilidade passa a lutar ao seu lado pelo resto da cena. Além disso, uma criatura reduzida a 0 PV por Palavras Afiadas também passa a lutar ao seu lado pelo resto da cena.",
+      "A CD para resistir à sua Presença Aristocrática aumenta em +5. Uma criatura que falhe por 10 ou mais no teste de Vontade contra essa habilidade passa a lutar ao seu lado pelo resto da cena e segue suas ordens, se puder entendê-lo. Além disso, uma criatura que seria reduzida a 0 PV por Palavras Afiadas não sofre esse dano; em vez disso, passa a lutar ao seu lado pelo resto da cena.",
   },
   blessed: {
     name: "Abençoado",
