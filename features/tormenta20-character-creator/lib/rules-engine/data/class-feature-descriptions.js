@@ -416,7 +416,7 @@ const classFeatureDefinitions = {
   blessed: {
     name: "Abençoado",
     description:
-      "Você soma seu modificador de Carisma ao total de PM e se torna devoto de uma divindade permitida para paladinos, recebendo os benefícios e obrigações da devoção.",
+      "Você soma seu modificador de Carisma ao total de PM e se torna devoto de uma divindade permitida para paladinos, recebendo dois poderes concedidos. Como alternativa, pode ser um paladino do bem: não recebe poderes concedidos nem segue Obrigações & Restrições, mas continua sujeito ao Código do Herói.",
   },
   "hero-code": {
     name: "Código do Herói",
@@ -445,7 +445,7 @@ const classFeatureDefinitions = {
   "justice-blessing": {
     name: "Bênção da Justiça",
     description:
-      "Escolha Égide ou Montaria. Égide permite proteger você e aliados adjacentes, concedendo bônus de Defesa baseado em Carisma; no 11º nível, a proteção também pode refletir magias. Montaria permite convocar uma montaria sagrada.",
+      "No 5º nível, escolha permanentemente Égide Sagrada ou Montaria Sagrada. Com Égide Sagrada, gaste uma ação de movimento e 2 PM para energizar seu escudo ou símbolo sagrado; até o fim da cena, você e todos os aliados adjacentes somam seu Carisma à Defesa. A partir do 11º nível, quando fizer um teste de resistência contra uma magia lançada contra você, pode gastar 5 PM para rolar novamente; se passar e você for o único alvo, a magia é revertida ao conjurador. Com Montaria Sagrada, gaste uma ação de movimento e 2 PM para invocar sua montaria.",
   },
   "holy-avenger": {
     name: "Vingador Sagrado",
