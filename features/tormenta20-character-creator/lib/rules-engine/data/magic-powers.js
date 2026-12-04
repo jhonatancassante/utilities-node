@@ -3,17 +3,19 @@ export const magicPowers = Object.freeze({
     requirements: {
       all: [
         { minLevel: 8 },
+        { classFeature: "spellcasting" },
         { any: [{ trainedSkill: "mysticism" }, { trainedSkill: "religion" }] },
       ],
     },
     effect: {
       spellManaLimitMultiplier: 2,
       executionMinutes: 60,
+      executionTimeRule: "one-hour-or-double-normal-time-whichever-is-longer",
       materialCostPerManaPoint: 10,
       cannotStoreInMagicItems: true,
     },
     description:
-      "Dobra o limite de PM da magia, mas a execução passa a exigir uma hora (ou o dobro do tempo normal) e T$ 10 por PM gasto. Magias lançadas como ritual não podem ser armazenadas em itens.",
+      "Dobra o limite de PM da magia, mas a execução passa a exigir uma hora ou o dobro do tempo normal, o que for maior, e T$ 10 por PM gasto. Magias lançadas como ritual não podem ser armazenadas em itens.",
   },
   "escrever-pergaminho": {
     requirements: {

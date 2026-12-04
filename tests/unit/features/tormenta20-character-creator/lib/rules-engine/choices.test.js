@@ -779,3 +779,42 @@ describe("motor de regras de Tormenta20 — requisitos avançados", () => {
     ).toBe(false);
   });
 });
+
+
+describe("auditoria de requisitos dos poderes", () => {
+  test("exige a habilidade Magias para Celebrar Ritual", () => {
+    const requirements = generalPowers["celebrar-ritual"].requirements;
+
+    expect(
+      evaluateRequirements(requirements, {
+        level: 8,
+        trainedSkills: ["mysticism"],
+        classFeatures: [],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      evaluateRequirements(requirements, {
+        level: 8,
+        trainedSkills: ["mysticism"],
+        classFeatures: ["spellcasting"],
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("permite Foco em Arma quando há proficiência com armas", () => {
+    const requirements = generalPowers["foco-em-arma"].requirements;
+
+    expect(
+      evaluateRequirements(requirements, {
+        proficiencies: ["simple-weapons"],
+      }).eligible,
+    ).toBe(true);
+
+    expect(
+      evaluateRequirements(requirements, {
+        proficiencies: [],
+      }).eligible,
+    ).toBe(false);
+  });
+});

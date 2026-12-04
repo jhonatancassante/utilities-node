@@ -28,6 +28,10 @@ function describeMissingRequirement(requirement) {
     return `treinamento em ${requirement.trainedSkill}`;
   }
 
+  if (requirement.proficiency === "chosen-weapon") {
+    return "proficiência com a arma escolhida";
+  }
+
   if (requirement.proficiency) {
     return `proficiência: ${requirement.proficiency}`;
   }
@@ -109,7 +113,21 @@ function evaluateSingleRequirement(requirement, character) {
     return [describeMissingRequirement(requirement)];
   }
 
-  if (
+  if (requirement.proficiency === "chosen-weapon") {
+    const weaponProficiencies = [
+      "simple-weapons",
+      "martial-weapons",
+      "exotic-weapons",
+      "firearms",
+    ];
+    if (
+      !(character.proficiencies || []).some((proficiency) =>
+        weaponProficiencies.includes(proficiency),
+      )
+    ) {
+      return [describeMissingRequirement(requirement)];
+    }
+  } else if (
     requirement.proficiency &&
     !(character.proficiencies || []).includes(requirement.proficiency)
   ) {
