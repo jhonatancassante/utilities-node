@@ -173,6 +173,7 @@ export function getAvailableOptions(options, character) {
     ...(character.powers || []),
     ...(character.grantedPowers || []),
     ...(character.tormentaPowers || []),
+    ...(character.selections || []),
   ]);
 
   return options.filter((option) => {
