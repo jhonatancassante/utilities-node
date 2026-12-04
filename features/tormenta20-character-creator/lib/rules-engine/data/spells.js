@@ -110,9 +110,6 @@ const arcaneSpells = [
       "Erupção Glacial",
       "Lança Ígnea de Aleph",
       "Muralha Elemental",
-      "Raio Polar",
-      "Relâmpago Flamejante de Reynard",
-      "Talho Invisível de Edauros",
     ],
   ],
   [
@@ -131,7 +128,6 @@ const arcaneSpells = [
       "Ferver Sangue",
       "Servo Morto-Vivo",
       "Tentáculos de Trevas",
-      "Muralha de Ossos",
     ],
   ],
   [
@@ -147,13 +143,14 @@ const arcaneSpells = [
   [4, "abjuration", ["Campo Antimagia", "Libertação"]],
   [4, "divination", ["Sonho", "Visão da Verdade"]],
   [4, "enchantment", ["Alterar Memória"]],
+  [4, "evocation", ["Raio Polar", "Relâmpago Flamejante de Reynard", "Talho Invisível de Edauros"]],
   [4, "illusion", ["Duplicata Ilusória", "Explosão Caleidoscópica"]],
   [
     4,
     "conjuration",
     ["Conjurar Elemental", "Mão Poderosa de Talude", "Viagem Planar"],
   ],
-  [4, "necromancy", ["Assassino Fantasmagórico"]],
+  [4, "necromancy", ["Assassino Fantasmagórico", "Muralha de Ossos"]],
   [4, "transmutation", [
     "Animar Objetos",
     "Controlar a Gravidade",
@@ -1373,14 +1370,14 @@ const spellDetailsById = {
     "execution": "reação",
     "range": "curto",
     "summary": "Reduz a velocidade de queda do alvo para evitar dano.",
-    "target": "1 criatura ou objeto Grande ou menor",
+    "target": "1 criatura ou objeto com até 200 kg",
     "duration": "até chegar ao solo ou cena, o que ocorrer primeiro",
     "resistance": null,
     "description": "O alvo cai lentamente, a 18 metros por rodada, o suficiente para não sofrer dano de queda. A execução como reação permite conjurar a magia rapidamente para salvar você ou um aliado de uma queda inesperada. Se lançada sobre um projétil, como uma flecha ou rocha, faz com que ele cause metade do dano normal. A magia só funciona com criaturas e objetos em queda livre; não reduz a força de golpes ou investidas.",
     "enhancements": [
       {
         "cost": "Truque",
-        "description": "Muda o alvo para um objeto Minúsculo. Em vez do efeito normal, permite gastar uma ação de movimento para levitar o objeto até 4,5 metros em qualquer direção."
+        "description": "Muda o alvo para um objeto com até 5 kg. Em vez do efeito normal, permite gastar uma ação de movimento para levitar o objeto até 4,5 metros em qualquer direção."
       },
       {
         "cost": "+2 PM",
@@ -2211,7 +2208,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+3 PM",
-        "description": "Muda o alcance para médio e a área para criaturas escolhidas. Em vez do normal, você dispara vários relâmpagos, um para cada alvo, causando 6d6 de dano de eletricidade. Requer 3º círculo."
+        "description": "Muda a área para alvo (criaturas escolhidas). Em vez do normal, você dispara vários relâmpagos, um para cada alvo, causando 6d6 de dano de eletricidade. Requer 3º círculo."
       }
     ]
   },
@@ -2316,7 +2313,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+3 PM",
-        "description": "Em vez do domo, cria uma cabana que comporta até dez criaturas Médias. Descansar nela concede recuperação confortável, recuperando PV e PM iguais ao dobro do nível. A cabana possui paredes de madeira, telhado, porta, duas janelas e mobília simples."
+        "description": "Em vez do domo, cria uma cabana que comporta até dez criaturas Médias. Descansar nela concede recuperação confortável, recuperando PV e PM iguais ao dobro do nível. Para todos os efeitos, é uma cabana normal, com paredes de madeira, telhado, uma porta, duas janelas e mobília (camas, uma mesa com bancos e uma lareira). A porta e as janelas têm 15 PV, RD 5 e são protegidas por um efeito idêntico à magia Tranca Arcana. As paredes têm 200 PV e RD 5."
       },
       {
         "cost": "+3 PM",
@@ -2580,11 +2577,11 @@ const spellDetailsById = {
     "range": "toque",
     "summary": "Inscreve uma runa que explode quando uma criatura entra na área protegida.",
     "area": "esfera com 6 m de raio",
-    "target": "1 passagem ou objeto",
+    "target": null,
     "duration": "permanente até ser descarregada",
     "resistance": "varia conforme o efeito",
     "specialCosts": "Pó de diamante no valor de T$ 200, usado para desenhar a runa.",
-    "description": "Você escreve uma runa pessoal em uma superfície fixa, como parede ou chão, protegendo uma área de 6 metros de raio. Quando uma criatura entra na área, a runa explode e causa 6d6 de dano a todos os alvos a até 6 metros. A criatura que ativou a runa não tem direito a teste de resistência; as demais podem fazer Reflexos para reduzir o dano à metade. Ao conjurar, escolha ácido, eletricidade, fogo, frio, luz ou trevas e determine condições específicas para ativar a runa, como a presença de goblins ou mortos-vivos. Você também pode definir uma palavra mágica que impeça sua ativação. Uma criatura pode encontrar a runa com Investigação e desarmá-la com Ladinagem.",
+    "description": "Você escreve uma runa pessoal em uma superfície fixa, como parede ou chão, protegendo uma área de 6 metros de raio. Quando uma criatura entra na área, a runa explode e causa 6d6 de dano a todos os alvos a até 6 metros. A criatura que ativou a runa não tem direito a teste de resistência; as demais podem fazer Reflexos para reduzir o dano à metade. Ao conjurar, escolha ácido, eletricidade, fogo, frio, luz ou trevas e determine condições específicas para ativar a runa, como a presença de goblins ou mortos-vivos. Você também pode definir uma palavra mágica que impeça sua ativação. Uma criatura pode encontrar a runa com um teste de Investigação e desarmá-la com um teste de Ladinagem (CD da magia).",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -2651,7 +2648,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+3 PM",
-        "description": "Você pode comandar os servos a realizar uma única tarefa em seu lugar. Em termos de jogo, eles passam automaticamente em um teste de perícia com CD máxima igual ao seu nível +2 para cada servo conjurado."
+        "description": "Você pode comandar os servos a realizar uma única tarefa em seu lugar. Em termos de jogo, eles passam automaticamente em um teste de perícia com CD máxima igual ao seu nível, +2 para cada servo conjurado. O tempo necessário para realizar a tarefa é o tempo normal de uso da perícia. Requer 3º círculo."
       }
     ]
   },
@@ -2686,7 +2683,7 @@ const spellDetailsById = {
     "duration": "instantânea",
     "resistance": null,
     "specialCosts": "Ônix negro no valor de T$ 100.",
-    "description": "Transforma o cadáver tocado em um esqueleto ou zumbi, conforme o estado de conservação do corpo. O morto-vivo obedece a todos os seus comandos, mesmo que sejam suicidas. Se o acompanhar, funciona como parceiro iniciante de um tipo escolhido entre ajudante, atirador, combatente, fortão, guardião ou montaria. Uma vez por rodada, quando você sofre dano, pode sacrificar o servo morto-vivo para evitar esse dano; ele é destruído e não pode ser reanimado.",
+    "description": "Transforma o cadáver tocado em um esqueleto ou zumbi, conforme o estado de conservação do corpo. O morto-vivo obedece a todos os seus comandos, mesmo que sejam suicidas. Se o acompanhar, funciona como parceiro iniciante de um tipo escolhido entre ajudante, atirador, combatente, fortão, guardião ou montaria. Uma vez por rodada, quando sofre dano, você pode gastar uma reação para sacrificar o servo morto-vivo e evitar esse dano. O servo é destruído no processo e não pode ser reanimado.",
     "enhancements": [
       {
         "cost": "+3 PM",
@@ -3025,11 +3022,6 @@ const spellDetailsById = {
       {
         cost: "+2 PM",
         description: "Aumenta o dano de frio em +2d6.",
-      },
-      {
-        cost: "+3 PM",
-        description:
-          "Aumenta em uma categoria o tamanho máximo das criaturas que podem ser afetadas. Requer 3º círculo.",
       },
     ],
   },
@@ -3516,19 +3508,19 @@ const spellDetailsById = {
       },
       {
         "cost": "+5 PM",
-        "description": "Muda o alvo para uma esfera de 6 m de raio. Em vez de um raio, você dispara uma bola de gelo que explode e aplica o efeito da magia na área."
+        "description": "Muda o alvo para área de esfera com 6 m de raio. Em vez de um raio, você dispara uma bola de gelo que explode e aplica o efeito da magia em todas as criaturas na área."
       }
     ]
   },
   "relampago-flamejante-de-reynard": {
-    "execution": "duas rodadas",
+    "execution": "completa",
     "range": "médio",
     "summary": "Permite disparar bolas de fogo, relâmpagos ou uma descarga de energia mista.",
     "effect": "bolas de fogo e relâmpagos",
     "target": null,
     "duration": "sustentada",
     "resistance": "Reflexos reduz à metade",
-    "description": "Você invoca energias de fogo e eletricidade, deixando uma mão em chamas e a outra eletrificada. Durante a duração, pode gastar uma ação de movimento para disparar uma bola de fogo que causa 6d6 pontos de dano de fogo em uma esfera de 6 m de raio ou um relâmpago que causa 6d6 pontos de dano de eletricidade em uma linha. Também pode gastar uma ação padrão e usar as duas mãos livres para lançar um ataque misto, causando 12d12 pontos de dano — metade fogo e metade eletricidade — em uma esfera de 6 m de raio.",
+    "description": "Esta é uma magia poderosa, desenvolvida pelo metódico e impassível arquimago Reynard. Você invoca as energias elementais do fogo e do relâmpago, fazendo com que uma de suas mãos fique em chamas e a outra eletrificada. Pela duração da magia, pode usar uma ação de movimento para disparar uma bola de fogo que causa 6d6 pontos de dano de fogo numa esfera de 6 m de raio ou um relâmpago que causa 6d6 pontos de dano de eletricidade numa linha. Também pode, como uma ação padrão, usar as duas mãos num ataque de energia mista, causando 12d12 pontos de dano, metade de fogo e metade de eletricidade, numa esfera de 6 m de raio. Você precisa estar com as duas mãos livres para invocar o efeito misto; isso consome toda a energia da magia e a encerra imediatamente. Por se tratar de um ritual complexo, o tempo de execução não pode ser reduzido de nenhuma maneira.",
     "enhancements": [
       {
         "cost": "+3 PM",
@@ -3830,11 +3822,11 @@ const spellDetailsById = {
     "target": null,
     "duration": "1 dia",
     "resistance": null,
-    "description": "Você cria uma dimensão particular com ar, luz e calor, mas inicialmente vazia. Para entrar, gasta uma ação padrão e 10 PM; pode levar criaturas voluntárias que esteja tocando, pagando 1 PM por criatura extra, e objetos, com custo em PM conforme o tamanho. Para voltar, gasta uma ação completa e retorna ao local de onde partiu. Se conhecer Viagem Planar, pode usá-la para retornar a outro local do plano material.",
+    "description": "Você cria uma dimensão particular com ar, luz e calor, mas inicialmente vazia. Escolha sua forma e aparência — uma caverna, um asteroide que singra o éter, um palacete de cristal etc. Para entrar, gasta uma ação padrão e 10 PM; pode levar criaturas voluntárias que esteja tocando, pagando 1 PM por criatura extra. Também pode levar objetos que esteja tocando, pagando 1 PM por objeto Médio ou menor, 2 PM por objeto Grande, 5 PM por objeto Enorme e 10 PM por objeto Colossal. Você pode levar itens, como mobília e ferramentas, a cada viagem. Para voltar, gasta uma ação completa e retorna ao local de onde partiu. Se conhecer Viagem Planar, pode usá-la para retornar a outro local do plano material.",
     "enhancements": [
       {
         "cost": "+2 PM",
-        "description": "Adiciona uma criatura como alvo e cria um semiplano labiríntico que aprisiona o alvo. A cada rodada, ele pode tentar escapar com Investigação ou Sobrevivência; ao escapar, retorna ao local em que estava quando a magia foi lançada. Salto Dimensional e Teletransporte não permitem fugir do labirinto, mas Viagem Planar permite."
+        "description": "Adiciona uma criatura como alvo e cria um semiplano labiríntico que aprisiona o alvo. A cada rodada, a vítima pode fazer um teste de Investigação ou Sobrevivência (CD da magia) para escapar do labirinto, com bônus cumulativo de +2 para cada teste já realizado. Quando escapa, retorna ao local em que estava quando a magia foi lançada. Salto Dimensional e Teletransporte não permitem fugir do labirinto, mas Viagem Planar permite."
       },
       {
         "cost": "+5 PM",
@@ -4004,7 +3996,7 @@ const spellDetailsById = {
     "target": "criaturas escolhidas",
     "duration": "sustentada",
     "resistance": "Vontade anula",
-    "description": "A magia cria uma ilusão particular para cada criatura atingida. No início de cada um de seus turnos, cada alvo faz Vontade; se falhar, acredita que não realizou as ações do turno anterior e é obrigado a repeti-las, sofrendo uma penalidade cumulativa de –5 em todos os testes a cada repetição. A penalidade não se aplica ao teste contra esta magia. Ações repetidas consomem PM e recursos normalmente, e qualquer teste de resistência feito por um alvo recebe bônus igual à penalidade acumulada."
+    "description": "A magia cria uma ilusão particular para cada criatura atingida. Enquanto a magia durar, no início de cada um de seus turnos, cada criatura afetada deve fazer um teste de Vontade; se falhar, acha que não tomou as ações que realmente fez no turno anterior e é obrigada a repetir as mesmas ações neste turno, com uma penalidade cumulativa de –5 em todos os testes para cada vez que se repetir. A penalidade não se aplica ao teste de Vontade contra esta magia. A ação repetida não pode ser usada para lançar magias ou ativar engenhocas."
   },
   "roubar-a-alma": {
     "execution": "padrão",
