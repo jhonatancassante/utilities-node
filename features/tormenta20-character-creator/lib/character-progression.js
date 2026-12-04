@@ -372,6 +372,8 @@ export function validateCharacterProgression({
   raceId,
   raceChoices = {},
   gender,
+  specialDevoteeGroup,
+  lenaClericHasGivenBirth = false,
   classChoices = {},
   primaryClassId,
   trainedSkills = [],
@@ -652,18 +654,6 @@ export function validateCharacterProgression({
           "O Clérigo deve escolher uma divindade ou cultuar o Panteão, não ambos.",
         );
       }
-      if (deity && ["paladin", "cleric"].includes(entry.classId)) {
-        const deityEligibility = canChooseDeity({
-          deityId: deity,
-          raceId,
-          lineage: raceChoices?.lineage,
-          classIds: [entry.classId],
-          gender,
-        });
-        if (!deityEligibility.eligible) {
-          errors.push(deityEligibility.reason);
-        }
-      }
       continue;
     }
 
@@ -881,20 +871,17 @@ export function validateCharacterProgression({
         errors.push("Escolha poderes concedidos pela divindade selecionada.");
       }
 
-      for (const classId of ["paladin", "cleric", "druid"]) {
-        if (!classLevels[classId]) {
-          continue;
-        }
-        const eligibility = canChooseDeity({
-          deityId: deity,
-          raceId,
-          lineage: raceChoices?.lineage,
-          classIds: [classId],
-          gender,
-        });
-        if (!eligibility.eligible) {
-          errors.push(eligibility.reason);
-        }
+      const eligibility = canChooseDeity({
+        deityId: deity,
+        raceId,
+        lineage: raceChoices?.lineage,
+        classIds: Object.keys(classLevels),
+        gender,
+        specialDevoteeGroup,
+        lenaClericHasGivenBirth,
+      });
+      if (!eligibility.eligible) {
+        errors.push(eligibility.reason);
       }
 
       const deityContext = {

@@ -490,10 +490,18 @@ describe("motor de regras de Tormenta20 — devoções", () => {
     expect(canChooseDeity({ deityId: "nimb", raceId: "qareen" }).eligible).toBe(true);
   });
 
-  test("aceita uma classe permitida em personagens multiclasse", () => {
+  test("usa a classe com menos opções de devoção em personagens multiclasse", () => {
     expect(
       canChooseDeity({
         deityId: "arsenal",
+        raceId: "goblin",
+        classIds: ["barbarian", "rogue"],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "nimb",
         raceId: "goblin",
         classIds: ["barbarian", "rogue"],
       }).eligible,
@@ -556,6 +564,37 @@ describe("motor de regras de Tormenta20 — devoções", () => {
         deityId: "allihanna",
         raceId: "goblin",
         classIds: ["rogue"],
+      }).eligible,
+    ).toBe(false);
+  });
+
+  test("exige que uma clériga de Lena já tenha dado à luz", () => {
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        classIds: ["cleric"],
+        gender: "female",
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        classIds: ["cleric"],
+        gender: "female",
+        lenaClericHasGivenBirth: true,
+      }).eligible,
+    ).toBe(true);
+
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        classIds: ["cleric"],
+        gender: "other",
+        lenaClericHasGivenBirth: true,
       }).eligible,
     ).toBe(false);
   });

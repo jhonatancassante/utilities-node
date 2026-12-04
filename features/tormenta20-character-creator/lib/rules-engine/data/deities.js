@@ -12,6 +12,7 @@ export const deities = Object.freeze({
       "percepcao-temporal",
       "rejeicao-divina",
     ],
+    obligationsAndRestrictions: "No início de cada cena de ação, role 1d6. Com resultado ímpar, você fica fascinado durante a primeira rodada, mesmo que seja imune a essa condição.",
     sourcePage: 96,
   },
   allihanna: {
@@ -27,6 +28,7 @@ export const deities = Object.freeze({
       "descanso-natural",
       "voz-da-natureza",
     ],
+    obligationsAndRestrictions: "Não pode usar armaduras ou escudos de metal: apenas armadura acolchoada, de couro ou de peles, escudo leve ou materiais especiais não metálicos. Não recupera PV ou PM ao descansar em comunidades maiores que aldeias, embora não perca seus poderes.",
     sourcePage: 97,
   },
   arsenal: {
@@ -42,6 +44,7 @@ export const deities = Object.freeze({
       "fe-guerreira",
       "sangue-de-ferro",
     ],
+    obligationsAndRestrictions: "Não pode ser derrotado em nenhum combate ou disputa. A derrota do grupo também viola esta obrigação.",
     sourcePage: 97,
   },
   azgher: {
@@ -57,6 +60,7 @@ export const deities = Object.freeze({
       "habitante-do-deserto",
       "inimigo-de-tenebra",
     ],
+    obligationsAndRestrictions: "Deve manter o rosto coberto, revelando-o apenas ao sumo-sacerdote ou no próprio funeral. Deve doar à igreja 20% de todo tesouro obtido, em moedas ou itens de ouro.",
     sourcePage: 97,
   },
   hyninn: {
@@ -72,6 +76,7 @@ export const deities = Object.freeze({
       "forma-de-macaco",
       "golpista-divino",
     ],
+    obligationsAndRestrictions: "Não pode recusar participar de golpes, trapaças ou artimanhas, exceto quando prejudicarem seus aliados. Além disso, deve realizar diariamente — ou por sessão, se durar mais — um ato furtivo, ousado ou proibido, com teste de Enganação ou Ladinagem de CD mínima 15 + metade do nível.",
     sourcePage: 98,
   },
   kallyadranoch: {
@@ -87,6 +92,7 @@ export const deities = Object.freeze({
       "presas-primordiais",
       "servos-do-dragao",
     ],
+    obligationsAndRestrictions: "Para subir de nível, além do XP necessário, deve oferecer tesouro equivalente a 20% da diferença entre o dinheiro inicial do novo nível e o do nível atual. Sacrifícios de vítimas são descritos para cultistas malignos, mas não são permitidos a personagens jogadores.",
     sourcePage: 98,
   },
   khalmyr: {
@@ -102,6 +108,7 @@ export const deities = Object.freeze({
       "espada-justiceira",
       "reparar-injustica",
     ],
+    obligationsAndRestrictions: "Não pode recusar pedidos de ajuda de inocentes, deve cumprir ordens de superiores na hierarquia da igreja e só pode usar itens mágicos permanentes criados por devotos de Khalmyr.",
     sourcePage: 98,
   },
   lena: {
@@ -118,7 +125,11 @@ export const deities = Object.freeze({
       "cura-gentil",
       "curandeira-perfeita",
     ],
-    restrictions: { gender: ["female", "paladin-male-exception"] },
+    restrictions: {
+      gender: ["female", "paladin-male-exception"],
+      clericMustHaveGivenBirth: true,
+    },
+    obligationsAndRestrictions: "Não pode causar dano letal nem perda de PV a criaturas vivas, ou conceder bônus a dano letal. Pode causar dano não letal e impor condições, desde que não cause perda de PV. Apenas mulheres podem ser devotas; uma clériga precisa ter dado à luz ao menos uma vez antes de receber poderes divinos. Paladinos podem ser homens ou mulheres.",
     sourcePage: 99,
   },
   linwu: {
@@ -134,6 +145,7 @@ export const deities = Object.freeze({
       "mente-vazia",
       "tradicao-de-lin-wu",
     ],
+    obligationsAndRestrictions: "Deve agir com honra, sem mentiras ou subterfúgios. Não pode tentar ações que exijam testes de Enganação, Furtividade ou Ladinagem.",
     sourcePage: 99,
   },
   marah: {
@@ -150,6 +162,7 @@ export const deities = Object.freeze({
       "palavras-de-bondade",
       "talento-artistico",
     ],
+    obligationsAndRestrictions: "Não pode causar dano, perda de PV ou condições a criaturas, exceto enfeitiçado, fascinado e pasmo; também não pode conceder bônus a dano. Em combate, só pode proteger, curar, fugir, render-se ou aceitar a morte. Nunca pode recorrer à violência, nem mesmo para se salvar.",
     sourcePage: 99,
   },
   megalokk: {
@@ -165,6 +178,7 @@ export const deities = Object.freeze({
       "urro-divino",
       "voz-dos-monstros",
     ],
+    obligationsAndRestrictions: "Não pode usar perícias baseadas em Inteligência ou Carisma, exceto Adestramento e Intimidação. Também não pode preparar ações, escolher 10 ou 20 em testes ou sustentar efeitos.",
     sourcePage: 100,
   },
   nimb: {
@@ -181,6 +195,7 @@ export const deities = Object.freeze({
       "sorte-dos-loucos",
       "transmissao-da-loucura",
     ],
+    obligationsAndRestrictions: "Não possui obrigações cuja violação cause perda de PM. Como restrições, sofre –5 em testes de perícias baseadas em Carisma e, no início de cada cena de ação, rola 1d6; com resultado 1, fica confuso, mesmo que seja imune à condição.",
     sourcePage: 100,
   },
   oceano: {
@@ -196,6 +211,7 @@ export const deities = Object.freeze({
       "mestre-dos-mares",
       "sopro-do-mar",
     ],
+    obligationsAndRestrictions: "Só pode usar azagaia, lança, tridente ou rede e apenas armaduras leves. Não pode permanecer afastado do oceano por mais de um mês.",
     sourcePage: 100,
   },
   sszzaas: {
@@ -218,6 +234,7 @@ export const deities = Object.freeze({
       "presas-venenosas",
       "sangue-ofidico",
     ],
+    obligationsAndRestrictions: "Deve realizar diariamente — ou por sessão, se durar mais — um ato de traição, intriga ou corrupção como oferenda. A ação exige teste de Enganação com CD mínima 15 + metade do nível.",
     sourcePage: 101,
   },
   tannaToh: {
@@ -233,6 +250,7 @@ export const deities = Object.freeze({
       "pesquisa-abencoada",
       "voz-da-civilizacao",
     ],
+    obligationsAndRestrictions: "Não pode recusar missões que envolvam buscar conhecimento ou informação. Deve sempre dizer a verdade, responder a perguntas diretas e nunca esconder conhecimento.",
     sourcePage: 101,
   },
   tenebra: {
@@ -248,6 +266,7 @@ export const deities = Object.freeze({
       "visao-nas-trevas",
       "zumbificar",
     ],
+    obligationsAndRestrictions: "Deve manter o corpo inteiramente coberto durante o dia, sem expor qualquer parte da pele à luz solar.",
     sourcePage: 102,
   },
   thwor: {
@@ -264,6 +283,7 @@ export const deities = Object.freeze({
       "olhar-amedrontador",
       "tropas-duyshidakk",
     ],
+    obligationsAndRestrictions: "Deve ser duyshidakk, independentemente da raça, esforçar-se para levar o Mundo Como Deve Ser ao continente, buscar alianças com goblinoides e só lutar contra eles em último caso.",
     sourcePage: 102,
   },
   thyatis: {
@@ -279,6 +299,7 @@ export const deities = Object.freeze({
       "dom-da-profecia",
       "dom-da-ressurreicao",
     ],
+    obligationsAndRestrictions: "Não pode matar criaturas inteligentes (Int –3 ou maior). Pode atacar e causar dano, mas nunca levar uma dessas criaturas à morte; por isso, prefere ataques incapacitantes ou não letais.",
     sourcePage: 103,
   },
   valkaria: {
@@ -294,6 +315,7 @@ export const deities = Object.freeze({
       "coragem-total",
       "liberdade-divina",
     ],
+    obligationsAndRestrictions: "Não pode permanecer mais de 2d10+10 dias na mesma cidade ou povoado, nem mais de 1d4+2 meses no mesmo reino. Também não pode se casar ou formar união estável.",
     sourcePage: 103,
   },
   wynna: {
@@ -309,6 +331,7 @@ export const deities = Object.freeze({
       "escudo-magico",
       "teurgista-mistico",
     ],
+    obligationsAndRestrictions: "Deve praticar a bondade e a generosidade, sem recusar pedidos de ajuda de inocentes. Não pode matar seres mágicos — como elfos, qareen e sílfides, além de outros definidos pelo mestre — nem conjuradores arcanos.",
     sourcePage: 104,
   },
 });

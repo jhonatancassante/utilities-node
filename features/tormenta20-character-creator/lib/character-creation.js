@@ -428,6 +428,8 @@ export function validateCharacterCreation(draft) {
         lineage: draft.raceSelections?.lineage,
         classIds: [draft.classId],
         gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
       });
 
       if (!eligibility.eligible) {
