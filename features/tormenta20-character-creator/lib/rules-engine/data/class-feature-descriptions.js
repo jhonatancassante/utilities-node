@@ -36,7 +36,7 @@ const classFeatureDefinitions = {
   "cleric:spellcasting": {
     name: "Magias",
     description:
-      "Você pode lançar magias divinas. Aprende magias conforme a progressão da classe, usa Sabedoria como atributo-chave e soma esse atributo ao seu total de PM.",
+      "Você pode lançar magias divinas. Começa com três magias de 1º círculo e aprende uma nova magia de qualquer círculo que possa lançar a cada nível. A cada quatro níveis, passa a poder lançar magias de um círculo maior. Sabedoria é seu atributo-chave e é somada ao total de PM.",
   },
   "druid:spellcasting": {
     name: "Magias",
