@@ -61,6 +61,14 @@ describe("catálogos de Tormenta20", () => {
     ).toBe(true);
     expect(Object.keys(classProgressions)).toHaveLength(14);
     expect(Object.keys(classPowers)).toHaveLength(14);
+    expect(
+      Object.values(classPowers)
+        .flat()
+        .every(
+          ({ effectDescription }) =>
+            typeof effectDescription === "string" && effectDescription.length > 0,
+        ),
+    ).toBe(true);
   });
 
   test("confere as habilidades das armas conforme a edição v1.3", () => {
