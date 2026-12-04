@@ -1,6 +1,7 @@
 import {
   evaluateRequirements,
   getAvailableOptions,
+  hasMutuallyExclusiveSelections,
   resolveChoice,
   resolveHumanVersatility,
   resolveOriginBenefits,
@@ -171,6 +172,39 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
         grantedPowers: ["dom-da-imortalidade"],
       }).map(({ id }) => id),
     ).toEqual([]);
+  });
+
+  test("identifica exclusividade mútua entre poderes concedidos de classes diferentes", () => {
+    const options = [
+      grantedPowers["dom-da-imortalidade"],
+      grantedPowers["dom-da-ressurreicao"],
+      grantedPowers["dom-da-profecia"],
+    ];
+
+    expect(
+      evaluateRequirements(options[0].requirements, {
+        deity: "thyatis",
+        classIds: ["paladin", "cleric"],
+      }).eligible,
+    ).toBe(true);
+    expect(
+      evaluateRequirements(options[1].requirements, {
+        deity: "thyatis",
+        classIds: ["paladin", "cleric"],
+      }).eligible,
+    ).toBe(true);
+    expect(
+      hasMutuallyExclusiveSelections(
+        ["dom-da-imortalidade", "dom-da-ressurreicao"],
+        options,
+      ),
+    ).toBe(true);
+    expect(
+      hasMutuallyExclusiveSelections(
+        ["dom-da-imortalidade", "dom-da-profecia"],
+        options,
+      ),
+    ).toBe(false);
   });
 
   test("libera Inexpugnável quando todos os requisitos são atendidos", () => {

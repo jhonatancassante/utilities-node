@@ -12,6 +12,7 @@ import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import {
   canChooseDeity,
   evaluateRequirements,
+  hasMutuallyExclusiveSelections,
 } from "./rules-engine/choices.js";
 import { getAvailableClassPowers } from "./rules-engine/class-powers.js";
 import {
@@ -924,6 +925,17 @@ export function validateCharacterProgression({
         tormentaPowers: selectedPowers.tormenta,
         knownSpellIds: effectiveKnownSpellIds,
       };
+      if (
+        hasMutuallyExclusiveSelections(
+          deityPowers,
+          selectedDeity.grantedPowers.map((powerId) => grantedPowers[powerId]),
+        )
+      ) {
+        errors.push(
+          "Não é possível escolher poderes concedidos mutuamente exclusivos.",
+        );
+      }
+
       for (const powerId of deityPowers) {
         const power = grantedPowers[powerId];
         if (!power) {
