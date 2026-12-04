@@ -2920,7 +2920,7 @@ const spellDetailsById = {
       {
         cost: "Truque",
         description:
-          "Muda o alcance para toque, o alvo para 1 criatura e a duração para uma semana. Permite apenas uma pequena alteração cosmética, sem reproduzir o efeito completo.",
+          "Muda o alcance para toque, o alvo para 1 criatura e a duração para uma semana. Em vez do normal, permite uma pequena alteração inofensiva e persistente na aparência do alvo, como deixar seu nariz vermelho ou fazer nascer uma flor em sua cabeça.",
       },
       {
         cost: "+1 PM",
