@@ -177,6 +177,9 @@ describe("progressão das classes de Tormenta20", () => {
     expect(blessing.description).toContain("fica atordoado por uma rodada");
     expect(blessing.description).toContain("após um dia de prece e meditação");
     expect(blessing.description).toContain("cumulativo com outros efeitos");
+    expect(blessing.description).toContain(
+      "que se torna o novo alvo; as demais características, incluindo a CD, são mantidas",
+    );
   });
 
   test("descreve corretamente o aprendizado de magias do clérigo", () => {
