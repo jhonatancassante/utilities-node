@@ -159,7 +159,7 @@ const classFeatureDefinitions = {
   "explorer-path": {
     name: "Caminho do Explorador",
     description:
-      "Nos terrenos escolhidos com Explorador, você ignora terreno difícil e recebe +10 em testes de Sobrevivência para rastrear.",
+      "Nos terrenos escolhidos com Explorador, você atravessa terrenos difíceis sem redução no deslocamento, e a CD para rastreá-lo aumenta em +10.",
   },
   "master-hunter": {
     name: "Mestre Caçador",
