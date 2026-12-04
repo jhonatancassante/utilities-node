@@ -4253,7 +4253,7 @@ const spellDetailsById = {
     "target": "área: esfera com 6 m de raio",
     "duration": "instantânea",
     "resistance": "Reflexos parcial",
-    "description": "Um fulgor dourado e intenso envolve a área. Criaturas sofrem 10d6 de dano de fogo, ou 10d8 se forem mortos-vivos, e ficam cegas por 1d4 rodadas. Quem passar em Reflexos não fica cego nem em chamas e sofre metade do dano.",
+    "description": "Um fulgor dourado e intenso envolve a área. Criaturas sofrem 10d6 pontos de dano de fogo, ou 10d8 se forem mortos-vivos, ficam cegas por 1d4 rodadas e em chamas. Quem passar em Reflexos não fica cego nem em chamas e sofre metade do dano.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -4287,7 +4287,7 @@ const spellDetailsById = {
   "lagrimas-de-wynna": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Impede temporariamente o alvo de lançar magias arcanas.",
+    "effect": "Impede temporária ou permanentemente o alvo de lançar magias arcanas.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Vontade parcial",
@@ -4296,6 +4296,11 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Muda a área para uma esfera de 6 m de raio e o alvo para criaturas escolhidas."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda a execução para um dia e exige sacrifício adicional de 1 PM. O alvo deve permanecer em alcance curto do conjurador durante toda a execução. Ao término, faz Vontade; se falhar, perde permanentemente a habilidade de lançar magias arcanas. Se passar, resiste, mas ainda pode ser alvo da magia no dia seguinte.",
+        "specialCosts": "Sacrifício adicional de 1 PM."
       }
     ]
   },
@@ -4316,7 +4321,7 @@ const spellDetailsById = {
     "target": "área: cubo de 90 m",
     "duration": "sustentada",
     "resistance": "Fortitude ou Reflexos reduz o dano à metade e evita condições, conforme o efeito",
-    "description": "Uma nuvem de tempestade violenta cobre a área. Os ventos tornam ataques à distância impossíveis e fazem a área contar como condição terrível para lançar magias. A visibilidade dos inimigos é reduzida como pela magia Névoa. Uma vez por turno, como ação de movimento, escolha um efeito: Nevasca causa 10d6 de dano de frio aos inimigos e cobre a área de neve, tornando-a terreno difícil; Raios causam 10d8 de dano de eletricidade a até seis inimigos escolhidos; Siroco causa 10d6 de dano, metade corte e metade fogo, e deixa os alvos sangrando; Trovões causam 10d6 de dano de impacto e deixam os inimigos desprevenidos por uma rodada."
+    "description": "Uma nuvem de tempestade violenta cobre a área. Os ventos tornam ataques à distância impossíveis e fazem a área contar como condição terrível para lançar magias. A visibilidade dos inimigos é reduzida como pela magia Névoa. Uma vez por turno, como ação de movimento, escolha um efeito. Nevasca: inimigos sofrem 10d6 pontos de dano de frio; Fortitude reduz à metade. A área fica coberta de neve e se torna terreno difícil até o fim da cena ou até você usar Siroco. Raios: até seis inimigos escolhidos sofrem 10d8 pontos de dano de eletricidade; Reflexos reduz à metade. Siroco: transforma a chuva em tempestade de areia escaldante; inimigos sofrem 10d6 pontos de dano, metade corte e metade fogo, e ficam sangrando; Fortitude reduz o dano à metade e evita a condição. Trovões: inimigos sofrem 10d6 pontos de dano de impacto e ficam desprevenidos por uma rodada; Fortitude reduz o dano à metade e evita a condição."
   },
   "segunda-chance": {
     "execution": "padrão",
