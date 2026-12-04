@@ -4081,7 +4081,6 @@ const spellDetailsById = {
     "duration": "instantânea",
     "resistance": "veja descrição",
     "description": "Ao lançar a magia, escolha um efeito. Amolecer: se afetar teto, coluna ou suporte, provoca desabamento que causa 10d6 pontos de dano de impacto às criaturas na área, com Reflexos reduzindo à metade; se afetar um piso de terra ou pedra, cria terreno difícil de areia ou argila. Modelar: usa pedra ou argila para criar objetos simples de tamanho Enorme ou menor, sem mecanismos ou partes móveis; pode criar uma passagem ou paredes que fornecem cobertura total, com RD 8 e 50 PV por trecho de 3 m. Solidificar: transforma lama ou areia em terra ou pedra; criaturas com os pés na superfície ficam agarradas e podem se libertar com ação padrão e Acrobacia ou Atletismo.",
-    "specialCosts": "O aprimoramento de baú exige matéria-prima de qualidade superior no valor de T$ 1.000 e uma miniatura do baú no valor de T$ 100.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -4097,7 +4096,8 @@ const spellDetailsById = {
       },
       {
         "cost": "+1 PM",
-        "description": "Muda o alvo para um baú Médio, a duração para permanente e exige sacrifício de 1 PM. Em vez do efeito normal, esconde o baú no Éter Entre Mundos, com até 20 espaços de equipamento, permitindo que qualquer objeto caiba nele. Você pode convocá-lo para um espaço livre adjacente ou devolvê-lo ao Éter com uma ação padrão. Exige baú de matéria-prima de qualidade superior no valor de T$ 1.000 e miniatura no valor de T$ 100."
+        "description": "Muda o alvo para um baú Médio, a duração para permanente e exige sacrifício de 1 PM. Em vez do efeito normal, esconde o baú no Éter Entre Mundos, com até 20 espaços de equipamento, permitindo que qualquer objeto caiba nele. Você pode convocá-lo para um espaço livre adjacente ou devolvê-lo ao Éter com uma ação padrão. Exige baú de matéria-prima de qualidade superior no valor de T$ 1.000 e miniatura no valor de T$ 100.",
+        "specialCosts": "Baú de matéria-prima de qualidade superior no valor de T$ 1.000 e miniatura no valor de T$ 100."
       },
       {
         "cost": "+2 PM",
