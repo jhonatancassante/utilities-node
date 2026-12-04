@@ -52,7 +52,8 @@ export const deities = Object.freeze({
     name: "Azgher",
     energy: "positive",
     favoredWeapon: "scimitar",
-    allowedRaces: ["aggelus","qareen"],
+    allowedRaces: ["suraggel", "qareen"],
+    allowedRaceLineages: ["aggelus"],
     allowedClasses: ["arcanist","barbarian","hunter","knight","warrior","noble","paladin"],
     grantedPowers: [
       "espada-solar",
@@ -84,7 +85,8 @@ export const deities = Object.freeze({
     name: "Kallyadranoch",
     energy: "negative",
     favoredWeapon: "spear",
-    allowedRaces: ["elf","medusa","sulfure"],
+    allowedRaces: ["elf", "medusa", "suraggel"],
+    allowedRaceLineages: ["sulfure"],
     allowedClasses: ["arcanist","knight","warrior","fighter","noble"],
     grantedPowers: [
       "aura-de-medo",
@@ -100,7 +102,8 @@ export const deities = Object.freeze({
     name: "Khalmyr",
     energy: "positive",
     favoredWeapon: "longsword",
-    allowedRaces: ["aggelus","dwarf"],
+    allowedRaces: ["suraggel", "dwarf"],
+    allowedRaceLineages: ["aggelus"],
     allowedClasses: ["knight","warrior","noble","paladin"],
     grantedPowers: [
       "coragem-total",
@@ -154,7 +157,8 @@ export const deities = Object.freeze({
     energy: "positive",
     favoredWeapon: null,
     cannotCastSpiritualWeapon: true,
-    allowedRaces: ["aggelus", "elf", "hynne", "qareen"],
+    allowedRaces: ["suraggel", "elf", "hynne", "qareen"],
+    allowedRaceLineages: ["aggelus"],
     allowedClasses: ["bard", "noble", "paladin"],
     grantedPowers: [
       "aura-de-paz",
@@ -170,7 +174,8 @@ export const deities = Object.freeze({
     name: "Megalokk",
     energy: "negative",
     favoredWeapon: "mace",
-    allowedRaces: ["goblin","medusa","minotaur","sulfure","trog"],
+    allowedRaces: ["goblin", "medusa", "minotaur", "suraggel", "trog"],
+    allowedRaceLineages: ["sulfure"],
     allowedClasses: ["barbarian","hunter","druid","fighter"],
     grantedPowers: [
       "olhar-amedrontador",
@@ -258,7 +263,8 @@ export const deities = Object.freeze({
     name: "Tenebra",
     energy: "negative",
     favoredWeapon: "dagger",
-    allowedRaces: ["dwarf", "medusa", "qareen", "osteon", "sulfure", "trog"],
+    allowedRaces: ["dwarf", "medusa", "qareen", "osteon", "suraggel", "trog"],
+    allowedRaceLineages: ["sulfure"],
     allowedClasses: ["arcanist", "bard", "rogue"],
     grantedPowers: [
       "caricia-sombria",
@@ -291,7 +297,8 @@ export const deities = Object.freeze({
     name: "Thyatis",
     energy: "positive",
     favoredWeapon: "longsword",
-    allowedRaces: ["aggelus"],
+    allowedRaces: ["suraggel"],
+    allowedRaceLineages: ["aggelus"],
     allowedClasses: ["knight", "warrior", "inventor", "fighter", "paladin"],
     grantedPowers: [
       "ataque-piedoso",

@@ -769,9 +769,15 @@ export function canChooseDeity({
     return { eligible: true, reason: null };
   }
 
-  const effectiveRace = raceId === "suraggel" ? lineage : raceId;
+  const isSuraggel = raceId === "suraggel";
+  const lineageAllowed =
+    isSuraggel &&
+    (!deity.allowedRaceLineages ||
+      deity.allowedRaceLineages.includes(lineage));
   const raceAllowed =
-    deity.allowedRaces === "any" || deity.allowedRaces.includes(effectiveRace);
+    deity.allowedRaces === "any" ||
+    (deity.allowedRaces.includes(raceId) &&
+      (!isSuraggel || !deity.allowedRaceLineages || lineageAllowed));
 
   if (raceAllowed) {
     return { eligible: true, reason: null };
@@ -811,7 +817,9 @@ export function canChooseDeity({
     : {
         eligible: false,
         reason:
-          "A devoção não é permitida pela classe com a lista mais restrita de divindades.",
+          validClassIds.length > 1
+            ? "A devoção não é permitida pela classe com a lista mais restrita de divindades."
+            : "A raça ou a classe do personagem não permite esta devoção.",
         restrictiveClassIds,
       };
 }
