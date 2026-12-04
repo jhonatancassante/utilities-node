@@ -1,10 +1,56 @@
 import {
   calculateDerivedStats,
+  calculateMovement,
   calculateSkillBonus,
   getCombatManeuverSizeModifier,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/calculations.js";
 
 describe("motor de regras de Tormenta20 — cálculos", () => {
+  test("calcula deslocamentos raciais e penalidades de armadura e carga", () => {
+    expect(calculateMovement()).toEqual({ land: 9 });
+    expect(calculateMovement({ raceId: "elf" })).toEqual({ land: 12 });
+    expect(calculateMovement({ raceId: "goblin" })).toEqual({
+      land: 9,
+      climbing: 9,
+    });
+    expect(calculateMovement({ raceId: "merfolk" })).toEqual({
+      land: 9,
+      swimming: 12,
+    });
+    expect(calculateMovement({ raceId: "sylph" })).toEqual({
+      land: 9,
+      flight: { movement: 12, costPerRound: 1 },
+    });
+    expect(
+      calculateMovement({
+        raceId: "hynne",
+        wearingHeavyArmor: true,
+        overloaded: true,
+      }),
+    ).toEqual({ land: 0 });
+    expect(
+      calculateMovement({
+        raceId: "dwarf",
+        wearingHeavyArmor: true,
+        overloaded: true,
+      }),
+    ).toEqual({ land: 6 });
+    expect(
+      calculateMovement({
+        raceId: "human",
+        wearingHeavyArmor: true,
+        overloaded: true,
+        fanatic: true,
+      }),
+    ).toEqual({ land: 6 });
+    expect(
+      calculateMovement({
+        raceId: "human",
+        additionalMovement: 3,
+      }),
+    ).toEqual({ land: 12 });
+  });
+
   test("calcula PV, PM e Defesa de um arcanista de 1º nível", () => {
     expect(
       calculateDerivedStats({
@@ -16,6 +62,8 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
       level: 1,
       maximumHitPoints: 10,
       maximumMana: 6,
+      size: "medium",
+      movement: { land: 9 },
       defense: 13,
       skillTrainingBonus: 2,
       halfLevel: 0,

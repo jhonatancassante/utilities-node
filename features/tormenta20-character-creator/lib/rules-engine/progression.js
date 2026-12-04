@@ -3,6 +3,7 @@ import { getClassLevelFeatures } from "./data/class-progressions.js";
 import { races } from "./data/races.js";
 import {
   calculateDefenseAttributeBonus,
+  calculateMovement,
   getBuccaneerDefenseBonus,
 } from "./calculations.js";
 
@@ -75,6 +76,9 @@ export function calculateMulticlassStats({
   wearingHeavyArmor = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
+  overloaded = false,
+  fanatic = false,
+  additionalMovement = 0,
 }) {
   const classEntries = Object.entries(classLevels || {});
 
@@ -187,6 +191,14 @@ export function calculateMulticlassStats({
     classLevels: { ...classLevels },
     maximumHitPoints,
     maximumMana,
+    size: race?.traits?.size || "medium",
+    movement: calculateMovement({
+      raceId,
+      wearingHeavyArmor,
+      overloaded,
+      fanatic,
+      additionalMovement,
+    }),
     defense:
       10 +
       calculateDefenseAttributeBonus({
