@@ -377,3 +377,21 @@ describe("itens personalizados no inventário", () => {
     expect(result.errors).toContain("Itens personalizados precisam ter um nome.");
   });
 });
+
+
+describe("itens iniciais sem espaços de carga definidos", () => {
+  test("mantém mochila e traje de viajante sem inventar carga", () => {
+    const result = calculateEquipmentLoad({
+      attributes: { strength: 0 },
+      equipment: {
+        items: [
+          { type: "item", id: "backpack", quantity: 1 },
+          { type: "item", id: "traveler-clothes", quantity: 1 },
+        ],
+      },
+    });
+
+    expect(result.carriedSpaces).toBe(0);
+    expect(result.errors).toEqual([]);
+  });
+});

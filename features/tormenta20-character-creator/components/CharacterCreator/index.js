@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import FieldError from "../../../../components/FieldError";
 import PowerChoiceList from "../PowerChoiceList";
@@ -346,10 +346,50 @@ function CharacterCreator() {
   const [submitted, setSubmitted] = useState(false);
   const [progressionSummary, setProgressionSummary] = useState(null);
   const [initialMoneyState, setInitialMoneyState] = useState(null);
+  const [originMoneyBonus, setOriginMoneyBonus] = useState(0);
+  const [originEquipmentValid, setOriginEquipmentValid] = useState(true);
+
+  const handleProgressionSummaryChange = useCallback((summary) => {
+    setProgressionSummary(summary);
+    const level = summary?.characterLevel;
+    if (!level || level < 1 || level > 20) {
+      return;
+    }
+
+    setInitialMoneyState((current) => {
+      if (current?.level === level) {
+        return current;
+      }
+
+      return level === 1
+        ? null
+        : { level, value: initialMoneyByLevel[level] };
+    });
+  }, []);
+
+  const updateStartingEquipment = useCallback(({ classId, originId, armorId, shieldId, items }) => {
+    setDraft((current) => {
+      const manualItems = current.equipment.items.filter(
+        (item) => item.source !== "starting-equipment",
+      );
+
+      return {
+        ...current,
+        equipment: {
+          ...current.equipment,
+          armorId,
+          shieldId,
+          items: [...manualItems, ...items],
+          startingEquipment: { classId, originId },
+        },
+      };
+    });
+  }, []);
   const [hasStarted, setHasStarted] = useState(false);
   const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
 
   const currentCharacterLevel = progressionSummary?.characterLevel;
+
   const initialMoney =
     initialMoneyState?.level === currentCharacterLevel
       ? initialMoneyState.value
@@ -399,7 +439,7 @@ function CharacterCreator() {
     draft.knownSpellsByClass,
   ]);
   const characterValid =
-    validation.valid && initialSpellcastingValidation.valid;
+    validation.valid && initialSpellcastingValidation.valid && originEquipmentValid;
 
   const selectedRace = races[draft.raceId];
   const selectedClass = classes[draft.classId];
@@ -645,6 +685,7 @@ function CharacterCreator() {
       originPowers: [],
       originSpecialSelections: {},
     }));
+    setOriginMoneyBonus(0);
     setSubmitted(false);
     setHasStarted(true);
   }
@@ -2597,6 +2638,12 @@ function CharacterCreator() {
             <EquipmentInventory
               value={draft.equipment}
               onChange={(equipment) => updateDraft("equipment", equipment)}
+              onStartingEquipmentChange={updateStartingEquipment}
+              onStartingEquipmentValidationChange={setOriginEquipmentValid}
+              onOriginMoneyChange={setOriginMoneyBonus}
+              originMoneyBonus={originMoneyBonus}
+              classId={draft.classId}
+              originId={draft.originId}
               summary={validation.equipmentLoad}
               movement={validation.derivedStats?.movement}
             />
@@ -2612,11 +2659,12 @@ function CharacterCreator() {
                   <button type="button" onClick={() => setInitialMoneyState({ level: 1, value: rollInitialMoney() })}>
                     Rolar 4d6 T$
                   </button>
-                  {initialMoney !== null && <strong>Saldo inicial: T$ {initialMoney}</strong>}
+                  {initialMoney !== null && <strong>Saldo inicial: T$ {initialMoney + originMoneyBonus}</strong>}
+                  {initialMoney === null && originMoneyBonus > 0 && <strong>Bônus de origem: T$ {originMoneyBonus}</strong>}
                 </div>
               ) : (
                 <label className={styles.field}>
-                  <span>Saldo inicial (T$ {initialMoneyByLevel[progressionSummary?.characterLevel] ?? "—"})</span>
+                  <span>Saldo inicial (T$ {(initialMoney ?? 0) + originMoneyBonus})</span>
                   <input
                     type="number"
                     min="0"
@@ -2643,6 +2691,9 @@ function CharacterCreator() {
                 setDraft(initialDraft);
                 setSubmitted(false);
                 setHasStarted(false);
+                setInitialMoneyState(null);
+                setOriginMoneyBonus(0);
+                setOriginEquipmentValid(true);
               }}
             >
               Limpar ficha
@@ -2789,7 +2840,7 @@ function CharacterCreator() {
         onInitialFeatureChoiceChange={(key, value) =>
           updateNested("classFeatureChoices", key, value)
         }
-        onProgressionSummaryChange={setProgressionSummary}
+        onProgressionSummaryChange={handleProgressionSummaryChange}
       />
 
       {submitted && (
