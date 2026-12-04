@@ -485,9 +485,43 @@ describe("motor de regras de Tormenta20 — devoções", () => {
     expect(canChooseDeity({ deityId: "arsenal", raceId: "dwarf" }).eligible).toBe(true);
     expect(canChooseDeity({ deityId: "arsenal", raceId: "aggelus" }).eligible).toBe(false);
     expect(canChooseDeity({ deityId: "kallyadranoch", raceId: "medusa" }).eligible).toBe(true);
-    expect(canChooseDeity({ deityId: "khalmyr", raceId: "aggelus" }).eligible).toBe(true);
+    expect(
+      canChooseDeity({
+        deityId: "khalmyr",
+        raceId: "suraggel",
+        lineage: "aggelus",
+      }).eligible,
+    ).toBe(true);
     expect(canChooseDeity({ deityId: "megalokk", raceId: "trog" }).eligible).toBe(true);
     expect(canChooseDeity({ deityId: "nimb", raceId: "qareen" }).eligible).toBe(true);
+  });
+
+  test("valida a linhagem exigida de cada suraggel devoto", () => {
+    const allowedLineages = {
+      azgher: "aggelus",
+      kallyadranoch: "sulfure",
+      khalmyr: "aggelus",
+      marah: "aggelus",
+      megalokk: "sulfure",
+      tenebra: "sulfure",
+      thyatis: "aggelus",
+    };
+
+    for (const [deityId, lineage] of Object.entries(allowedLineages)) {
+      expect(
+        canChooseDeity({ deityId, raceId: "suraggel", lineage }).eligible,
+      ).toBe(true);
+      expect(
+        canChooseDeity({
+          deityId,
+          raceId: "suraggel",
+          lineage: lineage === "aggelus" ? "sulfure" : "aggelus",
+        }).eligible,
+      ).toBe(false);
+      expect(canChooseDeity({ deityId, raceId: "suraggel" }).eligible).toBe(
+        false,
+      );
+    }
   });
 
   test("usa a classe com menos opções de devoção em personagens multiclasse", () => {
@@ -498,6 +532,16 @@ describe("motor de regras de Tormenta20 — devoções", () => {
         classIds: ["barbarian", "rogue"],
       }).eligible,
     ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "arsenal",
+        raceId: "goblin",
+        classIds: ["barbarian", "rogue"],
+      }).reason,
+    ).toBe(
+      "A devoção não é permitida pela classe com a lista mais restrita de divindades.",
+    );
 
     expect(
       canChooseDeity({
