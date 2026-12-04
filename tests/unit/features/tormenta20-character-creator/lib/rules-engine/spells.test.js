@@ -70,6 +70,152 @@ describe("catálogo de magias de Tormenta20", () => {
     );
   });
 
+  test("confere as magias arcanas das letras D, E e F na v1.3", () => {
+    const expected = {
+      "deflagracao-de-mana": {
+        circle: 5, school: "evocation", execution: "completa", range: "pessoal",
+        area: "esfera com 15 m de raio", duration: "instantânea",
+        resistance: "Fortitude parcial",
+      },
+      desejo: {
+        circle: 5, school: "transmutation", execution: "completa",
+        range: "veja descrição", target: "veja descrição",
+        duration: "veja descrição", resistance: "veja descrição",
+      },
+      "desespero-esmagador": {
+        circle: 2, school: "enchantment", execution: "padrão",
+        range: "pessoal", area: "cone de 6 m", duration: "instantânea",
+        resistance: "Vontade parcial",
+      },
+      desintegrar: {
+        circle: 4, school: "transmutation", execution: "padrão",
+        range: "médio", target: "1 criatura ou objeto",
+        duration: "instantânea", resistance: "Fortitude parcial",
+      },
+      "dificultar-deteccao": {
+        circle: 3, school: "abjuration", execution: "padrão",
+        range: "toque", target: "1 criatura ou objeto", duration: "1 dia",
+        resistance: null,
+      },
+      "disfarce-ilusorio": {
+        circle: 1, school: "illusion", execution: "padrão",
+        range: "pessoal", target: "você", duration: "cena",
+        resistance: "Vontade desacredita",
+      },
+      "dissipar-magia": {
+        circle: 2, school: "abjuration", execution: "padrão",
+        range: "médio", area: "esfera com 3 m de raio",
+        duration: "instantânea", resistance: "Vontade anula contra item mágico",
+      },
+      "duplicata-ilusoria": {
+        circle: 4, school: "illusion", execution: "padrão",
+        range: "médio", effect: "cópia ilusória", duration: "cena",
+      },
+      enfeiticar: {
+        circle: 1, school: "enchantment", execution: "padrão",
+        range: "curto", target: "1 humanoide", duration: "cena",
+        resistance: "Vontade anula",
+      },
+      "engenho-de-mana": {
+        circle: 5, school: "abjuration", execution: "padrão",
+        range: "médio", effect: "disco de energia com 1,5 m de diâmetro",
+        duration: "sustentada",
+      },
+      "enxame-rubro-de-ichabod": {
+        circle: 3, school: "conjuration", execution: "padrão",
+        range: "médio", effect: "1 enxame Grande, ocupando um quadrado de 3 m",
+        duration: "sustentada", resistance: "Reflexos reduz à metade",
+      },
+      "erupcao-glacial": {
+        circle: 3, school: "evocation", execution: "padrão",
+        range: "médio", area: "quadrado de 6 m de lado",
+        duration: "instantânea; as estacas permanecem pela cena",
+        resistance: "Reflexos parcial",
+      },
+      "esculpir-sons": {
+        circle: 2, school: "illusion", execution: "padrão",
+        range: "médio", target: "1 criatura ou objeto", duration: "cena",
+        resistance: "Vontade anula",
+      },
+      escuridao: {
+        circle: 1, school: "necromancy", execution: "padrão",
+        range: "curto", target: "1 objeto", duration: "cena",
+      },
+      "explosao-caleidoscopica": {
+        circle: 4, school: "illusion", execution: "padrão",
+        range: "curto", area: "esfera com 6 m de raio",
+        duration: "instantânea", resistance: "Fortitude parcial",
+      },
+      "explosao-de-chamas": {
+        circle: 1, school: "evocation", execution: "padrão",
+        range: "pessoal", area: "cone de 6 m",
+        duration: "instantânea", resistance: "Reflexos reduz à metade",
+      },
+      "ferver-sangue": {
+        circle: 3, school: "necromancy", execution: "padrão",
+        range: "curto", target: "1 criatura", duration: "sustentada",
+        resistance: "Fortitude parcial",
+      },
+      "flecha-acida": {
+        circle: 2, school: "evocation", execution: "padrão",
+        range: "médio", target: "1 criatura ou objeto",
+        duration: "instantânea", resistance: "Reflexos parcial",
+      },
+      "forma-eterea": {
+        circle: 4, school: "transmutation", execution: "completa",
+        range: "pessoal", target: "você", duration: "sustentada",
+        resistance: null,
+      },
+    };
+
+    for (const [id, fields] of Object.entries(expected)) {
+      expect(getSpellById(id)).toMatchObject(fields);
+    }
+
+    expect(getSpellById("escuridao").description).toContain(
+      "objeto de uma criatura involuntária",
+    );
+    expect(getSpellById("explosao-de-chamas").enhancements[0].cost).toBe(
+      "Troque",
+    );
+
+    for (const id of ["dissipar-magia", "escuridao"]) {
+      expect(
+        spells.filter(({ id: spellId }) => spellId === id).map(({ type }) => type).sort(),
+      ).toEqual(["arcane", "divine"]);
+    }
+
+    const enhancementCosts = {
+      "deflagracao-de-mana": ["+1 PM", "+5 PM"],
+      "desespero-esmagador": ["+1 PM", "+5 PM", "+2 PM", "+3 PM", "+3 PM"],
+      desintegrar: ["+4 PM"],
+      "dificultar-deteccao": ["+4 PM", "+4 PM"],
+      "disfarce-ilusorio": ["Truque", "+1 PM", "+2 PM", "+2 PM", "+3 PM"],
+      "dissipar-magia": ["+12 PM"],
+      "duplicata-ilusoria": ["+3 PM"],
+      enfeiticar: ["+2 PM", "+5 PM", "+5 PM"],
+      "engenho-de-mana": ["+1 PM", "+4 PM"],
+      "enxame-rubro-de-ichabod": [
+        "+1 PM", "+2 PM", "+2 PM", "+3 PM", "+3 PM", "+4 PM",
+      ],
+      "erupcao-glacial": ["+3 PM", "+4 PM"],
+      "esculpir-sons": ["+2 PM"],
+      escuridao: ["+1 PM", "+2 PM", "+2 PM", "+3 PM", "+5 PM"],
+      "explosao-de-chamas": ["Troque", "+1 PM", "+1 PM"],
+      "ferver-sangue": ["+2 PM", "+9 PM"],
+      "flecha-acida": ["+1 PM", "+2 PM", "+2 PM"],
+      "forma-eterea": ["+5 PM"],
+    };
+
+    for (const [id, costs] of Object.entries(enhancementCosts)) {
+      expect(getSpellById(id).enhancements.map(({ cost }) => cost)).toEqual(
+        costs,
+      );
+    }
+    expect(getSpellById("desejo").enhancements).toBeUndefined();
+    expect(getSpellById("explosao-caleidoscopica").enhancements).toBeUndefined();
+  });
+
   test("confere as magias da letra C na lista arcana da v1.3", () => {
     expect(getSpellById("campo-antimagia")).toMatchObject({
       circle: 4, school: "abjuration", execution: "padrão", range: "pessoal",
