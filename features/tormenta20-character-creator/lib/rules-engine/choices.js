@@ -447,7 +447,8 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       if (
         value.type === "humanoid-race-feature" &&
-        (!racesById[value.raceId] || value.raceId === "golem")
+        (!racesById[value.raceId] ||
+          ["human", "golem", "osteon"].includes(value.raceId))
       ) {
         errors.push("Escolha uma raça humanoide válida para Memória Póstuma.");
         continue;
