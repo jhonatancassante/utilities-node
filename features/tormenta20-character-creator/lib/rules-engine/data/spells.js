@@ -2281,9 +2281,9 @@ const spellDetailsById = {
   },
   "sopro-da-salvacao": {
     "execution": "padrão",
-    "range": "pessoal",
+    "range": "curto",
     "summary": "Um cone de energia positiva cura aliados e remove condições prejudiciais.",
-    "area": "cone de 9 m",
+    "area": "cone",
     "target": null,
     "duration": "instantânea",
     "resistance": null,
@@ -4252,36 +4252,24 @@ const spellDetailsById = {
   "tempestade-divina": {
     "execution": "completa",
     "range": "longo",
-    "summary": "Cria uma tempestade em ambiente aberto e permite escolher chuva, neve ou granizo.",
+    "summary": "Cria uma tempestade que prejudica a percepção e os ataques à distância e permite invocar relâmpagos.",
     "area": "cilindro com 15 m de raio e 15 m de altura",
     "target": null,
     "duration": "sustentada",
     "resistance": null,
-    "description": "A magia só pode ser usada em ambientes abertos. A área fica sujeita a vendaval: ataques à distância sofrem –5, chamas são apagadas e névoas se dissipam. Você também escolhe chuva, que impõe –5 em Percepção; neve, que produz o mesmo efeito e transforma a área em terreno difícil; ou granizo, que produz o efeito da chuva e causa 1 ponto de dano de impacto no início dos turnos das criaturas.",
+    "description": "A área fica sujeita a uma tempestade que impõe –10 em testes de Percepção e –5 em testes de ataque à distância, apaga chamas e dissipa névoas. Uma vez por rodada, você pode gastar uma ação de movimento para fazer um relâmpago atingir uma criatura na área, causando 3d8 pontos de dano de eletricidade e deixando-a surda e ofuscada por uma rodada. Reflexos reduz o dano à metade e evita as condições.",
     "enhancements": [
       {
-        "cost": "+1 PM",
-        "description": "Uma vez por rodada, você pode gastar uma ação padrão para fazer um raio atingir um alvo na área, causando 3d8 pontos de dano de eletricidade; Reflexos reduz o dano à metade."
+        "cost": "+2 PM",
+        "description": "A chuva se torna grossa e revela a silhueta de criaturas invisíveis na área. Criaturas Médias ou menores ficam lentas, e criaturas voadoras devem passar em Atletismo (CD da magia) ou caem ao solo; podem usar Acrobacia para reduzir o dano da queda."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "A chuva se torna uma nevasca, transformando a área em terreno difícil e causando 3d6 pontos de dano de frio a todas as criaturas que iniciarem seus turnos na área. Requer 3º círculo."
       },
       {
         "cost": "+2 PM",
-        "description": "Aumenta em +1d8 o dano dos raios."
-      },
-      {
-        "cost": "+3 PM",
-        "description": "Se escolheu chuva, torna-a mais intensa, revelando a silhueta de criaturas invisíveis. Criaturas Médias ou menores ficam lentas e criaturas voadoras devem passar em Atletismo por rodada ou cair; podem usar Acrobacia para reduzir o dano da queda."
-      },
-      {
-        "cost": "+3 PM",
-        "description": "Se escolheu granizo, aumenta o dano para 2d6 por rodada."
-      },
-      {
-        "cost": "+3 PM",
-        "description": "Se escolheu neve, criaturas na área sofrem 2d6 pontos de dano de frio no início de seus turnos."
-      },
-      {
-        "cost": "+3 PM",
-        "description": "Aumenta a área para um cilindro com 90 m de raio e 90 m de altura."
+        "description": "Aumenta o dano do relâmpago em +1d8 e o dano da nevasca em +1d6."
       }
     ]
   },
