@@ -122,8 +122,6 @@ const arcaneSpells = [
       "Ilusão Lacerante",
       "Manto de Sombras",
       "Miragem",
-      "Duplicata Ilusória",
-      "Explosão Caleidoscópica",
     ],
   ],
   [
@@ -144,20 +142,24 @@ const arcaneSpells = [
       "Telecinesia",
       "Transformação de Guerra",
       "Voo",
-      "Desintegrar",
-      "Forma Etérea",
     ],
   ],
   [4, "abjuration", ["Campo Antimagia", "Libertação"]],
   [4, "divination", ["Sonho", "Visão da Verdade"]],
   [4, "enchantment", ["Alterar Memória"]],
+  [4, "illusion", ["Duplicata Ilusória", "Explosão Caleidoscópica"]],
   [
     4,
     "conjuration",
     ["Conjurar Elemental", "Mão Poderosa de Talude", "Viagem Planar"],
   ],
   [4, "necromancy", ["Assassino Fantasmagórico"]],
-  [4, "transmutation", ["Animar Objetos", "Controlar a Gravidade"]],
+  [4, "transmutation", [
+    "Animar Objetos",
+    "Controlar a Gravidade",
+    "Desintegrar",
+    "Forma Etérea",
+  ]],
   [5, "abjuration", ["Aprisionamento", "Engenho de Mana", "Invulnerabilidade"]],
   [5, "divination", ["Alterar Destino", "Projetar Consciência"]],
   [5, "conjuration", ["Buraco Negro", "Chuva de Meteoros", "Semiplano"]],
@@ -1248,7 +1250,7 @@ const spellDetailsById = {
     "target": "1 objeto",
     "duration": "cena",
     "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
-    "description": "O objeto emana sombras em uma área de 6 metros de raio. Criaturas dentro dela recebem camuflagem leve por escuridão leve. Nenhuma fonte de luz natural ilumina essas sombras. Guardar o objeto interrompe a escuridão; ela retorna quando o objeto é revelado. Escuridão anula Luz.",
+    "description": "O objeto emana sombras em uma área de 6 metros de raio. Criaturas dentro dela recebem camuflagem leve por escuridão leve. Nenhuma fonte de luz natural ilumina essas sombras. Guardar o objeto interrompe a escuridão; ela retorna quando o objeto é revelado. Se lançar a magia num objeto de uma criatura involuntária, ela tem direito a um teste de Vontade para anulá-la. Escuridão anula Luz.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -1283,7 +1285,7 @@ const spellDetailsById = {
     "description": "Um leque de chamas irrompe de suas mãos, causando 2d6 de dano de fogo às criaturas na área.",
     "enhancements": [
       {
-        "cost": "Truque",
+        "cost": "Troque",
         "description": "Muda o alcance para curto, a área para alvo de um objeto e a resistência para Reflexos anula. Cria uma pequena explosão sem dano, capaz de acender vela, tocha ou fogueira, ou incendiar um objeto inflamável com RD 0; uma criatura que esteja com o objeto pode fazer o teste de resistência para evitar o efeito."
       },
       {
