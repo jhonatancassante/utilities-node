@@ -311,6 +311,10 @@ const spellDetailsById = {
     "description": "Purifica uma porção de comida ou bebida, tornando-a segura mesmo se estiver suja, estragada ou envenenada. Se consumida antes do fim da cena, concede 5 PV temporários ou 1 PM temporário, além de outros benefícios que já fornecesse. O bônus alimentar dura um dia e cada personagem só pode recebê-lo uma vez por dia. Truque: apenas remove os efeitos nocivos de alimento estragado ou envenenado, sem conceder bônus.",
     "enhancements": [
       {
+        "cost": "Truque",
+        "description": "Apenas remove os efeitos nocivos de alimento estragado ou envenenado, sem conceder bônus."
+      },
+      {
         "cost": "+1 PM",
         "description": "Aumenta em um o número de alvos."
       },
@@ -337,6 +341,10 @@ const spellDetailsById = {
       {
         "cost": "+1 PM",
         "description": "Muda o alvo para um monstro ou espírito com Inteligência –5 ou –4."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de alvos."
       },
       {
         "cost": "+5 PM",
@@ -462,6 +470,10 @@ const spellDetailsById = {
       {
         "cost": "+3 PM",
         "description": "Muda o alcance para toque e o alvo para uma criatura. Em vez do efeito normal, reduz seu tamanho em uma categoria, ajusta seu equipamento e concede +2 em Destreza; uma criatura involuntária pode fazer Fortitude para negar. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda o alcance para toque, o alvo para uma criatura, a duração para permanente e a resistência para Fortitude anula. Se falhar, o alvo e seu equipamento tornam-se Minúsculos; sua Força passa a –5 e seus deslocamentos são reduzidos a 3 m. Requer 4º círculo."
       }
     ]
   },
@@ -821,6 +833,10 @@ const spellDetailsById = {
     "description": "Espíritos da natureza abrem caminho para as criaturas escolhidas, que recebem +3 metros de deslocamento e ignoram penalidades causadas por terreno difícil natural. Truque: muda o alcance para pessoal e o alvo para você; em vez do efeito normal, concede +5 em Sobrevivência para se orientar.",
     "enhancements": [
       {
+        "cost": "Truque",
+        "description": "Muda o alcance para pessoal e o alvo para você; em vez do efeito normal, concede +5 em Sobrevivência para se orientar."
+      },
+      {
         "cost": "+1 PM",
         "description": "Aumenta em +10 a CD para rastrear os alvos em terreno natural."
       },
@@ -1030,8 +1046,22 @@ const spellDetailsById = {
     "target": null,
     "duration": "1 dia",
     "resistance": null,
-    "description": "Preenche a área com energia positiva. Dentro dela, os pontos de vida recuperados por efeitos de luz são maximizados.",
-    "enhancements": []
+    "description": "Preenche a área com energia positiva. Dentro dela, os pontos de vida recuperados por efeitos de luz são maximizados. O efeito também maximiza o dano de luz causado a mortos-vivos. A magia não pode ser lançada em uma área que contenha um símbolo visível dedicado a outra divindade. Consagrar anula Profanar.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Além do normal, mortos-vivos na área sofrem –2 na Defesa."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em –1 a penalidade na Defesa dos mortos-vivos. A penalidade máxima é limitada pelo círculo máximo de magia que você pode lançar."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda a execução para 1 hora e a duração para permanente. Requer 4º círculo.",
+        "specialCosts": "Incenso e óleos no valor de T$ 1.000."
+      }
+    ]
   },
   "contato-extraplanar": {
     "execution": "completa",
@@ -1148,6 +1178,10 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+1 PM",
+        "description": "Muda a duração para sustentada. A cada rodada, você pode gastar uma ação livre para mover a imagem ou alterar levemente o som, dentro dos limites do efeito. Ao parar de sustentar a magia, a imagem ou o som persiste por mais uma rodada."
+      },
+      {
+        "cost": "+1 PM",
         "description": "Aumenta em um cubo de 1,5 metro a área da ilusão."
       },
       {
@@ -1161,6 +1195,10 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Permite criar odores e sensações térmicas, percebidos a uma distância igual ao dobro do tamanho máximo do efeito."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para longo e o efeito para uma esfera com 30 m de raio. Em vez do normal, cria um som muito alto, equivalente ao de uma multidão; criaturas na área lançam magias como em condição ruim e a CD de Percepção para ouvir aumenta em +10. Requer 2º círculo."
       },
       {
         "cost": "+2 PM",
@@ -1279,6 +1317,22 @@ const spellDetailsById = {
         "cost": "+2 PM",
         "description": "Muda a duração para permanente e exige pó de rubi no valor de T$ 50 como componente material. Não pode ser combinado com outros aprimoramentos.",
         "specialCosts": "Pó de rubi no valor de T$ 50."
+      },
+      {
+        "cost": "+0 PM (Apenas Arcanos)",
+        "description": "Muda o alvo para uma criatura. Você lança a magia nos olhos do alvo, que fica ofuscado pela cena. Não afeta criaturas cegas."
+      },
+      {
+        "cost": "+2 PM (Apenas Arcanos)",
+        "description": "Muda o alcance para longo e o efeito para quatro pequenos globos flutuantes de luz pura. Você pode posicioná-los em qualquer ponto dentro do alcance e movê-los com uma ação livre uma vez por rodada. Cada globo ilumina como uma tocha, sem produzir calor. Uma criatura no espaço de um globo fica ofuscada e tem sua silhueta visível mesmo sob escuridão ou invisibilidade. Requer 2º círculo."
+      },
+      {
+        "cost": "+2 PM (Apenas Divinos)",
+        "description": "A luz torna-se cálida como a do sol. Criaturas vulneráveis à luz solar sofrem seus efeitos como se estivessem expostas ao sol. Aliados na área estabilizam automaticamente e ficam imunes a sangramento; inimigos ficam ofuscados. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM (Apenas Divinos)",
+        "description": "Muda o alcance para toque e o alvo para uma criatura. Em vez do normal, envolve o alvo em um halo de luz, concedendo +10 em Diplomacia e redução de dano de trevas 10. Requer 2º círculo."
       }
     ]
   },
@@ -1306,6 +1360,10 @@ const spellDetailsById = {
       {
         "cost": "+5 PM",
         "description": "Torna o alvo imune a efeitos mentais e de medo. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Também dissipa magias e efeitos prejudiciais de encantamento, necromancia e transmutação que estejam afetando o alvo. Requer 3º círculo."
       }
     ]
   },
@@ -1325,10 +1383,6 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Muda o alvo para até dez criaturas ou objetos adequados."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Aumenta em uma categoria o tamanho máximo do alvo."
       }
     ]
   },
@@ -1359,7 +1413,8 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "médio",
     "summary": "Encerra efeitos mágicos ativos ou suprime temporariamente um item mágico.",
-    "target": "1 criatura, 1 objeto mágico ou esfera com 3 m de raio",
+    "area": "esfera com 3 m de raio",
+    "target": "1 criatura ou 1 objeto mágico",
     "duration": "instantânea",
     "resistance": "Vontade anula contra item mágico",
     "description": "Encerra os efeitos de magias ativas como se suas durações tivessem terminado; efeitos instantâneos, como dano já causado por Bola de Fogo ou Relâmpago, não podem ser dissipados. Ao afetar uma criatura ou área, faça um teste de Misticismo: você dissipa as magias cuja CD seja igual ou inferior ao resultado. Contra um item mágico, transforma-o em mundano por 1d6 rodadas; Vontade anula.",
@@ -1570,7 +1625,12 @@ const spellDetailsById = {
     "duration": "cena",
     "resistance": "Vontade anula",
     "description": "Altera os sons emitidos pelo alvo. A magia não cria sons novos, mas pode omiti-los, como silenciar uma carroça, ou transformá-los, como mudar uma voz para soar como o canto de um pássaro. Você não pode criar sons que não conhece nem fazer uma criatura falar em um idioma que desconhece. Depois de escolhida, a alteração não pode ser modificada. Se a voz de um conjurador for alterada drasticamente, ele não poderá lançar magias.",
-    "enhancements": []
+    "enhancements": [
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de alvos. Todas as criaturas e objetos devem ser afetados da mesma forma."
+      }
+    ]
   },
   "heroismo": {
     "execution": "padrão",
@@ -1770,10 +1830,10 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "toque",
     "summary": "Cria um elo mental que permite comunicação telepática entre os alvos.",
-    "target": "2 criaturas voluntárias com Inteligência –3 ou maior",
+    "target": "2 criaturas voluntárias com Inteligência 3 ou maior",
     "duration": "1 dia",
     "resistance": null,
-    "description": "Cria um elo mental entre duas criaturas voluntárias com Inteligência –3 ou maior; você pode ser uma delas. As criaturas podem se comunicar independentemente do idioma ou da distância, mas não se estiverem em mundos diferentes.",
+    "description": "Cria um elo mental entre duas criaturas voluntárias com Inteligência 3 ou maior; você pode ser uma delas. As criaturas podem se comunicar independentemente do idioma ou da distância, mas não se estiverem em mundos diferentes.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -1781,7 +1841,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+3 PM",
-        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, cria um elo que permite a você ver e ouvir pelos sentidos da criatura, desde que gaste uma ação de movimento."
+        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, cria um elo que permite a você ver e ouvir pelos sentidos da criatura, desde que gaste uma ação de movimento. Uma criatura involuntária pode fazer um teste de Vontade para suprimir a magia por uma hora."
       }
     ]
   },
@@ -1872,7 +1932,7 @@ const spellDetailsById = {
         "description": "Muda a execução para reação, o alcance para curto, o alvo para uma criatura e a duração para instantânea. A magia só pode ser usada em uma criatura que acabou de fazer um teste; ela deve aceitar a nova rolagem. Uma criatura involuntária pode fazer Vontade para negar."
       },
       {
-        "cost": "+10 PM",
+        "cost": "+5 PM",
         "description": "Muda a duração para um dia."
       }
     ]
@@ -1893,6 +1953,10 @@ const spellDetailsById = {
       {
         "cost": "+5 PM",
         "description": "Aumenta em 5 a redução de dano."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda o alcance para toque e o alvo para uma criatura. A magia falha se você e o alvo não forem devotos da mesma divindade."
       }
     ]
   },
@@ -1962,11 +2026,11 @@ const spellDetailsById = {
     "target": "você",
     "duration": "instantânea",
     "resistance": null,
-    "description": "Você suga energia vital da terra e recebe 2d10 PV temporários. Esses pontos de vida temporários desaparecem ao final da cena.",
+    "description": "Você suga energia vital da terra e recebe 2d8 PV temporários. Esses pontos de vida temporários desaparecem ao final da cena.",
     "enhancements": [
       {
         "cost": "+2 PM",
-        "description": "Aumenta em 1d10 os PV temporários recebidos. Caso a magia cause dano em uma situação específica, em vez disso aumenta o dano causado em 1d10."
+        "description": "Aumenta em +1d8 os PV temporários recebidos."
       }
     ]
   },
@@ -2020,11 +2084,11 @@ const spellDetailsById = {
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
-    "description": "Você assume uma forma fantasmagórica invisível, mas pode se mostrar usando uma ação de movimento. Recebe deslocamento de voo 18 metros e, por ser incorpóreo, pode atravessar objetos sólidos, mas fica limitado aos limites do local ou a alcance curto da criatura-alvo. Você vê e ouve como se estivesse presente no local e pode falar mentalmente com qualquer criatura que veja, desde que compartilhem um idioma.",
+    "description": "Você fica coberto por um manto de energia sombria e se torna incorpóreo, incluindo seu equipamento. Só pode ser afetado por armas e habilidades mágicas ou por criaturas incorpóreas. Pode atravessar objetos sólidos, mas não manipulá-los, e não pode atacar criaturas normais, embora ainda possa lançar magias contra elas. A luz direta o torna vulnerável: quando exposto a uma fonte de luz, sofre 1 ponto de dano por rodada. Você pode gastar uma ação de movimento e 1 PM para entrar em uma sombra do seu tamanho ou maior e se teleportar para outra sombra do mesmo tamanho ou maior em alcance médio.",
     "enhancements": [
       {
-        "cost": "+10 PM",
-        "description": "Além do normal, sua projeção pode lançar magias sem componentes materiais e com duração diferente de sustentada. Sua forma funciona como na magia Forma Etérea, sendo afetada por magias de abjuração e essência, mas as magias lançadas por ela podem afetar criaturas corpóreas."
+        "cost": "+4 PM",
+        "description": "Muda o alcance para toque e o alvo para uma criatura. Requer 4º círculo."
       }
     ]
   },
@@ -2214,7 +2278,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "instantânea",
     "resistance": null,
-    "description": "Você enche os pulmões de luz e energia positiva e sopra um cone de poeira reluzente. A magia afeta apenas seus aliados na área, curando 2d8+4 PV e removendo de cada alvo uma condição entre abalado, atordoado, apavorado, alquebrado, cego, confuso, debilitado, enfeitiçado, enjoado, esmorecido, exausto, fascinado, fatigado, fraco, frustrado, lento, paralisado, pasmo ou surdo.",
+    "description": "Você enche os pulmões de luz e energia positiva e sopra um cone de poeira reluzente. A magia afeta apenas seus aliados na área, curando 2d8+4 PV e removendo de cada alvo uma condição entre abalado, atordoado, apavorado, alquebrado, cego, confuso, debilitado, enjoado, ensurdecido, exausto, fascinado, fatigado, fraco, frustrado, lento, paralisado, pasmo ou surdo.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -2223,6 +2287,10 @@ const spellDetailsById = {
       {
         "cost": "+4 PM",
         "description": "Além do normal, se um aliado estiver com PV negativos, seus PV são levados a 0 antes de receber a cura."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Remove todas as condições listadas, em vez de apenas uma."
       }
     ]
   },
@@ -2245,6 +2313,10 @@ const spellDetailsById = {
         "description": "Em vez do domo, cria uma cabana que comporta até dez criaturas Médias. Descansar nela concede recuperação confortável, recuperando PV e PM iguais ao dobro do nível. A cabana possui paredes de madeira, telhado, porta, duas janelas e mobília simples."
       },
       {
+        "cost": "+3 PM",
+        "description": "Em vez do normal, cria um espaço extradimensional semelhante a uma caverna vazia e escura, capaz de abrigar até dez criaturas Médias. A entrada deve ser desenhada em um objeto fixo, como uma pedra ou árvore. Efeitos do mundo real não afetam o espaço e vice-versa; criaturas dentro dele podem observar o mundo real por uma abertura de 1 m centrada na entrada. Quando a magia termina, tudo que estiver dentro surge na área vazia mais próxima da entrada. Requer 3º círculo."
+      },
+      {
         "cost": "+9 PM",
         "description": "Em vez do normal, cria uma mansão extradimensional que comporta até cem criaturas Médias, com quartos luxuosos, comida, bebida e dez servos fantasmagóricos como na magia Servos Invisíveis. Descansar nela concede recuperação luxuosa, recuperando PV e PM iguais ao triplo do nível. A mansão tem uma única entrada, uma porta de luz que você pode tornar visível ou invisível como ação livre; apenas criaturas escolhidas por você podem passar. Requer 4º círculo."
       }
@@ -2260,8 +2332,12 @@ const spellDetailsById = {
     "description": "Qualquer criatura que tente fazer uma ação hostil contra o alvo deve passar em Vontade. Se falhar, perde a ação e não pode tentar novamente enquanto a magia durar. Santuário não protege contra efeitos de área. O próprio alvo também não pode realizar ações hostis, incluindo forçar outras criaturas a atacá-lo, ou a magia é dissipada; pode, porém, usar habilidades e magias de cura e suporte.",
     "enhancements": [
       {
-        "cost": "+4 PM",
-        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas dentro do alcance. Requer 4º círculo."
+        "cost": "+1 PM",
+        "description": "Escolha um tipo entre animal, construto ou morto-vivo. Criaturas não inteligentes do tipo escolhido não percebem o alvo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Também protege o alvo contra efeitos de área. Uma criatura que tente atacar uma área que inclua o alvo deve fazer Vontade; se falhar, perde a ação e só pode tentar novamente se o alvo sair da área."
       }
     ]
   },
@@ -2501,8 +2577,22 @@ const spellDetailsById = {
     "target": "1 passagem ou objeto",
     "duration": "permanente até ser descarregada",
     "resistance": "varia conforme o efeito",
+    "specialCosts": "Pó de diamante no valor de T$ 200, usado para desenhar a runa.",
     "description": "Você escreve uma runa pessoal em uma superfície fixa, como parede ou chão, protegendo uma área de 6 metros de raio. Quando uma criatura entra na área, a runa explode e causa 6d6 de dano a todos os alvos a até 6 metros. A criatura que ativou a runa não tem direito a teste de resistência; as demais podem fazer Reflexos para reduzir o dano à metade. Ao conjurar, escolha ácido, eletricidade, fogo, frio, luz ou trevas e determine condições específicas para ativar a runa, como a presença de goblins ou mortos-vivos. Você também pode definir uma palavra mágica que impeça sua ativação. Uma criatura pode encontrar a runa com Investigação e desarmá-la com Ladinagem.",
-    "enhancements": []
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta o dano em +2d6."
+      },
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para pessoal e o alvo para você. Em vez do normal, escolha uma magia de 1º círculo que conheça e possa lançar, com execução de uma ação padrão ou menor. Você inscreve a runa em seu corpo e define uma condição de ativação; quando ela ocorrer, pode ativar a runa e lançar a magia escolhida como reação."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Como o aprimoramento anterior, mas permite escolher magias de 2º círculo. Requer 3º círculo."
+      }
+    ]
   },
   "mapear": {
     "execution": "padrão",
@@ -2594,6 +2684,10 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+3 PM",
+        "description": "Muda o componente material para pó de ônix negro no valor de T$ 500. Em vez de esqueleto ou zumbi, cria um carniçal, que funciona como parceiro veterano escolhido entre ajudante, atirador, combatente, fortão ou guardião."
+      },
+      {
+        "cost": "+3 PM",
         "description": "Em vez de esqueleto ou zumbi, cria uma sombra. Ela funciona como parceiro veterano, escolhido entre assassino, combatente ou perseguidor; o restante da magia permanece igual."
       },
       {
@@ -2622,8 +2716,8 @@ const spellDetailsById = {
         "description": "No início de seus turnos, a magia afeta novamente qualquer criatura na área, exigindo um novo teste de Reflexos. Requer 2º círculo."
       },
       {
-        "cost": "+3 PM",
-        "description": "Aumenta em uma categoria o tamanho máximo da criatura afetada, até Colossal, ou dobra a quantidade de espaços de um objeto."
+        "cost": "+2 PM",
+        "description": "Aumenta a área em um cubo de 1,5 m."
       }
     ]
   },
@@ -2658,7 +2752,7 @@ const spellDetailsById = {
   "seta-infalivel-de-talude": {
     execution: "padrão",
     range: "médio",
-    effect: "Dispara duas setas de energia que atingem automaticamente os alvos escolhidos.",
+    summary: "Dispara duas setas de energia que atingem automaticamente os alvos escolhidos.",
     target: "criaturas escolhidas",
     duration: "instantânea",
     resistance: null,
@@ -2689,7 +2783,7 @@ const spellDetailsById = {
   "marca-da-obediencia": {
     execution: "padrão",
     range: "toque",
-    effect: "Grava uma marca mística no alvo e o obriga a cumprir uma ordem.",
+    summary: "Grava uma marca mística no alvo e o obriga a cumprir uma ordem.",
     target: "1 criatura",
     duration: "cena",
     resistance: "Vontade anula",
@@ -2711,7 +2805,7 @@ const spellDetailsById = {
   "metamorfose": {
     execution: "padrão",
     range: "pessoal",
-    effect: "Transforma sua aparência, forma e equipamento em outra criatura.",
+    summary: "Transforma sua aparência, forma e equipamento em outra criatura.",
     target: "você",
     duration: "cena",
     resistance: null,
@@ -2758,7 +2852,7 @@ const spellDetailsById = {
   "miragem": {
     execution: "padrão",
     range: "longo",
-    effect: "Faz uma região parecer outro terreno, incluindo sons, cheiros e estruturas.",
+    summary: "Faz uma região parecer outro terreno, incluindo sons, cheiros e estruturas.",
     area: "cubo de até 90 m de lado",
     target: null,
     duration: "1 dia",
@@ -2782,7 +2876,7 @@ const spellDetailsById = {
   "toque-chocante": {
     execution: "padrão",
     range: "toque",
-    effect: "Arcos elétricos envolvem sua mão e causam dano de eletricidade.",
+    summary: "Arcos elétricos envolvem sua mão e causam dano de eletricidade.",
     target: "1 criatura",
     duration: "instantânea",
     resistance: "Fortitude reduz à metade",
@@ -2808,7 +2902,7 @@ const spellDetailsById = {
   "toque-vampirico": {
     execution: "padrão",
     range: "toque",
-    effect: "Um toque de energia sombria causa dano de trevas e restaura seus pontos de vida.",
+    summary: "Um toque de energia sombria causa dano de trevas e restaura seus pontos de vida.",
     target: "1 criatura",
     duration: "instantânea",
     resistance: "Fortitude reduz à metade",
@@ -2816,7 +2910,7 @@ const spellDetailsById = {
       "Sua mão brilha com energia sombria, causando 6d6 pontos de dano de trevas. Você recupera pontos de vida iguais à metade do dano causado, caso cause dano.",
     enhancements: [
       {
-        cost: "+2 PM",
+        cost: "+1 PM",
         description:
           "Remove a resistência. Como parte da execução, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia e recupera PV iguais à metade do dano causado pela magia.",
       },
@@ -2834,7 +2928,7 @@ const spellDetailsById = {
   "soco-de-arsenal": {
     execution: "padrão",
     range: "médio",
-    effect: "Um golpe gestual causa dano de impacto e empurra o alvo.",
+    summary: "Um golpe gestual causa dano de impacto e empurra o alvo.",
     target: "1 criatura",
     duration: "instantânea",
     resistance: "Fortitude parcial",
@@ -2863,7 +2957,7 @@ const spellDetailsById = {
   "sombra-assassina": {
     execution: "padrão",
     range: "curto",
-    effect: "Cria uma duplicata sombria do alvo que repete suas ações hostis contra ele.",
+    summary: "Cria uma duplicata sombria do alvo que repete suas ações hostis contra ele.",
     target: "1 criatura",
     duration: "cena",
     resistance: "Vontade parcial",
@@ -2880,7 +2974,7 @@ const spellDetailsById = {
   "sonho": {
     execution: "10 minutos",
     range: "ilimitado",
-    effect: "Permite entrar nos sonhos de uma criatura viva e conversar com ela.",
+    summary: "Permite entrar nos sonhos de uma criatura viva e conversar com ela.",
     target: "1 criatura viva",
     duration: "veja descrição",
     resistance: null,
@@ -2897,13 +2991,13 @@ const spellDetailsById = {
   "sopro-das-uivantes": {
     execution: "padrão",
     range: "pessoal",
-    effect: "Libera um cone de ar congelante que causa dano de frio e pode derrubar e empurrar criaturas.",
+    summary: "Libera um cone de ar congelante que causa dano de frio e pode derrubar e empurrar criaturas.",
     area: "cone de 9 m",
     target: null,
     duration: "instantânea",
     resistance: "Fortitude parcial",
     description:
-      "Um sopro de ar gélido causa 4d6 pontos de dano de frio às criaturas na área. Criaturas Médias ou menores que falharem na resistência ficam caídas e são empurradas 6 m para longe do conjurador. Se o deslocamento for interrompido por uma parede ou outro obstáculo sólido, a criatura para e sofre dano adicional de impacto.",
+      "Um sopro de ar gélido causa 4d6 pontos de dano de frio às criaturas na área. Criaturas Médias ou menores que falharem na resistência ficam caídas e são empurradas 6 m para longe do conjurador. Se o deslocamento for interrompido por uma parede ou outro obstáculo sólido, a criatura para e sofre +2d6 pontos de dano de impacto.",
     enhancements: [
       {
         cost: "+2 PM",
@@ -2919,7 +3013,7 @@ const spellDetailsById = {
   "sussurros-insanos": {
     execution: "padrão",
     range: "curto",
-    effect: "Confunde a mente do alvo com palavras desconexas.",
+    summary: "Confunde a mente do alvo com palavras desconexas.",
     target: "1 humanoide",
     duration: "cena",
     resistance: "Vontade anula",
@@ -2944,7 +3038,7 @@ const spellDetailsById = {
   "disfarce-ilusorio": {
     execution: "padrão",
     range: "pessoal",
-    effect: "Altera a aparência do conjurador e de seu equipamento.",
+    summary: "Altera a aparência do conjurador e de seu equipamento.",
     target: "você",
     duration: "cena",
     resistance: "Vontade desacredita",
@@ -2981,26 +3075,32 @@ const spellDetailsById = {
   "localizacao": {
     execution: "padrão",
     range: "pessoal",
-    effect: "Detecta a direção e a distância aproximada da criatura ou objeto escolhido dentro da área.",
+    summary: "Indica a direção e a distância da criatura ou objeto escolhido dentro da área.",
     area: "esfera com 90 m de raio",
     target: null,
     duration: "cena",
     resistance: null,
     description:
-      "Permite procurar uma criatura ou objeto. A busca pode ser formulada de modo amplo, como procurar alguém de determinada raça ou algo feito de metal, ou identificar um indivíduo ou objeto específico. A magia indica a direção e a distância aproximada do alvo mais próximo que corresponda à descrição.",
+      "Permite procurar uma criatura ou objeto, usando uma descrição ampla — como alguém de determinada raça ou algo feito de metal — ou específica, como uma pessoa ou objeto conhecido. A magia indica a direção e a distância do alvo mais próximo que corresponda à descrição, e você pode se movimentar para continuar procurando. Para buscar algo muito específico, precisa ter uma imagem precisa do objeto; se a imagem não corresponder à realidade, a magia falha, mas os PM são gastos. Uma fina camada de chumbo pode bloquear a magia.",
     enhancements: [
       {
-        cost: "+3 PM",
+        cost: "Truque",
         description:
-          "Muda o alvo para uma criatura e a duração para uma hora. O alvo descobre o caminho mais direto para entrar ou sair de um local conhecido, mas não pode usar esse efeito para localizar criaturas ou objetos.",
+          "Muda a área para alvo você. Em vez do normal, você sabe onde fica o norte e recebe +5 em testes de Sobrevivência para se orientar.",
+      },
+      {
+        cost: "+5 PM",
+        description:
+          "Aumenta a área em um fator de 10: 90 m passam a 900 m, 900 m passam a 9 km e assim por diante.",
       },
     ],
   },
   "montaria-arcana": {
     execution: "padrão",
     range: "curto",
-    effect: "Conjura um parceiro cavalo ou pônei de guerra veterano.",
-    target: "criatura conjurada",
+    summary: "Conjura um parceiro cavalo ou pônei de guerra veterano.",
+    effect: "criatura conjurada",
+    target: null,
     duration: "1 dia",
     resistance: null,
     description:
@@ -3030,7 +3130,7 @@ const spellDetailsById = {
   "salto-dimensional": {
     execution: "padrão",
     range: "curto",
-    effect: "Teletransporta o conjurador para outro ponto dentro do alcance.",
+    summary: "Teletransporta o conjurador para outro ponto dentro do alcance.",
     target: "você",
     duration: "instantânea",
     resistance: null,
@@ -3060,7 +3160,7 @@ const spellDetailsById = {
   "transmutar-objetos": {
     execution: "padrão",
     range: "toque",
-    effect: "Transforma matéria-prima mundana em um objeto temporário.",
+    summary: "Transforma matéria-prima mundana em um objeto temporário.",
     target: "matéria-prima, como madeira, rochas ou ossos",
     duration: "cena",
     resistance: null,
@@ -3071,6 +3171,30 @@ const spellDetailsById = {
         cost: "Truque",
         description:
           "Muda o alvo para um objeto mundano Minúsculo ou quantidade equivalente de material e a duração para instantânea. Em vez de criar um objeto, permite fazer pequenas alterações físicas, limpar, sujar, aquecer, esfriar, temperar ou reparar danos menores, recuperando 1 PV do objeto. Cada objeto só pode ser afetado por esse truque uma vez por dia.",
+      },
+      {
+        cost: "+1 PM",
+        description:
+          "Muda o alcance para toque, o alvo para um construto e a duração para instantânea. Em vez do normal, cura 2d8 PV do alvo; você pode gastar 2 PM adicionais para aumentar a cura em +1d8.",
+      },
+      {
+        cost: "+2 PM",
+        description: "Aumenta o limite de tamanho do objeto em uma categoria.",
+      },
+      {
+        cost: "+3 PM",
+        description:
+          "Aumenta o preço máximo do objeto criado em um fator de dez. Cada aumento adicional de fator dez custa mais 3 PM.",
+      },
+      {
+        cost: "+5 PM",
+        description:
+          "Muda o alvo para um objeto mundano e a duração para instantânea. Em vez do normal, cura todos os PV do alvo, restaurando-o por completo. Não funciona se o objeto tiver sido completamente destruído. Requer 3º círculo.",
+      },
+      {
+        cost: "+9 PM",
+        description:
+          "Como o aprimoramento anterior, mas também afeta itens mágicos.",
       },
     ],
   },
@@ -3086,6 +3210,22 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Aumenta em 5 a redução de dano contra o tipo escolhido."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Muda a duração para um dia. Requer 2º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas. Requer 3º círculo."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Muda o efeito para redução de dano contra todos os tipos de energia listados na magia. Requer 3º círculo."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda o efeito para imunidade a um tipo de energia listado na magia. Requer 4º círculo."
       }
     ]
   },
@@ -3145,6 +3285,10 @@ const spellDetailsById = {
         "cost": "+4 PM",
         "description": "Muda o alvo para uma área cúbica de 9 m, a duração para permanente e impede qualquer movimento planar de entrada ou saída. Exige uma chave de esmeralda no valor de T$ 2.000.",
         "specialCosts": "Chave de esmeralda no valor de T$ 2.000."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda o alcance para médio, a área para uma esfera com 3 m de raio e o alvo para criaturas escolhidas. Cria um fio de energia que prende todos os alvos ao centro da área. Requer 4º círculo."
       }
     ]
   },
@@ -3254,7 +3398,7 @@ const spellDetailsById = {
     "target": "1 criatura",
     "duration": "sustentada",
     "resistance": "Vontade anula",
-    "description": "Por meio de uma superfície reflexiva adequada à sua tradição, você vê e ouve uma criatura escolhida e os arredores imediatos dela, mesmo que ela se mova. O alvo pode estar a qualquer distância, mas um teste de Vontade bem-sucedido faz a magia falhar. A resistência recebe modificadores conforme o quanto você conhece o alvo e que tipo de informação ou objeto pessoal possui sobre ele.",
+    "description": "Por meio de uma superfície reflexiva adequada à sua tradição, você vê e ouve uma criatura escolhida e os arredores imediatos dela, mesmo que ela se mova. O alvo pode estar a qualquer distância, mas um teste de Vontade bem-sucedido faz a magia falhar. A resistência recebe os seguintes modificadores: +10 se você não conhece o alvo; +5 se apenas ouviu falar dele; +5 se ele está em outro plano ou mundo; +0 se já o encontrou pessoalmente; –2 se possui uma pintura, escultura ou representação; –5 se o conhece bem; –5 se possui um pertence pessoal ou peça de roupa; –10 se possui uma parte do corpo, como unhas ou cabelos.",
     "enhancements": []
   },
   "teletransporte": {
@@ -3269,6 +3413,16 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Aumenta em cinco o número de alvos."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Em vez do normal, teletransporta os alvos para seu santuário, um local familiar previamente preparado. Não há limite de distância nem necessidade de teste, mas o destino deve estar no mesmo plano. Preparar o santuário exige um ritual de um dia e T$ 1.000; você só pode manter um santuário por vez.",
+        "specialCosts": "Ritual de um dia e T$ 1.000 para preparar o santuário."
+      },
+      {
+        "cost": "+9 PM",
+        "description": "Muda a execução para ação completa e a duração para cena, além de exigir sacrifício de 1 PM. Em vez do normal, cria um círculo de 1,5 m de diâmetro no chão que teletransporta qualquer criatura que pise nele para um lugar conhecido por você, em qualquer mundo, sem teste. O círculo é tênue e praticamente invisível; você pode marcá-lo para evitar ativações acidentais. Requer 5º círculo.",
+        "specialCosts": "Sacrifício de 1 PM."
       }
     ]
   },
@@ -3284,6 +3438,14 @@ const spellDetailsById = {
       {
         "cost": "+1 PM",
         "description": "Muda o alvo para um espírito."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta em um o número de alvos."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alvo para uma criatura. Requer 4º círculo."
       }
     ]
   },
@@ -3300,22 +3462,15 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "médio",
     "summary": "Ergue uma muralha elemental que pode formar um muro extenso ou uma cúpula.",
-    "target": "muro de até 30 m de comprimento e 3 m de altura, ou cúpula de 3 m de raio",
+    "effect": "muralha de energia",
+    "target": null,
     "duration": "cena",
     "resistance": "veja descrição",
-    "description": "Você ergue uma muralha de fogo ou gelo. A versão de fogo cria uma cortina de chamas: um dos lados emite calor que causa 2d6 pontos de dano de fogo a criaturas a até 6 m quando surge e no início dos turnos do conjurador; atravessar a muralha causa 8d6 de dano de fogo. Criaturas presentes quando ela surge podem tentar escapar com Reflexos, reduzindo o dano à metade. A versão de gelo cria uma parede espessa de 15 cm, capaz de formar uma cúpula e prender criaturas que não escapem com Reflexos. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 5; efeitos de fogo causam dano dobrado à parede, e atravessar um trecho rompido causa 4d6 de dano de frio. A parede pode ser escalada com Atletismo, causando 4d8 de dano de corte para cada 3 m escalados.",
+    "description": "Você ergue uma muralha de fogo ou gelo, com até 30 m de comprimento e 3 m de altura (ou o contrário), ou em forma de cúpula com 3 m de raio. A versão de fogo cria uma cortina de chamas: um dos lados emite calor que causa 2d6 pontos de dano de fogo a criaturas a até 6 m quando surge e no início dos turnos do conjurador; atravessar a muralha causa 8d6 de dano de fogo. Criaturas presentes quando ela surge podem tentar escapar com Reflexos, reduzindo o dano à metade. A versão de gelo cria uma parede espessa de 15 cm, capaz de formar uma cúpula e prender criaturas que não escapem com Reflexos. Cada trecho de 3 m tem Defesa 8, 40 PV e RD 5; efeitos de fogo causam dano dobrado à parede, e atravessar um trecho rompido causa 4d6 de dano de frio. A parede pode ser escalada com Atletismo, causando 4d8 de dano de corte para cada 3 m escalados.",
     "enhancements": [
       {
         "cost": "+2 PM",
-        "description": "Aumenta em +2d6 o dano de frio causado ao atravessar a muralha de gelo."
-      },
-      {
-        "cost": "+3 PM",
         "description": "Aumenta o comprimento em 15 m e a altura em 3 m, até o máximo de 60 m de comprimento e 9 m de altura."
-      },
-      {
-        "cost": "+5 PM",
-        "description": "Transforma a muralha em uma massa de esqueletos animados. Quando uma criatura inicia seu turno adjacente ou escalando a muralha, deve fazer Reflexos; se falhar, fica agarrada e sofre os efeitos normais da condição. Para se soltar, precisa gastar uma ação padrão e passar em Atletismo."
       },
       {
         "cost": "+4 PM",
@@ -3346,10 +3501,17 @@ const spellDetailsById = {
     "execution": "duas rodadas",
     "range": "médio",
     "summary": "Permite disparar bolas de fogo, relâmpagos ou uma descarga de energia mista.",
-    "target": "alvos e áreas escolhidos conforme o disparo",
+    "effect": "bolas de fogo e relâmpagos",
+    "target": null,
     "duration": "sustentada",
     "resistance": "Reflexos reduz à metade",
-    "description": "Você invoca energias de fogo e eletricidade, deixando uma mão em chamas e a outra eletrificada. Durante a duração, pode gastar uma ação de movimento para disparar uma bola de fogo que causa 10d6 de dano em uma esfera de 6 m de raio ou um relâmpago que causa 10d6 de dano em uma linha. Também pode gastar uma ação padrão e usar as duas mãos livres para lançar um ataque misto, causando 20d12 de dano — metade fogo e metade eletricidade — em uma esfera de 9 m de raio."
+    "description": "Você invoca energias de fogo e eletricidade, deixando uma mão em chamas e a outra eletrificada. Durante a duração, pode gastar uma ação de movimento para disparar uma bola de fogo que causa 6d6 pontos de dano de fogo em uma esfera de 6 m de raio ou um relâmpago que causa 6d6 pontos de dano de eletricidade em uma linha. Também pode gastar uma ação padrão e usar as duas mãos livres para lançar um ataque misto, causando 12d12 pontos de dano — metade fogo e metade eletricidade — em uma esfera de 6 m de raio.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta o dano das rajadas em +1d6 e o dano da rajada mista em +2d12."
+      }
+    ]
   },
   "talho-invisivel-de-edauros": {
     "execution": "padrão",
@@ -3359,7 +3521,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
-    "description": "Você dispara uma lâmina de ar em alta velocidade. Criaturas na área sofrem 10d8 de dano de corte e ficam sangrando. Quem passar em Fortitude sofre metade do dano e evita a condição.",
+    "description": "Você dispara uma lâmina de ar em alta velocidade. Criaturas na área sofrem 8d8 pontos de dano de corte e ficam sangrando. Quem passar em Fortitude sofre metade do dano e evita a condição.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -3367,7 +3529,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Muda o alvo para você e a duração para sustentada. Uma vez por rodada, como ação de movimento, você pode disparar uma lâmina de ar contra um alvo em alcance médio, causando 6d8 de dano de corte; Fortitude reduz à metade."
+        "description": "Muda o alvo para você e a duração para sustentada. Uma vez por rodada, como uma ação padrão, você pode disparar uma lâmina de ar contra um alvo em alcance médio, causando 6d8 de dano de corte; Fortitude reduz à metade."
       }
     ]
   },
@@ -3375,7 +3537,8 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "médio",
     "summary": "Cria uma cópia ilusória semirreal do próprio conjurador.",
-    "target": "cópia ilusória",
+    "effect": "cópia ilusória",
+    "target": null,
     "duration": "cena",
     "resistance": null,
     "description": "Você cria uma duplicata intangível, idêntica em aparência, som e cheiro. A cada turno, escolhe perceber o mundo pelos sentidos da cópia ou do corpo original. A duplicata reproduz suas ações e pode ser a origem de magias de toque ou alcance maior; para fazê-la agir de modo diferente, é preciso gastar uma ação de movimento. Uma criatura que interaja com ela pode fazer Vontade para reconhecer a ilusão, mas as magias originadas pela cópia são reais. Ela desaparece se sair do alcance.",
@@ -3406,16 +3569,8 @@ const spellDetailsById = {
     "description": "Um selo mágico aparece na pele do alvo e perturba seu fluxo de mana. Sempre que ele realiza uma ação que gaste PM, deve fazer Vontade; se passar, a ação ocorre normalmente. Se falhar, a ação não produz efeito, mas os PM ainda são gastos.",
     "enhancements": [
       {
-        "cost": "+1 PM",
-        "description": "Escolhe um tipo entre animal, construto ou morto-vivo. Criaturas não inteligentes do tipo escolhido não percebem o alvo."
-      },
-      {
         "cost": "+4 PM",
         "description": "Muda o alcance para curto e o alvo para criaturas escolhidas dentro do alcance. Requer 4º círculo."
-      },
-      {
-        "cost": "+9 PM",
-        "description": "Também protege o alvo contra efeitos de área. Uma criatura que tente afetar uma área que inclua o alvo deve passar em Vontade; se falhar, perde a ação e não pode tentar novamente enquanto a magia durar."
       }
     ]
   },
@@ -3471,7 +3626,8 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "médio",
     "summary": "Ergue um muro de ossos que causa dano e pode agarrar criaturas.",
-    "target": "muro de ossos com 15 m de comprimento, 9 m de altura e 1,5 m de espessura",
+    "effect": "muro de ossos",
+    "target": null,
     "duration": "cena",
     "resistance": "Reflexos evita ficar preso",
     "description": "Uma parede de ossos se eleva da terra. Ela tem 15 m de comprimento, 9 m de altura e 1,5 m de espessura, pode assumir qualquer forma, mas sua base deve tocar o solo. Quando surge, criaturas na área ocupada ou adjacentes sofrem 4d8 pontos de dano de corte e fazem Reflexos para evitar ficar presas no emaranhado. Uma criatura presa fica agarrada e pode gastar uma ação padrão para fazer Atletismo e se soltar; se passar, sai da muralha por um dos lados adjacentes, mas, se falhar, sofre 4d8 pontos de dano de corte. É possível destruir o muro para atravessá-lo ou libertar uma criatura agarrada. Cada trecho de 3 m tem Defesa 8, 40 PV e redução de dano 10 contra corte, frio e perfuração. Também é possível escalar a parede; isso exige Atletismo e causa 4d8 pontos de dano de corte para cada 3 m escalados.",
@@ -3511,8 +3667,8 @@ const spellDetailsById = {
     "description": "Você e seu equipamento passam ao Plano Etéreo, tornando-se invisíveis e incorpóreos, com deslocamento de voo 18 m e capacidade de atravessar objetos sólidos. Você enxerga o plano material em tons de cinza, com visão e audição limitadas a 18 m. Magias de abjuração e essência ainda podem afetá-lo; você não pode atacar nem lançar magias contra criaturas do plano material. Pode se materializar como ação de movimento, encerrando a magia.",
     "enhancements": [
       {
-        "cost": "+10 PM",
-        "description": "Permite que sua projeção lance magias sem componentes materiais e com duração diferente de sustentada. A forma continua sujeita a efeitos de abjuração e essência, mas as magias que você lançar podem afetar criaturas corpóreas."
+        "cost": "+5 PM",
+        "description": "Muda o alcance para toque e o alvo para até cinco criaturas voluntárias que estejam de mãos dadas. Depois que a magia é lançada, elas podem soltar as mãos. Requer 5º círculo."
       }
     ]
   },
@@ -3535,20 +3691,27 @@ const spellDetailsById = {
       }
     ]
   },
-  "telecinesia": {
+  "telecinese": {
     "execution": "padrão",
     "range": "médio",
     "summary": "Move criaturas e objetos por força mental ou os arremessa violentamente.",
     "target": "veja descrição",
     "duration": "sustentada ou instantânea",
     "resistance": "Vontade anula a Força Contínua; Reflexos reduz à metade o dano do Empurrão Violento",
-    "description": "Ao lançar a magia, escolha um modo. Força Contínua: move uma criatura Média ou menor, ou um objeto de até 10 espaços, até 6 m por rodada em qualquer direção; o alvo pode resistir com Vontade e cai se sair do alcance ou a magia terminar. Empurrão Violento: arremessa até dez objetos, somando no máximo 10 espaços, que estejam a até 3 m uns dos outros. Eles podem atingir criaturas no caminho, causando dano de impacto conforme o peso e a forma do objeto; Reflexos reduz o dano à metade."
+    "description": "Ao lançar a magia, escolha um modo. Força Contínua: move uma criatura Média ou menor, ou um objeto de até 10 espaços, até 6 m por rodada em qualquer direção; o alvo pode resistir com Vontade e cai se sair do alcance ou a magia terminar. Empurrão Violento: arremessa até dez objetos, somando no máximo 10 espaços, que estejam a até 3 m uns dos outros. Objetos arremessados podem atingir criaturas no caminho, causando de 1 ponto de dano de impacto por espaço (objetos macios, sem pontas ou sem fio) até 1d6 por espaço (objetos duros, pontudos ou afiados); Reflexos reduz o dano à metade. Criaturas Médias ou menores também podem ser arremessadas, mas podem resistir com Vontade. Uma criatura arremessada contra uma superfície sólida sofre 1d6 pontos de dano de impacto para cada 3 m percorridos; se atingir outra criatura, ambas sofrem o dano.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta em uma categoria o tamanho máximo da criatura afetada (até Grande, Enorme e Colossal) ou dobra a quantidade de espaços do objeto."
+      }
+    ]
   },
   "engenho-de-mana": {
     "execution": "padrão",
     "range": "médio",
     "summary": "Cria um disco de energia que anula magias e absorve os PM usados para lançá-las.",
-    "target": "disco de energia com 1,5 m de diâmetro",
+    "effect": "disco de energia com 1,5 m de diâmetro",
+    "target": null,
     "duration": "sustentada",
     "resistance": null,
     "description": "Você cria um disco imóvel e imune a dano. Ele realiza automaticamente uma contramágica contra qualquer magia lançada em alcance médio, exceto as suas, usando seu teste de Misticismo. Se vencer, anula a magia e absorve os PM gastos, acumulando PM temporários. Enquanto estiver ao alcance do disco, você pode gastar os PM acumulados para lançar magias.",
@@ -3591,7 +3754,8 @@ const spellDetailsById = {
     "execution": "completa",
     "range": "longo",
     "summary": "Cria um vácuo que puxa criaturas e objetos em sua direção e pode engoli-los.",
-    "target": "1 espaço desocupado",
+    "effect": "buraco negro",
+    "target": null,
     "duration": "3 rodadas",
     "resistance": "Fortitude parcial",
     "description": "Você cria um buraco negro em um espaço desocupado. No início de cada um dos três turnos seguintes, todas as criaturas em alcance longo, inclusive você, fazem Fortitude; quem falhar fica caído e é puxado 30 m em direção ao buraco. Objetos soltos também são puxados. Criaturas podem gastar uma ação de movimento para se segurar em algo fixo, recebendo +2 no teste. Criaturas e objetos que iniciem o turno no espaço do buraco devem gastar uma ação de movimento e fazer Fortitude para escapar rastejando; quem falhar perde a ação. Quem terminar o turno no espaço é sugado e desaparece para sempre.",
@@ -3622,18 +3786,15 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "médio",
     "summary": "Cria uma mão gigante de energia que protege o conjurador e pode agarrar, esmagar ou empurrar um oponente.",
-    "target": "1 oponente escolhido",
+    "effect": "mão gigante de energia",
+    "target": null,
     "duration": "sustentada",
     "resistance": null,
-    "description": "Uma mão flutuante Grande posiciona-se entre você e um oponente, fornecendo cobertura leve (+5 na Defesa) contra ele. A mão tem Defesa 20 e PV e resistências iguais aos seus. Com uma ação de movimento, você pode direcioná-la contra outro oponente ou ordenar uma ação: Agarrar, usando Misticismo com +10; Esmagar um oponente agarrado, causando 2d6+10 de dano de impacto; ou Empurrar, usando Misticismo com +10.",
+    "description": "Uma mão flutuante Grande posiciona-se entre você e um oponente, fornecendo cobertura leve (+5 na Defesa) contra ele. A mão tem Defesa 20 e PV e resistências iguais aos seus. Com uma ação de movimento, você pode direcioná-la contra outro oponente ou ordenar uma ação: Agarrar, usando Misticismo com +10; Esmagar um oponente agarrado, causando 2d6+12 pontos de dano de impacto; ou Empurrar, usando Misticismo com +10.",
     "enhancements": [
       {
-        "cost": "+2 PM",
-        "description": "Aumenta o dano de Esmagar em +1d6+5."
-      },
-      {
-        "cost": "+5 PM",
-        "description": "Aumenta para +20 o bônus de Misticismo usado nas manobras da mão. Requer 5º círculo."
+        "cost": "+3 PM",
+        "description": "Aumenta em +5 o bônus nos testes de Misticismo da mão e o dano de Esmagar em +1d6+6."
       }
     ]
   },
@@ -3657,7 +3818,8 @@ const spellDetailsById = {
     "execution": "completa",
     "range": "curto",
     "summary": "Cria uma dimensão particular vazia, com 30 m de lado.",
-    "target": "semiplano",
+    "effect": "semiplano com 30 m de lado",
+    "target": null,
     "duration": "1 dia",
     "resistance": null,
     "description": "Você cria uma dimensão particular com ar, luz e calor, mas inicialmente vazia. Para entrar, gasta uma ação padrão e 10 PM; pode levar criaturas voluntárias que esteja tocando, pagando 1 PM por criatura extra, e objetos, com custo em PM conforme o tamanho. Para voltar, gasta uma ação completa e retorna ao local de onde partiu. Se conhecer Viagem Planar, pode usá-la para retornar a outro local do plano material.",
@@ -3961,8 +4123,8 @@ const spellDetailsById = {
     "target": "todas as criaturas escolhidas entre aliados e inimigos no alcance",
     "duration": "sustentada",
     "resistance": null,
-    "specialCosts": "Incensos ou outras oferendas no valor de T$ 20 por PM gasto.",
-    "description": "Você pronuncia uma oração que fortalece seus aliados e enfraquece seus inimigos. Você e os aliados no alcance recebem +2 em testes de perícia e rolagens de dano; os inimigos no alcance sofrem –2 em testes de perícia e rolagens de dano. O efeito é cumulativo com outras magias. A conjuração exige incensos ou outras oferendas cujo valor total seja T$ 20 por PM gasto.",
+    "specialCosts": "Incensos ou outras oferendas no valor de T$ 25 por PM gasto.",
+    "description": "Você pronuncia uma oração que fortalece seus aliados e enfraquece seus inimigos. Você e os aliados no alcance recebem +2 em testes de perícia e rolagens de dano; os inimigos no alcance sofrem –2 em testes de perícia e rolagens de dano. O efeito é cumulativo com outras magias. A conjuração exige incensos ou outras oferendas cujo valor total seja T$ 25 por PM gasto.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -3971,6 +4133,14 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Aumenta em –1 as penalidades impostas aos inimigos, respeitando o limite do círculo máximo de magia que você pode lançar."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda o alcance para médio. Requer 3º círculo."
+      },
+      {
+        "cost": "+12 PM",
+        "description": "Muda a duração para cena. Requer 4º círculo."
       }
     ]
   },
@@ -4056,7 +4226,17 @@ const spellDetailsById = {
     "target": "1 criatura",
     "duration": "sustentada ou instantânea, conforme a maldição",
     "resistance": "Fortitude anula",
-    "description": "Você entoa cânticos maléficos e escolhe uma maldição. Debilidade: o alvo fica esmorecido e não pode se comunicar nem lançar magias, embora ainda reconheça e possa seguir ou ajudar aliados de maneira simplória. Doença: a duração passa a instantânea e o alvo contrai imediatamente uma doença escolhida, sem período de incubação. Fraqueza: o alvo fica debilitado e lento. Isolamento: o alvo perde um dos cinco sentidos; perder a visão causa cegueira, a audição causa surdez, olfato ou paladar impede o uso de faro, e perder o tato deixa o alvo caído e incapaz de se levantar. Você pode propor outra maldição, mas o mestre decide seu efeito."
+    "description": "Você entoa cânticos maléficos e escolhe uma maldição. Debilidade: o alvo fica esmorecido e não pode se comunicar nem lançar magias, embora ainda reconheça e possa seguir ou ajudar aliados de maneira simplória. Doença: a duração passa a instantânea e o alvo contrai imediatamente uma doença escolhida, sem período de incubação. Fraqueza: o alvo fica debilitado e lento. Isolamento: o alvo perde um dos cinco sentidos; perder a visão causa cegueira, a audição causa surdez, olfato ou paladar impede o uso de faro, e perder o tato deixa o alvo caído e incapaz de se levantar. Você pode propor outra maldição, mas o mestre decide seu efeito.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Aumenta em um o número de efeitos que você pode escolher. Requer 3º círculo."
+      },
+      {
+        "cost": "+7 PM",
+        "description": "Muda a duração para permanente e a resistência para Fortitude parcial. Mesmo se passar no teste, a criatura sofre os efeitos da maldição por uma rodada. Requer 4º círculo."
+      }
+    ]
   },
   "tempestade-divina": {
     "execution": "completa",
@@ -4098,7 +4278,8 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "curto",
     "summary": "Cria uma pequena porção real de água, ar, fogo ou terra.",
-    "target": "elemento escolhido",
+    "effect": "elemento escolhido",
+    "target": null,
     "duration": "instantânea",
     "resistance": null,
     "description": "Você cria uma pequena porção de um elemento, que é real e não mágico. Água: enche um recipiente Minúsculo com água potável ou cria um cubo de gelo Minúsculo. Ar: cria vento fraco em um quadrado de 1,5 m, purificando gases e fumaça ou removendo névoa por uma rodada. Fogo: cria uma chama que ilumina como uma tocha; se surgir no espaço ocupado por criatura ou objeto, causa 1d6 de dano de fogo e pode deixar a criatura em chamas. Terra: cria um cubo Minúsculo de terra, argila ou pedra; também pode formar objetos simples sem partes móveis.",
@@ -4250,6 +4431,10 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Muda o alcance para toque, a duração para permanente e adiciona penalidade de –1 PM. Em vez do efeito normal, inscreve uma marca semelhante a uma tatuagem no alvo e escolhe uma ação que a ativa, normalmente cometer um crime ou violar as Obrigações e Restrições de sua divindade. Cada ativação impõe ao alvo penalidade cumulativa de –2 em todos os testes."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Aumenta a duração para um ano ou até ser descarregada."
       }
     ]
   },
@@ -4266,10 +4451,6 @@ const spellDetailsById = {
       {
         "cost": "+2 PM",
         "description": "Aumenta o dano em +1d8+4."
-      },
-      {
-        "cost": "+2 PM",
-        "description": "Aumenta em –1 as penalidades impostas pela magia, respeitando o limite do círculo máximo de magia que você pode lançar."
       }
     ]
   },
@@ -4284,15 +4465,19 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+1 PM",
-        "description": "Muda a execução para um minuto e a duração para instantânea. Em vez do efeito normal, permite concentrar a conexão e obter auxílio imediato em um teste de perícia relacionado à região."
+        "description": "Muda a execução para 1 minuto e a duração para instantânea. Em vez do normal, permite descobrir 1d4+1 informações sobre terreno, animais, vegetais, minerais, cursos d’água e presença de criaturas antinaturais em uma região natural."
       },
       {
-        "cost": "+2 PM",
-        "description": "Aumenta em um o número de dados de auxílio."
+        "cost": "+3 PM",
+        "description": "Aumenta em dois o número de dados de auxílio."
+      },
+      {
+        "cost": "+4 PM",
+        "description": "Muda o tipo dos dados de auxílio para d6."
       },
       {
         "cost": "+8 PM",
-        "description": "Muda os dados de auxílio para d12. Sempre que rolar um resultado 12, a entidade ligada à natureza absorve 2 PM de você. Requer 4º círculo."
+        "description": "Muda o tipo dos dados de auxílio para d8."
       }
     ]
   },
@@ -4347,7 +4532,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "1 rodada",
     "resistance": "veja descrição",
-    "description": "O terremoto dura uma rodada e deixa atordoadas, uma vez por cena, as criaturas sobre o solo; barreiras físicas não interrompem a área. Caverna ou subterrâneo: o teto desaba, causando 12d6 pontos de dano de impacto e agarrando criaturas na área; Reflexos reduz o dano à metade e evita a condição. Construção: estruturas sofrem 200 pontos de dano de impacto; criaturas dentro delas sofrem o efeito de desabamento descrito para cavernas. Espaço aberto: fendas se abrem no chão; cada criatura rola um dado e, em resultado ímpar, uma fenda surge sob ela. Reflexos evita a queda; quem cair pode escapar com ação completa e Atletismo antes de as fendas se fecharem no início do turno seguinte. Rio, lago ou pântano: fendas drenam a água e formam lamaçal; criaturas na área fazem Reflexos para não afundar. Penhasco: a encosta racha e provoca desmoronamento ao longo da distância horizontal equivalente à altura da queda; criaturas no caminho sofrem 12d6 pontos de dano de impacto e ficam agarradas, com Reflexos reduzindo o dano e evitando a condição."
+    "description": "O terremoto dura uma rodada e deixa atordoadas, as criaturas sobre o solo; barreiras físicas não interrompem a área. Caverna ou subterrâneo: o teto desaba, causando 12d6 pontos de dano de impacto e agarrando criaturas na área; Reflexos reduz o dano à metade e evita a condição. Construção: estruturas sofrem 200 pontos de dano de impacto; criaturas dentro delas sofrem o efeito de desabamento descrito para cavernas. Espaço aberto: fendas se abrem no chão; cada criatura rola um dado e, em resultado ímpar, uma fenda surge sob ela. Reflexos evita a queda; quem cair pode escapar com ação completa e Atletismo antes de as fendas se fecharem no início do turno seguinte. Rio, lago ou pântano: fendas drenam a água e formam lamaçal; criaturas na área fazem Reflexos para não afundar. Penhasco: a encosta racha e provoca desmoronamento ao longo da distância horizontal equivalente à altura da queda; criaturas no caminho sofrem 12d6 pontos de dano de impacto e ficam agarradas, com Reflexos reduzindo o dano e evitando a condição."
   },
   "colera-de-azgher": {
     "execution": "padrão",
