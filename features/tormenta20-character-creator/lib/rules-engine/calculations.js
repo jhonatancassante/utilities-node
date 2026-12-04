@@ -3,6 +3,16 @@ import { skills } from "./data/skills.js";
 import { races } from "./data/races.js";
 import { sizeModifiers } from "./data/attributes.js";
 
+function normalizeSkillSpecialization(value) {
+  return typeof value === "string"
+    ? value
+        .trim()
+        .toLocaleLowerCase("pt-BR")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+    : "";
+}
+
 function getClass(classId) {
   const characterClass = classes[classId];
 
@@ -22,6 +32,7 @@ export function calculateSkillBonus({
   armorPenalty = 0,
   raceId,
   raceChoices = {},
+  skillSpecialization,
   useId,
   environment,
   wearingArmor = false,
@@ -56,6 +67,16 @@ export function calculateSkillBonus({
     race?.traits?.skillBonuses?.[skillId] ||
     race?.traits?.[raceChoices.lineage]?.skillBonuses?.[skillId] ||
     0;
+  const skillBonusChoice = race?.traits?.skillBonusChoices?.[skillId];
+  const selectedSpecialization = skillBonusChoice
+    ? normalizeSkillSpecialization(raceChoices?.[skillBonusChoice.selectionKey])
+    : "";
+  const racialSpecializationBonus =
+    selectedSpecialization &&
+    selectedSpecialization ===
+      normalizeSkillSpecialization(skillSpecialization)
+      ? skillBonusChoice.bonus
+      : 0;
   const undergroundBonus =
     environment === "underground" && raceId === "dwarf"
       ? skillId === "perception" || skillId === "survival"
@@ -80,6 +101,7 @@ export function calculateSkillBonus({
     trainingBonus +
     otherBonus +
     racialSkillBonus +
+    racialSpecializationBonus +
     undergroundBonus +
     trogStealthBonus +
     sizeStealthBonus +

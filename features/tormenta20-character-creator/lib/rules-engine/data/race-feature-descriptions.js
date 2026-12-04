@@ -27,7 +27,7 @@ export const raceFeatureDescriptions = Object.freeze({
   "friend-of-plants": {
     name: "Amiga das Plantas",
     description:
-      "Você pode lançar Controlar Plantas como magia divina, usando Sabedoria como atributo-chave. Se aprender essa magia novamente, seu custo diminui em 1 PM.",
+      "Você pode lançar Controlar Plantas usando Sabedoria como atributo-chave. Se aprender essa magia novamente, seu custo diminui em 1 PM.",
   },
   "allihanna-armor": {
     name: "Armadura de Allihanna",
@@ -77,12 +77,12 @@ export const raceFeatureDescriptions = Object.freeze({
   "spawn-of-tormenta": {
     name: "Cria da Tormenta",
     description:
-      "Você é uma criatura do tipo monstro e recebe +5 em testes de resistência contra efeitos causados por lefeu e pela Tormenta.",
+      "Você é uma criatura do tipo monstro e recebe +5 em testes de resistência contra efeitos causados por lefou e pela Tormenta.",
   },
   deformity: {
     name: "Deformidade",
     description:
-      "Escolha duas perícias e receba +2 nos testes delas. Você pode trocar um desses bônus por um poder da Tormenta.",
+      "Você recebe +2 em duas perícias à sua escolha. Cada um desses bônus conta como um poder da Tormenta, mas não causa perda de Carisma. Você pode trocar um desses bônus por um poder da Tormenta à sua escolha; esse poder também não causa perda de Carisma.",
   },
   horns: {
     name: "Chifres",
@@ -97,7 +97,7 @@ export const raceFeatureDescriptions = Object.freeze({
   scent: {
     name: "Faro",
     description:
-      "Seu olfato apurado impede que você fique desprevenido contra inimigos em alcance curto que não possa ver. Camuflagem total contra você causa apenas 20% de chance de falha.",
+      "Seu olfato apurado impede que você fique desprevenido contra inimigos em alcance curto que não possa perceber. Camuflagem total contra você causa apenas 20% de chance de falha.",
   },
   "fear-of-heights": {
     name: "Medo de Altura",
@@ -212,7 +212,7 @@ export const raceFeatureDescriptions = Object.freeze({
   "song-of-the-seas": {
     name: "Canção dos Mares",
     description:
-      "Escolha duas magias entre Amedrontar, Comando, Despedaçar, Enfeitiçar, Hipnotismo e Sono. Você pode lançá-las como magias divinas usando Carisma; se aprender uma delas novamente, seu custo diminui em 1 PM.",
+      "Escolha duas magias entre Amedrontar, Comando, Despedaçar, Enfeitiçar, Hipnotismo e Sono. Você pode lançá-las usando Carisma como atributo-chave; se aprender uma delas novamente, seu custo diminui em 1 PM.",
   },
   "master-of-the-trident": {
     name: "Mestre do Tridente",

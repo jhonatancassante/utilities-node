@@ -111,6 +111,7 @@ describe("criação de personagem de Tormenta20", () => {
       ...validHumanDraft,
       raceId: "kliren",
       flexibleAttributes: [],
+      raceSelections: { vanguardCraftSpecialization: "Armeiro" },
       racialSkills: ["acrobatics"],
       intelligenceSkills: ["knowledge", "religion"],
       versatilitySkills: [],
