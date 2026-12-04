@@ -56,6 +56,18 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
     ).toBe(true);
   });
 
+  test("não conta poderes da Tormenta duplicados duas vezes", () => {
+    expect(
+      evaluateRequirements(
+        tormentaPowers["legiao-aberrante"].requirements,
+        {
+          powers: ["anatomia-insana", "antenas", "carapaca"],
+          tormentaPowers: ["anatomia-insana", "antenas", "carapaca"],
+        },
+      ).eligible,
+    ).toBe(false);
+  });
+
   test("valida pré-requisitos específicos dos poderes da Tormenta", () => {
     const legiao = tormentaPowers["legiao-aberrante"].requirements;
     expect(
