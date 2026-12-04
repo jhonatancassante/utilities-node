@@ -197,7 +197,7 @@ export const raceFeatureDescriptions = Object.freeze({
   "posthumous-memory": {
     name: "Memória Póstuma",
     description:
-      "Você se torna treinado em uma perícia ou recebe um poder geral à sua escolha. Como alternativa, pode ser um osteon de outra raça humanoide: nesse caso, recebe uma habilidade dessa raça e, se ela não for Média, também recebe sua categoria de tamanho.",
+      "Você se torna treinado em uma perícia ou recebe um poder geral à sua escolha. Como alternativa, pode ser um osteon de outra raça humanoide que não seja humana: nesse caso, recebe uma habilidade dessa raça e, se ela não for Média, também recebe sua categoria de tamanho.",
   },
   "skeletal-nature": {
     name: "Natureza Esquelética",

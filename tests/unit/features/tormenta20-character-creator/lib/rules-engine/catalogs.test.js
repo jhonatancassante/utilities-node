@@ -54,6 +54,12 @@ describe("catálogos de Tormenta20", () => {
     }
   });
 
+  test("explicita a restrição racial de Memória Póstuma", () => {
+    expect(raceFeatureDescriptions["posthumous-memory"].description).toContain(
+      "outra raça humanoide que não seja humana",
+    );
+  });
+
   test("identifica Luz como magia arcana em Magia das Fadas", () => {
     const feature = getRaceFeatureDetails("sylph").find(
       ({ id }) => id === "faerie-magic",
