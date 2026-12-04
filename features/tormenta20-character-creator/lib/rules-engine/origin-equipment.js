@@ -43,7 +43,8 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
           (item) =>
             !item ||
             typeof item.item !== "string" ||
-            typeof item.value !== "number" ||
+            !item.item.trim() ||
+            !Number.isFinite(item.value) ||
             item.value < 0,
         )
       ) {
@@ -70,7 +71,8 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
       if (
         !item ||
         typeof item.item !== "string" ||
-        typeof item.value !== "number" ||
+        !item.item.trim() ||
+        !Number.isFinite(item.value) ||
         item.value < 0 ||
         item.value > entry.maximumValue
       ) {

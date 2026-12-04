@@ -714,6 +714,7 @@ export function canChooseDeity({
   classIds = [],
   gender,
   specialDevoteeGroup,
+  lenaClericHasGivenBirth = false,
 }) {
   const deity = deitiesById[deityId];
 
@@ -732,25 +733,39 @@ export function canChooseDeity({
   }
 
   if (deity.restrictions?.gender) {
-    if (!gender) {
+    if (!["female", "male"].includes(gender)) {
       return {
         eligible: false,
-        reason: "Informe o gênero do personagem para validar esta devoção.",
+        reason: "Informe um gênero permitido para validar esta devoção.",
       };
     }
 
-    if (
-      gender === "male" &&
-      !(deityId === "lena" && classIds.includes("paladin"))
-    ) {
+    const maleException =
+      deity.restrictions.gender.includes("paladin-male-exception") &&
+      classIds.includes("paladin") &&
+      !classIds.includes("cleric");
+
+    if (gender === "male" && !maleException) {
       return {
         eligible: false,
         reason: "Esta divindade não permite devotos homens, exceto paladinos.",
       };
     }
+
+    if (
+      deity.restrictions.clericMustHaveGivenBirth &&
+      classIds.includes("cleric") &&
+      !lenaClericHasGivenBirth
+    ) {
+      return {
+        eligible: false,
+        reason:
+          "Uma clériga de Lena precisa ter dado à luz ao menos uma vez antes de receber poderes divinos.",
+      };
+    }
   }
 
-  if (raceId === "human" || classIds.includes("cleric")) {
+  if (raceId === "human" || (classIds.length === 1 && classIds[0] === "cleric")) {
     return { eligible: true, reason: null };
   }
 
@@ -762,16 +777,42 @@ export function canChooseDeity({
     return { eligible: true, reason: null };
   }
 
+  const validClassIds = classIds.filter((classId) =>
+    Object.hasOwn(classesById, classId),
+  );
+
+  if (validClassIds.length === 0) {
+    return {
+      eligible: false,
+      reason: "A raça ou a classe do personagem não permite esta devoção.",
+    };
+  }
+
+  const getDeityOptionCount = (classId) =>
+    classId === "cleric"
+      ? Object.keys(deitiesById).length
+      : Object.values(deitiesById).filter(
+          ({ allowedClasses }) =>
+            allowedClasses === "any" || allowedClasses.includes(classId),
+        ).length;
+
+  const minimumOptions = Math.min(...validClassIds.map(getDeityOptionCount));
+  const restrictiveClassIds = validClassIds.filter(
+    (classId) => getDeityOptionCount(classId) === minimumOptions,
+  );
   const classesAllowed =
     deity.allowedClasses === "any" ||
-    (classIds.length > 0 &&
-      classIds.some((classId) => deity.allowedClasses.includes(classId)));
+    restrictiveClassIds.every((classId) =>
+      deity.allowedClasses.includes(classId),
+    );
 
   return classesAllowed
-    ? { eligible: true, reason: null }
+    ? { eligible: true, reason: null, restrictiveClassIds }
     : {
         eligible: false,
-        reason: "A raça ou a classe do personagem não permite esta devoção.",
+        reason:
+          "A devoção não é permitida pela classe com a lista mais restrita de divindades.",
+        restrictiveClassIds,
       };
 }
 

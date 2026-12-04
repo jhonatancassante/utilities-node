@@ -55,6 +55,8 @@ const initialDraft = {
   classId: "warrior",
   originId: "acolyte",
   deityId: "",
+  specialDevoteeGroup: "",
+  lenaClericHasGivenBirth: false,
   worshipGood: false,
   worshipPantheon: false,
   pantheonEnergy: "",
@@ -613,6 +615,8 @@ function CharacterCreator() {
       classFeatureChoices: {},
       deityPowers: [],
       deityId: "",
+      specialDevoteeGroup: "",
+      lenaClericHasGivenBirth: false,
       worshipGood: false,
       worshipPantheon: false,
       pantheonEnergy: "",
@@ -637,6 +641,8 @@ function CharacterCreator() {
     setDraft((current) => ({
       ...current,
       deityId,
+      specialDevoteeGroup: "",
+      lenaClericHasGivenBirth: false,
       deityPowers: [],
       worshipGood: false,
       worshipPantheon: false,
@@ -2492,8 +2498,58 @@ function CharacterCreator() {
                 </label>
               </>
             )}
+            {selectedDeity?.specialDevoteeGroup === "duyshidakk" && (
+              <label
+                className={
+                  styles.switchOption +
+                  (draft.specialDevoteeGroup === "duyshidakk"
+                    ? " " + styles.switchSelected
+                    : "")
+                }
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={draft.specialDevoteeGroup === "duyshidakk"}
+                  onChange={(event) =>
+                    updateDraft(
+                      "specialDevoteeGroup",
+                      event.target.checked ? "duyshidakk" : "",
+                    )
+                  }
+                />
+                <span className={styles.switchTrack} aria-hidden="true" />
+                <span>Sou reconhecido como membro do povo Duyshidakk</span>
+              </label>
+            )}
+            {selectedDeity?.restrictions?.clericMustHaveGivenBirth &&
+              draft.classId === "cleric" && (
+                <label
+                  className={
+                    styles.switchOption +
+                    (draft.lenaClericHasGivenBirth
+                      ? " " + styles.switchSelected
+                      : "")
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={Boolean(draft.lenaClericHasGivenBirth)}
+                    onChange={(event) =>
+                      updateDraft("lenaClericHasGivenBirth", event.target.checked)
+                    }
+                  />
+                  <span className={styles.switchTrack} aria-hidden="true" />
+                  <span>A clériga já deu à luz ao menos uma vez</span>
+                </label>
+              )}
             {selectedDeity && (
               <div className={styles.subsection}>
+                <p className={styles.note}>
+                  <strong>Obrigações e restrições:</strong>{" "}
+                  {selectedDeity.obligationsAndRestrictions}
+                </p>
                 <h3>
                   Poderes concedidos ({draft.deityPowers.length}/
                   {deityPowerCount})
@@ -2651,7 +2707,7 @@ function CharacterCreator() {
             <strong>Regras aplicadas</strong>
             <p>
               Cálculos e requisitos são consultados no motor de regras da edição
-              Jogo do Ano v1.2. A ficha inicial pode ser evoluída na seção de
+              Jogo do Ano v1.3. A ficha inicial pode ser evoluída na seção de
               progressão logo abaixo.
             </p>
           </div>
@@ -2665,6 +2721,7 @@ function CharacterCreator() {
         onSpellSelectionChange={updateSpellSelection}
         onSchoolSelectionChange={updateSchoolSelection}
         onDeityPowersChange={(powers) => updateDraft("deityPowers", powers)}
+        onDevotionRestrictionChange={(key, value) => updateDraft(key, value)}
         onInitialFeatureChoiceChange={(key, value) =>
           updateNested("classFeatureChoices", key, value)
         }

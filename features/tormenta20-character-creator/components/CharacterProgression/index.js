@@ -623,6 +623,7 @@ function CharacterProgression({
   onSpellSelectionChange,
   onSchoolSelectionChange,
   onDeityPowersChange,
+  onDevotionRestrictionChange,
   onInitialFeatureChoiceChange,
   onProgressionSummaryChange,
 }) {
@@ -688,6 +689,8 @@ function CharacterProgression({
         raceId: draft.raceId,
         raceChoices: draft.raceSelections || {},
         gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
         classChoices,
         primaryClassId: draft.classId,
         trainedSkills,
@@ -708,6 +711,8 @@ function CharacterProgression({
       draft.raceId,
       draft.raceSelections,
       draft.gender,
+      draft.specialDevoteeGroup,
+      draft.lenaClericHasGivenBirth,
       draft.classId,
       classChoices,
       trainedSkills,
@@ -785,6 +790,8 @@ function CharacterProgression({
       raceId: draft.raceId,
       raceChoices: draft.raceSelections || {},
       gender: draft.gender,
+      specialDevoteeGroup: draft.specialDevoteeGroup,
+      lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
       classChoices,
       primaryClassId: draft.classId,
       trainedSkills,
@@ -949,18 +956,18 @@ function CharacterProgression({
     }
     return !deity;
   });
-  const incompatibleDeityClasses = deity
-    ? devotionClasses.filter(
-        (classId) =>
-          !canChooseDeity({
-            deityId: deity,
-            raceId: draft.raceId,
-            lineage: draft.raceSelections?.lineage,
-            classIds: [classId],
-            gender: draft.gender,
-          }).eligible,
-      )
-    : [];
+  const deityEligibility = deity
+    ? canChooseDeity({
+        deityId: deity,
+        raceId: draft.raceId,
+        lineage: draft.raceSelections?.lineage,
+        classIds: Object.keys(classLevels),
+        gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+      })
+    : { eligible: true, reason: null, restrictiveClassIds: [] };
+  const incompatibleDeityClasses = deityEligibility.restrictiveClassIds || [];
   const additionalDeityPowerRequired =
     Boolean(deity) &&
     Boolean(classLevels.cleric || classLevels.druid) &&
@@ -1935,18 +1942,16 @@ function CharacterProgression({
             </div>
           )}
 
-          {incompatibleDeityClasses.length > 0 && (
+          {deity && !deityEligibility.eligible && (
             <div className={styles.devotionSection}>
               <h3>Devoção incompatível com a multiclasse</h3>
               <p className={styles.note}>
-                {deity ? deities[deity]?.name : "A devoção atual"} não atende às
-                restrições de{" "}
-                {incompatibleDeityClasses
-                  .map((classId) => classes[classId].name)
-                  .join(", ")}
-                . Ajuste a devoção no campo da criação inicial. A regra de
-                multiclasse exige uma devoção compatível com a classe de lista
-                mais restrita.
+                {deityEligibility.reason}
+                {incompatibleDeityClasses.length > 0 &&
+                  ` Classes mais restritas: ${incompatibleDeityClasses
+                    .map((classId) => classes[classId].name)
+                    .join(", ")}.`}
+                {" "}Ajuste a devoção no campo da criação inicial.
               </p>
               <button
                 type="button"
@@ -1957,6 +1962,23 @@ function CharacterProgression({
               </button>
             </div>
           )}
+
+          {selectedDeity?.restrictions?.clericMustHaveGivenBirth &&
+            classLevels.cleric && (
+              <label className={styles.deityPowerOption}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.lenaClericHasGivenBirth)}
+                  onChange={(event) =>
+                    onDevotionRestrictionChange?.(
+                      "lenaClericHasGivenBirth",
+                      event.target.checked,
+                    )
+                  }
+                />
+                <span>A clériga já deu à luz ao menos uma vez</span>
+              </label>
+            )}
 
           {additionalDeityPowerRequired && selectedDeity && (
             <div className={styles.devotionSection}>
