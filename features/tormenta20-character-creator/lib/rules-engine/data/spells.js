@@ -2194,7 +2194,7 @@ const spellDetailsById = {
   },
   "relampago": {
     "execution": "padrão",
-    "range": "pessoal",
+    "range": "médio",
     "summary": "Dispara um raio elétrico em linha reta, causando dano de eletricidade.",
     "area": "linha de 30 m",
     "target": null,
