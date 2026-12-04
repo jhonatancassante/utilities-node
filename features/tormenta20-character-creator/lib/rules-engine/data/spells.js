@@ -304,7 +304,7 @@ const spellDetailsById = {
   "abencoar-alimentos": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Purifica e abençoa uma porção de alimento ou bebida; se consumida durante a duração, concede 5 PV temporários ou 1 PM temporário.",
+    "summary": "Purifica e abençoa uma porção de alimento ou bebida; se consumida durante a duração, concede 5 PV temporários ou 1 PM temporário.",
     "target": "alimento para 1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -324,7 +324,7 @@ const spellDetailsById = {
   "acalmar-animal": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Torna um animal prestativo em relação ao conjurador.",
+    "summary": "Torna um animal prestativo em relação ao conjurador.",
     "target": "1 animal",
     "duration": "cena",
     "resistance": "Vontade anula",
@@ -347,7 +347,7 @@ const spellDetailsById = {
   "adaga-mental": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Projeta uma adaga imaterial contra a mente, causando dano psíquico e podendo atordoar.",
+    "summary": "Projeta uma adaga imaterial contra a mente, causando dano psíquico e podendo atordoar.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Vontade parcial",
@@ -370,8 +370,9 @@ const spellDetailsById = {
   "alarme": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Cria uma barreira invisível que detecta criaturas que toquem ou entrem na área protegida e emite um aviso.",
-    "target": "área: esfera com 9 m de raio",
+    "summary": "Cria uma barreira invisível que detecta criaturas que toquem ou entrem na área protegida e emite um aviso.",
+    "area": "esfera com 9 m de raio",
+    "target": null,
     "duration": "1 dia",
     "resistance": null,
     "description": "Cria uma barreira protetora invisível que detecta qualquer criatura que toque ou entre na área. Ao conjurar, você escolhe quais criaturas podem entrar sem ativar o efeito e define se o aviso será telepático ou sonoro. O aviso telepático alerta apenas você, inclusive acordando-o, desde que esteja a até 1 km da área. O aviso sonoro alerta criaturas em alcance longo.",
@@ -393,7 +394,7 @@ const spellDetailsById = {
   "aliado-animal": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Cria um vínculo mental com um animal prestativo, que atua como parceiro.",
+    "summary": "Cria um vínculo mental com um animal prestativo, que atua como parceiro.",
     "target": "1 animal prestativo",
     "duration": "1 dia",
     "resistance": null,
@@ -416,7 +417,7 @@ const spellDetailsById = {
   "alterar-destino": {
     "execution": "reação",
     "range": "pessoal",
-    "effect": "Permite refazer um teste de resistência próprio ou forçar um inimigo a repetir um ataque contra você.",
+    "summary": "Permite refazer um teste de resistência próprio ou forçar um inimigo a repetir um ataque contra você.",
     "target": "você",
     "duration": "instantânea",
     "resistance": null,
@@ -425,7 +426,7 @@ const spellDetailsById = {
   "alterar-memoria": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Altera ou apaga lembranças recentes do alvo.",
+    "summary": "Altera ou apaga lembranças recentes do alvo.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Vontade anula",
@@ -444,7 +445,7 @@ const spellDetailsById = {
   "alterar-tamanho": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Aumenta ou reduz o tamanho de um objeto mundano em até três categorias e pode alterar sua consistência física.",
+    "summary": "Aumenta ou reduz o tamanho de um objeto mundano em até três categorias e pode alterar sua consistência física.",
     "target": "1 objeto",
     "duration": "1 dia",
     "resistance": "Vontade anula se o objeto estiver sendo carregado por criatura involuntária",
@@ -467,7 +468,7 @@ const spellDetailsById = {
   "amarras-etereas": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria três laços de energia que agarram e prendem o alvo.",
+    "summary": "Cria três laços de energia que agarram e prendem o alvo.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": "Reflexos anula",
@@ -490,7 +491,7 @@ const spellDetailsById = {
   "amedrontar": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Envolve o alvo em energia sombria e provoca medo.",
+    "summary": "Envolve o alvo em energia sombria e provoca medo.",
     "target": "1 animal ou humanoide",
     "duration": "cena",
     "resistance": "Vontade parcial",
@@ -513,7 +514,7 @@ const spellDetailsById = {
   "animar-objetos": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Anima objetos mundanos, que passam a atuar como parceiros sob seu controle.",
+    "summary": "Anima objetos mundanos, que passam a atuar como parceiros sob seu controle.",
     "target": "até 8 objetos Minúsculos ou Pequenos, 4 Médios, 2 Grandes ou 1 Enorme",
     "duration": "cena",
     "resistance": null,
@@ -528,8 +529,9 @@ const spellDetailsById = {
   "anular-a-luz": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Emana uma onda de escuridão que dissipa magias e protege aliados, enquanto debilita inimigos.",
-    "target": "área: esfera com 6 m de raio",
+    "summary": "Emana uma onda de escuridão que dissipa magias e protege aliados, enquanto debilita inimigos.",
+    "area": "esfera com 6 m de raio",
+    "target": null,
     "duration": "ver descrição",
     "resistance": null,
     "description": "Uma onda de escuridão dissipa magias de até 3º círculo na área, desde que você vença um teste de Religião contra a CD de cada magia. Seus aliados recebem +4 na Defesa até o fim da cena, enquanto inimigos ficam enjoados por 1d4 rodadas; cada criatura só pode sofrer esse efeito uma vez por cena. Anular a Luz também anula Dispersar as Trevas, encerrando esse efeito instantaneamente.",
@@ -551,7 +553,7 @@ const spellDetailsById = {
   "aparencia-perfeita": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Aprimora a aparência, a voz e o porte do conjurador, elevando seu Carisma.",
+    "summary": "Aprimora a aparência, a voz e o porte do conjurador, elevando seu Carisma.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -566,7 +568,7 @@ const spellDetailsById = {
   "aprisionamento": {
     "execution": "completa",
     "range": "curto",
-    "effect": "Prende uma criatura em uma prisão mágica escolhida pelo conjurador.",
+    "summary": "Prende uma criatura em uma prisão mágica escolhida pelo conjurador.",
     "target": "1 criatura",
     "duration": "permanente",
     "resistance": "Vontade anula",
@@ -577,8 +579,9 @@ const spellDetailsById = {
   "area-escorregadia": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Reveste uma superfície ou objeto com uma substância gordurosa e escorregadia.",
-    "target": "quadrado de 3 m ou 1 objeto",
+    "summary": "Reveste uma superfície ou objeto com uma substância gordurosa e escorregadia.",
+    "area": "quadrado de 3 m",
+    "target": "1 objeto",
     "duration": "cena",
     "resistance": "Reflexos (veja descrição)",
     "description": "Recobre uma superfície com uma camada escorregadia. Criaturas na área devem passar em Reflexos para não cair; nas rodadas seguintes, quem tentar atravessá-la precisa fazer Acrobacia contra CD 10 para manter o equilíbrio. Também pode afetar um objeto: uma criatura que o segure deve passar em Reflexos sempre que o usar ou deixá-lo cair.",
@@ -600,7 +603,7 @@ const spellDetailsById = {
   "arma-espiritual": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Invoca a arma preferida da divindade, que flutua ao lado do conjurador e contra-ataca.",
+    "summary": "Invoca a arma preferida da divindade, que flutua ao lado do conjurador e contra-ataca.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -635,7 +638,7 @@ const spellDetailsById = {
   "armamento-da-natureza": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Aprimora uma arma mundana primitiva, arma natural ou ataque desarmado.",
+    "summary": "Aprimora uma arma mundana primitiva, arma natural ou ataque desarmado.",
     "target": "1 arma",
     "duration": "cena",
     "resistance": null,
@@ -662,7 +665,7 @@ const spellDetailsById = {
   "arma-magica": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Encanta uma arma empunhada, tornando-a mágica e aprimorando ataque e dano.",
+    "summary": "Encanta uma arma empunhada, tornando-a mágica e aprimorando ataque e dano.",
     "target": "1 arma empunhada",
     "duration": "cena",
     "resistance": null,
@@ -685,7 +688,7 @@ const spellDetailsById = {
   "armadura-arcana": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Cria uma película protetora invisível e tangível que aumenta a Defesa.",
+    "summary": "Cria uma película protetora invisível e tangível que aumenta a Defesa.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -708,7 +711,7 @@ const spellDetailsById = {
   "augurio": {
     "execution": "completa",
     "range": "pessoal",
-    "effect": "Prevê se uma ação futura trará resultados favoráveis, desfavoráveis ou neutros.",
+    "summary": "Prevê se uma ação futura trará resultados favoráveis, desfavoráveis ou neutros.",
     "target": "você",
     "duration": "instantânea",
     "resistance": null,
@@ -735,7 +738,7 @@ const spellDetailsById = {
   "banimento": {
     "execution": "1d3+1 rodadas",
     "range": "curto",
-    "effect": "Expulsa uma criatura não nativa de Arton ou rompe a ligação de um morto-vivo com energias negativas.",
+    "summary": "Expulsa uma criatura não nativa de Arton ou rompe a ligação de um morto-vivo com energias negativas.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Vontade parcial",
@@ -750,8 +753,9 @@ const spellDetailsById = {
   "barragem-elemental-de-vectorius": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Cria quatro esferas elementais que explodem em pontos escolhidos, causando dano e condições.",
-    "target": "efeito: 4 esferas elementais",
+    "summary": "Cria quatro esferas elementais que explodem em pontos escolhidos, causando dano e condições.",
+    "effect": "4 esferas elementais",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos parcial",
     "description": "Cria quatro esferas — ácido, eletricidade, fogo e frio — que voam até pontos escolhidos e explodem em áreas de 12 metros de raio, causando 6d6 de dano do respectivo tipo. Cada criatura atingida por mais de uma esfera faz um teste separado para cada explosão. Quem falhar também sofre o efeito correspondente: ácido deixa vulnerável até o fim da cena; eletricidade atordoa por uma rodada, uma vez por cena; fogo deixa em chamas; frio deixa lento até o fim da cena.",
@@ -769,7 +773,7 @@ const spellDetailsById = {
   "campo-antimagia": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Cria uma barreira móvel que suprime efeitos mágicos dentro de seu raio.",
+    "summary": "Cria uma barreira móvel que suprime efeitos mágicos dentro de seu raio.",
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
@@ -779,7 +783,7 @@ const spellDetailsById = {
   "campo-de-forca": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Cria uma película protetora que concede pontos de vida temporários.",
+    "summary": "Cria uma película protetora que concede pontos de vida temporários.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -810,7 +814,7 @@ const spellDetailsById = {
   "caminhos-da-natureza": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Espíritos naturais facilitam o deslocamento e a travessia de terrenos naturais.",
+    "summary": "Espíritos naturais facilitam o deslocamento e a travessia de terrenos naturais.",
     "target": "criaturas escolhidas",
     "duration": "1 dia",
     "resistance": null,
@@ -829,7 +833,7 @@ const spellDetailsById = {
   "camuflagem-ilusoria": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Distorce a imagem do alvo e concede camuflagem.",
+    "summary": "Distorce a imagem do alvo e concede camuflagem.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -848,8 +852,9 @@ const spellDetailsById = {
   "circulo-da-justica": {
     "execution": "completa",
     "range": "curto",
-    "effect": "Cria uma área que dificulta ações furtivas e impede mentiras deliberadas.",
-    "target": "área: esfera com 9 m de raio",
+    "summary": "Cria uma área que dificulta ações furtivas e impede mentiras deliberadas.",
+    "area": "esfera com 9 m de raio",
+    "target": null,
     "duration": "1 dia",
     "resistance": "Vontade parcial",
     "description": "Criaturas na área sofrem –10 em Acrobacia, Enganação, Furtividade e Ladinagem e não podem mentir deliberadamente, embora possam ser evasivas ou omitir informações. Quem passar na resistência sofre apenas –5 nas perícias e ainda pode mentir.",
@@ -872,8 +877,9 @@ const spellDetailsById = {
   "circulo-da-restauracao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Cria um círculo luminoso que restaura pontos de vida e mana de criaturas vivas.",
-    "target": "área: esfera com 3 m de raio",
+    "summary": "Cria um círculo luminoso que restaura pontos de vida e mana de criaturas vivas.",
+    "area": "esfera com 3 m de raio",
+    "target": null,
     "duration": "5 rodadas",
     "resistance": null,
     "description": "Cria um círculo de luz. Toda criatura viva que terminar seu turno dentro dele recupera 3d8+3 PV e 1 PM. Mortos-vivos e criaturas que sofrem dano por luz perdem a mesma quantidade de PV e PM. Uma criatura pode recuperar no máximo 5 PM por dia com esta magia.",
@@ -887,7 +893,7 @@ const spellDetailsById = {
   "comando": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Dá uma ordem irresistível que o alvo deve obedecer em seu próximo turno.",
+    "summary": "Dá uma ordem irresistível que o alvo deve obedecer em seu próximo turno.",
     "target": "1 humanoide",
     "duration": "1 rodada",
     "resistance": "Vontade anula",
@@ -906,7 +912,7 @@ const spellDetailsById = {
   "concentracao-de-combate": {
     "execution": "livre",
     "range": "pessoal",
-    "effect": "Aprimora sua percepção de combate, permitindo escolher o melhor entre dois resultados de ataque.",
+    "summary": "Aprimora sua percepção de combate, permitindo escolher o melhor entre dois resultados de ataque.",
     "target": "você",
     "duration": "1 rodada",
     "resistance": null,
@@ -933,7 +939,7 @@ const spellDetailsById = {
   "condicao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Permite acompanhar a posição e o estado físico e mágico dos alvos.",
+    "summary": "Permite acompanhar a posição e o estado físico e mágico dos alvos.",
     "target": "até 5 criaturas",
     "duration": "cena",
     "resistance": null,
@@ -952,7 +958,7 @@ const spellDetailsById = {
   "compreensao": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Permite compreender idiomas escritos e se comunicar com criaturas sem idioma em comum.",
+    "summary": "Permite compreender idiomas escritos e se comunicar com criaturas sem idioma em comum.",
     "target": "1 criatura ou texto",
     "duration": "cena",
     "resistance": "Vontade anula (veja descrição)",
@@ -979,8 +985,9 @@ const spellDetailsById = {
   "coluna-de-chamas": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Um pilar de fogo sagrado causa dano de fogo e luz na área.",
-    "target": "área: cilindro com 3 m de raio e 30 m de altura",
+    "summary": "Um pilar de fogo sagrado causa dano de fogo e luz na área.",
+    "area": "cilindro com 3 m de raio e 30 m de altura",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
     "description": "Um pilar de fogo sagrado desce dos céus e causa 6d6 de dano de fogo e 6d6 de dano de luz às criaturas e objetos livres na área.",
@@ -998,8 +1005,9 @@ const spellDetailsById = {
   "conjurar-elemental": {
     "execution": "completa",
     "range": "médio",
-    "effect": "Transforma uma porção de matéria elemental inerte em um parceiro elemental Grande.",
-    "target": "efeito: parceiro elemental",
+    "summary": "Transforma uma porção de matéria elemental inerte em um parceiro elemental Grande.",
+    "effect": "parceiro elemental",
+    "target": null,
     "duration": "sustentada",
     "resistance": null,
     "description": "Transforma uma porção de um elemento inerte em um elemental Grande do mesmo elemento. O elemental é um parceiro mestre do tipo destruidor e de mais um tipo permitido pelo elemento; a habilidade do destruidor custa apenas 2 PM. Ele auxilia somente você e não conta no seu limite de parceiros. Ar: assassino, perseguidor ou vigilante, com dano de eletricidade. Água: ajudante, guardião ou médico, com dano de frio. Fogo: atirador, combatente ou fortão, com dano de fogo. Terra: combatente, guardião ou montaria, com dano de impacto.",
@@ -1017,8 +1025,9 @@ const spellDetailsById = {
   "consagrar": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Preenche a área com energia positiva e maximiza a cura fornecida por efeitos de luz.",
-    "target": "área: esfera com 9 m de raio",
+    "summary": "Preenche a área com energia positiva e maximiza a cura fornecida por efeitos de luz.",
+    "area": "esfera com 9 m de raio",
+    "target": null,
     "duration": "1 dia",
     "resistance": null,
     "description": "Preenche a área com energia positiva. Dentro dela, os pontos de vida recuperados por efeitos de luz são maximizados.",
@@ -1027,7 +1036,7 @@ const spellDetailsById = {
   "contato-extraplanar": {
     "execution": "completa",
     "range": "pessoal",
-    "effect": "Estabelece contato mental com seres de outro plano e fornece dados de auxílio para testes.",
+    "summary": "Estabelece contato mental com seres de outro plano e fornece dados de auxílio para testes.",
     "target": "você",
     "duration": "1 dia",
     "resistance": null,
@@ -1046,8 +1055,9 @@ const spellDetailsById = {
   "conjurar-monstro": {
     "execution": "completa",
     "range": "curto",
-    "effect": "Conjura uma criatura de energia que obedece a comandos e ataca seus inimigos.",
-    "target": "efeito: 1 criatura conjurada",
+    "summary": "Conjura uma criatura de energia que obedece a comandos e ataca seus inimigos.",
+    "effect": "1 criatura conjurada",
+    "target": null,
     "duration": "sustentada",
     "resistance": null,
     "description": "Conjura um monstro Pequeno feito de energia. Você escolhe sua aparência e se os ataques causam dano de corte, impacto ou perfuração. Ele surge em um espaço desocupado no alcance, age no início de seus turnos a partir da rodada seguinte e só pode existir um monstro desta magia por vez. Tem deslocamento 9 metros e pode realizar uma ação de movimento por rodada. Com uma ação padrão, você pode ordenar que se mova o dobro do deslocamento, ataque uma criatura adjacente causando 2d4+2 de dano do tipo escolhido ou sirva como ponto de origem para uma magia sua com execução padrão ou menor, pagando normalmente seus PM. O monstro tem Força 2, Destreza 3, os demais atributos nulos, Defesa igual à sua, 20 PV, usa seu valor de Reflexos e é imune a efeitos que exijam Fortitude ou Vontade. Não age sem ordens e desaparece se for destruído ou quando a magia terminar.",
@@ -1105,8 +1115,9 @@ const spellDetailsById = {
   "conjurar-mortos-vivos": {
     "execution": "completa",
     "range": "curto",
-    "effect": "Ergue seis esqueletos capangas feitos de energia negativa para lutar sob seu comando.",
-    "target": "efeito: 6 mortos-vivos",
+    "summary": "Ergue seis esqueletos capangas feitos de energia negativa para lutar sob seu comando.",
+    "effect": "6 mortos-vivos",
+    "target": null,
     "duration": "sustentada",
     "resistance": null,
     "description": "Conjura seis esqueletos capangas Médios feitos de energia negativa em espaços desocupados dentro do alcance. Com uma ação de movimento, você os comanda para andar; cada esqueleto causa 1d6+2 de dano de trevas. Eles têm Força 2, Destreza 2, Defesa 18, 1 PV e os demais atributos nulos; falham automaticamente em testes de resistência e opostos, mas são imunes a atordoamento, cansaço, dano não letal, doença, encantamento, frio, ilusão, paralisia, sono e veneno. Desaparecem quando chegam a 0 PV ou quando a magia termina e não agem sem receber ordens. Usos criativos fora de combate ficam a critério do mestre.",
@@ -1128,8 +1139,9 @@ const spellDetailsById = {
   "criar-ilusao": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria uma ilusão visual ou sonora simples em uma área.",
-    "target": "efeito: ilusão de até 4 cubos de 1,5 m",
+    "summary": "Cria uma ilusão visual ou sonora simples em uma área.",
+    "effect": "ilusão de até 4 cubos de 1,5 m",
+    "target": null,
     "duration": "cena",
     "resistance": "Vontade desacredita",
     "description": "Cria uma ilusão visual, como uma criatura ou parede, ou sonora, como um grito ou uivo. A ilusão contém apenas imagens e sons simples, com volume equivalente a uma voz normal por cubo de 1,5 metro. Não cria cheiros, texturas, temperaturas ou sons complexos. Criaturas e objetos atravessam a ilusão sem sofrer dano, embora ela possa esconder armadilhas ou inimigos. A magia termina se você sair do alcance.",
@@ -1163,7 +1175,7 @@ const spellDetailsById = {
   "curar-ferimentos": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Canaliza luz para restaurar pontos de vida.",
+    "summary": "Canaliza luz para restaurar pontos de vida.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": null,
@@ -1194,7 +1206,7 @@ const spellDetailsById = {
   "escuridao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Faz um objeto emanar sombras que obscurecem uma área.",
+    "summary": "Faz um objeto emanar sombras que obscurecem uma área.",
     "target": "1 objeto",
     "duration": "cena",
     "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
@@ -1225,8 +1237,9 @@ const spellDetailsById = {
   "explosao-de-chamas": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Um leque de chamas causa dano de fogo às criaturas na área.",
-    "target": "área: cone de 6 m",
+    "summary": "Um leque de chamas causa dano de fogo às criaturas na área.",
+    "area": "cone de 6 m",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
     "description": "Um leque de chamas irrompe de suas mãos, causando 2d6 de dano de fogo às criaturas na área.",
@@ -1248,7 +1261,7 @@ const spellDetailsById = {
   "luz": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Faz um objeto emitir luz sem produzir calor.",
+    "summary": "Faz um objeto emitir luz sem produzir calor.",
     "target": "1 objeto",
     "duration": "cena",
     "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
@@ -1272,7 +1285,7 @@ const spellDetailsById = {
   "protecao-divina": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Cria uma barreira mística que melhora os testes de resistência do alvo.",
+    "summary": "Cria uma barreira mística que melhora os testes de resistência do alvo.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -1299,7 +1312,7 @@ const spellDetailsById = {
   "queda-suave": {
     "execution": "reação",
     "range": "curto",
-    "effect": "Reduz a velocidade de queda do alvo para evitar dano.",
+    "summary": "Reduz a velocidade de queda do alvo para evitar dano.",
     "target": "1 criatura ou objeto Grande ou menor",
     "duration": "até chegar ao solo ou cena, o que ocorrer primeiro",
     "resistance": null,
@@ -1322,7 +1335,7 @@ const spellDetailsById = {
   "enfeiticar": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Encanta o alvo, tornando-o prestativo em relação ao conjurador.",
+    "summary": "Encanta o alvo, tornando-o prestativo em relação ao conjurador.",
     "target": "1 humanoide",
     "duration": "cena",
     "resistance": "Vontade anula",
@@ -1345,7 +1358,7 @@ const spellDetailsById = {
   "dissipar-magia": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Encerra efeitos mágicos ativos ou suprime temporariamente um item mágico.",
+    "summary": "Encerra efeitos mágicos ativos ou suprime temporariamente um item mágico.",
     "target": "1 criatura, 1 objeto mágico ou esfera com 3 m de raio",
     "duration": "instantânea",
     "resistance": "Vontade anula contra item mágico",
@@ -1360,7 +1373,7 @@ const spellDetailsById = {
   "hipnotismo": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Fascina o alvo com palavras e movimentos ritmados.",
+    "summary": "Fascina o alvo com palavras e movimentos ritmados.",
     "target": "1 animal ou humanoide",
     "duration": "1d4 rodadas",
     "resistance": "Vontade anula",
@@ -1391,7 +1404,7 @@ const spellDetailsById = {
   "imagem-espelhada": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Cria duplicatas ilusórias que confundem inimigos e aumentam a Defesa.",
+    "summary": "Cria duplicatas ilusórias que confundem inimigos e aumentam a Defesa.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -1410,7 +1423,7 @@ const spellDetailsById = {
   "escudo-da-fe": {
     "execution": "reação",
     "range": "curto",
-    "effect": "Um escudo místico bloqueia momentaneamente um golpe e aumenta a Defesa do alvo.",
+    "summary": "Um escudo místico bloqueia momentaneamente um golpe e aumenta a Defesa do alvo.",
     "target": "1 criatura",
     "duration": "1 turno",
     "resistance": null,
@@ -1441,7 +1454,7 @@ const spellDetailsById = {
   "fisico-divino": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Fortalece o corpo do alvo, aumentando um ou mais atributos físicos.",
+    "summary": "Fortalece o corpo do alvo, aumentando um ou mais atributos físicos.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -1468,8 +1481,9 @@ const spellDetailsById = {
   "erupcao-glacial": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Estacas de gelo irrompem do chão, causando dano e derrubando criaturas.",
-    "target": "área: quadrado de 6 m de lado",
+    "summary": "Estacas de gelo irrompem do chão, causando dano e derrubando criaturas.",
+    "area": "quadrado de 6 m de lado",
+    "target": null,
     "duration": "instantânea; as estacas permanecem pela cena",
     "resistance": "Reflexos parcial",
     "description": "Estacas de gelo irrompem do chão. Criaturas na área sofrem 4d6 de dano de corte e 4d6 de dano de frio, além de ficarem caídas. Quem passar em Reflexos evita o dano de corte e a queda. As estacas permanecem até o fim da cena, tornando a área terreno difícil e fornecendo cobertura leve às criaturas dentro dela ou atrás dela. As estacas são destruídas se sofrerem qualquer quantidade de dano por fogo mágico.",
@@ -1487,8 +1501,9 @@ const spellDetailsById = {
   "enxame-de-pestes": {
     "execution": "completa",
     "range": "médio",
-    "effect": "Conjura um enxame de pequenas criaturas que causa dano às criaturas em seu espaço.",
-    "target": "efeito: 1 enxame Médio, ocupando um quadrado de 1,5 m",
+    "summary": "Conjura um enxame de pequenas criaturas que causa dano às criaturas em seu espaço.",
+    "effect": "1 enxame Médio, ocupando um quadrado de 1,5 m",
+    "target": null,
     "duration": "sustentada",
     "resistance": "Fortitude reduz à metade",
     "description": "Conjura um enxame de criaturas à sua escolha, como besouros, gafanhotos, ratos, morcegos ou serpentes. O enxame pode atravessar espaços ocupados por outras criaturas e não impede que elas entrem em seu espaço. No fim de cada um de seus turnos, causa 2d12 de dano de corte a qualquer criatura em seu espaço. Você pode gastar uma ação de movimento para deslocá-lo 12 metros.",
@@ -1514,8 +1529,9 @@ const spellDetailsById = {
   "enxame-rubro-de-ichabod": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Conjura um enxame de pequenas criaturas da Tormenta que corrói as criaturas em seu espaço.",
-    "target": "efeito: 1 enxame Grande, ocupando um quadrado de 3 m",
+    "summary": "Conjura um enxame de pequenas criaturas da Tormenta que corrói as criaturas em seu espaço.",
+    "effect": "1 enxame Grande, ocupando um quadrado de 3 m",
+    "target": null,
     "duration": "sustentada",
     "resistance": "Reflexos reduz à metade",
     "description": "Conjura um enxame de pequenas criaturas da Tormenta. Ele pode atravessar espaços ocupados por outras criaturas e não impede que outras entrem em seu espaço. No fim de cada um de seus turnos, causa 4d12 de dano de ácido a qualquer criatura em seu espaço. Você pode gastar uma ação de movimento para deslocá-lo 12 metros.",
@@ -1549,7 +1565,7 @@ const spellDetailsById = {
   "esculpir-sons": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Altera os sons emitidos pelo alvo, podendo omiti-los ou modificar suas características.",
+    "summary": "Altera os sons emitidos pelo alvo, podendo omiti-los ou modificar suas características.",
     "target": "1 criatura ou objeto",
     "duration": "cena",
     "resistance": "Vontade anula",
@@ -1559,7 +1575,7 @@ const spellDetailsById = {
   "heroismo": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Imbui o alvo de coragem, proteção contra medo e poder de combate.",
+    "summary": "Imbui o alvo de coragem, proteção contra medo e poder de combate.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -1574,7 +1590,7 @@ const spellDetailsById = {
   "infligir-ferimentos": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Canaliza energia negativa para causar dano de trevas ou curar mortos-vivos.",
+    "summary": "Canaliza energia negativa para causar dano de trevas ou curar mortos-vivos.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Fortitude reduz à metade",
@@ -1601,8 +1617,9 @@ const spellDetailsById = {
   "globo-da-verdade-de-gwen": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Cria um globo intangível que exibe uma cena vista anteriormente por uma criatura.",
-    "target": "efeito: 1 globo",
+    "summary": "Cria um globo intangível que exibe uma cena vista anteriormente por uma criatura.",
+    "effect": "1 globo",
+    "target": null,
     "duration": "cena",
     "resistance": "Vontade anula quando a memória é de outra criatura",
     "description": "Cria um globo flutuante e intangível de 50 cm de diâmetro. Ele mostra uma cena vista até uma semana antes por você ou por uma criatura que você toque ao conjurar a magia, permitindo que outras pessoas a vejam. Se a memória for de outra criatura, ela pode fazer Vontade para anular.",
@@ -1628,7 +1645,7 @@ const spellDetailsById = {
   "globo-de-invulnerabilidade": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Cria uma esfera mágica que suprime magias de círculo limitado dentro dela.",
+    "summary": "Cria uma esfera mágica que suprime magias de círculo limitado dentro dela.",
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
@@ -1647,7 +1664,7 @@ const spellDetailsById = {
   "invisibilidade": {
     "execution": "livre",
     "range": "pessoal",
-    "effect": "Torna o alvo invisível, dificultando sua localização e ataques.",
+    "summary": "Torna o alvo invisível, dificultando sua localização e ataques.",
     "target": "você",
     "duration": "1 rodada",
     "resistance": null,
@@ -1674,8 +1691,9 @@ const spellDetailsById = {
   "ilusao-lacerante": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria uma ilusão de perigo mortal que causa dano psíquico não letal a quem acredita nela.",
-    "target": "área: cubo de 9 m",
+    "summary": "Cria uma ilusão de perigo mortal que causa dano psíquico não letal a quem acredita nela.",
+    "area": "cubo de 9 m",
+    "target": null,
     "duration": "sustentada",
     "resistance": "Vontade anula",
     "description": "Cria uma ilusão de algum perigo mortal. Ao conjurar, criaturas na área fazem Vontade; quem falhar acredita que a ilusão é real e sofre 3d6 de dano psíquico não letal. No início de cada turno, uma criatura que permaneça na área repete o teste e sofre o dano novamente se falhar. Apenas criaturas que falharem veem a ilusão e racionalizam seus efeitos, mesmo que pareçam se repetir.",
@@ -1693,8 +1711,9 @@ const spellDetailsById = {
   "guardiao-divino": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Invoca um elemental de luz que cura ferimentos e remove condições usando pontos de luz.",
-    "target": "efeito: elemental de luz Pequeno",
+    "summary": "Invoca um elemental de luz que cura ferimentos e remove condições usando pontos de luz.",
+    "effect": "elemental de luz Pequeno",
+    "target": null,
     "duration": "cena ou até ser descarregado",
     "resistance": null,
     "description": "Invoca um elemental Pequeno na forma de um orbe de luz. Ele é incorpóreo, imune a dano e ilumina como uma tocha, possuindo 100 pontos de luz. Uma vez por rodada, durante seu turno, pode voar até 18 metros e gastar pontos de luz para curar criaturas em alcance curto: cada ponto restaura 1 PV ou, por 3 pontos, remove uma condição entre abalado, apavorado, alquebrado, atordoado, cego, confuso, debilitado, enjoado, esmorecido, exausto, fascinado, fatigado, fraco, frustrado, ofuscado, pasmo, sangrando, surdo ou vulnerável. A magia termina quando o elemental fica sem pontos de luz.",
@@ -1703,7 +1722,7 @@ const spellDetailsById = {
   "libertacao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Liberta o alvo de efeitos que restrinjam ou impeçam seu deslocamento.",
+    "summary": "Liberta o alvo de efeitos que restrinjam ou impeçam seu deslocamento.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -1734,7 +1753,7 @@ const spellDetailsById = {
   "lendas-e-historias": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Revela informações sobre uma criatura, objeto ou local tocado.",
+    "summary": "Revela informações sobre uma criatura, objeto ou local tocado.",
     "target": "1 criatura, objeto ou local",
     "duration": "sustentada",
     "resistance": null,
@@ -1750,7 +1769,7 @@ const spellDetailsById = {
   "ligacao-telepatica": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Cria um elo mental que permite comunicação telepática entre os alvos.",
+    "summary": "Cria um elo mental que permite comunicação telepática entre os alvos.",
     "target": "2 criaturas voluntárias com Inteligência –3 ou maior",
     "duration": "1 dia",
     "resistance": null,
@@ -1769,7 +1788,7 @@ const spellDetailsById = {
   "perdicao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Amaldiçoa os alvos, reduzindo sua precisão e o dano causado.",
+    "summary": "Amaldiçoa os alvos, reduzindo sua precisão e o dano causado.",
     "target": "criaturas escolhidas",
     "duration": "cena",
     "resistance": null,
@@ -1784,7 +1803,7 @@ const spellDetailsById = {
   "primor-atletico": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Aprimora os limites físicos do alvo, aumentando deslocamento e capacidade atlética.",
+    "summary": "Aprimora os limites físicos do alvo, aumentando deslocamento e capacidade atlética.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -1811,7 +1830,7 @@ const spellDetailsById = {
   "pele-de-pedra": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Reveste a pele do alvo com pedra e concede redução de dano.",
+    "summary": "Reveste a pele do alvo com pedra e concede redução de dano.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -1842,7 +1861,7 @@ const spellDetailsById = {
   "premonicao": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Permite antever acontecimentos e refazer um teste recém realizado.",
+    "summary": "Permite antever acontecimentos e refazer um teste recém realizado.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -1861,7 +1880,7 @@ const spellDetailsById = {
   "potencia-divina": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Aumenta o tamanho e a força do conjurador e concede redução de dano.",
+    "summary": "Aumenta o tamanho e a força do conjurador e concede redução de dano.",
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
@@ -1880,8 +1899,9 @@ const spellDetailsById = {
   "nevoa": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Cria uma nuvem espessa que obscurece a visão.",
-    "target": "efeito: nuvem com 6 m de raio e 6 m de altura",
+    "summary": "Cria uma nuvem espessa que obscurece a visão.",
+    "effect": "nuvem com 6 m de raio e 6 m de altura",
+    "target": null,
     "duration": "cena",
     "resistance": null,
     "description": "Uma névoa espessa surge em um ponto escolhido e obscurece a visão. Criaturas a até 1,5 metro têm camuflagem leve; a partir de 3 metros, têm camuflagem total. Um vento forte dispersa a névoa em quatro rodadas e um vendaval em uma rodada. A magia não funciona sob a água.",
@@ -1915,7 +1935,7 @@ const spellDetailsById = {
   "sono": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Um cansaço místico faz o alvo adormecer ou ficar exausto.",
+    "summary": "Um cansaço místico faz o alvo adormecer ou ficar exausto.",
     "target": "1 humanoide",
     "duration": "cena",
     "resistance": "Vontade parcial",
@@ -1938,7 +1958,7 @@ const spellDetailsById = {
   "vitalidade-fantasma": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Suga energia vital do ambiente e concede pontos de vida temporários.",
+    "summary": "Suga energia vital do ambiente e concede pontos de vida temporários.",
     "target": "você",
     "duration": "instantânea",
     "resistance": null,
@@ -1953,8 +1973,9 @@ const spellDetailsById = {
   "leque-cromatico": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Um cone de luzes brilhantes atordoa e ofusca criaturas na área.",
-    "target": "área: cone de 4,5 m",
+    "summary": "Um cone de luzes brilhantes atordoa e ofusca criaturas na área.",
+    "area": "cone de 4,5 m",
+    "target": null,
     "duration": "instantânea; ofuscamento pela cena",
     "resistance": "Vontade parcial",
     "description": "Um cone de luzes brilhantes surge de suas mãos. Animais e humanoides na área ficam atordoados por uma rodada (uma mesma criatura só pode sofrer esse efeito uma vez por cena; Vontade anula) e ofuscados pela cena. A magia não afeta criaturas cegas.",
@@ -1976,7 +1997,7 @@ const spellDetailsById = {
   "lanca-ignea-de-aleph": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Dispara um projétil de magma que causa dano de fogo e perfuração e incendeia o alvo.",
+    "summary": "Dispara um projétil de magma que causa dano de fogo e perfuração e incendeia o alvo.",
     "target": "1 criatura",
     "duration": "instantânea; chamas persistem",
     "resistance": "Reflexos parcial",
@@ -1995,7 +2016,7 @@ const spellDetailsById = {
   "manto-de-sombras": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Transforma o conjurador em uma forma fantasmagórica incorpórea.",
+    "summary": "Transforma o conjurador em uma forma fantasmagórica incorpórea.",
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
@@ -2010,7 +2031,7 @@ const spellDetailsById = {
   "purificacao": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Remove uma condição prejudicial do alvo.",
+    "summary": "Remove uma condição prejudicial do alvo.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": null,
@@ -2033,7 +2054,7 @@ const spellDetailsById = {
   "raio-do-enfraquecimento": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Um raio púrpura drena as forças do alvo, deixando-o fatigado ou vulnerável.",
+    "summary": "Um raio púrpura drena as forças do alvo, deixando-o fatigado ou vulnerável.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": "Fortitude parcial",
@@ -2056,7 +2077,7 @@ const spellDetailsById = {
   "orientacao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Guia o alvo, permitindo que escolha o melhor entre dois resultados em um teste de perícia.",
+    "summary": "Guia o alvo, permitindo que escolha o melhor entre dois resultados em um teste de perícia.",
     "target": "1 criatura",
     "duration": "1 rodada",
     "resistance": null,
@@ -2079,8 +2100,9 @@ const spellDetailsById = {
   "raio-solar": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Uma rajada de energia positiva percorre uma linha, causando dano de luz e ofuscando criaturas.",
-    "target": "área: linha de 30 m",
+    "summary": "Uma rajada de energia positiva percorre uma linha, causando dano de luz e ofuscando criaturas.",
+    "area": "linha de 30 m",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade e evita ofuscamento",
     "description": "Você canaliza uma poderosa rajada de energia positiva que ilumina o campo de batalha. Criaturas na linha sofrem 4d8 de dano de luz (ou 4d12 se forem mortos-vivos) e ficam ofuscadas por uma rodada. Se passarem em Reflexos, sofrem metade do dano e não ficam ofuscadas.",
@@ -2106,8 +2128,9 @@ const spellDetailsById = {
   "relampago": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Dispara um raio elétrico em linha reta, causando dano de eletricidade.",
-    "target": "área: linha de 30 m",
+    "summary": "Dispara um raio elétrico em linha reta, causando dano de eletricidade.",
+    "area": "linha de 30 m",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
     "description": "Você dispara um poderoso raio que causa 6d6 de dano de eletricidade em todas as criaturas e objetos livres na área.",
@@ -2125,7 +2148,7 @@ const spellDetailsById = {
   "mente-divina": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Fortalece a mente do alvo, aumentando um ou mais atributos mentais.",
+    "summary": "Fortalece a mente do alvo, aumentando um ou mais atributos mentais.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -2152,7 +2175,7 @@ const spellDetailsById = {
   "suporte-ambiental": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Protege o alvo contra condições ambientais extremas e permite respirar em ambientes incompatíveis.",
+    "summary": "Protege o alvo contra condições ambientais extremas e permite respirar em ambientes incompatíveis.",
     "target": "1 criatura",
     "duration": "1 dia",
     "resistance": null,
@@ -2167,7 +2190,7 @@ const spellDetailsById = {
   "voz-divina": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Permite conversar com criaturas de qualquer raça ou tipo, mesmo sem idioma em comum.",
+    "summary": "Permite conversar com criaturas de qualquer raça ou tipo, mesmo sem idioma em comum.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -2186,8 +2209,9 @@ const spellDetailsById = {
   "sopro-da-salvacao": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Um cone de energia positiva cura aliados e remove condições prejudiciais.",
-    "target": "área: cone de 9 m",
+    "summary": "Um cone de energia positiva cura aliados e remove condições prejudiciais.",
+    "area": "cone de 9 m",
+    "target": null,
     "duration": "instantânea",
     "resistance": null,
     "description": "Você enche os pulmões de luz e energia positiva e sopra um cone de poeira reluzente. A magia afeta apenas seus aliados na área, curando 2d8+4 PV e removendo de cada alvo uma condição entre abalado, atordoado, apavorado, alquebrado, cego, confuso, debilitado, enfeitiçado, enjoado, esmorecido, exausto, fascinado, fatigado, fraco, frustrado, lento, paralisado, pasmo ou surdo.",
@@ -2205,8 +2229,9 @@ const spellDetailsById = {
   "refugio": {
     "execution": "completa",
     "range": "curto",
-    "effect": "Cria um domo imóvel que protege contra condições ambientais e permite descanso.",
-    "target": "efeito: domo com 6 m de raio",
+    "summary": "Cria um domo imóvel que protege contra condições ambientais e permite descanso.",
+    "effect": "domo com 6 m de raio",
+    "target": null,
     "duration": "1 dia",
     "resistance": null,
     "description": "Cria um domo imóvel, quase opaco por fora e transparente por dentro. Ele protege contra calor, frio e forças pequenas, como neve e vento comuns, mas não contra efeitos capazes de causar dano, como flechas ou Bola de Fogo. Por ser quase opaco, criaturas dentro dele têm camuflagem total contra ataques vindos de fora. Criaturas podem entrar e sair livremente. Descansar dentro do domo permite recuperação normal de PV e PM.",
@@ -2228,7 +2253,7 @@ const spellDetailsById = {
   "santuario": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Protege o alvo contra ações hostis, impedindo que criaturas o ataquem livremente.",
+    "summary": "Protege o alvo contra ações hostis, impedindo que criaturas o ataquem livremente.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": "Vontade anula",
@@ -2243,7 +2268,7 @@ const spellDetailsById = {
   "bencao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Abençoa aliados, aumentando seus ataques e danos.",
+    "summary": "Abençoa aliados, aumentando seus ataques e danos.",
     "target": "aliados",
     "duration": "cena",
     "resistance": null,
@@ -2262,7 +2287,7 @@ const spellDetailsById = {
   "aviso": {
     "execution": "movimento",
     "range": "longo",
-    "effect": "Envia um aviso telepático ao alvo, com alerta, mensagem ou indicação de localização.",
+    "summary": "Envia um aviso telepático ao alvo, com alerta, mensagem ou indicação de localização.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": null,
@@ -2289,8 +2314,9 @@ const spellDetailsById = {
   "bola-de-fogo": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Uma esfera incandescente explode, causando dano de fogo em uma área.",
-    "target": "área: esfera com 6 m de raio",
+    "summary": "Uma esfera incandescente explode, causando dano de fogo em uma área.",
+    "area": "esfera com 6 m de raio",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
     "description": "Cria uma poderosa explosão que causa 6d6 de dano de fogo a todas as criaturas e objetos livres na área.",
@@ -2312,7 +2338,7 @@ const spellDetailsById = {
   "flecha-acida": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Dispara um projétil corrosivo que causa dano de ácido e pode corroer equipamentos.",
+    "summary": "Dispara um projétil corrosivo que causa dano de ácido e pode corroer equipamentos.",
     "target": "1 criatura ou objeto",
     "duration": "instantânea; muco corrosivo persiste",
     "resistance": "Reflexos parcial",
@@ -2335,7 +2361,7 @@ const spellDetailsById = {
   "tranquilidade": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Emana serenidade, acalmando o alvo e impedindo ações agressivas.",
+    "summary": "Emana serenidade, acalmando o alvo e impedindo ações agressivas.",
     "target": "1 animal ou humanoide",
     "duration": "cena",
     "resistance": "Vontade parcial",
@@ -2358,7 +2384,7 @@ const spellDetailsById = {
   "vestimenta-da-fe": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Fortalece uma armadura, escudo ou vestuário, aumentando a Defesa.",
+    "summary": "Fortalece uma armadura, escudo ou vestuário, aumentando a Defesa.",
     "target": "1 armadura, escudo ou vestuário",
     "duration": "1 dia",
     "resistance": null,
@@ -2381,8 +2407,9 @@ const spellDetailsById = {
   "detectar-ameacas": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Detecta criaturas hostis e armadilhas que entram na área e alerta sobre sua origem e posição.",
-    "target": "área: esfera com 18 m de raio",
+    "summary": "Detecta criaturas hostis e armadilhas que entram na área e alerta sobre sua origem e posição.",
+    "area": "esfera com 18 m de raio",
+    "target": null,
     "duration": "cena ou até ser descarregada",
     "resistance": null,
     "description": "Você recebe uma intuição aguçada sobre perigos ao redor. Quando uma criatura hostil ou armadilha entra na área, faz um teste de Percepção contra CD definida pelo mestre. Se passar, descobre a origem, a direção e a distância do perigo; se falhar, sabe apenas que existe um perigo.",
@@ -2400,7 +2427,7 @@ const spellDetailsById = {
   "visao-mistica": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Permite enxergar e identificar auras mágicas.",
+    "summary": "Permite enxergar e identificar auras mágicas.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -2423,7 +2450,7 @@ const spellDetailsById = {
   "velocidade": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Acelera o alvo, permitindo realizar uma ação adicional por turno.",
+    "summary": "Acelera o alvo, permitindo realizar uma ação adicional por turno.",
     "target": "1 criatura",
     "duration": "sustentada",
     "resistance": null,
@@ -2446,7 +2473,7 @@ const spellDetailsById = {
   "voo": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Concede ao alvo deslocamento de voo.",
+    "summary": "Concede ao alvo deslocamento de voo.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -2469,8 +2496,9 @@ const spellDetailsById = {
   "runa-de-protecao": {
     "execution": "1 hora",
     "range": "toque",
-    "effect": "Inscreve uma runa que explode quando uma criatura entra na área protegida.",
-    "target": "área com 6 m de raio",
+    "summary": "Inscreve uma runa que explode quando uma criatura entra na área protegida.",
+    "area": "esfera com 6 m de raio",
+    "target": "1 passagem ou objeto",
     "duration": "permanente até ser descarregada",
     "resistance": "varia conforme o efeito",
     "description": "Você escreve uma runa pessoal em uma superfície fixa, como parede ou chão, protegendo uma área de 6 metros de raio. Quando uma criatura entra na área, a runa explode e causa 6d6 de dano a todos os alvos a até 6 metros. A criatura que ativou a runa não tem direito a teste de resistência; as demais podem fazer Reflexos para reduzir o dano à metade. Ao conjurar, escolha ácido, eletricidade, fogo, frio, luz ou trevas e determine condições específicas para ativar a runa, como a presença de goblins ou mortos-vivos. Você também pode definir uma palavra mágica que impeça sua ativação. Uma criatura pode encontrar a runa com Investigação e desarmá-la com Ladinagem.",
@@ -2479,7 +2507,7 @@ const spellDetailsById = {
   "mapear": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Desenha um mapa da região em uma superfície plana ou revela a rota mais direta para entrar ou sair de um lugar.",
+    "summary": "Desenha um mapa da região em uma superfície plana ou revela a rota mais direta para entrar ou sair de um lugar.",
     "target": "1 superfície ou objeto plano; com aprimoramento, 1 criatura",
     "duration": "cena; com aprimoramento, 1 hora",
     "resistance": null,
@@ -2494,8 +2522,9 @@ const spellDetailsById = {
   "silencio": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria uma área onde nenhum som é produzido ou pode ser ouvido.",
-    "target": "área: esfera com 6 m de raio",
+    "summary": "Cria uma área onde nenhum som é produzido ou pode ser ouvido.",
+    "area": "esfera com 6 m de raio",
+    "target": null,
     "duration": "sustentada",
     "resistance": null,
     "description": "Um silêncio sepulcral recai sobre a área e nenhum som é produzido nela. Todas as criaturas dentro dela ficam surdas. Como lançar magias exige palavras mágicas, normalmente nenhuma magia pode ser lançada dentro da área.",
@@ -2513,8 +2542,9 @@ const spellDetailsById = {
   "servos-invisiveis": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Conjura servos invisíveis que realizam tarefas simples sob suas ordens.",
-    "target": "efeito: até 3 servos invisíveis",
+    "summary": "Conjura servos invisíveis que realizam tarefas simples sob suas ordens.",
+    "effect": "até 3 servos invisíveis",
+    "target": null,
     "duration": "cena",
     "resistance": null,
     "description": "Cria até três servos invisíveis e silenciosos, capazes de realizar tarefas simples, como apanhar lenha, colher frutos, varrer o chão ou alimentar um cavalo. Podem manter arrumada uma mansão ou pequena torre e preparar um acampamento. Também podem ajudar em tarefas mais complexas, como pesquisas ou preparação de poções, mas isso consome sua energia mágica. Você pode sacrificar um servo para receber +2 em um teste de perícia (exceto ataque ou resistência); esse bônus não é cumulativo. Os servos não são criaturas reais, não podem lutar nem resistir a dano ou efeitos e falham automaticamente em testes de resistência e opostos.",
@@ -2532,8 +2562,9 @@ const spellDetailsById = {
   "servo-divino": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Invoca um espírito enviado pela divindade para cumprir uma tarefa.",
-    "target": "efeito: criatura conjurada",
+    "summary": "Invoca um espírito enviado pela divindade para cumprir uma tarefa.",
+    "effect": "criatura conjurada",
+    "target": null,
     "duration": "cena ou até ser descarregada",
     "resistance": null,
     "specialCosts": "Pagamento de T$ 100 ao espírito; a forma de pagamento é definida pelo mestre.",
@@ -2554,7 +2585,7 @@ const spellDetailsById = {
   "servo-morto-vivo": {
     "execution": "completa",
     "range": "toque",
-    "effect": "Reanima um cadáver como esqueleto ou zumbi obediente.",
+    "summary": "Reanima um cadáver como esqueleto ou zumbi obediente.",
     "target": "1 cadáver de humanoide, animal ou monstro",
     "duration": "instantânea",
     "resistance": null,
@@ -2575,8 +2606,9 @@ const spellDetailsById = {
   "teia": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Cria camadas de fibras pegajosas que enredam criaturas e dificultam o deslocamento.",
-    "target": "área: cubo com 6 m de lado",
+    "summary": "Cria camadas de fibras pegajosas que enredam criaturas e dificultam o deslocamento.",
+    "area": "cubo com 6 m de lado",
+    "target": null,
     "duration": "cena",
     "resistance": "Reflexos anula",
     "description": "Cria várias camadas de fibras entrelaçadas e pegajosas na área. Criaturas que falharem na resistência ficam enredadas e podem se libertar com uma ação padrão e um teste de Acrobacia ou Atletismo. A área ocupada é terreno difícil. A teia é inflamável: ataques que causem dano de fogo destroem as partes atingidas, libertando as criaturas enredadas, mas deixando-as em chamas.",
@@ -2598,7 +2630,7 @@ const spellDetailsById = {
   "tranca-arcana": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Tranca magicamente uma porta ou objeto que possa ser aberto ou fechado.",
+    "summary": "Tranca magicamente uma porta ou objeto que possa ser aberto ou fechado.",
     "target": "1 objeto Grande ou menor",
     "duration": "permanente",
     "resistance": null,
@@ -2727,7 +2759,8 @@ const spellDetailsById = {
     execution: "padrão",
     range: "longo",
     effect: "Faz uma região parecer outro terreno, incluindo sons, cheiros e estruturas.",
-    target: "área: cubo de até 90 m de lado",
+    area: "cubo de até 90 m de lado",
+    target: null,
     duration: "1 dia",
     resistance: "Vontade desacredita",
     description:
@@ -2865,7 +2898,8 @@ const spellDetailsById = {
     execution: "padrão",
     range: "pessoal",
     effect: "Libera um cone de ar congelante que causa dano de frio e pode derrubar e empurrar criaturas.",
-    target: "área: cone de 9 m",
+    area: "cone de 9 m",
+    target: null,
     duration: "instantânea",
     resistance: "Fortitude parcial",
     description:
@@ -2948,7 +2982,8 @@ const spellDetailsById = {
     execution: "padrão",
     range: "pessoal",
     effect: "Detecta a direção e a distância aproximada da criatura ou objeto escolhido dentro da área.",
-    target: "área: esfera com 90 m de raio",
+    area: "esfera com 90 m de raio",
+    target: null,
     duration: "cena",
     resistance: null,
     description:
@@ -3042,7 +3077,7 @@ const spellDetailsById = {
   "resistencia-a-energia": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Concede redução de dano contra um tipo de energia escolhido.",
+    "summary": "Concede redução de dano contra um tipo de energia escolhido.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -3057,7 +3092,7 @@ const spellDetailsById = {
   "ligacao-sombria": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Vincula o corpo do conjurador ao de uma criatura, compartilhando dano e condições.",
+    "summary": "Vincula o corpo do conjurador ao de uma criatura, compartilhando dano e condições.",
     "target": "1 criatura",
     "duration": "1 dia",
     "resistance": "Fortitude anula",
@@ -3072,8 +3107,9 @@ const spellDetailsById = {
   "controlar-o-clima": {
     "execution": "completa",
     "range": "2 km",
-    "effect": "Altera as condições climáticas em uma área extensa ao redor do conjurador.",
-    "target": "área: esfera com 2 km de raio",
+    "summary": "Altera as condições climáticas em uma área extensa ao redor do conjurador.",
+    "area": "esfera com 2 km de raio",
+    "target": null,
     "duration": "4d12 horas",
     "resistance": null,
     "description": "Você altera o clima da região, podendo produzir condições como chuva, neve, ventos ou névoa. Os efeitos concretos de cada condição seguem as regras de clima do capítulo do mestre.",
@@ -3087,7 +3123,7 @@ const spellDetailsById = {
   "ancora-dimensional": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Impede o alvo de realizar movimentos planares, inclusive por teletransporte.",
+    "summary": "Impede o alvo de realizar movimentos planares, inclusive por teletransporte.",
     "target": "1 criatura ou objeto",
     "duration": "cena",
     "resistance": null,
@@ -3115,7 +3151,7 @@ const spellDetailsById = {
   "cranio-voador-de-vladislav": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Dispara um crânio de energia negativa que causa dano de trevas e amedronta criaturas próximas.",
+    "summary": "Dispara um crânio de energia negativa que causa dano de trevas e amedronta criaturas próximas.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
@@ -3134,7 +3170,7 @@ const spellDetailsById = {
   "convocacao-instantanea": {
     "execution": "padrão",
     "range": "ilimitado",
-    "effect": "Convoca para a mão um objeto previamente marcado com uma runa pessoal.",
+    "summary": "Convoca para a mão um objeto previamente marcado com uma runa pessoal.",
     "target": "1 objeto de até 2 espaços; com aprimoramentos, até 10 espaços ou um baú Médio",
     "duration": "instantânea; com aprimoramento, permanente",
     "resistance": null,
@@ -3163,8 +3199,9 @@ const spellDetailsById = {
   "desespero-esmagador": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Emite uma onda de tristeza que enfraquece e frustra humanoides.",
-    "target": "área: cone de 6 m",
+    "summary": "Emite uma onda de tristeza que enfraquece e frustra humanoides.",
+    "area": "cone de 6 m",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Vontade parcial",
     "description": "Humanoides na área são acometidos por grande tristeza e ficam fracos e frustrados até o fim da cena (ou por uma rodada, se passarem no teste de resistência).",
@@ -3194,7 +3231,7 @@ const spellDetailsById = {
   "dificultar-deteccao": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Oculta o alvo de meios mágicos de detecção e localização.",
+    "summary": "Oculta o alvo de meios mágicos de detecção e localização.",
     "target": "1 criatura ou objeto",
     "duration": "1 dia",
     "resistance": null,
@@ -3213,7 +3250,7 @@ const spellDetailsById = {
   "videncia": {
     "execution": "completa",
     "range": "ilimitado",
-    "effect": "Permite observar e ouvir uma criatura distante por meio de uma superfície reflexiva.",
+    "summary": "Permite observar e ouvir uma criatura distante por meio de uma superfície reflexiva.",
     "target": "1 criatura",
     "duration": "sustentada",
     "resistance": "Vontade anula",
@@ -3223,7 +3260,7 @@ const spellDetailsById = {
   "teletransporte": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Transporta instantaneamente os alvos para um local conhecido ou descrito, a até 1.000 km.",
+    "summary": "Transporta instantaneamente os alvos para um local conhecido ou descrito, a até 1.000 km.",
     "target": "até 5 criaturas voluntárias",
     "duration": "instantânea",
     "resistance": null,
@@ -3238,7 +3275,7 @@ const spellDetailsById = {
   "imobilizar": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Paralisa o alvo; se ele resistir parcialmente, fica lento.",
+    "summary": "Paralisa o alvo; se ele resistir parcialmente, fica lento.",
     "target": "1 humanoide ou animal",
     "duration": "cena",
     "resistance": "Vontade parcial",
@@ -3253,7 +3290,7 @@ const spellDetailsById = {
   "marionete": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Assume o controle dos movimentos físicos do alvo.",
+    "summary": "Assume o controle dos movimentos físicos do alvo.",
     "target": "1 criatura",
     "duration": "sustentada",
     "resistance": "Fortitude anula",
@@ -3262,7 +3299,7 @@ const spellDetailsById = {
   "muralha-elemental": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Ergue uma muralha elemental que pode formar um muro extenso ou uma cúpula.",
+    "summary": "Ergue uma muralha elemental que pode formar um muro extenso ou uma cúpula.",
     "target": "muro de até 30 m de comprimento e 3 m de altura, ou cúpula de 3 m de raio",
     "duration": "cena",
     "resistance": "veja descrição",
@@ -3289,7 +3326,7 @@ const spellDetailsById = {
   "raio-polar": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Dispara gelo concentrado que causa dano de frio e aprisiona o alvo em um bloco de gelo.",
+    "summary": "Dispara gelo concentrado que causa dano de frio e aprisiona o alvo em um bloco de gelo.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
@@ -3308,7 +3345,7 @@ const spellDetailsById = {
   "relampago-flamejante-de-reynard": {
     "execution": "duas rodadas",
     "range": "médio",
-    "effect": "Permite disparar bolas de fogo, relâmpagos ou uma descarga de energia mista.",
+    "summary": "Permite disparar bolas de fogo, relâmpagos ou uma descarga de energia mista.",
     "target": "alvos e áreas escolhidos conforme o disparo",
     "duration": "sustentada",
     "resistance": "Reflexos reduz à metade",
@@ -3317,8 +3354,9 @@ const spellDetailsById = {
   "talho-invisivel-de-edauros": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Dispara uma lâmina de ar em um cone, causando dano de corte e sangramento.",
-    "target": "área: cone de 9 m",
+    "summary": "Dispara uma lâmina de ar em um cone, causando dano de corte e sangramento.",
+    "area": "cone de 9 m",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
     "description": "Você dispara uma lâmina de ar em alta velocidade. Criaturas na área sofrem 10d8 de dano de corte e ficam sangrando. Quem passar em Fortitude sofre metade do dano e evita a condição.",
@@ -3336,7 +3374,7 @@ const spellDetailsById = {
   "duplicata-ilusoria": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria uma cópia ilusória semirreal do próprio conjurador.",
+    "summary": "Cria uma cópia ilusória semirreal do próprio conjurador.",
     "target": "cópia ilusória",
     "duration": "cena",
     "resistance": null,
@@ -3351,8 +3389,9 @@ const spellDetailsById = {
   "explosao-caleidoscopica": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Desorienta criaturas com uma explosão de luzes estroboscópicas e sons cacofônicos.",
-    "target": "área: esfera com 6 m de raio",
+    "summary": "Desorienta criaturas com uma explosão de luzes estroboscópicas e sons cacofônicos.",
+    "area": "esfera com 6 m de raio",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
     "description": "Uma explosão de luzes estroboscópicas e sons cacofônicos desorienta as criaturas conforme seu nível ou ND. Alvos de nível ou ND 4 ou menor que falhem ficam inconscientes; se passarem, ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena. Alvos de nível ou ND entre 5 e 9 que falhem ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena; se passarem, ficam atordoados por uma rodada e enjoados por 1d4 rodadas. Alvos de nível ou ND 10 ou maior que falhem ficam atordoados por uma rodada e enjoados por 1d4 rodadas; se passarem, ficam desprevenidos e enjoados por uma rodada. Uma criatura só pode ser atordoada por esta magia uma vez por cena."
@@ -3360,7 +3399,7 @@ const spellDetailsById = {
   "selo-de-mana": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Marca o alvo com um selo que interfere em ações que gastam PM.",
+    "summary": "Marca o alvo com um selo que interfere em ações que gastam PM.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": "Vontade parcial",
@@ -3383,7 +3422,7 @@ const spellDetailsById = {
   "ferver-sangue": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Aquece o sangue do alvo até a ebulição, causando dano de fogo recorrente e náusea.",
+    "summary": "Aquece o sangue do alvo até a ebulição, causando dano de fogo recorrente e náusea.",
     "target": "1 criatura",
     "duration": "sustentada",
     "resistance": "Fortitude parcial",
@@ -3402,8 +3441,9 @@ const spellDetailsById = {
   "tentaculos-de-trevas": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Tentáculos de trevas agarram criaturas na área e esmagam as que já estiverem agarradas.",
-    "target": "área: esfera com 6 m de raio",
+    "summary": "Tentáculos de trevas agarram criaturas na área e esmagam as que já estiverem agarradas.",
+    "area": "esfera com 6 m de raio",
+    "target": null,
     "duration": "cena",
     "resistance": null,
     "description": "Um círculo sombrio se abre no chão e libera tentáculos de trevas viscosas. Ao lançar a magia e no início de cada turno, você faz testes de agarrar usando Misticismo contra cada criatura na área. Se vencer, a criatura fica agarrada; se já estiver agarrada, sofre 4d6 de dano de trevas. A área é terreno difícil e os tentáculos são imunes a dano.",
@@ -3421,7 +3461,7 @@ const spellDetailsById = {
   "assassino-fantasmagorico": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Cria uma aparição baseada no maior medo do alvo, que o persegue e ataca.",
+    "summary": "Cria uma aparição baseada no maior medo do alvo, que o persegue e ataca.",
     "target": "1 criatura",
     "duration": "cena ou até ser descarregada",
     "resistance": "Vontade anula; Fortitude parcial",
@@ -3430,7 +3470,7 @@ const spellDetailsById = {
   "muralha-de-ossos": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Ergue um muro de ossos que causa dano e pode agarrar criaturas.",
+    "summary": "Ergue um muro de ossos que causa dano e pode agarrar criaturas.",
     "target": "muro de ossos com 15 m de comprimento, 9 m de altura e 1,5 m de espessura",
     "duration": "cena",
     "resistance": "Reflexos evita ficar preso",
@@ -3449,7 +3489,7 @@ const spellDetailsById = {
   "desintegrar": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Dispara um raio de essência que desintegra criaturas ou objetos reduzidos a 0 PV.",
+    "summary": "Dispara um raio de essência que desintegra criaturas ou objetos reduzidos a 0 PV.",
     "target": "1 criatura ou objeto",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
@@ -3464,7 +3504,7 @@ const spellDetailsById = {
   "forma-eterea": {
     "execution": "completa",
     "range": "pessoal",
-    "effect": "Transporta o conjurador e seu equipamento para o Plano Etéreo.",
+    "summary": "Transporta o conjurador e seu equipamento para o Plano Etéreo.",
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
@@ -3479,7 +3519,7 @@ const spellDetailsById = {
   "transformacao-de-guerra": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Transforma o conjurador em uma máquina de combate, fortalecendo defesa, ataques e resistência.",
+    "summary": "Transforma o conjurador em uma máquina de combate, fortalecendo defesa, ataques e resistência.",
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
@@ -3498,7 +3538,7 @@ const spellDetailsById = {
   "telecinesia": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Move criaturas e objetos por força mental ou os arremessa violentamente.",
+    "summary": "Move criaturas e objetos por força mental ou os arremessa violentamente.",
     "target": "veja descrição",
     "duration": "sustentada ou instantânea",
     "resistance": "Vontade anula a Força Contínua; Reflexos reduz à metade o dano do Empurrão Violento",
@@ -3507,7 +3547,7 @@ const spellDetailsById = {
   "engenho-de-mana": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria um disco de energia que anula magias e absorve os PM usados para lançá-las.",
+    "summary": "Cria um disco de energia que anula magias e absorve os PM usados para lançá-las.",
     "target": "disco de energia com 1,5 m de diâmetro",
     "duration": "sustentada",
     "resistance": null,
@@ -3526,7 +3566,7 @@ const spellDetailsById = {
   "legiao": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Domina a mente de um grupo de criaturas, que obedece aos comandos do conjurador.",
+    "summary": "Domina a mente de um grupo de criaturas, que obedece aos comandos do conjurador.",
     "target": "até 10 criaturas na área",
     "duration": "sustentada",
     "resistance": "Vontade parcial",
@@ -3541,7 +3581,7 @@ const spellDetailsById = {
   "palavra-primordial": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Pronuncia uma palavra primordial que atordoa, cega ou mata o alvo.",
+    "summary": "Pronuncia uma palavra primordial que atordoa, cega ou mata o alvo.",
     "target": "1 criatura com menos níveis que você",
     "duration": "instantânea ou veja descrição",
     "resistance": "Vontade parcial; Matar também permite Fortitude",
@@ -3550,7 +3590,7 @@ const spellDetailsById = {
   "buraco-negro": {
     "execution": "completa",
     "range": "longo",
-    "effect": "Cria um vácuo que puxa criaturas e objetos em sua direção e pode engoli-los.",
+    "summary": "Cria um vácuo que puxa criaturas e objetos em sua direção e pode engoli-los.",
     "target": "1 espaço desocupado",
     "duration": "3 rodadas",
     "resistance": "Fortitude parcial",
@@ -3565,8 +3605,9 @@ const spellDetailsById = {
   "chuva-de-meteoros": {
     "execution": "completa",
     "range": "longo",
-    "effect": "Faz meteoros caírem sobre uma grande área, causando dano de impacto e fogo.",
-    "target": "área: quadrado com 18 m de lado",
+    "summary": "Faz meteoros caírem sobre uma grande área, causando dano de impacto e fogo.",
+    "area": "quadrado com 18 m de lado",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos parcial",
     "description": "Meteoros devastam a área, causando 15d6 de dano de impacto e 15d6 de dano de fogo. Quem passar em Reflexos sofre metade do dano total e não fica caído nem agarrado sob os escombros. A área fica coberta de destroços, tornando-se terreno difícil, e por uma nuvem de poeira que fornece camuflagem leve. A magia só pode ser usada a céu aberto.",
@@ -3580,7 +3621,7 @@ const spellDetailsById = {
   "mao-poderosa-de-talude": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria uma mão gigante de energia que protege o conjurador e pode agarrar, esmagar ou empurrar um oponente.",
+    "summary": "Cria uma mão gigante de energia que protege o conjurador e pode agarrar, esmagar ou empurrar um oponente.",
     "target": "1 oponente escolhido",
     "duration": "sustentada",
     "resistance": null,
@@ -3599,7 +3640,7 @@ const spellDetailsById = {
   "viagem-planar": {
     "execution": "completa",
     "range": "toque",
-    "effect": "Transporta o conjurador para outro plano da Criação.",
+    "summary": "Transporta o conjurador para outro plano da Criação.",
     "target": "você",
     "duration": "instantânea",
     "resistance": null,
@@ -3615,7 +3656,7 @@ const spellDetailsById = {
   "semiplano": {
     "execution": "completa",
     "range": "curto",
-    "effect": "Cria uma dimensão particular vazia, com 30 m de lado.",
+    "summary": "Cria uma dimensão particular vazia, com 30 m de lado.",
     "target": "semiplano",
     "duration": "1 dia",
     "resistance": null,
@@ -3635,8 +3676,9 @@ const spellDetailsById = {
   "controlar-a-gravidade": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Controla a gravidade dentro de uma área cúbica.",
-    "target": "área: cubo de 12 m de lado",
+    "summary": "Controla a gravidade dentro de uma área cúbica.",
+    "area": "cubo de 12 m de lado",
+    "target": null,
     "duration": "sustentada",
     "resistance": null,
     "description": "Você altera a gravidade na área e pode mudar o efeito como ação padrão enquanto sustenta a magia. Aumentar: no início de seus turnos, cada criatura na área faz Atletismo; se passar, fica fatigada, e se falhar, fica fatigada e caída. Inverter: inverte a gravidade da área, fazendo com que criaturas e objetos “caiam” para cima, atingindo o topo (12 m) em uma rodada. Se um obstáculo, como um teto, impedir o movimento, sofrem 1d6 pontos de dano de impacto para cada 1,5 m de “queda”. Podem então se levantar e caminhar no obstáculo de cabeça para baixo. Se não houver obstáculo, criaturas e objetos ficam flutuando no topo da área afetada, sem poder sair do lugar. Criaturas voadoras podem se movimentar normalmente. Uma criatura adjacente a algo que possa agarrar pode fazer Reflexos para evitar a “queda”; deve permanecer presa durante a duração da magia, ou cairá. Reduzir: criaturas ou objetos livres Médios ou menores flutuam para cima e para baixo conforme sua vontade, com deslocamento de voo 6 m. Criaturas na área recebem +20 em Atletismo para escalar e saltar. Uma criatura levitando fica instável, sofrendo –2 em testes de ataque."
@@ -3644,7 +3686,7 @@ const spellDetailsById = {
   "visao-da-verdade": {
     "execution": "movimento",
     "range": "pessoal",
-    "effect": "Revela a forma verdadeira das coisas, atravessando camuflagem, escuridão, ilusões e transmutação.",
+    "summary": "Revela a forma verdadeira das coisas, atravessando camuflagem, escuridão, ilusões e transmutação.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -3671,7 +3713,7 @@ const spellDetailsById = {
   "invulnerabilidade": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Cria uma barreira mágica que protege contra efeitos nocivos mentais ou físicos, à escolha do conjurador.",
+    "summary": "Cria uma barreira mágica que protege contra efeitos nocivos mentais ou físicos, à escolha do conjurador.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -3686,7 +3728,7 @@ const spellDetailsById = {
   "projetar-consciencia": {
     "execution": "padrão",
     "range": "ilimitado (veja descrição)",
-    "effect": "Projeta a consciência para um local conhecido ou para perto de uma criatura reconhecida.",
+    "summary": "Projeta a consciência para um local conhecido ou para perto de uma criatura reconhecida.",
     "target": "local ou criatura reconhecidos",
     "duration": "sustentada",
     "resistance": null,
@@ -3701,7 +3743,7 @@ const spellDetailsById = {
   "possessao": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Transfere a consciência do conjurador para o corpo de uma criatura, assumindo seu controle.",
+    "summary": "Transfere a consciência do conjurador para o corpo de uma criatura, assumindo seu controle.",
     "target": "1 criatura",
     "duration": "1 dia",
     "resistance": "Vontade anula",
@@ -3724,8 +3766,9 @@ const spellDetailsById = {
   "deflagracao-de-mana": {
     "execution": "completa",
     "range": "pessoal",
-    "effect": "Libera uma explosão de energia que causa dano de essência e desfaz itens mágicos.",
-    "target": "área: esfera com 15 m de raio",
+    "summary": "Libera uma explosão de energia que causa dano de essência e desfaz itens mágicos.",
+    "area": "esfera com 15 m de raio",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
     "description": "Após concentrar seu mana, você emana uma explosão de energia. Todas as criaturas na área sofrem 150 pontos de dano de essência e todos os itens mágicos, exceto artefatos, tornam-se mundanos. Você não é afetado. Quem passar em Fortitude sofre metade do dano e seus itens mágicos voltam a funcionar após um dia.",
@@ -3743,7 +3786,7 @@ const spellDetailsById = {
   "controlar-o-tempo": {
     "execution": "padrão",
     "range": "veja descrição",
-    "effect": "Manipula o fluxo temporal, permitindo congelar, saltar ou reverter o tempo.",
+    "summary": "Manipula o fluxo temporal, permitindo congelar, saltar ou reverter o tempo.",
     "target": "veja descrição",
     "duration": "veja descrição",
     "resistance": null,
@@ -3752,7 +3795,7 @@ const spellDetailsById = {
   "toque-da-morte": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Sua mão libera energia letal que causa dano de trevas e pode matar o alvo.",
+    "summary": "Sua mão libera energia letal que causa dano de trevas e pode matar o alvo.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "veja descrição",
@@ -3771,8 +3814,9 @@ const spellDetailsById = {
   "mata-dragao": {
     "execution": "duas rodadas",
     "range": "pessoal",
-    "effect": "Dispara uma carga devastadora de energia em um cone amplo.",
-    "target": "área: cone de 30 m",
+    "summary": "Dispara uma carga devastadora de energia em um cone amplo.",
+    "area": "cone de 30 m",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
     "description": "Uma das mais poderosas magias de destruição. Após entoar longos cânticos, você dispara uma carga de energia em um cone à sua frente, causando 20d12 pontos de dano de essência a todas as criaturas, construções e objetos livres atingidos. Sempre que rola 12 em um dado de dano, a magia causa +1d12 pontos de dano adicional. Apesar do poder destrutivo, a execução lenta dificulta seu uso em combate.",
@@ -3786,7 +3830,7 @@ const spellDetailsById = {
   "requiem": {
     "execution": "completa",
     "range": "curto",
-    "effect": "Cria uma ilusão individual que faz cada alvo repetir as próprias ações.",
+    "summary": "Cria uma ilusão individual que faz cada alvo repetir as próprias ações.",
     "target": "criaturas escolhidas",
     "duration": "sustentada",
     "resistance": "Vontade anula",
@@ -3795,7 +3839,7 @@ const spellDetailsById = {
   "roubar-a-alma": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Arranca a alma do alvo e a aprisiona em um objeto.",
+    "summary": "Arranca a alma do alvo e a aprisiona em um objeto.",
     "target": "1 criatura",
     "duration": "permanente",
     "resistance": "Vontade parcial",
@@ -3815,7 +3859,7 @@ const spellDetailsById = {
   "desejo": {
     "execution": "completa",
     "range": "veja descrição",
-    "effect": "Altera a realidade para produzir um dos efeitos expressamente permitidos pela magia.",
+    "summary": "Altera a realidade para produzir um dos efeitos expressamente permitidos pela magia.",
     "target": "veja descrição",
     "duration": "veja descrição",
     "resistance": "veja descrição",
@@ -3825,7 +3869,7 @@ const spellDetailsById = {
   "despedacar": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Emite um som agudo que causa dano de impacto e pode atordoar o alvo.",
+    "summary": "Emite um som agudo que causa dano de impacto e pode atordoar o alvo.",
     "target": "1 criatura ou objeto mundano Pequeno",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
@@ -3860,8 +3904,9 @@ const spellDetailsById = {
   "profanar": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Enche a área com energia negativa e maximiza dano de trevas e cura de mortos-vivos.",
-    "target": "área: esfera com 9 m de raio",
+    "summary": "Enche a área com energia negativa e maximiza dano de trevas e cura de mortos-vivos.",
+    "area": "esfera com 9 m de raio",
+    "target": null,
     "duration": "1 dia",
     "resistance": null,
     "description": "A área é preenchida por energia negativa. Dentro dela, o dano de trevas é maximizado, assim como os pontos de vida recuperados por mortos-vivos por esses efeitos. A magia não pode ser lançada em uma área que contenha um símbolo visível dedicado a uma divindade diferente da sua. Profanar anula Consagrar.",
@@ -3884,8 +3929,9 @@ const spellDetailsById = {
   "controlar-plantas": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Faz a vegetação enredar criaturas em uma área.",
-    "target": "área: quadrado de 9 m de lado",
+    "summary": "Faz a vegetação enredar criaturas em uma área.",
+    "area": "quadrado de 9 m de lado",
+    "target": null,
     "duration": "cena",
     "resistance": "Reflexos anula",
     "description": "A magia só funciona em uma área com vegetação. As plantas se enroscam nas criaturas; as que falharem em Reflexos ficam enredadas. A vítima pode gastar uma ação padrão e passar em Acrobacia ou Atletismo para se libertar. A área se torna terreno difícil e, no início de seus turnos, a vegetação tenta enredar novamente as criaturas, exigindo novos testes de Reflexos.",
@@ -3911,7 +3957,7 @@ const spellDetailsById = {
   "oracao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Concede bônus a aliados e penalidades a inimigos dentro do alcance.",
+    "summary": "Concede bônus a aliados e penalidades a inimigos dentro do alcance.",
     "target": "todas as criaturas escolhidas entre aliados e inimigos no alcance",
     "duration": "sustentada",
     "resistance": null,
@@ -3931,7 +3977,7 @@ const spellDetailsById = {
   "controlar-fogo": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Cria, molda, move ou extingue chamas e emanações de calor.",
+    "summary": "Cria, molda, move ou extingue chamas e emanações de calor.",
     "target": "veja descrição",
     "duration": "cena",
     "resistance": null,
@@ -3954,7 +4000,7 @@ const spellDetailsById = {
   "controlar-madeira": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Molda, fortalece, repele ou retorce um objeto de madeira.",
+    "summary": "Molda, fortalece, repele ou retorce um objeto de madeira.",
     "target": "1 objeto de madeira Grande ou menor",
     "duration": "cena",
     "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
@@ -3981,8 +4027,9 @@ const spellDetailsById = {
   "miasma-mefitico": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cobre a área com emanações letais que causam dano de ácido e enjoo.",
-    "target": "área: nuvem com 6 m de raio",
+    "summary": "Cobre a área com emanações letais que causam dano de ácido e enjoo.",
+    "area": "nuvem com 6 m de raio",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Fortitude reduz o dano à metade e evita a condição",
     "description": "A área é tomada por emanações letais. Criaturas sofrem 5d6 pontos de dano de ácido e ficam enjoadas por uma rodada. Se passarem na resistência, sofrem metade do dano e não ficam enjoadas.",
@@ -4005,7 +4052,7 @@ const spellDetailsById = {
   "rogar-maldicao": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Amaldiçoa o alvo com debilidade, doença, fraqueza ou perda de um sentido.",
+    "summary": "Amaldiçoa o alvo com debilidade, doença, fraqueza ou perda de um sentido.",
     "target": "1 criatura",
     "duration": "sustentada ou instantânea, conforme a maldição",
     "resistance": "Fortitude anula",
@@ -4014,8 +4061,9 @@ const spellDetailsById = {
   "tempestade-divina": {
     "execution": "completa",
     "range": "longo",
-    "effect": "Cria uma tempestade em ambiente aberto e permite escolher chuva, neve ou granizo.",
-    "target": "área: cilindro com 15 m de raio e 15 m de altura",
+    "summary": "Cria uma tempestade em ambiente aberto e permite escolher chuva, neve ou granizo.",
+    "area": "cilindro com 15 m de raio e 15 m de altura",
+    "target": null,
     "duration": "sustentada",
     "resistance": null,
     "description": "A magia só pode ser usada em ambientes abertos. A área fica sujeita a vendaval: ataques à distância sofrem –5, chamas são apagadas e névoas se dissipam. Você também escolhe chuva, que impõe –5 em Percepção; neve, que produz o mesmo efeito e transforma a área em terreno difícil; ou granizo, que produz o efeito da chuva e causa 1 ponto de dano de impacto no início dos turnos das criaturas.",
@@ -4049,7 +4097,7 @@ const spellDetailsById = {
   "criar-elementos": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Cria uma pequena porção real de água, ar, fogo ou terra.",
+    "summary": "Cria uma pequena porção real de água, ar, fogo ou terra.",
     "target": "elemento escolhido",
     "duration": "instantânea",
     "resistance": null,
@@ -4072,7 +4120,7 @@ const spellDetailsById = {
   "despertar-consciencia": {
     "execution": "completa",
     "range": "toque",
-    "effect": "Desperta a consciência de um animal ou planta, tornando-o um parceiro racional.",
+    "summary": "Desperta a consciência de um animal ou planta, tornando-o um parceiro racional.",
     "target": "1 animal ou planta",
     "duration": "1 dia",
     "resistance": null,
@@ -4091,7 +4139,7 @@ const spellDetailsById = {
   "protecao-contra-magia": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Protege uma criatura contra efeitos mágicos nocivos.",
+    "summary": "Protege uma criatura contra efeitos mágicos nocivos.",
     "target": "1 criatura",
     "duration": "cena",
     "resistance": null,
@@ -4114,7 +4162,7 @@ const spellDetailsById = {
   "viagem-arborea": {
     "execution": "completa",
     "range": "pessoal",
-    "effect": "Permite entrar em uma árvore e sair de outra a até 1 km.",
+    "summary": "Permite entrar em uma árvore e sair de outra a até 1 km.",
     "target": "você",
     "duration": "cena",
     "resistance": null,
@@ -4129,8 +4177,9 @@ const spellDetailsById = {
   "controlar-agua": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Controla os movimentos e comportamentos da água em uma grande área.",
-    "target": "área: esfera com 30 m de raio",
+    "summary": "Controla os movimentos e comportamentos da água em uma grande área.",
+    "area": "esfera com 30 m de raio",
+    "target": null,
     "duration": "cena",
     "resistance": "veja descrição",
     "description": "Ao lançar a magia, escolha um efeito. Congelar: congela toda a água mundana na área; criaturas nadando ficam imóveis e precisam gastar uma ação padrão e passar em Atletismo ou Acrobacia para escapar. Derreter: transforma gelo mundano em água e encerra a magia, podendo criar terreno difícil. Enchente: eleva em até 4,5 m o nível da água mundana; pode mudar o alvo para uma embarcação, que recebe +3 m de deslocamento. Evaporar: evapora instantaneamente toda água e gelo mundanos na área e encerra a magia; elementais da água, plantas monstruosas e criaturas imunes a frio sofrem 10d8 de dano de fogo, e outras criaturas vivas sofrem metade, com Fortitude reduzindo à metade. Partir: reduz em até 4,5 m o nível de toda água mundana; em águas rasas abre caminho seco, e em águas profundas cria um redemoinho que pode prender barcos, enquanto elementais da água ficam lentos.",
@@ -4144,8 +4193,9 @@ const spellDetailsById = {
   "controlar-terra": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Manipula a densidade e a forma de terra, pedra, lama, argila ou areia.",
-    "target": "área: 9 cubos de 1,5 m de lado",
+    "summary": "Manipula a densidade e a forma de terra, pedra, lama, argila ou areia.",
+    "area": "9 cubos de 1,5 m de lado",
+    "target": null,
     "duration": "instantânea",
     "resistance": "veja descrição",
     "description": "Ao lançar a magia, escolha um efeito. Amolecer: se afetar teto, coluna ou suporte, provoca desabamento que causa 10d6 pontos de dano de impacto às criaturas na área, com Reflexos reduzindo à metade; se afetar um piso de terra ou pedra, cria terreno difícil de areia ou argila. Modelar: usa pedra ou argila para criar objetos simples de tamanho Enorme ou menor, sem mecanismos ou partes móveis; pode criar uma passagem ou paredes que fornecem cobertura total, com RD 8 e 50 PV por trecho de 3 m. Solidificar: transforma lama ou areia em terra ou pedra; criaturas com os pés na superfície ficam agarradas e podem se libertar com ação padrão e Acrobacia ou Atletismo.",
@@ -4163,8 +4213,9 @@ const spellDetailsById = {
   "dispersar-as-trevas": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Emite um brilho divino que dissipa magias, protege aliados e cega inimigos.",
-    "target": "área: esfera com 6 m de raio",
+    "summary": "Emite um brilho divino que dissipa magias, protege aliados e cega inimigos.",
+    "area": "esfera com 6 m de raio",
+    "target": null,
     "duration": "veja descrição",
     "resistance": null,
     "description": "Um brilho intenso, multicolorido ou da cor associada à sua divindade, dissipa magias ativas de 3º círculo ou menor na área se você passar em um teste de Religião contra a CD de cada magia. Seus aliados recebem +4 em testes de resistência e redução de dano de trevas 10 até o fim da cena. Inimigos ficam cegos por 1d4 rodadas, efeito que só pode ocorrer uma vez por cena. O efeito de dissipação tem duração instantânea. Dispersar as Trevas anula Anular a Luz.",
@@ -4190,7 +4241,7 @@ const spellDetailsById = {
   "missao-divina": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Impõe ao alvo uma tarefa que ele deve cumprir ou sofrer penalidades.",
+    "summary": "Impõe ao alvo uma tarefa que ele deve cumprir ou sofrer penalidades.",
     "target": "1 criatura",
     "duration": "1 semana ou até ser descarregada",
     "resistance": "Vontade anula",
@@ -4205,8 +4256,9 @@ const spellDetailsById = {
   "poeira-da-podridao": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria uma nuvem de energia negativa que apodrece criaturas e impede sua recuperação.",
-    "target": "área: nuvem com 6 m de raio",
+    "summary": "Cria uma nuvem de energia negativa que apodrece criaturas e impede sua recuperação.",
+    "area": "nuvem com 6 m de raio",
+    "target": null,
     "duration": "cena",
     "resistance": "Fortitude reduz o dano à metade",
     "description": "Uma nuvem de poeira carregada de energia negativa apodrece lentamente as criaturas. Ao lançar a magia e no início de seus turnos, criaturas na área sofrem 2d8+8 pontos de dano de trevas; Fortitude reduz o dano à metade. Criaturas que falharem na resistência não podem recuperar pontos de vida por uma rodada.",
@@ -4224,7 +4276,7 @@ const spellDetailsById = {
   "comunhao-com-a-natureza": {
     "execution": "completa",
     "range": "pessoal",
-    "effect": "Conecta o conjurador à natureza local e concede dados de auxílio para testes de perícia.",
+    "summary": "Conecta o conjurador à natureza local e concede dados de auxílio para testes de perícia.",
     "target": "você",
     "duration": "1 dia",
     "resistance": null,
@@ -4247,7 +4299,7 @@ const spellDetailsById = {
   "cupula-de-repulsao": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Cria uma cúpula invisível que impede a aproximação de um tipo de criatura.",
+    "summary": "Cria uma cúpula invisível que impede a aproximação de um tipo de criatura.",
     "target": "você",
     "duration": "sustentada",
     "resistance": "Vontade anula",
@@ -4266,7 +4318,7 @@ const spellDetailsById = {
   "conceder-milagre": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Transfere parte do poder divino do conjurador para permitir que o alvo lance uma magia.",
+    "summary": "Transfere parte do poder divino do conjurador para permitir que o alvo lance uma magia.",
     "target": "1 criatura",
     "duration": "permanente até ser descarregada",
     "resistance": null,
@@ -4281,7 +4333,7 @@ const spellDetailsById = {
   "manto-do-cruzado": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Reveste o conjurador com um manto de energia divina, em versão luminosa ou sombria.",
+    "summary": "Reveste o conjurador com um manto de energia divina, em versão luminosa ou sombria.",
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
@@ -4290,8 +4342,9 @@ const spellDetailsById = {
   "terremoto": {
     "execution": "padrão",
     "range": "longo",
-    "effect": "Provoca um tremor que rasga o solo e produz efeitos diferentes conforme o terreno.",
-    "target": "área: esfera com 30 m de raio",
+    "summary": "Provoca um tremor que rasga o solo e produz efeitos diferentes conforme o terreno.",
+    "area": "esfera com 30 m de raio",
+    "target": null,
     "duration": "1 rodada",
     "resistance": "veja descrição",
     "description": "O terremoto dura uma rodada e deixa atordoadas, uma vez por cena, as criaturas sobre o solo; barreiras físicas não interrompem a área. Caverna ou subterrâneo: o teto desaba, causando 12d6 pontos de dano de impacto e agarrando criaturas na área; Reflexos reduz o dano à metade e evita a condição. Construção: estruturas sofrem 200 pontos de dano de impacto; criaturas dentro delas sofrem o efeito de desabamento descrito para cavernas. Espaço aberto: fendas se abrem no chão; cada criatura rola um dado e, em resultado ímpar, uma fenda surge sob ela. Reflexos evita a queda; quem cair pode escapar com ação completa e Atletismo antes de as fendas se fecharem no início do turno seguinte. Rio, lago ou pântano: fendas drenam a água e formam lamaçal; criaturas na área fazem Reflexos para não afundar. Penhasco: a encosta racha e provoca desmoronamento ao longo da distância horizontal equivalente à altura da queda; criaturas no caminho sofrem 12d6 pontos de dano de impacto e ficam agarradas, com Reflexos reduzindo o dano e evitando a condição."
@@ -4299,8 +4352,9 @@ const spellDetailsById = {
   "colera-de-azgher": {
     "execution": "padrão",
     "range": "médio",
-    "effect": "Cria um fulgor dourado que queima e cega inimigos na área.",
-    "target": "área: esfera com 6 m de raio",
+    "summary": "Cria um fulgor dourado que queima e cega inimigos na área.",
+    "area": "esfera com 6 m de raio",
+    "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos parcial",
     "description": "Um fulgor dourado e intenso envolve a área. Criaturas sofrem 10d6 pontos de dano de fogo, ou 10d8 se forem mortos-vivos, ficam cegas por 1d4 rodadas e em chamas. Quem passar em Reflexos não fica cego nem em chamas e sofre metade do dano.",
@@ -4322,8 +4376,9 @@ const spellDetailsById = {
   "aura-divina": {
     "execution": "padrão",
     "range": "pessoal",
-    "effect": "Emana uma aura da divindade que protege devotos e prejudica inimigos.",
-    "target": "área: esfera com 9 m de raio",
+    "summary": "Emana uma aura da divindade que protege devotos e prejudica inimigos.",
+    "area": "esfera com 9 m de raio",
+    "target": null,
     "duration": "cena",
     "resistance": "Vontade parcial",
     "description": "Você se torna um conduto da energia de sua divindade. Você e aliados devotos da mesma divindade ficam imunes a encantamento e recebem +10 na Defesa e em testes de resistência. Aliados que não sejam devotos recebem +5 nesses valores. Inimigos que entrem na área fazem Vontade; se falharem, recebem uma condição à sua escolha entre esmorecido, debilitado ou lento até o fim da cena. O teste deve ser repetido cada vez que a criatura entrar novamente na área.",
@@ -4337,7 +4392,7 @@ const spellDetailsById = {
   "lagrimas-de-wynna": {
     "execution": "padrão",
     "range": "curto",
-    "effect": "Impede temporária ou permanentemente o alvo de lançar magias arcanas.",
+    "summary": "Impede temporária ou permanentemente o alvo de lançar magias arcanas.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": "Vontade parcial",
@@ -4357,7 +4412,7 @@ const spellDetailsById = {
   "intervencao-divina": {
     "execution": "completa",
     "range": "veja descrição",
-    "effect": "Pede à divindade uma intervenção direta, escolhida entre efeitos de cura, dissipação ou milagres maiores.",
+    "summary": "Pede à divindade uma intervenção direta, escolhida entre efeitos de cura, dissipação ou milagres maiores.",
     "target": "veja descrição",
     "duration": "veja descrição",
     "resistance": "veja descrição",
@@ -4367,8 +4422,9 @@ const spellDetailsById = {
   "furia-do-panteao": {
     "execution": "completa",
     "range": "longo",
-    "effect": "Cria uma nuvem de tempestade que impede ataques à distância e permite desencadear fenômenos devastadores.",
-    "target": "área: cubo de 90 m",
+    "summary": "Cria uma nuvem de tempestade que impede ataques à distância e permite desencadear fenômenos devastadores.",
+    "area": "cubo de 90 m",
+    "target": null,
     "duration": "sustentada",
     "resistance": "Fortitude ou Reflexos reduz o dano à metade e evita condições, conforme o efeito",
     "description": "Uma nuvem de tempestade violenta cobre a área. Os ventos tornam ataques à distância impossíveis e fazem a área contar como condição terrível para lançar magias. A visibilidade dos inimigos é reduzida como pela magia Névoa. Uma vez por turno, como ação de movimento, escolha um efeito. Nevasca: inimigos sofrem 10d6 pontos de dano de frio; Fortitude reduz à metade. A área fica coberta de neve e se torna terreno difícil até o fim da cena ou até você usar Siroco. Raios: até seis inimigos escolhidos sofrem 10d8 pontos de dano de eletricidade; Reflexos reduz à metade. Siroco: transforma a chuva em tempestade de areia escaldante; inimigos sofrem 10d6 pontos de dano, metade corte e metade fogo, e ficam sangrando; Fortitude reduz o dano à metade e evita a condição. Trovões: inimigos sofrem 10d6 pontos de dano de impacto e ficam desprevenidos por uma rodada; Fortitude reduz o dano à metade e evita a condição."
@@ -4376,7 +4432,7 @@ const spellDetailsById = {
   "segunda-chance": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Restaura grande quantidade de PV e remove diversas condições do alvo.",
+    "summary": "Restaura grande quantidade de PV e remove diversas condições do alvo.",
     "target": "1 criatura",
     "duration": "instantânea",
     "resistance": null,
@@ -4399,7 +4455,7 @@ const spellDetailsById = {
   "reanimacao-impura": {
     "execution": "completa",
     "range": "toque",
-    "effect": "Reanima temporariamente uma criatura morta como morto-vivo, preservando suas memórias e habilidades.",
+    "summary": "Reanima temporariamente uma criatura morta como morto-vivo, preservando suas memórias e habilidades.",
     "target": "1 criatura morta recentemente",
     "duration": "cena",
     "resistance": null,
