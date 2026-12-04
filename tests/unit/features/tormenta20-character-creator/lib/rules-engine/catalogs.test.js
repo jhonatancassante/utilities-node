@@ -72,16 +72,27 @@ describe("catálogos de Tormenta20", () => {
   });
 
   test("confere as habilidades das armas conforme a edição v1.3", () => {
-    const weaponsWithAbilities = weapons.filter(({ abilities }) => abilities);
+    const weaponsWithAbilities = Object.fromEntries(
+      weapons
+        .filter(({ abilities }) => abilities)
+        .map(({ name, abilities }) => [name, abilities]),
+    );
 
-    expect(weaponsWithAbilities).toHaveLength(12);
-    expect(
-      weaponsWithAbilities.every(({ abilities }) =>
-        abilities.every((ability) =>
-          ["Adaptável", "Ágil", "Alongada", "Desbalanceada", "Dupla", "Versátil"].includes(ability),
-        ),
-      ),
-    ).toBe(true);
+    expect(weaponsWithAbilities).toEqual({
+      "Bordão": ["Dupla"],
+      "Pique": ["Alongada"],
+      "Cimitarra": ["Ágil"],
+      "Mangual": ["Versátil"],
+      "Tridente": ["Versátil"],
+      "Alabarda": ["Alongada"],
+      "Lança montada": ["Alongada"],
+      "Florete": ["Ágil"],
+      "Chicote": ["Ágil", "Versátil"],
+      "Espada bastarda": ["Adaptável"],
+      "Katana": ["Adaptável", "Ágil"],
+      "Corrente de espinhos": ["Ágil", "Dupla", "Versátil"],
+      "Machado táurico": ["Desbalanceada"],
+    });
   });
 
   test("confere os catálogos de equipamentos e melhorias", () => {
