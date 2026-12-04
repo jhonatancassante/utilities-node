@@ -107,6 +107,19 @@ describe("progressão das classes de Tormenta20", () => {
     expect(feature.description).not.toContain("teste de perícia ou de ataque");
   });
 
+  test("descreve corretamente Audácia do bucaneiro", () => {
+    const feature = getClassLevelFeatures("buccaneer", 1).featureDetails.find(
+      ({ id }) => id === "audacity",
+    );
+
+    expect(feature.description).toContain("qualquer teste de perícia");
+    expect(feature.description).not.toContain("baseado em Carisma");
+    expect(feature.description).toContain("2 PM");
+    expect(feature.description).toContain(
+      "não pode ser usada em testes de ataque",
+    );
+  });
+
   test("descreve corretamente Dono da Rua", () => {
     const feature = getClassLevelFeatures(
       "fighter",
