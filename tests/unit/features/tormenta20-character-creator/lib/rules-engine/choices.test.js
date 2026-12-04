@@ -11,6 +11,7 @@ import {
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
 import { grantedPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/granted-powers.js";
+import { tormentaPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/tormenta-powers.js";
 
 describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   test("bloqueia Inexpugnável sem Encouraçado", () => {
@@ -51,6 +52,43 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
       evaluateRequirements(
         generalPowers["estilo-de-arma-e-escudo"].requirements,
         { proficiencies: ["shields"], trainedSkills: ["fight"] },
+      ).eligible,
+    ).toBe(true);
+  });
+
+  test("valida pré-requisitos específicos dos poderes da Tormenta", () => {
+    const legiao = tormentaPowers["legiao-aberrante"].requirements;
+    expect(
+      evaluateRequirements(legiao, {
+        tormentaPowers: ["anatomia-insana", "antenas", "carapaca"],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      evaluateRequirements(legiao, {
+        tormentaPowers: [
+          "anatomia-insana",
+          "antenas",
+          "carapaca",
+          "dentes-afiados",
+        ],
+      }).eligible,
+    ).toBe(true);
+    expect(
+      evaluateRequirements(legiao, {
+        tormentaPowers: ["antenas", "carapaca", "dentes-afiados", "visco-rubro"],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      evaluateRequirements(
+        tormentaPowers["larva-explosiva"].requirements,
+        { tormentaPowers: ["antenas", "carapaca"] },
+      ).eligible,
+    ).toBe(false);
+    expect(
+      evaluateRequirements(
+        tormentaPowers["larva-explosiva"].requirements,
+        { tormentaPowers: ["dentes-afiados"] },
       ).eligible,
     ).toBe(true);
   });
