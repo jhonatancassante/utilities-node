@@ -11,11 +11,11 @@ export const specialMaterials = Object.freeze([
     },
     effect: {
       weapon:
-        "Ignora 10 pontos de redução de dano e a imunidade a crítico de lefeu.",
+        "Ignora 10 pontos de redução de dano e a imunidade a crítico de lefou.",
       armor:
         "Armaduras leves e escudos: 25% de chance; armaduras pesadas: 50% de chance de ignorar dano extra de críticos e ataques furtivos.",
       esoteric:
-        "Magias que causam dano ignoram 10 pontos de redução de dano e imunidades a dano de lefeu.",
+        "Magias que causam dano ignoram 10 pontos de redução de dano e imunidades a dano de lefou.",
     },
   },
   {
@@ -49,7 +49,7 @@ export const specialMaterials = Object.freeze([
     effect: {
       weapon: "+2 pontos de dano por frio.",
       armor:
-        "Resistência a fogo 5 para armaduras leves e escudos; 10 para armaduras pesadas.",
+        "Redução de dano de fogo 5 para armaduras leves e escudos; 10 para armaduras pesadas.",
       esoteric:
         "Magias de frio que causam dano permitem rolar novamente resultados 1 no dano.",
     },
