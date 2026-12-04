@@ -35,7 +35,10 @@ import {
 } from "../../lib/rules-engine/spellcasting.js";
 import { getClassLevelFeatures } from "../../lib/rules-engine/data/class-progressions.js";
 import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
-import { initialMoneyByLevel, rollInitialMoney } from "../../lib/rules-engine/starting-money.js";
+import {
+  initialMoneyByLevel,
+  rollInitialMoney,
+} from "../../lib/rules-engine/starting-money.js";
 import styles from "./CharacterCreator.module.css";
 
 const initialAttributes = Object.fromEntries(
@@ -361,30 +364,31 @@ function CharacterCreator() {
         return current;
       }
 
-      return level === 1
-        ? null
-        : { level, value: initialMoneyByLevel[level] };
+      return level === 1 ? null : { level, value: initialMoneyByLevel[level] };
     });
   }, []);
 
-  const updateStartingEquipment = useCallback(({ classId, originId, armorId, shieldId, items }) => {
-    setDraft((current) => {
-      const manualItems = current.equipment.items.filter(
-        (item) => item.source !== "starting-equipment",
-      );
+  const updateStartingEquipment = useCallback(
+    ({ classId, originId, armorId, shieldId, items }) => {
+      setDraft((current) => {
+        const manualItems = current.equipment.items.filter(
+          (item) => item.source !== "starting-equipment",
+        );
 
-      return {
-        ...current,
-        equipment: {
-          ...current.equipment,
-          armorId,
-          shieldId,
-          items: [...manualItems, ...items],
-          startingEquipment: { classId, originId },
-        },
-      };
-    });
-  }, []);
+        return {
+          ...current,
+          equipment: {
+            ...current.equipment,
+            armorId,
+            shieldId,
+            items: [...manualItems, ...items],
+            startingEquipment: { classId, originId },
+          },
+        };
+      });
+    },
+    [],
+  );
   const [hasStarted, setHasStarted] = useState(false);
   const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
 
@@ -439,7 +443,9 @@ function CharacterCreator() {
     draft.knownSpellsByClass,
   ]);
   const characterValid =
-    validation.valid && initialSpellcastingValidation.valid && originEquipmentValid;
+    validation.valid &&
+    initialSpellcastingValidation.valid &&
+    originEquipmentValid;
 
   const selectedRace = races[draft.raceId];
   const selectedClass = classes[draft.classId];
@@ -1041,28 +1047,26 @@ function CharacterCreator() {
     const score = validation.skillScores[id];
 
     if (id === "craft" && formattedCraftSpecializationLabels.length > 0) {
-      return formattedCraftSpecializationLabels.map(
-        (specialization, index) => {
-          const racialBonus = validation.racialSkillSpecializationBonus;
-          const specializationBonus =
-            racialBonus &&
-            normalizeCraftSpecialization(specialization) ===
-              racialBonus.specialization
-              ? racialBonus.bonus
-              : 0;
+      return formattedCraftSpecializationLabels.map((specialization, index) => {
+        const racialBonus = validation.racialSkillSpecializationBonus;
+        const specializationBonus =
+          racialBonus &&
+          normalizeCraftSpecialization(specialization) ===
+            racialBonus.specialization
+            ? racialBonus.bonus
+            : 0;
 
-          return {
-            id: "craft-" + index,
-            name: "Ofício (" + specialization + ")",
-            trained,
-            trainedOnly: true,
-            score:
-              score === null || score === undefined
-                ? score
-                : score + specializationBonus,
-          };
-        },
-      );
+        return {
+          id: "craft-" + index,
+          name: "Ofício (" + specialization + ")",
+          trained,
+          trainedOnly: true,
+          score:
+            score === null || score === undefined
+              ? score
+              : score + specializationBonus,
+        };
+      });
     }
 
     return [
@@ -2592,7 +2596,10 @@ function CharacterCreator() {
                     role="switch"
                     checked={Boolean(draft.lenaClericHasGivenBirth)}
                     onChange={(event) =>
-                      updateDraft("lenaClericHasGivenBirth", event.target.checked)
+                      updateDraft(
+                        "lenaClericHasGivenBirth",
+                        event.target.checked,
+                      )
                     }
                   />
                   <span className={styles.switchTrack} aria-hidden="true" />
@@ -2632,7 +2639,10 @@ function CharacterCreator() {
               <span className={styles.step}>07</span>
               <div>
                 <h2>Equipamentos e carga</h2>
-                <p>Selecione armadura, escudo e itens transportados para atualizar Defesa, perícias e deslocamento.</p>
+                <p>
+                  Selecione armadura, escudo e itens transportados para
+                  atualizar Defesa, perícias e deslocamento.
+                </p>
               </div>
             </div>
             <EquipmentInventory
@@ -2656,27 +2666,56 @@ function CharacterCreator() {
               </p>
               {progressionSummary?.characterLevel === 1 ? (
                 <div className={styles.actions}>
-                  <button type="button" onClick={() => setInitialMoneyState({ level: 1, value: rollInitialMoney() })}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInitialMoneyState({
+                        level: 1,
+                        value: rollInitialMoney(),
+                      })
+                    }
+                  >
                     Rolar 4d6 T$
                   </button>
-                  {initialMoney !== null && <strong>Saldo inicial: T$ {initialMoney + originMoneyBonus}</strong>}
-                  {initialMoney === null && originMoneyBonus > 0 && <strong>Bônus de origem: T$ {originMoneyBonus}</strong>}
+                  {initialMoney !== null && (
+                    <strong>
+                      Saldo inicial: T$ {initialMoney + originMoneyBonus}
+                    </strong>
+                  )}
+                  {initialMoney === null && originMoneyBonus > 0 && (
+                    <strong>Bônus de origem: T$ {originMoneyBonus}</strong>
+                  )}
                 </div>
               ) : (
                 <label className={styles.field}>
-                  <span>Saldo inicial (T$ {(initialMoney ?? 0) + originMoneyBonus})</span>
+                  <span>
+                    Saldo inicial (T$ {(initialMoney ?? 0) + originMoneyBonus})
+                  </span>
                   <input
                     type="number"
                     min="0"
                     step="1"
-                    value={initialMoney ?? initialMoneyByLevel[progressionSummary?.characterLevel] ?? ""}
-                    onChange={(event) => setInitialMoneyState({ level: currentCharacterLevel, value: Math.max(0, Number(event.target.value) || 0) })}
+                    value={
+                      initialMoney ??
+                      initialMoneyByLevel[progressionSummary?.characterLevel] ??
+                      ""
+                    }
+                    onChange={(event) =>
+                      setInitialMoneyState({
+                        level: currentCharacterLevel,
+                        value: Math.max(0, Number(event.target.value) || 0),
+                      })
+                    }
                   />
                 </label>
               )}
-              {progressionSummary?.characterLevel === 1 && initialMoney === null && (
-                <p className={styles.helper}>Ao retornar ao 1º nível, o saldo é zerado para uma nova rolagem de 4d6.</p>
-              )}
+              {progressionSummary?.characterLevel === 1 &&
+                initialMoney === null && (
+                  <p className={styles.helper}>
+                    Ao retornar ao 1º nível, o saldo é zerado para uma nova
+                    rolagem de 4d6.
+                  </p>
+                )}
             </div>
           </section>
 
@@ -2723,7 +2762,11 @@ function CharacterCreator() {
               </div>
               <div>
                 <span>Carga</span>
-                <strong>{validation.equipmentLoad ? `${validation.equipmentLoad.carriedSpaces}/${validation.equipmentLoad.carryingCapacity}` : "—"}</strong>
+                <strong>
+                  {validation.equipmentLoad
+                    ? `${validation.equipmentLoad.carriedSpaces}/${validation.equipmentLoad.carryingCapacity}`
+                    : "—"}
+                </strong>
               </div>
               <div>
                 <span>Nível</span>

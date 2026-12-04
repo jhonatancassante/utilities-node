@@ -505,7 +505,9 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
         value.type === "humanoid-race-feature" &&
         !racesById[value.raceId].features?.includes(value.featureId)
       ) {
-        errors.push("Escolha uma habilidade racial válida para Memória Póstuma.");
+        errors.push(
+          "Escolha uma habilidade racial válida para Memória Póstuma.",
+        );
         continue;
       }
 
@@ -787,15 +789,17 @@ export function canChooseDeity({
     }
   }
 
-  if (raceId === "human" || (classIds.length === 1 && classIds[0] === "cleric")) {
+  if (
+    raceId === "human" ||
+    (classIds.length === 1 && classIds[0] === "cleric")
+  ) {
     return { eligible: true, reason: null };
   }
 
   const isSuraggel = raceId === "suraggel";
   const lineageAllowed =
     isSuraggel &&
-    (!deity.allowedRaceLineages ||
-      deity.allowedRaceLineages.includes(lineage));
+    (!deity.allowedRaceLineages || deity.allowedRaceLineages.includes(lineage));
   const raceAllowed =
     deity.allowedRaces === "any" ||
     (deity.allowedRaces.includes(raceId) &&

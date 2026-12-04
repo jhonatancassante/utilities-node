@@ -905,8 +905,8 @@ export function validateCharacterProgression({
     if (!selectedDeity) {
       errors.push("Escolha uma divindade válida.");
     } else {
-      const hasSecondGrantedPowerFeature = classFeaturesByLevel.some(({ features }) =>
-        features.includes("blessed"),
+      const hasSecondGrantedPowerFeature = classFeaturesByLevel.some(
+        ({ features }) => features.includes("blessed"),
       );
       const requiredDeityPowerCount =
         classLevels.cleric || classLevels.druid || hasSecondGrantedPowerFeature
@@ -1128,7 +1128,10 @@ export function validateCharacterProgression({
           .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
       );
 
-      equipmentLoad = calculateEquipmentLoad({ attributes: effectiveAttributes, equipment });
+      equipmentLoad = calculateEquipmentLoad({
+        attributes: effectiveAttributes,
+        equipment,
+      });
       errors.push(...equipmentLoad.errors);
       stats = calculateMulticlassStats({
         attributes: effectiveAttributes,
@@ -1176,7 +1179,9 @@ export function validateCharacterProgression({
         fortitude: selectedPowers.general.includes("vitalidade") ? 2 : 0,
         reflexes: selectedPowers.general.includes("esquiva") ? 2 : 0,
         will: selectedPowers.general.includes("vontade-de-ferro") ? 2 : 0,
-        perception: selectedPowers.general.includes("sentidos-agucados") ? 2 : 0,
+        perception: selectedPowers.general.includes("sentidos-agucados")
+          ? 2
+          : 0,
       };
 
       skillScores = Object.fromEntries(

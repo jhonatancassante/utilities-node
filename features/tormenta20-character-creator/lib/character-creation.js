@@ -475,7 +475,10 @@ export function validateCharacterCreation(draft) {
   let skillScores = {};
   if (characterClass && race && attributes) {
     try {
-      equipmentLoad = calculateEquipmentLoad({ attributes, equipment: draft.equipment });
+      equipmentLoad = calculateEquipmentLoad({
+        attributes,
+        equipment: draft.equipment,
+      });
       errors.push(...equipmentLoad.errors);
       derivedStats = calculateDerivedStats({
         attributes,

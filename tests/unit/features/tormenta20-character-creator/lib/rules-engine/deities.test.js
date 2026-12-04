@@ -33,8 +33,7 @@ describe("catálogo de divindades de Tormenta20", () => {
             deity.allowedRaces.every((raceId) => Object.hasOwn(races, raceId))),
       ).toBe(true);
       expect(
-        !deity.allowedRaceLineages ||
-          deity.allowedRaces.includes("suraggel"),
+        !deity.allowedRaceLineages || deity.allowedRaces.includes("suraggel"),
       ).toBe(true);
       expect(
         !deity.allowedRaceLineages || deity.allowedRaceLineages.length > 0,

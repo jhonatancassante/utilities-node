@@ -184,8 +184,7 @@ export function calculateSpellManaCost({
   const cumulativeReduction = normalizedReductions
     .filter(({ cumulative }) => cumulative)
     .reduce((total, { amount }) => total + amount, 0);
-  const totalReduction =
-    highestNonCumulativeReduction + cumulativeReduction;
+  const totalReduction = highestNonCumulativeReduction + cumulativeReduction;
 
   return isTrick
     ? 0
@@ -303,7 +302,9 @@ export function validateSpellCasting({
   let concentrationCheckDifficulty = null;
   if (concentration?.type === "damage") {
     if (!Number.isInteger(concentration.damage) || concentration.damage < 0) {
-      errors.push("O dano para o teste de concentração deve ser um inteiro não negativo.");
+      errors.push(
+        "O dano para o teste de concentração deve ser um inteiro não negativo.",
+      );
     } else {
       concentrationCheckDifficulty = 10 + concentration.damage;
     }

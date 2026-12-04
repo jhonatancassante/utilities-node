@@ -65,9 +65,7 @@ describe("catálogos de Tormenta20", () => {
       ({ id }) => id === "faerie-magic",
     );
 
-    expect(feature.description).toContain(
-      "Luz é lançada como magia arcana",
-    );
+    expect(feature.description).toContain("Luz é lançada como magia arcana");
   });
 
   test("preserva restrições e recuperação das habilidades raciais da v1.3", () => {
@@ -111,7 +109,9 @@ describe("catálogos de Tormenta20", () => {
     expect(rubySteel.effect.weapon).not.toContain("lefeu");
 
     const redMatter = specialMaterials.find(({ id }) => id === "red-matter");
-    expect(redMatter.effect.any).toContain("–2 em testes de perícias baseadas em Carisma");
+    expect(redMatter.effect.any).toContain(
+      "–2 em testes de perícias baseadas em Carisma",
+    );
     expect(redMatter.effect.armor).toContain("Lefou ignoram este efeito");
     expect(redMatter.effect.armor).not.toContain("Lefeu");
 
@@ -143,7 +143,8 @@ describe("catálogos de Tormenta20", () => {
     expect(Object.keys(generalPowers)).toHaveLength(68);
     expect(
       Object.values(generalPowers).every(
-        ({ description }) => typeof description === "string" && description.length > 0,
+        ({ description }) =>
+          typeof description === "string" && description.length > 0,
       ),
     ).toBe(true);
     expect(generalPowers["desarmar-aprimorado"].description).toContain("1d8");
@@ -151,25 +152,29 @@ describe("catálogos de Tormenta20", () => {
     expect(Object.keys(grantedPowers)).toHaveLength(72);
     expect(
       Object.values(grantedPowers).every(
-        ({ description }) => typeof description === "string" && description.length > 0,
+        ({ description }) =>
+          typeof description === "string" && description.length > 0,
       ),
     ).toBe(true);
     expect(Object.keys(tormentaPowers)).toHaveLength(22);
     expect(
       Object.values(tormentaPowers).every(
-        ({ description }) => typeof description === "string" && description.length > 0,
+        ({ description }) =>
+          typeof description === "string" && description.length > 0,
       ),
     ).toBe(true);
     expect(Object.keys(originPowers)).toHaveLength(35);
     expect(
       Object.values(originPowers).every(
-        ({ description }) => typeof description === "string" && description.length > 0,
+        ({ description }) =>
+          typeof description === "string" && description.length > 0,
       ),
     ).toBe(true);
     expect(Object.keys(magicPowers)).toHaveLength(8);
     expect(
       Object.values(magicPowers).every(
-        ({ description }) => typeof description === "string" && description.length > 0,
+        ({ description }) =>
+          typeof description === "string" && description.length > 0,
       ),
     ).toBe(true);
     expect(Object.keys(classProgressions)).toHaveLength(14);
@@ -194,7 +199,8 @@ describe("catálogos de Tormenta20", () => {
         .flat()
         .every(
           ({ effectDescription }) =>
-            typeof effectDescription === "string" && effectDescription.length > 0,
+            typeof effectDescription === "string" &&
+            effectDescription.length > 0,
         ),
     ).toBe(true);
   });
@@ -207,17 +213,17 @@ describe("catálogos de Tormenta20", () => {
     );
 
     expect(weaponsWithAbilities).toEqual({
-      "Bordão": ["Dupla"],
-      "Pique": ["Alongada"],
-      "Cimitarra": ["Ágil"],
-      "Mangual": ["Versátil"],
-      "Tridente": ["Versátil"],
-      "Alabarda": ["Alongada"],
+      Bordão: ["Dupla"],
+      Pique: ["Alongada"],
+      Cimitarra: ["Ágil"],
+      Mangual: ["Versátil"],
+      Tridente: ["Versátil"],
+      Alabarda: ["Alongada"],
       "Lança montada": ["Alongada"],
-      "Florete": ["Ágil"],
-      "Chicote": ["Ágil", "Versátil"],
+      Florete: ["Ágil"],
+      Chicote: ["Ágil", "Versátil"],
       "Espada bastarda": ["Adaptável"],
-      "Katana": ["Adaptável", "Ágil"],
+      Katana: ["Adaptável", "Ágil"],
       "Corrente de espinhos": ["Ágil", "Dupla", "Versátil"],
       "Machado táurico": ["Desbalanceada"],
     });
@@ -232,16 +238,17 @@ describe("catálogos de Tormenta20", () => {
     expect(weapons.find(({ id }) => id === "sling").usesStrengthForDamage).toBe(
       true,
     );
-    expect(weapons.find(({ id }) => id === "longbow").usesStrengthForDamage).toBe(
-      true,
-    );
+    expect(
+      weapons.find(({ id }) => id === "longbow").usesStrengthForDamage,
+    ).toBe(true);
     expect(weapons.find(({ id }) => id === "shortbow").mounted).toBe(true);
     expect(armors).toHaveLength(12);
     expect(equipmentItems).toHaveLength(121);
     expect(ammunition).toHaveLength(4);
     expect(itemImprovements).toHaveLength(29);
     expect(
-      itemImprovements.find(({ id }) => id === "custom-fit").effect.armorPenalty,
+      itemImprovements.find(({ id }) => id === "custom-fit").effect
+        .armorPenalty,
     ).toBe(2);
     expect(specialMaterials).toHaveLength(6);
   });
@@ -276,15 +283,13 @@ describe("catálogos de Tormenta20", () => {
       true,
     );
   });
-  
+
   test("preserva o limite de Inteligência de Voz dos Monstros", () => {
     expect(grantedPowers["voz-dos-monstros"].description).toContain(
       "Inteligência –4 ou menor",
     );
   });
-
 });
-
 
 describe("auditoria dos catálogos de poderes", () => {
   test("registra Sabedoria como atributo-chave de todos os poderes concedidos", () => {
@@ -304,9 +309,9 @@ describe("auditoria dos catálogos de poderes", () => {
           requirements?.all?.find((requirement) => requirement.any)?.any ||
           [];
 
-        expect(deityRequirements.map(({ deity: requiredDeity }) => requiredDeity)).toContain(
-          deityId,
-        );
+        expect(
+          deityRequirements.map(({ deity: requiredDeity }) => requiredDeity),
+        ).toContain(deityId);
       }
     }
   });

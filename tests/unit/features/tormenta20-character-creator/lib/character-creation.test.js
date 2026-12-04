@@ -510,7 +510,6 @@ describe("criação de personagem de Tormenta20", () => {
   });
 });
 
-
 describe("equipamentos na criação inicial", () => {
   test("aplica Defesa e penalidade combinada de armadura e escudo", () => {
     const result = validateCharacterCreation({
