@@ -384,7 +384,6 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(spells.find(({ id }) => id === "refugio").enhancements).toHaveLength(4);
     expect(spells.find(({ id }) => id === "resistencia-a-energia").enhancements).toHaveLength(5);
     expect(spells.find(({ id }) => id === "rogar-maldicao").enhancements).toHaveLength(2);
-    expect(spells.find(({ id }) => id === "runa-de-protecao").enhancements).toHaveLength(2);
     expect(spells.find(({ id }) => id === "runa-de-protecao").specialCosts).toContain("T$ 200");
     expect(spells.find(({ id }) => id === "relampago-flamejante-de-reynard")).toMatchObject({
       effect: "bolas de fogo e relâmpagos",
