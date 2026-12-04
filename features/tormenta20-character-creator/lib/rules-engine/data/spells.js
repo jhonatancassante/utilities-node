@@ -409,7 +409,7 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+1 PM",
-        "description": "Muda o alvo para um animal Minúsculo e a duração para uma semana. O animal viaja até um destino indicado para entregar um item ou mensagem e aguarda até que as criaturas escolhidas recolham o que carrega."
+        "description": "Muda o alvo para um animal Minúsculo e a duração para uma semana. Em vez do normal, o animal se desloca no melhor de suas capacidades até um local designado por você para entregar um item ou mensagem. Ao chegar, fica esperando até o fim da magia; apenas uma ou mais criaturas escolhidas por você podem se aproximar e pegar o que ele estiver carregando."
       },
       {
         "cost": "+7 PM",
