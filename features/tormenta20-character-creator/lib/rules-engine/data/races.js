@@ -1,3 +1,5 @@
+import { raceFeatureDescriptions } from "./race-feature-descriptions";
+
 export const races = Object.freeze({
   human: {
     id: "human",
@@ -432,3 +434,35 @@ export const races = Object.freeze({
     sourcePage: 31,
   },
 });
+
+export function getRaceFeatureDetails(raceId) {
+  const race = races[raceId];
+
+  if (!race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  return race.features.map((featureId) => {
+    const definition = raceFeatureDescriptions[featureId];
+
+    if (!definition) {
+      throw new Error(
+        `Descrição da habilidade racial ausente: ${raceId}/${featureId}`,
+      );
+    }
+
+    return { id: featureId, ...definition };
+  });
+}
+
+export const racesWithFeatureDetails = Object.freeze(
+  Object.fromEntries(
+    Object.entries(races).map(([raceId, race]) => [
+      raceId,
+      Object.freeze({
+        ...race,
+        featureDetails: Object.freeze(getRaceFeatureDetails(raceId)),
+      }),
+    ]),
+  ),
+);
