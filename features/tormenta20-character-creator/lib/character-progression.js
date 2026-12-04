@@ -1103,6 +1103,10 @@ export function validateCharacterProgression({
                   trained,
                   raceId,
                   raceChoices,
+                  skillSpecialization:
+                    skillId === "craft"
+                      ? raceChoices.vanguardCraftSpecialization
+                      : undefined,
                 });
           return [
             skillId,

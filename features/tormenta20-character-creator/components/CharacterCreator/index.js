@@ -12,6 +12,7 @@ import {
   ATTRIBUTE_COSTS,
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
+  normalizeCraftSpecialization,
   validateCharacterCreation,
 } from "../../lib/character-creation.js";
 import { classes } from "../../lib/rules-engine/data/classes.js";
@@ -21,7 +22,10 @@ import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
 import { grantedPowers } from "../../lib/rules-engine/data/granted-powers.js";
 import { originPowers } from "../../lib/rules-engine/data/origin-powers.js";
 import { origins } from "../../lib/rules-engine/data/origins.js";
-import { races } from "../../lib/rules-engine/data/races.js";
+import {
+  getRaceFeatureDetails,
+  races,
+} from "../../lib/rules-engine/data/races.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
 import { spells } from "../../lib/rules-engine/data/spells.js";
 import {
@@ -107,7 +111,7 @@ function labelForId(id) {
 const featureLabels = {
   versatile: "Versátil",
   "rock-knowledge": "Conhecimento das Rochas",
-  "slow-and-steady": "Lento e Sempre",
+  "slow-and-steady": "Devagar e Sempre",
   "tough-as-stone": "Duro como Pedra",
   "heredrimm-tradition": "Tradição de Heredrimm",
   "friend-of-plants": "Amiga das Plantas",
@@ -117,8 +121,8 @@ const featureLabels = {
   "magical-blood": "Sangue Mágico",
   "elven-senses": "Sentidos Élficos",
   ingenious: "Engenhosidade",
-  spelunker: "Escavador",
-  "slender-pest": "Praga Esquiva",
+  spelunker: "Espelunqueiro",
+  "slender-pest": "Peste Esguia",
   "street-rat": "Rato das Ruas",
   "spawn-of-tormenta": "Cria da Tormenta",
   deformity: "Deformidade",
@@ -138,7 +142,7 @@ const featureLabels = {
   "saving-luck": "Sorte Salvadora",
   hybrid: "Híbrido",
   "fragile-bones": "Ossos Frágeis",
-  vanguard: "Vanguarda",
+  vanguard: "Vanguardista",
   "spawn-of-megalokk": "Cria de Megalokk",
   "venomous-nature": "Natureza Venenosa",
   "stunning-gaze": "Olhar Atordoante",
@@ -146,18 +150,18 @@ const featureLabels = {
   "posthumous-memory": "Memória Póstuma",
   "skeletal-nature": "Natureza Esquelética",
   "price-of-undeath": "Preço da Não Vida",
-  "song-of-the-seas": "Canto dos Mares",
+  "song-of-the-seas": "Canção dos Mares",
   "master-of-the-trident": "Mestre do Tridente",
   "amphibious-transformation": "Transformação Anfíbia",
   "butterfly-wings": "Asas de Borboleta",
   "nature-spirit": "Espírito da Natureza",
   "faerie-magic": "Magia das Fadas",
   "divine-heritage": "Herança Divina",
-  "holy-light": "Luz Sagrada",
-  "unholy-shadows": "Sombras Profanas",
-  "foul-odor": "Odor Fétido",
+  "holy-light": "Luz Sagrada (Aggelus)",
+  "unholy-shadows": "Sombras Profanas (Sulfure)",
+  "foul-odor": "Mau Cheiro",
   bite: "Mordida",
-  reptilian: "Réptil",
+  reptilian: "Reptiliano",
   "cold-blooded": "Sangue Frio",
   "arcanist-path": "Caminho do Arcanista",
   spellcasting: "Conjuração",
@@ -926,9 +930,10 @@ function CharacterCreator() {
       return count > 1 ? name + " (" + count + "x)" : name;
     },
   );
-  const raceFeatureNames = (selectedRace?.features || []).map(
-    (id) => featureLabels[id] || labelForId(id),
-  );
+  const raceFeatureNames = getRaceFeatureDetails(
+    draft.raceId,
+    draft.raceSelections || {},
+  ).map(({ name }) => name);
   const classFeatureNames = getClassLevelFeatures(
     draft.classId,
     1,
@@ -976,13 +981,26 @@ function CharacterCreator() {
 
     if (id === "craft" && formattedCraftSpecializationLabels.length > 0) {
       return formattedCraftSpecializationLabels.map(
-        (specialization, index) => ({
-          id: "craft-" + index,
-          name: "Ofício (" + specialization + ")",
-          trained,
-          trainedOnly: true,
-          score,
-        }),
+        (specialization, index) => {
+          const racialBonus = validation.racialSkillSpecializationBonus;
+          const specializationBonus =
+            racialBonus &&
+            normalizeCraftSpecialization(specialization) ===
+              racialBonus.specialization
+              ? racialBonus.bonus
+              : 0;
+
+          return {
+            id: "craft-" + index,
+            name: "Ofício (" + specialization + ")",
+            trained,
+            trainedOnly: true,
+            score:
+              score === null || score === undefined
+                ? score
+                : score + specializationBonus,
+          };
+        },
       );
     }
 
@@ -1752,6 +1770,38 @@ function CharacterCreator() {
                     disabled={draft.deformitySkills.length >= 2}
                   />
                 </div>
+              </div>
+            )}
+
+            {draft.raceId === "kliren" && (
+              <div className={styles.subsection}>
+                <h3>Vanguardista</h3>
+                <p className={styles.helper}>
+                  Escolha uma especialização de Ofício para receber +2 nos
+                  testes dessa especialidade.
+                </p>
+                <label className={styles.field}>
+                  <span>Especialização de Ofício</span>
+                  <input
+                    value={
+                      draft.raceSelections.vanguardCraftSpecialization || ""
+                    }
+                    onChange={(event) =>
+                      updateNested(
+                        "raceSelections",
+                        "vanguardCraftSpecialization",
+                        event.target.value,
+                      )
+                    }
+                    placeholder="Ex.: Armeiro, Alquimista, Mineiro..."
+                    maxLength={60}
+                  />
+                </label>
+                <FieldError id="kliren-craft-specialization-error">
+                  {getFieldErrors(
+                    "especialização de ofício para vanguardista",
+                  ).join(" ")}
+                </FieldError>
               </div>
             )}
 

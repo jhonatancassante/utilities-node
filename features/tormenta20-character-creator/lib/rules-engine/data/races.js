@@ -121,9 +121,15 @@ export const races = Object.freeze({
     },
     traits: {
       creatureType: "monster",
-      resistanceBonusAgainstLefeuAndTormenta: 5,
-      deformitySkillBonuses: { count: 2, bonus: 2 },
+      resistanceBonusAgainstLefouAndTormenta: 5,
+      deformitySkillBonuses: {
+        count: 2,
+        bonus: 2,
+        countsAsTormentaPower: true,
+        doesNotCauseCharismaPenalty: true,
+      },
       canTradeOneDeformityBonusForTormentaPower: true,
+      tradedTormentaPowerDoesNotCauseCharismaPenalty: true,
     },
     sourcePage: 24,
   },
@@ -223,7 +229,7 @@ export const races = Object.freeze({
       dexterityForAthletics: true,
       rerollSavingThrowCost: 1,
     },
-    sourcePage: 28,
+    sourcePage: 27,
   },
   kliren: {
     id: "kliren",
@@ -235,7 +241,9 @@ export const races = Object.freeze({
       addIntelligenceToSkillCheckCost: 2,
       extraImpactDamagePerDie: 1,
       firearmProficiency: true,
-      skillBonuses: { craft: 2 },
+      skillBonusChoices: {
+        craft: { bonus: 2, selectionKey: "vanguardCraftSpecialization" },
+      },
     },
     sourcePage: 28,
   },
@@ -259,7 +267,7 @@ export const races = Object.freeze({
         oncePerScene: true,
       },
     },
-    sourcePage: 29,
+    sourcePage: 28,
   },
   osteon: {
     id: "osteon",
@@ -379,6 +387,10 @@ export const races = Object.freeze({
       sulfure: { dexterity: 2, intelligence: 1 },
     },
     features: ["divine-heritage", "holy-light", "unholy-shadows"],
+    conditionalFeatures: {
+      aggelus: ["holy-light"],
+      sulfure: ["unholy-shadows"],
+    },
     choices: {
       lineage: ["aggelus", "sulfure"],
     },
@@ -436,14 +448,27 @@ export const races = Object.freeze({
   },
 });
 
-export function getRaceFeatureDetails(raceId) {
+export function getRaceFeatureDetails(raceId, choices = null) {
   const race = races[raceId];
 
   if (!race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
   }
 
-  return race.features.map((featureId) => {
+  const conditionalFeatureIds = Object.values(
+    race.conditionalFeatures || {},
+  ).flat();
+  const featureIds =
+    choices && race.conditionalFeatures
+      ? [
+          ...race.features.filter(
+            (featureId) => !conditionalFeatureIds.includes(featureId),
+          ),
+          ...(race.conditionalFeatures[choices.lineage] || []),
+        ]
+      : race.features;
+
+  return featureIds.map((featureId) => {
     const definition = raceFeatureDescriptions[featureId];
 
     if (!definition) {

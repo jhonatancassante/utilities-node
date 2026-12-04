@@ -554,6 +554,16 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     }
   }
 
+  if (raceId === "kliren") {
+    const specialization = selections.vanguardCraftSpecialization;
+
+    if (typeof specialization !== "string" || !specialization.trim()) {
+      errors.push("Escolha uma especialização de Ofício para Vanguardista.");
+    } else {
+      selected.vanguardCraftSpecialization = specialization.trim();
+    }
+  }
+
   return {
     valid: errors.length === 0,
     errors,

@@ -21,7 +21,7 @@ import { generalPowers } from "./rules-engine/data/general-powers.js";
 import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import { grantedPowers } from "./rules-engine/data/granted-powers.js";
 
-function normalizeCraftSpecialization(value) {
+export function normalizeCraftSpecialization(value) {
   const normalized = value
     .trim()
     .toLocaleLowerCase("pt-BR")
@@ -568,6 +568,22 @@ export function validateCharacterCreation(draft) {
     }
   }
 
+  const skillBonusChoice = race?.traits?.skillBonusChoices?.craft;
+  const selectedSkillSpecialization = skillBonusChoice
+    ? draft.raceSelections?.[skillBonusChoice.selectionKey]
+    : null;
+  const racialSkillSpecializationBonus =
+    typeof selectedSkillSpecialization === "string" &&
+    selectedSkillSpecialization.trim()
+      ? {
+          skillId: "craft",
+          specialization: normalizeCraftSpecialization(
+            selectedSkillSpecialization,
+          ),
+          bonus: skillBonusChoice.bonus,
+        }
+      : null;
+
   return {
     valid: errors.length === 0,
     errors: [...new Set(errors)],
@@ -577,6 +593,7 @@ export function validateCharacterCreation(draft) {
     attributes,
     derivedStats,
     skillScores,
+    racialSkillSpecializationBonus,
     trainedSkills: [
       ...(classSkillResult.selected || []),
       ...raceGrantedSkills,
