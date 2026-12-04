@@ -3208,7 +3208,7 @@ const spellDetailsById = {
       {
         cost: "+5 PM",
         description:
-          "Muda o alvo para um objeto mundano e a duração para instantânea. Em vez do normal, cura todos os PV do alvo, restaurando-o por completo. Não funciona se o objeto tiver sido completamente destruído. Requer 3º círculo.",
+          "Muda o alvo para um objeto mundano e a duração para instantânea. Em vez do normal, cura todos os PV do alvo, restaurando-o por completo. O efeito continua sujeito aos limites de tamanho e preço da magia original e não funciona se o objeto tiver sido completamente destruído. Requer 3º círculo.",
       },
       {
         cost: "+9 PM",
