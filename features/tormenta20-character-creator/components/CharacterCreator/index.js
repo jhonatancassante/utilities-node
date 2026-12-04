@@ -752,7 +752,9 @@ function CharacterCreator() {
   const intelligenceOptions = skillOptions.filter(
     ({ id }) => !getUnavailableSkillIds("intelligenceSkills").includes(id),
   );
-  const deityPowerCount = ["cleric", "druid"].includes(draft.classId) ? 2 : 1;
+  const deityPowerCount = ["paladin", "cleric", "druid"].includes(draft.classId)
+    ? 2
+    : 1;
   const deityPowers = selectedDeity
     ? selectedDeity.grantedPowers
         .map((id) => grantedPowers[id])

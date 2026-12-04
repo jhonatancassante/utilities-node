@@ -1008,14 +1008,18 @@ function CharacterProgression({
   const incompatibleDeityClasses = deityEligibility.restrictiveClassIds || [];
   const additionalDeityPowerRequired =
     Boolean(deity) &&
-    Boolean(classLevels.cleric || classLevels.druid) &&
+    Boolean(classLevels.paladin || classLevels.cleric || classLevels.druid) &&
     deityPowers.length < 2 &&
-    ["cleric", "druid"].some(
+    ["paladin", "cleric", "druid"].some(
       (classId) => levels.findIndex((entry) => entry.classId === classId) > 0,
     );
   const selectedDeity = deity ? deities[deity] : null;
   const deityPowerCount =
-    classLevels.cleric || classLevels.druid ? 2 : deity ? 1 : 0;
+    classLevels.paladin || classLevels.cleric || classLevels.druid
+      ? 2
+      : deity
+        ? 1
+        : 0;
   const deityPowerContext = {
     level: progression.characterLevel,
     classLevels,
@@ -2022,9 +2026,9 @@ function CharacterProgression({
             <div className={styles.devotionSection}>
               <h3>Poder concedido da multiclasse</h3>
               <p className={styles.note}>
-                A entrada em Clérigo ou Druida exige dois poderes concedidos.
-                Selecione aqui o poder adicional da mesma divindade escolhida na
-                criação.
+                A habilidade Abençoado do Paladino, assim como a entrada em Clérigo ou
+                Druida, exige dois poderes concedidos. Selecione aqui o poder
+                adicional da mesma divindade escolhida na criação.
               </p>
               <div className={styles.deityPowerList}>
                 <strong>

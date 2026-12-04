@@ -436,7 +436,9 @@ export function validateCharacterCreation(draft) {
         errors.push(eligibility.reason);
       }
 
-      const requiredGrantedPowers = ["cleric", "druid"].includes(draft.classId)
+      const requiredGrantedPowers = ["paladin", "cleric", "druid"].includes(
+        draft.classId,
+      )
         ? 2
         : 1;
       const selectedGrantedPowers = draft.deityPowers || [];

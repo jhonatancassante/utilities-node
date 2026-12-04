@@ -874,8 +874,13 @@ export function validateCharacterProgression({
     if (!selectedDeity) {
       errors.push("Escolha uma divindade válida.");
     } else {
+      const hasSecondGrantedPowerFeature = classFeaturesByLevel.some(({ features }) =>
+        features.includes("blessed"),
+      );
       const requiredDeityPowerCount =
-        classLevels.cleric || classLevels.druid ? 2 : 1;
+        classLevels.cleric || classLevels.druid || hasSecondGrantedPowerFeature
+          ? 2
+          : 1;
       if (deityPowers.length !== requiredDeityPowerCount) {
         errors.push(
           `Escolha exatamente ${requiredDeityPowerCount} poder(es) concedido(s) pela divindade.`,

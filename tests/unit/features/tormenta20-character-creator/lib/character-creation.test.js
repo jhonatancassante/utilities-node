@@ -312,6 +312,20 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
+  test("permite ao Paladino escolher dois poderes concedidos por Abençoado", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      classId: "paladin",
+      deityId: "valkaria",
+      deityPowers: ["almejar-o-impossivel", "armas-da-ambicao"],
+      classSkills: ["animalHandling", "athletics"],
+    });
+
+    expect(result.errors).not.toContain(
+      "Escolha 2 poder(es) concedido(s) pela divindade.",
+    );
+  });
+
   test("rejeita uma divindade incompatível com raça e classe", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
