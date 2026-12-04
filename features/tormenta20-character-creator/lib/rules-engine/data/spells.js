@@ -2899,6 +2899,23 @@ const spellDetailsById = {
       },
     ],
   },
+  "telecinesia": {
+    execution: "padrão",
+    range: "médio",
+    summary:
+      "Move criaturas e objetos com força mental contínua ou os arremessa violentamente.",
+    target: "veja texto",
+    duration: "sustentada ou instantânea",
+    resistance: "Vontade anula (veja texto)",
+    description:
+      "Você move criaturas e objetos por concentração. Com Força Contínua, desloca uma criatura ou objeto de até 200 kg em até 6 m por rodada, em qualquer direção dentro do alcance; uma criatura pode anular o efeito sobre si ou sobre um objeto que possua com um teste de Vontade. O alvo cai se sair do alcance ou quando a magia terminar. Com Empurrão Violento, arremessa de uma só vez até dez objetos, respeitando o limite total de 200 kg e mantendo-os a até 3 m uns dos outros. Objetos arremessados podem atingir criaturas no trajeto, causando dano de impacto proporcional ao peso: de 1 ponto por 10 kg, para objetos macios, até 1d6 por 10 kg, para objetos duros, pontiagudos ou afiados. Criaturas também podem ser arremessadas, mas podem evitar o efeito com um teste de Vontade; se atingirem uma superfície sólida, sofrem 1d6 pontos de dano de impacto para cada 3 m percorridos.",
+    enhancements: [
+      {
+        cost: "+3 PM",
+        description: "Aumenta o limite de peso em 100 kg.",
+      },
+    ],
+  },
   "toque-vampirico": {
     execution: "padrão",
     range: "toque",
