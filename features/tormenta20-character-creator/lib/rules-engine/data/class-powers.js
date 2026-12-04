@@ -1435,10 +1435,14 @@ const classPowerCatalog = {
       id: "skill-mastery",
       name: "Maestria em Perícia",
       requirements: [],
-      repeatable: true,
-      effect: { selectedSkillBonus: 2 },
+      effect: {
+        selectedSkillCount: "intelligence",
+        skillTestOption: "choose-10",
+        manaCost: 1,
+        excludesAttackTests: true,
+      },
       effectDescription:
-        "Escolhe uma perícia e recebe bônus em testes com ela.",
+        "Escolha um número de perícias treinadas igual à sua Inteligência (sem contar bônus temporários). Quando faz um teste de uma delas, pode gastar 1 PM para escolher 10 em qualquer situação, exceto testes de ataque.",
     },
     {
       id: "efficient-maintenance",

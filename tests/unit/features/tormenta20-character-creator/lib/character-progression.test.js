@@ -203,7 +203,35 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.skillScores.stealth).toBe(4);
   });
 
-  test("valida a escolha de perícia para Foco em Perícia", () => {
+  test("Foco em Perícia oferece rolagem com dois dados, sem bônus fixo", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "warrior" },
+        {
+          classId: "warrior",
+          power: {
+            type: "general",
+            id: "foco-em-pericia",
+            options: { skillId: "acrobatics" },
+          },
+        },
+      ],
+      attributes: { dexterity: 0 },
+      trainedSkills: ["acrobatics"],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.skillScores.acrobatics).toBe(3);
+    expect(result.skillTestOptions.rerollWithAdvantage).toEqual([
+      {
+        skillId: "acrobatics",
+        manaCost: 1,
+        roll: "two-dice-keep-highest",
+      },
+    ]);
+  });
+
+  test("Foco em Perícia não pode ser aplicado a Luta ou Pontaria", () => {
     const result = validateCharacterProgression({
       levels: [
         { classId: "warrior" },
@@ -216,12 +244,101 @@ describe("progressão de personagens de Tormenta20", () => {
           },
         },
       ],
-      attributes: {},
       trainedSkills: ["fight"],
     });
 
+    expect(result.valid).toBe(false);
+  });
+
+  test("aplica Vitalidade, Vontade de Ferro, Esquiva e Sentidos Aguçados", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "warrior" },
+        { classId: "warrior", power: { type: "general", id: "vitalidade" } },
+        {
+          classId: "warrior",
+          power: { type: "general", id: "vontade-de-ferro" },
+        },
+        { classId: "warrior", power: { type: "general", id: "esquiva" } },
+        {
+          classId: "warrior",
+          power: { type: "general", id: "sentidos-agucados" },
+        },
+      ],
+      attributes: {
+        constitution: 1,
+        wisdom: 1,
+        dexterity: 1,
+      },
+      trainedSkills: ["perception"],
+    });
+
     expect(result.valid).toBe(true);
-    expect(result.skillScores.fight).toBe(5);
+    expect(result.stats.maximumHitPoints).toBe(50);
+    expect(result.stats.maximumMana).toBe(17);
+    expect(result.stats.defense).toBe(13);
+    expect(result.stats.savingThrowBonuses).toEqual({
+      fortitude: 2,
+      reflexes: 2,
+      will: 2,
+    });
+    expect(result.skillScores.perception).toBe(7);
+    expect(result.skillScores.fortitude).toBe(7);
+    expect(result.skillScores.reflexes).toBe(5);
+    expect(result.skillScores.will).toBe(5);
+    expect(result.stats.situationalAbilities).toEqual({
+      avoidsBeingUnawareOfUnperceivedEnemies: true,
+      rerollsConcealmentFailure: true,
+    });
+  });
+
+  test("Maestria em Perícia permite escolher 10 em perícias treinadas selecionadas", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "inventor" },
+        {
+          classId: "inventor",
+          power: {
+            type: "class",
+            id: "skill-mastery",
+            options: { skillIds: ["perception", "acrobatics"] },
+          },
+        },
+      ],
+      attributes: { intelligence: 2 },
+      trainedSkills: ["perception", "acrobatics"],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.skillScores.perception).toBe(3);
+    expect(result.skillScores.acrobatics).toBe(3);
+    expect(result.skillTestOptions.chooseTen).toEqual([
+      { skillId: "perception", manaCost: 1, excludesAttackTests: true },
+      { skillId: "acrobatics", manaCost: 1, excludesAttackTests: true },
+    ]);
+  });
+
+  test("Maestria em Perícia exige exatamente a quantidade de perícias treinadas definida pela Inteligência", () => {
+    const result = validateCharacterProgression({
+      levels: [
+        { classId: "inventor" },
+        {
+          classId: "inventor",
+          power: {
+            type: "class",
+            id: "skill-mastery",
+            options: { skillIds: ["perception"] },
+          },
+        },
+      ],
+      attributes: { intelligence: 2 },
+      trainedSkills: ["perception"],
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Nível 2: Maestria em Perícia exige escolher exatamente 2 perícia(s) treinada(s), diferentes entre si.",
+    );
   });
 
   test("contabiliza a magia adicional da linhagem Feérica na progressão", () => {

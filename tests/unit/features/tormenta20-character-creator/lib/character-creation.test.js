@@ -65,6 +65,17 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
+  test("aplica Vitalidade aos PV e Fortitude na criação inicial", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      versatilityPower: "vitalidade",
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.derivedStats.maximumHitPoints).toBe(23);
+    expect(result.skillScores.fortitude).toBe(6);
+  });
+
   test("valida Especialista do Ladino durante a criação inicial", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,

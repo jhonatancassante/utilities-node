@@ -324,6 +324,20 @@ describe("poderes específicos de classe", () => {
     });
   });
 
+  test("Maestria em Perícia não concede bônus fixo e usa escolha de 10", () => {
+    const mastery = getClassPowers("inventor").find(
+      ({ id }) => id === "skill-mastery",
+    );
+
+    expect(mastery.repeatable).toBeUndefined();
+    expect(mastery.effect).toEqual({
+      selectedSkillCount: "intelligence",
+      skillTestOption: "choose-10",
+      manaCost: 1,
+      excludesAttackTests: true,
+    });
+  });
+
   test("inclui os poderes de classe que dependem de opções específicas", () => {
     expect(getClassPowers("inventor").map(({ id }) => id)).toContain(
       "prototype-automaton",
