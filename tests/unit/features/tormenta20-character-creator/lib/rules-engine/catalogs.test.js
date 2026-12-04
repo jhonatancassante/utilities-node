@@ -207,6 +207,13 @@ describe("catálogos de Tormenta20", () => {
     expect(weapons.find(({ id }) => id === "spear").thrown).toBe(true);
     expect(weapons.find(({ id }) => id === "pike").reach).toBe(true);
     expect(weapons.find(({ id }) => id === "lance").reach).toBe(true);
+    expect(weapons.find(({ id }) => id === "sling").usesStrengthForDamage).toBe(
+      true,
+    );
+    expect(weapons.find(({ id }) => id === "longbow").usesStrengthForDamage).toBe(
+      true,
+    );
+    expect(weapons.find(({ id }) => id === "shortbow").mounted).toBe(true);
     expect(armors).toHaveLength(12);
     expect(equipmentItems).toHaveLength(121);
     expect(ammunition).toHaveLength(4);
