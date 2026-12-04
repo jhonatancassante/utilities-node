@@ -10,6 +10,7 @@ import {
   canChooseDeity,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
+import { grantedPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/granted-powers.js";
 
 describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   test("bloqueia Inexpugnável sem Encouraçado", () => {
@@ -52,6 +53,72 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
         { proficiencies: ["shields"], trainedSkills: ["fight"] },
       ).eligible,
     ).toBe(true);
+  });
+
+  test("exige classe ou habilidade de classe nos poderes concedidos", () => {
+    expect(
+      evaluateRequirements(
+        grantedPowers["dom-da-imortalidade"].requirements,
+        { deity: "thyatis", classIds: ["warrior"] },
+      ).eligible,
+    ).toBe(false);
+    expect(
+      evaluateRequirements(
+        grantedPowers["dom-da-imortalidade"].requirements,
+        { deity: "thyatis", classIds: ["paladin"] },
+      ).eligible,
+    ).toBe(true);
+
+    expect(
+      evaluateRequirements(
+        grantedPowers["dom-da-ressurreicao"].requirements,
+        { deity: "thyatis", classIds: ["cleric"] },
+      ).eligible,
+    ).toBe(true);
+
+    expect(
+      evaluateRequirements(
+        grantedPowers["teurgista-mistico"].requirements,
+        { deity: "wynna", classFeatures: [] },
+      ).eligible,
+    ).toBe(false);
+    expect(
+      evaluateRequirements(
+        grantedPowers["teurgista-mistico"].requirements,
+        { deity: "wynna", classFeatures: ["spellcasting"] },
+      ).eligible,
+    ).toBe(true);
+  });
+
+  test("impede escolher Dom da Imortalidade e Dom da Ressurreição juntos", () => {
+    const options = [
+      grantedPowers["dom-da-imortalidade"],
+      grantedPowers["dom-da-ressurreicao"],
+    ];
+    const character = {
+      deity: "thyatis",
+      classIds: ["paladin", "cleric"],
+    };
+
+    const result = resolveChoice({
+      options,
+      selectedIds: ["dom-da-imortalidade", "dom-da-ressurreicao"],
+      character,
+      minimum: 2,
+      maximum: 2,
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Não é possível escolher poderes mutuamente exclusivos.",
+    );
+
+    expect(
+      getAvailableOptions(options, {
+        ...character,
+        grantedPowers: ["dom-da-imortalidade"],
+      }).map(({ id }) => id),
+    ).toEqual([]);
   });
 
   test("libera Inexpugnável quando todos os requisitos são atendidos", () => {
