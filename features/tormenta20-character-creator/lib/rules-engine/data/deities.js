@@ -3,6 +3,7 @@ export const deities = Object.freeze({
     id: "aharadak",
     name: "Aharadak",
     energy: "negative",
+    favoredWeapon: "spiked-chain",
     allowedRaces: "any",
     allowedClasses: "any",
     grantedPowers: [
@@ -17,6 +18,7 @@ export const deities = Object.freeze({
     id: "allihanna",
     name: "Allihanna",
     energy: "positive",
+    favoredWeapon: "quarterstaff",
     allowedRaces: ["dahllan", "elf", "sylph"],
     allowedClasses: ["barbarian", "hunter", "druid"],
     grantedPowers: [
@@ -31,16 +33,9 @@ export const deities = Object.freeze({
     id: "arsenal",
     name: "Arsenal",
     energy: "any",
-    allowedRaces: ["aggelus", "qareen"],
-    allowedClasses: [
-      "arcanist",
-      "barbarian",
-      "hunter",
-      "knight",
-      "warrior",
-      "noble",
-      "paladin",
-    ],
+    favoredWeapon: "warhammer",
+    allowedRaces: ["dwarf","minotaur"],
+    allowedClasses: ["barbarian","knight","warrior","fighter"],
     grantedPowers: [
       "conjurar-arma",
       "coragem-total",
@@ -53,8 +48,9 @@ export const deities = Object.freeze({
     id: "azgher",
     name: "Azgher",
     energy: "positive",
-    allowedRaces: ["dwarf", "minotaur"],
-    allowedClasses: ["barbarian", "knight", "warrior", "fighter"],
+    favoredWeapon: "scimitar",
+    allowedRaces: ["aggelus","qareen"],
+    allowedClasses: ["arcanist","barbarian","hunter","knight","warrior","noble","paladin"],
     grantedPowers: [
       "espada-solar",
       "fulgor-solar",
@@ -67,6 +63,7 @@ export const deities = Object.freeze({
     id: "hyninn",
     name: "Hyninn",
     energy: "any",
+    favoredWeapon: "dagger",
     allowedRaces: ["hynne", "goblin", "sylph"],
     allowedClasses: ["bard", "buccaneer", "rogue", "inventor", "noble"],
     grantedPowers: [
@@ -81,8 +78,9 @@ export const deities = Object.freeze({
     id: "kallyadranoch",
     name: "Kallyadranoch",
     energy: "negative",
-    allowedRaces: ["aggelus", "dwarf"],
-    allowedClasses: ["knight", "warrior", "noble", "paladin"],
+    favoredWeapon: "spear",
+    allowedRaces: ["elf","medusa","sulfure"],
+    allowedClasses: ["arcanist","knight","warrior","fighter","noble"],
     grantedPowers: [
       "aura-de-medo",
       "escamas-draconicas",
@@ -95,8 +93,9 @@ export const deities = Object.freeze({
     id: "khalmyr",
     name: "Khalmyr",
     energy: "positive",
-    allowedRaces: ["elf", "medusa", "sulfure"],
-    allowedClasses: ["arcanist", "knight", "warrior", "fighter", "noble"],
+    favoredWeapon: "longsword",
+    allowedRaces: ["aggelus","dwarf"],
+    allowedClasses: ["knight","warrior","noble","paladin"],
     grantedPowers: [
       "coragem-total",
       "dom-da-verdade",
@@ -109,6 +108,8 @@ export const deities = Object.freeze({
     id: "lena",
     name: "Lena",
     energy: "positive",
+    favoredWeapon: null,
+    cannotCastSpiritualWeapon: true,
     allowedRaces: ["dahllan", "qareen"],
     allowedClasses: ["noble", "paladin"],
     grantedPowers: [
@@ -124,6 +125,7 @@ export const deities = Object.freeze({
     id: "linwu",
     name: "Lin-Wu",
     energy: "any",
+    favoredWeapon: "katana",
     allowedRaces: ["dwarf"],
     allowedClasses: ["knight", "warrior", "noble", "paladin"],
     grantedPowers: [
@@ -138,6 +140,8 @@ export const deities = Object.freeze({
     id: "marah",
     name: "Marah",
     energy: "positive",
+    favoredWeapon: null,
+    cannotCastSpiritualWeapon: true,
     allowedRaces: ["aggelus", "elf", "hynne", "qareen"],
     allowedClasses: ["bard", "noble", "paladin"],
     grantedPowers: [
@@ -152,15 +156,9 @@ export const deities = Object.freeze({
     id: "megalokk",
     name: "Megalokk",
     energy: "negative",
-    allowedRaces: ["goblin", "qareen", "sylph"],
-    allowedClasses: [
-      "arcanist",
-      "barbarian",
-      "bard",
-      "buccaneer",
-      "inventor",
-      "rogue",
-    ],
+    favoredWeapon: "mace",
+    allowedRaces: ["goblin","medusa","minotaur","sulfure","trog"],
+    allowedClasses: ["barbarian","hunter","druid","fighter"],
     grantedPowers: [
       "olhar-amedrontador",
       "presas-primordiais",
@@ -173,8 +171,10 @@ export const deities = Object.freeze({
     id: "nimb",
     name: "Nimb",
     energy: "any",
-    allowedRaces: ["goblin", "medusa", "minotaur", "sulfure", "trog"],
-    allowedClasses: ["barbarian", "hunter", "druid", "fighter"],
+    favoredWeapon: "any",
+    favoredWeaponNote: "Qualquer arma ou outro objeto pode aparecer, a critério do mestre.",
+    allowedRaces: ["goblin","qareen","sylph"],
+    allowedClasses: ["arcanist","barbarian","bard","buccaneer","inventor","rogue"],
     grantedPowers: [
       "extase-da-loucura",
       "poder-oculto",
@@ -187,6 +187,7 @@ export const deities = Object.freeze({
     id: "oceano",
     name: "Oceano",
     energy: "any",
+    favoredWeapon: "trident",
     allowedRaces: ["dahllan", "hynne", "minotaur", "merfolk"],
     allowedClasses: ["barbarian", "buccaneer", "hunter", "druid"],
     grantedPowers: [
@@ -201,6 +202,7 @@ export const deities = Object.freeze({
     id: "sszzaas",
     name: "Sszzaas",
     energy: "negative",
+    favoredWeapon: "dagger",
     allowedRaces: ["medusa"],
     allowedClasses: [
       "arcanist",
@@ -222,6 +224,7 @@ export const deities = Object.freeze({
     id: "tannaToh",
     name: "Tanna-Toh",
     energy: "any",
+    favoredWeapon: "quarterstaff",
     allowedRaces: ["golem", "kliren"],
     allowedClasses: ["arcanist", "bard", "inventor", "noble", "paladin"],
     grantedPowers: [
@@ -236,6 +239,7 @@ export const deities = Object.freeze({
     id: "tenebra",
     name: "Tenebra",
     energy: "negative",
+    favoredWeapon: "dagger",
     allowedRaces: ["dwarf", "medusa", "qareen", "osteon", "sulfure", "trog"],
     allowedClasses: ["arcanist", "bard", "rogue"],
     grantedPowers: [
@@ -250,8 +254,9 @@ export const deities = Object.freeze({
     id: "thwor",
     name: "Thwor",
     energy: "any",
-    allowedRaces: ["duyshidakk"],
-    allowedClasses: [],
+    favoredWeapon: "greataxe",
+    allowedRaces: "any",
+    allowedClasses: "any",
     specialDevoteeGroup: "duyshidakk",
     grantedPowers: [
       "almejar-o-impossivel",
@@ -265,6 +270,7 @@ export const deities = Object.freeze({
     id: "thyatis",
     name: "Thyatis",
     energy: "positive",
+    favoredWeapon: "longsword",
     allowedRaces: ["aggelus"],
     allowedClasses: ["knight", "warrior", "inventor", "fighter", "paladin"],
     grantedPowers: [
@@ -279,6 +285,7 @@ export const deities = Object.freeze({
     id: "valkaria",
     name: "Valkaria",
     energy: "positive",
+    favoredWeapon: "flail",
     allowedRaces: "any",
     allowedClasses: "any",
     grantedPowers: [
@@ -293,6 +300,7 @@ export const deities = Object.freeze({
     id: "wynna",
     name: "Wynna",
     energy: "any",
+    favoredWeapon: "dagger",
     allowedRaces: ["elf", "golem", "qareen", "sylph"],
     allowedClasses: ["arcanist", "bard"],
     grantedPowers: [

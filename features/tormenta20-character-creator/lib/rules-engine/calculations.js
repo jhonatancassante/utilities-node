@@ -1,6 +1,7 @@
 import { classes } from "./data/classes.js";
 import { skills } from "./data/skills.js";
 import { races } from "./data/races.js";
+import { sizeModifiers } from "./data/attributes.js";
 
 function getClass(classId) {
   const characterClass = classes[classId];
@@ -21,6 +22,7 @@ export function calculateSkillBonus({
   armorPenalty = 0,
   raceId,
   raceChoices = {},
+  useId,
   environment,
   wearingArmor = false,
   heavyClothing = false,
@@ -37,6 +39,10 @@ export function calculateSkillBonus({
 
   if (skill.trainedOnly && !trained) {
     throw new Error("Esta perícia exige treinamento.");
+  }
+
+  if (skill.trainedOnlyUses?.includes(useId) && !trained) {
+    throw new Error("Este uso da perícia exige treinamento.");
   }
 
   const trainingBonus = trained ? (level <= 6 ? 2 : level <= 14 ? 4 : 6) : 0;
@@ -63,6 +69,10 @@ export function calculateSkillBonus({
     !heavyClothing
       ? 5
       : 0;
+  const size = sizeModifiers[race?.traits?.size || "medium"];
+  const sizeStealthBonus = skillId === "stealth" ? size.stealth : 0;
+  const hasArmorPenalty =
+    skill.armorPenalty || skill.armorPenaltyUses?.includes(useId);
 
   return (
     Math.floor(level / 2) +
@@ -72,8 +82,19 @@ export function calculateSkillBonus({
     racialSkillBonus +
     undergroundBonus +
     trogStealthBonus +
-    (skill.armorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0)
+    sizeStealthBonus +
+    (hasArmorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0)
   );
+}
+
+export function getCombatManeuverSizeModifier({ raceId } = {}) {
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  return sizeModifiers[race?.traits?.size || "medium"].combatManeuvers;
 }
 
 export function calculateDerivedStats({
