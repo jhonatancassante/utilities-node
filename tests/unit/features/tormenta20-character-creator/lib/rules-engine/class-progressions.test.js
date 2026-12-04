@@ -32,6 +32,30 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve corretamente os custos e limites da Fúria", () => {
+    const rage = getClassLevelFeatures("barbarian", 6).featureDetails.find(
+      ({ id }) => id === "rage-3",
+    );
+
+    expect(rage.description).toContain("gastar 2 PM para receber +2");
+    expect(rage.description).toContain("gastar +1 PM para aumentar");
+    expect(rage.description).toContain("até +3");
+    expect(rage.description).toContain(
+      "se, ao fim da rodada, você não tiver atacado",
+    );
+  });
+
+  test("descreve a Inspiração para todos os aliados em alcance curto", () => {
+    const inspiration = getClassLevelFeatures("bard", 1).featureDetails.find(
+      ({ id }) => id === "inspiration-1",
+    );
+
+    expect(inspiration.description).toContain("todos os seus aliados");
+    expect(inspiration.description).toContain("+1 em testes de perícia");
+    expect(inspiration.description).toContain("a cada quatro níveis");
+    expect(inspiration.description).not.toContain("aliados escolhidos");
+  });
+
   test("descreve corretamente o Caminho do Explorador", () => {
     const feature = getClassLevelFeatures("hunter", 5).featureDetails.find(
       ({ id }) => id === "explorer-path",
