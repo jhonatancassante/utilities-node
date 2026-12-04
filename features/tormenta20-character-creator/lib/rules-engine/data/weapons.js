@@ -233,6 +233,7 @@ export const weapons = Object.freeze([
     damage: "1d6",
     critical: "18",
     damageType: "piercing",
+    abilities: ["Ágil"],
     spaces: 1,
   },
   {
