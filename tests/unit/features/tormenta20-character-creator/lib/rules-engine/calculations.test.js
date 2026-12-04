@@ -57,6 +57,24 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     expect(
       calculateDerivedStats({
         attributes: { dexterity: 2, charisma: 4 },
+        classId: "buccaneer",
+        level: 3,
+        wearingHeavyArmor: true,
+      }).defense,
+    ).toBe(10);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "buccaneer",
+        level: 3,
+        immobile: true,
+      }).defense,
+    ).toBe(12);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
         classId: "noble",
         armorDefense: 8,
         wearingHeavyArmor: true,

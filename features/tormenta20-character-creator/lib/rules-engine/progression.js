@@ -196,7 +196,10 @@ export function calculateMulticlassStats({
         immobile,
         allowCharismaInHeavyArmor,
       }) +
-      getBuccaneerDefenseBonus(classLevels.buccaneer || 0) +
+      getBuccaneerDefenseBonus(classLevels.buccaneer || 0, {
+        wearingHeavyArmor,
+        immobile,
+      }) +
       (typeof race?.traits?.defenseBonus === "number"
         ? race.traits.defenseBonus
         : 0) +
