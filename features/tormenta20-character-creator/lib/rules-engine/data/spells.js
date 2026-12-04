@@ -1244,6 +1244,7 @@ const spellDetailsById = {
     "execution": "padrão",
     "range": "curto",
     "summary": "Faz um objeto emanar sombras que obscurecem uma área.",
+    "area": "esfera com 6 m de raio",
     "target": "1 objeto",
     "duration": "cena",
     "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
@@ -1416,7 +1417,7 @@ const spellDetailsById = {
     "target": "1 criatura ou 1 objeto mágico",
     "duration": "instantânea",
     "resistance": "Vontade anula contra item mágico",
-    "description": "Encerra os efeitos de magias ativas como se suas durações tivessem terminado; efeitos instantâneos, como dano já causado por Bola de Fogo ou Relâmpago, não podem ser dissipados. Ao afetar uma criatura ou área, faça um teste de Misticismo: você dissipa as magias cuja CD seja igual ou inferior ao resultado. Contra um item mágico, transforma-o em mundano por 1d6 rodadas; Vontade anula.",
+    "description": "Encerra os efeitos de magias ativas como se suas durações tivessem terminado; efeitos instantâneos, como dano já causado por Bola de Fogo ou Relâmpago, não podem ser dissipados. Ao afetar uma criatura ou área, faça um teste de Misticismo: você dissipa as magias cuja CD seja igual ou inferior ao resultado. Contra um item mágico, transforma-o em mundano por 1d6 rodadas; Vontade anula. Dissipar Magia não dissipa outras habilidades mágicas, apenas magias.",
     "enhancements": [
       {
         "cost": "+12 PM",
@@ -1520,19 +1521,19 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+3 PM",
-        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas."
+        "description": "Muda o alcance para curto e o alvo para criaturas escolhidas. Requer 3º círculo."
       },
       {
         "cost": "+3 PM",
-        "description": "Em vez do efeito normal, concede +2 nos três atributos físicos. Requer 3º círculo."
+        "description": "Em vez do efeito normal, o alvo recebe +4 nos três atributos físicos. Requer 3º círculo."
       },
       {
         "cost": "+7 PM",
-        "description": "Em vez do efeito normal, concede +4 no atributo escolhido. Requer 4º círculo."
+        "description": "Em vez do efeito normal, o alvo recebe +8 no atributo escolhido. Requer 4º círculo."
       },
       {
         "cost": "+12 PM",
-        "description": "Em vez do efeito normal, concede +4 nos três atributos físicos. Requer 5º círculo."
+        "description": "Em vez do efeito normal, o alvo recebe +8 nos três atributos físicos. Requer 5º círculo."
       }
     ]
   },
@@ -2495,7 +2496,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "cena ou até ser descarregada",
     "resistance": null,
-    "description": "Você recebe uma intuição aguçada sobre perigos ao redor. Quando uma criatura hostil ou armadilha entra na área, faz um teste de Percepção contra CD definida pelo mestre. Se passar, descobre a origem, a direção e a distância do perigo; se falhar, sabe apenas que existe um perigo.",
+    "description": "Você recebe uma intuição aguçada sobre perigos que podem estar à sua volta. Quando uma criatura hostil ou armadilha entra na área do efeito, você tem uma sensação de perigo e faz um teste de Percepção com a CD determinada pelo mestre de acordo com a situação. Se passar, sabe a origem (uma criatura ou armadilha), direção e distância do perigo. Se falhar, sabe apenas que o perigo existe.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -2503,7 +2504,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Você não fica surpreendido nem desprevenido contra perigos detectados com sucesso e recebe +5 nos testes de resistência contra armadilhas. Requer 2º círculo."
+        "description": "Além do normal, você não fica surpreso, nem desprevenido contra perigos detectados com sucesso e recebe +5 em testes de resistência contra armadilhas. Requer 2º círculo."
       }
     ]
   },
@@ -4044,7 +4045,7 @@ const spellDetailsById = {
     "target": "1 criatura ou objeto mundano Pequeno",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
-    "description": "A magia emite um som alto e agudo. O alvo sofre 1d8+2 de dano de impacto — ou o dobro, ignorando RD, se for um construto ou objeto mundano — e fica atordoado por uma rodada, efeito que só pode ocorrer uma vez por cena. Fortitude reduz o dano à metade e evita o atordoamento. Despedaçar anula Transmutar Objetos.",
+    "description": "A magia emite um som alto e agudo. O alvo sofre 1d8+2 de dano de impacto — ou o dobro, ignorando RD, se for um construto ou objeto mundano — e fica atordoado por uma rodada, efeito que só pode ocorrer uma vez por cena. Fortitude reduz o dano à metade, evita o atordoamento e o alvo não pode mais ser atordoado por esta magia até o fim da cena. Despedaçar anula Transmutar Objetos.",
     "enhancements": [
       {
         "cost": "+2 PM",
@@ -4314,7 +4315,7 @@ const spellDetailsById = {
     "target": "1 animal ou planta",
     "duration": "1 dia",
     "resistance": null,
-    "description": "O alvo torna-se um parceiro veterano de um tipo escolhido entre ajudante, combatente, fortão, guardião, médico, perseguidor ou vigilante. Se a magia for usada em um parceiro que você já possua, o nível de poder de um de seus tipos aumenta um passo, uma única vez por parceiro. Se ele já for mestre, recebe também os benefícios de outro tipo de parceiro iniciante da lista. O alvo torna-se uma criatura racional, com Inteligência –1, e pode falar.",
+    "description": "O alvo torna-se um parceiro veterano de um tipo escolhido entre ajudante, combatente, fortão, guardião, médico, perseguidor ou vigilante. Se a magia for usada em um parceiro que você já possua, o nível de poder de um de seus tipos aumenta um passo, uma única vez por parceiro. Se ele já for mestre, recebe também os benefícios de outro tipo de parceiro iniciante da lista. O alvo se torna uma criatura racional (Inteligência 8), capaz de compreender frases e instruções complexas, e pode falar todos os idiomas que você conhece.",
     "enhancements": [
       {
         "cost": "+4 PM",
@@ -4617,11 +4618,11 @@ const spellDetailsById = {
     "execution": "completa",
     "range": "longo",
     "summary": "Cria uma nuvem de tempestade que impede ataques à distância e permite desencadear fenômenos devastadores.",
-    "area": "cubo de 90 m",
+    "effect": "nuvem de tempestade",
     "target": null,
     "duration": "sustentada",
-    "resistance": "Fortitude ou Reflexos reduz o dano à metade e evita condições, conforme o efeito",
-    "description": "Uma nuvem de tempestade violenta cobre a área. Os ventos tornam ataques à distância impossíveis e fazem a área contar como condição terrível para lançar magias. A visibilidade dos inimigos é reduzida como pela magia Névoa. Uma vez por turno, como ação de movimento, escolha um efeito. Nevasca: inimigos sofrem 10d6 pontos de dano de frio; Fortitude reduz à metade. A área fica coberta de neve e se torna terreno difícil até o fim da cena ou até você usar Siroco. Raios: até seis inimigos escolhidos sofrem 10d8 pontos de dano de eletricidade; Reflexos reduz à metade. Siroco: transforma a chuva em tempestade de areia escaldante; inimigos sofrem 10d6 pontos de dano, metade corte e metade fogo, e ficam sangrando; Fortitude reduz o dano à metade e evita a condição. Trovões: inimigos sofrem 10d6 pontos de dano de impacto e ficam desprevenidos por uma rodada; Fortitude reduz o dano à metade e evita a condição."
+    "resistance": "veja descrição",
+    "description": "Você cria uma nuvem de tempestade terrível, com trovões e relâmpagos, que cobre os céus ou o teto de um local fechado, tendo você como centro. Inimigos na área têm a visibilidade reduzida como pela magia Névoa, e os ventos tornam ataques à distância impossíveis. Além disso, a área conta como condição terrível para conjuradores lançarem magias. No seu turno, você pode gastar uma ação padrão para fazer um dos seguintes efeitos se manifestarem. Inverno: a área é tomada por uma nevasca que causa 10d6 pontos de dano de frio aos inimigos e os deixa exaustos por uma rodada. Um teste de Fortitude reduz o dano pela metade e evita a condição. Toda a área fica coberta de neve, sendo transformada em terreno difícil até o fim da cena ou até você usar Siroco. Raios: até seis inimigos à sua escolha na área são atingidos por um relâmpago, sofrem 10d8 pontos de dano de eletricidade e ficam cegos por uma rodada. Um teste de Reflexos reduz o dano à metade e evita a condição. Siroco: transforma a chuva em uma tempestade de areia escaldante. Inimigos na área sofrem 10d8 pontos de dano, metade corte e metade fogo, e ficam sangrando. Um teste de Fortitude reduz o dano à metade e evita a condição. Trovões: explosões sonoras ribombam na área. Inimigos sofrem 10d6 pontos de dano de impacto e ficam surdos e desprevenidos por uma rodada. Um teste de Fortitude reduz o dano à metade e evita as condições."
   },
   "segunda-chance": {
     "execution": "padrão",
