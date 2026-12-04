@@ -99,6 +99,14 @@ describe("catálogos de Tormenta20", () => {
         ignoresRestQuality: true,
       },
     });
+    const rubySteel = specialMaterials.find(({ id }) => id === "ruby-steel");
+    expect(rubySteel.effect.weapon).toContain("imunidade a crítico de lefou");
+    expect(rubySteel.effect.esoteric).toContain("imunidades a dano de lefou");
+    expect(rubySteel.effect.weapon).not.toContain("lefeu");
+
+    const eternalIce = specialMaterials.find(({ id }) => id === "eternal-ice");
+    expect(eternalIce.effect.armor).toContain("Redução de dano de fogo");
+
     expect(races.suraggel.sourcePage).toBe(30);
     expect(races.trog.sourcePage).toBe(31);
     expect(races.sylph.traits).toMatchObject({
