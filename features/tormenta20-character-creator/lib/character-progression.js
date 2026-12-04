@@ -20,6 +20,7 @@ import {
   resolveSpellcastingLoadout,
 } from "./rules-engine/spellcasting.js";
 import { calculateSkillBonus } from "./rules-engine/calculations.js";
+import { calculateEquipmentLoad } from "./rules-engine/equipment.js";
 import { skills } from "./rules-engine/data/skills.js";
 import { spells } from "./rules-engine/data/spells.js";
 import { deities } from "./rules-engine/data/deities.js";
@@ -416,6 +417,7 @@ export function validateCharacterProgression({
   knownSpellIds = [],
   knownSpellsByClass = {},
   selectedSchoolsByClass = {},
+  equipment = {},
 } = {}) {
   const errors = [];
   const classLevels = {};
@@ -990,6 +992,7 @@ export function validateCharacterProgression({
 
   let progression = null;
   let stats = null;
+  let equipmentLoad = null;
   let skillScores = {};
   let skillTestOptions = { rerollWithAdvantage: [], chooseTen: [] };
   const explorerTerrainBonuses = Object.fromEntries(
@@ -1125,6 +1128,8 @@ export function validateCharacterProgression({
           .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
       );
 
+      equipmentLoad = calculateEquipmentLoad({ attributes: effectiveAttributes, equipment });
+      errors.push(...equipmentLoad.errors);
       stats = calculateMulticlassStats({
         attributes: effectiveAttributes,
         classLevels,
@@ -1135,6 +1140,10 @@ export function validateCharacterProgression({
         fanatic: selectedPowers.general.includes("fanatico"),
         additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
         generalPowerIds: selectedPowers.general,
+        armorDefense: equipmentLoad.armorDefense,
+        shieldDefense: equipmentLoad.shieldDefense,
+        wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+        overloaded: equipmentLoad.overloaded,
       });
 
       skillTestOptions = {
@@ -1181,6 +1190,8 @@ export function validateCharacterProgression({
                   attributes: effectiveAttributes,
                   level: characterLevel,
                   trained,
+                  armorPenalty: equipmentLoad.armorPenalty,
+                  wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus: powerSkillBonuses[skillId] || 0,
                   raceId,
                   raceChoices,
@@ -1215,6 +1226,7 @@ export function validateCharacterProgression({
     classLevels,
     progression,
     stats,
+    equipmentLoad,
     selectedPowers,
     effectiveAttributes,
     attributeIncreaseSelections,

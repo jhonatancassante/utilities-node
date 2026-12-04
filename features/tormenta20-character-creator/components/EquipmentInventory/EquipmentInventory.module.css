@@ -1,0 +1,35 @@
+.inventory { display: grid; gap: 1rem; }
+.equipmentGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.equipmentGrid label, .addItem label { display: grid; gap: 0.4rem; }
+.equipmentGrid label span, .addItem label span { font-weight: 600; }
+.equipmentGrid select, .addItem select, .itemList input {
+  width: 100%; min-width: 0; padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border, #cbd5e1); border-radius: 0.5rem;
+  background: var(--surface, #fff); color: inherit;
+}
+.addItem { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem; }
+.addItem button, .itemList button {
+  padding: 0.65rem 0.85rem; border: 1px solid var(--border, #cbd5e1);
+  border-radius: 0.5rem; background: var(--surface, #fff); color: inherit; cursor: pointer;
+}
+.addItem button:disabled { cursor: not-allowed; opacity: 0.5; }
+.itemList { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.itemList li {
+  display: grid; grid-template-columns: minmax(0, 1fr) 5rem auto;
+  align-items: center; gap: 0.75rem; padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+.note { margin: 0; color: var(--muted, #64748b); }
+.summary, .warning {
+  display: grid; gap: 0.35rem; padding: 0.85rem 1rem;
+  border: 1px solid var(--border, #cbd5e1); border-radius: 0.65rem;
+}
+.warning { border-color: #d97706; }
+.srOnly {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+@media (max-width: 640px) {
+  .equipmentGrid, .addItem { grid-template-columns: 1fr; }
+  .itemList li { grid-template-columns: minmax(0, 1fr) 4rem auto; gap: 0.4rem; }
+}

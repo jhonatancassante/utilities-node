@@ -508,3 +508,23 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 });
+
+
+describe("equipamentos na criação inicial", () => {
+  test("aplica Defesa e penalidade combinada de armadura e escudo", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      equipment: { armorId: "chainmail", shieldId: "heavy-shield", items: [] },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.derivedStats.defense).toBe(18);
+    expect(result.equipmentLoad).toMatchObject({
+      armorPenalty: -4,
+      carriedSpaces: 7,
+      carryingCapacity: 16,
+      overloaded: false,
+    });
+    expect(result.skillScores.acrobatics).toBe(0);
+  });
+});

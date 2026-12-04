@@ -1,4 +1,5 @@
 import { armors } from "@/features/tormenta20-character-creator/lib/rules-engine/data/armors.js";
+import { calculateEquipmentLoad } from "@/features/tormenta20-character-creator/lib/rules-engine/equipment.js";
 import {
   itemImprovements,
   superiorItemDifficultyIncreases,
@@ -301,5 +302,49 @@ describe("regras complementares de equipamentos de Tormenta20 v1.3", () => {
       escapeDifficultyClass: 20,
       hitPoints: 5,
     });
+  });
+});
+
+
+describe("cálculo integrado de equipamentos e carga", () => {
+  test("soma Defesa, penalidades e espaços da armadura e do escudo", () => {
+    const result = calculateEquipmentLoad({
+      attributes: { strength: 2 },
+      equipment: { armorId: "chainmail", shieldId: "heavy-shield", items: [] },
+    });
+    expect(result).toMatchObject({
+      armorDefense: 6, shieldDefense: 2, armorPenalty: -4,
+      wearingArmor: true, wearingHeavyArmor: true, carriedSpaces: 7,
+      carryingCapacity: 14, maximumCapacity: 28, overloaded: false,
+    });
+    expect(result.errors).toEqual([]);
+  });
+
+  test("aplica sobrecarga, penalidade adicional e limite máximo de carga", () => {
+    const items = Array.from({ length: 8 }, () => ({
+      type: "weapon", id: "greatsword", quantity: 1,
+    }));
+    const result = calculateEquipmentLoad({ attributes: { strength: 0 }, equipment: { items } });
+    expect(result).toMatchObject({ carriedSpaces: 16, armorPenalty: -5, overloaded: true, cannotCarry: false });
+    expect(result.errors).toEqual([]);
+    const excessive = calculateEquipmentLoad({
+      attributes: { strength: 0 }, equipment: { items: [...items, ...items] },
+    });
+    expect(excessive.cannotCarry).toBe(true);
+    expect(excessive.errors).toContain(
+      "A carga de 32 espaços ultrapassa o máximo de 20 espaços que o personagem pode carregar.",
+    );
+  });
+
+  test("calcula a capacidade com Força negativa", () => {
+    expect(calculateEquipmentLoad({ attributes: { strength: -2 } }).carryingCapacity).toBe(8);
+  });
+
+  test("rejeita itens e quantidades inválidos", () => {
+    const result = calculateEquipmentLoad({
+      attributes: { strength: 0 },
+      equipment: { items: [{ type: "weapon", id: "missing-item", quantity: 1 }] },
+    });
+    expect(result.errors).toContain("O inventário contém um item ou quantidade inválida.");
   });
 });

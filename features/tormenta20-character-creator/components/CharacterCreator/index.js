@@ -5,6 +5,7 @@ import PowerChoiceList from "../PowerChoiceList";
 import CharacterProgression, {
   classFeatureLabels,
 } from "../CharacterProgression";
+import EquipmentInventory from "../EquipmentInventory";
 import { rollAttributeSet } from "../../lib/attribute-rolling.js";
 import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
 
@@ -43,6 +44,7 @@ const initialAttributes = Object.fromEntries(
 const initialDraft = {
   name: "",
   gender: "",
+  equipment: { armorId: "", shieldId: "", items: [] },
   attributeMethod: "point-buy",
   attributeRolls: Object.fromEntries(
     ATTRIBUTE_IDS.map((attribute) => [attribute, 0]),
@@ -2574,6 +2576,22 @@ function CharacterCreator() {
             )}
           </section>
 
+          <section className={styles.section}>
+            <div className={styles.sectionTitle}>
+              <span className={styles.step}>07</span>
+              <div>
+                <h2>Equipamentos e carga</h2>
+                <p>Selecione armadura, escudo e itens transportados para atualizar Defesa, perícias e deslocamento.</p>
+              </div>
+            </div>
+            <EquipmentInventory
+              value={draft.equipment}
+              onChange={(equipment) => updateDraft("equipment", equipment)}
+              summary={validation.equipmentLoad}
+              movement={validation.derivedStats?.movement}
+            />
+          </section>
+
           <div className={styles.actions}>
             <button className={styles.submit} type="submit">
               Validar personagem
@@ -2611,6 +2629,10 @@ function CharacterCreator() {
               <div>
                 <span>Defesa</span>
                 <strong>{summaryDefense ?? "—"}</strong>
+              </div>
+              <div>
+                <span>Carga</span>
+                <strong>{validation.equipmentLoad ? `${validation.equipmentLoad.carriedSpaces}/${validation.equipmentLoad.carryingCapacity}` : "—"}</strong>
               </div>
               <div>
                 <span>Nível</span>

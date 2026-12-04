@@ -720,6 +720,7 @@ function CharacterProgression({
         knownSpellIds: draft.knownSpellIds || [],
         knownSpellsByClass,
         selectedSchoolsByClass,
+        equipment: draft.equipment,
       }),
     [
       levels,
@@ -741,6 +742,7 @@ function CharacterProgression({
       pantheonEnergy,
       knownSpellsByClass,
       selectedSchoolsByClass,
+      draft.equipment,
     ],
   );
 
@@ -749,6 +751,7 @@ function CharacterProgression({
       characterLevel: progression.characterLevel,
       classLevels: progression.classLevels,
       stats: progression.stats,
+      equipmentLoad: progression.equipmentLoad,
       effectiveAttributes: progression.effectiveAttributes,
       trainedSkills: progression.trainedSkills,
       skillScores: progression.skillScores,
@@ -2355,7 +2358,20 @@ function CharacterProgression({
             </div>
           )}
 
-          <div className={styles.skillProgression}>
+          {progression.equipmentLoad && (
+        <div className={styles.skillProgression}>
+          <h3>Equipamentos e carga</h3>
+          <p className={styles.note}>
+            {progression.equipmentLoad.carriedSpaces} de {progression.equipmentLoad.carryingCapacity} espaços ocupados.
+            {progression.equipmentLoad.overloaded ? " Personagem sobrecarregado: penalidade adicional de −5 nas perícias afetadas e −3 m de deslocamento." : " Carga dentro do limite."}
+          </p>
+          <p className={styles.note}>
+            Penalidade de armadura total: {progression.equipmentLoad.armorPenalty}. Defesa dos equipamentos: +{progression.equipmentLoad.armorDefense + progression.equipmentLoad.shieldDefense}. Deslocamento terrestre final: {progression.stats?.movement?.land ?? "—"} m.
+          </p>
+        </div>
+      )}
+
+      <div className={styles.skillProgression}>
             <h3>Perícias na progressão</h3>
             <p className={styles.note}>
               O bônus acompanha o nível total do personagem; treinamentos

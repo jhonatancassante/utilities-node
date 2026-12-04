@@ -51,6 +51,7 @@ export {
   getEquipmentCatalogItem,
   getSuperiorItemPriceIncrease,
   validateItemImprovements,
+  calculateEquipmentLoad,
 } from "./equipment.js";
 export {
   getOriginStartingEquipment,
