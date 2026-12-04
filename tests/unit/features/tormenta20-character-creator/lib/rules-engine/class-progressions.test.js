@@ -69,6 +69,22 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve corretamente os efeitos de Realeza", () => {
+    const royalty = getClassLevelFeatures("noble", 20).featureDetails.find(
+      ({ id }) => id === "royalty",
+    );
+
+    expect(royalty.description).toContain(
+      "A CD para resistir à sua Presença Aristocrática aumenta em +5",
+    );
+    expect(royalty.description).toContain(
+      "passa a lutar ao seu lado pelo resto da cena",
+    );
+    expect(royalty.description).not.toContain(
+      "A CD de suas habilidades de nobre",
+    );
+  });
+
   test("descreve as alternativas de Abençoado do paladino", () => {
     const blessed = getClassLevelFeatures("paladin", 1).featureDetails.find(
       ({ id }) => id === "blessed",
