@@ -32,6 +32,22 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve corretamente o aprendizado de magias do bardo", () => {
+    const spellcasting = getClassLevelFeatures("bard", 1).featureDetails.find(
+      ({ id }) => id === "spellcasting",
+    );
+
+    expect(spellcasting.description).toContain(
+      "começa com duas magias de 1º círculo",
+    );
+    expect(spellcasting.description).toContain(
+      "a cada nível par",
+    );
+    expect(spellcasting.description).toContain(
+      "armaduras leves sem teste de Misticismo",
+    );
+  });
+
   test("fornece descrição para todas as habilidades de classe", () => {
     for (const [classId, progression] of Object.entries(classProgressions)) {
       for (const [level, featureIds] of Object.entries(
