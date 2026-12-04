@@ -3127,7 +3127,7 @@ const spellDetailsById = {
     duration: "1 dia",
     resistance: null,
     description:
-      "Convoca uma montaria mágica que atua como parceiro cavalo ou pônei de guerra veterano. Ela pode atravessar terreno difícil sem sofrer redução de deslocamento, e o conjurador pode usar Misticismo no lugar de Cavalgar para conduzi-la e realizar os testes relacionados.",
+      "Convoca uma montaria mágica que atua como parceiro cavalo ou pônei de guerra veterano. Ela pode atravessar terreno difícil sem sofrer redução de deslocamento. O conjurador pode usar Misticismo no lugar de Cavalgar para todos os efeitos desta montaria, incluindo ser considerado treinado se for treinado em Misticismo.",
     enhancements: [
       {
         cost: "+1 PM",
