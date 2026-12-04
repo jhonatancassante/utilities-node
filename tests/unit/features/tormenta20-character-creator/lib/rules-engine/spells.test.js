@@ -204,7 +204,7 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(1);
     expect(
       spells.find(({ id }) => id === "controlar-terra").enhancements,
-    ).toHaveLength(6);
+    ).toHaveLength(2);
     expect(
       spells.find(({ id }) => id === "dispersar-as-trevas").enhancements,
     ).toHaveLength(4);
@@ -407,7 +407,7 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(pantheonFury.description).toContain(
       "como ação de movimento",
     );
-    expect(pantheonFury.description).toContain("10d6 de dano");
+    expect(pantheonFury.description).toContain("10d6 pontos de dano");
     expect(restorationCircle.description).toContain(
       "no máximo 5 PM por dia",
     );
@@ -533,4 +533,17 @@ describe("motor de regras de Tormenta20 — seleção de magias", () => {
       }).valid,
     ).toBe(false);
   });
+  test("alinha Controlar Terra e Fúria do Panteão à edição v1.3", () => {
+    const controlEarth = spells.find(({ id }) => id === "controlar-terra");
+    const pantheonFury = spells.find(({ id }) => id === "furia-do-panteao");
+
+    expect(controlEarth.enhancements).toHaveLength(2);
+    expect(controlEarth.enhancements.map(({ cost }) => cost)).toEqual([
+      "+1 PM",
+      "+1 PM",
+    ]);
+    expect(pantheonFury.description).toContain("10d6 pontos de dano");
+    expect(pantheonFury.description).not.toContain("10d6 de dano");
+  });
+
 });
