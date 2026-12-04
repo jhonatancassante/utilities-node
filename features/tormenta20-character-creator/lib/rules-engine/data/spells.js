@@ -3445,7 +3445,7 @@ const spellDetailsById = {
         "description": "Transforma o muro em uma massa de esqueletos animados. Sempre que uma criatura iniciar seu turno adjacente ou escalando a muralha, deve fazer Reflexos; se falhar, fica agarrada e sofre os efeitos normais de estar agarrada pela magia."
       }
     ]
-  }
+  },
   "desintegrar": {
     "execution": "padrão",
     "range": "médio",
@@ -3907,7 +3907,7 @@ const spellDetailsById = {
         "description": "Muda o alcance para pessoal, a área para alvo (você) e a resistência para nenhuma. Em vez do efeito normal, permite comunicar-se com plantas, que passam a ter atitude prestativa em relação a você; também permite fazer testes de Diplomacia com elas."
       }
     ]
-  }
+  },
   "oracao": {
     "execution": "padrão",
     "range": "curto",
@@ -4159,7 +4159,7 @@ const spellDetailsById = {
         "description": "Muda o alcance para pessoal, o alvo para você e a duração para um dia. Você e seu equipamento se fundem a uma superfície ou objeto adjacente de pedra, terra, argila ou areia que possa acomodá-lo. Pode retornar a um espaço adjacente como ação livre, encerrando a magia. Enquanto fundido, não pode falar nem realizar ações físicas, mas percebe os arredores. Se o objeto ou trecho for destruído, a magia termina, você surge em espaço livre adjacente e sofre 10d6 pontos de dano de impacto."
       }
     ]
-  }
+  },
   "dispersar-as-trevas": {
     "execution": "padrão",
     "range": "pessoal",
