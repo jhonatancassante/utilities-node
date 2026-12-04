@@ -322,6 +322,11 @@ describe("catálogo de magias de Tormenta20", () => {
       ({ id }) => id === "circulo-da-restauracao",
     );
     const meteorSwarm = spells.find(({ id }) => id === "chuva-de-meteoros");
+    const map = spells.find(({ id }) => id === "mapear");
+    const dragonSlayer = spells.find(({ id }) => id === "mata-dragao");
+    const kaleidoscopicExplosion = spells.find(
+      ({ id }) => id === "explosao-caleidoscopica",
+    );
     const crusaderMantle = spells.find(({ id }) => id === "manto-do-cruzado");
 
     expect(perfectAppearance.description).toContain(
@@ -375,6 +380,26 @@ describe("catálogo de magias de Tormenta20", () => {
       "no máximo 5 PM por dia",
     );
     expect(meteorSwarm.description).toContain("camuflagem leve");
+    expect(map.description).toContain("10 km de lado");
+    expect(map.enhancements).toHaveLength(1);
+    expect(map.enhancements[0].description).toContain(
+      "caminho mais direto para entrar ou sair de um lugar",
+    );
+    expect(dragonSlayer.description).toContain(
+      "construções e objetos livres atingidos",
+    );
+    expect(dragonSlayer.enhancements).toEqual([
+      {
+        cost: "+1 PM",
+        description: "Aumenta o dano em +1d12.",
+      },
+    ]);
+    expect(kaleidoscopicExplosion.description).toContain(
+      "nível ou ND 10 ou maior",
+    );
+    expect(kaleidoscopicExplosion.description).toContain(
+      "Uma criatura só pode ser atordoada por esta magia uma vez por cena",
+    );
     expect(crusaderMantle.description).toContain(
       "sofrerem 2d8 pontos de dano de trevas",
     );
