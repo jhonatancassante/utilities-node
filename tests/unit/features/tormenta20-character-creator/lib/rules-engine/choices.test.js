@@ -25,6 +25,35 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
     expect(result.missing).toContain("poder encouracado");
   });
 
+  test("valida pré-requisitos de poderes de combate", () => {
+    for (const powerId of ["quebrar-aprimorado", "trespassar"]) {
+      expect(
+        evaluateRequirements(generalPowers[powerId].requirements, {
+          powers: [],
+        }).eligible,
+      ).toBe(false);
+
+      expect(
+        evaluateRequirements(generalPowers[powerId].requirements, {
+          powers: ["ataque-poderoso"],
+        }).eligible,
+      ).toBe(true);
+    }
+
+    const shieldStyle = evaluateRequirements(
+      generalPowers["estilo-de-arma-e-escudo"].requirements,
+      { proficiencies: ["shields"], trainedSkills: [] },
+    );
+    expect(shieldStyle.eligible).toBe(false);
+
+    expect(
+      evaluateRequirements(
+        generalPowers["estilo-de-arma-e-escudo"].requirements,
+        { proficiencies: ["shields"], trainedSkills: ["fight"] },
+      ).eligible,
+    ).toBe(true);
+  });
+
   test("libera Inexpugnável quando todos os requisitos são atendidos", () => {
     const result = evaluateRequirements(
       generalPowers.inexpugnavel.requirements,
