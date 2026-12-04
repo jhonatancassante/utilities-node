@@ -32,12 +32,12 @@ describe("catálogos de Tormenta20", () => {
   test("preserva restrições e recuperação das habilidades raciais da v1.3", () => {
     expect(races.minotaur.traits.naturalWeapon).toMatchObject({
       extraAttackCost: 1,
-      extraAttackLimit: "once-per-round",
+      oncePerRound: true,
       requiresOtherWeaponAttack: true,
     });
     expect(races.trog.traits.naturalWeapon).toMatchObject({
       extraAttackCost: 1,
-      extraAttackLimit: "once-per-round",
+      oncePerRound: true,
       requiresOtherWeaponAttack: true,
     });
     expect(races.trog.traits.foulOdor.successfulSaveImmunityDays).toBe(1);
@@ -48,6 +48,13 @@ describe("catálogos de Tormenta20", () => {
         recoversHitPointsAndMana: true,
         ignoresRestQuality: true,
       },
+    });
+    expect(races.osteon.traits.restRequirement).toEqual({
+      requiredHoursPerDay: 8,
+      requiredEnvironment: ["starlight", "underground"],
+      recoversHitPointsAndMana: true,
+      ignoresRestQuality: true,
+      failureEffect: "hunger",
     });
   });
 
