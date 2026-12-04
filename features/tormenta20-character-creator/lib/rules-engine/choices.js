@@ -169,11 +169,21 @@ export function evaluateRequirements(requirements = {}, character = {}) {
 }
 
 export function getAvailableOptions(options, character) {
+  const selectedPowerIds = new Set([
+    ...(character.powers || []),
+    ...(character.grantedPowers || []),
+    ...(character.tormentaPowers || []),
+  ]);
+
   return options.filter((option) => {
     const alreadySelected = (character.selections || []).includes(option.id);
+    const conflictsWithSelected = (option.mutuallyExclusiveWith || []).some(
+      (powerId) => selectedPowerIds.has(powerId),
+    );
 
     return (
       (option.repeatable || !alreadySelected) &&
+      !conflictsWithSelected &&
       evaluateRequirements(option.requirements, character).eligible
     );
   });
@@ -213,6 +223,17 @@ export function resolveChoice({
 
   if (selectedIds.some((id) => !optionById.has(id))) {
     errors.push("Uma ou mais opções não atendem aos requisitos.");
+  }
+
+  const selectedIdSet = new Set(selectedIds);
+  const hasMutuallyExclusiveSelections = selectedIds.some((id) =>
+    (optionById.get(id)?.mutuallyExclusiveWith || []).some((conflictId) =>
+      selectedIdSet.has(conflictId),
+    ),
+  );
+
+  if (hasMutuallyExclusiveSelections) {
+    errors.push("Não é possível escolher poderes mutuamente exclusivos.");
   }
 
   return {
