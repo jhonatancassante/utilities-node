@@ -1,6 +1,7 @@
 import { armors } from "./data/armors.js";
 import {
   itemImprovements,
+  superiorItemDifficultyIncreases,
   superiorItemPriceIncreases,
 } from "./data/item-improvements.js";
 import { specialMaterials } from "./data/special-materials.js";
@@ -35,7 +36,9 @@ export function getSuperiorItemPriceIncrease(improvementCount) {
     improvementCount < 0 ||
     improvementCount > 4
   ) {
-    throw new Error("Um item superior deve possuir de uma a quatro melhorias.");
+    throw new Error(
+      "O número de melhorias deve ser um inteiro entre zero e quatro.",
+    );
   }
 
   return improvementCount === 0
@@ -181,7 +184,7 @@ export function calculateSuperiorItemPrice({
   armorCategory,
   materialId,
 }) {
-  if (typeof basePrice !== "number" || basePrice < 0) {
+  if (!Number.isFinite(basePrice) || basePrice < 0) {
     throw new Error("O preço-base do item deve ser um número não negativo.");
   }
 
@@ -210,7 +213,12 @@ export function calculateSuperiorItemCrafting({
   itemCategory,
   armorCategory,
   materialId,
+  baseDifficultyClass,
 }) {
+  if (![15, 20].includes(baseDifficultyClass)) {
+    throw new Error("A CD-base de fabricação deve ser 15 ou 20.");
+  }
+
   const price = calculateSuperiorItemPrice({
     basePrice,
     improvementCount,
@@ -222,7 +230,9 @@ export function calculateSuperiorItemCrafting({
   return {
     price,
     craftingCost: Math.floor(price / 3),
-    difficultyClass: 15 + improvementCount * 5,
+    difficultyClass:
+      baseDifficultyClass +
+      (superiorItemDifficultyIncreases[improvementCount] ?? 0),
   };
 }
 
