@@ -369,7 +369,7 @@ const classFeatureDefinitions = {
   "king-of-the-street-2d10": {
     name: "Dono da Rua",
     description:
-      "Seu dano desarmado aumenta para 2d10. Quando usa a ação agredir, você pode realizar dois ataques desarmados; ainda pode usar Golpe Relâmpago para fazer um ataque adicional.",
+      "Para criaturas Médias, seu dano desarmado aumenta para 2d10. Quando usa a ação agredir para fazer um ataque desarmado, você pode fazer dois ataques em vez de um; ainda pode usar Golpe Relâmpago para fazer um terceiro ataque.",
   },
   "self-confidence": {
     name: "Autoconfiança",
