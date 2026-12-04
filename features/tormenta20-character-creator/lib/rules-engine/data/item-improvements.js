@@ -5,6 +5,13 @@ export const superiorItemPriceIncreases = Object.freeze({
   4: 18000,
 });
 
+export const superiorItemDifficultyIncreases = Object.freeze({
+  1: 5,
+  2: 10,
+  3: 15,
+  4: 20,
+});
+
 export const itemImprovements = Object.freeze([
   {
     id: "adjusted",
@@ -164,9 +171,9 @@ export const itemImprovements = Object.freeze([
     id: "telescopic-sight",
     name: "Mira Telescópica",
     categories: ["weapon"],
-    effect: { rangeStep: 1 },
+    effect: { rangeStep: 1, sneakAttackRange: "medium" },
     effectDescription:
-      "Aumenta o alcance em uma categoria; aplicável a armas de disparo, exceto fundas.",
+      "Aumenta o alcance da arma em uma categoria e o alcance do Ataque Furtivo para médio; aplicável a armas de disparo, exceto fundas.",
   },
   {
     id: "powerful",
