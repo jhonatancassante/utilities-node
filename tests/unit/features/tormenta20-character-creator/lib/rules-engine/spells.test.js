@@ -440,7 +440,7 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toContain("–10 se possui uma parte do corpo");
     expect(
       spells.find(({ id }) => id === "sopro-da-salvacao").description,
-    ).toContain("envenenado, ensombrecido");
+    ).toContain("frustrado, lento, paralisado, pasmo ou surdo");
     expect(spells.find(({ id }) => id === "relampago-flamejante-de-reynard").description).toContain("6d6");
     expect(spells.find(({ id }) => id === "relampago-flamejante-de-reynard").description).toContain("12d12");
     expect(spells.find(({ id }) => id === "buraco-negro")).toMatchObject({
