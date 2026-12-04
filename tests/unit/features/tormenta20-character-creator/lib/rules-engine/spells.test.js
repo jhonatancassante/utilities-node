@@ -452,7 +452,7 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(2);
     expect(
       spells.filter(({ area }) => typeof area === "string"),
-    ).toHaveLength(43);
+    ).toHaveLength(46);
     expect(
       spells.filter(({ summary }) => typeof summary === "string"),
     ).toHaveLength(198);
