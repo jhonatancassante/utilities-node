@@ -49,8 +49,25 @@ describe("catálogo de magias de Tormenta20", () => {
           description: expect.any(String),
         }),
       );
-      expect(spell).toHaveProperty("resistance");
+      expect(
+        typeof spell.resistance === "string" || spell.resistance === null,
+      ).toBe(true);
+      expect(
+        typeof spell.specialCosts === "undefined" ||
+          typeof spell.specialCosts === "string",
+      ).toBe(true);
       expect(Array.isArray(spell.enhancements)).toBe(true);
+      expect(
+        spell.enhancements.every(
+          ({ cost, description, specialCosts }) =>
+            typeof cost === "string" &&
+            cost.length > 0 &&
+            typeof description === "string" &&
+            description.length > 0 &&
+            (typeof specialCosts === "undefined" ||
+              typeof specialCosts === "string"),
+        ),
+      ).toBe(true);
     }
 
     expect(

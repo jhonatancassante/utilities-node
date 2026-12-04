@@ -18,6 +18,7 @@ import { itemImprovements } from "@/features/tormenta20-character-creator/lib/ru
 import { specialMaterials } from "@/features/tormenta20-character-creator/lib/rules-engine/data/special-materials.js";
 import { classProgressions } from "@/features/tormenta20-character-creator/lib/rules-engine/data/class-progressions.js";
 import { classPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/class-powers.js";
+import { magicPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/magic-powers.js";
 
 describe("catálogos de Tormenta20", () => {
   test("disponibiliza os seis atributos", () => {
@@ -88,7 +89,27 @@ describe("catálogos de Tormenta20", () => {
         ({ description }) => typeof description === "string" && description.length > 0,
       ),
     ).toBe(true);
+    expect(Object.keys(magicPowers)).toHaveLength(8);
+    expect(
+      Object.values(magicPowers).every(
+        ({ description }) => typeof description === "string" && description.length > 0,
+      ),
+    ).toBe(true);
     expect(Object.keys(classProgressions)).toHaveLength(14);
+    expect(
+      Object.values(classProgressions).every(
+        ({ classPowerLevels, featuresByLevel }) =>
+          classPowerLevels.length === 19 &&
+          classPowerLevels.every((level, index) => level === index + 2) &&
+          Object.entries(featuresByLevel).every(
+            ([level, features]) =>
+              Number(level) >= 1 &&
+              Number(level) <= 20 &&
+              Array.isArray(features) &&
+              features.length > 0,
+          ),
+      ),
+    ).toBe(true);
     expect(Object.keys(classPowers)).toHaveLength(14);
     expect(
       Object.values(classPowers)
