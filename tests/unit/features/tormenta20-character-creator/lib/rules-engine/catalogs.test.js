@@ -99,6 +99,10 @@ describe("catálogos de Tormenta20", () => {
         ignoresRestQuality: true,
       },
     });
+    expect(races.sylph.traits).toMatchObject({
+      immuneToFallDamage: true,
+      fallDamageImmunityEndsWhenUnconscious: true,
+    });
     expect(races.osteon.traits.noBenefitFromFoodItems).toBe(true);
     expect(races.osteon.traits.restRequirement).toEqual({
       requiredHoursPerDay: 8,
