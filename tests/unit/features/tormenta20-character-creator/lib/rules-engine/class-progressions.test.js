@@ -32,6 +32,22 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve corretamente o aprendizado de magias do clérigo", () => {
+    const spellcasting = getClassLevelFeatures("cleric", 1).featureDetails.find(
+      ({ id }) => id === "spellcasting",
+    );
+
+    expect(spellcasting.description).toContain(
+      "começa com três magias de 1º círculo",
+    );
+    expect(spellcasting.description).toContain(
+      "uma nova magia de qualquer círculo que possa lançar a cada nível",
+    );
+    expect(spellcasting.description).toContain(
+      "A cada quatro níveis",
+    );
+  });
+
   test("descreve corretamente o aprendizado de magias do bardo", () => {
     const spellcasting = getClassLevelFeatures("bard", 1).featureDetails.find(
       ({ id }) => id === "spellcasting",
