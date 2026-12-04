@@ -65,6 +65,11 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
       size: "medium",
       movement: { land: 9 },
       defense: 13,
+      savingThrowBonuses: { fortitude: 0, reflexes: 0, will: 0 },
+      situationalAbilities: {
+        avoidsBeingUnawareOfUnperceivedEnemies: false,
+        rerollsConcealmentFailure: false,
+      },
       skillTrainingBonus: 2,
       halfLevel: 0,
     });

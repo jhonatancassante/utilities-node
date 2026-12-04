@@ -68,6 +68,7 @@ describe("criação de personagem de Tormenta20", () => {
   test("aplica Vitalidade aos PV e Fortitude na criação inicial", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
+      versatilitySkills: ["acrobatics"],
       versatilityPower: "vitalidade",
     });
 
