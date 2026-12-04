@@ -188,7 +188,7 @@ describe("catálogos de Tormenta20", () => {
       ),
     ).toBe(true);
     expect(Object.keys(classPowers)).toHaveLength(14);
-    expect(Object.values(classPowers).flat()).toHaveLength(300);
+    expect(Object.values(classPowers).flat()).toHaveLength(296);
     expect(
       Object.values(classPowers)
         .flat()

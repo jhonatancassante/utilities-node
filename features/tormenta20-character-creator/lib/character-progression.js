@@ -671,6 +671,25 @@ export function validateCharacterProgression({
       continue;
     }
 
+    const classFeatureChoices = classFeatureChoicesByLevel.reduce(
+      (choices, choice) => {
+        if (choice.knightPath) {
+          choices[choice.classId] = {
+            ...(choices[choice.classId] || {}),
+            knightPath: choice.knightPath,
+          };
+        }
+        if (choice.paladinBlessing) {
+          choices[choice.classId] = {
+            ...(choices[choice.classId] || {}),
+            paladinBlessing: choice.paladinBlessing,
+          };
+        }
+        return choices;
+      },
+      {},
+    );
+
     const character = {
       level: characterLevel,
       classLevels: { ...classLevels },
@@ -682,6 +701,7 @@ export function validateCharacterProgression({
         ]),
       ),
       classFeatures: currentProgression.classFeatures,
+      classFeatureChoices,
       maximumSpellCircle: currentProgression.maximumSpellCircle,
       attributes: { ...effectiveAttributes },
       trainedSkills: effectiveTrainedSkills.includes("chosen-skill")

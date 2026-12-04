@@ -8,6 +8,29 @@ describe("progressão das classes de Tormenta20", () => {
     expect(Object.keys(classProgressions)).toHaveLength(14);
   });
 
+  test("registra as 167 ocorrências de habilidades nas 14 progressões", () => {
+    const occurrenceCount = Object.values(classProgressions).reduce(
+      (total, progression) =>
+        total +
+        Object.values(progression.featuresByLevel).reduce(
+          (levelTotal, features) => levelTotal + features.length,
+          0,
+        ),
+      0,
+    );
+
+    expect(occurrenceCount).toBe(167);
+    for (const progression of Object.values(classProgressions)) {
+      expect(progression.classPowerLevels).toEqual(
+        Array.from({ length: 19 }, (_, index) => index + 2),
+      );
+      for (const level of Object.keys(progression.featuresByLevel)) {
+        expect(Number(level)).toBeGreaterThanOrEqual(1);
+        expect(Number(level)).toBeLessThanOrEqual(20);
+      }
+    }
+  });
+
   test("concede a escolha de poder de classe a partir do 2º nível", () => {
     expect(getClassLevelFeatures("barbarian", 1).classPowerChoice).toBe(false);
     expect(getClassLevelFeatures("barbarian", 2).classPowerChoice).toBe(true);

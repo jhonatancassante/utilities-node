@@ -622,6 +622,40 @@ describe("progressão de personagens de Tormenta20", () => {
     expect(result.classFeatureChoicesByLevel[0].knightPath).toBe("bastion");
   });
 
+  test("exige o Caminho Montaria para escolher Montaria Corajosa", () => {
+    const levels = [
+      { classId: "knight" },
+      ...["stealth", "perception", "athletics"].map((skillId) => ({
+        classId: "knight",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId },
+        },
+      })),
+      {
+        classId: "knight",
+        power: { type: "class", id: "brave-mount" },
+        featureChoices: { knightPath: "mount" },
+      },
+    ];
+
+    const validResult = validateCharacterProgression({ levels });
+    const invalidResult = validateCharacterProgression({
+      levels: levels.map((entry) =>
+        entry.featureChoices
+          ? { ...entry, featureChoices: { knightPath: "bastion" } }
+          : entry,
+      ),
+    });
+
+    expect(validResult.valid).toBe(true);
+    expect(invalidResult.valid).toBe(false);
+    expect(
+      invalidResult.errors.some((error) => error.includes("brave-mount")),
+    ).toBe(true);
+  });
+
   test("valida a Bênção da Justiça do Paladino no 5º nível de classe", () => {
     const levels = [
       { classId: "paladin" },

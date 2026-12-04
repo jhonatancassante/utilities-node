@@ -186,7 +186,7 @@ const classFeatureDefinitions = {
   "code-of-honor": {
     name: "Código de Honra",
     description:
-      "Você não pode atacar um oponente pelas costas, caído, desprevenido ou incapaz de lutar. Se violar esse código, perde todos os PM e só os recupera após um descanso de um dia.",
+      "Você não pode atacar um oponente pelas costas (ou se beneficiar do bônus de flanquear), caído, desprevenido ou incapaz de lutar. Se violar esse código, perde todos os PM e só pode recuperá-los a partir do próximo dia.",
   },
   ...scaled(
     [2, 3, 4, 5],
@@ -421,7 +421,7 @@ const classFeatureDefinitions = {
   "hero-code": {
     name: "Código do Herói",
     description:
-      "Você deve manter a palavra, ajudar inocentes e agir com honestidade, sem mentir, trapacear ou roubar. Se violar o código, perde todos os PM e só os recupera após um descanso de um dia.",
+      "Você deve sempre manter sua palavra e nunca pode recusar um pedido de ajuda de alguém inocente. Além disso, nunca pode mentir, trapacear ou roubar. Se violar o código, perde todos os PM e só pode recuperá-los a partir do próximo dia.",
   },
   ...scaled(
     [1, 2, 3, 4, 5],

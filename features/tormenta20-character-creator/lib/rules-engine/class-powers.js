@@ -17,6 +17,25 @@ function getClassLevel(classId, character) {
 }
 
 function hasRequirement(requirement, classId, character) {
+  if (requirement.startsWith("class-feature:")) {
+    const [, requiredClassId, featureId, expectedValue] =
+      requirement.split(":");
+    return (
+      character.classFeatureChoices?.[requiredClassId]?.[featureId] ===
+      expectedValue
+    );
+  }
+
+  if (requirement.startsWith("devotee-except:")) {
+    const excludedDeities = requirement
+      .slice("devotee-except:".length)
+      .split(",");
+    return (
+      Boolean(character.deity) &&
+      !excludedDeities.includes(character.deity)
+    );
+  }
+
   if (requirement.startsWith("class-level:")) {
     const requiredLevel = Number(requirement.split(":")[1]);
     return getClassLevel(classId, character) >= requiredLevel;
