@@ -222,7 +222,7 @@ export const itemImprovements = Object.freeze([
     name: "Sob Medida",
     categories: ["armor"],
     requires: ["adjusted"],
-    effect: { armorPenalty: -2 },
+    effect: { armorPenalty: 2 },
     effectDescription:
       "Reduz em 2 a penalidade de armadura para o usuário específico; exige Ajustada.",
   },
