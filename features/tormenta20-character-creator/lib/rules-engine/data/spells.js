@@ -1317,7 +1317,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+2 PM",
-        "description": "Muda a duração para permanente e exige pó de rubi no valor de T$ 50 como componente material. Não pode ser combinado com outros aprimoramentos.",
+        "description": "Muda a duração para permanente e exige pó de rubi no valor de T$ 50 como componente material. Não pode ser usado em conjunto com outros aprimoramentos. Requer 2º círculo.",
         "specialCosts": "Pó de rubi no valor de T$ 50."
       },
       {
@@ -1808,7 +1808,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+5 PM",
-        "description": "Muda o alvo para até cinco criaturas."
+        "description": "Muda o alcance para curto e o alvo para até cinco criaturas."
       },
       {
         "cost": "+5 PM",
@@ -1823,7 +1823,7 @@ const spellDetailsById = {
     "target": "1 criatura, objeto ou local",
     "duration": "sustentada",
     "resistance": null,
-    "description": "Você descobre informações sobre a criatura, objeto ou local tocado. A cada rodada em que mantém a magia, aprende todas as informações sobre o alvo como se tivesse passado em todos os testes de Conhecimento pertinentes; suas habilidades e, se for uma criatura, suas estatísticas de jogo, como raça, classe, nível, atributos, magias, resistências e fraquezas. Se for um item mágico, descobre seu efeito e funcionamento. Também descobre se o alvo está sob influência de alguma magia e todas as informações sobre os efeitos ativos.",
+    "description": "Você descobre informações sobre a criatura, objeto ou local tocado. O que exatamente você descobre depende do mestre: talvez você não descubra tudo que há para saber, mas ganhe pistas para continuar a investigação. A cada rodada em que mantém a magia, aprende todas as informações sobre o alvo como se tivesse passado em todos os testes de Conhecimento pertinentes; suas habilidades e, se for uma criatura, suas estatísticas de jogo, como raça, classe, nível, atributos, magias, resistências e fraquezas. Se for um item mágico, descobre seu efeito e funcionamento. Também descobre se o alvo está sob influência de alguma magia e todas as informações sobre os efeitos ativos.",
     "enhancements": [
       {
         "cost": "+4 PM",
@@ -1847,7 +1847,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+3 PM",
-        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, cria um elo que permite a você ver e ouvir pelos sentidos da criatura, desde que gaste uma ação de movimento. Uma criatura involuntária pode fazer um teste de Vontade para suprimir a magia por uma hora."
+        "description": "Muda o alvo para uma criatura. Em vez do efeito normal, cria um elo que permite a você ver e ouvir pelos sentidos da criatura, desde que gaste uma ação de movimento. Uma criatura involuntária pode fazer um teste de Vontade para suprimir a magia por uma hora. Requer 3º círculo."
       }
     ]
   },
@@ -2048,7 +2048,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "instantânea; ofuscamento pela cena",
     "resistance": "Vontade parcial",
-    "description": "Um cone de luzes brilhantes surge de suas mãos. Animais e humanoides na área ficam atordoados por uma rodada (uma mesma criatura só pode sofrer esse efeito uma vez por cena; Vontade anula) e ofuscados pela cena. A magia não afeta criaturas cegas.",
+    "description": "Um cone de luzes brilhantes surge de suas mãos, deixando os animais e humanoides na área atordoados por 1 rodada e ofuscados pela cena. Caso passem na resistência, não ficam atordoados e não podem mais ser atordoados por esta magia até o fim da cena. Esta magia não afeta criaturas cegas.",
     "enhancements": [
       {
         "cost": "+2 PM",

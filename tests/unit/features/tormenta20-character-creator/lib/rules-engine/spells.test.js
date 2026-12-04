@@ -70,6 +70,148 @@ describe("catálogo de magias de Tormenta20", () => {
     );
   });
 
+  test("confere as magias arcanas das letras G, H, I, J e L na v1.3", () => {
+    const expected = {
+      "globo-de-invulnerabilidade": {
+        circle: 3, school: "abjuration", execution: "padrão",
+        range: "pessoal", target: "você", duration: "sustentada",
+        resistance: null,
+      },
+      hipnotismo: {
+        circle: 1, school: "enchantment", execution: "padrão",
+        range: "curto", target: "1 animal ou humanoide",
+        duration: "1d4 rodadas", resistance: "Vontade anula",
+      },
+      "imagem-espelhada": {
+        circle: 1, school: "illusion", execution: "padrão",
+        range: "pessoal", target: "você", duration: "cena",
+        resistance: null,
+      },
+      imobilizar: {
+        circle: 3, school: "enchantment", execution: "padrão",
+        range: "curto", target: "1 humanoide ou animal",
+        duration: "cena", resistance: "Vontade parcial",
+      },
+      "ilusao-lacerante": {
+        circle: 3, school: "illusion", execution: "padrão",
+        range: "médio", area: "cubo de 9 m", target: null,
+        duration: "sustentada", resistance: "Vontade anula",
+      },
+      invisibilidade: {
+        circle: 2, school: "illusion", execution: "livre",
+        range: "pessoal", target: "você", duration: "1 rodada",
+        resistance: null,
+      },
+      invulnerabilidade: {
+        circle: 5, school: "abjuration", execution: "padrão",
+        range: "pessoal", target: "você", duration: "cena",
+        resistance: null,
+      },
+      "lanca-ignea-de-aleph": {
+        circle: 3, school: "evocation", execution: "padrão",
+        range: "médio", target: "1 criatura",
+        duration: "instantânea; chamas persistem",
+        resistance: "Reflexos parcial",
+      },
+      legiao: {
+        circle: 5, school: "enchantment", execution: "padrão",
+        range: "médio", target: "até 10 criaturas na área",
+        duration: "sustentada", resistance: "Vontade parcial",
+      },
+      "leque-cromatico": {
+        circle: 1, school: "illusion", execution: "padrão",
+        range: "pessoal", area: "cone de 4,5 m", target: null,
+        duration: "instantânea; ofuscamento pela cena",
+        resistance: "Vontade parcial",
+      },
+      libertacao: {
+        circle: 4, school: "abjuration", execution: "padrão",
+        range: "curto", target: "1 criatura", duration: "cena",
+        resistance: null,
+      },
+      "ligacao-telepatica": {
+        circle: 2, school: "divination", execution: "padrão",
+        range: "toque",
+        target: "2 criaturas voluntárias com Inteligência 3 ou maior",
+        duration: "1 dia", resistance: null,
+      },
+      "lendas-e-historias": {
+        circle: 3, school: "divination", execution: "padrão",
+        range: "toque", target: "1 criatura, objeto ou local",
+        duration: "sustentada", resistance: null,
+      },
+      localizacao: {
+        circle: 2, school: "divination", execution: "padrão",
+        range: "pessoal", area: "esfera com 90 m de raio",
+        target: null, duration: "cena", resistance: null,
+      },
+      luz: {
+        circle: 1, school: "evocation", execution: "padrão",
+        range: "curto", target: "1 objeto", duration: "cena",
+        resistance: "Vontade anula se o objeto estiver com uma criatura involuntária",
+      },
+    };
+
+    expect(Object.keys(expected)).toHaveLength(15);
+    for (const [id, fields] of Object.entries(expected)) {
+      expect(getSpellById(id)).toMatchObject(fields);
+    }
+
+    const expectedEnhancementCosts = {
+      "globo-de-invulnerabilidade": ["+4 PM", "+9 PM"],
+      hipnotismo: ["Truque", "+1 PM", "+2 PM", "+2 PM", "+2 PM", "+5 PM"],
+      "imagem-espelhada": ["+2 PM", "+2 PM"],
+      imobilizar: ["+1 PM", "+2 PM", "+3 PM"],
+      "ilusao-lacerante": ["+3 PM", "+4 PM"],
+      invisibilidade: ["+1 PM", "+3 PM", "+3 PM", "+7 PM"],
+      invulnerabilidade: ["+5 PM"],
+      "lanca-ignea-de-aleph": ["+3 PM", "+4 PM"],
+      legiao: ["+1 PM"],
+      "leque-cromatico": ["+2 PM", "+2 PM", "+5 PM"],
+      libertacao: ["+2 PM", "+2 PM", "+2 PM", "+5 PM", "+5 PM"],
+      "ligacao-telepatica": ["+2 PM", "+3 PM"],
+      "lendas-e-historias": ["+4 PM"],
+      localizacao: ["Truque", "+5 PM"],
+      luz: [
+        "+1 PM", "+2 PM", "+2 PM", "+0 PM (Apenas Arcanos)",
+        "+2 PM (Apenas Arcanos)", "+2 PM (Apenas Divinos)",
+        "+5 PM (Apenas Divinos)",
+      ],
+    };
+    for (const [id, costs] of Object.entries(expectedEnhancementCosts)) {
+      expect(getSpellById(id).enhancements.map(({ cost }) => cost)).toEqual(costs);
+    }
+
+    for (const id of [
+      "imobilizar",
+      "invulnerabilidade",
+      "lendas-e-historias",
+      "libertacao",
+      "luz",
+    ]) {
+      expect(
+        spells.filter((spell) => spell.id === id).map(({ type }) => type).sort(),
+      ).toEqual(["arcane", "divine"]);
+    }
+
+    expect(spells.filter(({ name }) => name.startsWith("J"))).toHaveLength(0);
+    expect(getSpellById("leque-cromatico").description).toContain(
+      "não podem mais ser atordoados por esta magia até o fim da cena",
+    );
+    expect(getSpellById("ligacao-telepatica").enhancements[1].description).toContain(
+      "Requer 3º círculo",
+    );
+    expect(getSpellById("lendas-e-historias").description).toContain(
+      "depende do mestre",
+    );
+    expect(getSpellById("libertacao").enhancements[3].description).toContain(
+      "Muda o alcance para curto",
+    );
+    expect(getSpellById("luz").enhancements[2].description).toContain(
+      "Requer 2º círculo",
+    );
+  });
+
   test("confere as magias arcanas das letras D, E e F na v1.3", () => {
     const expected = {
       "deflagracao-de-mana": {
