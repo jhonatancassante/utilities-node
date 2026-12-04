@@ -4,6 +4,8 @@ import {
 } from "@/features/tormenta20-character-creator/lib/rules-engine/data/spells.js";
 import { resolveSpellSelection } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 
+const getSpellById = (id) => spells.find((spell) => spell.id === id);
+
 describe("catálogo de magias de Tormenta20", () => {
   test("mantém magias arcanas e divinas separadas", () => {
     expect(spells.some((spell) => spell.type === "arcane")).toBe(true);
@@ -40,16 +42,21 @@ describe("catálogo de magias de Tormenta20", () => {
       execution: "padrão",
       range: "médio",
       target: "veja texto",
-      duration: "sustentada ou instantânea",
+      duration: "sustentada ou instantânea (veja texto)",
+      resistance: "veja texto",
       enhancements: [
         {
           cost: "+3 PM",
-          description: "Aumenta o limite de peso em 100 kg.",
+          description:
+            "Aumenta o tamanho máximo da criatura em uma categoria (para Grande, Enorme e Colossal) ou dobra a quantidade de espaços do objeto.",
         },
       ],
     });
-    expect(telekinesis.description).toContain("200 kg");
-    expect(telekinesis.description).toContain("Empurrão Violento");
+    expect(telekinesis.description).toContain("objeto de até 10 espaços");
+    expect(telekinesis.description).toContain(
+      "arremessa até 10 objetos (no máximo 10 espaços)",
+    );
+    expect(telekinesis.description).not.toContain("200 kg");
   });
 
   test("completa os dados de magias conforme o texto da edição v1.3", () => {
@@ -319,4 +326,108 @@ describe("motor de regras de Tormenta20 — seleção de magias", () => {
       }).valid,
     ).toBe(false);
   });
+
+  describe("auditoria das magias arcanas da impressão v1.3", () => {
+    test("mantém Hipnotismo com o aprimoramento de +5 PM", () => {
+      const hypnotism = getSpellById("hipnotismo");
+
+      expect(hypnotism.enhancements).toContainEqual({
+        cost: "+5 PM",
+        description:
+          "Também afeta construtos, espíritos, monstros e mortos-vivos na área. Requer 3º círculo.",
+      });
+    });
+
+    test("não mantém o registro órfão telecinese", () => {
+      expect(getSpellById("telecinese")).toBeUndefined();
+      expect(getSpellById("telecinesia")).toBeDefined();
+    });
+
+    test("descreve o surgimento e o movimento do Assassino Fantasmagórico", () => {
+      const spell = getSpellById("assassino-fantasmagorico");
+
+      expect(spell.description).toContain("o espectro surge adjacente a você");
+      expect(spell.description).toContain("sempre no fim do seu turno");
+    });
+
+    test("descreve as tentativas de fuga do Buraco Negro", () => {
+      const spell = getSpellById("buraco-negro");
+
+      expect(spell.description).toContain("podem escapar se arrastando");
+      expect(spell.description).toContain("podem gastar outra para tentar novamente");
+    });
+
+    test("descreve a queda, o aprisionamento e a fuga em Chuva de Meteoros", () => {
+      const spell = getSpellById("chuva-de-meteoros");
+
+      expect(spell.description).toContain("ficam caídas e presas sob os escombros");
+      expect(spell.description).toContain(
+        "Uma criatura agarrada pode escapar gastando uma ação padrão",
+      );
+    });
+
+    test("permite ordenar os esqueletos de Conjurar Mortos-Vivos a atacar", () => {
+      const spell = getSpellById("conjurar-mortos-vivos");
+
+      expect(spell.description).toContain(
+        "uma ação padrão para fazê-los causar dano a criaturas adjacentes",
+      );
+    });
+
+    test("inclui a alternância de visibilidade em Forma Etérea", () => {
+      const spell = getSpellById("forma-eterea");
+
+      expect(spell.description).toContain(
+        "pode alternar entre visível e invisível como ação livre",
+      );
+    });
+
+    test("permite entrar e sair do Globo de Invulnerabilidade", () => {
+      const spell = getSpellById("globo-de-invulnerabilidade");
+
+      expect(spell.description).toContain("pode entrar ou sair livremente");
+    });
+
+    test("usa o teste de Vontade do conjurador em Dificultar Detecção", () => {
+      const spell = getSpellById("dificultar-deteccao");
+
+      expect(spell.description).toContain("deve fazer um teste de Vontade");
+      expect(spell.description).not.toContain("teste de Vontade do alvo");
+    });
+
+    test("não exige 4º círculo no aprimoramento de +9 PM de Âncora Dimensional", () => {
+      const spell = getSpellById("ancora-dimensional");
+      const enhancement = spell.enhancements.find(
+        (item) => item.cost === "+9 PM",
+      );
+
+      expect(enhancement.description).not.toContain("Requer 4º círculo");
+    });
+  });
+
+
+  describe("auditoria complementar de campos e efeitos arcanos", () => {
+    test("mantém o alcance curto e a ausência de resistência em Âncora Dimensional", () => {
+      const spell = getSpellById("ancora-dimensional");
+
+      expect(spell).toMatchObject({
+        range: "curto",
+        target: "1 criatura ou objeto",
+        duration: "cena",
+        resistance: null,
+      });
+    });
+
+    test("descreve a ação completa e o dano ao bloco de gelo em Raio Polar", () => {
+      const spell = getSpellById("raio-polar");
+
+      expect(spell.description).toContain(
+        "pode gastar uma ação completa para fazer um teste de Atletismo",
+      );
+      expect(spell.description).toContain(
+        "cada vez que passar no teste, causa 10 pontos de dano ao bloco",
+      );
+    });
+  });
+
 });
