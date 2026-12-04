@@ -237,7 +237,7 @@ export const raceFeatureDescriptions = Object.freeze({
   "faerie-magic": {
     name: "Magia das Fadas",
     description:
-      "Escolha duas magias entre Criar Ilusão, Enfeitiçar, Luz e Sono. Você pode lançá-las usando Carisma como atributo-chave; se aprender uma delas novamente, seu custo diminui em 1 PM.",
+      "Escolha duas magias entre Criar Ilusão, Enfeitiçar, Luz e Sono. Você pode lançá-las usando Carisma como atributo-chave; Luz é lançada como magia arcana. Se aprender uma delas novamente, seu custo diminui em 1 PM.",
   },
   "divine-heritage": {
     name: "Herança Divina",
