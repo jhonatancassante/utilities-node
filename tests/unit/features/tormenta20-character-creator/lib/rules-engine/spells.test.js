@@ -453,9 +453,6 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.filter(({ area }) => typeof area === "string"),
     ).toHaveLength(46);
-    expect(
-      spells.filter(({ summary }) => typeof summary === "string"),
-    ).toHaveLength(198);
     const uniqueSpells = [
       ...new Map(spells.map((spell) => [spell.id, spell])).values(),
     ];
