@@ -331,6 +331,12 @@ describe("catálogo de magias de Tormenta20", () => {
       ({ id }) => id === "controlar-a-gravidade",
     );
     const timeControl = spells.find(({ id }) => id === "controlar-o-tempo");
+    const instantSummoning = spells.find(
+      ({ id }) => id === "convocacao-instantanea",
+    );
+    const controlEarth = spells.find(({ id }) => id === "controlar-terra");
+    const controlPlants = spells.find(({ id }) => id === "controlar-plantas");
+    const boneWall = spells.find(({ id }) => id === "muralha-de-ossos");
     const crusaderMantle = spells.find(({ id }) => id === "manto-do-cruzado");
 
     expect(perfectAppearance.description).toContain(
@@ -418,6 +424,18 @@ describe("catálogo de magias de Tormenta20", () => {
     );
     expect(timeControl.description).toContain(
       "reaparece no espaço vazio mais próximo",
+    );
+    expect(instantSummoning.enhancements).toHaveLength(4);
+    expect(instantSummoning.enhancements[1].specialCosts).toContain(
+      "T$ 1.000",
+    );
+    expect(controlEarth.enhancements).toHaveLength(2);
+    expect(controlPlants.enhancements).toHaveLength(4);
+    expect(boneWall.description).toContain(
+      "se falhar, sofre 4d8 pontos de dano de corte",
+    );
+    expect(boneWall.enhancements[1].description).toContain(
+      "efeitos normais de estar agarrada pela magia",
     );
     expect(crusaderMantle.description).toContain(
       "sofrerem 2d8 pontos de dano de trevas",
