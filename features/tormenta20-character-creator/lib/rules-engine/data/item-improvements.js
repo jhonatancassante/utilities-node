@@ -182,8 +182,6 @@ export const itemImprovements = Object.freeze([
     effect: { firstRoundDefense: 5 },
     effectDescription:
       "Em ambiente iluminado, concede +5 na Defesa apenas na primeira rodada.",
-    sourceNote:
-      "A descrição detalhada da melhoria indica +5, embora a tabela-resumo do PDF v1.2 apresente +2; foi adotado o valor da descrição detalhada.",
   },
   {
     id: "precise",

@@ -291,6 +291,7 @@ export const races = Object.freeze({
       darkvision: true,
       immunities: ["fatigue", "metabolic-effects", "darkness", "poison"],
       doesNotNeed: ["breathing", "food", "sleep"],
+      noBenefitFromFoodItems: true,
       healingLightDealsDamage: true,
       darknessDamageRestoresHitPoints: true,
       recoveryRequirement: "eight-hours-under-starlight-or-underground",
