@@ -281,7 +281,7 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "lagrimas-de-wynna").enhancements[1]
         .specialCosts,
-    ).toContain("sacrifício adicional de 1 PM");
+    ).toContain("Sacrifício adicional de 1 PM");
     expect(
       spells.find(({ id }) => id === "colera-de-azgher").description,
     ).toContain("em chamas");
