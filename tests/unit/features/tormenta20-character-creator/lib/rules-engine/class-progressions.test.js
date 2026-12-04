@@ -107,6 +107,17 @@ describe("progressão das classes de Tormenta20", () => {
     expect(feature.description).not.toContain("teste de perícia ou de ataque");
   });
 
+  test("descreve corretamente Dono da Rua", () => {
+    const feature = getClassLevelFeatures(
+      "fighter",
+      20,
+    ).featureDetails.find(({ id }) => id === "king-of-the-street-2d10");
+
+    expect(feature.description).toContain("Para criaturas Médias");
+    expect(feature.description).toContain("dois ataques em vez de um");
+    expect(feature.description).toContain("um terceiro ataque");
+  });
+
   test("descreve corretamente os efeitos de Realeza", () => {
     const royalty = getClassLevelFeatures("noble", 20).featureDetails.find(
       ({ id }) => id === "royalty",
