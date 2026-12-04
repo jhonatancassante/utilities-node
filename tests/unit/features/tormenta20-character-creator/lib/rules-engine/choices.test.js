@@ -490,73 +490,11 @@ describe("motor de regras de Tormenta20 — devoções", () => {
     expect(canChooseDeity({ deityId: "nimb", raceId: "qareen" }).eligible).toBe(true);
   });
 
-  test("respeita as listas de devoção específicas de druida e paladino", () => {
-    expect(
-      canChooseDeity({
-        deityId: "aharadak",
-        raceId: "human",
-        classIds: ["druid"],
-      }).eligible,
-    ).toBe(false);
-    expect(
-      canChooseDeity({
-        deityId: "allihanna",
-        raceId: "human",
-        classIds: ["druid"],
-      }).eligible,
-    ).toBe(true);
-    expect(
-      canChooseDeity({
-        deityId: "aharadak",
-        raceId: "human",
-        classIds: ["paladin"],
-      }).eligible,
-    ).toBe(false);
-    expect(
-      canChooseDeity({
-        deityId: "valkaria",
-        raceId: "human",
-        classIds: ["paladin"],
-      }).eligible,
-    ).toBe(true);
-    expect(
-      canChooseDeity({
-        deityId: "aharadak",
-        raceId: "human",
-        classIds: ["druid", "paladin"],
-      }).eligible,
-    ).toBe(false);
-  });
-
-  test("aplica a restrição mais específica em personagens multiclasse", () => {
+  test("aceita uma classe permitida em personagens multiclasse", () => {
     expect(
       canChooseDeity({
         deityId: "arsenal",
         raceId: "goblin",
-        classIds: ["barbarian", "rogue"],
-      }).eligible,
-    ).toBe(false);
-
-    expect(
-      canChooseDeity({
-        deityId: "azgher",
-        raceId: "goblin",
-        classIds: ["barbarian", "hunter"],
-      }).eligible,
-    ).toBe(true);
-
-    expect(
-      canChooseDeity({
-        deityId: "azgher",
-        raceId: "goblin",
-        classIds: ["cleric", "rogue"],
-      }).eligible,
-    ).toBe(false);
-
-    expect(
-      canChooseDeity({
-        deityId: "arsenal",
-        raceId: "human",
         classIds: ["barbarian", "rogue"],
       }).eligible,
     ).toBe(true);

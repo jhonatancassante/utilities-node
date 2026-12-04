@@ -697,20 +697,6 @@ export function resolveClassSkillSelection({
   };
 }
 
-const classSpecificDeityIds = Object.freeze({
-  druid: ["allihanna", "megalokk", "oceano"],
-  paladin: [
-    "azgher",
-    "khalmyr",
-    "lena",
-    "linwu",
-    "marah",
-    "tannaToh",
-    "thyatis",
-    "valkaria",
-  ],
-});
-
 export function canChooseDeity({
   deityId,
   raceId,
@@ -754,47 +740,8 @@ export function canChooseDeity({
     }
   }
 
-  const restrictedClasses = classIds.filter((classId) => classId !== "cleric");
-  const hasClassSpecificDeityList = restrictedClasses.some((classId) =>
-    Object.hasOwn(classSpecificDeityIds, classId),
-  );
-  const classAllowsDeity = (classId) => {
-    if (classSpecificDeityIds[classId]) {
-      return classSpecificDeityIds[classId].includes(deity.id);
-    }
-
-    return (
-      deity.allowedClasses === "any" ||
-      deity.allowedClasses.includes(classId)
-    );
-  };
-
-  if (hasClassSpecificDeityList) {
-    const classesAllowed = restrictedClasses.every(classAllowsDeity);
-
-    return classesAllowed
-      ? { eligible: true, reason: null }
-      : {
-          eligible: false,
-          reason: "A classe do personagem não permite esta devoção.",
-        };
-  }
-
-  if (raceId === "human") {
+  if (raceId === "human" || classIds.includes("cleric")) {
     return { eligible: true, reason: null };
-  }
-
-  if (classIds.length > 1) {
-    const classesAllowed =
-      restrictedClasses.length === 0 ||
-      restrictedClasses.every(classAllowsDeity);
-
-    return classesAllowed
-      ? { eligible: true, reason: null }
-      : {
-          eligible: false,
-          reason: "As classes do personagem não compartilham esta devoção.",
-        };
   }
 
   const effectiveRace = raceId === "suraggel" ? lineage : raceId;
@@ -806,9 +753,9 @@ export function canChooseDeity({
   }
 
   const classesAllowed =
-    classIds.length > 0 &&
-    (restrictedClasses.length === 0 ||
-      restrictedClasses.every(classAllowsDeity));
+    deity.allowedClasses === "any" ||
+    (classIds.length > 0 &&
+      classIds.some((classId) => deity.allowedClasses.includes(classId)));
 
   return classesAllowed
     ? { eligible: true, reason: null }

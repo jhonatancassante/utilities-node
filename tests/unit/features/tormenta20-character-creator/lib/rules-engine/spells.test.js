@@ -33,6 +33,25 @@ describe("catálogo de magias de Tormenta20", () => {
   });
 
 
+  test("inclui os dados completos de Telecinesia", () => {
+    const telekinesis = spells.find(({ id }) => id === "telecinesia");
+
+    expect(telekinesis).toMatchObject({
+      execution: "padrão",
+      range: "médio",
+      target: "veja texto",
+      duration: "sustentada ou instantânea",
+      enhancements: [
+        {
+          cost: "+3 PM",
+          description: "Aumenta o limite de peso em 100 kg.",
+        },
+      ],
+    });
+    expect(telekinesis.description).toContain("200 kg");
+    expect(telekinesis.description).toContain("Empurrão Violento");
+  });
+
   test("inclui dados estruturados e aprimoramentos em todas as magias", () => {
     const detailedSpellIds = spells.map(({ id }) => id);
 
@@ -100,9 +119,19 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "salto-dimensional").enhancements,
     ).toHaveLength(4);
-    expect(
-      spells.find(({ id }) => id === "transmutar-objetos").enhancements,
-    ).toHaveLength(1);
+    const transmuteObjects = spells.find(
+      ({ id }) => id === "transmutar-objetos",
+    );
+
+    expect(transmuteObjects.enhancements).toHaveLength(6);
+    expect(transmuteObjects.enhancements.map(({ cost }) => cost)).toEqual([
+      "Truque",
+      "+1 PM",
+      "+2 PM",
+      "+3 PM",
+      "+5 PM",
+      "+9 PM",
+    ]);
     expect(
       spells.find(({ id }) => id === "sonho").enhancements,
     ).toHaveLength(1);
@@ -130,9 +159,15 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "duplicata-ilusoria").enhancements,
     ).toHaveLength(1);
-    expect(
-      spells.find(({ id }) => id === "muralha-elemental").enhancements,
-    ).toHaveLength(4);
+    const elementalWall = spells.find(
+      ({ id }) => id === "muralha-elemental",
+    );
+
+    expect(elementalWall.enhancements).toHaveLength(2);
+    expect(elementalWall.enhancements.map(({ cost }) => cost)).toEqual([
+      "+2 PM",
+      "+4 PM",
+    ]);
     expect(
       spells.find(({ id }) => id === "marionete").enhancements,
     ).toHaveLength(0);
@@ -147,7 +182,7 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(2);
     expect(
       spells.find(({ id }) => id === "selo-de-mana").enhancements,
-    ).toHaveLength(3);
+    ).toMatchObject([{ cost: "+4 PM" }]);
     expect(
       spells.find(({ id }) => id === "tentaculos-de-trevas").enhancements,
     ).toHaveLength(2);
@@ -164,7 +199,7 @@ describe("catálogo de magias de Tormenta20", () => {
       spells.find(({ id }) => id === "semiplano").enhancements,
     ).toHaveLength(2);
     expect(
-      spells.find(({ id }) => id === "telecinese").enhancements,
+      spells.find(({ id }) => id === "telecinesia").enhancements,
     ).toMatchObject([{ cost: "+3 PM" }]);
     expect(spells.find(({ id }) => id === "abencoar-alimentos").enhancements[0].cost).toBe("Truque");
     expect(spells.find(({ id }) => id === "caminhos-da-natureza").enhancements[0].cost).toBe("Truque");
@@ -209,7 +244,7 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(3);
     expect(
       spells.find(({ id }) => id === "rogar-maldicao").enhancements,
-    ).toHaveLength(0);
+    ).toMatchObject([{ cost: "+3 PM" }, { cost: "+7 PM" }]);
     expect(
       spells.find(({ id }) => id === "controlar-madeira").enhancements,
     ).toHaveLength(4);
@@ -455,10 +490,10 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(4);
     expect(
       spells.find(({ id }) => id === "missao-divina").enhancements,
-    ).toHaveLength(1);
+    ).toMatchObject([{ cost: "+2 PM" }, { cost: "+4 PM" }]);
     expect(
       spells.find(({ id }) => id === "poeira-da-podridao").enhancements,
-    ).toHaveLength(2);
+    ).toMatchObject([{ cost: "+2 PM" }]);
     expect(
       spells.find(({ id }) => id === "conceder-milagre").enhancements,
     ).toHaveLength(1);
