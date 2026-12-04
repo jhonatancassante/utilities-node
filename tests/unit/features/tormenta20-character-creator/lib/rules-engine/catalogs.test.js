@@ -226,6 +226,9 @@ describe("catálogos de Tormenta20", () => {
     expect(equipmentItems).toHaveLength(121);
     expect(ammunition).toHaveLength(4);
     expect(itemImprovements).toHaveLength(29);
+    expect(
+      itemImprovements.find(({ id }) => id === "custom-fit").effect.armorPenalty,
+    ).toBe(2);
     expect(specialMaterials).toHaveLength(6);
   });
 
