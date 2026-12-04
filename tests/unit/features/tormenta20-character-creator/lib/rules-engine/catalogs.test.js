@@ -104,6 +104,11 @@ describe("catálogos de Tormenta20", () => {
     expect(rubySteel.effect.esoteric).toContain("imunidades a dano de lefou");
     expect(rubySteel.effect.weapon).not.toContain("lefeu");
 
+    const redMatter = specialMaterials.find(({ id }) => id === "red-matter");
+    expect(redMatter.effect.any).toContain("–2 em testes de perícias baseadas em Carisma");
+    expect(redMatter.effect.armor).toContain("Lefou ignoram este efeito");
+    expect(redMatter.effect.armor).not.toContain("Lefeu");
+
     const eternalIce = specialMaterials.find(({ id }) => id === "eternal-ice");
     expect(eternalIce.effect.armor).toContain("Redução de dano de fogo");
 

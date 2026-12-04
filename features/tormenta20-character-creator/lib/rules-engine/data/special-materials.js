@@ -94,8 +94,9 @@ export const specialMaterials = Object.freeze([
     effect: {
       weapon:
         "+1d6 de dano; o usuário perde 1 PV por acerto. Lefou e lefeu são imunes aos dois efeitos.",
+      any: "Impõe –2 em testes de perícias baseadas em Carisma, exceto Intimidação.",
       armor:
-        "Impõe –2 em perícias baseadas em Carisma, exceto Intimidação. Escudos e armaduras leves: 10% de chance de falha; armaduras pesadas: 25%. Lefeu ignoram a chance de falha.",
+        "Escudos e armaduras leves: 10% de chance de falha; armaduras pesadas: 25%. Lefou ignoram este efeito.",
       esoteric:
         "Você e todos os inimigos em alcance curto sofrem –2 em testes de resistência contra efeitos mágicos.",
     },
