@@ -17,12 +17,13 @@ Os catálogos de raças, classes e equipamentos não recebem descrições própr
 
 ## Dados descritivos
 
-- Poderes expõem o campo `description`, separado dos dados mecânicos e pré-requisitos.
+- Poderes gerais, concedidos, de origem e da Tormenta expõem `description`, separado dos dados mecânicos e pré-requisitos.
+- Poderes de classe expõem `effectDescription`, preservando o nome do campo já utilizado pelo motor.
 - Magias expõem `execution`, `range`, `effect`, `target`, `duration`, `resistance`, `specialCosts`, `description` e uma lista de `enhancements` com seus custos e efeitos.
 - Custos especiais podem existir na magia ou em um aprimoramento específico.
 - Habilidades de armas são armazenadas em `abilities` como nomes, sem textos explicativos.
 
-Os dados descritivos estão sendo preenchidos por comparação direta com os PDFs da versão 1.3; a ausência de um detalhe no catálogo não deve ser interpretada como ausência da regra no livro.
+Os dados descritivos foram conferidos por comparação direta com os PDFs da versão 1.3. As descrições são paráfrases fiéis para consulta no site, preservando efeitos, requisitos, condições, números e aprimoramentos, sem reproduzir literalmente o texto editorial.
 
 ## Fonte e licença
 
