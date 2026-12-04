@@ -152,12 +152,6 @@ const grantedPowerDescriptions = {
   "zumbificar": "Como ação completa e gastando 3 PM, reanima por um dia o cadáver adjacente de uma criatura Pequena ou Média como parceiro iniciante combatente, fortão ou guardião. Ao sofrer dano, pode sacrificar o parceiro para receber apenas metade do dano, destruindo o cadáver."
 };
 
-const additionalRequirementsById = {
-  "dom-da-imortalidade": { classId: "paladin" },
-  "dom-da-ressurreicao": { classId: "cleric" },
-  "teurgista-mistico": { classFeature: "spellcasting" },
-};
-
 const mutuallyExclusivePowerIds = {
   "dom-da-imortalidade": ["dom-da-ressurreicao"],
   "dom-da-ressurreicao": ["dom-da-imortalidade"],
