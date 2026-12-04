@@ -23,10 +23,12 @@ Os catálogos de raças, classes e equipamentos não recebem descrições própr
 - Custos especiais podem existir na magia ou em um aprimoramento específico.
 - Habilidades de armas são armazenadas em `abilities` como nomes, sem textos explicativos.
 
-Os dados descritivos foram conferidos por comparação direta com os PDFs da versão 1.3. As descrições são paráfrases fiéis para consulta no site, preservando efeitos, requisitos, condições, números e aprimoramentos, sem reproduzir literalmente o texto editorial.
+As descrições são paráfrases para consulta no site e devem preservar efeitos, requisitos, condições, números e aprimoramentos, sem reproduzir literalmente o texto editorial. Os testes automatizados verificam a presença e a estrutura dos dados descritivos e dos aprimoramentos.
 
 ## Fonte e licença
 
-Fonte normativa desta atualização: Tormenta20 — Edição Jogo do Ano, versão 1.3, nos cinco arquivos PDF contidos em `Arquivos 1.3.zip`, fornecido para esta tarefa.
+Fonte normativa desta atualização: livro básico oficial **Tormenta20 — Edição Jogo do Ano, versão 1.3**, disponibilizado pela Jambô Editora em [PDF oficial](https://jamboeditora.com.br/wp-content/uploads/2024/12/Tormenta20-Edicao-Jogo-do-Ano-v1.3.pdf).
+
+Os cinco PDFs recuperados do arquivo `Arquivos.zip` estavam identificados como versão 1.2; por isso, não são tratados como fonte normativa desta branch.
 
 Projeto não oficial sujeito à Licença Aberta da Jambô: https://jamboeditora.com.br/licenca-aberta/. A implementação final deverá cumprir as exigências de identificação, selo e avisos aplicáveis antes da publicação.
