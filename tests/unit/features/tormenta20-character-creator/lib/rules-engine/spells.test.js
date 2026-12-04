@@ -274,6 +274,19 @@ describe("catálogo de magias de Tormenta20", () => {
       spells.find(({ id }) => id === "servo-morto-vivo").enhancements[1]
         .specialCosts,
     ).toContain("T$ 1.000");
+    expect(
+      spells.find(({ id }) => id === "lagrimas-de-wynna").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "lagrimas-de-wynna").enhancements[1]
+        .specialCosts,
+    ).toContain("sacrifício adicional de 1 PM");
+    expect(
+      spells.find(({ id }) => id === "colera-de-azgher").description,
+    ).toContain("em chamas");
+    expect(
+      spells.find(({ id }) => id === "furia-do-panteao").description,
+    ).toContain("Trovões");
   });
 
   test("filtra magias por tipo, círculo e escola", () => {
