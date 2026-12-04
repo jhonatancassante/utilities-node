@@ -29,6 +29,28 @@ describe("catálogos de Tormenta20", () => {
     expect(Object.keys(classes)).toHaveLength(14);
   });
 
+  test("preserva restrições e recuperação das habilidades raciais da v1.3", () => {
+    expect(races.minotaur.traits.naturalWeapon).toMatchObject({
+      extraAttackCost: 1,
+      extraAttackLimit: "once-per-round",
+      requiresOtherWeaponAttack: true,
+    });
+    expect(races.trog.traits.naturalWeapon).toMatchObject({
+      extraAttackCost: 1,
+      extraAttackLimit: "once-per-round",
+      requiresOtherWeaponAttack: true,
+    });
+    expect(races.trog.traits.foulOdor.successfulSaveImmunityDays).toBe(1);
+    expect(races.golem.traits).toMatchObject({
+      noBenefitFromFoodItems: true,
+      restRequirement: {
+        requiredInertHoursPerDay: 8,
+        recoversHitPointsAndMana: true,
+        ignoresRestQuality: true,
+      },
+    });
+  });
+
   test("disponibiliza as perícias e origens do catálogo inicial", () => {
     expect(Object.keys(skills)).toHaveLength(29);
     expect(origins).toHaveLength(35);
