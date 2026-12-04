@@ -771,7 +771,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos parcial",
-    "description": "Cria quatro esferas — ácido, eletricidade, fogo e frio — que voam até pontos escolhidos e explodem em áreas de 12 metros de raio, causando 6d6 de dano do respectivo tipo. Cada criatura atingida por mais de uma esfera faz um teste separado para cada explosão. Quem falhar também sofre o efeito correspondente: ácido deixa vulnerável até o fim da cena; eletricidade atordoa por uma rodada, uma vez por cena; fogo deixa em chamas; frio deixa lento até o fim da cena.",
+    "description": "Cria quatro esferas — ácido, eletricidade, fogo e frio — que voam até pontos escolhidos e explodem em áreas de 12 metros de raio, causando 6d6 de dano do respectivo tipo. Você pode mirar cada esfera em uma criatura ou ponto diferente. Cada criatura atingida por mais de uma esfera faz um teste separado para cada explosão. Quem falhar também sofre o efeito correspondente: ácido deixa vulnerável até o fim da cena; eletricidade atordoa por uma rodada, uma vez por cena; fogo deixa em chamas; frio deixa lento até o fim da cena.",
     "enhancements": [
       {
         "cost": "+5 PM",
