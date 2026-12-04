@@ -2479,11 +2479,17 @@ const spellDetailsById = {
   "mapear": {
     "execution": "padrão",
     "range": "toque",
-    "effect": "Desenha um mapa da região em uma superfície plana.",
-    "target": "1 superfície ou objeto plano",
-    "duration": "cena",
+    "effect": "Desenha um mapa da região em uma superfície plana ou revela a rota mais direta para entrar ou sair de um lugar.",
+    "target": "1 superfície ou objeto plano; com aprimoramento, 1 criatura",
+    "duration": "cena; com aprimoramento, 1 hora",
     "resistance": null,
-    "description": "Uma fagulha percorre a superfície afetada, queimando-a enquanto desenha um mapa da região onde você está. Se conhecer o lugar, o mapa será completo; caso contrário, apresentará apenas um esboço geral e um ponto de referência. A magia não revela criaturas nem objetos, apenas o terreno e suas características."
+    "description": "Uma fagulha percorre a superfície afetada, queimando-a enquanto desenha um mapa da região onde você está. A área representada tem até 10 km de lado. Se conhecer o lugar, o mapa será completo; caso contrário, mostrará um esboço geral, um ponto de referência e um local de interesse, definidos pelo mestre. Se você estiver em uma construção, o mapa mostra o andar em que se encontra. A magia revela o terreno e suas características, mas não criaturas ou objetos.",
+    "enhancements": [
+      {
+        "cost": "+3 PM",
+        "description": "Muda o alvo para 1 criatura e a duração para 1 hora. A criatura tocada descobre o caminho mais direto para entrar ou sair de um lugar. A magia não revela a localização de criaturas ou objetos. Se o caminho exigir mais de uma hora, o conhecimento se perde."
+      }
+    ]
   },
   "silencio": {
     "execution": "padrão",
@@ -3316,7 +3322,7 @@ const spellDetailsById = {
     "target": "área: esfera com 6 m de raio",
     "duration": "instantânea",
     "resistance": "Fortitude parcial",
-    "description": "Uma explosão de luzes e sons desorientadores afeta as criaturas conforme seu nível ou ND. Alvos de nível ou ND 4 ou menor que falhem ficam inconscientes; se passarem, ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena. Alvos de nível ou ND entre 5 e 9 que falhem ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena; se passarem, ficam atordoados por uma rodada e enjoados por 1d4 rodadas."
+    "description": "Uma explosão de luzes estroboscópicas e sons cacofônicos desorienta as criaturas conforme seu nível ou ND. Alvos de nível ou ND 4 ou menor que falhem ficam inconscientes; se passarem, ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena. Alvos de nível ou ND entre 5 e 9 que falhem ficam atordoados por 1d4 rodadas e enjoados pelo restante da cena; se passarem, ficam atordoados por uma rodada e enjoados por 1d4 rodadas. Alvos de nível ou ND 10 ou maior que falhem ficam atordoados por uma rodada e enjoados por 1d4 rodadas; se passarem, ficam desprevenidos e enjoados por uma rodada. Uma criatura só pode ser atordoada por esta magia uma vez por cena."
   },
   "selo-de-mana": {
     "execution": "padrão",
@@ -3736,7 +3742,13 @@ const spellDetailsById = {
     "target": "área: cone de 30 m",
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
-    "description": "Após entoar longos cânticos, você dispara uma carga de energia que varre uma enorme área à sua frente, causando 20d12 pontos de dano de essência."
+    "description": "Após entoar longos cânticos, você dispara uma carga de energia que varre uma enorme área à sua frente, causando 20d12 pontos de dano de essência em todas as criaturas, construções e objetos livres atingidos. A magia é lenta e pode provocar danos colaterais consideráveis.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta o dano em +1d12."
+      }
+    ]
   },
   "requiem": {
     "execution": "completa",
