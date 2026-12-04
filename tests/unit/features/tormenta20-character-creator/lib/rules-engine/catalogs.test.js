@@ -54,6 +54,16 @@ describe("catálogos de Tormenta20", () => {
     }
   });
 
+  test("identifica Luz como magia arcana em Magia das Fadas", () => {
+    const feature = getRaceFeatureDetails("sylph").find(
+      ({ id }) => id === "faerie-magic",
+    );
+
+    expect(feature.description).toContain(
+      "Luz é lançada como magia arcana",
+    );
+  });
+
   test("preserva restrições e recuperação das habilidades raciais da v1.3", () => {
     expect(races.minotaur.traits.naturalWeapon).toMatchObject({
       extraAttackCost: 1,
