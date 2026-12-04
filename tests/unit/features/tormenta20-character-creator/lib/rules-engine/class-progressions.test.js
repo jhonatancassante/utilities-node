@@ -163,6 +163,23 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve corretamente as escolas e o aprendizado de magias do druida", () => {
+    const spellcasting = getClassLevelFeatures("druid", 1).featureDetails.find(
+      ({ id }) => id === "spellcasting",
+    );
+
+    expect(spellcasting.description).toContain(
+      "essa escolha não pode ser mudada",
+    );
+    expect(spellcasting.description).toContain(
+      "magias divinas dessas escolas",
+    );
+    expect(spellcasting.description).toContain(
+      "duas magias de 1º círculo",
+    );
+    expect(spellcasting.description).toContain("a cada nível par");
+  });
+
   test("descreve corretamente o aprendizado de magias do bardo", () => {
     const spellcasting = getClassLevelFeatures("bard", 1).featureDetails.find(
       ({ id }) => id === "spellcasting",
