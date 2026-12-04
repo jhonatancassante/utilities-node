@@ -3150,7 +3150,7 @@ const spellDetailsById = {
     duration: "instantânea",
     resistance: null,
     description:
-      "Transporta o conjurador para um local escolhido dentro do alcance. Não é necessário enxergar o destino nem ter linha de efeito até ele; basta imaginá-lo. Se o espaço escolhido estiver ocupado, o conjurador reaparece no espaço desocupado mais próximo.",
+      "Transporta o conjurador para um local escolhido dentro do alcance. Não é necessário enxergar o destino nem ter linha de efeito até ele; basta imaginá-lo. Se o espaço escolhido estiver ocupado, o conjurador reaparece no espaço desocupado mais próximo. Uma vez transportadas, criaturas não podem agir até a rodada seguinte.",
     enhancements: [
       {
         cost: "+1 PM",
@@ -3164,7 +3164,7 @@ const spellDetailsById = {
       {
         cost: "+2 PM",
         description:
-          "Muda a execução para reação. Concede +5 na Defesa e nos testes de Reflexos contra um ataque ou efeito prestes a atingir o conjurador; depois da resolução, ele salta para um espaço adjacente.",
+          "Muda a execução para reação. Em vez do normal, o conjurador salta para um espaço adjacente (1,5 m), recebendo +5 na Defesa e em testes de Reflexos contra um ataque ou efeito que esteja prestes a atingi-lo.",
       },
       {
         cost: "+3 PM",
@@ -3485,7 +3485,11 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+2 PM",
-        "description": "Aumenta o comprimento em 15 m e a altura em 3 m, até o máximo de 60 m de comprimento e 9 m de altura."
+        "description": "Aumenta o dano por atravessar a muralha em +2d6."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Aumenta o comprimento em +15 m e a altura em +3 m, até 60 m de comprimento e 9 m de altura."
       },
       {
         "cost": "+4 PM",
@@ -3649,7 +3653,7 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+3 PM",
-        "description": "Aumenta o comprimento em +15 m e a altura em +3 m, até 60 m de comprimento e 15 m de altura."
+        "description": "Aumenta o comprimento em +15 m e a altura em +3 m."
       },
       {
         "cost": "+5 PM",
