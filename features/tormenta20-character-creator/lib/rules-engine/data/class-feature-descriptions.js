@@ -105,7 +105,7 @@ const classFeatureDefinitions = {
   audacity: {
     name: "Audácia",
     description:
-      "Quando faz um teste de perícia baseado em Carisma, você pode gastar 2 PM para somar novamente seu modificador de Carisma ao resultado. A habilidade não pode ser usada em testes de ataque.",
+      "Quando faz qualquer teste de perícia, você pode gastar 2 PM para somar seu modificador de Carisma ao resultado. A habilidade não pode ser usada em testes de ataque.",
   },
   insolence: {
     name: "Insolência",
