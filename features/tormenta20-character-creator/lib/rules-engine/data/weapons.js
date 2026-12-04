@@ -64,6 +64,7 @@ export const weapons = Object.freeze([
     critical: "x2",
     range: "short",
     damageType: "piercing",
+    thrown: true,
     spaces: 1,
   },
   {
@@ -105,6 +106,7 @@ export const weapons = Object.freeze([
     critical: "x2",
     damageType: "piercing",
     abilities: ["Alongada"],
+    reach: true,
     spaces: 2,
   },
   {
@@ -358,6 +360,7 @@ export const weapons = Object.freeze([
     critical: "x3",
     damageType: "piercing",
     abilities: ["Alongada"],
+    reach: true,
     spaces: 2,
     mounted: true,
   },
