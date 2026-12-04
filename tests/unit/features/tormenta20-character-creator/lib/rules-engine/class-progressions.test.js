@@ -69,6 +69,30 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve as alternativas de Abençoado do paladino", () => {
+    const blessed = getClassLevelFeatures("paladin", 1).featureDetails.find(
+      ({ id }) => id === "blessed",
+    );
+
+    expect(blessed.description).toContain("dois poderes concedidos");
+    expect(blessed.description).toContain("paladino do bem");
+    expect(blessed.description).toContain("Código do Herói");
+  });
+
+  test("descreve custos e efeitos da Bênção da Justiça", () => {
+    const blessing = getClassLevelFeatures("paladin", 5).featureDetails.find(
+      ({ id }) => id === "justice-blessing",
+    );
+
+    expect(blessing.description).toContain("ação de movimento e 2 PM");
+    expect(blessing.description).toContain("somam seu Carisma à Defesa");
+    expect(blessing.description).toContain("gastar 5 PM para rolar novamente");
+    expect(blessing.description).toContain(
+      "a magia é revertida ao conjurador",
+    );
+    expect(blessing.description).toContain("invocar sua montaria");
+  });
+
   test("descreve corretamente o aprendizado de magias do clérigo", () => {
     const spellcasting = getClassLevelFeatures("cleric", 1).featureDetails.find(
       ({ id }) => id === "spellcasting",
