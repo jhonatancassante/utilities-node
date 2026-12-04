@@ -125,6 +125,34 @@ export function getCombatManeuverSizeModifier({ raceId } = {}) {
   return sizeModifiers[race?.traits?.size || "medium"].combatManeuvers;
 }
 
+export function calculateDefenseAttributeBonus({
+  attributes,
+  classLevels = {},
+  wearingHeavyArmor = false,
+  immobile = false,
+  allowCharismaInHeavyArmor = false,
+} = {}) {
+  const charisma = attributes?.charisma || 0;
+  const nobleLevel = classLevels.noble || 0;
+  const buccaneerLevel = classLevels.buccaneer || 0;
+
+  if (nobleLevel > 0) {
+    return !wearingHeavyArmor || allowCharismaInHeavyArmor ? charisma : 0;
+  }
+
+  const dexterityBonus = wearingHeavyArmor ? 0 : dexterity;
+  const buccaneerBonus =
+    buccaneerLevel > 0 && !wearingHeavyArmor && !immobile
+      ? Math.min(charisma, buccaneerLevel)
+      : 0;
+
+  return dexterityBonus + buccaneerBonus;
+}
+
+export function getBuccaneerDefenseBonus(classLevel = 0) {
+  return Math.floor((classLevel + 1) / 4);
+}
+
 export function calculateDerivedStats({
   attributes,
   classId,
@@ -134,6 +162,9 @@ export function calculateDerivedStats({
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
+  wearingHeavyArmor = false,
+  immobile = false,
+  allowCharismaInHeavyArmor = false,
 }) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
@@ -190,7 +221,14 @@ export function calculateDerivedStats({
     maximumMana,
     defense:
       10 +
-      dexterity +
+      calculateDefenseAttributeBonus({
+        attributes,
+        classLevels: { [classId]: level },
+        wearingHeavyArmor,
+        immobile,
+        allowCharismaInHeavyArmor,
+      }) +
+      (classId === "buccaneer" ? getBuccaneerDefenseBonus(level) : 0) +
       (typeof race?.traits?.defenseBonus === "number"
         ? race.traits.defenseBonus
         : 0) +

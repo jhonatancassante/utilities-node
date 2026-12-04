@@ -71,6 +71,16 @@ describe("motor de regras de Tormenta20 — progressão", () => {
     expect(withClassPowerBonus.maximumMana).toBe(12);
   });
 
+  test("calcula a Defesa de Nobre e Bucaneiro em multiclasse", () => {
+    const nobleBuccaneer = calculateMulticlassStats({
+      attributes: { constitution: 0, dexterity: 4, charisma: 3 },
+      classLevels: { noble: 1, buccaneer: 3 },
+      primaryClassId: "noble",
+    });
+
+    expect(nobleBuccaneer.defense).toBe(14);
+  });
+
   test("não concede PV iniciais da segunda classe na multiclasse", () => {
     const result = calculateMulticlassStats({
       attributes: { constitution: 0, dexterity: 0 },
