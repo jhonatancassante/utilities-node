@@ -99,6 +99,8 @@ describe("catálogos de Tormenta20", () => {
         ignoresRestQuality: true,
       },
     });
+    expect(races.suraggel.sourcePage).toBe(30);
+    expect(races.trog.sourcePage).toBe(31);
     expect(races.sylph.traits).toMatchObject({
       immuneToFallDamage: true,
       fallDamageImmunityEndsWhenUnconscious: true,
