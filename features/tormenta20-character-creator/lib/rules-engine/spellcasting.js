@@ -133,11 +133,17 @@ export function calculateSpellManaCost({
   circle,
   enhancementCosts = [],
   reductions = [],
+  cumulativeReductions = [],
   isTrick = false,
 }) {
   const baseCost = getSpellManaCost(circle);
 
-  if (isTrick && (enhancementCosts.length > 0 || reductions.length > 0)) {
+  if (
+    isTrick &&
+    (enhancementCosts.length > 0 ||
+      reductions.length > 0 ||
+      cumulativeReductions.length > 0)
+  ) {
     throw new Error(
       "Truques não podem ser combinados com outros aprimoramentos.",
     );
@@ -152,18 +158,38 @@ export function calculateSpellManaCost({
     return total + cost;
   }, 0);
 
-  const totalReduction = reductions.reduce((total, reduction) => {
-    if (!Number.isInteger(reduction) || reduction < 0) {
+  const normalizedReductions = [
+    ...reductions,
+    ...cumulativeReductions.map((amount) => ({ amount, cumulative: true })),
+  ].map((reduction) => {
+    const amount =
+      typeof reduction === "number" ? reduction : reduction?.amount;
+    const cumulative =
+      typeof reduction === "number" ? false : reduction?.cumulative === true;
+
+    if (!Number.isInteger(amount) || amount < 0) {
       throw new Error(
         "Cada redução de custo deve ser um inteiro não negativo.",
       );
     }
-    return total + reduction;
-  }, 0);
+
+    return { amount, cumulative };
+  });
+  const highestNonCumulativeReduction = Math.max(
+    0,
+    ...normalizedReductions
+      .filter(({ cumulative }) => !cumulative)
+      .map(({ amount }) => amount),
+  );
+  const cumulativeReduction = normalizedReductions
+    .filter(({ cumulative }) => cumulative)
+    .reduce((total, { amount }) => total + amount, 0);
+  const totalReduction =
+    highestNonCumulativeReduction + cumulativeReduction;
 
   return isTrick
     ? 0
-    : Math.max(0, baseCost + totalEnhancementCost - totalReduction);
+    : Math.max(1, baseCost + totalEnhancementCost - totalReduction);
 }
 
 export function validateSpellEnhancements({
@@ -204,7 +230,8 @@ export function getMagicPowerRules(powerId) {
 
 export function validateSpellCasting({
   circle,
-  manaSpent = getSpellManaCost(circle),
+  isTrick = false,
+  manaSpent = isTrick ? 0 : getSpellManaCost(circle),
   characterLevel,
   manaLimitBonus = 0,
   spellSource = "class",
@@ -232,8 +259,16 @@ export function validateSpellCasting({
     );
   }
 
-  if (!Number.isInteger(manaSpent) || manaSpent < 0) {
-    errors.push("O gasto de PM deve ser um número inteiro não negativo.");
+  if (
+    !Number.isInteger(manaSpent) ||
+    manaSpent < (isTrick ? 0 : 1) ||
+    (isTrick && manaSpent !== 0)
+  ) {
+    errors.push(
+      isTrick
+        ? "Truques não possuem custo em PM."
+        : "O gasto de PM deve ser um número inteiro positivo.",
+    );
   } else if (manaSpent > maximumMana) {
     errors.push(`O limite de PM por magia é ${maximumMana}.`);
   }
@@ -267,7 +302,11 @@ export function validateSpellCasting({
 
   let concentrationCheckDifficulty = null;
   if (concentration?.type === "damage") {
-    concentrationCheckDifficulty = concentration.damage;
+    if (!Number.isInteger(concentration.damage) || concentration.damage < 0) {
+      errors.push("O dano para o teste de concentração deve ser um inteiro não negativo.");
+    } else {
+      concentrationCheckDifficulty = 10 + concentration.damage;
+    }
   } else if (concentration?.type === "difficult") {
     concentrationCheckDifficulty = 15 + manaSpent;
   } else if (concentration?.type === "terrible") {
@@ -281,7 +320,7 @@ export function validateSpellCasting({
     errors,
     manaLimit: maximumMana,
     baseManaLimit,
-    baseManaCost: getSpellManaCost(circle),
+    baseManaCost: isTrick ? 0 : getSpellManaCost(circle),
     ritualMaterialCost: isRitual ? manaSpent * 10 : 0,
     executionMinutes: isRitual ? 60 : null,
     armorCheckDifficulty,
