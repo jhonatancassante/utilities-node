@@ -1,6 +1,7 @@
 import {
   calculateDerivedStats,
   calculateSkillBonus,
+  getCombatManeuverSizeModifier,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/calculations.js";
 
 describe("motor de regras de Tormenta20 — cálculos", () => {
@@ -106,6 +107,65 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     expect(calculateSkillBonus({ ...common, skillId: "acrobatics" })).toBe(1);
     expect(calculateSkillBonus({ ...common, skillId: "stealth" })).toBe(1);
     expect(calculateSkillBonus({ ...common, skillId: "perception" })).toBe(4);
+    expect(calculateSkillBonus({ ...common, skillId: "athletics" })).toBe(2);
+    expect(
+      calculateSkillBonus({
+        ...common,
+        skillId: "athletics",
+        useId: "swimming",
+      }),
+    ).toBe(-1);
+  });
+
+  test("exige treinamento apenas nos usos específicos que o livro determina", () => {
+    expect(() =>
+      calculateSkillBonus({
+        skillId: "acrobatics",
+        useId: "soften-fall",
+        attributes: { dexterity: 0 },
+        level: 1,
+      }),
+    ).toThrow("Este uso da perícia exige treinamento.");
+
+    expect(() =>
+      calculateSkillBonus({
+        skillId: "medicine",
+        useId: "first-aid",
+        attributes: { wisdom: 0 },
+        level: 1,
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      calculateSkillBonus({
+        skillId: "survival",
+        useId: "tracking",
+        attributes: { wisdom: 0 },
+        level: 1,
+      }),
+    ).toThrow("Este uso da perícia exige treinamento.");
+  });
+
+  test("aplica os modificadores de tamanho à Furtividade e às manobras", () => {
+    expect(
+      calculateSkillBonus({
+        skillId: "stealth",
+        attributes: { dexterity: 0 },
+        level: 1,
+        raceId: "sylph",
+      }),
+    ).toBe(5);
+    expect(
+      calculateSkillBonus({
+        skillId: "stealth",
+        attributes: { dexterity: 0 },
+        level: 1,
+        raceId: "goblin",
+      }),
+    ).toBe(2);
+    expect(getCombatManeuverSizeModifier({ raceId: "sylph" })).toBe(-5);
+    expect(getCombatManeuverSizeModifier({ raceId: "goblin" })).toBe(-2);
+    expect(getCombatManeuverSizeModifier({ raceId: "human" })).toBe(0);
   });
 
   test("aplica bônus raciais de PV, PM e Defesa", () => {

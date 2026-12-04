@@ -697,17 +697,42 @@ export function resolveClassSkillSelection({
   };
 }
 
+const classSpecificDeityIds = Object.freeze({
+  druid: ["allihanna", "megalokk", "oceano"],
+  paladin: [
+    "azgher",
+    "khalmyr",
+    "lena",
+    "linwu",
+    "marah",
+    "tannaToh",
+    "thyatis",
+    "valkaria",
+  ],
+});
+
 export function canChooseDeity({
   deityId,
   raceId,
   lineage,
   classIds = [],
   gender,
+  specialDevoteeGroup,
 }) {
   const deity = deitiesById[deityId];
 
   if (!deity) {
     return { eligible: false, reason: "Divindade não encontrada." };
+  }
+
+  if (
+    deity.specialDevoteeGroup &&
+    specialDevoteeGroup !== deity.specialDevoteeGroup
+  ) {
+    return {
+      eligible: false,
+      reason: "Esta devoção exige pertencer ao povo Duyshidakk.",
+    };
   }
 
   if (deity.restrictions?.gender) {
@@ -729,8 +754,47 @@ export function canChooseDeity({
     }
   }
 
-  if (raceId === "human" || classIds.includes("cleric")) {
+  const restrictedClasses = classIds.filter((classId) => classId !== "cleric");
+  const hasClassSpecificDeityList = restrictedClasses.some((classId) =>
+    Object.hasOwn(classSpecificDeityIds, classId),
+  );
+  const classAllowsDeity = (classId) => {
+    if (classSpecificDeityIds[classId]) {
+      return classSpecificDeityIds[classId].includes(deity.id);
+    }
+
+    return (
+      deity.allowedClasses === "any" ||
+      deity.allowedClasses.includes(classId)
+    );
+  };
+
+  if (hasClassSpecificDeityList) {
+    const classesAllowed = restrictedClasses.every(classAllowsDeity);
+
+    return classesAllowed
+      ? { eligible: true, reason: null }
+      : {
+          eligible: false,
+          reason: "A classe do personagem não permite esta devoção.",
+        };
+  }
+
+  if (raceId === "human") {
     return { eligible: true, reason: null };
+  }
+
+  if (classIds.length > 1) {
+    const classesAllowed =
+      restrictedClasses.length === 0 ||
+      restrictedClasses.every(classAllowsDeity);
+
+    return classesAllowed
+      ? { eligible: true, reason: null }
+      : {
+          eligible: false,
+          reason: "As classes do personagem não compartilham esta devoção.",
+        };
   }
 
   const effectiveRace = raceId === "suraggel" ? lineage : raceId;
@@ -742,9 +806,9 @@ export function canChooseDeity({
   }
 
   const classesAllowed =
-    deity.allowedClasses === "any" ||
-    (classIds.length > 0 &&
-      classIds.every((classId) => deity.allowedClasses.includes(classId)));
+    classIds.length > 0 &&
+    (restrictedClasses.length === 0 ||
+      restrictedClasses.every(classAllowsDeity));
 
   return classesAllowed
     ? { eligible: true, reason: null }

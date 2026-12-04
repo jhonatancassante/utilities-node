@@ -1,3 +1,4 @@
+import { spellcastingRules } from "@/features/tormenta20-character-creator/lib/rules-engine/data/spellcasting.js";
 import {
   calculateSpellManaCost,
   getMaximumSpellMana,
@@ -9,6 +10,12 @@ import {
 } from "@/features/tormenta20-character-creator/lib/rules-engine/spellcasting.js";
 
 describe("motor de regras de Tormenta20 — progressão de magias", () => {
+  test("calcula a CD de concentração após sofrer dano", () => {
+    expect(spellcastingRules.general.concentrationChecks.damage).toBe(
+      "10 + damageTaken",
+    );
+  });
+
   test("calcula o caminho Bruxo com Inteligência e foco", () => {
     expect(
       getSpellcastingProgress({

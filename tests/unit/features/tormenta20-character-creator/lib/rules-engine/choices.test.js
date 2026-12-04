@@ -12,6 +12,8 @@ import {
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
 import { grantedPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/granted-powers.js";
 import { tormentaPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/tormenta-powers.js";
+import { deities } from "@/features/tormenta20-character-creator/lib/rules-engine/data/deities.js";
+import { weapons } from "@/features/tormenta20-character-creator/lib/rules-engine/data/weapons.js";
 
 describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   test("bloqueia Inexpugnável sem Encouraçado", () => {
@@ -472,9 +474,140 @@ describe("motor de regras de Tormenta20 — devoções", () => {
   test("valida a linhagem aggelus do suraggel", () => {
     expect(
       canChooseDeity({
-        deityId: "arsenal",
+        deityId: "azgher",
         raceId: "suraggel",
         lineage: "aggelus",
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("confere as listas corretas de devotos das divindades", () => {
+    expect(canChooseDeity({ deityId: "arsenal", raceId: "dwarf" }).eligible).toBe(true);
+    expect(canChooseDeity({ deityId: "arsenal", raceId: "aggelus" }).eligible).toBe(false);
+    expect(canChooseDeity({ deityId: "kallyadranoch", raceId: "medusa" }).eligible).toBe(true);
+    expect(canChooseDeity({ deityId: "khalmyr", raceId: "aggelus" }).eligible).toBe(true);
+    expect(canChooseDeity({ deityId: "megalokk", raceId: "trog" }).eligible).toBe(true);
+    expect(canChooseDeity({ deityId: "nimb", raceId: "qareen" }).eligible).toBe(true);
+  });
+
+  test("respeita as listas de devoção específicas de druida e paladino", () => {
+    expect(
+      canChooseDeity({
+        deityId: "aharadak",
+        raceId: "human",
+        classIds: ["druid"],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      canChooseDeity({
+        deityId: "allihanna",
+        raceId: "human",
+        classIds: ["druid"],
+      }).eligible,
+    ).toBe(true);
+    expect(
+      canChooseDeity({
+        deityId: "aharadak",
+        raceId: "human",
+        classIds: ["paladin"],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      canChooseDeity({
+        deityId: "valkaria",
+        raceId: "human",
+        classIds: ["paladin"],
+      }).eligible,
+    ).toBe(true);
+    expect(
+      canChooseDeity({
+        deityId: "aharadak",
+        raceId: "human",
+        classIds: ["druid", "paladin"],
+      }).eligible,
+    ).toBe(false);
+  });
+
+  test("aplica a restrição mais específica em personagens multiclasse", () => {
+    expect(
+      canChooseDeity({
+        deityId: "arsenal",
+        raceId: "goblin",
+        classIds: ["barbarian", "rogue"],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "azgher",
+        raceId: "goblin",
+        classIds: ["barbarian", "hunter"],
+      }).eligible,
+    ).toBe(true);
+
+    expect(
+      canChooseDeity({
+        deityId: "azgher",
+        raceId: "goblin",
+        classIds: ["cleric", "rogue"],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "arsenal",
+        raceId: "human",
+        classIds: ["barbarian", "rogue"],
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("registra armas preferidas de todas as divindades", () => {
+    const weaponIds = new Set(weapons.map(({ id }) => id));
+    const deityEntries = Object.values(deities);
+
+    expect(deityEntries).toHaveLength(20);
+
+    for (const deity of deityEntries) {
+      expect(deity).toHaveProperty("favoredWeapon");
+    }
+
+    const invalidFavoredWeapons = deityEntries
+      .filter(
+        ({ favoredWeapon }) =>
+          favoredWeapon &&
+          favoredWeapon !== "any" &&
+          !weaponIds.has(favoredWeapon),
+      )
+      .map(({ id, favoredWeapon }) => ({ id, favoredWeapon }));
+
+    expect(invalidFavoredWeapons).toEqual([]);
+
+    expect(deities.lena).toMatchObject({
+      favoredWeapon: null,
+      cannotCastSpiritualWeapon: true,
+    });
+    expect(deities.marah).toMatchObject({
+      favoredWeapon: null,
+      cannotCastSpiritualWeapon: true,
+    });
+    expect(deities.nimb.favoredWeapon).toBe("any");
+  });
+
+  test("exige vínculo Duyshidakk para a devoção a Thwor", () => {
+    expect(
+      canChooseDeity({
+        deityId: "thwor",
+        raceId: "human",
+        classIds: ["cleric"],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      canChooseDeity({
+        deityId: "thwor",
+        raceId: "goblin",
+        classIds: ["barbarian"],
+        specialDevoteeGroup: "duyshidakk",
       }).eligible,
     ).toBe(true);
   });

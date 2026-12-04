@@ -4,6 +4,7 @@ export const skills = Object.freeze({
     name: "Acrobacia",
     attribute: "dexterity",
     armorPenalty: true,
+    trainedOnlyUses: ["soften-fall", "quick-stand", "squeeze-through"],
   },
   animalHandling: {
     id: "animalHandling",
@@ -15,7 +16,7 @@ export const skills = Object.freeze({
     id: "athletics",
     name: "Atletismo",
     attribute: "strength",
-    armorPenalty: true,
+    armorPenaltyUses: ["swimming"],
   },
   performance: {
     id: "performance",
@@ -30,7 +31,12 @@ export const skills = Object.freeze({
     attribute: "intelligence",
     trainedOnly: true,
   },
-  medicine: { id: "medicine", name: "Cura", attribute: "wisdom" },
+  medicine: {
+    id: "medicine",
+    name: "Cura",
+    attribute: "wisdom",
+    trainedOnlyUses: ["extended-care", "necropsy", "treatment"],
+  },
   diplomacy: { id: "diplomacy", name: "Diplomacia", attribute: "charisma" },
   deception: { id: "deception", name: "Enganação", attribute: "charisma" },
   fortitude: {
@@ -57,7 +63,12 @@ export const skills = Object.freeze({
     name: "Intimidação",
     attribute: "charisma",
   },
-  insight: { id: "insight", name: "Intuição", attribute: "wisdom" },
+  insight: {
+    id: "insight",
+    name: "Intuição",
+    attribute: "wisdom",
+    trainedOnlyUses: ["premonition"],
+  },
   investigation: {
     id: "investigation",
     name: "Investigação",
@@ -116,6 +127,11 @@ export const skills = Object.freeze({
     attribute: "wisdom",
     trainedOnly: true,
   },
-  survival: { id: "survival", name: "Sobrevivência", attribute: "wisdom" },
+  survival: {
+    id: "survival",
+    name: "Sobrevivência",
+    attribute: "wisdom",
+    trainedOnlyUses: ["tracking"],
+  },
   will: { id: "will", name: "Vontade", attribute: "wisdom", resistance: true },
 });
