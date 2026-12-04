@@ -88,8 +88,9 @@ describe("catálogos de Tormenta20", () => {
 
   test("confere o catálogo completo de magias arcanas e divinas", () => {
     expect(spells.filter(({ type }) => type === "arcane")).toHaveLength(124);
-    expect(spells.filter(({ type }) => type === "divine")).toHaveLength(100);
-    expect(spells).toHaveLength(224);
+    expect(spells.filter(({ type }) => type === "divine")).toHaveLength(102);
+    expect(spells).toHaveLength(226);
+    expect(new Set(spells.map(({ id }) => id)).size).toBe(198);
   });
 
   test("todas as magias raciais apontam para magias catalogadas", () => {
