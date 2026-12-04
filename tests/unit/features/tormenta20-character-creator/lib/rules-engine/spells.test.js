@@ -715,6 +715,47 @@ describe("catálogo de magias de Tormenta20", () => {
     );
   });
 
+  test("mantém Área e Alvo separados em Runa de Proteção", () => {
+    const protectionRune = spells.find(({ id }) => id === "runa-de-protecao");
+
+    expect(protectionRune.area).toBe("esfera com 6 m de raio");
+    expect(protectionRune.target).toBe("1 passagem ou objeto");
+  });
+
+  test("nenhuma magia armazena uma área como se fosse seu alvo", () => {
+    const invalidTargets = spells
+      .filter(({ target }) => /^área\b/i.test(target || ""))
+      .map(({ id }) => id);
+
+    expect(invalidTargets).toEqual([]);
+  });
+
+  test("preserva execuções e combinações de alvo e área da v1.3", () => {
+    const banishment = spells.find(({ id }) => id === "banimento");
+    const protectionRune = spells.find(({ id }) => id === "runa-de-protecao");
+    const dispelMagic = spells.find(({ id }) => id === "dissipar-magia");
+
+    expect(banishment.execution).toBe("1d3+1 rodadas");
+    expect(banishment.duration).toBe("instantânea");
+    expect(protectionRune.execution).toBe("1 hora");
+    expect(protectionRune.duration).toBe("permanente até ser descarregada");
+    expect(dispelMagic.area).toBe("esfera com 3 m de raio");
+    expect(dispelMagic.target).toBe("1 criatura ou 1 objeto mágico");
+  });
+
+  test("alinha Controlar Terra e Fúria do Panteão à edição v1.3", () => {
+    const controlEarth = spells.find(({ id }) => id === "controlar-terra");
+    const pantheonFury = spells.find(({ id }) => id === "furia-do-panteao");
+
+    expect(controlEarth.enhancements).toHaveLength(2);
+    expect(controlEarth.enhancements.map(({ cost }) => cost)).toEqual([
+      "+1 PM",
+      "+1 PM",
+    ]);
+    expect(pantheonFury.description).toContain("10d6 pontos de dano");
+    expect(pantheonFury.description).not.toContain("10d6 de dano");
+  });
+
   test("filtra magias por tipo, círculo e escola", () => {
     const arcaneAbjurations = getAvailableSpells({
       type: "arcane",
@@ -778,45 +819,4 @@ describe("motor de regras de Tormenta20 — seleção de magias", () => {
       }).valid,
     ).toBe(false);
   });
-  test("alinha Controlar Terra e Fúria do Panteão à edição v1.3", () => {
-    const controlEarth = spells.find(({ id }) => id === "controlar-terra");
-    const pantheonFury = spells.find(({ id }) => id === "furia-do-panteao");
-
-    expect(controlEarth.enhancements).toHaveLength(2);
-    expect(controlEarth.enhancements.map(({ cost }) => cost)).toEqual([
-      "+1 PM",
-      "+1 PM",
-    ]);
-    expect(pantheonFury.description).toContain("10d6 pontos de dano");
-    expect(pantheonFury.description).not.toContain("10d6 de dano");
-  });
-
-  test("mantém Área e Alvo separados em Runa de Proteção", () => {
-    const protectionRune = spells.find(({ id }) => id === "runa-de-protecao");
-
-    expect(protectionRune.area).toBe("esfera com 6 m de raio");
-    expect(protectionRune.target).toBe("1 passagem ou objeto");
-  });
-
-  test("nenhuma magia armazena uma área como se fosse seu alvo", () => {
-    const invalidTargets = spells
-      .filter(({ target }) => /^área\b/i.test(target || ""))
-      .map(({ id }) => id);
-
-    expect(invalidTargets).toEqual([]);
-  });
-
-  test("preserva execuções e combinações de alvo e área da v1.3", () => {
-    const banishment = spells.find(({ id }) => id === "banimento");
-    const protectionRune = spells.find(({ id }) => id === "runa-de-protecao");
-    const dispelMagic = spells.find(({ id }) => id === "dissipar-magia");
-
-    expect(banishment.execution).toBe("1d3+1 rodadas");
-    expect(banishment.duration).toBe("instantânea");
-    expect(protectionRune.execution).toBe("1 hora");
-    expect(protectionRune.duration).toBe("permanente até ser descarregada");
-    expect(dispelMagic.area).toBe("esfera com 3 m de raio");
-    expect(dispelMagic.target).toBe("1 criatura ou 1 objeto mágico");
-  });
-
 });

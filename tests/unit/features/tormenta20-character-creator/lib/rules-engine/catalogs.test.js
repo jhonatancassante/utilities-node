@@ -276,6 +276,7 @@ describe("catálogos de Tormenta20", () => {
       true,
     );
   });
+  
   test("preserva o limite de Inteligência de Voz dos Monstros", () => {
     expect(grantedPowers["voz-dos-monstros"].description).toContain(
       "Inteligência –4 ou menor",
