@@ -3159,7 +3159,7 @@ const spellDetailsById = {
         "description": "Muda o alvo para 1 objeto de até 10 espaços. Um objeto grande ou pesado demais para aparecer em suas mãos surge em um espaço adjacente à sua escolha."
       }
     ]
-  }
+  },
   "desespero-esmagador": {
     "execution": "padrão",
     "range": "pessoal",
