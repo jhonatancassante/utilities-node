@@ -370,6 +370,25 @@ describe("catálogo de magias de Tormenta20", () => {
       "teste de Vontade para anulá-la",
     );
 
+    const illusoryDisguise = spells.find(
+      ({ id }) => id === "disfarce-ilusorio",
+    );
+    expect(illusoryDisguise.enhancements).toHaveLength(5);
+    expect(illusoryDisguise.enhancements[1]).toEqual({
+      cost: "+1 PM",
+      description:
+        "Muda o alcance para curto e o alvo para 1 objeto. Você pode, por exemplo, transformar pedaços de ferro em moedas de ouro. Você recebe +10 em testes de Enganação para falsificação.",
+    });
+    expect(illusoryDisguise.enhancements[2].description).toContain(
+      "Uma criatura involuntária pode anular o efeito com um teste de Vontade",
+    );
+    expect(illusoryDisguise.enhancements[3].description).toContain(
+      "bônus em testes de Enganação para disfarce para +20",
+    );
+    expect(illusoryDisguise.enhancements[4].description).toContain(
+      "Requer 2º círculo",
+    );
+
     // Regras abaixo são mantidas como aparecem na edição v1.3, sem importar
     // alterações de erratas de outras impressões.
     expect(divineBody.enhancements[1].description).toContain(
