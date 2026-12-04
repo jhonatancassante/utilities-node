@@ -362,6 +362,7 @@ export const races = Object.freeze({
       movement: 9,
       ignoresDifficultTerrain: true,
       immuneToFallDamage: true,
+      fallDamageImmunityEndsWhenUnconscious: true,
       flight: { movement: 12, costPerRound: 1 },
       creatureType: "spirit",
       twilightVision: true,
