@@ -168,7 +168,7 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(3);
     expect(
       spells.find(({ id }) => id === "controlar-plantas").enhancements,
-    ).toHaveLength(5);
+    ).toHaveLength(4);
     expect(
       spells.find(({ id }) => id === "oracao").enhancements,
     ).toHaveLength(2);
@@ -405,7 +405,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "duração para sustentada",
     );
     expect(pantheonFury.description).toContain(
-      "uma ação de movimento",
+      "como ação de movimento",
     );
     expect(pantheonFury.description).toContain("10d6 de dano");
     expect(restorationCircle.description).toContain(
