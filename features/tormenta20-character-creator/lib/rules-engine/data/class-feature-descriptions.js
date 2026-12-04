@@ -314,7 +314,7 @@ const classFeatureDefinitions = {
   expertise: {
     name: "Especialista",
     description:
-      "Escolha perícias treinadas em quantidade igual ao seu modificador de Inteligência (mínimo uma). Você recebe +2 nos testes dessas perícias; a cada quatro níveis, pode aumentar o bônus em +2 ou escolher outra perícia.",
+      "Escolha uma quantidade de perícias treinadas igual ao seu modificador de Inteligência, desconsiderando bônus temporários (mínimo uma perícia). Ao fazer um teste de uma dessas perícias, você pode gastar 1 PM para dobrar seu bônus de treinamento. Não pode usar esta habilidade em testes de ataque.",
   },
   "uncanny-dodge": {
     name: "Esquiva Sobrenatural",
@@ -329,7 +329,7 @@ const classFeatureDefinitions = {
   "right-person-for-the-job": {
     name: "A Pessoa Certa para o Trabalho",
     description:
-      "Quando faz um teste de perícia ou de ataque, você pode gastar 5 PM para receber +10 no teste.",
+      "Ao fazer um ataque furtivo ou usar uma perícia da lista de ladino, você pode gastar 5 PM para receber +10 no teste.",
   },
   ...scaled(
     ["1d6", "1d8", "1d10", "2d6", "2d8"],
