@@ -856,3 +856,48 @@ describe("progressão de personagens de Tormenta20", () => {
     );
   });
 });
+
+
+describe("equipamentos na progressão", () => {
+  test("aplica armadura pesada, escudo, carga e penalidade às perícias", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "warrior" }],
+      attributes: { strength: 2, dexterity: 2, constitution: 1 },
+      raceId: "human",
+      trainedSkills: ["acrobatics"],
+      equipment: {
+        armorId: "chainmail",
+        shieldId: "heavy-shield",
+        items: [],
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.stats.defense).toBe(18);
+    expect(result.stats.movement.land).toBe(6);
+    expect(result.skillScores.acrobatics).toBe(0);
+    expect(result.equipmentLoad.armorPenalty).toBe(-4);
+  });
+
+  test("aplica sobrecarga ao deslocamento e às perícias afetadas", () => {
+    const result = validateCharacterProgression({
+      levels: [{ classId: "warrior" }],
+      attributes: { strength: 0, dexterity: 2, constitution: 1 },
+      raceId: "human",
+      trainedSkills: ["acrobatics"],
+      equipment: {
+        items: Array.from({ length: 8 }, () => ({
+          type: "weapon",
+          id: "greatsword",
+          quantity: 1,
+        })),
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.equipmentLoad.overloaded).toBe(true);
+    expect(result.equipmentLoad.armorPenalty).toBe(-5);
+    expect(result.stats.movement.land).toBe(6);
+    expect(result.skillScores.acrobatics).toBe(-1);
+  });
+});

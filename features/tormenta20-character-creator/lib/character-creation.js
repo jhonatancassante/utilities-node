@@ -4,6 +4,7 @@ import {
   calculateSkillBonus,
   canChooseDeity,
   convertRollToAttribute,
+  calculateEquipmentLoad,
   resolveClassSkillSelection,
   resolveHumanVersatility,
   resolveLefouDeformity,
@@ -470,9 +471,12 @@ export function validateCharacterCreation(draft) {
   }
 
   let derivedStats = null;
+  let equipmentLoad = null;
   let skillScores = {};
   if (characterClass && race && attributes) {
     try {
+      equipmentLoad = calculateEquipmentLoad({ attributes, equipment: draft.equipment });
+      errors.push(...equipmentLoad.errors);
       derivedStats = calculateDerivedStats({
         attributes,
         classId: draft.classId,
@@ -482,6 +486,10 @@ export function validateCharacterCreation(draft) {
         fanatic: selectedPowerEntries.includes("fanatico"),
         additionalMovement: selectedPowerEntries.includes("atletico") ? 3 : 0,
         generalPowerIds: selectedPowerEntries,
+        armorDefense: equipmentLoad.armorDefense,
+        shieldDefense: equipmentLoad.shieldDefense,
+        wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+        overloaded: equipmentLoad.overloaded,
       });
 
       const trainedSkills = new Set([
@@ -564,6 +572,8 @@ export function validateCharacterCreation(draft) {
                   attributes,
                   level: 1,
                   trained,
+                  armorPenalty: equipmentLoad.armorPenalty,
+                  wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus:
                     (selectedPowerEntries.includes("vitalidade") &&
                     skillId === "fortitude"
@@ -621,6 +631,7 @@ export function validateCharacterCreation(draft) {
     baseAttributes,
     attributes,
     derivedStats,
+    equipmentLoad,
     skillScores,
     racialSkillSpecializationBonus,
     trainedSkills: [
