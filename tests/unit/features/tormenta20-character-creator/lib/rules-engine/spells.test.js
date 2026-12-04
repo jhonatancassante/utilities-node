@@ -83,6 +83,18 @@ describe("catálogo de magias de Tormenta20", () => {
       spells.find(({ id }) => id === "adaga-mental").enhancements,
     ).toHaveLength(3);
     expect(
+      spells.find(({ id }) => id === "acalmar-animal").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "alterar-tamanho").enhancements,
+    ).toHaveLength(4);
+    expect(
+      spells.find(({ id }) => id === "ancora-dimensional").enhancements,
+    ).toHaveLength(5);
+    expect(
+      spells.find(({ id }) => id === "comunhao-com-a-natureza").enhancements,
+    ).toHaveLength(4);
+    expect(
       spells.find(({ id }) => id === "montaria-arcana").enhancements,
     ).toHaveLength(4);
     expect(
@@ -152,8 +164,10 @@ describe("catálogo de magias de Tormenta20", () => {
       spells.find(({ id }) => id === "semiplano").enhancements,
     ).toHaveLength(2);
     expect(
-      spells.find(({ id }) => id === "telecinesia").enhancements,
-    ).toHaveLength(0);
+      spells.find(({ id }) => id === "telecinese").enhancements,
+    ).toMatchObject([{ cost: "+3 PM" }]);
+    expect(spells.find(({ id }) => id === "abencoar-alimentos").enhancements[0].cost).toBe("Truque");
+    expect(spells.find(({ id }) => id === "caminhos-da-natureza").enhancements[0].cost).toBe("Truque");
     expect(
       spells.find(({ id }) => id === "invulnerabilidade").enhancements,
     ).toHaveLength(1);
@@ -180,7 +194,7 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toHaveLength(4);
     expect(
       spells.find(({ id }) => id === "oracao").enhancements,
-    ).toHaveLength(2);
+    ).toHaveLength(4);
     expect(
       spells.find(({ id }) => id === "controlar-fogo").enhancements,
     ).toHaveLength(3);
@@ -211,15 +225,219 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "controlar-agua").enhancements,
     ).toHaveLength(1);
+    const natureCommunion = spells.find(
+      ({ id }) => id === "comunhao-com-a-natureza",
+    );
+    expect(natureCommunion.enhancements[0].description).toContain("1d4+1 informações");
+    expect(natureCommunion.enhancements[1]).toMatchObject({
+      cost: "+3 PM",
+      description: expect.stringContaining("dois"),
+    });
+    expect(natureCommunion.enhancements[2]).toMatchObject({
+      cost: "+4 PM",
+      description: expect.stringContaining("d6"),
+    });
+    expect(natureCommunion.enhancements[3]).toMatchObject({
+      cost: "+8 PM",
+      description: expect.stringContaining("d8"),
+    });
+    expect(natureCommunion.enhancements[3].description).not.toContain("d12");
+
+    expect(
+      spells.find(({ id }) => id === "consagrar").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "consagrar").enhancements[2].specialCosts,
+    ).toContain("T$ 1.000");
+    expect(
+      spells.find(({ id }) => id === "criar-ilusao").enhancements,
+    ).toHaveLength(8);
+    expect(
+      spells.find(({ id }) => id === "esculpir-sons").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "forma-eterea").enhancements,
+    ).toHaveLength(1);
+    expect(
+      spells.find(({ id }) => id === "forma-eterea").enhancements[0],
+    ).toMatchObject({
+      cost: "+5 PM",
+      description: expect.stringContaining("cinco criaturas voluntárias"),
+    });
+    expect(spells.find(({ id }) => id === "dissipar-magia")).toMatchObject({
+      area: "esfera com 3 m de raio",
+      target: "1 criatura ou 1 objeto mágico",
+    });
+    expect(spells.find(({ id }) => id === "semiplano")).toMatchObject({
+      effect: "semiplano com 30 m de lado",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "criar-elementos")).toMatchObject({
+      effect: "elemento escolhido",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "duplicata-ilusoria")).toMatchObject({
+      effect: "cópia ilusória",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "engenho-de-mana")).toMatchObject({
+      effect: "disco de energia com 1,5 m de diâmetro",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "muralha-de-ossos")).toMatchObject({
+      effect: "muro de ossos",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "muralha-elemental")).toMatchObject({
+      effect: "muralha de energia",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "montaria-arcana")).toMatchObject({
+      effect: "criatura conjurada",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "mao-poderosa-de-talude")).toMatchObject({
+      effect: "mão gigante de energia",
+      target: null,
+    });
+    expect(
+      spells.find(({ id }) => id === "mao-poderosa-de-talude").enhancements,
+    ).toMatchObject([
+      {
+        cost: "+3 PM",
+        description: expect.stringContaining("+1d6+6"),
+      },
+    ]);
+    expect(
+      spells.find(({ id }) => id === "imobilizar").enhancements,
+    ).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "localizacao").enhancements,
+    ).toMatchObject([
+      { cost: "Truque" },
+      { cost: "+5 PM" },
+    ]);
+    expect(spells.find(({ id }) => id === "ligacao-telepatica")).toMatchObject({
+      target: "2 criaturas voluntárias com Inteligência 3 ou maior",
+    });
+    expect(
+      spells.find(({ id }) => id === "ligacao-telepatica").enhancements[1].description,
+    ).toContain("Vontade para suprimir a magia por uma hora");
+    expect(
+      spells.find(({ id }) => id === "luz").enhancements,
+    ).toHaveLength(7);
+    expect(
+      spells.find(({ id }) => id === "missao-divina").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "muralha-elemental").enhancements,
+    ).toHaveLength(2);
+    expect(
+      spells.find(({ id }) => id === "oracao").enhancements,
+    ).toHaveLength(4);
+    expect(spells.find(({ id }) => id === "oracao").specialCosts).toContain(
+      "T$ 25 por PM",
+    );
+    expect(
+      spells.find(({ id }) => id === "manto-de-sombras").enhancements,
+    ).toMatchObject([{ cost: "+4 PM" }]);
+    expect(
+      spells.find(({ id }) => id === "manto-de-sombras").description,
+    ).not.toContain("voo 18 metros");
+    expect(spells.find(({ id }) => id === "potencia-divina").enhancements).toHaveLength(3);
+    expect(spells.find(({ id }) => id === "protecao-divina").enhancements).toHaveLength(5);
+    expect(spells.find(({ id }) => id === "refugio").enhancements).toHaveLength(4);
+    expect(spells.find(({ id }) => id === "resistencia-a-energia").enhancements).toHaveLength(5);
+    expect(spells.find(({ id }) => id === "rogar-maldicao").enhancements).toHaveLength(2);
+    expect(spells.find(({ id }) => id === "runa-de-protecao").enhancements).toHaveLength(2);
+    expect(spells.find(({ id }) => id === "runa-de-protecao").specialCosts).toContain("T$ 200");
+    expect(spells.find(({ id }) => id === "relampago-flamejante-de-reynard")).toMatchObject({
+      effect: "bolas de fogo e relâmpagos",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "relampago-flamejante-de-reynard").enhancements).toHaveLength(1);
+    expect(spells.find(({ id }) => id === "premonicao").enhancements[1].cost).toBe("+5 PM");
+    expect(spells.find(({ id }) => id === "poeira-da-podridao").enhancements).toHaveLength(1);
+    expect(spells.find(({ id }) => id === "queda-suave").enhancements).toHaveLength(2);
+    expect(spells.find(({ id }) => id === "santuario").enhancements).toHaveLength(2);
+    expect(spells.find(({ id }) => id === "selo-de-mana").enhancements).toHaveLength(1);
+    expect(spells.find(({ id }) => id === "servo-morto-vivo").enhancements).toHaveLength(3);
+    expect(spells.find(({ id }) => id === "runa-de-protecao").enhancements).toHaveLength(3);
+    expect(spells.find(({ id }) => id === "sopro-da-salvacao").enhancements).toHaveLength(3);
+    expect(spells.find(({ id }) => id === "talho-invisivel-de-edauros").description).toContain("8d8 pontos de dano de corte");
+    expect(spells.find(({ id }) => id === "talho-invisivel-de-edauros").description).not.toContain("10d8");
+    expect(
+      spells.find(({ id }) => id === "talho-invisivel-de-edauros").enhancements[1].description,
+    ).toContain("ação padrão");
+    expect(spells.find(({ id }) => id === "teletransporte").enhancements).toHaveLength(3);
+    expect(
+      spells.find(({ id }) => id === "teletransporte").enhancements[1].specialCosts,
+    ).toContain("T$ 1.000");
+    expect(
+      spells.find(({ id }) => id === "teletransporte").enhancements[2].specialCosts,
+    ).toContain("Sacrifício de 1 PM");
+    expect(spells.find(({ id }) => id === "transmutar-objetos").enhancements).toHaveLength(6);
+    expect(
+      spells.find(({ id }) => id === "toque-vampirico").enhancements[0].cost,
+    ).toBe("+1 PM");
+    expect(
+      spells.find(({ id }) => id === "teia").enhancements[2].cost,
+    ).toBe("+2 PM");
+    expect(
+      spells.find(({ id }) => id === "sopro-da-salvacao").description,
+    ).toContain("ensurdecido");
+    expect(
+      spells.find(({ id }) => id === "sopro-da-salvacao").description,
+    ).not.toContain("envenenado");
+    expect(
+      spells.find(({ id }) => id === "sopro-das-uivantes").description,
+    ).toContain("+2d6 pontos de dano de impacto");
+    expect(
+      spells.find(({ id }) => id === "vitalidade-fantasma").description,
+    ).toContain("2d8 PV temporários");
+    expect(
+      spells.find(({ id }) => id === "vitalidade-fantasma").enhancements[0].description,
+    ).toContain("+1d8");
+    expect(
+      spells.find(({ id }) => id === "terremoto").description,
+    ).not.toContain("uma vez por cena");
+    expect(
+      spells.find(({ id }) => id === "videncia").description,
+    ).toContain("–10 se possui uma parte do corpo");
+    expect(
+      spells.find(({ id }) => id === "sopro-da-salvacao").description,
+    ).toContain("envenenado, ensombrecido");
+    expect(spells.find(({ id }) => id === "relampago-flamejante-de-reynard").description).toContain("6d6");
+    expect(spells.find(({ id }) => id === "relampago-flamejante-de-reynard").description).toContain("12d12");
+    expect(spells.find(({ id }) => id === "buraco-negro")).toMatchObject({
+      effect: "buraco negro",
+      target: null,
+    });
     expect(
       spells.find(({ id }) => id === "controlar-terra").enhancements,
     ).toHaveLength(2);
     expect(
       spells.filter(({ area }) => typeof area === "string"),
-    ).toHaveLength(42);
+    ).toHaveLength(43);
+    expect(
+      spells.filter(({ summary }) => typeof summary === "string"),
+    ).toHaveLength(198);
+    const uniqueSpells = [
+      ...new Map(spells.map((spell) => [spell.id, spell])).values(),
+    ];
+    const spellEnhancements = uniqueSpells.flatMap(
+      ({ enhancements = [] }) => enhancements,
+    );
+    expect(spellEnhancements).toHaveLength(512);
+    expect(
+      spellEnhancements.filter(({ cost }) => cost === "Truque"),
+    ).toHaveLength(14);
+    expect(
+      spellEnhancements.filter(({ cost }) => cost !== "Truque"),
+    ).toHaveLength(498);
     expect(
       spells.filter(({ effect }) => typeof effect === "string"),
-    ).toHaveLength(13);
+    ).toHaveLength(23);
     expect(spells.find(({ id }) => id === "controlar-terra")).toMatchObject({
       area: "9 cubos de 1,5 m de lado",
       target: null,
@@ -586,6 +804,19 @@ describe("motor de regras de Tormenta20 — seleção de magias", () => {
       .map(({ id }) => id);
 
     expect(invalidTargets).toEqual([]);
+  });
+
+  test("preserva execuções e combinações de alvo e área da v1.3", () => {
+    const banishment = spells.find(({ id }) => id === "banimento");
+    const protectionRune = spells.find(({ id }) => id === "runa-de-protecao");
+    const dispelMagic = spells.find(({ id }) => id === "dissipar-magia");
+
+    expect(banishment.execution).toBe("1d3+1 rodadas");
+    expect(banishment.duration).toBe("instantânea");
+    expect(protectionRune.execution).toBe("1 hora");
+    expect(protectionRune.duration).toBe("permanente até ser descarregada");
+    expect(dispelMagic.area).toBe("esfera com 3 m de raio");
+    expect(dispelMagic.target).toBe("1 criatura ou 1 objeto mágico");
   });
 
 });
