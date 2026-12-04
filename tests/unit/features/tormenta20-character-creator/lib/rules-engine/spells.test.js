@@ -327,6 +327,10 @@ describe("catálogo de magias de Tormenta20", () => {
     const kaleidoscopicExplosion = spells.find(
       ({ id }) => id === "explosao-caleidoscopica",
     );
+    const gravityControl = spells.find(
+      ({ id }) => id === "controlar-a-gravidade",
+    );
+    const timeControl = spells.find(({ id }) => id === "controlar-o-tempo");
     const crusaderMantle = spells.find(({ id }) => id === "manto-do-cruzado");
 
     expect(perfectAppearance.description).toContain(
@@ -399,6 +403,18 @@ describe("catálogo de magias de Tormenta20", () => {
     );
     expect(kaleidoscopicExplosion.description).toContain(
       "Uma criatura só pode ser atordoada por esta magia uma vez por cena",
+    );
+    expect(gravityControl.description).toContain(
+      "Criaturas voadoras podem se movimentar normalmente",
+    );
+    expect(gravityControl.description).toContain(
+      "deve permanecer presa durante a duração ou cairá",
+    );
+    expect(timeControl.description).toContain(
+      "não pode congelar o tempo nem preparar ações",
+    );
+    expect(timeControl.description).toContain(
+      "reaparece no espaço vazio mais próximo",
     );
     expect(crusaderMantle.description).toContain(
       "sofrerem 2d8 pontos de dano de trevas",

@@ -50,6 +50,7 @@ describe("catálogos de Tormenta20", () => {
         ignoresRestQuality: true,
       },
     });
+    expect(races.osteon.traits.noBenefitFromFoodItems).toBe(true);
     expect(races.osteon.traits.restRequirement).toEqual({
       requiredHoursPerDay: 8,
       requiredEnvironment: ["starlight", "underground"],
