@@ -41,7 +41,17 @@ describe("catálogos de Tormenta20", () => {
       oncePerRound: true,
       requiresOtherWeaponAttack: true,
     });
-    expect(races.trog.traits.foulOdor.successfulSaveImmunityDays).toBe(1);
+    expect(races.trog.traits.foulOdor).toMatchObject({
+      save: "fortitude",
+      saveAgainst: "poison",
+      difficultyAttribute: "constitution",
+      successfulSaveImmunityDays: 1,
+    });
+    expect(races.medusa.traits.stunningGaze).toMatchObject({
+      save: "fortitude",
+      difficultyAttribute: "charisma",
+      oncePerScene: true,
+    });
     expect(races.golem.traits).toMatchObject({
       noBenefitFromFoodItems: true,
       restRequirement: {

@@ -396,7 +396,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "caminho mais direto para entrar ou sair de um lugar",
     );
     expect(dragonSlayer.description).toContain(
-      "construções e objetos livres atingidos",
+      "20d12 pontos de dano de essência",
     );
     expect(dragonSlayer.enhancements).toEqual([
       {
