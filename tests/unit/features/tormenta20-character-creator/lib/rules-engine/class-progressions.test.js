@@ -52,7 +52,7 @@ describe("progressão das classes de Tormenta20", () => {
 
     expect(inspiration.description).toContain("todos os seus aliados");
     expect(inspiration.description).toContain("+1 em testes de perícia");
-    expect(inspiration.description).toContain("a cada quatro níveis");
+    expect(inspiration.description).toContain("A cada quatro níveis");
     expect(inspiration.description).not.toContain("aliados escolhidos");
   });
 
@@ -188,7 +188,7 @@ describe("progressão das classes de Tormenta20", () => {
     );
 
     expect(spellcasting.description).toContain(
-      "começa com três magias de 1º círculo",
+      "Começa com três magias de 1º círculo",
     );
     expect(spellcasting.description).toContain(
       "uma nova magia de qualquer círculo que possa lançar a cada nível",
