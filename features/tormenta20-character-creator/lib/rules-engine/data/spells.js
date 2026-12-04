@@ -1360,7 +1360,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+5 PM",
-        "description": "Torna o alvo imune a efeitos mentais e de medo. Requer 3º círculo."
+        "description": "Torna o alvo imune a condições mentais e de medo. Requer 3º círculo."
       },
       {
         "cost": "+7 PM",
@@ -2233,15 +2233,15 @@ const spellDetailsById = {
       },
       {
         "cost": "+3 PM",
-        "description": "Em vez do normal, concede +2 nos três atributos mentais. Requer 3º círculo."
+        "description": "Em vez do normal, o alvo recebe +4 nos três atributos mentais. Requer 3º círculo."
       },
       {
         "cost": "+7 PM",
-        "description": "Em vez do normal, concede +4 no atributo escolhido. Requer 4º círculo."
+        "description": "Em vez do normal, o alvo recebe +8 no atributo escolhido. Requer 4º círculo."
       },
       {
         "cost": "+12 PM",
-        "description": "Em vez do normal, concede +4 nos três atributos mentais. Requer 5º círculo."
+        "description": "Em vez do normal, o alvo recebe +8 nos três atributos mentais. Requer 5º círculo."
       }
     ]
   },
