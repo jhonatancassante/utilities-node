@@ -223,7 +223,7 @@ const classFeatureDefinitions = {
   "wilderness-path": {
     name: "Caminho dos Ermos",
     description:
-      "Você atravessa terreno difícil natural sem redução de deslocamento. Além disso, criaturas têm dificuldade maior para rastreá-lo em ambientes naturais, conforme o bônus indicado pela habilidade.",
+      "No 2º nível, você pode atravessar terrenos difíceis sem sofrer redução em seu deslocamento e a CD para rastreá-lo aumenta em +10. Esta habilidade só funciona em terrenos naturais.",
   },
   "force-of-nature": {
     name: "Força da Natureza",
