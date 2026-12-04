@@ -1881,7 +1881,7 @@ const spellDetailsById = {
       },
       {
         "cost": "+1 PM",
-        "description": "Além do normal, permite escalar paredes e tetos sem testes de Atletismo, desde que o alvo mantenha pelo menos uma mão livre. O alvo não fica desprevenido enquanto escala."
+        "description": "Além do normal, permite escalar paredes e tetos sem testes de Atletismo. Para isso, o alvo precisa estar com as mãos livres, mas pode usar uma única mão se ficar parado no lugar. O alvo não fica desprevenido enquanto escala."
       },
       {
         "cost": "+1 PM",
@@ -2607,7 +2607,7 @@ const spellDetailsById = {
     "target": "1 superfície ou objeto plano; com aprimoramento, 1 criatura",
     "duration": "cena; com aprimoramento, 1 hora",
     "resistance": null,
-    "description": "Uma fagulha percorre a superfície afetada, queimando-a enquanto desenha um mapa da região onde você está. A área representada tem até 10 km de lado. Se conhecer o lugar, o mapa será completo; caso contrário, mostrará um esboço geral, um ponto de referência e um local de interesse, definidos pelo mestre. Se você estiver em uma construção, o mapa mostra o andar em que se encontra. A magia revela o terreno e suas características, mas não criaturas ou objetos.",
+    "description": "Uma fagulha percorre a superfície afetada, queimando-a enquanto desenha um mapa da região onde você está. A área representada tem até 10 km de lado. Se conhecer o lugar, o mapa será completo; caso contrário, mostrará um esboço geral, um ponto de referência e um local de interesse, definidos pelo mestre. Se você estiver em uma construção, o mapa mostra o andar em que se encontra. ",
     "enhancements": [
       {
         "cost": "+3 PM",
@@ -2799,7 +2799,7 @@ const spellDetailsById = {
       {
         cost: "+3 PM",
         description:
-          "Muda a duração para um dia. Se o alvo não estiver em combate, pode fazer o teste de Vontade apenas uma vez por hora.",
+          "Muda a duração para um dia. Se o alvo não estiver em combate, pode fazer o teste de Vontade apenas uma vez por hora. Requer 3º círculo.",
       },
       {
         cost: "+3 PM",
@@ -2836,7 +2836,7 @@ const spellDetailsById = {
       {
         cost: "+3 PM",
         description:
-          "Muda o alcance para médio, o alvo para uma criatura e a resistência para Vontade anula. Em vez do efeito normal, transforma o alvo em uma criatura ou objeto inofensivo. Ele não pode atacar, falar ou lançar magias, seu deslocamento passa a 3 m e sua Defesa a 10; as demais características não mudam. No início de cada turno, pode fazer um teste de Vontade para voltar à forma normal. Requer 3º círculo.",
+          "Muda o alcance para médio, o alvo para uma criatura e a resistência para Vontade anula (alcance curto). Em vez do efeito normal, transforma o alvo em uma criatura ou objeto inofensivo. Ele não pode atacar, falar ou lançar magias, seu deslocamento passa a 3 m e sua Defesa a 10; as demais características não mudam. No início de cada turno, pode fazer um teste de Vontade para voltar à forma normal. Requer 3º círculo.",
       },
       {
         cost: "+5 PM",
@@ -3798,7 +3798,7 @@ const spellDetailsById = {
     "target": null,
     "duration": "sustentada",
     "resistance": null,
-    "description": "Uma mão flutuante Grande posiciona-se entre você e um oponente, fornecendo cobertura leve (+5 na Defesa) contra ele. A mão tem Defesa 20 e PV e resistências iguais aos seus. Com uma ação de movimento, você pode direcioná-la contra outro oponente ou ordenar uma ação: Agarrar, usando Misticismo com +10; Esmagar um oponente agarrado, causando 2d6+12 pontos de dano de impacto; ou Empurrar, usando Misticismo com +10.",
+    "description": "Uma mão flutuante Grande sempre se posiciona entre você e um oponente a sua escolha, fornecendo cobertura leve (+5 na Defesa) contra ele. Nada é capaz de enganar a mão — escuridão, invisibilidade, metamorfose e disfarces mundanos não a impedem de protegê-lo. A mão tem Defesa 20 e PV e resistências iguais aos seus. Com uma ação de movimento, você pode comandá-la para protegê-lo de outro oponente ou realizar uma destas ações: Agarrar, usando seu Misticismo com +10; a mão mantém o oponente agarrado, mas não causa dano. Esmagar um oponente agarrado, causando 2d6+12 pontos de dano de impacto. Empurrar, usando seu Misticismo com +10; a mão acompanha o oponente para empurrá-lo o máximo possível, dentro do alcance da magia.",
     "enhancements": [
       {
         "cost": "+3 PM",
@@ -3983,13 +3983,13 @@ const spellDetailsById = {
   },
   "mata-dragao": {
     "execution": "duas rodadas",
-    "range": "pessoal",
+    "range": "médio",
     "summary": "Dispara uma carga devastadora de energia em um cone amplo.",
-    "area": "cone de 30 m",
+    "area": "cone",
     "target": null,
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
-    "description": "Uma das mais poderosas magias de destruição. Após entoar longos cânticos, você dispara uma carga de energia em um cone à sua frente, causando 20d12 pontos de dano de essência a todas as criaturas, construções e objetos livres atingidos. Sempre que rola 12 em um dado de dano, a magia causa +1d12 pontos de dano adicional. Apesar do poder destrutivo, a execução lenta dificulta seu uso em combate.",
+    "description": "Uma das mais poderosas magias de destruição. Após entoar longos cânticos, você dispara uma carga de energia em um cone à sua frente, causando 20d12 pontos de dano de essência a todas as criaturas, construções e objetos livres atingidos. Apesar do poder destrutivo, a execução lenta dificulta seu uso em combate e pode causar tantos danos colaterais que poucos conjuradores se arriscam a utilizá-la.",
     "enhancements": [
       {
         "cost": "+1 PM",
