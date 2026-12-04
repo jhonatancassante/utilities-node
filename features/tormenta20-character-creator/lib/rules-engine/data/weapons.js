@@ -164,6 +164,7 @@ export const weapons = Object.freeze([
     critical: "x2",
     range: "medium",
     damageType: "bludgeoning",
+    usesStrengthForDamage: true,
     spaces: 1,
     ammunition: "stones",
   },
@@ -180,6 +181,7 @@ export const weapons = Object.freeze([
     range: "medium",
     damageType: "piercing",
     spaces: 2,
+    mounted: true,
     ammunition: "arrows",
   },
   {
@@ -415,6 +417,7 @@ export const weapons = Object.freeze([
     critical: "x3",
     range: "medium",
     damageType: "piercing",
+    usesStrengthForDamage: true,
     spaces: 2,
     ammunition: "arrows",
   },
