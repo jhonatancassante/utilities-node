@@ -69,6 +69,31 @@ describe("progressão das classes de Tormenta20", () => {
     );
   });
 
+  test("descreve corretamente a habilidade Especialista do ladino", () => {
+    const expertise = getClassLevelFeatures("rogue", 1).featureDetails.find(
+      ({ id }) => id === "expertise",
+    );
+
+    expect(expertise.description).toContain(
+      "gastar 1 PM para dobrar seu bônus de treinamento",
+    );
+    expect(expertise.description).not.toContain("Você recebe +2 nos testes");
+    expect(expertise.description).toContain(
+      "Não pode usar esta habilidade em testes de ataque",
+    );
+  });
+
+  test("limita A Pessoa Certa para o Trabalho a ataques furtivos e perícias de ladino", () => {
+    const feature = getClassLevelFeatures(
+      "rogue",
+      20,
+    ).featureDetails.find(({ id }) => id === "right-person-for-the-job");
+
+    expect(feature.description).toContain("um ataque furtivo");
+    expect(feature.description).toContain("uma perícia da lista de ladino");
+    expect(feature.description).not.toContain("teste de perícia ou de ataque");
+  });
+
   test("descreve corretamente os efeitos de Realeza", () => {
     const royalty = getClassLevelFeatures("noble", 20).featureDetails.find(
       ({ id }) => id === "royalty",
