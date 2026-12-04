@@ -355,7 +355,7 @@ const spellDetailsById = {
     "enhancements": [
       {
         "cost": "+1 PM",
-        "description": "Permite conjurar sem gestos ou palavras e torna a adaga invisível; se o alvo falhar na resistência, não percebe que foi alvo de uma magia."
+        "description": "Permite conjurar sem gestos ou palavras (o que permite lançar esta magia de armadura) e torna a adaga invisível; se o alvo falhar na resistência, não percebe que foi alvo de uma magia."
       },
       {
         "cost": "+2 PM",
@@ -555,8 +555,13 @@ const spellDetailsById = {
     "target": "você",
     "duration": "cena",
     "resistance": null,
-    "description": "Concede a você aparência idealizada, porte elegante, voz melodiosa e olhar sedutor. Se seu Carisma for 5 ou maior, ele aumenta em +2; caso contrário, passa a ser 5.",
-    "enhancements": []
+    "description": "Concede a você rosto idealizado, porte físico garboso, voz melodiosa e olhar sedutor. Se seu Carisma for 5 ou maior, ele aumenta em +2; caso contrário, passa a ser 5. Você também recebe +5 em Diplomacia e Enganação. Quando a magia termina, observadores percebem a mudança e tendem a suspeitar de você; quem o viu sob o efeito também sente que algo está errado ao vê-lo em condições normais. Quando a cena acabar, você pode gastar novamente os PM da magia como ação livre para mantê-la ativa; isso não fornece PV ou PM adicionais.",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Muda o alcance para toque e o alvo para 1 humanoide."
+      }
+    ]
   },
   "aprisionamento": {
     "execution": "completa",
@@ -565,8 +570,8 @@ const spellDetailsById = {
     "target": "1 criatura",
     "duration": "permanente",
     "resistance": "Vontade anula",
-    "specialCosts": "Componente material específico para a forma de prisão escolhida, no valor de T$ 1.000. O livro identifica corrente fina de mitral para Acorrentamento, pedra preciosa para Contenção Mínima e miniatura de jade para Prisão Dimensional; não especifica o componente de Sepultamento no trecho consultado.",
-    "description": "Cria uma prisão mágica para uma criatura. Se falhar na resistência, o alvo fica aprisionado; se passar, torna-se imune a esta magia por uma semana. Enquanto preso, não precisa respirar ou se alimentar, não envelhece e não pode ser localizado por magias de adivinhação. Ao lançar a magia, escolha uma forma de prisão; cada opção exige um componente material de T$ 1.000. Acorrentamento: correntes firmemente presas ao chão deixam o alvo paralisado e impedem que seja movido. Contenção Mínima: o alvo é reduzido a 2 cm e encerrado em uma pedra preciosa; luz atravessa a pedra, mas nada mais, inclusive teletransporte ou viagem planar, pode atravessá-la, e ela não pode ser quebrada enquanto o alvo estiver dentro. Prisão Dimensional: o alvo é enviado a um semiplano protegido contra teletransporte e viagens planares, cuja estrutura confinada é escolhida pelo conjurador. Sepultamento: o alvo é encerrado em uma esfera mágica nas profundezas da terra, que nada pode destruir ou atravessar.",
+    "specialCosts": "Componentes materiais de T$ 1.000, conforme a forma escolhida: corrente fina de mitral (Acorrentamento); pedra preciosa, como diamante ou rubi (Contenção Mínima); representação em miniatura da prisão feita de jade (Prisão Dimensional); pequeno orbe de adamante (Sepultamento); fruta preparada com ervas soníferas raras (Sono Eterno).",
+    "description": "Cria uma prisão mágica para uma criatura. Se falhar na resistência, o alvo sofre o efeito da magia; se passar, fica imune a ela por uma semana. Enquanto estiver preso, não precisa respirar ou se alimentar, não envelhece e não pode ser localizado ou percebido por magias de adivinhação. Escolha uma forma de prisão: Acorrentamento prende o alvo por correntes firmemente enraizadas no chão, deixando-o paralisado e incapaz de se mover ou ser movido; Contenção Mínima reduz o alvo a 2 cm e o prende em uma pedra preciosa ou objeto semelhante, através do qual apenas a luz passa — nem teletransporte ou viagem planar atravessam, e a pedra não pode ser quebrada enquanto o alvo estiver dentro; Prisão Dimensional transporta o alvo para um semiplano protegido contra teletransporte e viagens planares, que pode ser um labirinto, gaiola, torre ou outra estrutura pequena e confinada; Sepultamento enterra o alvo nas profundezas da terra dentro de uma esfera mágica que nada pode destruir ou atravessar; Sono Eterno faz o alvo adormecer sem poder ser acordado. Ao lançar a magia, especifique uma condição possível que encerrará o efeito e libertará o alvo. Ela pode se basear no nome, identidade ou divindade padroeira da criatura, ou em ações e qualidades observáveis, mas nunca em estatísticas intangíveis, como nível, classe ou pontos de vida; o mestre decide se a condição é válida.",
     "enhancements": []
   },
   "area-escorregadia": {
@@ -3123,7 +3128,29 @@ const spellDetailsById = {
     "target": "área: cone de 6 m",
     "duration": "instantânea",
     "resistance": "Vontade parcial",
-    "description": "Humanoides na área são acometidos por grande tristeza e ficam fracos e frustrados até o fim da cena. Se passarem no teste de resistência, sofrem as condições por apenas uma rodada."
+    "description": "Humanoides na área são acometidos por grande tristeza e ficam fracos e frustrados até o fim da cena (ou por uma rodada, se passarem no teste de resistência).",
+    "enhancements": [
+      {
+        "cost": "+1 PM",
+        "description": "Aumenta o dano em +10."
+      },
+      {
+        "cost": "+5 PM",
+        "description": "Afeta apenas criaturas escolhidas por você."
+      },
+      {
+        "cost": "+2 PM",
+        "description": "Em vez do normal, as condições impostas são debilitado e ensurdecido."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Em vez do normal, afeta qualquer tipo de criatura."
+      },
+      {
+        "cost": "+3 PM",
+        "description": "Além do normal, criaturas que falharem na resistência ficam aos prantos (pasmas) por uma rodada. Uma mesma criatura só pode sofrer esse efeito uma vez por cena. Requer 3º círculo."
+      }
+    ]
   },
   "dificultar-deteccao": {
     "execution": "padrão",
@@ -3890,7 +3917,7 @@ const spellDetailsById = {
     "target": "1 objeto de madeira Grande ou menor",
     "duration": "cena",
     "resistance": "Vontade anula se o objeto estiver com uma criatura involuntária",
-    "description": "Você escolhe como afetar o objeto. Fortalecer: aumenta o dano de armas em um passo, o bônus de Defesa de escudos em +2 e concede +5 na redução de dano e o dobro de PV a outros objetos de madeira. Modelar: altera a forma, permitindo criar objetos simples, como uma espada a partir de um galho, uma porta em uma parede ou uma caixa de um tronco; não cria mecanismos complexos nem itens consumíveis. Repelir: o objeto é afastado de você; ataques feitos com uma arma afetada contra você falham automaticamente, portas se abrem quando você se aproxima mesmo que estejam trancadas e objetos que poderiam atingi-lo desviam ou param adjacentes. Retorcer: estraga o objeto; portas emperram e exigem Força CD 25, armas e itens impõem –5 em testes de perícia, escudos deixam de fornecer bônus de Defesa e barcos começam a afundar, naufragando ao fim da cena.",
+    "description": "Se lançar esta magia num objeto de uma criatura involuntária, ela tem direito a um teste de Vontade para anulá-la. Você escolhe como afetar o objeto. Fortalecer: aumenta o dano de armas em um passo, o bônus de Defesa de escudos em +2 e concede +5 na redução de dano e o dobro de PV a outros objetos de madeira. Modelar: altera a forma, permitindo criar objetos simples, como uma espada a partir de um galho, uma porta em uma parede ou uma caixa de um tronco; não cria mecanismos complexos nem itens consumíveis. Repelir: o objeto é afastado de você; ataques feitos com uma arma afetada contra você falham automaticamente, portas se abrem quando você se aproxima mesmo que estejam trancadas e objetos que poderiam atingi-lo desviam ou param adjacentes. Retorcer: estraga o objeto; portas emperram e exigem Força CD 25, armas e itens impõem –5 em testes de perícia, escudos deixam de fornecer bônus de Defesa e barcos começam a afundar, naufragando ao fim da cena.",
     "enhancements": [
       {
         "cost": "+1 PM",
@@ -4234,7 +4261,7 @@ const spellDetailsById = {
     "target": "você",
     "duration": "sustentada",
     "resistance": null,
-    "description": "Ao aprender a magia, escolha uma das versões; ela não pode ser alterada. Manto de Luz: um manto dourado e luminoso faz você e seus aliados em alcance curto recuperarem 2d8 PV no início de cada um de seus turnos. Você fica imune a dano de trevas e seus ataques corpo a corpo causam +2d8 pontos de dano de luz. Manto de Trevas: um manto negro faz todos os inimigos em alcance curto sofrerem 4d8 pontos de dano de trevas no início de cada um de seus turnos. Você recupera PV iguais à metade do dano causado pela magia."
+    "description": "Ao aprender a magia, escolha uma das versões; ela não pode ser alterada. Manto de Luz: um manto dourado e luminoso faz você e seus aliados em alcance curto recuperarem 2d8 PV no início de cada um de seus turnos. Você fica imune a dano de trevas e seus ataques corpo a corpo causam +2d8 pontos de dano de luz. Manto de Trevas: um manto negro faz todos os inimigos em alcance curto sofrerem 2d8 pontos de dano de trevas no início de cada um de seus turnos. Você recupera PV iguais à metade do dano causado pela magia."
   },
   "terremoto": {
     "execution": "padrão",
