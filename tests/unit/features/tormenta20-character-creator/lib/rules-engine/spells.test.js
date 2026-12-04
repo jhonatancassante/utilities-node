@@ -290,6 +290,79 @@ describe("catálogo de magias de Tormenta20", () => {
     ).toContain("Trovões");
   });
 
+  test("completa os dados de magias conforme o texto da edição v1.3", () => {
+    const perfectAppearance = spells.find(
+      ({ id }) => id === "aparencia-perfeita",
+    );
+    const imprisonment = spells.find(({ id }) => id === "aprisionamento");
+    const mentalDagger = spells.find(({ id }) => id === "adaga-mental");
+    const despair = spells.find(({ id }) => id === "desespero-esmagador");
+    const woodControl = spells.find(({ id }) => id === "controlar-madeira");
+    const divineBody = spells.find(({ id }) => id === "fisico-divino");
+    const hypnotism = spells.find(({ id }) => id === "hipnotismo");
+    const pantheonFury = spells.find(({ id }) => id === "furia-do-panteao");
+    const restorationCircle = spells.find(
+      ({ id }) => id === "circulo-da-restauracao",
+    );
+    const meteorSwarm = spells.find(({ id }) => id === "chuva-de-meteoros");
+    const crusaderMantle = spells.find(({ id }) => id === "manto-do-cruzado");
+
+    expect(perfectAppearance.description).toContain(
+      "+5 em Diplomacia e Enganação",
+    );
+    expect(perfectAppearance.description).toContain(
+      "mantê-la ativa; isso não fornece PV ou PM adicionais",
+    );
+    expect(perfectAppearance.enhancements).toEqual([
+      {
+        cost: "+1 PM",
+        description: "Muda o alcance para toque e o alvo para 1 humanoide.",
+      },
+    ]);
+
+    expect(imprisonment.specialCosts).toContain("orbe de adamante");
+    expect(imprisonment.specialCosts).toContain("fruta preparada com ervas");
+    expect(imprisonment.description).toContain(
+      "estatísticas intangíveis, como nível, classe ou pontos de vida",
+    );
+    expect(imprisonment.description).toContain("Sono Eterno");
+
+    expect(mentalDagger.enhancements[0].description).toContain(
+      "lançar esta magia de armadura",
+    );
+    expect(despair.enhancements).toHaveLength(5);
+    expect(despair.enhancements[4].description).toContain(
+      "aos prantos (pasmas) por uma rodada",
+    );
+    expect(woodControl.description).toContain(
+      "teste de Vontade para anulá-la",
+    );
+
+    // Regras abaixo são mantidas como aparecem na edição v1.3, sem importar
+    // alterações de erratas de outras impressões.
+    expect(divineBody.enhancements[1].description).toContain(
+      "+2 nos três atributos físicos",
+    );
+    expect(divineBody.enhancements[2].description).toContain(
+      "+4 no atributo escolhido",
+    );
+    expect(hypnotism.description).toContain("imune a este efeito por um dia");
+    expect(hypnotism.enhancements[3].description).toContain(
+      "duração para sustentada",
+    );
+    expect(pantheonFury.description).toContain(
+      "uma ação de movimento",
+    );
+    expect(pantheonFury.description).toContain("10d6 de dano");
+    expect(restorationCircle.description).toContain(
+      "no máximo 5 PM por dia",
+    );
+    expect(meteorSwarm.description).toContain("camuflagem leve");
+    expect(crusaderMantle.description).toContain(
+      "sofrerem 2d8 pontos de dano de trevas",
+    );
+  });
+
   test("filtra magias por tipo, círculo e escola", () => {
     const arcaneAbjurations = getAvailableSpells({
       type: "arcane",
