@@ -1,6 +1,6 @@
 const tormentaPowerDescriptions = {
   "anatomia-insana": "Concede 25% de chance de ignorar o dano adicional de acertos críticos ou ataques furtivos. A chance aumenta em mais 25% para cada dois outros poderes da Tormenta.",
-  "legiao-aberrante": "Seu corpo vira uma massa de insetos rubros, permitindo atravessar espaços por onde passe uma moeda, considerados terreno difícil. Você recebe bônus contra manobras de combate e efeitos direcionados a você, exceto efeitos de área; o bônus aumenta conforme os outros poderes da Tormenta. Exige Anatomia Insana e três outros poderes da Tormenta.",
+  "legiao-aberrante": "Seu corpo se transforma em uma massa de insetos rubros. Você pode atravessar espaços por onde passe uma moeda, mas eles contam como terreno difícil. Recebe +1 em testes contra manobras de combate e em testes de resistência contra efeitos que tenham você como alvo, exceto efeitos de área. Esse bônus aumenta em +1 para cada dois outros poderes da Tormenta. Exige Anatomia Insana e três outros poderes da Tormenta.",
   "antenas": "Concede +1 em Iniciativa, Percepção e Vontade. O bônus aumenta em +1 para cada dois outros poderes da Tormenta.",
   "armamento-aberrante": "Como ação de movimento e gastando 1 PM, cria uma arma orgânica corpo a corpo ou de arremesso com a qual seja proficiente. O dano aumenta um passo para cada dois outros poderes da Tormenta; a arma dura até o fim da cena e então se desfaz. Exige outro poder da Tormenta.",
   "articulacoes-flexiveis": "Concede +1 em Acrobacia, Furtividade e Reflexos. O bônus aumenta em +1 para cada dois outros poderes da Tormenta.",
@@ -25,7 +25,7 @@ const tormentaPowerDescriptions = {
 
 const entries = [
   ["anatomia-insana", "Anatomia Insana", 0],
-  ["legiao-aberrante", "Legião Aberrante", 3],
+  ["legiao-aberrante", "Legião Aberrante", 4, { power: "anatomia-insana" }],
   ["antenas", "Antenas", 0],
   ["armamento-aberrante", "Armamento Aberrante", 1],
   ["articulacoes-flexiveis", "Articulações Flexíveis", 0],
@@ -34,7 +34,7 @@ const entries = [
   ["corpo-aberrante", "Corpo Aberrante", 1],
   ["cuspir-enxame", "Cuspir Enxame", 0],
   ["dentes-afiados", "Dentes Afiados", 0],
-  ["larva-explosiva", "Larva Explosiva", 0],
+  ["larva-explosiva", "Larva Explosiva", 0, { power: "dentes-afiados" }],
   ["desprezar-a-realidade", "Desprezar a Realidade", 4],
   ["empunhadura-rubra", "Empunhadura Rubra", 0],
   ["fome-de-mana", "Fome de Mana", 0],
@@ -50,14 +50,23 @@ const entries = [
 
 export const tormentaPowers = Object.freeze(
   Object.fromEntries(
-    entries.map(([id, name, minimumPowers]) => [
+    entries.map(([id, name, minimumPowers, additionalRequirement]) => [
       id,
       {
         id,
         name,
         category: "tormenta",
         description: tormentaPowerDescriptions[id],
-        requirements: minimumPowers ? { minPowers: minimumPowers } : {},
+        requirements: additionalRequirement
+          ? {
+              all: [
+                ...(minimumPowers ? [{ minPowers: minimumPowers }] : []),
+                additionalRequirement,
+              ],
+            }
+          : minimumPowers
+            ? { minPowers: minimumPowers }
+            : {},
       },
     ]),
   ),
