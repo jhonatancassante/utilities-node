@@ -57,7 +57,7 @@ export const equipmentItems = Object.freeze(
     ["ent-finger", "Dedo de ente", "esoteric", 200, 1],
     ["iron-glove", "Luva de ferro", "esoteric", 150, 1],
     ["silver-medallion", "Medalhão de prata", "esoteric", 750, 1],
-    ["crystal-orb", "Orbe cristalina", "esoteric", 750, 1],
+    ["crystal-orb", "Orbe cristalino", "esoteric", 750, 1],
     ["hermetic-tome", "Tomo hermético", "esoteric", 1500, 1],
     ["arcane-wand", "Varinha arcana", "esoteric", 100, 1],
     ["acid", "Ácido", "alchemical-preparation", 10, 0.5],
