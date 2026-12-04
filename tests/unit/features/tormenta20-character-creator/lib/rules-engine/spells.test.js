@@ -404,6 +404,15 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(kaleidoscopicExplosion.description).toContain(
       "Uma criatura só pode ser atordoada por esta magia uma vez por cena",
     );
+    expect(gravityControl.description).toContain(
+      "Criaturas voadoras podem se movimentar normalmente",
+    );
+    expect(gravityControl.description).toContain(
+      "deslocamento de voo 6 m",
+    );
+    expect(gravityControl.description).toContain(
+      "deve permanecer presa durante a duração da magia",
+    );
     expect(timeControl.description).toContain(
       "não pode congelar o tempo nem preparar ações",
     );
