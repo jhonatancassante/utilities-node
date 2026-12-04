@@ -77,8 +77,7 @@ const classFeatureDefinitions = {
     [2, 4, 6, 8, 10],
     (value) => `damage-reduction-${value}`,
     (value) => `Redução de Dano ${value}`,
-    (value) =>
-      `Você recebe redução de dano ${value} contra todo dano sofrido.`,
+    (value) => `Você recebe redução de dano ${value} contra todo dano sofrido.`,
   ),
   "titanic-rage": {
     name: "Fúria Titânica",
@@ -323,8 +322,7 @@ const classFeatureDefinitions = {
   },
   "eyes-in-the-back": {
     name: "Olhos nas Costas",
-    description:
-      "Você não pode ser flanqueado.",
+    description: "Você não pode ser flanqueado.",
   },
   "right-person-for-the-job": {
     name: "A Pessoa Certa para o Trabalho",
@@ -358,8 +356,7 @@ const classFeatureDefinitions = {
   ),
   "cruel-blow": {
     name: "Golpe Cruel",
-    description:
-      "A margem de ameaça de seus ataques desarmados aumenta em 1.",
+    description: "A margem de ameaça de seus ataques desarmados aumenta em 1.",
   },
   "violent-blow": {
     name: "Golpe Violento",

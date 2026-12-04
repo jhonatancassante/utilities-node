@@ -101,16 +101,13 @@ describe("progressão das classes de Tormenta20", () => {
     expect(feature.description).toContain(
       "a CD para rastreá-lo aumenta em +10",
     );
-    expect(feature.description).not.toContain(
-      "+10 em testes de Sobrevivência",
-    );
+    expect(feature.description).not.toContain("+10 em testes de Sobrevivência");
   });
 
   test("descreve corretamente a progressão de Fabricar Item Superior", () => {
-    const feature = getClassLevelFeatures(
-      "inventor",
-      2,
-    ).featureDetails.find(({ id }) => id === "craft-superior-item-1");
+    const feature = getClassLevelFeatures("inventor", 2).featureDetails.find(
+      ({ id }) => id === "craft-superior-item-1",
+    );
 
     expect(feature.description).toContain("até T$ 2.000");
     expect(feature.description).toContain("1 melhoria");
@@ -134,10 +131,9 @@ describe("progressão das classes de Tormenta20", () => {
   });
 
   test("limita A Pessoa Certa para o Trabalho a ataques furtivos e perícias de ladino", () => {
-    const feature = getClassLevelFeatures(
-      "rogue",
-      20,
-    ).featureDetails.find(({ id }) => id === "right-person-for-the-job");
+    const feature = getClassLevelFeatures("rogue", 20).featureDetails.find(
+      ({ id }) => id === "right-person-for-the-job",
+    );
 
     expect(feature.description).toContain("um ataque furtivo");
     expect(feature.description).toContain("uma perícia da lista de ladino");
@@ -158,10 +154,9 @@ describe("progressão das classes de Tormenta20", () => {
   });
 
   test("descreve corretamente Dono da Rua", () => {
-    const feature = getClassLevelFeatures(
-      "fighter",
-      20,
-    ).featureDetails.find(({ id }) => id === "king-of-the-street-2d10");
+    const feature = getClassLevelFeatures("fighter", 20).featureDetails.find(
+      ({ id }) => id === "king-of-the-street-2d10",
+    );
 
     expect(feature.description).toContain("Para criaturas Médias");
     expect(feature.description).toContain("dois ataques em vez de um");
@@ -179,9 +174,7 @@ describe("progressão das classes de Tormenta20", () => {
     expect(royalty.description).toContain(
       "segue suas ordens, se puder entendê-lo",
     );
-    expect(royalty.description).toContain(
-      "não sofre esse dano; em vez disso",
-    );
+    expect(royalty.description).toContain("não sofre esse dano; em vez disso");
     expect(royalty.description).not.toContain(
       "A CD de suas habilidades de nobre",
     );
@@ -205,10 +198,10 @@ describe("progressão das classes de Tormenta20", () => {
     expect(blessing.description).toContain("ação de movimento e 2 PM");
     expect(blessing.description).toContain("somam seu Carisma à Defesa");
     expect(blessing.description).toContain("gastar 5 PM para rolar novamente");
+    expect(blessing.description).toContain("a magia é revertida ao conjurador");
     expect(blessing.description).toContain(
-      "a magia é revertida ao conjurador",
+      "invocar uma montaria até o fim da cena",
     );
-    expect(blessing.description).toContain("invocar uma montaria até o fim da cena");
     expect(blessing.description).toContain("parceiro veterano");
     expect(blessing.description).toContain("mestre a partir do 11º nível");
     expect(blessing.description).toContain("fica atordoado por uma rodada");
@@ -230,9 +223,7 @@ describe("progressão das classes de Tormenta20", () => {
     expect(spellcasting.description).toContain(
       "uma nova magia de qualquer círculo que possa lançar a cada nível",
     );
-    expect(spellcasting.description).toContain(
-      "A cada quatro níveis",
-    );
+    expect(spellcasting.description).toContain("A cada quatro níveis");
   });
 
   test("descreve corretamente as escolas e o aprendizado de magias do druida", () => {
@@ -243,12 +234,8 @@ describe("progressão das classes de Tormenta20", () => {
     expect(spellcasting.description).toContain(
       "essa escolha não pode ser mudada",
     );
-    expect(spellcasting.description).toContain(
-      "magias divinas dessas escolas",
-    );
-    expect(spellcasting.description).toContain(
-      "duas magias de 1º círculo",
-    );
+    expect(spellcasting.description).toContain("magias divinas dessas escolas");
+    expect(spellcasting.description).toContain("duas magias de 1º círculo");
     expect(spellcasting.description).toContain("a cada nível par");
   });
 
@@ -260,9 +247,7 @@ describe("progressão das classes de Tormenta20", () => {
     expect(spellcasting.description).toContain(
       "começa com duas magias de 1º círculo",
     );
-    expect(spellcasting.description).toContain(
-      "a cada nível par",
-    );
+    expect(spellcasting.description).toContain("a cada nível par");
     expect(spellcasting.description).toContain(
       "armaduras leves sem teste de Misticismo",
     );

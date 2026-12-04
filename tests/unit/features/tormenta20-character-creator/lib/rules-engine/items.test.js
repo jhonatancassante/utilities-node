@@ -28,8 +28,8 @@ describe("catálogo de itens e munições de Tormenta20", () => {
       expect(item.name).toBeTruthy();
     }
 
-    expect(
-      new Set(equipmentItems.map(({ id }) => id)).size,
-    ).toBe(equipmentItems.length);
+    expect(new Set(equipmentItems.map(({ id }) => id)).size).toBe(
+      equipmentItems.length,
+    );
   });
 });

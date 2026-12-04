@@ -298,7 +298,10 @@ describe("progressão de personagens de Tormenta20", () => {
         {
           classId: "inventor",
           featureChoices: {
-            prototype: { type: "superior-item", description: "Ferramenta de precisão" },
+            prototype: {
+              type: "superior-item",
+              description: "Ferramenta de precisão",
+            },
           },
         },
         {
@@ -861,7 +864,6 @@ describe("progressão de personagens de Tormenta20", () => {
     );
   });
 });
-
 
 describe("equipamentos na progressão", () => {
   test("aplica armadura pesada, escudo, carga e penalidade às perícias", () => {

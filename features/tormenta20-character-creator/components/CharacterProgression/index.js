@@ -381,10 +381,9 @@ function describeClassPowerRequirement(requirement, classId) {
       requirement.split(":");
     const className = classes[requiredClassId]?.name || requiredClassId;
     const featureName =
-      ({ knightPath: "Caminho do Cavaleiro" })[featureId] || featureId;
+      { knightPath: "Caminho do Cavaleiro" }[featureId] || featureId;
     const optionName =
-      ({ mount: "Montaria", bastion: "Bastião" })[expectedValue] ||
-      expectedValue;
+      { mount: "Montaria", bastion: "Bastião" }[expectedValue] || expectedValue;
     return featureName + " (" + className + "): " + optionName;
   }
 
@@ -830,25 +829,22 @@ function CharacterProgression({
       }
     })();
 
-    const classFeatureChoices = previousLevels.reduce(
-      (choices, entry) => {
-        const selected = entry.featureChoices || {};
-        if (selected.knightPath) {
-          choices[entry.classId] = {
-            ...(choices[entry.classId] || {}),
-            knightPath: selected.knightPath,
-          };
-        }
-        if (selected.paladinBlessing) {
-          choices[entry.classId] = {
-            ...(choices[entry.classId] || {}),
-            paladinBlessing: selected.paladinBlessing,
-          };
-        }
-        return choices;
-      },
-      {},
-    );
+    const classFeatureChoices = previousLevels.reduce((choices, entry) => {
+      const selected = entry.featureChoices || {};
+      if (selected.knightPath) {
+        choices[entry.classId] = {
+          ...(choices[entry.classId] || {}),
+          knightPath: selected.knightPath,
+        };
+      }
+      if (selected.paladinBlessing) {
+        choices[entry.classId] = {
+          ...(choices[entry.classId] || {}),
+          paladinBlessing: selected.paladinBlessing,
+        };
+      }
+      return choices;
+    }, {});
 
     return {
       classId: currentClassId,
@@ -1995,8 +1991,8 @@ function CharacterProgression({
                 {incompatibleDeityClasses.length > 0 &&
                   ` Classes mais restritas: ${incompatibleDeityClasses
                     .map((classId) => classes[classId].name)
-                    .join(", ")}.`}
-                {" "}Ajuste a devoção no campo da criação inicial.
+                    .join(", ")}.`}{" "}
+                Ajuste a devoção no campo da criação inicial.
               </p>
               <button
                 type="button"
@@ -2029,9 +2025,9 @@ function CharacterProgression({
             <div className={styles.devotionSection}>
               <h3>Poder concedido da multiclasse</h3>
               <p className={styles.note}>
-                A habilidade Abençoado do Paladino, assim como a entrada em Clérigo ou
-                Druida, exige dois poderes concedidos. Selecione aqui o poder
-                adicional da mesma divindade escolhida na criação.
+                A habilidade Abençoado do Paladino, assim como a entrada em
+                Clérigo ou Druida, exige dois poderes concedidos. Selecione aqui
+                o poder adicional da mesma divindade escolhida na criação.
               </p>
               <div className={styles.deityPowerList}>
                 <strong>
@@ -2040,7 +2036,10 @@ function CharacterProgression({
                 {deityPowerOptions.map((option) => {
                   const selected = deityPowers.includes(option.id);
                   const conflictsWithSelected = hasMutuallyExclusiveSelections(
-                    [option.id, ...deityPowers.filter((id) => id !== option.id)],
+                    [
+                      option.id,
+                      ...deityPowers.filter((id) => id !== option.id),
+                    ],
                     Object.values(grantedPowers),
                   );
                   const disabled =
@@ -2359,19 +2358,28 @@ function CharacterProgression({
           )}
 
           {progression.equipmentLoad && (
-        <div className={styles.skillProgression}>
-          <h3>Equipamentos e carga</h3>
-          <p className={styles.note}>
-            {progression.equipmentLoad.carriedSpaces} de {progression.equipmentLoad.carryingCapacity} espaços ocupados.
-            {progression.equipmentLoad.overloaded ? " Personagem sobrecarregado: penalidade adicional de −5 nas perícias afetadas e −3 m de deslocamento." : " Carga dentro do limite."}
-          </p>
-          <p className={styles.note}>
-            Penalidade de armadura total: {progression.equipmentLoad.armorPenalty}. Defesa dos equipamentos: +{progression.equipmentLoad.armorDefense + progression.equipmentLoad.shieldDefense}. Deslocamento terrestre final: {progression.stats?.movement?.land ?? "—"} m.
-          </p>
-        </div>
-      )}
+            <div className={styles.skillProgression}>
+              <h3>Equipamentos e carga</h3>
+              <p className={styles.note}>
+                {progression.equipmentLoad.carriedSpaces} de{" "}
+                {progression.equipmentLoad.carryingCapacity} espaços ocupados.
+                {progression.equipmentLoad.overloaded
+                  ? " Personagem sobrecarregado: penalidade adicional de −5 nas perícias afetadas e −3 m de deslocamento."
+                  : " Carga dentro do limite."}
+              </p>
+              <p className={styles.note}>
+                Penalidade de armadura total:{" "}
+                {progression.equipmentLoad.armorPenalty}. Defesa dos
+                equipamentos: +
+                {progression.equipmentLoad.armorDefense +
+                  progression.equipmentLoad.shieldDefense}
+                . Deslocamento terrestre final:{" "}
+                {progression.stats?.movement?.land ?? "—"} m.
+              </p>
+            </div>
+          )}
 
-      <div className={styles.skillProgression}>
+          <div className={styles.skillProgression}>
             <h3>Perícias na progressão</h3>
             <p className={styles.note}>
               O bônus acompanha o nível total do personagem; treinamentos

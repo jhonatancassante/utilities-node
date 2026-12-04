@@ -16,8 +16,7 @@ export const raceFeatureDescriptions = Object.freeze({
   },
   "tough-as-stone": {
     name: "Duro como Pedra",
-    description:
-      "Você recebe +3 PV no 1º nível e +1 PV por nível seguinte.",
+    description: "Você recebe +3 PV no 1º nível e +1 PV por nível seguinte.",
   },
   "heredrimm-tradition": {
     name: "Tradição de Heredrimm",
@@ -41,13 +40,11 @@ export const raceFeatureDescriptions = Object.freeze({
   },
   "grace-of-glorienn": {
     name: "Graça de Glórienn",
-    description:
-      "Seu deslocamento é 12 m, em vez dos 9 m normais.",
+    description: "Seu deslocamento é 12 m, em vez dos 9 m normais.",
   },
   "magical-blood": {
     name: "Sangue Mágico",
-    description:
-      "Você recebe +1 PM por nível.",
+    description: "Você recebe +1 PM por nível.",
   },
   "elven-senses": {
     name: "Sentidos Élficos",
@@ -91,8 +88,7 @@ export const raceFeatureDescriptions = Object.freeze({
   },
   "rigid-hide": {
     name: "Couro Rígido",
-    description:
-      "Sua pele resistente concede +1 na Defesa.",
+    description: "Sua pele resistente concede +1 na Defesa.",
   },
   scent: {
     name: "Faro",

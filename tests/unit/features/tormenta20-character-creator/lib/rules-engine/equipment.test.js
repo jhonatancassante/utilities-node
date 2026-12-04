@@ -47,7 +47,6 @@ describe("catálogo de equipamentos de Tormenta20", () => {
   });
 });
 
-
 describe("regras complementares de equipamentos de Tormenta20 v1.3", () => {
   test("mantém os catálogos completos e sem identificadores duplicados", () => {
     const catalogs = [
@@ -155,10 +154,7 @@ describe("regras complementares de equipamentos de Tormenta20 v1.3", () => {
 
   test("confere a tabela de preços dos seis materiais especiais", () => {
     expect(
-      specialMaterials.map(({ id, additionalPrice }) => [
-        id,
-        additionalPrice,
-      ]),
+      specialMaterials.map(({ id, additionalPrice }) => [id, additionalPrice]),
     ).toEqual([
       [
         "ruby-steel",
@@ -305,7 +301,6 @@ describe("regras complementares de equipamentos de Tormenta20 v1.3", () => {
   });
 });
 
-
 describe("cálculo integrado de equipamentos e carga", () => {
   test("soma Defesa, penalidades e espaços da armadura e do escudo", () => {
     const result = calculateEquipmentLoad({
@@ -313,22 +308,39 @@ describe("cálculo integrado de equipamentos e carga", () => {
       equipment: { armorId: "chainmail", shieldId: "heavy-shield", items: [] },
     });
     expect(result).toMatchObject({
-      armorDefense: 6, shieldDefense: 2, armorPenalty: -4,
-      wearingArmor: true, wearingHeavyArmor: true, carriedSpaces: 7,
-      carryingCapacity: 14, maximumCapacity: 28, overloaded: false,
+      armorDefense: 6,
+      shieldDefense: 2,
+      armorPenalty: -4,
+      wearingArmor: true,
+      wearingHeavyArmor: true,
+      carriedSpaces: 7,
+      carryingCapacity: 14,
+      maximumCapacity: 28,
+      overloaded: false,
     });
     expect(result.errors).toEqual([]);
   });
 
   test("aplica sobrecarga, penalidade adicional e limite máximo de carga", () => {
     const items = Array.from({ length: 8 }, () => ({
-      type: "weapon", id: "greatsword", quantity: 1,
+      type: "weapon",
+      id: "greatsword",
+      quantity: 1,
     }));
-    const result = calculateEquipmentLoad({ attributes: { strength: 0 }, equipment: { items } });
-    expect(result).toMatchObject({ carriedSpaces: 16, armorPenalty: -5, overloaded: true, cannotCarry: false });
+    const result = calculateEquipmentLoad({
+      attributes: { strength: 0 },
+      equipment: { items },
+    });
+    expect(result).toMatchObject({
+      carriedSpaces: 16,
+      armorPenalty: -5,
+      overloaded: true,
+      cannotCarry: false,
+    });
     expect(result.errors).toEqual([]);
     const excessive = calculateEquipmentLoad({
-      attributes: { strength: 0 }, equipment: { items: [...items, ...items] },
+      attributes: { strength: 0 },
+      equipment: { items: [...items, ...items] },
     });
     expect(excessive.cannotCarry).toBe(true);
     expect(excessive.errors).toContain(
@@ -337,24 +349,39 @@ describe("cálculo integrado de equipamentos e carga", () => {
   });
 
   test("calcula a capacidade com Força negativa", () => {
-    expect(calculateEquipmentLoad({ attributes: { strength: -2 } }).carryingCapacity).toBe(8);
+    expect(
+      calculateEquipmentLoad({ attributes: { strength: -2 } }).carryingCapacity,
+    ).toBe(8);
   });
 
   test("rejeita itens e quantidades inválidos", () => {
     const result = calculateEquipmentLoad({
       attributes: { strength: 0 },
-      equipment: { items: [{ type: "weapon", id: "missing-item", quantity: 1 }] },
+      equipment: {
+        items: [{ type: "weapon", id: "missing-item", quantity: 1 }],
+      },
     });
-    expect(result.errors).toContain("O inventário contém um item ou quantidade inválida.");
+    expect(result.errors).toContain(
+      "O inventário contém um item ou quantidade inválida.",
+    );
   });
 });
-
 
 describe("itens personalizados no inventário", () => {
   test("contabiliza itens personalizados quando seus espaços são informados", () => {
     const result = calculateEquipmentLoad({
       attributes: { strength: 0 },
-      equipment: { items: [{ type: "custom", id: "custom-1", name: "Ferramenta agrícola", spaces: 2, quantity: 3 }] },
+      equipment: {
+        items: [
+          {
+            type: "custom",
+            id: "custom-1",
+            name: "Ferramenta agrícola",
+            spaces: 2,
+            quantity: 3,
+          },
+        ],
+      },
     });
     expect(result.carriedSpaces).toBe(6);
     expect(result.errors).toEqual([]);
@@ -363,7 +390,17 @@ describe("itens personalizados no inventário", () => {
   test("mantém itens personalizados sem peso na lista sem inventar carga", () => {
     const result = calculateEquipmentLoad({
       attributes: { strength: 0 },
-      equipment: { items: [{ type: "custom", id: "custom-2", name: "Uniforme militar", spaces: null, quantity: 1 }] },
+      equipment: {
+        items: [
+          {
+            type: "custom",
+            id: "custom-2",
+            name: "Uniforme militar",
+            spaces: null,
+            quantity: 1,
+          },
+        ],
+      },
     });
     expect(result.carriedSpaces).toBe(0);
     expect(result.errors).toEqual([]);
@@ -372,12 +409,23 @@ describe("itens personalizados no inventário", () => {
   test("rejeita itens personalizados sem nome", () => {
     const result = calculateEquipmentLoad({
       attributes: { strength: 0 },
-      equipment: { items: [{ type: "custom", id: "custom-3", name: " ", spaces: null, quantity: 1 }] },
+      equipment: {
+        items: [
+          {
+            type: "custom",
+            id: "custom-3",
+            name: " ",
+            spaces: null,
+            quantity: 1,
+          },
+        ],
+      },
     });
-    expect(result.errors).toContain("Itens personalizados precisam ter um nome.");
+    expect(result.errors).toContain(
+      "Itens personalizados precisam ter um nome.",
+    );
   });
 });
-
 
 describe("itens iniciais sem espaços de carga definidos", () => {
   test("mantém mochila e traje de viajante sem inventar carga", () => {

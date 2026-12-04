@@ -196,7 +196,8 @@ export function calculateMulticlassStats({
     characterLevel,
     classLevels: { ...classLevels },
     maximumHitPoints: maximumHitPoints + (hasVitality ? characterLevel : 0),
-    maximumMana: maximumMana + (hasIronWill ? Math.floor(characterLevel / 2) : 0),
+    maximumMana:
+      maximumMana + (hasIronWill ? Math.floor(characterLevel / 2) : 0),
     size: race?.traits?.size || "medium",
     movement: calculateMovement({
       raceId,
@@ -223,7 +224,8 @@ export function calculateMulticlassStats({
         : 0) +
       armorDefense +
       shieldDefense +
-      otherDefense + (hasDodge ? 2 : 0),
+      otherDefense +
+      (hasDodge ? 2 : 0),
     savingThrowBonuses: {
       fortitude: hasVitality ? 2 : 0,
       reflexes: hasDodge ? 2 : 0,

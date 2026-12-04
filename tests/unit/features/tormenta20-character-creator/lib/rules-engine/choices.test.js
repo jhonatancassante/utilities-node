@@ -61,13 +61,10 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
 
   test("não conta poderes da Tormenta duplicados duas vezes", () => {
     expect(
-      evaluateRequirements(
-        tormentaPowers["legiao-aberrante"].requirements,
-        {
-          powers: ["anatomia-insana", "antenas", "carapaca"],
-          tormentaPowers: ["anatomia-insana", "antenas", "carapaca"],
-        },
-      ).eligible,
+      evaluateRequirements(tormentaPowers["legiao-aberrante"].requirements, {
+        powers: ["anatomia-insana", "antenas", "carapaca"],
+        tormentaPowers: ["anatomia-insana", "antenas", "carapaca"],
+      }).eligible,
     ).toBe(false);
   });
 
@@ -90,56 +87,59 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
     ).toBe(true);
     expect(
       evaluateRequirements(legiao, {
-        tormentaPowers: ["antenas", "carapaca", "dentes-afiados", "visco-rubro"],
+        tormentaPowers: [
+          "antenas",
+          "carapaca",
+          "dentes-afiados",
+          "visco-rubro",
+        ],
       }).eligible,
     ).toBe(false);
 
     expect(
-      evaluateRequirements(
-        tormentaPowers["larva-explosiva"].requirements,
-        { tormentaPowers: ["antenas", "carapaca"] },
-      ).eligible,
+      evaluateRequirements(tormentaPowers["larva-explosiva"].requirements, {
+        tormentaPowers: ["antenas", "carapaca"],
+      }).eligible,
     ).toBe(false);
     expect(
-      evaluateRequirements(
-        tormentaPowers["larva-explosiva"].requirements,
-        { tormentaPowers: ["dentes-afiados"] },
-      ).eligible,
+      evaluateRequirements(tormentaPowers["larva-explosiva"].requirements, {
+        tormentaPowers: ["dentes-afiados"],
+      }).eligible,
     ).toBe(true);
   });
 
   test("exige classe ou habilidade de classe nos poderes concedidos", () => {
     expect(
-      evaluateRequirements(
-        grantedPowers["dom-da-imortalidade"].requirements,
-        { deity: "thyatis", classIds: ["warrior"] },
-      ).eligible,
+      evaluateRequirements(grantedPowers["dom-da-imortalidade"].requirements, {
+        deity: "thyatis",
+        classIds: ["warrior"],
+      }).eligible,
     ).toBe(false);
     expect(
-      evaluateRequirements(
-        grantedPowers["dom-da-imortalidade"].requirements,
-        { deity: "thyatis", classIds: ["paladin"] },
-      ).eligible,
+      evaluateRequirements(grantedPowers["dom-da-imortalidade"].requirements, {
+        deity: "thyatis",
+        classIds: ["paladin"],
+      }).eligible,
     ).toBe(true);
 
     expect(
-      evaluateRequirements(
-        grantedPowers["dom-da-ressurreicao"].requirements,
-        { deity: "thyatis", classIds: ["cleric"] },
-      ).eligible,
+      evaluateRequirements(grantedPowers["dom-da-ressurreicao"].requirements, {
+        deity: "thyatis",
+        classIds: ["cleric"],
+      }).eligible,
     ).toBe(true);
 
     expect(
-      evaluateRequirements(
-        grantedPowers["teurgista-mistico"].requirements,
-        { deity: "wynna", classFeatures: [] },
-      ).eligible,
+      evaluateRequirements(grantedPowers["teurgista-mistico"].requirements, {
+        deity: "wynna",
+        classFeatures: [],
+      }).eligible,
     ).toBe(false);
     expect(
-      evaluateRequirements(
-        grantedPowers["teurgista-mistico"].requirements,
-        { deity: "wynna", classFeatures: ["spellcasting"] },
-      ).eligible,
+      evaluateRequirements(grantedPowers["teurgista-mistico"].requirements, {
+        deity: "wynna",
+        classFeatures: ["spellcasting"],
+      }).eligible,
     ).toBe(true);
   });
 
@@ -516,9 +516,15 @@ describe("motor de regras de Tormenta20 — devoções", () => {
   });
 
   test("confere as listas corretas de devotos das divindades", () => {
-    expect(canChooseDeity({ deityId: "arsenal", raceId: "dwarf" }).eligible).toBe(true);
-    expect(canChooseDeity({ deityId: "arsenal", raceId: "aggelus" }).eligible).toBe(false);
-    expect(canChooseDeity({ deityId: "kallyadranoch", raceId: "medusa" }).eligible).toBe(true);
+    expect(
+      canChooseDeity({ deityId: "arsenal", raceId: "dwarf" }).eligible,
+    ).toBe(true);
+    expect(
+      canChooseDeity({ deityId: "arsenal", raceId: "aggelus" }).eligible,
+    ).toBe(false);
+    expect(
+      canChooseDeity({ deityId: "kallyadranoch", raceId: "medusa" }).eligible,
+    ).toBe(true);
     expect(
       canChooseDeity({
         deityId: "khalmyr",
@@ -526,8 +532,12 @@ describe("motor de regras de Tormenta20 — devoções", () => {
         lineage: "aggelus",
       }).eligible,
     ).toBe(true);
-    expect(canChooseDeity({ deityId: "megalokk", raceId: "trog" }).eligible).toBe(true);
-    expect(canChooseDeity({ deityId: "nimb", raceId: "qareen" }).eligible).toBe(true);
+    expect(
+      canChooseDeity({ deityId: "megalokk", raceId: "trog" }).eligible,
+    ).toBe(true);
+    expect(canChooseDeity({ deityId: "nimb", raceId: "qareen" }).eligible).toBe(
+      true,
+    );
   });
 
   test("valida a linhagem exigida de cada suraggel devoto", () => {
@@ -813,7 +823,6 @@ describe("motor de regras de Tormenta20 — requisitos avançados", () => {
     ).toBe(false);
   });
 });
-
 
 describe("auditoria de requisitos dos poderes", () => {
   test("exige a habilidade Magias para Celebrar Ritual", () => {

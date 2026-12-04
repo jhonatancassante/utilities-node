@@ -112,7 +112,8 @@ describe("poderes específicos de classe", () => {
       isMagical: false,
     });
     expect(
-      getClassPowers("rogue").find(({ id }) => id === "formidable-escape").effect,
+      getClassPowers("rogue").find(({ id }) => id === "formidable-escape")
+        .effect,
     ).toMatchObject({
       movementBonus: 3,
       acrobaticsBonus: 5,

@@ -1,19 +1,11 @@
-import {
-  applyRaceModifiers,
-} from "@/features/tormenta20-character-creator/lib/rules-engine/attributes.js";
-import {
-  calculateSkillBonus,
-} from "@/features/tormenta20-character-creator/lib/rules-engine/calculations.js";
-import {
-  resolveRaceChoices,
-} from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
+import { applyRaceModifiers } from "@/features/tormenta20-character-creator/lib/rules-engine/attributes.js";
+import { calculateSkillBonus } from "@/features/tormenta20-character-creator/lib/rules-engine/calculations.js";
+import { resolveRaceChoices } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import {
   getRaceFeatureDetails,
   races,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/data/races.js";
-import {
-  raceFeatureDescriptions,
-} from "@/features/tormenta20-character-creator/lib/rules-engine/data/race-feature-descriptions.js";
+import { raceFeatureDescriptions } from "@/features/tormenta20-character-creator/lib/rules-engine/data/race-feature-descriptions.js";
 
 const zeroAttributes = {
   strength: 0,
@@ -161,7 +153,9 @@ describe("auditoria das raças de Tormenta20 v1.3", () => {
       merfolk: ["strength", "dexterity", "constitution"],
     };
 
-    for (const [raceId, flexibleAttributes] of Object.entries(flexibleChoices)) {
+    for (const [raceId, flexibleAttributes] of Object.entries(
+      flexibleChoices,
+    )) {
       const result = applyRaceModifiers(zeroAttributes, raceId, {
         flexibleAttributes,
       });
@@ -224,8 +218,7 @@ describe("auditoria das raças de Tormenta20 v1.3", () => {
     ).toEqual(["divine-heritage", "unholy-shadows"]);
 
     for (const raceId of Object.keys(races)) {
-      const choices =
-        raceId === "suraggel" ? { lineage: "aggelus" } : {};
+      const choices = raceId === "suraggel" ? { lineage: "aggelus" } : {};
       const details = getRaceFeatureDetails(raceId, choices);
 
       expect(details).toHaveLength(
@@ -460,9 +453,9 @@ describe("auditoria das raças de Tormenta20 v1.3", () => {
         selections: { vanguardCraftSpecialization: "Alquimista" },
       }).valid,
     ).toBe(true);
-    expect(
-      resolveRaceChoices({ raceId: "kliren", selections: {} }).valid,
-    ).toBe(false);
+    expect(resolveRaceChoices({ raceId: "kliren", selections: {} }).valid).toBe(
+      false,
+    );
     expect(
       calculateSkillBonus({
         ...common,

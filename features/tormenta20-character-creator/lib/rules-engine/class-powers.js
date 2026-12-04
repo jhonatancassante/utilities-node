@@ -31,8 +31,7 @@ function hasRequirement(requirement, classId, character) {
       .slice("devotee-except:".length)
       .split(",");
     return (
-      Boolean(character.deity) &&
-      !excludedDeities.includes(character.deity)
+      Boolean(character.deity) && !excludedDeities.includes(character.deity)
     );
   }
 

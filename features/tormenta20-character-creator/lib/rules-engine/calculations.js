@@ -79,8 +79,7 @@ export function calculateSkillBonus({
     : "";
   const racialSpecializationBonus =
     selectedSpecialization &&
-    selectedSpecialization ===
-      normalizeSkillSpecialization(skillSpecialization)
+    selectedSpecialization === normalizeSkillSpecialization(skillSpecialization)
       ? skillBonusChoice.bonus
       : 0;
   const undergroundBonus =
@@ -303,7 +302,8 @@ export function calculateDerivedStats({
         : 0) +
       armorDefense +
       shieldDefense +
-      otherDefense + (hasDodge ? 2 : 0),
+      otherDefense +
+      (hasDodge ? 2 : 0),
     savingThrowBonuses: {
       fortitude: hasVitality ? 2 : 0,
       reflexes: hasDodge ? 2 : 0,

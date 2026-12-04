@@ -12,9 +12,7 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(spells.some((spell) => spell.type === "divine")).toBe(true);
     expect(spells).toHaveLength(226);
     expect(new Set(spells.map(({ id }) => id)).size).toBe(198);
-    expect(
-      spells.find(({ id }) => id === "ligacao-sombria"),
-    ).toEqual(
+    expect(spells.find(({ id }) => id === "ligacao-sombria")).toEqual(
       expect.objectContaining({
         name: "Ligação Sombria",
         type: "divine",
@@ -22,9 +20,7 @@ describe("catálogo de magias de Tormenta20", () => {
         school: "necromancy",
       }),
     );
-    expect(
-      spells.find(({ id }) => id === "controlar-o-clima"),
-    ).toEqual(
+    expect(spells.find(({ id }) => id === "controlar-o-clima")).toEqual(
       expect.objectContaining({
         name: "Controlar o Clima",
         type: "divine",
@@ -33,7 +29,6 @@ describe("catálogo de magias de Tormenta20", () => {
       }),
     );
   });
-
 
   test("inclui os dados completos de Telecinesia", () => {
     const telekinesis = spells.find(({ id }) => id === "telecinesia");
@@ -73,82 +68,143 @@ describe("catálogo de magias de Tormenta20", () => {
   test("confere as magias arcanas das letras G, H, I, J e L na v1.3", () => {
     const expected = {
       "globo-de-invulnerabilidade": {
-        circle: 3, school: "abjuration", execution: "padrão",
-        range: "pessoal", target: "você", duration: "sustentada",
+        circle: 3,
+        school: "abjuration",
+        execution: "padrão",
+        range: "pessoal",
+        target: "você",
+        duration: "sustentada",
         resistance: null,
       },
       hipnotismo: {
-        circle: 1, school: "enchantment", execution: "padrão",
-        range: "curto", target: "1 animal ou humanoide",
-        duration: "1d4 rodadas", resistance: "Vontade anula",
+        circle: 1,
+        school: "enchantment",
+        execution: "padrão",
+        range: "curto",
+        target: "1 animal ou humanoide",
+        duration: "1d4 rodadas",
+        resistance: "Vontade anula",
       },
       "imagem-espelhada": {
-        circle: 1, school: "illusion", execution: "padrão",
-        range: "pessoal", target: "você", duration: "cena",
+        circle: 1,
+        school: "illusion",
+        execution: "padrão",
+        range: "pessoal",
+        target: "você",
+        duration: "cena",
         resistance: null,
       },
       imobilizar: {
-        circle: 3, school: "enchantment", execution: "padrão",
-        range: "curto", target: "1 humanoide ou animal",
-        duration: "cena", resistance: "Vontade parcial",
+        circle: 3,
+        school: "enchantment",
+        execution: "padrão",
+        range: "curto",
+        target: "1 humanoide ou animal",
+        duration: "cena",
+        resistance: "Vontade parcial",
       },
       "ilusao-lacerante": {
-        circle: 3, school: "illusion", execution: "padrão",
-        range: "médio", area: "cubo de 9 m", target: null,
-        duration: "sustentada", resistance: "Vontade anula",
+        circle: 3,
+        school: "illusion",
+        execution: "padrão",
+        range: "médio",
+        area: "cubo de 9 m",
+        target: null,
+        duration: "sustentada",
+        resistance: "Vontade anula",
       },
       invisibilidade: {
-        circle: 2, school: "illusion", execution: "livre",
-        range: "pessoal", target: "você", duration: "1 rodada",
+        circle: 2,
+        school: "illusion",
+        execution: "livre",
+        range: "pessoal",
+        target: "você",
+        duration: "1 rodada",
         resistance: null,
       },
       invulnerabilidade: {
-        circle: 5, school: "abjuration", execution: "padrão",
-        range: "pessoal", target: "você", duration: "cena",
+        circle: 5,
+        school: "abjuration",
+        execution: "padrão",
+        range: "pessoal",
+        target: "você",
+        duration: "cena",
         resistance: null,
       },
       "lanca-ignea-de-aleph": {
-        circle: 3, school: "evocation", execution: "padrão",
-        range: "médio", target: "1 criatura",
+        circle: 3,
+        school: "evocation",
+        execution: "padrão",
+        range: "médio",
+        target: "1 criatura",
         duration: "instantânea; chamas persistem",
         resistance: "Reflexos parcial",
       },
       legiao: {
-        circle: 5, school: "enchantment", execution: "padrão",
-        range: "médio", target: "até 10 criaturas na área",
-        duration: "sustentada", resistance: "Vontade parcial",
+        circle: 5,
+        school: "enchantment",
+        execution: "padrão",
+        range: "médio",
+        target: "até 10 criaturas na área",
+        duration: "sustentada",
+        resistance: "Vontade parcial",
       },
       "leque-cromatico": {
-        circle: 1, school: "illusion", execution: "padrão",
-        range: "pessoal", area: "cone de 4,5 m", target: null,
+        circle: 1,
+        school: "illusion",
+        execution: "padrão",
+        range: "pessoal",
+        area: "cone de 4,5 m",
+        target: null,
         duration: "instantânea; ofuscamento pela cena",
         resistance: "Vontade parcial",
       },
       libertacao: {
-        circle: 4, school: "abjuration", execution: "padrão",
-        range: "curto", target: "1 criatura", duration: "cena",
+        circle: 4,
+        school: "abjuration",
+        execution: "padrão",
+        range: "curto",
+        target: "1 criatura",
+        duration: "cena",
         resistance: null,
       },
       "ligacao-telepatica": {
-        circle: 2, school: "divination", execution: "padrão",
+        circle: 2,
+        school: "divination",
+        execution: "padrão",
         range: "toque",
         target: "2 criaturas voluntárias com Inteligência 3 ou maior",
-        duration: "1 dia", resistance: null,
+        duration: "1 dia",
+        resistance: null,
       },
       "lendas-e-historias": {
-        circle: 3, school: "divination", execution: "padrão",
-        range: "toque", target: "1 criatura, objeto ou local",
-        duration: "sustentada", resistance: null,
+        circle: 3,
+        school: "divination",
+        execution: "padrão",
+        range: "toque",
+        target: "1 criatura, objeto ou local",
+        duration: "sustentada",
+        resistance: null,
       },
       localizacao: {
-        circle: 2, school: "divination", execution: "padrão",
-        range: "pessoal", area: "esfera com 90 m de raio",
-        target: null, duration: "cena", resistance: null,
+        circle: 2,
+        school: "divination",
+        execution: "padrão",
+        range: "pessoal",
+        area: "esfera com 90 m de raio",
+        target: null,
+        duration: "cena",
+        resistance: null,
       },
       luz: {
-        circle: 1, school: "evocation", execution: "padrão",
-        range: "curto", target: "1 objeto", duration: "cena",
-        resistance: "Vontade anula se o objeto estiver com uma criatura involuntária",
+        circle: 1,
+        school: "evocation",
+        execution: "padrão",
+        range: "curto",
+        target: "1 objeto",
+        duration: "cena",
+        resistance:
+          "Vontade anula se o objeto estiver com uma criatura involuntária",
       },
     };
 
@@ -173,13 +229,19 @@ describe("catálogo de magias de Tormenta20", () => {
       "lendas-e-historias": ["+4 PM"],
       localizacao: ["Truque", "+5 PM"],
       luz: [
-        "+1 PM", "+2 PM", "+2 PM", "+0 PM (Apenas Arcanos)",
-        "+2 PM (Apenas Arcanos)", "+2 PM (Apenas Divinos)",
+        "+1 PM",
+        "+2 PM",
+        "+2 PM",
+        "+0 PM (Apenas Arcanos)",
+        "+2 PM (Apenas Arcanos)",
+        "+2 PM (Apenas Divinos)",
         "+5 PM (Apenas Divinos)",
       ],
     };
     for (const [id, costs] of Object.entries(expectedEnhancementCosts)) {
-      expect(getSpellById(id).enhancements.map(({ cost }) => cost)).toEqual(costs);
+      expect(getSpellById(id).enhancements.map(({ cost }) => cost)).toEqual(
+        costs,
+      );
     }
 
     for (const id of [
@@ -190,7 +252,10 @@ describe("catálogo de magias de Tormenta20", () => {
       "luz",
     ]) {
       expect(
-        spells.filter((spell) => spell.id === id).map(({ type }) => type).sort(),
+        spells
+          .filter((spell) => spell.id === id)
+          .map(({ type }) => type)
+          .sort(),
       ).toEqual(["arcane", "divine"]);
     }
 
@@ -198,9 +263,9 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(getSpellById("leque-cromatico").description).toContain(
       "não podem mais ser atordoados por esta magia até o fim da cena",
     );
-    expect(getSpellById("ligacao-telepatica").enhancements[1].description).toContain(
-      "Requer 3º círculo",
-    );
+    expect(
+      getSpellById("ligacao-telepatica").enhancements[1].description,
+    ).toContain("Requer 3º círculo");
     expect(getSpellById("lendas-e-historias").description).toContain(
       "depende do mestre",
     );
@@ -215,97 +280,171 @@ describe("catálogo de magias de Tormenta20", () => {
   test("confere as magias arcanas das letras D, E e F na v1.3", () => {
     const expected = {
       "deflagracao-de-mana": {
-        circle: 5, school: "evocation", execution: "completa", range: "pessoal",
-        area: "esfera com 15 m de raio", duration: "instantânea",
+        circle: 5,
+        school: "evocation",
+        execution: "completa",
+        range: "pessoal",
+        area: "esfera com 15 m de raio",
+        duration: "instantânea",
         resistance: "Fortitude parcial",
       },
       desejo: {
-        circle: 5, school: "transmutation", execution: "completa",
-        range: "veja descrição", target: "veja descrição",
-        duration: "veja descrição", resistance: "veja descrição",
+        circle: 5,
+        school: "transmutation",
+        execution: "completa",
+        range: "veja descrição",
+        target: "veja descrição",
+        duration: "veja descrição",
+        resistance: "veja descrição",
       },
       "desespero-esmagador": {
-        circle: 2, school: "enchantment", execution: "padrão",
-        range: "pessoal", area: "cone de 6 m", duration: "instantânea",
+        circle: 2,
+        school: "enchantment",
+        execution: "padrão",
+        range: "pessoal",
+        area: "cone de 6 m",
+        duration: "instantânea",
         resistance: "Vontade parcial",
       },
       desintegrar: {
-        circle: 4, school: "transmutation", execution: "padrão",
-        range: "médio", target: "1 criatura ou objeto",
-        duration: "instantânea", resistance: "Fortitude parcial",
+        circle: 4,
+        school: "transmutation",
+        execution: "padrão",
+        range: "médio",
+        target: "1 criatura ou objeto",
+        duration: "instantânea",
+        resistance: "Fortitude parcial",
       },
       "dificultar-deteccao": {
-        circle: 3, school: "abjuration", execution: "padrão",
-        range: "toque", target: "1 criatura ou objeto", duration: "1 dia",
+        circle: 3,
+        school: "abjuration",
+        execution: "padrão",
+        range: "toque",
+        target: "1 criatura ou objeto",
+        duration: "1 dia",
         resistance: null,
       },
       "disfarce-ilusorio": {
-        circle: 1, school: "illusion", execution: "padrão",
-        range: "pessoal", target: "você", duration: "cena",
+        circle: 1,
+        school: "illusion",
+        execution: "padrão",
+        range: "pessoal",
+        target: "você",
+        duration: "cena",
         resistance: "Vontade desacredita",
       },
       "dissipar-magia": {
-        circle: 2, school: "abjuration", execution: "padrão",
-        range: "médio", area: "esfera com 3 m de raio",
-        duration: "instantânea", resistance: "Vontade anula contra item mágico",
+        circle: 2,
+        school: "abjuration",
+        execution: "padrão",
+        range: "médio",
+        area: "esfera com 3 m de raio",
+        duration: "instantânea",
+        resistance: "Vontade anula contra item mágico",
       },
       "duplicata-ilusoria": {
-        circle: 4, school: "illusion", execution: "padrão",
-        range: "médio", effect: "cópia ilusória", duration: "cena",
+        circle: 4,
+        school: "illusion",
+        execution: "padrão",
+        range: "médio",
+        effect: "cópia ilusória",
+        duration: "cena",
       },
       enfeiticar: {
-        circle: 1, school: "enchantment", execution: "padrão",
-        range: "curto", target: "1 humanoide", duration: "cena",
+        circle: 1,
+        school: "enchantment",
+        execution: "padrão",
+        range: "curto",
+        target: "1 humanoide",
+        duration: "cena",
         resistance: "Vontade anula",
       },
       "engenho-de-mana": {
-        circle: 5, school: "abjuration", execution: "padrão",
-        range: "médio", effect: "disco de energia com 1,5 m de diâmetro",
+        circle: 5,
+        school: "abjuration",
+        execution: "padrão",
+        range: "médio",
+        effect: "disco de energia com 1,5 m de diâmetro",
         duration: "sustentada",
       },
       "enxame-rubro-de-ichabod": {
-        circle: 3, school: "conjuration", execution: "padrão",
-        range: "médio", effect: "1 enxame Grande, ocupando um quadrado de 3 m",
-        duration: "sustentada", resistance: "Reflexos reduz à metade",
+        circle: 3,
+        school: "conjuration",
+        execution: "padrão",
+        range: "médio",
+        effect: "1 enxame Grande, ocupando um quadrado de 3 m",
+        duration: "sustentada",
+        resistance: "Reflexos reduz à metade",
       },
       "erupcao-glacial": {
-        circle: 3, school: "evocation", execution: "padrão",
-        range: "médio", area: "quadrado de 6 m de lado",
+        circle: 3,
+        school: "evocation",
+        execution: "padrão",
+        range: "médio",
+        area: "quadrado de 6 m de lado",
         duration: "instantânea; as estacas permanecem pela cena",
         resistance: "Reflexos parcial",
       },
       "esculpir-sons": {
-        circle: 2, school: "illusion", execution: "padrão",
-        range: "médio", target: "1 criatura ou objeto", duration: "cena",
+        circle: 2,
+        school: "illusion",
+        execution: "padrão",
+        range: "médio",
+        target: "1 criatura ou objeto",
+        duration: "cena",
         resistance: "Vontade anula",
       },
       escuridao: {
-        circle: 1, school: "necromancy", execution: "padrão",
-        range: "curto", target: "1 objeto", duration: "cena",
+        circle: 1,
+        school: "necromancy",
+        execution: "padrão",
+        range: "curto",
+        target: "1 objeto",
+        duration: "cena",
       },
       "explosao-caleidoscopica": {
-        circle: 4, school: "illusion", execution: "padrão",
-        range: "curto", area: "esfera com 6 m de raio",
-        duration: "instantânea", resistance: "Fortitude parcial",
+        circle: 4,
+        school: "illusion",
+        execution: "padrão",
+        range: "curto",
+        area: "esfera com 6 m de raio",
+        duration: "instantânea",
+        resistance: "Fortitude parcial",
       },
       "explosao-de-chamas": {
-        circle: 1, school: "evocation", execution: "padrão",
-        range: "pessoal", area: "cone de 6 m",
-        duration: "instantânea", resistance: "Reflexos reduz à metade",
+        circle: 1,
+        school: "evocation",
+        execution: "padrão",
+        range: "pessoal",
+        area: "cone de 6 m",
+        duration: "instantânea",
+        resistance: "Reflexos reduz à metade",
       },
       "ferver-sangue": {
-        circle: 3, school: "necromancy", execution: "padrão",
-        range: "curto", target: "1 criatura", duration: "sustentada",
+        circle: 3,
+        school: "necromancy",
+        execution: "padrão",
+        range: "curto",
+        target: "1 criatura",
+        duration: "sustentada",
         resistance: "Fortitude parcial",
       },
       "flecha-acida": {
-        circle: 2, school: "evocation", execution: "padrão",
-        range: "médio", target: "1 criatura ou objeto",
-        duration: "instantânea; muco corrosivo persiste", resistance: "Reflexos parcial",
+        circle: 2,
+        school: "evocation",
+        execution: "padrão",
+        range: "médio",
+        target: "1 criatura ou objeto",
+        duration: "instantânea; muco corrosivo persiste",
+        resistance: "Reflexos parcial",
       },
       "forma-eterea": {
-        circle: 4, school: "transmutation", execution: "completa",
-        range: "pessoal", target: "você", duration: "sustentada",
+        circle: 4,
+        school: "transmutation",
+        execution: "completa",
+        range: "pessoal",
+        target: "você",
+        duration: "sustentada",
         resistance: null,
       },
     };
@@ -323,7 +462,10 @@ describe("catálogo de magias de Tormenta20", () => {
 
     for (const id of ["dissipar-magia", "escuridao"]) {
       expect(
-        spells.filter(({ id: spellId }) => spellId === id).map(({ type }) => type).sort(),
+        spells
+          .filter(({ id: spellId }) => spellId === id)
+          .map(({ type }) => type)
+          .sort(),
       ).toEqual(["arcane", "divine"]);
     }
 
@@ -338,7 +480,12 @@ describe("catálogo de magias de Tormenta20", () => {
       enfeiticar: ["+2 PM", "+5 PM", "+5 PM"],
       "engenho-de-mana": ["+1 PM", "+4 PM"],
       "enxame-rubro-de-ichabod": [
-        "+1 PM", "+2 PM", "+2 PM", "+3 PM", "+3 PM", "+4 PM",
+        "+1 PM",
+        "+2 PM",
+        "+2 PM",
+        "+3 PM",
+        "+3 PM",
+        "+4 PM",
       ],
       "erupcao-glacial": ["+3 PM", "+4 PM"],
       "esculpir-sons": ["+2 PM"],
@@ -360,8 +507,13 @@ describe("catálogo de magias de Tormenta20", () => {
 
   test("confere as magias da letra C na lista arcana da v1.3", () => {
     expect(getSpellById("campo-antimagia")).toMatchObject({
-      circle: 4, school: "abjuration", execution: "padrão", range: "pessoal",
-      target: "você", duration: "sustentada", resistance: null,
+      circle: 4,
+      school: "abjuration",
+      execution: "padrão",
+      range: "pessoal",
+      target: "você",
+      duration: "sustentada",
+      resistance: null,
     });
     expect(getSpellById("campo-antimagia").description).toContain(
       "habilidades mágicas e itens mágicos",
@@ -371,7 +523,8 @@ describe("catálogo de magias de Tormenta20", () => {
     );
 
     expect(getSpellById("campo-de-forca")).toMatchObject({
-      circle: 2, school: "abjuration",
+      circle: 2,
+      school: "abjuration",
       enhancements: expect.arrayContaining([
         expect.objectContaining({ cost: "+1 PM" }),
         expect.objectContaining({ cost: "+3 PM" }),
@@ -380,8 +533,12 @@ describe("catálogo de magias de Tormenta20", () => {
       ]),
     });
     expect(getSpellById("camuflagem-ilusoria")).toMatchObject({
-      circle: 2, school: "illusion", execution: "padrão", range: "toque",
-      target: "1 criatura", duration: "cena",
+      circle: 2,
+      school: "illusion",
+      execution: "padrão",
+      range: "toque",
+      target: "1 criatura",
+      duration: "cena",
       enhancements: [
         expect.objectContaining({ cost: "+3 PM" }),
         expect.objectContaining({ cost: "+7 PM" }),
@@ -390,16 +547,24 @@ describe("catálogo de magias de Tormenta20", () => {
 
     const meteorSwarm = getSpellById("chuva-de-meteoros");
     expect(meteorSwarm).toMatchObject({
-      circle: 5, school: "conjuration", execution: "completa", range: "longo",
-      area: "quadrado com 18 m de lado", duration: "instantânea",
-      resistance: "Reflexos parcial", enhancements: [{ cost: "+2 PM" }],
+      circle: 5,
+      school: "conjuration",
+      execution: "completa",
+      range: "longo",
+      area: "quadrado com 18 m de lado",
+      duration: "instantânea",
+      resistance: "Reflexos parcial",
+      enhancements: [{ cost: "+2 PM" }],
     });
     expect(meteorSwarm.description).toContain("Atletismo (CD da magia)");
     expect(meteorSwarm.description).toContain("camuflagem parcial");
 
     for (const id of ["compreensao", "conjurar-mortos-vivos"]) {
       expect(
-        spells.filter(({ id: spellId }) => spellId === id).map(({ type }) => type).sort(),
+        spells
+          .filter(({ id: spellId }) => spellId === id)
+          .map(({ type }) => type)
+          .sort(),
       ).toEqual(["arcane", "divine"]);
     }
     expect(getSpellById("compreensao").description).toContain(
@@ -409,26 +574,52 @@ describe("catálogo de magias de Tormenta20", () => {
       "O mestre decide se a criatura sabe ou não a informação procurada",
     );
     expect(getSpellById("concentracao-de-combate")).toMatchObject({
-      circle: 1, school: "divination", execution: "livre", range: "pessoal",
-      target: "você", duration: "1 rodada",
+      circle: 1,
+      school: "divination",
+      execution: "livre",
+      range: "pessoal",
+      target: "você",
+      duration: "1 rodada",
     });
 
     expect(getSpellById("conjurar-elemental")).toMatchObject({
-      circle: 4, school: "conjuration", execution: "completa", range: "médio",
-      effect: "parceiro elemental", duration: "sustentada",
+      circle: 4,
+      school: "conjuration",
+      execution: "completa",
+      range: "médio",
+      effect: "parceiro elemental",
+      duration: "sustentada",
     });
     const conjureMonster = getSpellById("conjurar-monstro");
     expect(conjureMonster).toMatchObject({
-      circle: 1, school: "conjuration", execution: "completa", range: "curto",
-      effect: "1 criatura conjurada", duration: "sustentada",
+      circle: 1,
+      school: "conjuration",
+      execution: "completa",
+      range: "curto",
+      effect: "1 criatura conjurada",
+      duration: "sustentada",
     });
     expect(conjureMonster.enhancements.map(({ cost }) => cost)).toEqual([
-      "+1 PM", "+1 PM", "+1 PM", "+2 PM", "+2 PM", "+2 PM",
-      "+4 PM", "+5 PM", "+9 PM", "+9 PM", "+9 PM", "+14 PM",
+      "+1 PM",
+      "+1 PM",
+      "+1 PM",
+      "+2 PM",
+      "+2 PM",
+      "+2 PM",
+      "+4 PM",
+      "+5 PM",
+      "+9 PM",
+      "+9 PM",
+      "+9 PM",
+      "+14 PM",
     ]);
     expect(getSpellById("contato-extraplanar")).toMatchObject({
-      circle: 3, school: "divination", execution: "completa", range: "pessoal",
-      target: "você", duration: "1 dia",
+      circle: 3,
+      school: "divination",
+      execution: "completa",
+      range: "pessoal",
+      target: "você",
+      duration: "1 dia",
       enhancements: [
         expect.objectContaining({ cost: "+2 PM" }),
         expect.objectContaining({ cost: "+8 PM" }),
@@ -436,17 +627,25 @@ describe("catálogo de magias de Tormenta20", () => {
     });
 
     expect(getSpellById("controlar-a-gravidade")).toMatchObject({
-      circle: 4, school: "transmutation", area: "cubo de 12 m de lado",
+      circle: 4,
+      school: "transmutation",
+      area: "cubo de 12 m de lado",
       duration: "sustentada",
     });
     expect(getSpellById("controlar-o-tempo")).toMatchObject({
-      circle: 5, school: "transmutation", execution: "padrão",
-      range: "veja descrição", target: "veja descrição",
+      circle: 5,
+      school: "transmutation",
+      execution: "padrão",
+      range: "veja descrição",
+      target: "veja descrição",
       duration: "veja descrição",
     });
     expect(getSpellById("convocacao-instantanea")).toMatchObject({
-      circle: 3, school: "conjuration", execution: "padrão",
-      range: "ilimitado", duration: "instantânea; com aprimoramento, permanente",
+      circle: 3,
+      school: "conjuration",
+      execution: "padrão",
+      range: "ilimitado",
+      duration: "instantânea; com aprimoramento, permanente",
       enhancements: expect.arrayContaining([
         expect.objectContaining({ cost: "+1 PM" }),
         expect.objectContaining({ cost: "+2 PM" }),
@@ -454,8 +653,12 @@ describe("catálogo de magias de Tormenta20", () => {
     });
 
     expect(getSpellById("cranio-voador-de-vladislav")).toMatchObject({
-      circle: 2, school: "necromancy", execution: "padrão", range: "médio",
-      target: "1 criatura", duration: "instantânea",
+      circle: 2,
+      school: "necromancy",
+      execution: "padrão",
+      range: "médio",
+      target: "1 criatura",
+      duration: "instantânea",
       resistance: "Fortitude parcial",
       enhancements: [
         expect.objectContaining({ cost: "+2 PM" }),
@@ -466,8 +669,12 @@ describe("catálogo de magias de Tormenta20", () => {
       "demais criaturas na área também têm direito ao teste de resistência",
     );
     expect(getSpellById("criar-ilusao")).toMatchObject({
-      circle: 1, school: "illusion", execution: "padrão", range: "médio",
-      effect: "ilusão de até 4 cubos de 1,5 m", duration: "cena",
+      circle: 1,
+      school: "illusion",
+      execution: "padrão",
+      range: "médio",
+      effect: "ilusão de até 4 cubos de 1,5 m",
+      duration: "cena",
       resistance: "Vontade desacredita",
     });
 
@@ -479,16 +686,32 @@ describe("catálogo de magias de Tormenta20", () => {
       "concentracao-de-combate": ["+2 PM", "+5 PM", "+9 PM", "+14 PM"],
       "conjurar-elemental": ["+5 PM", "+5 PM"],
       "conjurar-monstro": [
-        "+1 PM", "+1 PM", "+1 PM", "+2 PM", "+2 PM", "+2 PM",
-        "+4 PM", "+5 PM", "+9 PM", "+9 PM", "+9 PM", "+14 PM",
+        "+1 PM",
+        "+1 PM",
+        "+1 PM",
+        "+2 PM",
+        "+2 PM",
+        "+2 PM",
+        "+4 PM",
+        "+5 PM",
+        "+9 PM",
+        "+9 PM",
+        "+9 PM",
+        "+14 PM",
       ],
       "conjurar-mortos-vivos": ["+2 PM", "+3 PM", "+7 PM"],
       "contato-extraplanar": ["+2 PM", "+8 PM"],
       "convocacao-instantanea": ["+1 PM", "+1 PM", "+2 PM", "+2 PM"],
       "cranio-voador-de-vladislav": ["+2 PM", "+2 PM"],
       "criar-ilusao": [
-        "+1 PM", "+1 PM", "+1 PM", "+1 PM",
-        "+2 PM", "+2 PM", "+2 PM", "+5 PM",
+        "+1 PM",
+        "+1 PM",
+        "+1 PM",
+        "+1 PM",
+        "+2 PM",
+        "+2 PM",
+        "+2 PM",
+        "+5 PM",
       ],
     };
 
@@ -544,9 +767,7 @@ describe("catálogo de magias de Tormenta20", () => {
       "6d6 de dano de fogo a todas as criaturas e objetos livres na área",
     );
 
-    const blackHoleEntries = spells.filter(
-      ({ id }) => id === "buraco-negro",
-    );
+    const blackHoleEntries = spells.filter(({ id }) => id === "buraco-negro");
     expect(blackHoleEntries.map(({ type }) => type).sort()).toEqual([
       "arcane",
       "divine",
@@ -585,9 +806,7 @@ describe("catálogo de magias de Tormenta20", () => {
       school: "necromancy",
     });
 
-    const magicWeaponEntries = spells.filter(
-      ({ id }) => id === "arma-magica",
-    );
+    const magicWeaponEntries = spells.filter(({ id }) => id === "arma-magica");
     expect(magicWeaponEntries.map(({ type }) => type).sort()).toEqual([
       "arcane",
       "divine",
@@ -729,13 +948,17 @@ describe("motor de regras de Tormenta20 — seleção de magias", () => {
       const spell = getSpellById("buraco-negro");
 
       expect(spell.description).toContain("podem escapar se arrastando");
-      expect(spell.description).toContain("podem gastar outra para tentar novamente");
+      expect(spell.description).toContain(
+        "podem gastar outra para tentar novamente",
+      );
     });
 
     test("descreve a queda, o aprisionamento e a fuga em Chuva de Meteoros", () => {
       const spell = getSpellById("chuva-de-meteoros");
 
-      expect(spell.description).toContain("ficam caídas e presas sob os escombros");
+      expect(spell.description).toContain(
+        "ficam caídas e presas sob os escombros",
+      );
       expect(spell.description).toContain(
         "Uma criatura agarrada pode escapar gastando uma ação padrão",
       );
@@ -780,7 +1003,6 @@ describe("motor de regras de Tormenta20 — seleção de magias", () => {
     });
   });
 
-
   describe("auditoria complementar de campos e efeitos arcanos", () => {
     test("mantém o alcance curto e a ausência de resistência em Âncora Dimensional", () => {
       const spell = getSpellById("ancora-dimensional");
@@ -804,5 +1026,4 @@ describe("motor de regras de Tormenta20 — seleção de magias", () => {
       );
     });
   });
-
 });

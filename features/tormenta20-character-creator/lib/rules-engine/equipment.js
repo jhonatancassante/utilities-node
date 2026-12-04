@@ -246,13 +246,19 @@ export function getEquipmentCatalogItem(itemId) {
   );
 }
 
-
 const equipmentCatalogs = { weapon: weapons, item: equipmentItems, ammunition };
 
-export function calculateEquipmentLoad({ attributes = {}, equipment = {} } = {}) {
+export function calculateEquipmentLoad({
+  attributes = {},
+  equipment = {},
+} = {}) {
   const errors = [];
-  const armor = armors.find(({ id, category }) => category !== "shield" && id === equipment.armorId);
-  const shield = armors.find(({ id, category }) => category === "shield" && id === equipment.shieldId);
+  const armor = armors.find(
+    ({ id, category }) => category !== "shield" && id === equipment.armorId,
+  );
+  const shield = armors.find(
+    ({ id, category }) => category === "shield" && id === equipment.shieldId,
+  );
   if (equipment.armorId && !armor) {
     errors.push("A armadura selecionada não existe no catálogo.");
   }
@@ -274,7 +280,9 @@ export function calculateEquipmentLoad({ attributes = {}, equipment = {} } = {})
       }
       if (entry.spaces !== null && entry.spaces !== undefined) {
         if (!Number.isFinite(entry.spaces) || entry.spaces < 0) {
-          errors.push(`O item personalizado "${entry.name}" possui espaços de carga inválidos.`);
+          errors.push(
+            `O item personalizado "${entry.name}" possui espaços de carga inválidos.`,
+          );
           continue;
         }
         carriedSpaces += entry.spaces * entry.quantity;
@@ -282,7 +290,9 @@ export function calculateEquipmentLoad({ attributes = {}, equipment = {} } = {})
       continue;
     }
 
-    const item = equipmentCatalogs[entry?.type]?.find(({ id }) => id === entry.id);
+    const item = equipmentCatalogs[entry?.type]?.find(
+      ({ id }) => id === entry.id,
+    );
     if (!item) {
       errors.push("O inventário contém um item ou quantidade inválida.");
       continue;
@@ -299,9 +309,14 @@ export function calculateEquipmentLoad({ attributes = {}, equipment = {} } = {})
   const overloaded = carriedSpaces > carryingCapacity;
   const cannotCarry = carriedSpaces > maximumCapacity;
   if (cannotCarry) {
-    errors.push(`A carga de ${carriedSpaces} espaços ultrapassa o máximo de ${maximumCapacity} espaços que o personagem pode carregar.`);
+    errors.push(
+      `A carga de ${carriedSpaces} espaços ultrapassa o máximo de ${maximumCapacity} espaços que o personagem pode carregar.`,
+    );
   }
-  const armorPenalty = (armor?.armorPenalty || 0) + (shield?.armorPenalty || 0) + (overloaded ? -5 : 0);
+  const armorPenalty =
+    (armor?.armorPenalty || 0) +
+    (shield?.armorPenalty || 0) +
+    (overloaded ? -5 : 0);
 
   return {
     armorId: armor?.id || null,
@@ -316,7 +331,8 @@ export function calculateEquipmentLoad({ attributes = {}, equipment = {} } = {})
     carryingCapacity,
     maximumCapacity,
     cannotCarry,
-    movementPenalty: (armor?.category === "heavy" ? 3 : 0) + (overloaded ? 3 : 0),
+    movementPenalty:
+      (armor?.category === "heavy" ? 3 : 0) + (overloaded ? 3 : 0),
     errors,
   };
 }

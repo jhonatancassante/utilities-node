@@ -24,9 +24,9 @@ describe("catálogo de origens de Tormenta20", () => {
     ]);
 
     for (const origin of origins) {
-      expect(origin.skills.every((skillId) => Object.hasOwn(skills, skillId))).toBe(
-        true,
-      );
+      expect(
+        origin.skills.every((skillId) => Object.hasOwn(skills, skillId)),
+      ).toBe(true);
       expect(origin.powers.every((powerId) => validPowerIds.has(powerId))).toBe(
         true,
       );
