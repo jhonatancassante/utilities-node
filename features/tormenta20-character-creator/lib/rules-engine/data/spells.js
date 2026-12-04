@@ -3755,7 +3755,7 @@ const spellDetailsById = {
     "target": "área: cone de 30 m",
     "duration": "instantânea",
     "resistance": "Reflexos reduz à metade",
-    "description": "Após entoar longos cânticos, você dispara uma carga de energia que varre uma enorme área à sua frente, causando 20d12 pontos de dano de essência.",
+    "description": "Uma das mais poderosas magias de destruição. Após entoar longos cânticos, você dispara uma carga de energia em um cone à sua frente, causando 20d12 pontos de dano de essência a todas as criaturas, construções e objetos livres atingidos. Sempre que rola 12 em um dado de dano, a magia causa +1d12 pontos de dano adicional. Apesar do poder destrutivo, a execução lenta dificulta seu uso em combate.",
     "enhancements": [
       {
         "cost": "+1 PM",
