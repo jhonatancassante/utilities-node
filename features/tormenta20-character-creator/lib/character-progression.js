@@ -1083,14 +1083,6 @@ export function validateCharacterProgression({
     }
 
     try {
-      stats = calculateMulticlassStats({
-        attributes: effectiveAttributes,
-        classLevels,
-        primaryClassId: effectivePrimaryClassId,
-        classChoices,
-        raceId,
-      });
-
       const manaBonusAttributes = new Set(
         powerChoices
           .filter((choice) => choice.type === "class")
@@ -1102,10 +1094,15 @@ export function validateCharacterProgression({
           )
           .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
       );
-      stats.maximumMana += [...manaBonusAttributes].reduce(
-        (total, attributeId) => total + (effectiveAttributes[attributeId] || 0),
-        0,
-      );
+
+      stats = calculateMulticlassStats({
+        attributes: effectiveAttributes,
+        classLevels,
+        primaryClassId: effectivePrimaryClassId,
+        classChoices,
+        raceId,
+        additionalManaBonusAttributes: [...manaBonusAttributes],
+      });
 
       for (const choice of powerChoices) {
         if (choice.id === "foco-em-pericia" && choice.options?.skillId) {

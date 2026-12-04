@@ -64,6 +64,7 @@ export function calculateMulticlassStats({
   primaryClassId,
   classChoices = {},
   raceId,
+  additionalManaBonusAttributes = [],
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
@@ -109,6 +110,7 @@ export function calculateMulticlassStats({
 
   let maximumHitPoints = 0;
   let maximumMana = 0;
+  const manaBonusAttributes = new Set(additionalManaBonusAttributes);
 
   for (const [classId, level] of entries) {
     const characterClass = classes[classId];
@@ -138,13 +140,11 @@ export function calculateMulticlassStats({
     maximumHitPoints +=
       firstLevelHitPoints + additionalLevels * hitPointsPerLevel;
 
-    const manaAttribute = characterClass.mana.attribute
-      ? attributes?.[characterClass.mana.attribute] || 0
+    const manaAttributeId = characterClass.mana.attribute
+      ? characterClass.mana.attribute
       : characterClass.mana.attributeChoice
-        ? attributes?.[
-            characterClass.magicPaths?.[classChoices[classId]?.magicPath]
-          ] || 0
-        : 0;
+        ? characterClass.magicPaths?.[classChoices[classId]?.magicPath]
+        : null;
 
     if (
       characterClass.mana.attributeChoice &&
@@ -157,16 +157,23 @@ export function calculateMulticlassStats({
       );
     }
 
-    const firstLevelManaBonus = characterClass.firstLevelManaBonus
-      ? attributes?.[characterClass.firstLevelManaBonus.attribute] || 0
-      : 0;
+    if (manaAttributeId) {
+      manaBonusAttributes.add(manaAttributeId);
+    }
+
+    if (characterClass.firstLevelManaBonus?.attribute) {
+      manaBonusAttributes.add(characterClass.firstLevelManaBonus.attribute);
+    }
 
     maximumMana +=
       (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) *
-        level +
-      manaAttribute +
-      firstLevelManaBonus;
+      level;
   }
+
+  maximumMana += [...manaBonusAttributes].reduce(
+    (total, attributeId) => total + (attributes?.[attributeId] || 0),
+    0,
+  );
 
   return {
     characterLevel,
