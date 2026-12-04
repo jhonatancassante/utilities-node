@@ -197,6 +197,28 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     expect(golem.defense).toBe(13);
   });
 
+  test("usa Destreza em Atletismo para hynne e com o poder Acrobático", () => {
+    const attributes = { strength: -1, dexterity: 3 };
+
+    expect(
+      calculateSkillBonus({
+        skillId: "athletics",
+        attributes,
+        level: 1,
+        raceId: "hynne",
+      }),
+    ).toBe(3);
+
+    expect(
+      calculateSkillBonus({
+        skillId: "athletics",
+        attributes,
+        level: 1,
+        skillAttributeOverrides: { athletics: "dexterity" },
+      }),
+    ).toBe(3);
+  });
+
   test("aplica bônus raciais situacionais e de linhagem às perícias", () => {
     expect(
       calculateSkillBonus({
