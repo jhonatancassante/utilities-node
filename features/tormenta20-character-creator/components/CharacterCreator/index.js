@@ -809,7 +809,7 @@ function CharacterCreator() {
       ...craftSpecializationSkillIds,
       ...(selectedSkillIds.length > 0 ? ["chosen-skill"] : []),
     ],
-    proficiencies: selectedClass?.proficiencies || [],
+    proficiencies: ["simple-weapons", ...(selectedClass?.proficiencies || [])],
     classFeatures: [...classLevelFeatures, ...(selectedRace?.features || [])],
     maximumSpellCircle: Math.max(
       0,

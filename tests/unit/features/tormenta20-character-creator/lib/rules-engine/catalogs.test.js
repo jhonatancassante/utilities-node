@@ -284,3 +284,79 @@ describe("catálogos de Tormenta20", () => {
   });
 
 });
+
+
+describe("auditoria dos catálogos de poderes", () => {
+  test("registra Sabedoria como atributo-chave de todos os poderes concedidos", () => {
+    expect(
+      Object.values(grantedPowers).every(
+        ({ keyAttribute }) => keyAttribute === "wisdom",
+      ),
+    ).toBe(true);
+  });
+
+  test("mantém os poderes concedidos alinhados às listas de cada divindade", () => {
+    for (const [deityId, deity] of Object.entries(deities)) {
+      for (const powerId of deity.grantedPowers) {
+        const requirements = grantedPowers[powerId]?.requirements;
+        const deityRequirements =
+          requirements?.any ||
+          requirements?.all?.find((requirement) => requirement.any)?.any ||
+          [];
+
+        expect(deityRequirements.map(({ deity: requiredDeity }) => requiredDeity)).toContain(
+          deityId,
+        );
+      }
+    }
+  });
+
+  test("todas as escolhas de poderes das origens existem em seus catálogos", () => {
+    for (const origin of origins) {
+      for (const powerId of origin.powers) {
+        expect(
+          originPowers[powerId] ||
+            generalPowers[powerId] ||
+            tormentaPowers[powerId],
+        ).toBeDefined();
+      }
+    }
+  });
+
+  test("preserva custos e requisitos dos aprimoramentos mágicos", () => {
+    expect(generalPowers["celebrar-ritual"].requirements.all).toEqual(
+      expect.arrayContaining([
+        { classFeature: "spellcasting" },
+        { minLevel: 8 },
+      ]),
+    );
+    expect(magicPowers["celebrar-ritual"].requirements.all).toEqual(
+      expect.arrayContaining([
+        { classFeature: "spellcasting" },
+        { minLevel: 8 },
+      ]),
+    );
+    expect(magicPowers["celebrar-ritual"].effect).toMatchObject({
+      spellManaLimitMultiplier: 2,
+      executionMinutes: 60,
+      executionTimeRule: "one-hour-or-double-normal-time-whichever-is-longer",
+      materialCostPerManaPoint: 10,
+      cannotStoreInMagicItems: true,
+    });
+    expect(generalPowers["magia-acelerada"].description).toContain("+4 PM");
+    expect(generalPowers["magia-ampliada"].description).toContain("+2 PM");
+    expect(generalPowers["magia-discreta"].description).toContain("+2 PM");
+  });
+
+  test("preserva as correções textuais dos poderes concedidos", () => {
+    expect(grantedPowers["almejar-o-impossivel"].description).toContain(
+      "19 ou mais no dado",
+    );
+    expect(grantedPowers["transmissao-da-loucura"].description).toContain(
+      "(CD Car)",
+    );
+    expect(grantedPowers["liberdade-divina"].description).toContain(
+      "efeitos de movimento",
+    );
+  });
+});
