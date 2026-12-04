@@ -32,6 +32,7 @@ export function calculateSkillBonus({
   armorPenalty = 0,
   raceId,
   raceChoices = {},
+  skillAttributeOverrides = {},
   skillSpecialization,
   useId,
   environment,
@@ -63,6 +64,11 @@ export function calculateSkillBonus({
     throw new Error(`Raça não encontrada: ${raceId}.`);
   }
 
+  const keyAttribute =
+    skillAttributeOverrides[skillId] ||
+    (skillId === "athletics" && race?.traits?.dexterityForAthletics
+      ? "dexterity"
+      : skill.attribute);
   const racialSkillBonus =
     race?.traits?.skillBonuses?.[skillId] ||
     race?.traits?.[raceChoices.lineage]?.skillBonuses?.[skillId] ||
@@ -97,7 +103,7 @@ export function calculateSkillBonus({
 
   return (
     Math.floor(level / 2) +
-    (attributes?.[skill.attribute] || 0) +
+    (attributes?.[keyAttribute] || 0) +
     trainingBonus +
     otherBonus +
     racialSkillBonus +

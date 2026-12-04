@@ -1124,6 +1124,11 @@ export function validateCharacterProgression({
                   trained,
                   raceId,
                   raceChoices,
+                  skillAttributeOverrides: selectedPowers.general.includes(
+                    "acrobatico",
+                  )
+                    ? { athletics: "dexterity" }
+                    : {},
                   skillSpecialization:
                     skillId === "craft"
                       ? raceChoices.vanguardCraftSpecialization

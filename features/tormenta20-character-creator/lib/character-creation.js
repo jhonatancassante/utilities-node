@@ -563,6 +563,11 @@ export function validateCharacterCreation(draft) {
                   trained,
                   raceId: draft.raceId,
                   raceChoices: draft.raceSelections || {},
+                  skillAttributeOverrides: selectedPowerEntries.includes(
+                    "acrobatico",
+                  )
+                    ? { athletics: "dexterity" }
+                    : {},
                 }),
           ];
         }),
