@@ -204,6 +204,9 @@ describe("catálogos de Tormenta20", () => {
   test("confere os catálogos de equipamentos e melhorias", () => {
     expect(Object.keys(originStartingEquipment)).toHaveLength(35);
     expect(weapons).toHaveLength(40);
+    expect(weapons.find(({ id }) => id === "spear").thrown).toBe(true);
+    expect(weapons.find(({ id }) => id === "pike").reach).toBe(true);
+    expect(weapons.find(({ id }) => id === "lance").reach).toBe(true);
     expect(armors).toHaveLength(12);
     expect(equipmentItems).toHaveLength(121);
     expect(ammunition).toHaveLength(4);
