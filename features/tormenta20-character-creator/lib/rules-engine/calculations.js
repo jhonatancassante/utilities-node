@@ -150,7 +150,14 @@ export function calculateDefenseAttributeBonus({
   return dexterityBonus + buccaneerBonus;
 }
 
-export function getBuccaneerDefenseBonus(classLevel = 0) {
+export function getBuccaneerDefenseBonus(
+  classLevel = 0,
+  { wearingHeavyArmor = false, immobile = false } = {},
+) {
+  if (wearingHeavyArmor || immobile) {
+    return 0;
+  }
+
   return Math.floor((classLevel + 1) / 4);
 }
 
@@ -229,7 +236,9 @@ export function calculateDerivedStats({
         immobile,
         allowCharismaInHeavyArmor,
       }) +
-      (classId === "buccaneer" ? getBuccaneerDefenseBonus(level) : 0) +
+      (classId === "buccaneer"
+        ? getBuccaneerDefenseBonus(level, { wearingHeavyArmor, immobile })
+        : 0) +
       (typeof race?.traits?.defenseBonus === "number"
         ? race.traits.defenseBonus
         : 0) +
