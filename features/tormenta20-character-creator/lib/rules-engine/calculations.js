@@ -173,6 +173,7 @@ export function calculateDefenseAttributeBonus({
   immobile = false,
   allowCharismaInHeavyArmor = false,
 } = {}) {
+  const dexterity = attributes?.dexterity || 0;
   const charisma = attributes?.charisma || 0;
   const nobleLevel = classLevels.noble || 0;
   const buccaneerLevel = classLevels.buccaneer || 0;
@@ -229,7 +230,6 @@ export function calculateDerivedStats({
   }
 
   const constitution = attributes?.constitution || 0;
-  const dexterity = attributes?.dexterity || 0;
   const racialHitPoints = race?.traits?.hitPoints || {};
   const firstLevelHitPoints =
     characterClass.hitPoints.initial +
