@@ -479,6 +479,14 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
         continue;
       }
 
+      if (
+        value.type === "humanoid-race-feature" &&
+        !racesById[value.raceId].features?.includes(value.featureId)
+      ) {
+        errors.push("Escolha uma habilidade racial válida para Memória Póstuma.");
+        continue;
+      }
+
       selected[choiceId] = value;
       continue;
     }
