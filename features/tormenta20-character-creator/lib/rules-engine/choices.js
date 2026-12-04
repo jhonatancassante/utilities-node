@@ -177,7 +177,9 @@ export function getAvailableOptions(options, character) {
   ]);
 
   return options.filter((option) => {
-    const alreadySelected = (character.selections || []).includes(option.id);
+    const alreadySelected =
+      (character.selections || []).includes(option.id) ||
+      selectedPowerIds.has(option.id);
     const conflictsWithSelected = (option.mutuallyExclusiveWith || []).some(
       (powerId) => selectedPowerIds.has(powerId),
     );
