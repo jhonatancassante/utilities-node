@@ -43,12 +43,21 @@ describe("catálogo de magias de Tormenta20", () => {
         expect.objectContaining({
           execution: expect.any(String),
           range: expect.any(String),
-          effect: expect.any(String),
-          target: expect.any(String),
+          summary: expect.any(String),
           duration: expect.any(String),
           description: expect.any(String),
         }),
       );
+      expect(
+        typeof spell.target === "string" || spell.target === null,
+      ).toBe(true);
+      expect(
+        typeof spell.area === "undefined" || typeof spell.area === "string",
+      ).toBe(true);
+      expect(
+        typeof spell.effect === "undefined" || typeof spell.effect === "string",
+      ).toBe(true);
+      expect(typeof spell.summary).toBe("string");
       expect(
         typeof spell.resistance === "string" || spell.resistance === null,
       ).toBe(true);
@@ -205,6 +214,24 @@ describe("catálogo de magias de Tormenta20", () => {
     expect(
       spells.find(({ id }) => id === "controlar-terra").enhancements,
     ).toHaveLength(2);
+    expect(
+      spells.filter(({ area }) => typeof area === "string"),
+    ).toHaveLength(42);
+    expect(
+      spells.filter(({ effect }) => typeof effect === "string"),
+    ).toHaveLength(13);
+    expect(spells.find(({ id }) => id === "controlar-terra")).toMatchObject({
+      area: "9 cubos de 1,5 m de lado",
+      target: null,
+    });
+    expect(spells.find(({ id }) => id === "area-escorregadia")).toMatchObject({
+      area: "quadrado de 3 m",
+      target: "1 objeto",
+    });
+    expect(spells.find(({ id }) => id === "barragem-elemental-de-vectorius")).toMatchObject({
+      effect: "4 esferas elementais",
+      target: null,
+    });
     expect(
       spells.find(({ id }) => id === "dispersar-as-trevas").enhancements,
     ).toHaveLength(4);
@@ -544,6 +571,21 @@ describe("motor de regras de Tormenta20 — seleção de magias", () => {
     ]);
     expect(pantheonFury.description).toContain("10d6 pontos de dano");
     expect(pantheonFury.description).not.toContain("10d6 de dano");
+  });
+
+  test("mantém Área e Alvo separados em Runa de Proteção", () => {
+    const protectionRune = spells.find(({ id }) => id === "runa-de-protecao");
+
+    expect(protectionRune.area).toBe("esfera com 6 m de raio");
+    expect(protectionRune.target).toBe("1 passagem ou objeto");
+  });
+
+  test("nenhuma magia armazena uma área como se fosse seu alvo", () => {
+    const invalidTargets = spells
+      .filter(({ target }) => /^área\b/i.test(target || ""))
+      .map(({ id }) => id);
+
+    expect(invalidTargets).toEqual([]);
   });
 
 });
