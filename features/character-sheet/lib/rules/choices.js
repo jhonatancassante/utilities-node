@@ -4,7 +4,7 @@ import { generalPowers as generalPowersById } from "./data/general-powers.js";
 import { origins } from "./data/origins.js";
 import { races as racesById } from "./data/races.js";
 import { skills as skillsById } from "./data/skills.js";
-import { spells as spellsCatalog } from "./data/spells.js";
+import { spells as spellsCatalog } from "./data/spells/index.js";
 import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js";
 
 function describeMissingRequirement(requirement) {

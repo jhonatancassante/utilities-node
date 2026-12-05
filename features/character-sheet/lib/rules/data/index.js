@@ -12,7 +12,7 @@ export {
   druidAnimalCompanionTypes,
   druidWildShapeForms,
   hunterTrapRules,
-} from "./class-powers.js";
+} from "./class-powers/index.js";
 export { magicPowers, bardMusicRules } from "./magic-powers.js";
 export { deities } from "./deities.js";
 export { generalPowers } from "./general-powers.js";
@@ -29,6 +29,6 @@ export {
 export { specialMaterials } from "./special-materials.js";
 export { races } from "./races.js";
 export { skills } from "./skills.js";
-export { spells } from "./spells.js";
+export { spells } from "./spells/index.js";
 export { spellManaCosts, spellcastingRules } from "./spellcasting.js";
 export { weapons } from "./weapons.js";
