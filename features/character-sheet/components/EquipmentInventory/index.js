@@ -1,305 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import { rollNotation } from "@/features/character-sheet/lib/rules/dice.js";
+import {
+  getWeaponOptions,
+  inventoryOptions,
+} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 import { resolveOriginStartingEquipment } from "@/features/character-sheet/lib/rules/origin-equipment.js";
+import {
+  getOriginStartingItems,
+  startingCommonItems,
+} from "@/features/character-sheet/lib/rules/starting-items.js";
 
 import styles from "./EquipmentInventory.module.css";
 
-const inventoryOptions = [
-  ...weapons.map((item) => ({
-    ...item,
-    type: "weapon",
-    categoryLabel: "Arma",
-  })),
-  ...equipmentItems
-    .filter((item) => Number.isFinite(item.spaces))
-    .map((item) => ({ ...item, type: "item", categoryLabel: "Item" })),
-  ...ammunition.map((item) => ({
-    ...item,
-    type: "ammunition",
-    categoryLabel: "Munição",
-  })),
-].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-
-const startingCommonItems = ["backpack", "bedroll", "traveler-clothes"];
 const emptyOriginChoices = Object.freeze({});
-
-function getWeaponOptions(label) {
-  const normalized = label.toLocaleLowerCase("pt-BR");
-  let proficiency;
-  let group;
-
-  if (!normalized.includes("arma")) {
-    return [];
-  }
-  if (normalized.includes("simples")) {
-    proficiency = "simple";
-  }
-  if (normalized.includes("marcial") && normalized.includes("exótica")) {
-    return weapons.filter((weapon) =>
-      ["martial", "exotic"].includes(weapon.proficiency),
-    );
-  }
-  if (normalized.includes("marcial")) {
-    proficiency = "martial";
-  }
-  if (normalized.includes("corpo a corpo")) {
-    group = "melee";
-  }
-  if (normalized.includes("distância")) {
-    group = "ranged";
-  }
-
-  return weapons.filter(
-    (weapon) =>
-      (!proficiency || weapon.proficiency === proficiency) &&
-      (!group || weapon.group === group),
-  );
-}
-
-function findCatalogItem(label) {
-  const normalized = label.toLocaleLowerCase("pt-BR").trim();
-  const aliases = {
-    "ferramenta agrícola (estatísticas de uma lança)": "spear",
-    "ferramenta pesada (estatísticas de uma maça)": "mace",
-    "martelo de carne (estatísticas de uma clava)": "club",
-    "instrumentos de ofício": "craft-tools",
-    "instrumentos de ofício (qualquer)": "craft-tools",
-    "instrumentos de ofício (alquimista)": "craft-tools",
-    "rações de viagem": "travel-ration",
-    flechas: "arrows",
-    "instrumento musical exótico": "musical-instrument",
-  };
-  const alias = aliases[normalized];
-
-  if (alias) {
-    const weapon = weapons.find(({ id }) => id === alias);
-    if (weapon) {
-      return { type: "weapon", item: weapon };
-    }
-    const item = equipmentItems.find(({ id }) => id === alias);
-    if (item) {
-      return { type: "item", item };
-    }
-    const ammo = ammunition.find(({ id }) => id === alias);
-    if (ammo) {
-      return { type: "ammunition", item: ammo };
-    }
-  }
-
-  const weapon = weapons.find(
-    (item) => item.name.toLocaleLowerCase("pt-BR") === normalized,
-  );
-  if (weapon) {
-    return { type: "weapon", item: weapon };
-  }
-
-  const equipment = equipmentItems.find(
-    (item) => item.name.toLocaleLowerCase("pt-BR") === normalized,
-  );
-  if (equipment) {
-    return { type: "item", item: equipment };
-  }
-
-  const ammo = ammunition.find(
-    (item) => item.name.toLocaleLowerCase("pt-BR") === normalized,
-  );
-  if (ammo) {
-    return { type: "ammunition", item: ammo };
-  }
-
-  return null;
-}
-
-function createInventoryEntry({
-  label,
-  quantity = 1,
-  originId,
-  entryIndex,
-  weaponId,
-  metadata = {},
-}) {
-  const weaponOptions = getWeaponOptions(label);
-  const selectedWeapon =
-    weaponOptions.find(({ id }) => id === weaponId) || weaponOptions[0];
-  if (weaponOptions.length > 0 && selectedWeapon) {
-    return {
-      type: "weapon",
-      id: selectedWeapon.id,
-      quantity,
-      source: "starting-equipment",
-      displayName: selectedWeapon.name,
-      ...metadata,
-    };
-  }
-
-  const catalogEntry = findCatalogItem(label);
-  if (catalogEntry) {
-    return {
-      type: catalogEntry.type,
-      id: catalogEntry.item.id,
-      quantity:
-        catalogEntry.type === "ammunition" &&
-        label === "Flechas" &&
-        quantity === 20
-          ? 1
-          : quantity,
-      source: "starting-equipment",
-      ...(catalogEntry.item.name !== label
-        ? { displayName: label === "Flechas" ? "Flechas (20)" : label }
-        : {}),
-      ...metadata,
-    };
-  }
-
-  return {
-    type: "custom",
-    id: "origin-" + originId + "-" + entryIndex + "-" + quantity,
-    name: label,
-    spaces: null,
-    quantity,
-    source: "starting-equipment",
-    ...metadata,
-  };
-}
-
-function getOriginStartingItems(originId, choices) {
-  const entries = originStartingEquipment[originId] || [];
-
-  return entries.flatMap((entry, index) => {
-    if (entry.dice) {
-      return [
-        {
-          type: "custom",
-          id: "origin-" + originId + "-" + index,
-          name: entry.item + " — " + entry.dice,
-          spaces: null,
-          quantity: 1,
-          source: "starting-equipment",
-          description: "Dinheiro inicial concedido pela origem.",
-        },
-      ];
-    }
-
-    if (entry.chooseOne) {
-      const selection = choices[index]?.selection || entry.chooseOne[0];
-      return [
-        createInventoryEntry({
-          label: selection,
-          originId,
-          entryIndex: index,
-          weaponId: choices[index]?.weaponId,
-          metadata: { description: entry.effect || entry.description || "" },
-        }),
-      ];
-    }
-
-    if (entry.chooseItem) {
-      const item = choices[index]?.item?.trim();
-      const value = choices[index]?.value;
-      if (
-        !item ||
-        value === "" ||
-        !Number.isFinite(Number(value)) ||
-        Number(value) < 0 ||
-        Number(value) > entry.maximumValue
-      ) {
-        return [];
-      }
-      return [
-        createInventoryEntry({
-          label: item,
-          originId,
-          entryIndex: index,
-          metadata: {
-            value: Number(value),
-            description: entry.description || "",
-          },
-        }),
-      ];
-    }
-
-    if (entry.chooseItems) {
-      const selectedItems = choices[index]?.items || [];
-      const totalValue = selectedItems.reduce(
-        (total, selected) => total + Number(selected.value || 0),
-        0,
-      );
-      const hasInvalidItem = selectedItems.some(
-        (selected) =>
-          !selected.item?.trim() ||
-          selected.value === "" ||
-          !Number.isFinite(Number(selected.value)) ||
-          Number(selected.value) < 0,
-      );
-      if (
-        selectedItems.length === 0 ||
-        hasInvalidItem ||
-        totalValue > entry.maximumTotalValue
-      ) {
-        return [];
-      }
-      return selectedItems.map((selected, selectedIndex) =>
-        createInventoryEntry({
-          label: selected.item.trim(),
-          quantity: 1,
-          originId,
-          entryIndex: index + "-" + selectedIndex,
-          metadata: { value: Number(selected.value) || 0 },
-        }),
-      );
-    }
-
-    if (!entry.item) {
-      return [];
-    }
-
-    const weaponOptions = getWeaponOptions(entry.item);
-    const selectedSkill = choices[index]?.skillId;
-    if (entry.chooseSkill && !selectedSkill) {
-      return [];
-    }
-    return [
-      createInventoryEntry({
-        label: entry.item,
-        originId,
-        entryIndex: index,
-        weaponId: choices[index]?.weaponId,
-        quantity: entry.quantity || 1,
-        metadata: {
-          value: entry.value,
-          apparentValue: entry.apparentValue,
-          actualValue: entry.actualValue,
-          selectedSkill,
-          description: [
-            entry.effect,
-            entry.description,
-            entry.examples?.join(", "),
-            selectedSkill
-              ? "Benefício aplicado a " +
-                (skills[selectedSkill]?.name || selectedSkill) +
-                "."
-              : "",
-            weaponOptions.length
-              ? "Estatísticas de " +
-                (weapons.find(({ id }) => id === choices[index]?.weaponId)
-                  ?.name || weaponOptions[0].name) +
-                "."
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" "),
-        },
-      }),
-    ];
-  });
-}
 
 function EquipmentInventory({
   value = {},
@@ -792,12 +511,7 @@ function EquipmentInventory({
                   <button
                     type="button"
                     onClick={() => {
-                      const [, count, sides] = entry.dice.match(/(\d+)d(\d+)/);
-                      const total = Array.from(
-                        { length: Number(count) },
-                        () => Math.floor(Math.random() * Number(sides)) + 1,
-                      ).reduce((sum, die) => sum + die, 0);
-                      onOriginMoneyChange?.(total);
+                      onOriginMoneyChange?.(rollNotation(entry.dice).total);
                     }}
                   >
                     Rolar {entry.dice}

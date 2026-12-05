@@ -1,7 +1,8 @@
-import { convertRollToAttribute } from "./rules/attributes.js";
+import { convertRollToAttribute } from "./attributes.js";
+import { rollDie as rollRandomDie } from "./dice.js";
 
 function rollD6() {
-  return Math.floor(Math.random() * 6) + 1;
+  return rollRandomDie(6);
 }
 
 export function rollFourD6DropLowest(rollDie = rollD6) {

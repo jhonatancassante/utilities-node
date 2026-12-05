@@ -1,3 +1,5 @@
+import { rollDice, sumDice } from "./dice.js";
+
 export const initialMoneyByLevel = Object.freeze({
   1: null,
   2: 300,
@@ -22,8 +24,5 @@ export const initialMoneyByLevel = Object.freeze({
 });
 
 export function rollInitialMoney(random = Math.random) {
-  return Array.from({ length: 4 }, () => Math.floor(random() * 6) + 1).reduce(
-    (total, die) => total + die,
-    0,
-  );
+  return sumDice(rollDice(4, 6, random));
 }
