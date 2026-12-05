@@ -9,9 +9,10 @@ import {
   PROFICIENCY_LABELS,
   RACE_CHOICE_LABELS,
 } from "@/features/character-sheet/lib/labels.js";
+import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classProgressions } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
@@ -49,6 +50,45 @@ describe("features/character-sheet/lib/labels.js", () => {
       );
 
       expect(ids.filter((id) => !FEATURE_LABELS[id])).toEqual([]);
+    });
+
+    test("Os nomes seguem o livro (v1.3)", () => {
+      expect(FEATURE_LABELS).toMatchObject({
+        "duel-2": "Duelo +2",
+        eclectic: "Eclético",
+        ingenious: "Engenhoso",
+        ingenuity: "Engenhosidade",
+        "right-person-for-the-job": "A Pessoa Certa para o Trabalho",
+        "craft-magic-item-lesser": "Fabricar Item Mágico (menor)",
+        "craft-superior-item-1": "Fabricar Item Superior (1 melhoria)",
+        "craft-superior-item-2": "Fabricar Item Superior (2 melhorias)",
+        "prey-mark-1d4": "Marca da Presa +1d4",
+        "sneak-attack-1d6": "Ataque Furtivo +1d6",
+        "brawl-1d6": "Briga (1d6)",
+        "thick-skin-constitution-1": "Casca Grossa (Con+1)",
+        "king-of-the-street-2d10": "Dono da Rua (2d10)",
+        "sharp-words-2d6": "Palavras Afiadas (2d6)",
+        "divine-strike-1d8": "Golpe Divino (+1d8)",
+        "lay-on-hands-1d8-1": "Cura pelas Mãos (1d8+1 PV)",
+        spellcasting: "Magias",
+        "faithful-devotee": "Devoto Fiel",
+      });
+    });
+
+    test("Uma habilidade com entradas por classe tem o mesmo nome em todas", () => {
+      const namesByFeature = {};
+
+      for (const [key, { name }] of Object.entries(classFeatureDescriptions)) {
+        const id = key.split(":").pop();
+
+        (namesByFeature[id] ??= new Set()).add(name);
+      }
+
+      const conflicting = Object.entries(namesByFeature)
+        .filter(([, names]) => names.size > 1)
+        .map(([id]) => id);
+
+      expect(conflicting).toEqual([]);
     });
 
     test("Toda habilidade citada em pré-requisitos tem rótulo", () => {
