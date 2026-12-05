@@ -92,7 +92,7 @@ const classFeatureDefinitions = {
       `Com uma ação padrão e 2 PM, você inspira a si mesmo e todos os seus aliados em alcance curto, que recebem +${bonus} em testes de perícia até o fim da cena. A cada quatro níveis, você pode gastar +2 PM para aumentar o bônus em +1.`,
   ),
   eclectic: {
-    name: "Ecletismo",
+    name: "Eclético",
     description:
       "Quando faz um teste de perícia, você pode gastar 1 PM para receber, apenas nesse teste, os benefícios de ser treinado na perícia.",
   },
@@ -141,7 +141,7 @@ const classFeatureDefinitions = {
   ...scaled(
     ["1d4", "1d8", "1d12", "2d8", "2d10"],
     (damage) => `prey-mark-${damage}`,
-    (damage) => `Marca da Presa ${damage}`,
+    (damage) => `Marca da Presa +${damage}`,
     (damage) =>
       `Como ação de movimento, gaste 1 PM para marcar uma criatura em alcance curto. Até o fim da cena, seus ataques contra ela causam ${damage} de dano adicional. A cada quatro níveis, você pode gastar +1 PM para aumentar o dano da marca conforme a progressão.`,
   ),
@@ -190,9 +190,9 @@ const classFeatureDefinitions = {
   ...scaled(
     [2, 3, 4, 5],
     (bonus) => `duel-${bonus}`,
-    (bonus) => `Desafio +${bonus}`,
+    (bonus) => `Duelo +${bonus}`,
     (bonus) =>
-      `Como ação livre, escolha um inimigo em alcance curto e gaste 2 PM. Você recebe +${bonus} em testes de ataque e rolagens de dano contra ele até o fim da cena. Atacar outra criatura encerra o desafio; a cada cinco níveis, você pode gastar +1 PM para aumentar o bônus em +1.`,
+      `Como ação livre, escolha um inimigo em alcance curto e gaste 2 PM. Você recebe +${bonus} em testes de ataque e rolagens de dano contra ele até o fim da cena. Atacar outra criatura encerra o duelo; a cada cinco níveis, você pode gastar +1 PM para aumentar o bônus em +1.`,
   ),
   "knight-path": {
     name: "Caminho do Cavaleiro",
@@ -264,7 +264,8 @@ const classFeatureDefinitions = {
   ...scaled(
     [1, 2, 3, 4],
     (value) => `craft-superior-item-${value}`,
-    (value) => `Fabricar Item Superior ${value}`,
+    (value) =>
+      `Fabricar Item Superior (${value} ${value === 1 ? "melhoria" : "melhorias"})`,
     (value) =>
       `Você recebe um item superior de até T$ 2.000 com ${value} ${value === 1 ? "melhoria" : "melhorias"} e pode fabricar itens superiores com até esse número de melhorias. Nos níveis 5, 8 e 11, pode substituir o item recebido por outro com duas, três e quatro melhorias, respectivamente. O item recebido não exige custo nem tempo de fabricação; itens fabricados depois seguem as regras normais.`,
   ),
@@ -279,17 +280,17 @@ const classFeatureDefinitions = {
       "Como ação de movimento e gastando 2 PM, analise um objeto em alcance curto para ignorar sua redução de dano. Contra criaturas de armadura ou construtos, você recebe +2 em testes de ataque contra elas até o fim da cena.",
   },
   "craft-magic-item-lesser": {
-    name: "Fabricar Item Mágico Menor",
+    name: "Fabricar Item Mágico (menor)",
     description:
       "Você recebe um item mágico menor e pode fabricar itens dessa categoria. O item recebido não exige custo, tempo ou PM de fabricação; outros itens seguem as regras normais de criação.",
   },
   "craft-magic-item-medium": {
-    name: "Fabricar Item Mágico Médio",
+    name: "Fabricar Item Mágico (médio)",
     description:
       "Você recebe um item mágico médio e pode fabricar itens dessa categoria. O item recebido não exige custo, tempo ou PM de fabricação; outros itens seguem as regras normais de criação.",
   },
   "craft-magic-item-greater": {
-    name: "Fabricar Item Mágico Maior",
+    name: "Fabricar Item Mágico (maior)",
     description:
       "Você recebe um item mágico maior e pode fabricar itens dessa categoria. O item recebido não exige custo, tempo ou PM de fabricação; outros itens seguem as regras normais de criação.",
   },
@@ -306,7 +307,7 @@ const classFeatureDefinitions = {
   ...scaled(
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
     (dice) => `sneak-attack-${dice}d6`,
-    (dice) => `Ataque Furtivo ${dice}d6`,
+    (dice) => `Ataque Furtivo +${dice}d6`,
     (dice) =>
       `Uma vez por rodada, quando acerta um ataque corpo a corpo ou em alcance curto contra uma criatura desprevenida ou flanqueada, você causa ${dice}d6 pontos de dano adicional. Criaturas imunes a acertos críticos também são imunes a esse dano.`,
   ),
@@ -332,7 +333,7 @@ const classFeatureDefinitions = {
   ...scaled(
     ["1d6", "1d8", "1d10", "2d6", "2d8"],
     (damage) => `brawl-${damage}`,
-    (damage) => `Briga ${damage}`,
+    (damage) => `Briga (${damage})`,
     (damage) =>
       `Seus ataques desarmados causam ${damage} pontos de dano. Você pode escolher causar dano não letal sem sofrer penalidade.`,
   ),
@@ -348,9 +349,7 @@ const classFeatureDefinitions = {
         ? "thick-skin-constitution"
         : `thick-skin-constitution-${bonus}`,
     (bonus) =>
-      bonus === 0
-        ? "Casca Grossa (Constituição)"
-        : `Casca Grossa (Constituição +${bonus})`,
+      bonus === 0 ? "Casca Grossa (Con)" : `Casca Grossa (Con+${bonus})`,
     (bonus) =>
       `Você soma seu modificador de Constituição à Defesa, limitado pelo seu nível, e recebe +${bonus} adicional. O benefício não funciona com armadura pesada; o bônus adicional aumenta conforme sua progressão de lutador.`,
   ),
@@ -364,7 +363,7 @@ const classFeatureDefinitions = {
       "O multiplicador de crítico de seus ataques desarmados aumenta em 1.",
   },
   "king-of-the-street-2d10": {
-    name: "Dono da Rua",
+    name: "Dono da Rua (2d10)",
     description:
       "Para criaturas Médias, seu dano desarmado aumenta para 2d10. Quando usa a ação agredir para fazer um ataque desarmado, você pode fazer dois ataques em vez de um; ainda pode usar Golpe Relâmpago para fazer um terceiro ataque.",
   },
@@ -386,7 +385,7 @@ const classFeatureDefinitions = {
   ...scaled(
     [2, 4, 6, 8, 10],
     (damage) => `sharp-words-${damage}d6`,
-    (damage) => `Palavras Afiadas ${damage}d6`,
+    (damage) => `Palavras Afiadas (${damage}d6)`,
     (damage) =>
       `Como ação padrão, gaste 1 PM e faça um teste de Diplomacia ou Intimidação contra a Vontade de uma criatura inteligente em alcance curto. Se vencer, causa ${damage}d6 pontos de dano psíquico não letal; se perder, causa metade. Se reduzir a criatura a 0 PV, ela se rende ou foge. A cada quatro níveis, você pode gastar +1 PM para aumentar o dano em +2d6.`,
   ),
@@ -423,14 +422,14 @@ const classFeatureDefinitions = {
   ...scaled(
     [1, 2, 3, 4, 5],
     (dice) => `divine-strike-${dice}d8`,
-    (dice) => `Golpe Divino ${dice}d8`,
+    (dice) => `Golpe Divino (+${dice}d8)`,
     (dice) =>
       `Quando faz um ataque corpo a corpo, gaste 2 PM para somar seu modificador de Carisma ao teste de ataque e causar ${dice}d8 pontos de dano adicional. A cada quatro níveis, você pode gastar +1 PM para aumentar o dano em +1d8.`,
   ),
   ...scaled(
     [1, 2, 3, 4, 5],
     (dice) => `lay-on-hands-${dice}d8-${dice}`,
-    (dice) => `Cura pelas Mãos ${dice}d8+${dice}`,
+    (dice) => `Cura pelas Mãos (${dice}d8+${dice} PV)`,
     (dice) =>
       `Como ação de movimento, gaste 1 PM e toque uma criatura para recuperar ${dice}d8+${dice} PV. A partir do 6º nível, você também pode gastar +1 PM para remover uma das condições permitidas pela habilidade.`,
   ),

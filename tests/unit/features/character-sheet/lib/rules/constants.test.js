@@ -9,7 +9,7 @@ import {
 } from "@/features/character-sheet/lib/rules/constants.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 describe("features/character-sheet/lib/rules/constants.js", () => {
   describe("Atributos", () => {

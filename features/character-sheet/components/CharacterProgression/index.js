@@ -2,6 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import {
+  getClassName,
+  getDeityName,
+  getFeatureLabel,
+  getProficiencyLabel,
+  SKILL_REQUIREMENT_SPECIALIZATION_LABELS,
+} from "@/features/character-sheet/lib/labels.js";
+import {
   canChooseDeity,
   evaluateRequirements,
   hasMutuallyExclusiveSelections,
@@ -21,13 +28,13 @@ import {
   druidAnimalCompanionTypes,
   druidWildShapeForms,
   sorcererBloodlines,
-} from "@/features/character-sheet/lib/rules/data/class-powers.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import {
   getCharacterTier,
@@ -60,161 +67,6 @@ const hunterTerrainOptions = [
   ["urban", "Urbano"],
   ["tormenta", "Área de Tormenta"],
 ];
-const proficiencyLabels = {
-  "simple-weapons": "Armas Simples",
-  "martial-weapons": "Armas Marciais",
-  "exotic-weapons": "Armas Exóticas",
-  firearms: "Armas de Fogo",
-  "light-armor": "Armaduras Leves",
-  "heavy-armor": "Armaduras Pesadas",
-  shields: "Escudos",
-};
-export const classFeatureLabels = {
-  "arcanist-path": "Caminho do Arcanista",
-  spellcasting: "Magias",
-  "spells-circle-1": "Magias de 1º círculo",
-  "spells-circle-2": "Magias de 2º círculo",
-  "spells-circle-3": "Magias de 3º círculo",
-  "spells-circle-4": "Magias de 4º círculo",
-  "spells-circle-5": "Magias de 5º círculo",
-  "arcane-high-magic": "Alta Arcana",
-  "rage-2": "Fúria +2",
-  "rage-3": "Fúria +3",
-  "rage-4": "Fúria +4",
-  "rage-5": "Fúria +5",
-  "wild-instinct-1": "Instinto Selvagem +1",
-  "wild-instinct-2": "Instinto Selvagem +2",
-  "wild-instinct-3": "Instinto Selvagem +3",
-  "damage-reduction-2": "Redução de Dano 2",
-  "damage-reduction-4": "Redução de Dano 4",
-  "damage-reduction-6": "Redução de Dano 6",
-  "damage-reduction-8": "Redução de Dano 8",
-  "damage-reduction-10": "Redução de Dano 10",
-  "titanic-rage": "Fúria Titânica",
-  "inspiration-1": "Inspiração +1",
-  "inspiration-2": "Inspiração +2",
-  "inspiration-3": "Inspiração +3",
-  "inspiration-4": "Inspiração +4",
-  "inspiration-5": "Inspiração +5",
-  eclectic: "Eclético",
-  "complete-artist": "Artista Completo",
-  audacity: "Audácia",
-  insolence: "Insolência",
-  evasion: "Evasão",
-  "cunning-dodge-1": "Esquiva Sagaz +1",
-  "cunning-dodge-2": "Esquiva Sagaz +2",
-  "cunning-dodge-3": "Esquiva Sagaz +3",
-  "cunning-dodge-4": "Esquiva Sagaz +4",
-  "cunning-dodge-5": "Esquiva Sagaz +5",
-  panache: "Panache",
-  "improved-evasion": "Evasão Aprimorada",
-  "nimb-luck": "Sorte de Nimb",
-  "prey-mark-1d4": "Marca da Presa (+1d4)",
-  "prey-mark-1d8": "Marca da Presa (+1d8)",
-  "prey-mark-1d12": "Marca da Presa (+1d12)",
-  "prey-mark-2d8": "Marca da Presa (+2d8)",
-  "prey-mark-2d10": "Marca da Presa (+2d10)",
-  tracker: "Rastreador",
-  explorer: "Explorador",
-  "explorer-path": "Caminho do Explorador",
-  "master-hunter": "Mestre Caçador",
-  "bulwark-2": "Baluarte +2",
-  "bulwark-4": "Baluarte +4",
-  "bulwark-6": "Baluarte +6",
-  "bulwark-8": "Baluarte +8",
-  "bulwark-10": "Baluarte +10",
-  "knight-path": "Caminho do Cavaleiro",
-  "code-of-honor": "Código de Honra",
-  "duel-2": "Duelo +2",
-  "duel-3": "Duelo +3",
-  "duel-4": "Duelo +4",
-  "duel-5": "Duelo +5",
-  "bulwark-adjacent-allies": "Baluarte (aliados adjacentes)",
-  resolute: "Resoluto",
-  "bulwark-close-allies": "Baluarte (aliados em alcance curto)",
-  "final-bravery": "Bravura Final",
-  "faithful-devotee": "Devoto Fiel",
-  "wild-empathy": "Empatia Selvagem",
-  "wilderness-path": "Caminho dos Ermos",
-  "force-of-nature": "Força da Natureza",
-  "divine-hand": "Mão da Divindade",
-  "special-attack-4": "Ataque Especial +4",
-  "special-attack-8": "Ataque Especial +8",
-  "special-attack-12": "Ataque Especial +12",
-  "special-attack-16": "Ataque Especial +16",
-  "special-attack-20": "Ataque Especial +20",
-  tough: "Durão",
-  "extra-attack": "Ataque Extra",
-  champion: "Campeão",
-  ingenuity: "Engenhosidade",
-  prototype: "Protótipo",
-  "craft-superior-item-1": "Fabricar Item Superior (1 melhoria)",
-  "craft-superior-item-2": "Fabricar Item Superior (2 melhorias)",
-  "craft-superior-item-3": "Fabricar Item Superior (3 melhorias)",
-  "craft-superior-item-4": "Fabricar Item Superior (4 melhorias)",
-  merchant: "Comerciante",
-  "find-weakness": "Encontrar Fraqueza",
-  "craft-magic-item-lesser": "Fabricar Item Mágico (menor)",
-  "craft-magic-item-medium": "Fabricar Item Mágico (médio)",
-  "craft-magic-item-greater": "Fabricar Item Mágico (maior)",
-  "dragons-eye": "Olho do Dragão",
-  masterpiece: "Obra-Prima",
-  "sneak-attack-1d6": "Ataque Furtivo (1d6)",
-  "sneak-attack-2d6": "Ataque Furtivo (2d6)",
-  "sneak-attack-3d6": "Ataque Furtivo (3d6)",
-  "sneak-attack-4d6": "Ataque Furtivo (4d6)",
-  "sneak-attack-5d6": "Ataque Furtivo (5d6)",
-  "sneak-attack-6d6": "Ataque Furtivo (6d6)",
-  "sneak-attack-7d6": "Ataque Furtivo (7d6)",
-  "sneak-attack-8d6": "Ataque Furtivo (8d6)",
-  "sneak-attack-9d6": "Ataque Furtivo (9d6)",
-  "sneak-attack-10d6": "Ataque Furtivo (10d6)",
-  expertise: "Especialista",
-  "uncanny-dodge": "Esquiva Sobrenatural",
-  "eyes-in-the-back": "Olhos nas Costas",
-  "right-person-for-the-job": "Pessoa Certa para o Serviço",
-  "brawl-1d6": "Briga (1d6)",
-  "brawl-1d8": "Briga (1d8)",
-  "brawl-1d10": "Briga (1d10)",
-  "brawl-2d6": "Briga (2d6)",
-  "brawl-2d8": "Briga (2d8)",
-  "lightning-blow": "Golpe Relâmpago",
-  "thick-skin-constitution": "Casca Grossa (Con)",
-  "thick-skin-constitution-1": "Casca Grossa (Con+1)",
-  "thick-skin-constitution-2": "Casca Grossa (Con+2)",
-  "thick-skin-constitution-3": "Casca Grossa (Con+3)",
-  "thick-skin-constitution-4": "Casca Grossa (Con+4)",
-  "cruel-blow": "Golpe Cruel",
-  "violent-blow": "Golpe Violento",
-  "king-of-the-street-2d10": "Dono da Rua (2d10)",
-  "self-confidence": "Autoconfiança",
-  spoils: "Espólio",
-  pride: "Orgulho",
-  "sharp-words-2d6": "Palavras Afiadas (2d6)",
-  "sharp-words-4d6": "Palavras Afiadas (4d6)",
-  "sharp-words-6d6": "Palavras Afiadas (6d6)",
-  "sharp-words-8d6": "Palavras Afiadas (8d6)",
-  "sharp-words-10d6": "Palavras Afiadas (10d6)",
-  wealth: "Riqueza",
-  "shout-orders": "Gritar Ordens",
-  "aristocratic-presence": "Presença Aristocrática",
-  royalty: "Realeza",
-  blessed: "Abençoado",
-  "hero-code": "Código do Herói",
-  "divine-strike-1d8": "Golpe Divino (+1d8)",
-  "divine-strike-2d8": "Golpe Divino (+2d8)",
-  "divine-strike-3d8": "Golpe Divino (+3d8)",
-  "divine-strike-4d8": "Golpe Divino (+4d8)",
-  "divine-strike-5d8": "Golpe Divino (+5d8)",
-  "lay-on-hands-1d8-1": "Cura pelas Mãos (1d8+1 PV)",
-  "lay-on-hands-2d8-2": "Cura pelas Mãos (2d8+2 PV)",
-  "lay-on-hands-3d8-3": "Cura pelas Mãos (3d8+3 PV)",
-  "lay-on-hands-4d8-4": "Cura pelas Mãos (4d8+4 PV)",
-  "lay-on-hands-5d8-5": "Cura pelas Mãos (5d8+5 PV)",
-  "holy-aura": "Aura Sagrada",
-  "justice-blessing": "Bênção da Justiça",
-  "holy-avenger": "Vingador Sagrado",
-};
 const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
@@ -354,18 +206,12 @@ function getSelectedPowers(levels) {
 }
 
 function getSkillRequirementName(skillId) {
-  const specializationLabels = {
-    alchemist: "Alquimia",
-    armorer: "Armeiro",
-    cook: "Culinária",
-    scribe: "Escriba",
-  };
   const [baseSkillId, specialization] = skillId.split("-", 2);
   const skillName =
     skills[skillId]?.name || skills[baseSkillId]?.name || skillId;
 
   return specialization
-    ? `${skillName} (${specializationLabels[specialization] || specialization})`
+    ? `${skillName} (${SKILL_REQUIREMENT_SPECIALIZATION_LABELS[specialization] || specialization})`
     : skillName;
 }
 
@@ -445,15 +291,10 @@ function describeClassPowerRequirement(requirement, classId) {
 }
 
 function formatGeneralPowerRequirement(requirement) {
-  const humanizeId = (id) =>
-    id
-      .replace(/[-_]/g, " ")
-      .replace(/\b\w/g, (letter) => letter.toLocaleUpperCase("pt-BR"));
-
   const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
   if (attributeMatch) {
     const [, attributeId, minimum] = attributeMatch;
-    return `${ATTRIBUTE_LABELS[attributeId] || humanizeId(attributeId)} ${minimum}`;
+    return `${ATTRIBUTE_LABELS[attributeId] || attributeId} ${minimum}`;
   }
 
   const characterLevelMatch = requirement.match(/^nível de personagem (\d+)$/);
@@ -464,7 +305,7 @@ function formatGeneralPowerRequirement(requirement) {
   const classLevelMatch = requirement.match(/^nível (\d+) na classe (.+)$/);
   if (classLevelMatch) {
     const [, level, classId] = classLevelMatch;
-    return `${level}º nível de ${classes[classId]?.name || humanizeId(classId)}`;
+    return `${level}º nível de ${getClassName(classId)}`;
   }
 
   const powerMatch = requirement.match(/^poder (.+)$/);
@@ -479,7 +320,7 @@ function formatGeneralPowerRequirement(requirement) {
       grantedPowers[powerId]?.name ||
       classPower?.name ||
       spells.find((spell) => spell.id === powerId)?.name;
-    return powerName || humanizeId(powerId);
+    return powerName || powerId;
   }
 
   const skillMatch = requirement.match(/^treinamento em (.+)$/);
@@ -490,36 +331,26 @@ function formatGeneralPowerRequirement(requirement) {
 
   const proficiencyMatch = requirement.match(/^proficiência: (.+)$/);
   if (proficiencyMatch) {
-    const proficiencyLabels = {
-      "heavy-armor": "armaduras pesadas",
-      "light-armor": "armaduras leves",
-      shields: "escudos",
-      "simple-weapons": "armas simples",
-      "martial-weapons": "armas marciais",
-      "exotic-weapons": "armas exóticas",
-      firearms: "armas de fogo",
-      "chosen-weapon": "arma escolhida",
-    };
     const proficiencyId = proficiencyMatch[1];
-    return `Proficiência em ${proficiencyLabels[proficiencyId] || humanizeId(proficiencyId)}`;
+    return `Proficiência em ${getProficiencyLabel(proficiencyId).toLocaleLowerCase("pt-BR")}`;
   }
 
   const deityMatch = requirement.match(/^devoção a (.+)$/);
   if (deityMatch) {
     const deityId = deityMatch[1];
-    return `Devoção a ${deities[deityId]?.name || humanizeId(deityId)}`;
+    return `Devoção a ${getDeityName(deityId)}`;
   }
 
   const classMatch = requirement.match(/^classe (.+)$/);
   if (classMatch) {
     const classId = classMatch[1];
-    return classes[classId]?.name || humanizeId(classId);
+    return getClassName(classId);
   }
 
   const featureMatch = requirement.match(/^habilidade de classe (.+)$/);
   if (featureMatch) {
     const featureId = featureMatch[1];
-    return classFeatureLabels[featureId] || humanizeId(featureId);
+    return getFeatureLabel(featureId);
   }
 
   const alternativeMatch = requirement.match(
@@ -2263,9 +2094,7 @@ function CharacterProgression({
                   <span>
                     {entry.features.length
                       ? entry.features
-                          .map(
-                            (feature) => classFeatureLabels[feature] || feature,
-                          )
+                          .map((feature) => getFeatureLabel(feature))
                           .join(" · ")
                       : "Nenhuma habilidade nova neste nível"}
                   </span>
@@ -2339,9 +2168,7 @@ function CharacterProgression({
               <h3>Proficiências</h3>
               <ul>
                 {progression.proficiencies.map((proficiency) => (
-                  <li key={proficiency}>
-                    {proficiencyLabels[proficiency] || proficiency}
-                  </li>
+                  <li key={proficiency}>{getProficiencyLabel(proficiency)}</li>
                 ))}
               </ul>
             </div>

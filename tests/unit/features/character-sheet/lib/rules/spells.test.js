@@ -2,7 +2,7 @@ import { resolveSpellSelection } from "@/features/character-sheet/lib/rules/choi
 import {
   getAvailableSpells,
   spells,
-} from "@/features/character-sheet/lib/rules/data/spells.js";
+} from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 const getSpellById = (id) => spells.find((spell) => spell.id === id);
 

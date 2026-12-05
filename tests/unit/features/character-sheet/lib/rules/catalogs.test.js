@@ -1,7 +1,7 @@
 import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { attributes } from "@/features/character-sheet/lib/rules/data/attributes.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers.js";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classProgressions } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
@@ -21,7 +21,7 @@ import {
 } from "@/features/character-sheet/lib/rules/data/races.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 

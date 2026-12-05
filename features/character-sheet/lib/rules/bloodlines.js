@@ -1,5 +1,5 @@
-import { sorcererBloodlines } from "./data/class-powers.js";
-import { spells } from "./data/spells.js";
+import { sorcererBloodlines } from "./data/class-powers/index.js";
+import { spells } from "./data/spells/index.js";
 
 export function resolveSorcererBloodline({
   bloodlineId,
