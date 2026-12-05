@@ -1,0 +1,89 @@
+import {
+  describeClassPowerRequirement,
+  formatGeneralPowerRequirement,
+} from "@/features/character-sheet/lib/requirement-descriptions.js";
+
+describe("features/character-sheet/lib/requirement-descriptions.js", () => {
+  describe(".describeClassPowerRequirement()", () => {
+    test("Descreve nível de classe, atributo e treinamento", () => {
+      expect(describeClassPowerRequirement("class-level:10", "arcanist")).toBe(
+        "Nível 10 de Arcanista",
+      );
+      expect(
+        describeClassPowerRequirement("attribute:wisdom:13", "cleric"),
+      ).toBe("Sabedoria 13");
+      expect(
+        describeClassPowerRequirement("trained:craft-scribe", "arcanist"),
+      ).toBe("Treinamento em Ofício (Escriba)");
+    });
+
+    test("Descreve caminhos e poderes", () => {
+      expect(
+        describeClassPowerRequirement("path:witch-or-wizard", "arcanist"),
+      ).toBe("Caminho: Bruxo ou Mago");
+      expect(
+        describeClassPowerRequirement("power:improved-heritage", "arcanist"),
+      ).toBe("Poder: Herança Aprimorada");
+    });
+
+    test("Descreve requisitos de devoção e de classe", () => {
+      expect(describeClassPowerRequirement("devotee", "cleric")).toBe(
+        "Devoto de uma divindade",
+      );
+      expect(
+        describeClassPowerRequirement("devotee-except:lena-marah", "paladin"),
+      ).toBe("Devoto de uma divindade (exceto Lena e Marah)");
+      expect(
+        describeClassPowerRequirement(
+          "class-feature:knight:knightPath:mount",
+          "knight",
+        ),
+      ).toBe("Caminho do Cavaleiro (Cavaleiro): Montaria");
+    });
+
+    test("Devolve o próprio texto quando não há descrição", () => {
+      expect(describeClassPowerRequirement("something-new", "bard")).toBe(
+        "something-new",
+      );
+    });
+  });
+
+  describe(".formatGeneralPowerRequirement()", () => {
+    test("Descreve atributo e níveis", () => {
+      expect(formatGeneralPowerRequirement("dexterity 13")).toBe("Destreza 13");
+      expect(formatGeneralPowerRequirement("nível de personagem 6")).toBe(
+        "6º nível de personagem",
+      );
+      expect(formatGeneralPowerRequirement("nível 3 na classe warrior")).toBe(
+        "3º nível de Guerreiro",
+      );
+    });
+
+    test("Descreve treinamento, proficiência, devoção e classe", () => {
+      expect(formatGeneralPowerRequirement("treinamento em fight")).toBe(
+        "Treinamento em Luta",
+      );
+      expect(formatGeneralPowerRequirement("proficiência: shields")).toBe(
+        "Proficiência em escudos",
+      );
+      expect(formatGeneralPowerRequirement("classe cleric")).toBe("Clérigo");
+    });
+
+    test("Descreve alternativas separadas por ou", () => {
+      expect(
+        formatGeneralPowerRequirement(
+          "um dos seguintes requisitos: dexterity 13 ou classe rogue",
+        ),
+      ).toBe("Destreza 13 ou Ladino");
+    });
+
+    test("Descreve poderes da Tormenta e devolve o texto desconhecido", () => {
+      expect(formatGeneralPowerRequirement("2 poderes da Tormenta")).toBe(
+        "2 poderes da Tormenta",
+      );
+      expect(formatGeneralPowerRequirement("qualquer coisa")).toBe(
+        "qualquer coisa",
+      );
+    });
+  });
+});

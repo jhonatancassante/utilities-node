@@ -2,18 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import {
-  getClassName,
-  getDeityName,
   getFeatureLabel,
   getProficiencyLabel,
-  SKILL_REQUIREMENT_SPECIALIZATION_LABELS,
 } from "@/features/character-sheet/lib/labels.js";
+import {
+  getPowerOptions,
+  powerCatalogs,
+} from "@/features/character-sheet/lib/power-options.js";
 import {
   canChooseDeity,
   evaluateRequirements,
   hasMutuallyExclusiveSelections,
 } from "@/features/character-sheet/lib/rules/choices.js";
-import { evaluateClassPowerRequirements } from "@/features/character-sheet/lib/rules/class-powers.js";
 import {
   ARCANIST_PATH_LABELS,
   ATTRIBUTE_IDS,
@@ -31,11 +31,15 @@ import {
 } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import {
+  getClassLevels,
+  getSelectedKnownSpellIds,
+  getSelectedPowers,
+  getSpellChoicesForClass,
+} from "@/features/character-sheet/lib/rules/progression-selections.js";
 import {
   getCharacterTier,
   validateCharacterProgression,
@@ -49,11 +53,6 @@ const classOptions = Object.values(classes).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
 
-const powerCatalogs = {
-  general: generalPowers,
-  tormenta: tormentaPowers,
-  class: classPowers,
-};
 const hunterTerrainOptions = [
   ["aquatic", "Aquático"],
   ["arctic", "Ártico"],
@@ -121,319 +120,11 @@ const extraPowerOptions = {
   },
 };
 
-function getClassLevels(levels) {
-  return levels.reduce((result, entry) => {
-    if (entry?.classId && classes[entry.classId]) {
-      result[entry.classId] = (result[entry.classId] || 0) + 1;
-    }
-    return result;
-  }, {});
-}
-
-function getSpellChoicesForClass(classId, levels, classChoices = {}) {
-  const choices = levels.filter(
-    (entry) => entry.classId === classId && entry.power?.type === "class",
-  );
-  const powers = choices.map((entry) =>
-    (classPowers[classId] || []).find(({ id }) => id === entry.power.id),
-  );
-  const feySpellId =
-    classId === "arcanist" && classChoices.arcanist?.bloodlineId === "fey"
-      ? classChoices.arcanist.bloodlineChoices?.spellId
-      : null;
-  return {
-    additionalKnownSpells:
-      powers.reduce(
-        (total, power) =>
-          total +
-          (power?.effect?.additionalKnownSpells || 0) +
-          (power?.effect?.learnOneDivineSpell || 0) +
-          (power?.effect?.learnOneSpell ? 1 : 0) +
-          (power?.effect?.learnSpell ? 1 : 0),
-        0,
-      ) + (feySpellId ? 1 : 0),
-    fixedSpellIds: [
-      ...powers
-        .map((power, index) => {
-          if (typeof power?.effect?.learnSpell === "string") {
-            return power.effect.learnSpell;
-          }
-          if (choices[index]?.power.id === "spirit-totem") {
-            return barbarianTotems[choices[index].power.options?.totemId]
-              ?.spell;
-          }
-          return null;
-        })
-        .filter((spellId) => typeof spellId === "string"),
-      ...(feySpellId ? [feySpellId] : []),
-    ],
-    selectedSpellIds: choices
-      .map((entry) => entry.power.options?.spellId)
-      .filter(Boolean),
-  };
-}
-
-function getSelectedKnownSpellIds(
-  knownSpellsByClass,
-  levels,
-  classChoices = {},
-) {
-  const classIds = [
-    ...new Set([
-      ...Object.keys(knownSpellsByClass),
-      ...levels.map((entry) => entry.classId),
-    ]),
-  ];
-  return [
-    ...Object.values(knownSpellsByClass).flat(),
-    ...classIds.flatMap((classId) => {
-      const choices = getSpellChoicesForClass(classId, levels, classChoices);
-      return [...choices.fixedSpellIds, ...choices.selectedSpellIds];
-    }),
-  ];
-}
-
-function getSelectedPowers(levels) {
-  return levels.reduce(
-    (result, entry) => {
-      if (entry?.power?.type && entry.power.id) {
-        result[entry.power.type].push(entry.power.id);
-      }
-      return result;
-    },
-    { class: [], general: [], tormenta: [] },
-  );
-}
-
-function getSkillRequirementName(skillId) {
-  const [baseSkillId, specialization] = skillId.split("-", 2);
-  const skillName =
-    skills[skillId]?.name || skills[baseSkillId]?.name || skillId;
-
-  return specialization
-    ? `${skillName} (${SKILL_REQUIREMENT_SPECIALIZATION_LABELS[specialization] || specialization})`
-    : skillName;
-}
-
-function describeClassPowerRequirement(requirement, classId) {
-  if (requirement.startsWith("class-feature:")) {
-    const [, requiredClassId, featureId, expectedValue] =
-      requirement.split(":");
-    const className = classes[requiredClassId]?.name || requiredClassId;
-    const featureName =
-      { knightPath: "Caminho do Cavaleiro" }[featureId] || featureId;
-    const optionName =
-      { mount: "Montaria", bastion: "Bastião" }[expectedValue] || expectedValue;
-    return featureName + " (" + className + "): " + optionName;
-  }
-
-  if (requirement.startsWith("devotee-except:")) {
-    return "Devoto de uma divindade (exceto Lena e Marah)";
-  }
-
-  if (requirement.startsWith("class-level:")) {
-    return (
-      "Nível " +
-      requirement.split(":")[1] +
-      " de " +
-      (classes[classId]?.name || "classe")
-    );
-  }
-
-  if (requirement.startsWith("attribute:")) {
-    const [, attribute, minimum] = requirement.split(":");
-    return (ATTRIBUTE_LABELS[attribute] || attribute) + " " + minimum;
-  }
-
-  if (requirement.startsWith("trained:")) {
-    const skillId = requirement.slice(8);
-    return "Treinamento em " + getSkillRequirementName(skillId);
-  }
-
-  if (requirement.startsWith("path:")) {
-    const paths = requirement
-      .slice(5)
-      .split("-or-")
-      .map((path) => ARCANIST_PATH_LABELS[path] || path);
-    return "Caminho: " + paths.join(" ou ");
-  }
-
-  if (requirement.startsWith("power:")) {
-    const names = requirement
-      .slice(6)
-      .split("-or-")
-      .map((id) => {
-        const classPower = Object.values(classPowers)
-          .flat()
-          .find((power) => power.id === id);
-        return (
-          classPower?.name ||
-          generalPowers[id]?.name ||
-          tormentaPowers[id]?.name ||
-          grantedPowers[id]?.name ||
-          spells.find((spell) => spell.id === id)?.name ||
-          id
-        );
-      });
-    return "Poder: " + names.join(" ou ");
-  }
-
-  const labels = {
-    "major-deity-devotee": "Devoto de uma divindade maior",
-    devotee: "Devoto de uma divindade",
-    "musical-instrument": "Instrumento musical",
-    "shield-proficiency": "Proficiência com escudos",
-    "heavy-armor": "Armadura pesada",
-    "any-mass-power": "Poder de massa",
-  };
-
-  return labels[requirement] || requirement;
-}
-
-function formatGeneralPowerRequirement(requirement) {
-  const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
-  if (attributeMatch) {
-    const [, attributeId, minimum] = attributeMatch;
-    return `${ATTRIBUTE_LABELS[attributeId] || attributeId} ${minimum}`;
-  }
-
-  const characterLevelMatch = requirement.match(/^nível de personagem (\d+)$/);
-  if (characterLevelMatch) {
-    return `${characterLevelMatch[1]}º nível de personagem`;
-  }
-
-  const classLevelMatch = requirement.match(/^nível (\d+) na classe (.+)$/);
-  if (classLevelMatch) {
-    const [, level, classId] = classLevelMatch;
-    return `${level}º nível de ${getClassName(classId)}`;
-  }
-
-  const powerMatch = requirement.match(/^poder (.+)$/);
-  if (powerMatch) {
-    const powerId = powerMatch[1];
-    const classPower = Object.values(classPowers)
-      .flat()
-      .find((power) => power.id === powerId);
-    const powerName =
-      generalPowers[powerId]?.name ||
-      tormentaPowers[powerId]?.name ||
-      grantedPowers[powerId]?.name ||
-      classPower?.name ||
-      spells.find((spell) => spell.id === powerId)?.name;
-    return powerName || powerId;
-  }
-
-  const skillMatch = requirement.match(/^treinamento em (.+)$/);
-  if (skillMatch) {
-    const skillId = skillMatch[1];
-    return `Treinamento em ${getSkillRequirementName(skillId)}`;
-  }
-
-  const proficiencyMatch = requirement.match(/^proficiência: (.+)$/);
-  if (proficiencyMatch) {
-    const proficiencyId = proficiencyMatch[1];
-    return `Proficiência em ${getProficiencyLabel(proficiencyId).toLocaleLowerCase("pt-BR")}`;
-  }
-
-  const deityMatch = requirement.match(/^devoção a (.+)$/);
-  if (deityMatch) {
-    const deityId = deityMatch[1];
-    return `Devoção a ${getDeityName(deityId)}`;
-  }
-
-  const classMatch = requirement.match(/^classe (.+)$/);
-  if (classMatch) {
-    const classId = classMatch[1];
-    return getClassName(classId);
-  }
-
-  const featureMatch = requirement.match(/^habilidade de classe (.+)$/);
-  if (featureMatch) {
-    const featureId = featureMatch[1];
-    return getFeatureLabel(featureId);
-  }
-
-  const alternativeMatch = requirement.match(
-    /^um dos seguintes requisitos: (.+)$/,
-  );
-  if (alternativeMatch) {
-    return alternativeMatch[1]
-      .split(" ou ")
-      .map(formatGeneralPowerRequirement)
-      .join(" ou ");
-  }
-
-  const tormentaPowersMatch = requirement.match(/^(\d+) poderes da Tormenta$/);
-  if (tormentaPowersMatch) {
-    return `${tormentaPowersMatch[1]} poderes da Tormenta`;
-  }
-
-  return requirement;
-}
-
-function getPowerOptions({ type, classId, character, selectedPowers }) {
-  if (type === "class") {
-    return (classPowers[classId] || [])
-      .map((power) => {
-        const requirements = evaluateClassPowerRequirements(classId, power, {
-          ...character,
-          classPowerIds: selectedPowers.class,
-        });
-        const missingRequirements = requirements.missing.map((requirement) =>
-          describeClassPowerRequirement(requirement, classId),
-        );
-        if (!power.repeatable && selectedPowers.class.includes(power.id)) {
-          missingRequirements.push("Já escolhido em um nível anterior");
-        }
-
-        return { ...power, missingRequirements };
-      })
-      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-  }
-
-  const catalog = powerCatalogs[type] || {};
-  return Object.values(catalog)
-    .map((power) => {
-      const requirements = evaluateRequirements(power.requirements, {
-        ...character,
-        trainedSkills: character.trainedSkills?.length
-          ? [...character.trainedSkills, "chosen-skill"]
-          : [],
-        proficiencies:
-          power.id === "foco-em-arma"
-            ? [...(character.proficiencies || []), "chosen-weapon"]
-            : character.proficiencies,
-        powers: [...selectedPowers.general, ...selectedPowers.class],
-        tormentaPowers: selectedPowers.tormenta,
-      });
-      const missingRequirements = requirements.missing.map(
-        formatGeneralPowerRequirement,
-      );
-      if (!power.repeatable && selectedPowers[type].includes(power.id)) {
-        missingRequirements.push("Já escolhido em um nível anterior");
-      }
-
-      return { ...power, missingRequirements };
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
-}
-
-const magicSchools = [
-  ["abjuration", "Abjuração"],
-  ["conjuration", "Convocação"],
-  ["divination", "Adivinhação"],
-  ["enchantment", "Encantamento"],
-  ["evocation", "Evocação"],
-  ["illusion", "Ilusão"],
-  ["necromancy", "Necromancia"],
-  ["transmutation", "Transmutação"],
-];
-
 function SchoolSelection({ classId, selectedSchools, onChange }) {
   return (
     <fieldset className={styles.schoolField}>
       <legend>Escolas de magia ({selectedSchools.length}/3)</legend>
-      {magicSchools.map(([schoolId, label]) => (
+      {spellSchoolOptions.map(([schoolId, label]) => (
         <label className={styles.schoolOption} key={schoolId}>
           <input
             type="checkbox"
