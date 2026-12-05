@@ -1,7 +1,7 @@
 import {
   rollAttributeSet,
   rollFourD6DropLowest,
-} from "@/features/character-sheet/lib/attribute-rolling.js";
+} from "@/features/character-sheet/lib/rules/attribute-rolling.js";
 
 describe("rolagem de atributos", () => {
   test("rola 4d6, descarta o menor dado e soma os outros três", () => {
