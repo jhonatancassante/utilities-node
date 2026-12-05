@@ -1,0 +1,905 @@
+import { classes as classesById } from "./data/classes.js";
+import { deities as deitiesById } from "./data/deities.js";
+import { generalPowers as generalPowersById } from "./data/general-powers.js";
+import { origins } from "./data/origins.js";
+import { races as racesById } from "./data/races.js";
+import { skills as skillsById } from "./data/skills.js";
+import { spells as spellsCatalog } from "./data/spells.js";
+import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js";
+
+function describeMissingRequirement(requirement) {
+  if (requirement.minLevel) {
+    return `nível de personagem ${requirement.minLevel}`;
+  }
+
+  if (requirement.minClassLevel) {
+    return `nível ${requirement.minClassLevel} na classe ${requirement.classId}`;
+  }
+
+  if (requirement.attribute) {
+    return `${requirement.attribute} ${requirement.minimum}`;
+  }
+
+  if (requirement.power) {
+    return `poder ${requirement.power}`;
+  }
+
+  if (requirement.trainedSkill) {
+    return `treinamento em ${requirement.trainedSkill}`;
+  }
+
+  if (requirement.proficiency === "chosen-weapon") {
+    return "proficiência com a arma escolhida";
+  }
+
+  if (requirement.proficiency) {
+    return `proficiência: ${requirement.proficiency}`;
+  }
+
+  if (requirement.deity) {
+    return `devoção a ${requirement.deity}`;
+  }
+
+  if (requirement.classId) {
+    return `classe ${requirement.classId}`;
+  }
+
+  if (requirement.classFeature) {
+    return `habilidade de classe ${requirement.classFeature}`;
+  }
+
+  if (requirement.spellCircle) {
+    return `capacidade de lançar magias de ${requirement.spellCircle}º círculo`;
+  }
+
+  if (requirement.minPowers) {
+    return `${requirement.minPowers} poderes da Tormenta`;
+  }
+
+  return "outro requisito";
+}
+
+function evaluateSingleRequirement(requirement, character) {
+  if (requirement.all) {
+    return requirement.all.flatMap((item) =>
+      evaluateSingleRequirement(item, character),
+    );
+  }
+
+  if (requirement.any) {
+    const alternatives = requirement.any.map((item) =>
+      evaluateSingleRequirement(item, character),
+    );
+    return alternatives.some((missing) => missing.length === 0)
+      ? []
+      : [
+          `um dos seguintes requisitos: ${alternatives.map((items) => items.join(", ")).join(" ou ")}`,
+        ];
+  }
+
+  if (requirement.minLevel && (character.level || 1) < requirement.minLevel) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.minClassLevel &&
+    (character.classLevels?.[requirement.classId] || 0) <
+      requirement.minClassLevel
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.attribute &&
+    (character.attributes?.[requirement.attribute] || 0) < requirement.minimum
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  const selectedPowerIds = [
+    ...(character.powers || []),
+    ...(character.tormentaPowers || []),
+    ...(character.grantedPowers || []),
+  ];
+
+  if (requirement.power && !selectedPowerIds.includes(requirement.power)) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.trainedSkill &&
+    !(character.trainedSkills || []).includes(requirement.trainedSkill)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.proficiency === "chosen-weapon") {
+    const weaponProficiencies = [
+      "simple-weapons",
+      "martial-weapons",
+      "exotic-weapons",
+      "firearms",
+    ];
+    if (
+      !(character.proficiencies || []).some((proficiency) =>
+        weaponProficiencies.includes(proficiency),
+      )
+    ) {
+      return [describeMissingRequirement(requirement)];
+    }
+  } else if (
+    requirement.proficiency &&
+    !(character.proficiencies || []).includes(requirement.proficiency)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.deity && character.deity !== requirement.deity) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.classId &&
+    ![
+      ...(character.classIds || []),
+      ...Object.keys(character.classLevels || {}),
+    ].includes(requirement.classId)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.classFeature &&
+    !(character.classFeatures || []).includes(requirement.classFeature)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.spellCircle &&
+    (character.maximumSpellCircle || 0) < requirement.spellCircle
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.minPowers) {
+    const tormentaPowerIds = new Set(Object.keys(tormentaPowersById));
+    const selectedTormentaPowers = new Set(
+      [...(character.powers || []), ...(character.tormentaPowers || [])].filter(
+        (powerId) => tormentaPowerIds.has(powerId),
+      ),
+    );
+
+    if (selectedTormentaPowers.size < requirement.minPowers) {
+      return [describeMissingRequirement(requirement)];
+    }
+  }
+
+  return [];
+}
+
+export function evaluateRequirements(requirements = {}, character = {}) {
+  const missing = evaluateSingleRequirement(requirements, character);
+
+  return {
+    eligible: missing.length === 0,
+    missing,
+  };
+}
+
+export function getAvailableOptions(options, character) {
+  const selectedPowerIds = new Set([
+    ...(character.powers || []),
+    ...(character.grantedPowers || []),
+    ...(character.tormentaPowers || []),
+    ...(character.selections || []),
+  ]);
+
+  return options.filter((option) => {
+    const alreadySelected =
+      (character.selections || []).includes(option.id) ||
+      selectedPowerIds.has(option.id);
+    const conflictsWithSelected = (option.mutuallyExclusiveWith || []).some(
+      (powerId) => selectedPowerIds.has(powerId),
+    );
+
+    return (
+      (option.repeatable || !alreadySelected) &&
+      !conflictsWithSelected &&
+      evaluateRequirements(option.requirements, character).eligible
+    );
+  });
+}
+
+export function hasMutuallyExclusiveSelections(selectedIds, options) {
+  const selectedIdSet = new Set(selectedIds);
+  const optionById = new Map(options.map((option) => [option.id, option]));
+
+  return selectedIds.some((id) =>
+    (optionById.get(id)?.mutuallyExclusiveWith || []).some((conflictId) =>
+      selectedIdSet.has(conflictId),
+    ),
+  );
+}
+
+export function resolveChoice({
+  options,
+  selectedIds,
+  character,
+  minimum = 1,
+  maximum = 1,
+}) {
+  if (!Array.isArray(selectedIds)) {
+    return { valid: false, errors: ["Selecione opções válidas."] };
+  }
+
+  const availableOptions = getAvailableOptions(options, character);
+  const optionById = new Map(
+    availableOptions.map((option) => [option.id, option]),
+  );
+  const errors = [];
+
+  if (selectedIds.length < minimum || selectedIds.length > maximum) {
+    errors.push(`Escolha entre ${minimum} e ${maximum} opção(ões).`);
+  }
+
+  if (
+    selectedIds.some((id, index) => {
+      if (selectedIds.indexOf(id) === index) {
+        return false;
+      }
+      return !optionById.get(id)?.repeatable;
+    })
+  ) {
+    errors.push("Não é permitido selecionar a mesma opção mais de uma vez.");
+  }
+
+  if (selectedIds.some((id) => !optionById.has(id))) {
+    errors.push("Uma ou mais opções não atendem aos requisitos.");
+  }
+
+  if (hasMutuallyExclusiveSelections(selectedIds, options)) {
+    errors.push("Não é possível escolher poderes mutuamente exclusivos.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0 ? selectedIds : [],
+  };
+}
+
+export function resolveHumanVersatility({
+  selectedSkills = [],
+  selectedGeneralPower = null,
+}) {
+  const errors = [];
+
+  if (new Set(selectedSkills).size !== selectedSkills.length) {
+    errors.push("Não é permitido escolher a mesma perícia duas vezes.");
+  }
+
+  if (selectedSkills.some((skillId) => !Object.hasOwn(skillsById, skillId))) {
+    errors.push("Escolha perícias válidas para a habilidade Versátil.");
+  }
+
+  if (selectedGeneralPower) {
+    if (!generalPowersById[selectedGeneralPower]) {
+      errors.push("Escolha um poder geral válido.");
+    }
+
+    if (selectedSkills.length !== 1) {
+      errors.push(
+        "Ao trocar uma perícia por um poder geral, escolha exatamente uma perícia.",
+      );
+    }
+  } else if (selectedSkills.length !== 2) {
+    errors.push("Escolha duas perícias para a habilidade Versátil.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected:
+      errors.length === 0
+        ? { skills: selectedSkills, generalPower: selectedGeneralPower }
+        : null,
+  };
+}
+
+export function resolveOriginBenefits({
+  originId,
+  selectedSkills = [],
+  selectedPowers = [],
+  specialSelections = {},
+}) {
+  const origin = origins.find(({ id }) => id === originId);
+
+  if (!origin) {
+    return { valid: false, errors: ["Origem não encontrada."] };
+  }
+
+  const errors = [];
+  const specialChoices = origin.specialChoices || [];
+
+  if (originId === "amnesiac") {
+    if (!Object.hasOwn(skillsById, specialSelections.gameMasterSkill)) {
+      errors.push(
+        "O mestre deve definir uma perícia válida para o personagem amnésico.",
+      );
+    }
+
+    if (!generalPowersById[specialSelections.gameMasterPower]) {
+      errors.push(
+        "O mestre deve definir um poder geral válido para o personagem amnésico.",
+      );
+    }
+
+    if (
+      selectedSkills.length !== 0 ||
+      selectedPowers.length !== 1 ||
+      selectedPowers[0] !== "gradual-memories"
+    ) {
+      errors.push(
+        "O amnésico recebe Lembranças Graduais, além das escolhas definidas pelo mestre.",
+      );
+    }
+  } else {
+    if (selectedSkills.length + selectedPowers.length !== 2) {
+      errors.push("Escolha exatamente dois benefícios da origem.");
+    }
+
+    if (new Set(selectedSkills).size !== selectedSkills.length) {
+      errors.push("Não escolha a mesma perícia mais de uma vez.");
+    }
+
+    const duplicatedPowers = selectedPowers.filter(
+      (powerId, index) =>
+        selectedPowers.indexOf(powerId) !== index &&
+        !generalPowersById[powerId]?.repeatable &&
+        !tormentaPowersById[powerId]?.repeatable,
+    );
+
+    if (duplicatedPowers.length > 0) {
+      errors.push(
+        "Não escolha o mesmo poder mais de uma vez, exceto quando ele for repetível.",
+      );
+    }
+
+    if (selectedSkills.some((id) => !origin.skills.includes(id))) {
+      errors.push(
+        "Uma ou mais perícias não fazem parte dos benefícios da origem.",
+      );
+    }
+
+    if (
+      selectedSkills.includes("craft") &&
+      origin.specializations?.length &&
+      !origin.specializations.includes(specialSelections.craftSpecialization)
+    ) {
+      errors.push(
+        "Escolha uma especialização de Ofício válida para esta origem.",
+      );
+    }
+
+    const specialPowerIds = [
+      specialSelections.combatPower,
+      specialSelections.tormentaPower,
+    ].filter(Boolean);
+    const allowedPowers = new Set([
+      ...(origin.powers || []),
+      ...specialPowerIds,
+    ]);
+
+    if (selectedPowers.some((id) => !allowedPowers.has(id))) {
+      errors.push(
+        "Um ou mais poderes não fazem parte dos benefícios da origem.",
+      );
+    }
+
+    if (
+      specialSelections.combatPower &&
+      generalPowersById[specialSelections.combatPower]?.category !== "combat"
+    ) {
+      errors.push("A escolha especial deve ser um poder de combate válido.");
+    }
+
+    if (
+      specialSelections.tormentaPower &&
+      !tormentaPowersById[specialSelections.tormentaPower]
+    ) {
+      errors.push("A escolha especial deve ser um poder da Tormenta válido.");
+    }
+
+    if (
+      specialSelections.combatPower &&
+      !specialChoices.includes("one-combat-power")
+    ) {
+      errors.push("Esta origem não permite escolher um poder de combate.");
+    }
+
+    if (
+      specialSelections.tormentaPower &&
+      !specialChoices.includes("one-tormenta-power")
+    ) {
+      errors.push("Esta origem não permite escolher um poder da Tormenta.");
+    }
+
+    if (
+      specialSelections.combatPower &&
+      !selectedPowers.includes(specialSelections.combatPower)
+    ) {
+      errors.push("Inclua o poder de combate escolhido entre os benefícios.");
+    }
+
+    if (
+      specialSelections.tormentaPower &&
+      !selectedPowers.includes(specialSelections.tormentaPower)
+    ) {
+      errors.push("Inclua o poder da Tormenta escolhido entre os benefícios.");
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected:
+      errors.length === 0
+        ? {
+            skills:
+              originId === "amnesiac"
+                ? [specialSelections.gameMasterSkill]
+                : selectedSkills,
+            powers:
+              originId === "amnesiac"
+                ? [specialSelections.gameMasterPower, "gradual-memories"]
+                : [...selectedPowers],
+            specialSelections,
+          }
+        : null,
+  };
+}
+
+export function resolveRaceChoices({ raceId, selections = {} }) {
+  const race = racesById[raceId];
+
+  if (!race) {
+    return { valid: false, errors: ["Raça não encontrada."] };
+  }
+
+  const errors = [];
+  const selected = {};
+
+  for (const [choiceId, allowedValues] of Object.entries(race.choices || {})) {
+    if (choiceId === "posthumousMemory") {
+      const value = selections[choiceId];
+
+      if (!allowedValues.includes(value?.type)) {
+        errors.push("Escolha uma opção válida para Memória Póstuma.");
+        continue;
+      }
+
+      if (
+        value.type === "trained-skill" &&
+        !Object.hasOwn(skillsById, value.id)
+      ) {
+        errors.push("Escolha uma perícia válida para Memória Póstuma.");
+        continue;
+      }
+
+      if (value.type === "general-power" && !generalPowersById[value.id]) {
+        errors.push("Escolha um poder geral válido para Memória Póstuma.");
+        continue;
+      }
+
+      if (
+        value.type === "humanoid-race-feature" &&
+        (!racesById[value.raceId] ||
+          ["human", "golem", "osteon"].includes(value.raceId))
+      ) {
+        errors.push("Escolha uma raça humanoide válida para Memória Póstuma.");
+        continue;
+      }
+
+      if (
+        value.type === "humanoid-race-feature" &&
+        !racesById[value.raceId].features?.includes(value.featureId)
+      ) {
+        errors.push(
+          "Escolha uma habilidade racial válida para Memória Póstuma.",
+        );
+        continue;
+      }
+
+      selected[choiceId] = value;
+      continue;
+    }
+
+    if (Array.isArray(allowedValues)) {
+      const value = selections[choiceId];
+
+      if (choiceId === "songOfTheSeas" || choiceId === "faerieMagic") {
+        if (!Array.isArray(value) || value.length !== 2) {
+          errors.push(
+            "Escolha exatamente duas magias para a habilidade racial.",
+          );
+          continue;
+        }
+
+        if (new Set(value).size !== value.length) {
+          errors.push("As magias escolhidas devem ser diferentes.");
+          continue;
+        }
+
+        if (value.some((spell) => !allowedValues.includes(spell))) {
+          errors.push("Uma das magias não está disponível para esta raça.");
+          continue;
+        }
+
+        selected[choiceId] = value;
+        continue;
+      }
+
+      if (!allowedValues.includes(value)) {
+        errors.push(`Escolha uma opção válida para ${choiceId}.`);
+        continue;
+      }
+
+      selected[choiceId] = value;
+      continue;
+    }
+
+    if (choiceId === "mysticTattoo") {
+      const selectedSpell = spellsCatalog.find(
+        (spell) => spell.id === selections.mysticTattoo && spell.circle === 1,
+      );
+
+      if (!selectedSpell) {
+        errors.push(
+          "Escolha uma magia válida de 1º círculo para a Tatuagem Mística.",
+        );
+        continue;
+      }
+
+      selected[choiceId] = selections.mysticTattoo;
+      continue;
+    }
+
+    if (choiceId === "generalPower") {
+      if (!generalPowersById[selections.generalPower]) {
+        errors.push(
+          "Escolha um poder geral válido para o Propósito de Criação.",
+        );
+        continue;
+      }
+
+      selected[choiceId] = selections.generalPower;
+      continue;
+    }
+  }
+
+  if (raceId === "kliren") {
+    const specialization = selections.vanguardCraftSpecialization;
+
+    if (typeof specialization !== "string" || !specialization.trim()) {
+      errors.push("Escolha uma especialização de Ofício para Vanguardista.");
+    } else {
+      selected.vanguardCraftSpecialization = specialization.trim();
+    }
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0 ? selected : null,
+    originAllowed: race.choices?.origin?.allowed !== false,
+  };
+}
+
+export function resolveLefouDeformity({
+  selectedSkills = [],
+  selectedTormentaPower = null,
+}) {
+  const errors = [];
+
+  if (new Set(selectedSkills).size !== selectedSkills.length) {
+    errors.push("As perícias escolhidas devem ser diferentes.");
+  }
+
+  if (selectedSkills.some((skillId) => !Object.hasOwn(skillsById, skillId))) {
+    errors.push("Escolha perícias válidas para a Deformidade.");
+  }
+
+  if (selectedTormentaPower) {
+    if (!tormentaPowersById[selectedTormentaPower]) {
+      errors.push("Escolha um poder da Tormenta válido.");
+    }
+
+    if (selectedSkills.length !== 1) {
+      errors.push(
+        "Ao trocar uma perícia por um poder da Tormenta, escolha exatamente uma perícia.",
+      );
+    }
+  } else if (selectedSkills.length !== 2) {
+    errors.push("Escolha duas perícias para a Deformidade.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected:
+      errors.length === 0
+        ? { skills: selectedSkills, tormentaPower: selectedTormentaPower }
+        : null,
+  };
+}
+
+export function resolveClassSkillSelection({
+  classId,
+  selectedSkills = [],
+  groupSelections = {},
+  intelligenceSkills = [],
+  intelligence = 0,
+}) {
+  const characterClass = classesById[classId];
+
+  if (!characterClass) {
+    return { valid: false, errors: ["Classe não encontrada."] };
+  }
+
+  const errors = [];
+  const skillRules = characterClass.trainedSkills;
+  const fixedSkills = skillRules.fixed || [];
+  const groups = skillRules.chooseGroups || [];
+  const expectedClassChoices = skillRules.choose || 0;
+  const validClassChoices = new Set(skillRules.chooseFrom || []);
+  const selectedGroupSkills = groups
+    .map((group, index) => {
+      const selected = groupSelections[index];
+
+      if (!selected || !group.includes(selected)) {
+        errors.push(`Escolha uma perícia do grupo obrigatório ${index + 1}.`);
+        return null;
+      }
+
+      return selected;
+    })
+    .filter(Boolean);
+
+  if (selectedSkills.length !== expectedClassChoices) {
+    errors.push(
+      `Escolha ${expectedClassChoices} perícia(s) entre as opções da classe.`,
+    );
+  }
+
+  if (new Set(selectedSkills).size !== selectedSkills.length) {
+    errors.push("Não escolha a mesma perícia mais de uma vez.");
+  }
+
+  if (selectedSkills.some((id) => !validClassChoices.has(id))) {
+    errors.push("Uma ou mais perícias não estão disponíveis para esta classe.");
+  }
+
+  if (selectedGroupSkills.some((id) => selectedSkills.includes(id))) {
+    errors.push(
+      "Uma perícia escolhida no grupo obrigatório não pode ser repetida.",
+    );
+  }
+
+  if (selectedSkills.some((id) => fixedSkills.includes(id))) {
+    errors.push("Uma perícia fixa da classe não pode ser escolhida novamente.");
+  }
+
+  const expectedIntelligenceSkills = Math.max(0, intelligence);
+
+  if (intelligenceSkills.length !== expectedIntelligenceSkills) {
+    errors.push(
+      `Inteligência ${intelligence} concede ${expectedIntelligenceSkills} perícia(s) adicional(is).`,
+    );
+  }
+
+  if (new Set(intelligenceSkills).size !== intelligenceSkills.length) {
+    errors.push("As perícias adicionais de Inteligência devem ser diferentes.");
+  }
+
+  if (
+    intelligenceSkills.some(
+      (id) =>
+        !Object.hasOwn(skillsById, id) ||
+        fixedSkills.includes(id) ||
+        selectedSkills.includes(id) ||
+        selectedGroupSkills.includes(id),
+    )
+  ) {
+    errors.push(
+      "Uma perícia adicional de Inteligência não é válida ou já foi escolhida.",
+    );
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected:
+      errors.length === 0
+        ? [
+            ...fixedSkills,
+            ...selectedGroupSkills,
+            ...selectedSkills,
+            ...intelligenceSkills,
+          ]
+        : [],
+  };
+}
+
+export function canChooseDeity({
+  deityId,
+  raceId,
+  lineage,
+  classIds = [],
+  gender,
+  specialDevoteeGroup,
+  lenaClericHasGivenBirth = false,
+}) {
+  const deity = deitiesById[deityId];
+
+  if (!deity) {
+    return { eligible: false, reason: "Divindade não encontrada." };
+  }
+
+  if (
+    deity.specialDevoteeGroup &&
+    specialDevoteeGroup !== deity.specialDevoteeGroup
+  ) {
+    return {
+      eligible: false,
+      reason: "Esta devoção exige pertencer ao povo Duyshidakk.",
+    };
+  }
+
+  if (deity.restrictions?.gender) {
+    if (!["female", "male"].includes(gender)) {
+      return {
+        eligible: false,
+        reason: "Informe um gênero permitido para validar esta devoção.",
+      };
+    }
+
+    const maleException =
+      deity.restrictions.gender.includes("paladin-male-exception") &&
+      classIds.includes("paladin") &&
+      !classIds.includes("cleric");
+
+    if (gender === "male" && !maleException) {
+      return {
+        eligible: false,
+        reason: "Esta divindade não permite devotos homens, exceto paladinos.",
+      };
+    }
+
+    if (
+      deity.restrictions.clericMustHaveGivenBirth &&
+      classIds.includes("cleric") &&
+      !lenaClericHasGivenBirth
+    ) {
+      return {
+        eligible: false,
+        reason:
+          "Uma clériga de Lena precisa ter dado à luz ao menos uma vez antes de receber poderes divinos.",
+      };
+    }
+  }
+
+  if (
+    raceId === "human" ||
+    (classIds.length === 1 && classIds[0] === "cleric")
+  ) {
+    return { eligible: true, reason: null };
+  }
+
+  const isSuraggel = raceId === "suraggel";
+  const lineageAllowed =
+    isSuraggel &&
+    (!deity.allowedRaceLineages || deity.allowedRaceLineages.includes(lineage));
+  const raceAllowed =
+    deity.allowedRaces === "any" ||
+    (deity.allowedRaces.includes(raceId) &&
+      (!isSuraggel || !deity.allowedRaceLineages || lineageAllowed));
+
+  if (raceAllowed) {
+    return { eligible: true, reason: null };
+  }
+
+  const validClassIds = classIds.filter((classId) =>
+    Object.hasOwn(classesById, classId),
+  );
+
+  if (validClassIds.length === 0) {
+    return {
+      eligible: false,
+      reason: "A raça ou a classe do personagem não permite esta devoção.",
+    };
+  }
+
+  const getDeityOptionCount = (classId) =>
+    classId === "cleric"
+      ? Object.keys(deitiesById).length
+      : Object.values(deitiesById).filter(
+          ({ allowedClasses }) =>
+            allowedClasses === "any" || allowedClasses.includes(classId),
+        ).length;
+
+  const minimumOptions = Math.min(...validClassIds.map(getDeityOptionCount));
+  const restrictiveClassIds = validClassIds.filter(
+    (classId) => getDeityOptionCount(classId) === minimumOptions,
+  );
+  const classesAllowed =
+    deity.allowedClasses === "any" ||
+    restrictiveClassIds.every((classId) =>
+      deity.allowedClasses.includes(classId),
+    );
+
+  return classesAllowed
+    ? { eligible: true, reason: null, restrictiveClassIds }
+    : {
+        eligible: false,
+        reason:
+          validClassIds.length > 1
+            ? "A devoção não é permitida pela classe com a lista mais restrita de divindades."
+            : "A raça ou a classe do personagem não permite esta devoção.",
+        restrictiveClassIds,
+      };
+}
+
+export function resolveSpellSelection({
+  selectedSpellIds = [],
+  type,
+  maximumCircle,
+  schools = [],
+  minimum = 0,
+  maximum = Number.POSITIVE_INFINITY,
+}) {
+  if (!["arcane", "divine"].includes(type)) {
+    return { valid: false, errors: ["Tipo de magia inválido."], selected: [] };
+  }
+
+  if (
+    !Number.isInteger(maximumCircle) ||
+    maximumCircle < 1 ||
+    maximumCircle > 5
+  ) {
+    return {
+      valid: false,
+      errors: ["O círculo máximo deve estar entre 1 e 5."],
+      selected: [],
+    };
+  }
+
+  const availableSpells = spellsCatalog.filter(
+    (spell) =>
+      spell.type === type &&
+      spell.circle <= maximumCircle &&
+      (schools.length === 0 || schools.includes(spell.school)),
+  );
+  const availableIds = new Set(availableSpells.map(({ id }) => id));
+  const errors = [];
+
+  if (selectedSpellIds.length < minimum || selectedSpellIds.length > maximum) {
+    errors.push(`Escolha entre ${minimum} e ${maximum} magia(s).`);
+  }
+
+  if (new Set(selectedSpellIds).size !== selectedSpellIds.length) {
+    errors.push("Não escolha a mesma magia mais de uma vez.");
+  }
+
+  if (selectedSpellIds.some((id) => !availableIds.has(id))) {
+    errors.push(
+      "Uma ou mais magias não estão disponíveis para esta classe ou círculo.",
+    );
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected: errors.length === 0 ? selectedSpellIds : [],
+  };
+}
