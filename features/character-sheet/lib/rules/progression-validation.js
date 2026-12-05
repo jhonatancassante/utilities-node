@@ -18,14 +18,14 @@ import {
   classPowers,
   druidAnimalCompanionTypes,
   druidWildShapeForms,
-} from "./data/class-powers.js";
+} from "./data/class-powers/index.js";
 import { getClassLevelFeatures } from "./data/class-progressions.js";
 import { classes } from "./data/classes.js";
 import { deities } from "./data/deities.js";
 import { generalPowers } from "./data/general-powers.js";
 import { grantedPowers } from "./data/granted-powers.js";
 import { skills } from "./data/skills.js";
-import { spells } from "./data/spells.js";
+import { spells } from "./data/spells/index.js";
 import { tormentaPowers } from "./data/tormenta-powers.js";
 import { calculateEquipmentLoad } from "./equipment.js";
 import {
