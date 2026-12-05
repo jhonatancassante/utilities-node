@@ -395,7 +395,7 @@ function CharacterCreator() {
   const currentCharacterLevel = progressionSummary?.characterLevel;
 
   const initialMoney =
-    initialMoneyState?.level === currentCharacterLevel
+    initialMoneyState && initialMoneyState.level === currentCharacterLevel
       ? initialMoneyState.value
       : currentCharacterLevel === 1
         ? null
