@@ -65,6 +65,18 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
+  test("aplica Vitalidade aos PV e Fortitude na criação inicial", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      versatilitySkills: ["acrobatics"],
+      versatilityPower: "vitalidade",
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.derivedStats.maximumHitPoints).toBe(23);
+    expect(result.skillScores.fortitude).toBe(6);
+  });
+
   test("valida Especialista do Ladino durante a criação inicial", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
@@ -111,6 +123,7 @@ describe("criação de personagem de Tormenta20", () => {
       ...validHumanDraft,
       raceId: "kliren",
       flexibleAttributes: [],
+      raceSelections: { vanguardCraftSpecialization: "Armeiro" },
       racialSkills: ["acrobatics"],
       intelligenceSkills: ["knowledge", "religion"],
       versatilitySkills: [],
@@ -311,6 +324,20 @@ describe("criação de personagem de Tormenta20", () => {
     );
   });
 
+  test("permite ao Paladino escolher dois poderes concedidos por Abençoado", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      classId: "paladin",
+      deityId: "valkaria",
+      deityPowers: ["almejar-o-impossivel", "armas-da-ambicao"],
+      classSkills: ["animalHandling", "athletics"],
+    });
+
+    expect(result.errors).not.toContain(
+      "Escolha 2 poder(es) concedido(s) pela divindade.",
+    );
+  });
+
   test("rejeita uma divindade incompatível com raça e classe", () => {
     const result = validateCharacterCreation({
       ...validHumanDraft,
@@ -480,5 +507,24 @@ describe("criação de personagem de Tormenta20", () => {
     expect(result.errors).toContain(
       "Poder(es) selecionado(s) mais de uma vez: Vitalidade.",
     );
+  });
+});
+
+describe("equipamentos na criação inicial", () => {
+  test("aplica Defesa e penalidade combinada de armadura e escudo", () => {
+    const result = validateCharacterCreation({
+      ...validHumanDraft,
+      equipment: { armorId: "chainmail", shieldId: "heavy-shield", items: [] },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.derivedStats.defense).toBe(18);
+    expect(result.equipmentLoad).toMatchObject({
+      armorPenalty: -4,
+      carriedSpaces: 7,
+      carryingCapacity: 16,
+      overloaded: false,
+    });
+    expect(result.skillScores.acrobatics).toBe(0);
   });
 });

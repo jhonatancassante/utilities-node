@@ -1,6 +1,17 @@
 import { classes } from "./data/classes.js";
 import { skills } from "./data/skills.js";
 import { races } from "./data/races.js";
+import { sizeModifiers } from "./data/attributes.js";
+
+function normalizeSkillSpecialization(value) {
+  return typeof value === "string"
+    ? value
+        .trim()
+        .toLocaleLowerCase("pt-BR")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+    : "";
+}
 
 function getClass(classId) {
   const characterClass = classes[classId];
@@ -21,6 +32,9 @@ export function calculateSkillBonus({
   armorPenalty = 0,
   raceId,
   raceChoices = {},
+  skillAttributeOverrides = {},
+  skillSpecialization,
+  useId,
   environment,
   wearingArmor = false,
   heavyClothing = false,
@@ -39,6 +53,10 @@ export function calculateSkillBonus({
     throw new Error("Esta perícia exige treinamento.");
   }
 
+  if (skill.trainedOnlyUses?.includes(useId) && !trained) {
+    throw new Error("Este uso da perícia exige treinamento.");
+  }
+
   const trainingBonus = trained ? (level <= 6 ? 2 : level <= 14 ? 4 : 6) : 0;
   const race = raceId ? races[raceId] : null;
 
@@ -46,10 +64,24 @@ export function calculateSkillBonus({
     throw new Error(`Raça não encontrada: ${raceId}.`);
   }
 
+  const keyAttribute =
+    skillAttributeOverrides[skillId] ||
+    (skillId === "athletics" && race?.traits?.dexterityForAthletics
+      ? "dexterity"
+      : skill.attribute);
   const racialSkillBonus =
     race?.traits?.skillBonuses?.[skillId] ||
     race?.traits?.[raceChoices.lineage]?.skillBonuses?.[skillId] ||
     0;
+  const skillBonusChoice = race?.traits?.skillBonusChoices?.[skillId];
+  const selectedSpecialization = skillBonusChoice
+    ? normalizeSkillSpecialization(raceChoices?.[skillBonusChoice.selectionKey])
+    : "";
+  const racialSpecializationBonus =
+    selectedSpecialization &&
+    selectedSpecialization === normalizeSkillSpecialization(skillSpecialization)
+      ? skillBonusChoice.bonus
+      : 0;
   const undergroundBonus =
     environment === "underground" && raceId === "dwarf"
       ? skillId === "perception" || skillId === "survival"
@@ -63,17 +95,110 @@ export function calculateSkillBonus({
     !heavyClothing
       ? 5
       : 0;
+  const size = sizeModifiers[race?.traits?.size || "medium"];
+  const sizeStealthBonus = skillId === "stealth" ? size.stealth : 0;
+  const hasArmorPenalty =
+    skill.armorPenalty || skill.armorPenaltyUses?.includes(useId);
 
   return (
     Math.floor(level / 2) +
-    (attributes?.[skill.attribute] || 0) +
+    (attributes?.[keyAttribute] || 0) +
     trainingBonus +
     otherBonus +
     racialSkillBonus +
+    racialSpecializationBonus +
     undergroundBonus +
     trogStealthBonus +
-    (skill.armorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0)
+    sizeStealthBonus +
+    (hasArmorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0)
   );
+}
+
+export function getCombatManeuverSizeModifier({ raceId } = {}) {
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  return sizeModifiers[race?.traits?.size || "medium"].combatManeuvers;
+}
+
+export function calculateMovement({
+  raceId,
+  wearingHeavyArmor = false,
+  overloaded = false,
+  fanatic = false,
+  additionalMovement = 0,
+} = {}) {
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  const traits = race?.traits || {};
+  const ignoresArmorAndLoad = traits.ignoresArmorAndLoadMovementPenalty;
+  const armorPenalty =
+    wearingHeavyArmor && !ignoresArmorAndLoad && !fanatic ? 3 : 0;
+  const loadPenalty = overloaded && !ignoresArmorAndLoad ? 3 : 0;
+  const adjustment = additionalMovement - armorPenalty - loadPenalty;
+  const adjusted = (movement) => Math.max(0, movement + adjustment);
+  const landMovement = adjusted(traits.landMovement ?? traits.movement ?? 9);
+  const result = { land: landMovement };
+
+  if (traits.swimmingMovement) {
+    result.swimming = adjusted(traits.swimmingMovement);
+  }
+
+  if (traits.climbMovementEqualsLandMovement) {
+    result.climbing = landMovement;
+  }
+
+  if (traits.flight) {
+    result.flight = {
+      movement: adjusted(traits.flight.movement),
+      costPerRound: traits.flight.costPerRound,
+    };
+  }
+
+  return result;
+}
+
+export function calculateDefenseAttributeBonus({
+  attributes,
+  classLevels = {},
+  wearingHeavyArmor = false,
+  immobile = false,
+  allowCharismaInHeavyArmor = false,
+} = {}) {
+  const dexterity = attributes?.dexterity || 0;
+  const charisma = attributes?.charisma || 0;
+  const nobleLevel = classLevels.noble || 0;
+  const buccaneerLevel = classLevels.buccaneer || 0;
+
+  if (nobleLevel > 0) {
+    return !wearingHeavyArmor || allowCharismaInHeavyArmor ? charisma : 0;
+  }
+
+  const dexterityBonus = wearingHeavyArmor ? 0 : dexterity;
+  const buccaneerBonus =
+    buccaneerLevel > 0 && !wearingHeavyArmor && !immobile
+      ? Math.min(charisma, buccaneerLevel)
+      : 0;
+
+  return dexterityBonus + buccaneerBonus;
+}
+
+export function getBuccaneerDefenseBonus(
+  classLevel = 0,
+  { wearingHeavyArmor = false, immobile = false } = {},
+) {
+  if (wearingHeavyArmor || immobile) {
+    return 0;
+  }
+
+  return Math.floor((classLevel + 1) / 4);
 }
 
 export function calculateDerivedStats({
@@ -85,6 +210,13 @@ export function calculateDerivedStats({
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
+  wearingHeavyArmor = false,
+  immobile = false,
+  allowCharismaInHeavyArmor = false,
+  overloaded = false,
+  fanatic = false,
+  additionalMovement = 0,
+  generalPowerIds = [],
 }) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
@@ -98,7 +230,6 @@ export function calculateDerivedStats({
   }
 
   const constitution = attributes?.constitution || 0;
-  const dexterity = attributes?.dexterity || 0;
   const racialHitPoints = race?.traits?.hitPoints || {};
   const firstLevelHitPoints =
     characterClass.hitPoints.initial +
@@ -110,8 +241,14 @@ export function calculateDerivedStats({
       constitution +
       (racialHitPoints.perLevel || 0),
   );
+  const hasVitality = generalPowerIds.includes("vitalidade");
+  const hasIronWill = generalPowerIds.includes("vontade-de-ferro");
+  const hasDodge = generalPowerIds.includes("esquiva");
+  const hasKeenSenses = generalPowerIds.includes("sentidos-agucados");
   const maximumHitPoints =
-    firstLevelHitPoints + (level - 1) * hitPointsPerLevel;
+    firstLevelHitPoints +
+    (level - 1) * hitPointsPerLevel +
+    (hasVitality ? level : 0);
   const manaAttribute = characterClass.mana.attribute
     ? attributes?.[characterClass.mana.attribute] || 0
     : characterClass.mana.attributeChoice
@@ -133,21 +270,49 @@ export function calculateDerivedStats({
   const maximumMana =
     (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) * level +
     manaAttribute +
-    firstLevelManaBonus;
+    firstLevelManaBonus +
+    (hasIronWill ? Math.floor(level / 2) : 0);
 
   return {
     level,
     maximumHitPoints,
     maximumMana,
+    size: race?.traits?.size || "medium",
+    movement: calculateMovement({
+      raceId,
+      wearingHeavyArmor,
+      overloaded,
+      fanatic,
+      additionalMovement,
+    }),
     defense:
       10 +
-      dexterity +
+      calculateDefenseAttributeBonus({
+        attributes,
+        classLevels: { [classId]: level },
+        wearingHeavyArmor,
+        immobile,
+        allowCharismaInHeavyArmor,
+      }) +
+      (classId === "buccaneer"
+        ? getBuccaneerDefenseBonus(level, { wearingHeavyArmor, immobile })
+        : 0) +
       (typeof race?.traits?.defenseBonus === "number"
         ? race.traits.defenseBonus
         : 0) +
       armorDefense +
       shieldDefense +
-      otherDefense,
+      otherDefense +
+      (hasDodge ? 2 : 0),
+    savingThrowBonuses: {
+      fortitude: hasVitality ? 2 : 0,
+      reflexes: hasDodge ? 2 : 0,
+      will: hasIronWill ? 2 : 0,
+    },
+    situationalAbilities: {
+      avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,
+      rerollsConcealmentFailure: hasKeenSenses,
+    },
     skillTrainingBonus: level <= 6 ? 2 : level <= 14 ? 4 : 6,
     halfLevel: Math.floor(level / 2),
   };

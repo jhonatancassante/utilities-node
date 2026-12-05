@@ -1,3 +1,4 @@
+import { spellcastingRules } from "@/features/tormenta20-character-creator/lib/rules-engine/data/spellcasting.js";
 import {
   calculateSpellManaCost,
   getMaximumSpellMana,
@@ -9,6 +10,12 @@ import {
 } from "@/features/tormenta20-character-creator/lib/rules-engine/spellcasting.js";
 
 describe("motor de regras de Tormenta20 — progressão de magias", () => {
+  test("calcula a CD de concentração após sofrer dano", () => {
+    expect(spellcastingRules.general.concentrationChecks.damage).toBe(
+      "10 + damageTaken",
+    );
+  });
+
   test("calcula o caminho Bruxo com Inteligência e foco", () => {
     expect(
       getSpellcastingProgress({
@@ -77,14 +84,27 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
     expect([1, 2, 3, 4, 5].map(getSpellManaCost)).toEqual([1, 3, 6, 10, 15]);
   });
 
-  test("soma aprimoramentos e reduções de custo", () => {
+  test("aplica reduções não cumulativas e exceções cumulativas ao custo de magias", () => {
     expect(
       calculateSpellManaCost({
         circle: 2,
         enhancementCosts: [2, 2],
         reductions: [1, 1],
+        cumulativeReductions: [1],
       }),
     ).toBe(5);
+    expect(
+      calculateSpellManaCost({
+        circle: 1,
+        reductions: [1, 2],
+      }),
+    ).toBe(1);
+    expect(
+      calculateSpellManaCost({
+        circle: 2,
+        reductions: [{ amount: 1, cumulative: true }, 2],
+      }),
+    ).toBe(1);
   });
 
   test("impede combinar truque com outros aprimoramentos", () => {
@@ -188,6 +208,34 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
         armorPenalty: 5,
       }).requiresArcaneArmorCheck,
     ).toBe(false);
+  });
+
+  test("soma 10 ao dano sofrido para calcular a CD de concentração", () => {
+    expect(
+      validateSpellCasting({
+        circle: 1,
+        characterLevel: 5,
+        concentration: { type: "damage", damage: 12 },
+      }).concentrationCheckDifficulty,
+    ).toBe(22);
+  });
+
+  test("não permite custo zero para magias, mas permite truques sem custo", () => {
+    expect(
+      validateSpellCasting({
+        circle: 1,
+        characterLevel: 1,
+        manaSpent: 0,
+      }).valid,
+    ).toBe(false);
+
+    expect(
+      validateSpellCasting({
+        circle: 1,
+        characterLevel: 1,
+        isTrick: true,
+      }),
+    ).toMatchObject({ valid: true, baseManaCost: 0 });
   });
 
   test("Bruxo precisa estar com o foco disponível", () => {

@@ -11,6 +11,9 @@ export const weapons = Object.freeze([
     critical: "19",
     range: "short",
     damageType: "piercing",
+    thrown: true,
+    alternateAttackAttribute: "dexterity",
+    concealmentBonus: 5,
     spaces: 1,
   },
   {
@@ -64,6 +67,7 @@ export const weapons = Object.freeze([
     critical: "x2",
     range: "short",
     damageType: "piercing",
+    thrown: true,
     spaces: 1,
   },
   {
@@ -90,6 +94,7 @@ export const weapons = Object.freeze([
     damage: "1d6/1d6",
     critical: "x2",
     damageType: "bludgeoning",
+    abilities: ["Dupla"],
     spaces: 2,
   },
   {
@@ -103,6 +108,8 @@ export const weapons = Object.freeze([
     damage: "1d8",
     critical: "x2",
     damageType: "piercing",
+    abilities: ["Alongada"],
+    reach: true,
     spaces: 2,
   },
   {
@@ -132,6 +139,7 @@ export const weapons = Object.freeze([
     damageType: "piercing",
     spaces: 1,
     thrown: true,
+    meleeAttackPenalty: -5,
   },
   {
     id: "light-crossbow",
@@ -147,6 +155,7 @@ export const weapons = Object.freeze([
     damageType: "piercing",
     spaces: 1,
     ammunition: "bolts",
+    reloadAction: "movement",
   },
   {
     id: "sling",
@@ -160,8 +169,10 @@ export const weapons = Object.freeze([
     critical: "x2",
     range: "medium",
     damageType: "bludgeoning",
+    usesStrengthForDamage: true,
     spaces: 1,
     ammunition: "stones",
+    reloadAction: "movement",
   },
   {
     id: "shortbow",
@@ -176,7 +187,9 @@ export const weapons = Object.freeze([
     range: "medium",
     damageType: "piercing",
     spaces: 2,
+    mounted: true,
     ammunition: "arrows",
+    reloadAction: "free",
   },
   {
     id: "handaxe",
@@ -204,6 +217,7 @@ export const weapons = Object.freeze([
     damage: "1d6",
     critical: "18",
     damageType: "slashing",
+    abilities: ["Ágil"],
     spaces: 1,
   },
   {
@@ -230,6 +244,7 @@ export const weapons = Object.freeze([
     damage: "1d6",
     critical: "18",
     damageType: "piercing",
+    abilities: ["Ágil"],
     spaces: 1,
   },
   {
@@ -256,6 +271,8 @@ export const weapons = Object.freeze([
     damage: "1d8",
     critical: "x2",
     damageType: "bludgeoning",
+    abilities: ["Versátil"],
+    maneuverBonuses: { disarm: 2 },
     spaces: 1,
   },
   {
@@ -296,6 +313,8 @@ export const weapons = Object.freeze([
     critical: "x2",
     range: "short",
     damageType: "piercing",
+    abilities: ["Versátil"],
+    maneuverBonuses: { trip: 2 },
     spaces: 1,
     thrown: true,
   },
@@ -310,6 +329,7 @@ export const weapons = Object.freeze([
     damage: "1d10",
     critical: "x3",
     damageType: "slashing/piercing",
+    abilities: ["Alongada"],
     spaces: 2,
     reach: true,
   },
@@ -350,8 +370,11 @@ export const weapons = Object.freeze([
     damage: "1d8",
     critical: "x3",
     damageType: "piercing",
+    abilities: ["Alongada"],
+    reach: true,
     spaces: 2,
     mounted: true,
+    mountedChargeBonusDamage: "2d8",
   },
   {
     id: "greataxe",
@@ -404,8 +427,11 @@ export const weapons = Object.freeze([
     critical: "x3",
     range: "medium",
     damageType: "piercing",
+    usesStrengthForDamage: true,
     spaces: 2,
     ammunition: "arrows",
+    reloadAction: "free",
+    mounted: false,
   },
   {
     id: "heavy-crossbow",
@@ -421,6 +447,7 @@ export const weapons = Object.freeze([
     damageType: "piercing",
     spaces: 2,
     ammunition: "bolts",
+    reloadAction: "standard",
   },
   {
     id: "whip",
@@ -433,8 +460,11 @@ export const weapons = Object.freeze([
     damage: "1d3",
     critical: "x2",
     damageType: "slashing",
+    abilities: ["Ágil", "Versátil"],
+    maneuverBonuses: { trip: 2, disarm: 2 },
     spaces: 1,
     reach: true,
+    reachMeters: 4.5,
   },
   {
     id: "bastard-sword",
@@ -447,6 +477,7 @@ export const weapons = Object.freeze([
     damage: "1d10/1d12",
     critical: "19",
     damageType: "slashing",
+    abilities: ["Adaptável"],
     spaces: 1,
   },
   {
@@ -460,6 +491,7 @@ export const weapons = Object.freeze([
     damage: "1d8/1d10",
     critical: "19",
     damageType: "slashing",
+    abilities: ["Adaptável", "Ágil"],
     spaces: 1,
   },
   {
@@ -473,6 +505,7 @@ export const weapons = Object.freeze([
     damage: "1d10",
     critical: "x3",
     damageType: "slashing",
+    alternateUse: { proficiency: "martial", hands: 2, size: "two-handed" },
     spaces: 1,
   },
   {
@@ -486,8 +519,11 @@ export const weapons = Object.freeze([
     damage: "2d4/2d4",
     critical: "19",
     damageType: "slashing",
+    abilities: ["Ágil", "Dupla", "Versátil"],
+    maneuverBonuses: { trip: 2, disarm: 2 },
     spaces: 2,
     reach: true,
+    reachMeters: 4.5,
   },
   {
     id: "minotaur-axe",
@@ -500,6 +536,7 @@ export const weapons = Object.freeze([
     damage: "2d8",
     critical: "x3",
     damageType: "slashing",
+    abilities: ["Desbalanceada"],
     spaces: 2,
   },
   {
@@ -515,6 +552,27 @@ export const weapons = Object.freeze([
     range: "short",
     damageType: null,
     spaces: 1,
+    specialRules: {
+      hitEffect: "entangled",
+      movementMultiplier: 0.5,
+      preventsRunning: true,
+      preventsCharging: true,
+      defensePenalty: -2,
+      attackPenalty: -2,
+      escapeAction: "full",
+      escapeChecks: ["strength", "acrobatics"],
+      escapeDifficultyClass: 20,
+      hitPoints: 5,
+      breaksOnZeroHitPoints: true,
+      maximumTargetSizeCategoriesAboveWielder: 1,
+      ropeControl: {
+        action: "reaction",
+        check: "strength",
+        opposed: true,
+        range: "short",
+        movementLimit: "short",
+      },
+    },
   },
   {
     id: "pistol",
@@ -530,6 +588,7 @@ export const weapons = Object.freeze([
     damageType: "piercing",
     spaces: 1,
     ammunition: "bullets",
+    reloadAction: "standard",
   },
   {
     id: "musket",
@@ -545,5 +604,6 @@ export const weapons = Object.freeze([
     damageType: "piercing",
     spaces: 2,
     ammunition: "bullets",
+    reloadAction: "standard",
   },
 ]);

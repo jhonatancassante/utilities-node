@@ -30,8 +30,143 @@ const classIds = [
 describe("poderes específicos de classe", () => {
   test("possui catálogo para as 14 classes", () => {
     for (const classId of classIds) {
-      expect(getClassPowers(classId).length).toBeGreaterThan(0);
+      const powers = getClassPowers(classId);
+
+      expect(powers.length).toBeGreaterThan(0);
+      expect(
+        powers.every(
+          ({ description }) =>
+            typeof description === "string" && description.length > 0,
+        ),
+      ).toBe(true);
     }
+  });
+
+  test("contém 296 poderes reais e separa as quatro escolhas de habilidades de classe", () => {
+    const expectedCounts = {
+      arcanist: 21,
+      barbarian: 20,
+      bard: 20,
+      buccaneer: 19,
+      hunter: 23,
+      knight: 20,
+      cleric: 18,
+      druid: 22,
+      warrior: 19,
+      inventor: 30,
+      rogue: 20,
+      fighter: 23,
+      noble: 18,
+      paladin: 23,
+    };
+    const actualCounts = Object.fromEntries(
+      classIds.map((classId) => [classId, getClassPowers(classId).length]),
+    );
+
+    expect(actualCounts).toEqual(expectedCounts);
+    expect(
+      Object.values(actualCounts).reduce((total, count) => total + count, 0),
+    ).toBe(296);
+    expect(getClassPowers("knight").map(({ id }) => id)).not.toEqual(
+      expect.arrayContaining(["bastion", "mount"]),
+    );
+    expect(getClassPowers("paladin").map(({ id }) => id)).not.toEqual(
+      expect.arrayContaining(["holy-aegis", "sacred-mount"]),
+    );
+  });
+
+  test("aplica pré-requisitos corrigidos de atributos, poderes e escolhas de classe", () => {
+    const noble = getAvailableClassPowers("noble", {
+      classLevel: 8,
+      classPowerIds: ["silver-tongue"],
+    });
+    const inventor = getAvailableClassPowers("inventor", {
+      classLevel: 10,
+      attributes: { intelligence: 3, wisdom: 3 },
+      classPowerIds: ["alchemist-initiate"],
+    });
+    const rogue = getAvailableClassPowers("rogue", {
+      classLevel: 2,
+      attributes: { intelligence: 1 },
+    });
+    const druid = getAvailableClassPowers("druid", { classLevel: 18 });
+    const knight = getAvailableClassPowers("knight", {
+      classLevel: 5,
+      classFeatureChoices: { knight: { knightPath: "mount" } },
+    });
+
+    expect(noble.map(({ id }) => id)).toContain("golden-tongue");
+    expect(
+      getClassPowers("noble").find(({ id }) => id === "noble-title").effect
+        .requiresLandsOrServiceToNoble,
+    ).toBe(true);
+    expect(
+      getClassPowers("knight").find(({ id }) => id === "noble-title").effect
+        .requiresLandsOrServiceToNoble,
+    ).toBe(true);
+    expect(
+      getClassPowers("noble").find(({ id }) => id === "golden-tongue").effect,
+    ).toMatchObject({
+      action: "standard",
+      manaCost: 4,
+      isMagical: false,
+    });
+    expect(
+      getClassPowers("rogue").find(({ id }) => id === "formidable-escape")
+        .effect,
+    ).toMatchObject({
+      movementBonus: 3,
+      acrobaticsBonus: 5,
+      athleticsBonus: 5,
+      ignoresDifficultTerrainMovementPenalty: true,
+      restrictedToEscapeActions: true,
+    });
+    expect(inventor.map(({ id }) => id)).toContain("master-alchemist");
+    expect(rogue.map(({ id }) => id)).toContain("formidable-escape");
+    expect(druid.map(({ id }) => id)).toContain("primal-form");
+    expect(knight.map(({ id }) => id)).toContain("brave-mount");
+    expect(
+      getAvailableClassPowers("knight", {
+        classLevel: 5,
+        classFeatureChoices: { knight: { knightPath: "bastion" } },
+      }).map(({ id }) => id),
+    ).not.toContain("brave-mount");
+    expect(
+      getAvailableClassPowers("inventor", {
+        classLevel: 10,
+        attributes: { intelligence: 2, wisdom: 3 },
+        classPowerIds: ["alchemist-initiate"],
+      }).map(({ id }) => id),
+    ).not.toContain("master-alchemist");
+    expect(
+      getAvailableClassPowers("noble", {
+        classLevel: 8,
+        classPowerIds: [],
+      }).map(({ id }) => id),
+    ).not.toContain("golden-tongue");
+  });
+
+  test("impede Arma Sagrada para devotos de Lena e Marah e exige arma preferida", () => {
+    const azgher = getAvailableClassPowers("paladin", {
+      classLevel: 2,
+      deity: "azgher",
+    });
+    const lena = getAvailableClassPowers("paladin", {
+      classLevel: 2,
+      deity: "lena",
+    });
+    const marah = getAvailableClassPowers("paladin", {
+      classLevel: 2,
+      deity: "marah",
+    });
+    const sacredWeapon = getClassPowers("paladin").find(
+      ({ id }) => id === "sacred-weapon",
+    );
+
+    expect(azgher.map(({ id }) => id)).toContain("sacred-weapon");
+    expect(lena.map(({ id }) => id)).not.toContain("sacred-weapon");
+    expect(marah.map(({ id }) => id)).not.toContain("sacred-weapon");
+    expect(sacredWeapon.effect.requiresDeityFavoredWeapon).toBe(true);
   });
 
   test("retorna os pré-requisitos não atendidos para exibição na ficha", () => {
@@ -187,6 +322,20 @@ describe("poderes específicos de classe", () => {
       preparationAction: "full",
       manaCost: 3,
       area: "3m-square-adjacent",
+    });
+  });
+
+  test("Maestria em Perícia não concede bônus fixo e usa escolha de 10", () => {
+    const mastery = getClassPowers("inventor").find(
+      ({ id }) => id === "skill-mastery",
+    );
+
+    expect(mastery.repeatable).toBeUndefined();
+    expect(mastery.effect).toEqual({
+      selectedSkillCount: "intelligence",
+      skillTestOption: "choose-10",
+      manaCost: 1,
+      excludesAttackTests: true,
     });
   });
 

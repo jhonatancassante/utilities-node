@@ -1,6 +1,11 @@
 import { classes } from "./data/classes.js";
 import { getClassLevelFeatures } from "./data/class-progressions.js";
 import { races } from "./data/races.js";
+import {
+  calculateDefenseAttributeBonus,
+  calculateMovement,
+  getBuccaneerDefenseBonus,
+} from "./calculations.js";
 
 export const characterLevels = Object.freeze([
   { level: 1, experience: 0 },
@@ -64,9 +69,17 @@ export function calculateMulticlassStats({
   primaryClassId,
   classChoices = {},
   raceId,
+  additionalManaBonusAttributes = [],
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
+  wearingHeavyArmor = false,
+  immobile = false,
+  allowCharismaInHeavyArmor = false,
+  overloaded = false,
+  fanatic = false,
+  additionalMovement = 0,
+  generalPowerIds = [],
 }) {
   const classEntries = Object.entries(classLevels || {});
 
@@ -109,6 +122,7 @@ export function calculateMulticlassStats({
 
   let maximumHitPoints = 0;
   let maximumMana = 0;
+  const manaBonusAttributes = new Set(additionalManaBonusAttributes);
 
   for (const [classId, level] of entries) {
     const characterClass = classes[classId];
@@ -138,13 +152,11 @@ export function calculateMulticlassStats({
     maximumHitPoints +=
       firstLevelHitPoints + additionalLevels * hitPointsPerLevel;
 
-    const manaAttribute = characterClass.mana.attribute
-      ? attributes?.[characterClass.mana.attribute] || 0
+    const manaAttributeId = characterClass.mana.attribute
+      ? characterClass.mana.attribute
       : characterClass.mana.attributeChoice
-        ? attributes?.[
-            characterClass.magicPaths?.[classChoices[classId]?.magicPath]
-          ] || 0
-        : 0;
+        ? characterClass.magicPaths?.[classChoices[classId]?.magicPath]
+        : null;
 
     if (
       characterClass.mana.attributeChoice &&
@@ -157,31 +169,72 @@ export function calculateMulticlassStats({
       );
     }
 
-    const firstLevelManaBonus = characterClass.firstLevelManaBonus
-      ? attributes?.[characterClass.firstLevelManaBonus.attribute] || 0
-      : 0;
+    if (manaAttributeId) {
+      manaBonusAttributes.add(manaAttributeId);
+    }
+
+    if (characterClass.firstLevelManaBonus?.attribute) {
+      manaBonusAttributes.add(characterClass.firstLevelManaBonus.attribute);
+    }
 
     maximumMana +=
       (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) *
-        level +
-      manaAttribute +
-      firstLevelManaBonus;
+      level;
   }
+
+  maximumMana += [...manaBonusAttributes].reduce(
+    (total, attributeId) => total + (attributes?.[attributeId] || 0),
+    0,
+  );
+
+  const hasVitality = generalPowerIds.includes("vitalidade");
+  const hasIronWill = generalPowerIds.includes("vontade-de-ferro");
+  const hasDodge = generalPowerIds.includes("esquiva");
+  const hasKeenSenses = generalPowerIds.includes("sentidos-agucados");
 
   return {
     characterLevel,
     classLevels: { ...classLevels },
-    maximumHitPoints,
-    maximumMana,
+    maximumHitPoints: maximumHitPoints + (hasVitality ? characterLevel : 0),
+    maximumMana:
+      maximumMana + (hasIronWill ? Math.floor(characterLevel / 2) : 0),
+    size: race?.traits?.size || "medium",
+    movement: calculateMovement({
+      raceId,
+      wearingHeavyArmor,
+      overloaded,
+      fanatic,
+      additionalMovement,
+    }),
     defense:
       10 +
-      (attributes?.dexterity || 0) +
+      calculateDefenseAttributeBonus({
+        attributes,
+        classLevels,
+        wearingHeavyArmor,
+        immobile,
+        allowCharismaInHeavyArmor,
+      }) +
+      getBuccaneerDefenseBonus(classLevels.buccaneer || 0, {
+        wearingHeavyArmor,
+        immobile,
+      }) +
       (typeof race?.traits?.defenseBonus === "number"
         ? race.traits.defenseBonus
         : 0) +
       armorDefense +
       shieldDefense +
-      otherDefense,
+      otherDefense +
+      (hasDodge ? 2 : 0),
+    savingThrowBonuses: {
+      fortitude: hasVitality ? 2 : 0,
+      reflexes: hasDodge ? 2 : 0,
+      will: hasIronWill ? 2 : 0,
+    },
+    situationalAbilities: {
+      avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,
+      rerollsConcealmentFailure: hasKeenSenses,
+    },
     skillTrainingBonus: getSkillTrainingBonus(characterLevel),
     halfLevel: getSkillLevelBonus(characterLevel),
   };

@@ -1,6 +1,7 @@
 import {
   evaluateRequirements,
   getAvailableOptions,
+  hasMutuallyExclusiveSelections,
   resolveChoice,
   resolveHumanVersatility,
   resolveOriginBenefits,
@@ -10,6 +11,10 @@ import {
   canChooseDeity,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
 import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
+import { grantedPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/granted-powers.js";
+import { tormentaPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/tormenta-powers.js";
+import { deities } from "@/features/tormenta20-character-creator/lib/rules-engine/data/deities.js";
+import { weapons } from "@/features/tormenta20-character-creator/lib/rules-engine/data/weapons.js";
 
 describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
   test("bloqueia Inexpugnável sem Encouraçado", () => {
@@ -23,6 +28,183 @@ describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
 
     expect(result.eligible).toBe(false);
     expect(result.missing).toContain("poder encouracado");
+  });
+
+  test("valida pré-requisitos de poderes de combate", () => {
+    for (const powerId of ["quebrar-aprimorado", "trespassar"]) {
+      expect(
+        evaluateRequirements(generalPowers[powerId].requirements, {
+          powers: [],
+        }).eligible,
+      ).toBe(false);
+
+      expect(
+        evaluateRequirements(generalPowers[powerId].requirements, {
+          powers: ["ataque-poderoso"],
+        }).eligible,
+      ).toBe(true);
+    }
+
+    const shieldStyle = evaluateRequirements(
+      generalPowers["estilo-de-arma-e-escudo"].requirements,
+      { proficiencies: ["shields"], trainedSkills: [] },
+    );
+    expect(shieldStyle.eligible).toBe(false);
+
+    expect(
+      evaluateRequirements(
+        generalPowers["estilo-de-arma-e-escudo"].requirements,
+        { proficiencies: ["shields"], trainedSkills: ["fight"] },
+      ).eligible,
+    ).toBe(true);
+  });
+
+  test("não conta poderes da Tormenta duplicados duas vezes", () => {
+    expect(
+      evaluateRequirements(tormentaPowers["legiao-aberrante"].requirements, {
+        powers: ["anatomia-insana", "antenas", "carapaca"],
+        tormentaPowers: ["anatomia-insana", "antenas", "carapaca"],
+      }).eligible,
+    ).toBe(false);
+  });
+
+  test("valida pré-requisitos específicos dos poderes da Tormenta", () => {
+    const legiao = tormentaPowers["legiao-aberrante"].requirements;
+    expect(
+      evaluateRequirements(legiao, {
+        tormentaPowers: ["anatomia-insana", "antenas", "carapaca"],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      evaluateRequirements(legiao, {
+        tormentaPowers: [
+          "anatomia-insana",
+          "antenas",
+          "carapaca",
+          "dentes-afiados",
+        ],
+      }).eligible,
+    ).toBe(true);
+    expect(
+      evaluateRequirements(legiao, {
+        tormentaPowers: [
+          "antenas",
+          "carapaca",
+          "dentes-afiados",
+          "visco-rubro",
+        ],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      evaluateRequirements(tormentaPowers["larva-explosiva"].requirements, {
+        tormentaPowers: ["antenas", "carapaca"],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      evaluateRequirements(tormentaPowers["larva-explosiva"].requirements, {
+        tormentaPowers: ["dentes-afiados"],
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("exige classe ou habilidade de classe nos poderes concedidos", () => {
+    expect(
+      evaluateRequirements(grantedPowers["dom-da-imortalidade"].requirements, {
+        deity: "thyatis",
+        classIds: ["warrior"],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      evaluateRequirements(grantedPowers["dom-da-imortalidade"].requirements, {
+        deity: "thyatis",
+        classIds: ["paladin"],
+      }).eligible,
+    ).toBe(true);
+
+    expect(
+      evaluateRequirements(grantedPowers["dom-da-ressurreicao"].requirements, {
+        deity: "thyatis",
+        classIds: ["cleric"],
+      }).eligible,
+    ).toBe(true);
+
+    expect(
+      evaluateRequirements(grantedPowers["teurgista-mistico"].requirements, {
+        deity: "wynna",
+        classFeatures: [],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      evaluateRequirements(grantedPowers["teurgista-mistico"].requirements, {
+        deity: "wynna",
+        classFeatures: ["spellcasting"],
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("impede escolher Dom da Imortalidade e Dom da Ressurreição juntos", () => {
+    const options = [
+      grantedPowers["dom-da-imortalidade"],
+      grantedPowers["dom-da-ressurreicao"],
+    ];
+    const character = {
+      deity: "thyatis",
+      classIds: ["paladin", "cleric"],
+    };
+
+    const result = resolveChoice({
+      options,
+      selectedIds: ["dom-da-imortalidade", "dom-da-ressurreicao"],
+      character,
+      minimum: 2,
+      maximum: 2,
+    });
+
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain(
+      "Não é possível escolher poderes mutuamente exclusivos.",
+    );
+
+    expect(
+      getAvailableOptions(options, {
+        ...character,
+        grantedPowers: ["dom-da-imortalidade"],
+      }).map(({ id }) => id),
+    ).toEqual([]);
+  });
+
+  test("identifica exclusividade mútua entre poderes concedidos de classes diferentes", () => {
+    const options = [
+      grantedPowers["dom-da-imortalidade"],
+      grantedPowers["dom-da-ressurreicao"],
+      grantedPowers["dom-da-profecia"],
+    ];
+
+    expect(
+      evaluateRequirements(options[0].requirements, {
+        deity: "thyatis",
+        classIds: ["paladin", "cleric"],
+      }).eligible,
+    ).toBe(true);
+    expect(
+      evaluateRequirements(options[1].requirements, {
+        deity: "thyatis",
+        classIds: ["paladin", "cleric"],
+      }).eligible,
+    ).toBe(true);
+    expect(
+      hasMutuallyExclusiveSelections(
+        ["dom-da-imortalidade", "dom-da-ressurreicao"],
+        options,
+      ),
+    ).toBe(true);
+    expect(
+      hasMutuallyExclusiveSelections(
+        ["dom-da-imortalidade", "dom-da-profecia"],
+        options,
+      ),
+    ).toBe(false);
   });
 
   test("libera Inexpugnável quando todos os requisitos são atendidos", () => {
@@ -326,9 +508,140 @@ describe("motor de regras de Tormenta20 — devoções", () => {
   test("valida a linhagem aggelus do suraggel", () => {
     expect(
       canChooseDeity({
-        deityId: "arsenal",
+        deityId: "azgher",
         raceId: "suraggel",
         lineage: "aggelus",
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("confere as listas corretas de devotos das divindades", () => {
+    expect(
+      canChooseDeity({ deityId: "arsenal", raceId: "dwarf" }).eligible,
+    ).toBe(true);
+    expect(
+      canChooseDeity({ deityId: "arsenal", raceId: "aggelus" }).eligible,
+    ).toBe(false);
+    expect(
+      canChooseDeity({ deityId: "kallyadranoch", raceId: "medusa" }).eligible,
+    ).toBe(true);
+    expect(
+      canChooseDeity({
+        deityId: "khalmyr",
+        raceId: "suraggel",
+        lineage: "aggelus",
+      }).eligible,
+    ).toBe(true);
+    expect(
+      canChooseDeity({ deityId: "megalokk", raceId: "trog" }).eligible,
+    ).toBe(true);
+    expect(canChooseDeity({ deityId: "nimb", raceId: "qareen" }).eligible).toBe(
+      true,
+    );
+  });
+
+  test("valida a linhagem exigida de cada suraggel devoto", () => {
+    const allowedLineages = {
+      azgher: "aggelus",
+      kallyadranoch: "sulfure",
+      khalmyr: "aggelus",
+      marah: "aggelus",
+      megalokk: "sulfure",
+      tenebra: "sulfure",
+      thyatis: "aggelus",
+    };
+
+    for (const [deityId, lineage] of Object.entries(allowedLineages)) {
+      expect(
+        canChooseDeity({ deityId, raceId: "suraggel", lineage }).eligible,
+      ).toBe(true);
+      expect(
+        canChooseDeity({
+          deityId,
+          raceId: "suraggel",
+          lineage: lineage === "aggelus" ? "sulfure" : "aggelus",
+        }).eligible,
+      ).toBe(false);
+      expect(canChooseDeity({ deityId, raceId: "suraggel" }).eligible).toBe(
+        false,
+      );
+    }
+  });
+
+  test("usa a classe com menos opções de devoção em personagens multiclasse", () => {
+    expect(
+      canChooseDeity({
+        deityId: "arsenal",
+        raceId: "goblin",
+        classIds: ["barbarian", "rogue"],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "arsenal",
+        raceId: "goblin",
+        classIds: ["barbarian", "rogue"],
+      }).reason,
+    ).toBe(
+      "A devoção não é permitida pela classe com a lista mais restrita de divindades.",
+    );
+
+    expect(
+      canChooseDeity({
+        deityId: "nimb",
+        raceId: "goblin",
+        classIds: ["barbarian", "rogue"],
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("registra armas preferidas de todas as divindades", () => {
+    const weaponIds = new Set(weapons.map(({ id }) => id));
+    const deityEntries = Object.values(deities);
+
+    expect(deityEntries).toHaveLength(20);
+
+    for (const deity of deityEntries) {
+      expect(deity).toHaveProperty("favoredWeapon");
+    }
+
+    const invalidFavoredWeapons = deityEntries
+      .filter(
+        ({ favoredWeapon }) =>
+          favoredWeapon &&
+          favoredWeapon !== "any" &&
+          !weaponIds.has(favoredWeapon),
+      )
+      .map(({ id, favoredWeapon }) => ({ id, favoredWeapon }));
+
+    expect(invalidFavoredWeapons).toEqual([]);
+
+    expect(deities.lena).toMatchObject({
+      favoredWeapon: null,
+      cannotCastSpiritualWeapon: true,
+    });
+    expect(deities.marah).toMatchObject({
+      favoredWeapon: null,
+      cannotCastSpiritualWeapon: true,
+    });
+    expect(deities.nimb.favoredWeapon).toBe("any");
+  });
+
+  test("exige vínculo Duyshidakk para a devoção a Thwor", () => {
+    expect(
+      canChooseDeity({
+        deityId: "thwor",
+        raceId: "human",
+        classIds: ["cleric"],
+      }).eligible,
+    ).toBe(false);
+    expect(
+      canChooseDeity({
+        deityId: "thwor",
+        raceId: "goblin",
+        classIds: ["barbarian"],
+        specialDevoteeGroup: "duyshidakk",
       }).eligible,
     ).toBe(true);
   });
@@ -339,6 +652,37 @@ describe("motor de regras de Tormenta20 — devoções", () => {
         deityId: "allihanna",
         raceId: "goblin",
         classIds: ["rogue"],
+      }).eligible,
+    ).toBe(false);
+  });
+
+  test("exige que uma clériga de Lena já tenha dado à luz", () => {
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        classIds: ["cleric"],
+        gender: "female",
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        classIds: ["cleric"],
+        gender: "female",
+        lenaClericHasGivenBirth: true,
+      }).eligible,
+    ).toBe(true);
+
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        classIds: ["cleric"],
+        gender: "other",
+        lenaClericHasGivenBirth: true,
       }).eligible,
     ).toBe(false);
   });
@@ -361,6 +705,67 @@ describe("motor de regras de Tormenta20 — devoções", () => {
         classIds: ["paladin"],
       }).eligible,
     ).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — Memória Póstuma", () => {
+  test("exige outra raça humanoide que não seja humana", () => {
+    for (const raceId of ["human", "golem", "osteon"]) {
+      const result = resolveRaceChoices({
+        raceId: "osteon",
+        selections: {
+          posthumousMemory: {
+            type: "humanoid-race-feature",
+            raceId,
+          },
+        },
+      });
+
+      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        "Escolha uma raça humanoide válida para Memória Póstuma.",
+      );
+    }
+
+    const missingFeature = resolveRaceChoices({
+      raceId: "osteon",
+      selections: {
+        posthumousMemory: {
+          type: "humanoid-race-feature",
+          raceId: "dwarf",
+        },
+      },
+    });
+    expect(missingFeature.valid).toBe(false);
+    expect(missingFeature.errors).toContain(
+      "Escolha uma habilidade racial válida para Memória Póstuma.",
+    );
+
+    expect(
+      resolveRaceChoices({
+        raceId: "osteon",
+        selections: {
+          posthumousMemory: {
+            type: "humanoid-race-feature",
+            raceId: "dwarf",
+            featureId: "rock-knowledge",
+          },
+        },
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveRaceChoices({
+        raceId: "osteon",
+        selections: {
+          posthumousMemory: {
+            type: "humanoid-race-feature",
+            raceId: "dwarf",
+            featureId: "invented-feature",
+          },
+        },
+      }).valid,
+    ).toBe(false);
   });
 });
 
@@ -415,6 +820,44 @@ describe("motor de regras de Tormenta20 — requisitos avançados", () => {
         { minPowers: 3 },
         { powers: ["antenas", "carapaca"] },
       ).eligible,
+    ).toBe(false);
+  });
+});
+
+describe("auditoria de requisitos dos poderes", () => {
+  test("exige a habilidade Magias para Celebrar Ritual", () => {
+    const requirements = generalPowers["celebrar-ritual"].requirements;
+
+    expect(
+      evaluateRequirements(requirements, {
+        level: 8,
+        trainedSkills: ["mysticism"],
+        classFeatures: [],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      evaluateRequirements(requirements, {
+        level: 8,
+        trainedSkills: ["mysticism"],
+        classFeatures: ["spellcasting"],
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("permite Foco em Arma quando há proficiência com armas", () => {
+    const requirements = generalPowers["foco-em-arma"].requirements;
+
+    expect(
+      evaluateRequirements(requirements, {
+        proficiencies: ["simple-weapons"],
+      }).eligible,
+    ).toBe(true);
+
+    expect(
+      evaluateRequirements(requirements, {
+        proficiencies: [],
+      }).eligible,
     ).toBe(false);
   });
 });

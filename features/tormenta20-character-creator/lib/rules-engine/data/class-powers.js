@@ -1,4 +1,4 @@
-export const classPowers = Object.freeze({
+const classPowerCatalog = {
   arcanist: [
     {
       id: "arcane-battle",
@@ -742,7 +742,7 @@ export const classPowers = Object.freeze({
     {
       id: "primal-form",
       name: "Forma Primal",
-      requirements: ["power:wild-shape", "class-level:18"],
+      requirements: ["class-level:18"],
       effect: { simultaneousWildShapeForms: 2 },
       effectDescription:
         "Permite combinar os benefícios de dois tipos de forma selvagem, sem acumular bônus iguais.",
@@ -935,10 +935,13 @@ export const classPowers = Object.freeze({
     {
       id: "brave-mount",
       name: "Montaria Corajosa",
-      requirements: ["power:mount"],
-      effect: { mountMeleeDamageBonus: "1d6" },
+      requirements: ["class-feature:knight:knightPath:mount"],
+      effect: {
+        mountMeleeDamageBonus: "1d6",
+        cumulativeWithPartnerBonuses: true,
+      },
       effectDescription:
-        "Sua montaria concede +1d6 nas rolagens de dano corpo a corpo.",
+        "Sua montaria concede +1d6 nas rolagens de dano corpo a corpo, cumulativo com qualquer bônus que já forneça como parceiro.",
     },
     {
       id: "page",
@@ -1033,8 +1036,12 @@ export const classPowers = Object.freeze({
       id: "noble-title",
       name: "Título",
       requirements: ["power:feudal-authority", "class-level:10"],
-      effect: { nobleTitle: true },
-      effectDescription: "Adquire um título de nobreza.",
+      effect: {
+        nobleTitle: true,
+        requiresLandsOrServiceToNoble: true,
+      },
+      effectDescription:
+        "Adquire um título de nobreza. No início de cada aventura, recebe 20 TO por nível de cavaleiro ou a ajuda de um parceiro veterano. Exige ter conquistado terras ou realizado um serviço para um nobre que possa se tornar seu suserano.",
     },
     {
       id: "armed-tower",
@@ -1043,24 +1050,6 @@ export const classPowers = Object.freeze({
       effect: { enemyMissTriggersCounterattack: true },
       effectDescription:
         "Permite aproveitar erros de inimigos para contra-atacar.",
-    },
-    {
-      id: "bastion",
-      name: "Bastião",
-      requirements: ["heavy-armor"],
-      effect: { damageReduction: 5 },
-      effectDescription: "Recebe RD 5 enquanto usa armadura pesada.",
-    },
-    {
-      id: "mount",
-      name: "Montaria",
-      requirements: [],
-      effect: {
-        grantsWarhorsePartner: true,
-        partnerLevelAdvancesAtClassLevel11: true,
-      },
-      effectDescription:
-        "Recebe um cavalo de guerra veterano como parceiro, que evolui no 11º nível de cavaleiro.",
     },
   ],
   warrior: [
@@ -1446,10 +1435,14 @@ export const classPowers = Object.freeze({
       id: "skill-mastery",
       name: "Maestria em Perícia",
       requirements: [],
-      repeatable: true,
-      effect: { selectedSkillBonus: 2 },
+      effect: {
+        selectedSkillCount: "intelligence",
+        skillTestOption: "choose-10",
+        manaCost: 1,
+        excludesAttackTests: true,
+      },
       effectDescription:
-        "Escolhe uma perícia e recebe bônus em testes com ela.",
+        "Escolha um número de perícias treinadas igual à sua Inteligência (sem contar bônus temporários). Quando faz um teste de uma delas, pode gastar 1 PM para escolher 10 em qualquer situação, exceto testes de ataque.",
     },
     {
       id: "efficient-maintenance",
@@ -1462,10 +1455,15 @@ export const classPowers = Object.freeze({
     {
       id: "master-alchemist",
       name: "Mestre Alquimista",
-      requirements: ["power:alchemist-initiate", "class-level:10"],
-      effect: { craftPotionsOfHigherCircles: true },
+      requirements: [
+        "attribute:intelligence:3",
+        "attribute:wisdom:3",
+        "power:alchemist-initiate",
+        "class-level:10",
+      ],
+      effect: { craftPotionsWithKnownFormulasOfAnyCircle: true },
       effectDescription:
-        "Amplia os círculos de magias que pode transformar em poções.",
+        "Permite fabricar poções com fórmulas que conheça de qualquer círculo.",
     },
     {
       id: "formula-knowledge",
@@ -1557,15 +1555,21 @@ export const classPowers = Object.freeze({
     {
       id: "formidable-escape",
       name: "Fuga Formidável",
-      requirements: [],
+      requirements: ["attribute:intelligence:1"],
       effect: {
         action: "full",
         manaCost: 1,
         movementBonus: 3,
+        acrobaticsBonus: 5,
+        athleticsBonus: 5,
+        ignoresDifficultTerrainMovementPenalty: true,
         duration: "scene",
+        restrictedToEscapeActions: true,
+        mayAttackOnlyToClearEscapePath: true,
+        mayAidOnlyAlliesEscaping: true,
       },
       effectDescription:
-        "Analisa o ambiente e recebe vantagem de deslocamento para escapar e se reposicionar durante a cena.",
+        "Após analisar o local com uma ação completa e 1 PM, recebe +3m de deslocamento, +5 em Acrobacia e Atletismo e ignora penalidades de terreno difícil até o fim da cena. Os benefícios cessam se fizer ações sem relação direta com fugir; pode atacar apenas quem bloqueia sua fuga e ajudar aliados que também estejam fugindo.",
     },
     {
       id: "attribute-increase",
@@ -2016,10 +2020,18 @@ export const classPowers = Object.freeze({
     {
       id: "golden-tongue",
       name: "Língua de Ouro",
-      requirements: [],
-      effect: { socialInfluenceAbility: true },
+      requirements: ["power:silver-tongue", "class-level:8"],
+      effect: {
+        action: "standard",
+        manaCost: 4,
+        charmEffect: "enfeitiçar",
+        enhancements: ["sugerir-acao", "afetar-todas-as-criaturas-no-alcance"],
+        save: "will",
+        difficultyClass: "charisma",
+        isMagical: false,
+      },
       effectDescription:
-        "Aprimora sua capacidade de influenciar pessoas por meio de conversa e negociação.",
+        "Gasta uma ação padrão e 4 PM para reproduzir Enfeitiçar com os aprimoramentos de sugerir ação e afetar todas as criaturas no alcance (CD Car); não é uma habilidade mágica.",
     },
     {
       id: "silver-tongue",
@@ -2048,17 +2060,25 @@ export const classPowers = Object.freeze({
       id: "noble-title",
       name: "Título",
       requirements: ["power:feudal-authority", "class-level:10"],
-      effect: { nobleTitle: true },
-      effectDescription: "Adquire um título de nobreza.",
+      effect: {
+        nobleTitle: true,
+        requiresLandsOrServiceToNoble: true,
+      },
+      effectDescription:
+        "Adquire um título de nobreza. No início de cada aventura, recebe 20 TO por nível de nobre ou a ajuda de um parceiro veterano. Exige ter conquistado terras ou realizado um serviço para um nobre que possa se tornar seu suserano.",
     },
   ],
   paladin: [
     {
       id: "sacred-weapon",
       name: "Arma Sagrada",
-      requirements: ["devotee"],
-      effect: { divineStrikeDamageDie: "d12" },
-      effectDescription: "Aprimora o dano do Golpe Divino para d12.",
+      requirements: ["devotee-except:lena,marah"],
+      effect: {
+        divineStrikeDamageDie: "d12",
+        requiresDeityFavoredWeapon: true,
+      },
+      effectDescription:
+        "Quando usa Golpe Divino com a arma preferida da divindade, o dado de dano do Golpe Divino aumenta para d12.",
     },
     {
       id: "attribute-increase",
@@ -2239,27 +2259,6 @@ export const classPowers = Object.freeze({
       effect: { consumableItemsProvideTwoUses: true },
       effectDescription:
         "Alimentos, itens alquímicos e poções consumidos por você rendem duas doses.",
-    },
-    {
-      id: "holy-aegis",
-      name: "Égide Sagrada",
-      requirements: [],
-      effect: {
-        action: "movement",
-        manaCost: 2,
-        adjacentAlliesDefenseBonus: "charisma",
-        duration: "scene",
-      },
-      effectDescription:
-        "Energiza escudo ou símbolo e concede a aliados adjacentes bônus de Defesa igual ao Carisma.",
-    },
-    {
-      id: "sacred-mount",
-      name: "Montaria Sagrada",
-      requirements: [],
-      effect: { action: "movement", manaCost: 2, grantsSacredMount: true },
-      effectDescription:
-        "Invoca uma montaria sagrada que atua como parceiro veterano e evolui no 11º nível.",
     },
   ],
 
@@ -2884,7 +2883,19 @@ export const classPowers = Object.freeze({
         "Soma Sabedoria aos PM e aprende Caminhos da Natureza como magia divina.",
     },
   ],
-});
+};
+
+export const classPowers = Object.freeze(
+  Object.fromEntries(
+    Object.entries(classPowerCatalog).map(([classId, powers]) => [
+      classId,
+      powers.map((power) => ({
+        ...power,
+        description: power.effectDescription,
+      })),
+    ]),
+  ),
+);
 
 export function getClassPowers(classId) {
   const powers = classPowers[classId];

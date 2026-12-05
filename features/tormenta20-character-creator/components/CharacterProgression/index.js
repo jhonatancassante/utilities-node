@@ -27,6 +27,7 @@ import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
 import {
   canChooseDeity,
   evaluateRequirements,
+  hasMutuallyExclusiveSelections,
 } from "../../lib/rules-engine/choices.js";
 import { evaluateClassPowerRequirements } from "../../lib/rules-engine/class-powers.js";
 import { getSpellcastingProgress } from "../../lib/rules-engine/spellcasting.js";
@@ -375,6 +376,21 @@ function getSkillRequirementName(skillId) {
 }
 
 function describeClassPowerRequirement(requirement, classId) {
+  if (requirement.startsWith("class-feature:")) {
+    const [, requiredClassId, featureId, expectedValue] =
+      requirement.split(":");
+    const className = classes[requiredClassId]?.name || requiredClassId;
+    const featureName =
+      { knightPath: "Caminho do Cavaleiro" }[featureId] || featureId;
+    const optionName =
+      { mount: "Montaria", bastion: "Bastião" }[expectedValue] || expectedValue;
+    return featureName + " (" + className + "): " + optionName;
+  }
+
+  if (requirement.startsWith("devotee-except:")) {
+    return "Devoto de uma divindade (exceto Lena e Marah)";
+  }
+
   if (requirement.startsWith("class-level:")) {
     return (
       "Nível " +
@@ -623,6 +639,7 @@ function CharacterProgression({
   onSpellSelectionChange,
   onSchoolSelectionChange,
   onDeityPowersChange,
+  onDevotionRestrictionChange,
   onInitialFeatureChoiceChange,
   onProgressionSummaryChange,
 }) {
@@ -688,6 +705,8 @@ function CharacterProgression({
         raceId: draft.raceId,
         raceChoices: draft.raceSelections || {},
         gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
         classChoices,
         primaryClassId: draft.classId,
         trainedSkills,
@@ -700,6 +719,7 @@ function CharacterProgression({
         knownSpellIds: draft.knownSpellIds || [],
         knownSpellsByClass,
         selectedSchoolsByClass,
+        equipment: draft.equipment,
       }),
     [
       levels,
@@ -708,6 +728,8 @@ function CharacterProgression({
       draft.raceId,
       draft.raceSelections,
       draft.gender,
+      draft.specialDevoteeGroup,
+      draft.lenaClericHasGivenBirth,
       draft.classId,
       classChoices,
       trainedSkills,
@@ -719,6 +741,7 @@ function CharacterProgression({
       pantheonEnergy,
       knownSpellsByClass,
       selectedSchoolsByClass,
+      draft.equipment,
     ],
   );
 
@@ -727,6 +750,7 @@ function CharacterProgression({
       characterLevel: progression.characterLevel,
       classLevels: progression.classLevels,
       stats: progression.stats,
+      equipmentLoad: progression.equipmentLoad,
       effectiveAttributes: progression.effectiveAttributes,
       trainedSkills: progression.trainedSkills,
       skillScores: progression.skillScores,
@@ -785,6 +809,8 @@ function CharacterProgression({
       raceId: draft.raceId,
       raceChoices: draft.raceSelections || {},
       gender: draft.gender,
+      specialDevoteeGroup: draft.specialDevoteeGroup,
+      lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
       classChoices,
       primaryClassId: draft.classId,
       trainedSkills,
@@ -802,6 +828,23 @@ function CharacterProgression({
         return null;
       }
     })();
+
+    const classFeatureChoices = previousLevels.reduce((choices, entry) => {
+      const selected = entry.featureChoices || {};
+      if (selected.knightPath) {
+        choices[entry.classId] = {
+          ...(choices[entry.classId] || {}),
+          knightPath: selected.knightPath,
+        };
+      }
+      if (selected.paladinBlessing) {
+        choices[entry.classId] = {
+          ...(choices[entry.classId] || {}),
+          paladinBlessing: selected.paladinBlessing,
+        };
+      }
+      return choices;
+    }, {});
 
     return {
       classId: currentClassId,
@@ -821,6 +864,7 @@ function CharacterProgression({
           ]),
         ),
         classFeatures: classProgression?.classFeatures || [],
+        classFeatureChoices,
         maximumSpellCircle: classProgression?.maximumSpellCircle || 0,
         attributes: prefixValidation.effectiveAttributes,
         attributeIncreaseSelections:
@@ -949,28 +993,32 @@ function CharacterProgression({
     }
     return !deity;
   });
-  const incompatibleDeityClasses = deity
-    ? devotionClasses.filter(
-        (classId) =>
-          !canChooseDeity({
-            deityId: deity,
-            raceId: draft.raceId,
-            lineage: draft.raceSelections?.lineage,
-            classIds: [classId],
-            gender: draft.gender,
-          }).eligible,
-      )
-    : [];
+  const deityEligibility = deity
+    ? canChooseDeity({
+        deityId: deity,
+        raceId: draft.raceId,
+        lineage: draft.raceSelections?.lineage,
+        classIds: Object.keys(classLevels),
+        gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+      })
+    : { eligible: true, reason: null, restrictiveClassIds: [] };
+  const incompatibleDeityClasses = deityEligibility.restrictiveClassIds || [];
   const additionalDeityPowerRequired =
     Boolean(deity) &&
-    Boolean(classLevels.cleric || classLevels.druid) &&
+    Boolean(classLevels.paladin || classLevels.cleric || classLevels.druid) &&
     deityPowers.length < 2 &&
-    ["cleric", "druid"].some(
+    ["paladin", "cleric", "druid"].some(
       (classId) => levels.findIndex((entry) => entry.classId === classId) > 0,
     );
   const selectedDeity = deity ? deities[deity] : null;
   const deityPowerCount =
-    classLevels.cleric || classLevels.druid ? 2 : deity ? 1 : 0;
+    classLevels.paladin || classLevels.cleric || classLevels.druid
+      ? 2
+      : deity
+        ? 1
+        : 0;
   const deityPowerContext = {
     level: progression.characterLevel,
     classLevels,
@@ -1935,18 +1983,16 @@ function CharacterProgression({
             </div>
           )}
 
-          {incompatibleDeityClasses.length > 0 && (
+          {deity && !deityEligibility.eligible && (
             <div className={styles.devotionSection}>
               <h3>Devoção incompatível com a multiclasse</h3>
               <p className={styles.note}>
-                {deity ? deities[deity]?.name : "A devoção atual"} não atende às
-                restrições de{" "}
-                {incompatibleDeityClasses
-                  .map((classId) => classes[classId].name)
-                  .join(", ")}
-                . Ajuste a devoção no campo da criação inicial. A regra de
-                multiclasse exige uma devoção compatível com a classe de lista
-                mais restrita.
+                {deityEligibility.reason}
+                {incompatibleDeityClasses.length > 0 &&
+                  ` Classes mais restritas: ${incompatibleDeityClasses
+                    .map((classId) => classes[classId].name)
+                    .join(", ")}.`}{" "}
+                Ajuste a devoção no campo da criação inicial.
               </p>
               <button
                 type="button"
@@ -1958,13 +2004,30 @@ function CharacterProgression({
             </div>
           )}
 
+          {selectedDeity?.restrictions?.clericMustHaveGivenBirth &&
+            classLevels.cleric && (
+              <label className={styles.deityPowerOption}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(draft.lenaClericHasGivenBirth)}
+                  onChange={(event) =>
+                    onDevotionRestrictionChange?.(
+                      "lenaClericHasGivenBirth",
+                      event.target.checked,
+                    )
+                  }
+                />
+                <span>A clériga já deu à luz ao menos uma vez</span>
+              </label>
+            )}
+
           {additionalDeityPowerRequired && selectedDeity && (
             <div className={styles.devotionSection}>
               <h3>Poder concedido da multiclasse</h3>
               <p className={styles.note}>
-                A entrada em Clérigo ou Druida exige dois poderes concedidos.
-                Selecione aqui o poder adicional da mesma divindade escolhida na
-                criação.
+                A habilidade Abençoado do Paladino, assim como a entrada em
+                Clérigo ou Druida, exige dois poderes concedidos. Selecione aqui
+                o poder adicional da mesma divindade escolhida na criação.
               </p>
               <div className={styles.deityPowerList}>
                 <strong>
@@ -1972,8 +2035,16 @@ function CharacterProgression({
                 </strong>
                 {deityPowerOptions.map((option) => {
                   const selected = deityPowers.includes(option.id);
+                  const conflictsWithSelected = hasMutuallyExclusiveSelections(
+                    [
+                      option.id,
+                      ...deityPowers.filter((id) => id !== option.id),
+                    ],
+                    Object.values(grantedPowers),
+                  );
                   const disabled =
                     (!option.eligible ||
+                      conflictsWithSelected ||
                       deityPowers.length >= deityPowerCount) &&
                     !selected;
                   return (
@@ -2283,6 +2354,28 @@ function CharacterProgression({
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {progression.equipmentLoad && (
+            <div className={styles.skillProgression}>
+              <h3>Equipamentos e carga</h3>
+              <p className={styles.note}>
+                {progression.equipmentLoad.carriedSpaces} de{" "}
+                {progression.equipmentLoad.carryingCapacity} espaços ocupados.
+                {progression.equipmentLoad.overloaded
+                  ? " Personagem sobrecarregado: penalidade adicional de −5 nas perícias afetadas e −3 m de deslocamento."
+                  : " Carga dentro do limite."}
+              </p>
+              <p className={styles.note}>
+                Penalidade de armadura total:{" "}
+                {progression.equipmentLoad.armorPenalty}. Defesa dos
+                equipamentos: +
+                {progression.equipmentLoad.armorDefense +
+                  progression.equipmentLoad.shieldDefense}
+                . Deslocamento terrestre final:{" "}
+                {progression.stats?.movement?.land ?? "—"} m.
+              </p>
             </div>
           )}
 

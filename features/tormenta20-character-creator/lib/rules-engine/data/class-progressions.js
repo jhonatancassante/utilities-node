@@ -1,3 +1,5 @@
+import { classFeatureDescriptions } from "./class-feature-descriptions";
+
 const classPowerLevels = Object.freeze(
   Array.from({ length: 19 }, (_, index) => index + 2),
 );
@@ -231,8 +233,24 @@ export function getClassLevelFeatures(classId, level) {
     throw new Error("O nível de classe deve estar entre 1 e 20.");
   }
 
+  const features = progression.featuresByLevel[level] || [];
+  const featureDetails = features.map((featureId) => {
+    const definition =
+      classFeatureDescriptions[`${classId}:${featureId}`] ??
+      classFeatureDescriptions[featureId];
+
+    if (!definition) {
+      throw new Error(
+        `Descrição da habilidade de classe ausente: ${classId}/${featureId}`,
+      );
+    }
+
+    return { id: featureId, ...definition };
+  });
+
   return {
-    features: progression.featuresByLevel[level] || [],
+    features,
+    featureDetails,
     classPowerChoice: progression.classPowerLevels.includes(level),
   };
 }

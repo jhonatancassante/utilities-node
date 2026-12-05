@@ -1,0 +1,173 @@
+.inventory {
+  display: grid;
+  gap: 1rem;
+}
+.startingSection {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 0.65rem;
+}
+.startingSection h3 {
+  margin: 0;
+}
+.equipmentGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+.equipmentGrid label,
+.addItem label,
+.customItem label,
+.originChoice {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.equipmentGrid label span,
+.addItem label span,
+.customItem label span,
+.originChoice span {
+  font-weight: 600;
+}
+.equipmentGrid select,
+.addItem select,
+.customItem input,
+.itemList input,
+.originChoice input,
+.originChoice select {
+  width: 100%;
+  min-width: 0;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 0.5rem;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+.originEntry {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+.originEntry strong {
+  font-size: 0.9rem;
+}
+.originChoiceGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem;
+  gap: 0.75rem;
+}
+.originErrors {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--danger, #b91c1c);
+  font-size: 0.85rem;
+}
+.originSalary {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+.originEntry button {
+  justify-self: start;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 0.5rem;
+  background: var(--surface, #fff);
+  color: inherit;
+  cursor: pointer;
+}
+.addItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+.customItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12rem auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+.customItem p {
+  grid-column: 1 / -1;
+}
+.addItem button,
+.customItem button,
+.itemList button {
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 0.5rem;
+  background: var(--surface, #fff);
+  color: inherit;
+  cursor: pointer;
+}
+.addItem button:disabled,
+.customItem button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.itemList {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.itemDetails {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+.itemDetails small {
+  color: var(--muted, #64748b);
+  font-size: 0.8rem;
+}
+.itemList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5rem auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+.note {
+  margin: 0;
+  color: var(--muted, #64748b);
+}
+.summary,
+.warning {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border, #cbd5e1);
+  border-radius: 0.65rem;
+}
+.warning {
+  border-color: #d97706;
+}
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 640px) {
+  .equipmentGrid,
+  .addItem,
+  .customItem,
+  .originChoiceGrid {
+    grid-template-columns: 1fr;
+  }
+  .itemList li {
+    grid-template-columns: minmax(0, 1fr) 4rem auto;
+    gap: 0.4rem;
+  }
+}
