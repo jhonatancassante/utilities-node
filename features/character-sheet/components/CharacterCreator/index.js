@@ -1,12 +1,22 @@
 import { useCallback, useMemo, useState } from "react";
 
 import FieldError from "@/components/FieldError";
-import CharacterProgression, {
-  classFeatureLabels,
-} from "@/features/character-sheet/components/CharacterProgression";
+import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
 import EquipmentInventory from "@/features/character-sheet/components/EquipmentInventory";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import { rollAttributeSet } from "@/features/character-sheet/lib/attribute-rolling.js";
+import {
+  CRAFT_SPECIALIZATION_LABELS,
+  getClassName,
+  getCraftSpecializationLabel,
+  getDeityName,
+  getFeatureLabel,
+  getPowerName,
+  getProficiencyLabel,
+  getRaceChoiceLabel,
+  getRaceChoiceValueLabel,
+  getSkillName,
+} from "@/features/character-sheet/lib/labels.js";
 import { evaluateRequirements } from "@/features/character-sheet/lib/rules/choices.js";
 import {
   ARCANIST_PATH_LABELS,
@@ -20,7 +30,7 @@ import {
   normalizeCraftSpecialization,
   validateCharacterCreation,
 } from "@/features/character-sheet/lib/rules/creation-validation.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers.js";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
@@ -33,7 +43,7 @@ import {
   races,
 } from "@/features/character-sheet/lib/rules/data/races.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import {
   getSpellcastingProgress,
@@ -105,96 +115,6 @@ const sortedOptions = (catalog) =>
 const skillOptions = sortedOptions(skills);
 const powerOptions = sortedOptions(generalPowers);
 const tormentaPowerOptions = sortedOptions(tormentaPowers);
-
-function labelForId(id) {
-  return id
-    .replaceAll("-", " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
-const featureLabels = {
-  versatile: "Versátil",
-  "rock-knowledge": "Conhecimento das Rochas",
-  "slow-and-steady": "Devagar e Sempre",
-  "tough-as-stone": "Duro como Pedra",
-  "heredrimm-tradition": "Tradição de Heredrimm",
-  "friend-of-plants": "Amiga das Plantas",
-  "allihanna-armor": "Armadura de Allihanna",
-  "wild-empathy": "Empatia Selvagem",
-  "grace-of-glorienn": "Graça de Glórienn",
-  "magical-blood": "Sangue Mágico",
-  "elven-senses": "Sentidos Élficos",
-  ingenious: "Engenhosidade",
-  spelunker: "Espelunqueiro",
-  "slender-pest": "Peste Esguia",
-  "street-rat": "Rato das Ruas",
-  "spawn-of-tormenta": "Cria da Tormenta",
-  deformity: "Deformidade",
-  horns: "Chifres",
-  "rigid-hide": "Couro Rígido",
-  scent: "Faro",
-  "fear-of-heights": "Medo de Altura",
-  wishes: "Desejos",
-  "elemental-resistance": "Resistência Elemental",
-  "mystic-tattoo": "Tatuagem Mística",
-  chassis: "Chassi",
-  "artificial-creature": "Criatura Artificial",
-  "created-purpose": "Propósito de Criação",
-  "elemental-source": "Fonte Elemental",
-  thrower: "Arremessador",
-  "small-and-stout": "Pequeno e Rechonchudo",
-  "saving-luck": "Sorte Salvadora",
-  hybrid: "Híbrido",
-  "fragile-bones": "Ossos Frágeis",
-  vanguard: "Vanguardista",
-  "spawn-of-megalokk": "Cria de Megalokk",
-  "venomous-nature": "Natureza Venenosa",
-  "stunning-gaze": "Olhar Atordoante",
-  "bone-armor": "Armadura Óssea",
-  "posthumous-memory": "Memória Póstuma",
-  "skeletal-nature": "Natureza Esquelética",
-  "price-of-undeath": "Preço da Não Vida",
-  "song-of-the-seas": "Canção dos Mares",
-  "master-of-the-trident": "Mestre do Tridente",
-  "amphibious-transformation": "Transformação Anfíbia",
-  "butterfly-wings": "Asas de Borboleta",
-  "nature-spirit": "Espírito da Natureza",
-  "faerie-magic": "Magia das Fadas",
-  "divine-heritage": "Herança Divina",
-  "holy-light": "Luz Sagrada (Aggelus)",
-  "unholy-shadows": "Sombras Profanas (Sulfure)",
-  "foul-odor": "Mau Cheiro",
-  bite: "Mordida",
-  reptilian: "Reptiliano",
-  "cold-blooded": "Sangue Frio",
-  "arcanist-path": "Caminho do Arcanista",
-  spellcasting: "Conjuração",
-  "spells-circle-1": "Magias de 1º círculo",
-  "rage-2": "Fúria +2",
-  "inspiration-1": "Inspiração +1",
-  audacity: "Audácia",
-  insolence: "Insolência",
-  "prey-mark-1d4": "Marca da Presa (1d4)",
-  tracker: "Rastreador",
-  "bulwark-2": "Baluarte +2",
-  "code-of-honor": "Código de Honra",
-  "faithful-devotee": "Devoto Fiel",
-  tough: "Durão",
-  "special-attack-4": "Ataque Especial +4",
-  ingenuity: "Engenhosidade",
-  prototype: "Protótipo",
-  "sneak-attack-1d6": "Ataque Furtivo (1d6)",
-  expertise: "Especialista",
-  "brawl-1d6": "Briga (1d6)",
-  "lightning-blow": "Golpe Relâmpago",
-  "self-confidence": "Autoconfiança",
-  spoils: "Espólios",
-  pride: "Orgulho",
-  blessed: "Abençoado",
-  "hero-code": "Código do Herói",
-  "divine-strike-1d8": "Golpe Divino (1d8)",
-  ...classFeatureLabels,
-};
 
 function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
   const selections = {
@@ -739,7 +659,7 @@ function CharacterCreator() {
             <option value="">Selecione</option>
             {allowedOptions.map((specialization) => (
               <option value={specialization} key={specialization}>
-                {labelForId(specialization)}
+                {getCraftSpecializationLabel(specialization)}
               </option>
             ))}
           </select>
@@ -894,18 +814,13 @@ function CharacterCreator() {
     const powerMatch = requirement.match(/^poder (.+)$/);
     if (powerMatch) {
       const id = powerMatch[1];
-      return (
-        generalPowers[id]?.name ||
-        tormentaPowers[id]?.name ||
-        grantedPowers[id]?.name ||
-        labelForId(id)
-      );
+      return getPowerName(id);
     }
 
     const skillMatch = requirement.match(/^treinamento em (.+)$/);
     if (skillMatch) {
       const id = skillMatch[1];
-      return skills[id]?.name || labelForId(id);
+      return getSkillName(id);
     }
 
     const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
@@ -914,30 +829,26 @@ function CharacterCreator() {
       return attribute ? attribute + " " + attributeMatch[2] : requirement;
     }
 
-    const proficiencyLabels = {
-      "heavy-armor": "armaduras pesadas",
-      shields: "escudos",
-      "martial-weapons": "armas marciais",
-      "chosen-weapon": "arma escolhida",
-    };
     if (requirement.startsWith("proficiência: ")) {
       const id = requirement.slice("proficiência: ".length);
-      return "proficiência em " + (proficiencyLabels[id] || labelForId(id));
+      return (
+        "proficiência em " + getProficiencyLabel(id).toLocaleLowerCase("pt-BR")
+      );
     }
 
     if (requirement.startsWith("habilidade de classe ")) {
       const id = requirement.slice("habilidade de classe ".length);
-      return featureLabels[id] || labelForId(id);
+      return getFeatureLabel(id);
     }
 
     if (requirement.startsWith("devoção a ")) {
       const id = requirement.slice("devoção a ".length);
-      return "devoção a " + (deities[id]?.name || labelForId(id));
+      return "devoção a " + getDeityName(id);
     }
 
     if (requirement.startsWith("classe ")) {
       const id = requirement.slice("classe ".length);
-      return classes[id]?.name || labelForId(id);
+      return getClassName(id);
     }
 
     return requirement;
@@ -983,12 +894,7 @@ function CharacterCreator() {
   }, new Map());
   const selectedPowerNames = [...selectedPowerCounts.entries()].map(
     ([id, count]) => {
-      const name =
-        originPowers[id]?.name ||
-        generalPowers[id]?.name ||
-        grantedPowers[id]?.name ||
-        tormentaPowers[id]?.name ||
-        labelForId(id);
+      const name = getPowerName(id);
 
       return count > 1 ? name + " (" + count + "x)" : name;
     },
@@ -1000,7 +906,7 @@ function CharacterCreator() {
   const classFeatureNames = getClassLevelFeatures(
     draft.classId,
     1,
-  ).features.map((id) => featureLabels[id] || labelForId(id));
+  ).features.map((id) => getFeatureLabel(id));
   const craftSpecializationLabels = [
     fixedSkills.includes("craft") &&
       draft.skillSpecializations.fixedClassSkills,
@@ -1028,14 +934,7 @@ function CharacterCreator() {
     .map((value) => value.trim());
   const formattedCraftSpecializationLabels = craftSpecializationLabels.map(
     (value) => {
-      const knownSpecializations = {
-        alchemist: "Alquimista",
-        cook: "Cozinheiro",
-        farmer: "Fazendeiro",
-        miner: "Minerador",
-      };
-
-      return knownSpecializations[value] || value;
+      return CRAFT_SPECIALIZATION_LABELS[value] || value;
     },
   );
   const skillSummaryRows = Object.keys(skills).flatMap((id) => {
@@ -1234,10 +1133,7 @@ function CharacterCreator() {
             {[0, 1].map((index) => (
               <label className={styles.field} key={index}>
                 <span>
-                  {choiceId === "songOfTheSeas"
-                    ? "Canto dos Mares"
-                    : "Magia das Fadas"}{" "}
-                  — magia {index + 1}
+                  {getRaceChoiceLabel(choiceId)} — magia {index + 1}
                 </span>
                 <select
                   value={(draft.raceSelections[choiceId] || [])[index] || ""}
@@ -1250,7 +1146,7 @@ function CharacterCreator() {
                   <option value="">Selecione</option>
                   {allowedValues.map((value) => (
                     <option value={value} key={value}>
-                      {labelForId(value)}
+                      {getRaceChoiceValueLabel(value)}
                     </option>
                   ))}
                 </select>
@@ -1262,7 +1158,7 @@ function CharacterCreator() {
 
       return (
         <label className={styles.field} key={choiceId}>
-          <span>{labelForId(choiceId)}</span>
+          <span>{getRaceChoiceLabel(choiceId)}</span>
           <select
             value={draft.raceSelections[choiceId] || ""}
             onChange={(event) =>
@@ -1272,7 +1168,7 @@ function CharacterCreator() {
             <option value="">Selecione</option>
             {allowedValues.map((value) => (
               <option value={value} key={value}>
-                {labelForId(value)}
+                {getRaceChoiceValueLabel(value)}
               </option>
             ))}
           </select>
@@ -1312,7 +1208,7 @@ function CharacterCreator() {
   });
   const progressionClassFeatureNames = progressionSummary?.classFeaturesByLevel
     ?.flatMap(({ features }) => features)
-    .map((id) => featureLabels[id] || labelForId(id));
+    .map((id) => getFeatureLabel(id));
   const summaryClassFeatureNames =
     progressionClassFeatureNames?.length > 0
       ? [...new Set(progressionClassFeatureNames)]
@@ -2106,7 +2002,7 @@ function CharacterCreator() {
               <div className={styles.pillList}>
                 {fixedSkills.map((id) => (
                   <span className={styles.pill} key={id}>
-                    {skills[id]?.name || labelForId(id)}
+                    {getSkillName(id)}
                   </span>
                 ))}
               </div>
@@ -2144,7 +2040,7 @@ function CharacterCreator() {
                               )
                             }
                           />
-                          {skills[id]?.name || labelForId(id)}
+                          {getSkillName(id)}
                         </label>
                       ))}
                     </div>
@@ -2162,7 +2058,7 @@ function CharacterCreator() {
                 name="Perícias da classe"
                 options={(classSkillRules?.chooseFrom || []).map((id) => ({
                   id,
-                  name: skills[id]?.name || labelForId(id),
+                  name: getSkillName(id),
                 }))}
                 selected={draft.classSkills}
                 disabledIds={[
@@ -2309,7 +2205,7 @@ function CharacterCreator() {
                         name="Perícias da origem"
                         options={selectedOrigin.skills.map((id) => ({
                           id,
-                          name: skills[id]?.name || labelForId(id),
+                          name: getSkillName(id),
                         }))}
                         selected={draft.originSkills}
                         disabledIds={getUnavailableSkillIds("originSkills")}
@@ -2340,11 +2236,7 @@ function CharacterCreator() {
                         options={getPowerOptions(
                           selectedOrigin.powers.map((id) => ({
                             id,
-                            name:
-                              originPowers[id]?.name ||
-                              generalPowers[id]?.name ||
-                              grantedPowers[id]?.name ||
-                              labelForId(id),
+                            name: getPowerName(id),
                             requirements:
                               generalPowers[id]?.requirements ||
                               grantedPowers[id]?.requirements ||

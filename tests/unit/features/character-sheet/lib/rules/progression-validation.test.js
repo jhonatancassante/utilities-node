@@ -1,4 +1,4 @@
-import { spells } from "@/features/character-sheet/lib/rules/data/spells.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 describe("progressão de personagens de Tormenta20", () => {
