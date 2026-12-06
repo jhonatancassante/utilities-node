@@ -1,7 +1,7 @@
 import SelectField from "@/components/SelectField";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 
-import styles from "@/features/character-sheet/components/EquipmentInventory/EquipmentInventory.module.css";
+import { InventoryGrid } from "@/features/character-sheet/components/InventorySection";
 
 function describe(armor) {
   return `${armor.name} — Defesa +${armor.defenseBonus}, penalidade ${armor.armorPenalty}`;
@@ -22,7 +22,7 @@ function EquippedGear({ equipment, onChange }) {
     );
 
   return (
-    <div className={styles.equipmentGrid}>
+    <InventoryGrid>
       <SelectField
         label="Armadura vestida"
         compact
@@ -49,7 +49,7 @@ function EquippedGear({ equipment, onChange }) {
           </option>
         ))}
       </SelectField>
-    </div>
+    </InventoryGrid>
   );
 }
 

@@ -10,7 +10,11 @@ import {
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import {
+  SheetFieldGrid,
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
 
 function ClassSection({ character }) {
   const {
@@ -25,12 +29,12 @@ function ClassSection({ character }) {
   return (
     <>
       {draft.classId === "rogue" && (
-        <div className={styles.subsection}>
+        <SheetSubSection>
           <h3>Especialista</h3>
-          <p className={styles.helper}>
+          <SheetHelper>
             Escolha {Math.max(1, validation.attributes?.intelligence || 0)}{" "}
             perícia(s) nas quais o personagem já seja treinado.
-          </p>
+          </SheetHelper>
           <ToggleList
             name="Perícias de Especialista"
             options={skillOptions
@@ -45,11 +49,11 @@ function ClassSection({ character }) {
           <FieldError id="initial-specialist-error">
             {getFieldErrors("especialista").join(" ")}
           </FieldError>
-        </div>
+        </SheetSubSection>
       )}
 
       {draft.classId === "inventor" && (
-        <div className={styles.subsection}>
+        <SheetSubSection>
           <h3>Protótipo inicial</h3>
           <SelectField
             label="Tipo de protótipo"
@@ -94,13 +98,13 @@ function ClassSection({ character }) {
           )}
           {draft.classFeatureChoices?.prototype?.type ===
             "alchemical-items" && (
-            <div className={styles.subsection}>
+            <SheetSubSection>
               <strong>Itens alquímicos (10)</strong>
               {Array.from({ length: 10 }, (_, itemIndex) => {
                 const item =
                   draft.classFeatureChoices.prototype.items?.[itemIndex] || {};
                 return (
-                  <div className={styles.fieldGrid} key={itemIndex}>
+                  <SheetFieldGrid key={itemIndex}>
                     <TextField
                       label={<>Item {itemIndex + 1}</>}
                       value={item.name || ""}
@@ -127,24 +131,24 @@ function ClassSection({ character }) {
                       }
                       placeholder="Preço"
                     />
-                  </div>
+                  </SheetFieldGrid>
                 );
               })}
               <FieldError id="initial-prototype-items-error">
                 {getFieldErrors("protótipo alquímico", "t$ 500").join(" ")}
               </FieldError>
-            </div>
+            </SheetSubSection>
           )}
-        </div>
+        </SheetSubSection>
       )}
 
       {SPELLCASTING_CLASS_IDS.includes(draft.classId) && (
-        <section className={styles.subsection}>
+        <SheetSubSection as="section">
           <h3>Conjuração e magias iniciais</h3>
-          <p className={styles.helper}>
+          <SheetHelper>
             As escolas e as magias conhecidas são definidas durante a criação do
             personagem.
-          </p>
+          </SheetHelper>
 
           {["bard", "druid"].includes(draft.classId) && (
             <>
@@ -169,19 +173,19 @@ function ClassSection({ character }) {
           )}
 
           {draft.classId === "arcanist" && !draft.classChoices.magicPath && (
-            <p className={styles.helper}>
+            <SheetHelper>
               Selecione o caminho do Arcanista para liberar as escolhas de
               magias iniciais.
-            </p>
+            </SheetHelper>
           )}
 
           {initialSpellcastingProgress && (
             <>
-              <p className={styles.helper}>
+              <SheetHelper>
                 {initialSpellcastingProgress.knownSpells} magias conhecidas ·
                 círculo máximo {initialSpellcastingProgress.maximumCircle}
-              </p>
-              <div className={styles.fieldGrid}>
+              </SheetHelper>
+              <SheetFieldGrid>
                 {Array.from(
                   { length: initialSpellcastingProgress.knownSpells },
                   (_, index) => {
@@ -236,10 +240,10 @@ function ClassSection({ character }) {
                     );
                   },
                 )}
-              </div>
+              </SheetFieldGrid>
             </>
           )}
-        </section>
+        </SheetSubSection>
       )}
     </>
   );

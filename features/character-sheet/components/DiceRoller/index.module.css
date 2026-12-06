@@ -1,0 +1,5 @@
+.originSalary {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}

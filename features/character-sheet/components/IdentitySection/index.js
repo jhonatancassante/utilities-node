@@ -1,21 +1,20 @@
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import SheetSection, {
+  SheetFieldGrid,
+} from "@/features/character-sheet/components/SheetSection";
 
 function IdentitySection({ character }) {
   const { draft, actions, getFieldErrors } = character;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionTitle}>
-        <span className={styles.step}>01</span>
-        <div>
-          <h2>Identidade</h2>
-          <p>O primeiro passo de toda grande história.</p>
-        </div>
-      </div>
-      <div className={styles.fieldGrid}>
+    <SheetSection
+      step="01"
+      title="Identidade"
+      description="O primeiro passo de toda grande história."
+    >
+      <SheetFieldGrid>
         <TextField
           label="Nome do personagem"
           errorId="character-name-error"
@@ -36,8 +35,8 @@ function IdentitySection({ character }) {
           <option value="female">Feminino</option>
           <option value="other">Outro / não binário</option>
         </SelectField>
-      </div>
-    </section>
+      </SheetFieldGrid>
+    </SheetSection>
   );
 }
 

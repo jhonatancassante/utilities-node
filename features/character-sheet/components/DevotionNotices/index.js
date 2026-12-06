@@ -3,7 +3,8 @@ import { hasMutuallyExclusiveSelections } from "@/features/character-sheet/lib/r
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 
-import styles from "@/features/character-sheet/components/CharacterProgression/CharacterProgression.module.css";
+import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import styles from "./index.module.css";
 
 function DevotionNotices({ progress }) {
   const {
@@ -28,13 +29,13 @@ function DevotionNotices({ progress }) {
       {missingDevotionClasses.length > 0 && (
         <div className={styles.devotionSection}>
           <h3>Devoção pendente</h3>
-          <p className={styles.note}>
+          <ProgressionNote>
             {missingDevotionClasses
               .map((classId) => classes[classId].name)
               .join(", ")}{" "}
             exige(m) uma escolha de devoção. Faça essa escolha no campo Devoção
             da criação inicial para manter uma única devoção na ficha.
-          </p>
+          </ProgressionNote>
           <Button className={styles.alignStart} onClick={focusDeityField}>
             Ir para devoção na criação
           </Button>
@@ -44,14 +45,14 @@ function DevotionNotices({ progress }) {
       {deity && !deityEligibility.eligible && (
         <div className={styles.devotionSection}>
           <h3>Devoção incompatível com a multiclasse</h3>
-          <p className={styles.note}>
+          <ProgressionNote>
             {deityEligibility.reason}
             {incompatibleDeityClasses.length > 0 &&
               ` Classes mais restritas: ${incompatibleDeityClasses
                 .map((classId) => classes[classId].name)
                 .join(", ")}.`}{" "}
             Ajuste a devoção no campo da criação inicial.
-          </p>
+          </ProgressionNote>
           <Button className={styles.alignStart} onClick={focusDeityField}>
             Ajustar devoção na criação
           </Button>
@@ -78,11 +79,11 @@ function DevotionNotices({ progress }) {
       {additionalDeityPowerRequired && selectedDeity && (
         <div className={styles.devotionSection}>
           <h3>Poder concedido da multiclasse</h3>
-          <p className={styles.note}>
+          <ProgressionNote>
             A habilidade Abençoado do Paladino, assim como a entrada em Clérigo
             ou Druida, exige dois poderes concedidos. Selecione aqui o poder
             adicional da mesma divindade escolhida na criação.
-          </p>
+          </ProgressionNote>
           <div className={styles.deityPowerList}>
             <strong>
               Poderes concedidos ({deityPowers.length}/{deityPowerCount})

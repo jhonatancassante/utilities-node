@@ -3,7 +3,11 @@ import NumberField from "@/components/NumberField";
 import EquipmentInventory from "@/features/character-sheet/components/EquipmentInventory";
 import { initialMoneyByLevel } from "@/features/character-sheet/lib/rules/starting-money.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import SheetSection, {
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
+import styles from "./index.module.css";
 
 function EquipmentSection({ character }) {
   const {
@@ -17,17 +21,11 @@ function EquipmentSection({ character }) {
   } = character;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionTitle}>
-        <span className={styles.step}>07</span>
-        <div>
-          <h2>Equipamentos e carga</h2>
-          <p>
-            Selecione armadura, escudo e itens transportados para atualizar
-            Defesa, perícias e deslocamento.
-          </p>
-        </div>
-      </div>
+    <SheetSection
+      step="07"
+      title="Equipamentos e carga"
+      description="Selecione armadura, escudo e itens transportados para atualizar Defesa, perícias e deslocamento."
+    >
       <EquipmentInventory
         value={draft.equipment}
         onChange={(equipment) => actions.set("equipment", equipment)}
@@ -40,13 +38,13 @@ function EquipmentSection({ character }) {
         summary={validation.equipmentLoad}
         movement={validation.derivedStats?.movement}
       />
-      <div className={styles.subsection}>
+      <SheetSubSection>
         <h3>Dinheiro inicial</h3>
-        <p className={styles.helper}>
+        <SheetHelper>
           {progressionSummary?.characterLevel > 1
             ? "Valor fixo da Tabela 3-1 para o nível atual. O valor é atualizado automaticamente ao subir ou descer de nível."
             : "No 1º nível, role 4d6 e some os resultados para determinar o dinheiro inicial."}
-        </p>
+        </SheetHelper>
         {progressionSummary?.characterLevel === 1 ? (
           <div className={styles.actions}>
             <Button onClick={actions.rollInitialMoney}>Rolar 4d6 T$</Button>
@@ -89,13 +87,13 @@ function EquipmentSection({ character }) {
           />
         )}
         {progressionSummary?.characterLevel === 1 && initialMoney === null && (
-          <p className={`${styles.helper} ${styles.moneyNote}`}>
+          <SheetHelper spaced>
             Ao retornar ao 1º nível, o saldo é zerado para uma nova rolagem de
             4d6.
-          </p>
+          </SheetHelper>
         )}
-      </div>
-    </section>
+      </SheetSubSection>
+    </SheetSection>
   );
 }
 

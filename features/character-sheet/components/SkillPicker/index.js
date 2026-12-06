@@ -4,7 +4,11 @@ import CraftSpecializationField from "@/features/character-sheet/components/Craf
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import { getSkillName } from "@/features/character-sheet/lib/labels.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import SheetSection, {
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
+import styles from "./index.module.css";
 
 function SkillPicker({ character }) {
   const { draft, actions, view, getFieldErrors } = character;
@@ -18,15 +22,12 @@ function SkillPicker({ character }) {
   } = view;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionTitle}>
-        <span className={styles.step}>04</span>
-        <div>
-          <h2>Perícias</h2>
-          <p>Treinamentos da classe e perícias adicionais por Inteligência.</p>
-        </div>
-      </div>
-      <div className={styles.subsection}>
+    <SheetSection
+      step="04"
+      title="Perícias"
+      description="Treinamentos da classe e perícias adicionais por Inteligência."
+    >
+      <SheetSubSection>
         <h3>Perícias fixas da classe</h3>
         <div className={styles.pillList}>
           {fixedSkills.map((id) => (
@@ -42,10 +43,10 @@ function SkillPicker({ character }) {
             selected={fixedSkills}
           />
         }
-        <p className={styles.helper}>
+        <SheetHelper>
           Os poderes específicos da classe são escolhas de evolução. Esta ficha
           inicial representa o 1º nível, antes dessas escolhas.
-        </p>
+        </SheetHelper>
         {classSkillRules?.chooseGroups?.map((group, index) => {
           const unavailableGroupSkills = getUnavailableSkillIds(
             "classSkillGroupSelections",
@@ -155,12 +156,12 @@ function SkillPicker({ character }) {
             </FieldError>
           </>
         ) : (
-          <p className={styles.helper}>
+          <SheetHelper>
             O modificador final de Inteligência não concede perícias adicionais.
-          </p>
+          </SheetHelper>
         )}
-      </div>
-    </section>
+      </SheetSubSection>
+    </SheetSection>
   );
 }
 

@@ -2,7 +2,10 @@ import SelectField from "@/components/SelectField";
 import {} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 import {} from "@/features/character-sheet/lib/rules/starting-items.js";
 
-import styles from "@/features/character-sheet/components/EquipmentInventory/EquipmentInventory.module.css";
+import InventorySection, {
+  InventoryGrid,
+  InventoryNote,
+} from "@/features/character-sheet/components/InventorySection";
 
 function StartingEquipment({
   classId,
@@ -13,14 +16,13 @@ function StartingEquipment({
   martialWeapons,
 }) {
   return (
-    <section className={styles.startingSection}>
-      <h3>Equipamento inicial da classe</h3>
-      <p className={styles.note}>
+    <InventorySection title="Equipamento inicial da classe">
+      <InventoryNote>
         Mochila, saco de dormir e traje de viajante são adicionados
         automaticamente. As armas e a armadura seguem as proficiências da
         classe.
-      </p>
-      <div className={styles.equipmentGrid}>
+      </InventoryNote>
+      <InventoryGrid>
         <SelectField
           label="Arma simples"
           compact
@@ -77,16 +79,16 @@ function StartingEquipment({
             )}
           </SelectField>
         )}
-      </div>
+      </InventoryGrid>
       {selectedClass?.proficiencies.includes("shields") && (
-        <p className={styles.note}>
+        <InventoryNote>
           Escudo leve adicionado automaticamente por sua proficiência.
-        </p>
+        </InventoryNote>
       )}
       {classId === "arcanist" && (
-        <p className={styles.note}>Arcanistas começam sem armadura.</p>
+        <InventoryNote>Arcanistas começam sem armadura.</InventoryNote>
       )}
-    </section>
+    </InventorySection>
   );
 }
 

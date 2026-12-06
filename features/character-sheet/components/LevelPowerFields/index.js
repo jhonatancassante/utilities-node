@@ -14,7 +14,8 @@ import {
   proficiencyOptions,
   extraPowerOptions,
 } from "@/features/character-sheet/lib/progression-options.js";
-import styles from "@/features/character-sheet/components/CharacterProgression/CharacterProgression.module.css";
+import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import styles from "./index.module.css";
 
 function LevelPowerFields({ progress, level }) {
   const {
@@ -38,11 +39,11 @@ function LevelPowerFields({ progress, level }) {
   return (
     <>
       {classLevel === 1 ? (
-        <p className={styles.note}>
+        <ProgressionNote>
           Primeiro nível nesta classe: recebe as habilidades de 1º nível, mas
           não escolhe poder de classe nem recebe novamente as perícias e
           proficiências iniciais.
-        </p>
+        </ProgressionNote>
       ) : (
         <div className={styles.powerFields}>
           <SelectField
@@ -59,19 +60,18 @@ function LevelPowerFields({ progress, level }) {
             <option value="tormenta">Poder da Tormenta</option>
           </SelectField>
           {powerType && (
-            <div className={styles.field}>
-              <span>Poder escolhido</span>
-              <PowerChoiceList
-                name="Poder escolhido"
-                options={powerOptions}
-                selected={entry.power?.id || ""}
-                onChange={(value) => handlePowerChange(index, value)}
-                emptyLabel="Selecione um poder"
-              />
-            </div>
+            <PowerChoiceList
+              label="Poder escolhido"
+              compact
+              name="Poder escolhido"
+              options={powerOptions}
+              selected={entry.power?.id || ""}
+              onChange={(value) => handlePowerChange(index, value)}
+              emptyLabel="Selecione um poder"
+            />
           )}
           {selectedPower?.effectDescription && (
-            <p className={styles.note}>{selectedPower.effectDescription}</p>
+            <ProgressionNote>{selectedPower.effectDescription}</ProgressionNote>
           )}
           {selectedPower?.effect?.learnSpell &&
             typeof selectedPower.effect.learnSpell === "object" && (
@@ -147,10 +147,10 @@ function LevelPowerFields({ progress, level }) {
           )}
           {entry.power?.id === "spirit-totem" &&
             entry.power?.options?.totemId && (
-              <p className={styles.note}>
+              <ProgressionNote>
                 Magia concedida:{" "}
                 {barbarianTotems[entry.power.options.totemId]?.spell}
-              </p>
+              </ProgressionNote>
             )}
           {extraPowerOptions[entry.power?.id] && (
             <SelectField

@@ -12,7 +12,7 @@ import {
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import { SheetFieldGrid } from "@/features/character-sheet/components/SheetSection";
 
 function RaceChoiceField({ character, choiceId, allowedValues }) {
   const { draft, actions } = character;
@@ -20,7 +20,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
   if (choiceId === "posthumousMemory") {
     const selected = draft.raceSelections.posthumousMemory || {};
     return (
-      <div className={styles.fieldGrid} key={choiceId}>
+      <SheetFieldGrid key={choiceId}>
         <SelectField
           label="Memória Póstuma"
           value={selected.type || ""}
@@ -74,21 +74,19 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
           </>
         )}
         {selected.type === "general-power" && (
-          <div className={styles.field}>
-            <span>Poder geral</span>
-            <PowerChoiceList
-              name="Poder geral da Memória Póstuma"
-              options={getPowerOptions(powerOptions, "posthumousMemoryPower")}
-              selected={selected.id || ""}
-              onChange={(id) =>
-                actions.setNested("raceSelections", choiceId, {
-                  ...selected,
-                  id,
-                })
-              }
-              emptyLabel="Selecione um poder"
-            />
-          </div>
+          <PowerChoiceList
+            label="Poder geral"
+            name="Poder geral da Memória Póstuma"
+            options={getPowerOptions(powerOptions, "posthumousMemoryPower")}
+            selected={selected.id || ""}
+            onChange={(id) =>
+              actions.setNested("raceSelections", choiceId, {
+                ...selected,
+                id,
+              })
+            }
+            emptyLabel="Selecione um poder"
+          />
         )}
         {selected.type === "humanoid-race-feature" && (
           <SelectField
@@ -111,7 +109,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
               ))}
           </SelectField>
         )}
-      </div>
+      </SheetFieldGrid>
     );
   }
 
@@ -140,16 +138,15 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
 
   if (choiceId === "generalPower") {
     return (
-      <div className={styles.field} key={choiceId}>
-        <span>Propósito de Criação — poder geral</span>
-        <PowerChoiceList
-          name="Poder geral de Propósito de Criação"
-          options={getPowerOptions(powerOptions, "generalPower")}
-          selected={draft.raceSelections[choiceId] || ""}
-          onChange={(id) => actions.setNested("raceSelections", choiceId, id)}
-          emptyLabel="Selecione um poder"
-        />
-      </div>
+      <PowerChoiceList
+        key={choiceId}
+        label="Propósito de Criação — poder geral"
+        name="Poder geral de Propósito de Criação"
+        options={getPowerOptions(powerOptions, "generalPower")}
+        selected={draft.raceSelections[choiceId] || ""}
+        onChange={(id) => actions.setNested("raceSelections", choiceId, id)}
+        emptyLabel="Selecione um poder"
+      />
     );
   }
 
@@ -157,7 +154,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
     const isPair = ["songOfTheSeas", "faerieMagic"].includes(choiceId);
     if (isPair) {
       return (
-        <div className={styles.fieldGrid} key={choiceId}>
+        <SheetFieldGrid key={choiceId}>
           {[0, 1].map((index) => (
             <SelectField
               label={
@@ -181,7 +178,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
               ))}
             </SelectField>
           ))}
-        </div>
+        </SheetFieldGrid>
       );
     }
 

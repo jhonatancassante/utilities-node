@@ -9,7 +9,10 @@ import { getWeaponOptions } from "@/features/character-sheet/lib/rules/inventory
 import {} from "@/features/character-sheet/lib/rules/starting-items.js";
 
 import DiceRoller from "@/features/character-sheet/components/DiceRoller";
-import styles from "@/features/character-sheet/components/EquipmentInventory/EquipmentInventory.module.css";
+import InventorySection, {
+  InventoryNote,
+} from "@/features/character-sheet/components/InventorySection";
+import styles from "./index.module.css";
 
 function WeaponChoiceField({
   label,
@@ -51,8 +54,7 @@ function OriginEquipment({
   originMoneyBonus,
 }) {
   return (
-    <section className={styles.startingSection}>
-      <h3>Equipamento inicial da origem</h3>
+    <InventorySection title="Equipamento inicial da origem">
       {originEntries.map((entry, index) => {
         const weaponOptions = getWeaponOptions(entry.item || "");
         const choice = originChoices[index] || {};
@@ -168,10 +170,10 @@ function OriginEquipment({
                 >
                   Adicionar outro item
                 </Button>
-                <p className={styles.note}>
+                <InventoryNote>
                   Valor total máximo: T$ {entry.maximumTotalValue}. A escolha
                   depende da aprovação do mestre.
-                </p>
+                </InventoryNote>
               </div>
             )}
             {entry.chooseSkill && (
@@ -206,9 +208,9 @@ function OriginEquipment({
               />
             )}
             {entry.chooseSkill && !choice.skillId && (
-              <p className={styles.note}>
+              <InventoryNote>
                 Selecione a perícia para concluir este item.
-              </p>
+              </InventoryNote>
             )}
             {entry.dice && (
               <DiceRoller
@@ -217,12 +219,12 @@ function OriginEquipment({
                 lastResult={originMoneyBonus}
               />
             )}
-            {entry.effect && <p className={styles.note}>{entry.effect}</p>}
+            {entry.effect && <InventoryNote>{entry.effect}</InventoryNote>}
             {entry.apparentValue !== undefined && (
-              <p className={styles.note}>
+              <InventoryNote>
                 Valor aparente: T$ {entry.apparentValue}; valor real: T${" "}
                 {entry.actualValue}.
-              </p>
+              </InventoryNote>
             )}
           </div>
         );
@@ -240,7 +242,7 @@ function OriginEquipment({
           </p>
         </HelpToggle>
       </div>
-    </section>
+    </InventorySection>
   );
 }
 

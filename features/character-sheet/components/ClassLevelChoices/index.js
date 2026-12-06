@@ -12,7 +12,10 @@ import {
   hunterTerrainOptions,
   skillOptions,
 } from "@/features/character-sheet/lib/progression-options.js";
-import styles from "@/features/character-sheet/components/CharacterProgression/CharacterProgression.module.css";
+import ProgressionNote, {
+  ClassChoiceFields,
+} from "@/features/character-sheet/components/ProgressionNote";
+import styles from "./index.module.css";
 
 function ClassLevelChoices({ progress, level }) {
   const {
@@ -27,16 +30,16 @@ function ClassLevelChoices({ progress, level }) {
   return (
     <>
       {classId === "rogue" && classLevel === 1 && (
-        <div className={styles.classChoiceFields}>
+        <ClassChoiceFields>
           <strong>
             Especialista (
             {entry.featureChoices?.specialistSkillIds?.length || 0}/
             {Math.max(1, context.character.attributes.intelligence || 0)})
           </strong>
-          <p className={styles.note}>
+          <ProgressionNote>
             Escolha perícias treinadas. Ao usar Especialista, você poderá gastar
             1 PM para dobrar o bônus de treinamento.
-          </p>
+          </ProgressionNote>
           {skillOptions
             .filter((skill) =>
               context.character.trainedSkills.includes(skill.id),
@@ -65,11 +68,11 @@ function ClassLevelChoices({ progress, level }) {
                 </label>
               );
             })}
-        </div>
+        </ClassChoiceFields>
       )}
 
       {classId === "inventor" && classLevel === 1 && (
-        <div className={styles.classChoiceFields}>
+        <ClassChoiceFields>
           <SelectField
             label="Protótipo inicial"
             compact
@@ -151,11 +154,11 @@ function ClassLevelChoices({ progress, level }) {
               })}
             </div>
           )}
-        </div>
+        </ClassChoiceFields>
       )}
 
       {classId === "hunter" && [3, 7, 11, 15, 19].includes(classLevel) && (
-        <div className={styles.classChoiceFields}>
+        <ClassChoiceFields>
           <strong>Explorador</strong>
           {classLevel > 3 && (
             <SelectField
@@ -228,7 +231,7 @@ function ClassLevelChoices({ progress, level }) {
                 </option>
               ))}
           </SelectField>
-        </div>
+        </ClassChoiceFields>
       )}
 
       {classId === "knight" && classLevel === 5 && (

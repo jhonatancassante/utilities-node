@@ -10,7 +10,7 @@ import ProgressionOverview from "@/features/character-sheet/components/Progressi
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
 import useCharacterProgression from "@/features/character-sheet/hooks/use-character-progression.js";
 
-import styles from "./CharacterProgression.module.css";
+import styles from "./index.module.css";
 
 function CharacterProgression(props) {
   const progress = useCharacterProgression(props);

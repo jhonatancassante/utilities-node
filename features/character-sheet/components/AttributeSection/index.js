@@ -9,7 +9,10 @@ import {
   ATTRIBUTE_POINT_BUY_COSTS,
 } from "@/features/character-sheet/lib/rules/constants.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import SheetSection, {
+  SheetHelper,
+} from "@/features/character-sheet/components/SheetSection";
+import styles from "./index.module.css";
 
 function AttributeSection({ character }) {
   const {
@@ -23,18 +26,15 @@ function AttributeSection({ character }) {
   const { pointsSpent, remainingPoints } = pointBuy;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionTitle}>
-        <span className={styles.step}>03</span>
-        <div>
-          <h2>Atributos</h2>
-          <p>
-            {draft.attributeMethod === "point-buy"
-              ? "Distribua os 10 pontos da compra de atributos."
-              : "Distribua os modificadores obtidos nas rolagens."}
-          </p>
-        </div>
-      </div>
+    <SheetSection
+      step="03"
+      title="Atributos"
+      description={
+        draft.attributeMethod === "point-buy"
+          ? "Distribua os 10 pontos da compra de atributos."
+          : "Distribua os modificadores obtidos nas rolagens."
+      }
+    >
       <SelectField
         label="Método de distribuição"
         value={draft.attributeMethod}
@@ -177,11 +177,11 @@ function AttributeSection({ character }) {
           )
           .join(" ")}
       </FieldError>
-      <p className={styles.helper}>
+      <SheetHelper>
         Os modificadores raciais e as escolhas flexíveis são aplicados
         automaticamente após a distribuição.
-      </p>
-    </section>
+      </SheetHelper>
+    </SheetSection>
   );
 }
 

@@ -1,0 +1,56 @@
+.devotionSection {
+  display: grid;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color);
+}
+
+.devotionSection h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.deityPowerList {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.deityPowerList > strong {
+  font-size: 0.85rem;
+}
+
+.deityPowerOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.deityPowerOption input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.deityPowerOption span {
+  display: grid;
+  gap: 3px;
+}
+
+.deityPowerOption strong {
+  font-size: 0.82rem;
+}
+
+.deityPowerOption small {
+  color: var(--danger);
+  font-size: 0.74rem;
+}
+
+.alignStart {
+  justify-self: start;
+}

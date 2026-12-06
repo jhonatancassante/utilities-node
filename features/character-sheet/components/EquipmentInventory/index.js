@@ -22,7 +22,8 @@ import EquippedGear from "@/features/character-sheet/components/EquippedGear";
 import InventoryRow from "@/features/character-sheet/components/InventoryRow";
 import OriginEquipment from "@/features/character-sheet/components/OriginEquipment";
 import StartingEquipment from "@/features/character-sheet/components/StartingEquipment";
-import styles from "./EquipmentInventory.module.css";
+import { InventoryNote } from "@/features/character-sheet/components/InventorySection";
+import styles from "./index.module.css";
 
 function createCustomItemId() {
   return "custom-" + Date.now();
@@ -353,7 +354,7 @@ function EquipmentInventory({
           ))}
         </ul>
       ) : (
-        <p className={styles.note}>Nenhum item adicional no inventário.</p>
+        <InventoryNote>Nenhum item adicional no inventário.</InventoryNote>
       )}
       <EquippedGear equipment={equipment} onChange={updateEquipment} />
       {summary && (

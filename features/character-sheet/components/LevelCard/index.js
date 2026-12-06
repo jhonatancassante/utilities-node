@@ -11,7 +11,7 @@ import ArcanistLevelChoices from "@/features/character-sheet/components/Arcanist
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";
 import { classOptions } from "@/features/character-sheet/lib/progression-options.js";
-import styles from "@/features/character-sheet/components/CharacterProgression/CharacterProgression.module.css";
+import styles from "./index.module.css";
 
 function LevelCard({ progress, entry, index }) {
   const { getLevelContext, handleClassChange, setLevels } = progress;

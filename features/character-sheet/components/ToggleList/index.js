@@ -1,6 +1,6 @@
 import CheckboxField from "@/components/CheckboxField";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import styles from "./index.module.css";
 
 function ToggleList({
   options,

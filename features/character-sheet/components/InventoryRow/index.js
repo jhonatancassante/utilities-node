@@ -2,7 +2,7 @@ import Button from "@/components/Button";
 import {} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 import {} from "@/features/character-sheet/lib/rules/starting-items.js";
 
-import styles from "@/features/character-sheet/components/EquipmentInventory/EquipmentInventory.module.css";
+import styles from "./index.module.css";
 
 function InventoryRow({ item, index, name, onQuantityChange, onRemove }) {
   return (

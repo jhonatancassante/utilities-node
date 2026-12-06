@@ -1,0 +1,207 @@
+.summaryEyebrow {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.summary,
+.rulesNote {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.summary h3 {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+}
+
+.statGrid span {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.sidebar {
+  position: sticky;
+  top: 24px;
+  display: grid;
+  gap: 14px;
+}
+
+.summary {
+  padding: 22px;
+}
+
+.summary h2 {
+  margin: 8px 0 4px;
+  font-size: 1.45rem;
+  overflow-wrap: anywhere;
+}
+
+.summary > p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 20px 0;
+}
+
+.statGrid div {
+  display: grid;
+  gap: 5px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.statGrid strong {
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryDivider {
+  height: 1px;
+  margin: 18px 0;
+  background: var(--border-color);
+}
+
+.summaryAttributes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summaryAttributes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.summaryAttributes strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.summarySkills {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.summarySkillList {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.summarySkillList li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.summarySkillList li span {
+  display: grid;
+  gap: 2px;
+}
+
+.summarySkillList li small {
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+}
+
+.summarySkillList strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryPowerList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  list-style: disc;
+}
+
+.rulesNote {
+  padding: 16px;
+}
+
+.rulesNote strong {
+  font-size: 0.88rem;
+}
+
+.rulesNote p {
+  margin: 7px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    position: static;
+    grid-row: 1;
+  }
+
+  .summary {
+    padding: 18px;
+  }
+}
+
+.summarySkillList li > .summarySkillName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.summarySkillName > input {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  margin: 0;
+}
+
+.summarySkillList li .summarySkillName > span {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.skillLegend {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+/* Os indicadores internos precisam permanecer inline, apesar da regra geral da lista. */
+.summarySkillList li .summarySkillName > span > span {
+  display: inline;
+  white-space: nowrap;
+}

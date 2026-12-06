@@ -4,7 +4,7 @@ import {
 } from "@/features/character-sheet/lib/rules/constants.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import styles from "./index.module.css";
 
 function CharacterSummary({ character }) {
   const { draft, view, validation, selectedRace, selectedDeity } = character;

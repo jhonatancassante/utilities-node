@@ -7,21 +7,20 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import SheetSection, {
+  SheetFieldGrid,
+} from "@/features/character-sheet/components/SheetSection";
 
 function RaceClassOriginSection({ character }) {
   const { draft, actions, getFieldErrors } = character;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionTitle}>
-        <span className={styles.step}>02</span>
-        <div>
-          <h2>Raça, classe e origem</h2>
-          <p>Defina de onde veio e como enfrentará o mundo.</p>
-        </div>
-      </div>
-      <div className={styles.fieldGrid}>
+    <SheetSection
+      step="02"
+      title="Raça, classe e origem"
+      description="Defina de onde veio e como enfrentará o mundo."
+    >
+      <SheetFieldGrid>
         <SelectField
           label="Raça"
           errorId="race-selection-error"
@@ -84,11 +83,11 @@ function RaceClassOriginSection({ character }) {
             ))}
           </SelectField>
         )}
-      </div>
+      </SheetFieldGrid>
 
       <ClassSection character={character} />
       <RaceSection character={character} />
-    </section>
+    </SheetSection>
   );
 }
 

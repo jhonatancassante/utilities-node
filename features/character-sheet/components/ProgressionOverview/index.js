@@ -12,7 +12,8 @@ import {} from "@/features/character-sheet/lib/rules/progression-selections.js";
 import {} from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.js";
-import styles from "@/features/character-sheet/components/CharacterProgression/CharacterProgression.module.css";
+import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import styles from "./index.module.css";
 
 function ProgressionOverview({ progress }) {
   const { progression } = progress;
@@ -94,10 +95,10 @@ function ProgressionOverview({ progress }) {
               </span>
             ),
           )}
-          <p className={styles.note}>
+          <ProgressionNote>
             Aplicáveis à Defesa e a Acrobacia, Atletismo, Furtividade, Percepção
             e Sobrevivência quando estiver no terreno escolhido.
-          </p>
+          </ProgressionNote>
         </div>
       )}
 
@@ -115,30 +116,30 @@ function ProgressionOverview({ progress }) {
       {progression.equipmentLoad && (
         <div className={styles.skillProgression}>
           <h3>Equipamentos e carga</h3>
-          <p className={styles.note}>
+          <ProgressionNote>
             {progression.equipmentLoad.carriedSpaces} de{" "}
             {progression.equipmentLoad.carryingCapacity} espaços ocupados.
             {progression.equipmentLoad.overloaded
               ? " Personagem sobrecarregado: penalidade adicional de −5 nas perícias afetadas e −3 m de deslocamento."
               : " Carga dentro do limite."}
-          </p>
-          <p className={styles.note}>
+          </ProgressionNote>
+          <ProgressionNote>
             Penalidade de armadura total:{" "}
             {progression.equipmentLoad.armorPenalty}. Defesa dos equipamentos: +
             {progression.equipmentLoad.armorDefense +
               progression.equipmentLoad.shieldDefense}
             . Deslocamento terrestre final:{" "}
             {progression.stats?.movement?.land ?? "—"} m.
-          </p>
+          </ProgressionNote>
         </div>
       )}
 
       <div className={styles.skillProgression}>
         <h3>Perícias na progressão</h3>
-        <p className={styles.note}>
+        <ProgressionNote>
           O bônus acompanha o nível total do personagem; treinamentos adquiridos
           por poderes também são considerados.
-        </p>
+        </ProgressionNote>
         <div className={styles.skillGrid}>
           {Object.values(skills).map((skill) => {
             const score = progression.skillScores?.[skill.id];

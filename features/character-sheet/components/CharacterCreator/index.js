@@ -10,7 +10,7 @@ import RaceClassOriginSection from "@/features/character-sheet/components/RaceCl
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
 
-import styles from "./CharacterCreator.module.css";
+import styles from "./index.module.css";
 
 function CharacterCreator() {
   const character = useCharacterDraft();

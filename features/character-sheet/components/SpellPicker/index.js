@@ -6,7 +6,8 @@ import { getSpellChoicesForClass } from "@/features/character-sheet/lib/rules/pr
 import { getSpellcastingProgress } from "@/features/character-sheet/lib/rules/spellcasting.js";
 
 import SchoolSelection from "@/features/character-sheet/components/SchoolSelection";
-import styles from "@/features/character-sheet/components/CharacterProgression/CharacterProgression.module.css";
+import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import styles from "./index.module.css";
 
 function SpellPicker({ progress }) {
   const {
@@ -24,10 +25,10 @@ function SpellPicker({ progress }) {
       {spellcastingClasses.length > 0 && (
         <div className={styles.spellSection}>
           <h3>Magias dos níveis seguintes</h3>
-          <p className={styles.note}>
+          <ProgressionNote>
             As magias iniciais são escolhidas na criação da ficha. Aqui aparecem
             somente as novas escolhas liberadas pela evolução.
-          </p>
+          </ProgressionNote>
           {spellcastingClasses.map(([classId, classLevel]) => {
             const classPath =
               classChoices[classId]?.magicPath || classChoices[classId]?.path;
@@ -74,13 +75,13 @@ function SpellPicker({ progress }) {
               return (
                 <div className={styles.spellClass} key={classId}>
                   <h4>{classes[classId].name}</h4>
-                  <p className={styles.note}>
+                  <ProgressionNote>
                     {classId === "arcanist"
                       ? "Defina o caminho do Arcanista na criação inicial."
                       : classStartedDuringProgression
                         ? "Escolha três escolas para esta nova classe."
                         : "Defina as escolas e as magias iniciais na criação da ficha."}
-                  </p>
+                  </ProgressionNote>
                   {classStartedDuringProgression &&
                     ["bard", "druid"].includes(classId) && (
                       <SchoolSelection
@@ -134,9 +135,9 @@ function SpellPicker({ progress }) {
                 <h4>
                   {classes[classId].name} — {classLevel}º nível de classe
                 </h4>
-                <p className={styles.note}>
+                <ProgressionNote>
                   {additionalManualSpellCount} nova(s) magia(s) conhecida(s)
-                </p>
+                </ProgressionNote>
                 {classStartedDuringProgression &&
                   ["bard", "druid"].includes(classId) && (
                     <SchoolSelection
@@ -193,9 +194,9 @@ function SpellPicker({ progress }) {
                   </div>
                 )}
                 {additionalManualSpellCount === 0 && (
-                  <p className={styles.note}>
+                  <ProgressionNote>
                     Nenhuma nova escolha de magia neste nível de classe.
-                  </p>
+                  </ProgressionNote>
                 )}
               </div>
             );

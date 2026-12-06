@@ -10,7 +10,8 @@ import {} from "@/features/character-sheet/lib/rules/progression-selections.js";
 import {} from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 import {} from "@/features/character-sheet/lib/progression-options.js";
-import styles from "@/features/character-sheet/components/CharacterProgression/CharacterProgression.module.css";
+import { ClassChoiceFields } from "@/features/character-sheet/components/ProgressionNote";
+import styles from "./index.module.css";
 
 function ArcanistLevelChoices({ progress, level }) {
   const {
@@ -45,7 +46,7 @@ function ArcanistLevelChoices({ progress, level }) {
       {classId === "arcanist" &&
         classLevel === 1 &&
         classChoices.arcanist?.magicPath === "sorcerer" && (
-          <div className={styles.classChoiceFields}>
+          <ClassChoiceFields>
             <SelectField
               label="Linhagem sobrenatural"
               compact
@@ -167,7 +168,7 @@ function ArcanistLevelChoices({ progress, level }) {
                   )}
                 </div>
               )}
-          </div>
+          </ClassChoiceFields>
         )}
     </>
   );

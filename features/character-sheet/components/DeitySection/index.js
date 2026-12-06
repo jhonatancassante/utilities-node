@@ -4,7 +4,10 @@ import SelectField from "@/components/SelectField";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import SheetSection, {
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
 
 function DeitySection({ character }) {
   const { draft, actions, view, getFieldErrors, selectedDeity } = character;
@@ -16,14 +19,11 @@ function DeitySection({ character }) {
   } = view;
 
   return (
-    <section className={styles.section}>
-      <div className={styles.sectionTitle}>
-        <span className={styles.step}>06</span>
-        <div>
-          <h2>Devoção</h2>
-          <p>Uma divindade pode conceder poderes e impor obrigações.</p>
-        </div>
-      </div>
+    <SheetSection
+      step="06"
+      title="Devoção"
+      description="Uma divindade pode conceder poderes e impor obrigações."
+    >
       <SelectField
         label="Divindade"
         errorId="deity-error"
@@ -78,10 +78,10 @@ function DeitySection({ character }) {
       )}
       {draft.classId === "cleric" && draft.worshipPantheon && (
         <>
-          <p className={styles.helper}>
+          <SheetHelper>
             O Clérigo do Panteão não recebe poderes concedidos, usa a maça como
             arma preferida e não pode usar armas cortantes ou perfurantes.
-          </p>
+          </SheetHelper>
           <SelectField
             label="Energia canalizada"
             value={draft.pantheonEnergy}
@@ -120,11 +120,11 @@ function DeitySection({ character }) {
           </CheckboxField>
         )}
       {selectedDeity && (
-        <div className={styles.subsection}>
-          <p className={styles.helper}>
+        <SheetSubSection>
+          <SheetHelper>
             <strong>Obrigações e restrições:</strong>{" "}
             {selectedDeity.obligationsAndRestrictions}
-          </p>
+          </SheetHelper>
           <h3>
             Poderes concedidos ({draft.deityPowers.length}/{deityPowerCount})
           </h3>
@@ -142,9 +142,9 @@ function DeitySection({ character }) {
               "poderes concedidos",
             ).join(" ")}
           </FieldError>
-        </div>
+        </SheetSubSection>
       )}
-    </section>
+    </SheetSection>
   );
 }
 

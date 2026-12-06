@@ -16,7 +16,10 @@ import { isPowerRepeatable } from "@/features/character-sheet/lib/rules/creation
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import SheetSection, {
+  SheetFieldGrid,
+  SheetHelper,
+} from "@/features/character-sheet/components/SheetSection";
 
 function OriginSection({ character }) {
   const { draft, actions, view, getFieldErrors, selectedOrigin } = character;
@@ -26,18 +29,13 @@ function OriginSection({ character }) {
   return (
     selectedOrigin &&
     draft.raceId !== "golem" && (
-      <section className={styles.section}>
-        <div className={styles.sectionTitle}>
-          <span className={styles.step}>05</span>
-          <div>
-            <h2>Benefícios da origem</h2>
-            <p>
-              Escolha dois benefícios entre as opções concedidas pela origem.
-            </p>
-          </div>
-        </div>
+      <SheetSection
+        step="05"
+        title="Benefícios da origem"
+        description="Escolha dois benefícios entre as opções concedidas pela origem."
+      >
         {draft.originId === "amnesiac" ? (
-          <div className={styles.fieldGrid}>
+          <SheetFieldGrid>
             <SelectField
               label="Perícia definida pelo mestre"
               value={draft.originSpecialSelections.gameMasterSkill || ""}
@@ -73,29 +71,27 @@ function OriginSection({ character }) {
                 }
               />
             }
-            <div className={styles.field}>
-              <span>Poder geral definido pelo mestre</span>
-              <PowerChoiceList
-                name="Poder geral do Amnésico"
-                options={getPowerOptions(powerOptions, "gameMasterPower")}
-                selected={draft.originSpecialSelections.gameMasterPower || ""}
-                onChange={(id) =>
-                  actions.setNested(
-                    "originSpecialSelections",
-                    "gameMasterPower",
-                    id,
-                  )
-                }
-                emptyLabel="Selecione um poder"
-              />
-            </div>
-            <p className={styles.helper}>
+            <PowerChoiceList
+              label="Poder geral definido pelo mestre"
+              name="Poder geral do Amnésico"
+              options={getPowerOptions(powerOptions, "gameMasterPower")}
+              selected={draft.originSpecialSelections.gameMasterPower || ""}
+              onChange={(id) =>
+                actions.setNested(
+                  "originSpecialSelections",
+                  "gameMasterPower",
+                  id,
+                )
+              }
+              emptyLabel="Selecione um poder"
+            />
+            <SheetHelper>
               O Amnésico recebe Lembranças Graduais automaticamente.
-            </p>
-          </div>
+            </SheetHelper>
+          </SheetFieldGrid>
         ) : (
           <>
-            <div className={styles.fieldGrid}>
+            <SheetFieldGrid>
               <div>
                 <h3>Perícias da origem</h3>
                 <ToggleList
@@ -158,49 +154,42 @@ function OriginSection({ character }) {
                   ).join(" ")}
                 </FieldError>
               </div>
-            </div>
+            </SheetFieldGrid>
 
             {selectedOrigin.specialChoices?.includes("one-combat-power") && (
-              <div className={styles.field}>
-                <span>Poder de combate adicional (escolha especial)</span>
-                <PowerChoiceList
-                  name="Poder de combate adicional da origem"
-                  options={getPowerOptions(
-                    powerOptions.filter((power) => power.category === "combat"),
+              <PowerChoiceList
+                label="Poder de combate adicional (escolha especial)"
+                name="Poder de combate adicional da origem"
+                options={getPowerOptions(
+                  powerOptions.filter((power) => power.category === "combat"),
+                  "combatPower",
+                )}
+                selected={draft.originSpecialSelections.combatPower || ""}
+                onChange={(id) =>
+                  actions.setNested(
+                    "originSpecialSelections",
                     "combatPower",
-                  )}
-                  selected={draft.originSpecialSelections.combatPower || ""}
-                  onChange={(id) =>
-                    actions.setNested(
-                      "originSpecialSelections",
-                      "combatPower",
-                      id,
-                    )
-                  }
-                  emptyLabel="Selecione um poder"
-                />
-              </div>
+                    id,
+                  )
+                }
+                emptyLabel="Selecione um poder"
+              />
             )}
             {selectedOrigin.specialChoices?.includes("one-tormenta-power") && (
-              <div className={styles.field}>
-                <span>Poder da Tormenta adicional (escolha especial)</span>
-                <PowerChoiceList
-                  name="Poder da Tormenta adicional da origem"
-                  options={getPowerOptions(
-                    tormentaPowerOptions,
+              <PowerChoiceList
+                label="Poder da Tormenta adicional (escolha especial)"
+                name="Poder da Tormenta adicional da origem"
+                options={getPowerOptions(tormentaPowerOptions, "tormentaPower")}
+                selected={draft.originSpecialSelections.tormentaPower || ""}
+                onChange={(id) =>
+                  actions.setNested(
+                    "originSpecialSelections",
                     "tormentaPower",
-                  )}
-                  selected={draft.originSpecialSelections.tormentaPower || ""}
-                  onChange={(id) =>
-                    actions.setNested(
-                      "originSpecialSelections",
-                      "tormentaPower",
-                      id,
-                    )
-                  }
-                  emptyLabel="Selecione um poder"
-                />
-              </div>
+                    id,
+                  )
+                }
+                emptyLabel="Selecione um poder"
+              />
             )}
           </>
         )}
@@ -212,7 +201,7 @@ function OriginSection({ character }) {
             "poder(es) selecionado(s) mais de uma vez",
           ).join(" ")}
         </FieldError>
-      </section>
+      </SheetSection>
     )
   );
 }

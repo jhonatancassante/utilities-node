@@ -11,7 +11,11 @@ import {
 } from "@/features/character-sheet/lib/creation-view.js";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 
-import styles from "@/features/character-sheet/components/CharacterCreator/CharacterCreator.module.css";
+import {
+  SheetFieldGrid,
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
 
 function RaceSection({ character }) {
   const { draft, actions, view, getFieldErrors, selectedRace } = character;
@@ -20,12 +24,12 @@ function RaceSection({ character }) {
   return (
     <>
       {selectedRace?.flexibleBonuses && (
-        <div className={styles.subsection}>
+        <SheetSubSection>
           <h3>Bônus flexíveis de atributo</h3>
-          <p className={styles.helper}>
+          <SheetHelper>
             Escolha {selectedRace.flexibleBonuses.count} atributos diferentes
             para receber +1.
-          </p>
+          </SheetHelper>
           <ToggleList
             name="Atributos flexíveis"
             options={selectedRace.flexibleBonuses.allowedAttributes.map(
@@ -38,15 +42,15 @@ function RaceSection({ character }) {
           <FieldError id="flexible-attributes-error">
             {getFieldErrors("bônus racial", "atributos escolhidos").join(" ")}
           </FieldError>
-        </div>
+        </SheetSubSection>
       )}
 
       {draft.raceId === "human" && (
-        <div className={styles.subsection}>
+        <SheetSubSection>
           <h3>Versátil</h3>
-          <p className={styles.helper}>
+          <SheetHelper>
             Escolha duas perícias ou uma perícia e um poder geral.
-          </p>
+          </SheetHelper>
           <ToggleList
             name="Perícias de Versátil"
             options={skillOptions}
@@ -62,25 +66,23 @@ function RaceSection({ character }) {
               selected={draft.versatilitySkills}
             />
           }
-          <div className={styles.field}>
-            <span>Trocar uma perícia por poder geral (opcional)</span>
-            <PowerChoiceList
-              name="Poder geral de Versátil"
-              options={getPowerOptions(powerOptions, "versatilityPower")}
-              selected={draft.versatilityPower}
-              onChange={(id) => actions.set("versatilityPower", id)}
-              disabled={draft.versatilitySkills.length >= 2}
-            />
-          </div>
-        </div>
+          <PowerChoiceList
+            label="Trocar uma perícia por poder geral (opcional)"
+            name="Poder geral de Versátil"
+            options={getPowerOptions(powerOptions, "versatilityPower")}
+            selected={draft.versatilityPower}
+            onChange={(id) => actions.set("versatilityPower", id)}
+            disabled={draft.versatilitySkills.length >= 2}
+          />
+        </SheetSubSection>
       )}
 
       {draft.raceId === "lefou" && (
-        <div className={styles.subsection}>
+        <SheetSubSection>
           <h3>Deformidade</h3>
-          <p className={styles.helper}>
+          <SheetHelper>
             Escolha duas perícias ou troque um bônus por um poder da Tormenta.
-          </p>
+          </SheetHelper>
           <ToggleList
             name="Perícias da Deformidade"
             options={skillOptions}
@@ -96,26 +98,24 @@ function RaceSection({ character }) {
               selected={draft.deformitySkills}
             />
           }
-          <div className={styles.field}>
-            <span>Trocar um bônus por poder da Tormenta (opcional)</span>
-            <PowerChoiceList
-              name="Poder da Tormenta de Deformidade"
-              options={getPowerOptions(tormentaPowerOptions, "deformityPower")}
-              selected={draft.deformityPower}
-              onChange={(id) => actions.set("deformityPower", id)}
-              disabled={draft.deformitySkills.length >= 2}
-            />
-          </div>
-        </div>
+          <PowerChoiceList
+            label="Trocar um bônus por poder da Tormenta (opcional)"
+            name="Poder da Tormenta de Deformidade"
+            options={getPowerOptions(tormentaPowerOptions, "deformityPower")}
+            selected={draft.deformityPower}
+            onChange={(id) => actions.set("deformityPower", id)}
+            disabled={draft.deformitySkills.length >= 2}
+          />
+        </SheetSubSection>
       )}
 
       {draft.raceId === "kliren" && (
-        <div className={styles.subsection}>
+        <SheetSubSection>
           <h3>Vanguardista</h3>
-          <p className={styles.helper}>
+          <SheetHelper>
             Escolha uma especialização de Ofício para receber +2 nos testes
             dessa especialidade.
-          </p>
+          </SheetHelper>
           <TextField
             label="Especialização de Ofício"
             value={draft.raceSelections.vanguardCraftSpecialization || ""}
@@ -134,16 +134,16 @@ function RaceSection({ character }) {
               " ",
             )}
           </FieldError>
-        </div>
+        </SheetSubSection>
       )}
 
       {(selectedRace?.traits?.bonusTrainedSkillCount || 0) > 0 && (
-        <div className={styles.subsection}>
+        <SheetSubSection>
           <h3>Perícia adicional da raça</h3>
-          <p className={styles.helper}>
+          <SheetHelper>
             Esta raça concede {selectedRace.traits.bonusTrainedSkillCount}{" "}
             perícia(s) treinada(s) adicional(is).
-          </p>
+          </SheetHelper>
           <ToggleList
             name="Perícias adicionais da raça"
             options={skillOptions}
@@ -165,13 +165,13 @@ function RaceSection({ character }) {
               "perícias raciais",
             ).join(" ")}
           </FieldError>
-        </div>
+        </SheetSubSection>
       )}
 
       {raceChoiceFields.length > 0 && (
-        <div className={styles.subsection}>
+        <SheetSubSection>
           <h3>Escolhas raciais</h3>
-          <div className={styles.fieldGrid}>
+          <SheetFieldGrid>
             {raceChoiceFields.map(([choiceId, values]) => (
               <RaceChoiceField
                 key={choiceId}
@@ -180,8 +180,8 @@ function RaceSection({ character }) {
                 allowedValues={values}
               />
             ))}
-          </div>
-        </div>
+          </SheetFieldGrid>
+        </SheetSubSection>
       )}
       <FieldError id="race-choices-error">
         {getFieldErrors(
