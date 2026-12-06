@@ -1,0 +1,30 @@
+.plain {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.plain legend {
+  padding: 0;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.boxed {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.boxed legend {
+  padding: 0 5px;
+  font-size: 0.8rem;
+  font-weight: 650;
+}

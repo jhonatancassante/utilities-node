@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 
+import Button from "@/components/Button";
+import HelpToggle from "@/components/HelpToggle";
+import NumberField from "@/components/NumberField";
+import SelectField from "@/components/SelectField";
+import TextField from "@/components/TextField";
+import WarningList from "@/components/WarningList";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
@@ -243,21 +249,20 @@ function EquipmentInventory({
     const selectedId = originChoices[index]?.weaponId || options[0].id;
 
     return (
-      <label className={styles.originChoice}>
-        <span>Escolha a arma</span>
-        <select
-          value={selectedId}
-          onChange={(event) =>
-            updateOriginChoice(index, { weaponId: event.target.value })
-          }
-        >
-          {options.map((weapon) => (
-            <option value={weapon.id} key={weapon.id}>
-              {weapon.name} — {weapon.damage}, {weapon.spaces} espaço(s)
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label="Escolha a arma"
+        compact
+        value={selectedId}
+        onChange={(event) =>
+          updateOriginChoice(index, { weaponId: event.target.value })
+        }
+      >
+        {options.map((weapon) => (
+          <option value={weapon.id} key={weapon.id}>
+            {weapon.name} — {weapon.damage}, {weapon.spaces} espaço(s)
+          </option>
+        ))}
+      </SelectField>
     );
   }
 
@@ -271,64 +276,61 @@ function EquipmentInventory({
           classe.
         </p>
         <div className={styles.equipmentGrid}>
-          <label>
-            <span>Arma simples</span>
-            <select
-              value={classChoices.simpleWeaponId}
+          <SelectField
+            label="Arma simples"
+            compact
+            value={classChoices.simpleWeaponId}
+            onChange={(event) =>
+              setClassChoices((current) => ({
+                ...current,
+                simpleWeaponId: event.target.value,
+              }))
+            }
+          >
+            {simpleWeapons.map((weapon) => (
+              <option value={weapon.id} key={weapon.id}>
+                {weapon.name}
+              </option>
+            ))}
+          </SelectField>
+          {selectedClass?.proficiencies.includes("martial-weapons") && (
+            <SelectField
+              label="Arma marcial"
+              compact
+              value={classChoices.martialWeaponId}
               onChange={(event) =>
                 setClassChoices((current) => ({
                   ...current,
-                  simpleWeaponId: event.target.value,
+                  martialWeaponId: event.target.value,
                 }))
               }
             >
-              {simpleWeapons.map((weapon) => (
+              {martialWeapons.map((weapon) => (
                 <option value={weapon.id} key={weapon.id}>
                   {weapon.name}
                 </option>
               ))}
-            </select>
-          </label>
-          {selectedClass?.proficiencies.includes("martial-weapons") && (
-            <label>
-              <span>Arma marcial</span>
-              <select
-                value={classChoices.martialWeaponId}
-                onChange={(event) =>
-                  setClassChoices((current) => ({
-                    ...current,
-                    martialWeaponId: event.target.value,
-                  }))
-                }
-              >
-                {martialWeapons.map((weapon) => (
-                  <option value={weapon.id} key={weapon.id}>
-                    {weapon.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            </SelectField>
           )}
           {classId !== "arcanist" && (
-            <label>
-              <span>Armadura inicial</span>
-              <select
-                value={classChoices.armorId}
-                onChange={(event) =>
-                  setClassChoices((current) => ({
-                    ...current,
-                    armorId: event.target.value,
-                  }))
-                }
-              >
-                <option value="leather-armor">Armadura de couro</option>
-                <option value="studded-leather">Couro batido</option>
-                <option value="fur-armor">Gibão de peles</option>
-                {selectedClass?.proficiencies.includes("heavy-armor") && (
-                  <option value="scale-mail">Brunea (armadura pesada)</option>
-                )}
-              </select>
-            </label>
+            <SelectField
+              label="Armadura inicial"
+              compact
+              value={classChoices.armorId}
+              onChange={(event) =>
+                setClassChoices((current) => ({
+                  ...current,
+                  armorId: event.target.value,
+                }))
+              }
+            >
+              <option value="leather-armor">Armadura de couro</option>
+              <option value="studded-leather">Couro batido</option>
+              <option value="fur-armor">Gibão de peles</option>
+              {selectedClass?.proficiencies.includes("heavy-armor") && (
+                <option value="scale-mail">Brunea (armadura pesada)</option>
+              )}
+            </SelectField>
           )}
         </div>
         {selectedClass?.proficiencies.includes("shields") && (
@@ -354,24 +356,23 @@ function EquipmentInventory({
               </strong>
               {entry.chooseOne && (
                 <>
-                  <label className={styles.originChoice}>
-                    <span>Escolha uma opção</span>
-                    <select
-                      value={choice.selection || entry.chooseOne[0]}
-                      onChange={(event) =>
-                        updateOriginChoice(index, {
-                          selection: event.target.value,
-                          weaponId: "",
-                        })
-                      }
-                    >
-                      {entry.chooseOne.map((option) => (
-                        <option value={option} key={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <SelectField
+                    label="Escolha uma opção"
+                    compact
+                    value={choice.selection || entry.chooseOne[0]}
+                    onChange={(event) =>
+                      updateOriginChoice(index, {
+                        selection: event.target.value,
+                        weaponId: "",
+                      })
+                    }
+                  >
+                    {entry.chooseOne.map((option) => (
+                      <option value={option} key={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </SelectField>
                   {renderWeaponChoice(
                     choice.selection || entry.chooseOne[0],
                     index,
@@ -380,28 +381,25 @@ function EquipmentInventory({
               )}
               {entry.chooseItem && (
                 <div className={styles.originChoiceGrid}>
-                  <label className={styles.originChoice}>
-                    <span>Nome do item</span>
-                    <input
-                      value={choice.item || ""}
-                      onChange={(event) =>
-                        updateOriginChoice(index, { item: event.target.value })
-                      }
-                      placeholder={entry.description || "Informe o item"}
-                    />
-                  </label>
-                  <label className={styles.originChoice}>
-                    <span>Valor (T$; máximo {entry.maximumValue})</span>
-                    <input
-                      type="number"
-                      min="0"
-                      max={entry.maximumValue}
-                      value={choice.value ?? ""}
-                      onChange={(event) =>
-                        updateOriginChoice(index, { value: event.target.value })
-                      }
-                    />
-                  </label>
+                  <TextField
+                    label="Nome do item"
+                    compact
+                    value={choice.item || ""}
+                    onChange={(event) =>
+                      updateOriginChoice(index, { item: event.target.value })
+                    }
+                    placeholder={entry.description || "Informe o item"}
+                  />
+                  <NumberField
+                    label={<>Valor (T$; máximo {entry.maximumValue})</>}
+                    compact
+                    min="0"
+                    max={entry.maximumValue}
+                    value={choice.value ?? ""}
+                    onChange={(event) =>
+                      updateOriginChoice(index, { value: event.target.value })
+                    }
+                  />
                 </div>
               )}
               {entry.chooseItems && (
@@ -412,47 +410,43 @@ function EquipmentInventory({
                         className={styles.originChoiceGrid}
                         key={originId + "-" + index + "-" + itemIndex}
                       >
-                        <label className={styles.originChoice}>
-                          <span>Item escolhido</span>
-                          <input
-                            value={item.item}
-                            onChange={(event) =>
-                              updateOriginChoice(index, {
-                                items: (
-                                  choice.items || [{ item: "", value: "" }]
-                                ).map((current, currentIndex) =>
-                                  currentIndex === itemIndex
-                                    ? { ...current, item: event.target.value }
-                                    : current,
-                                ),
-                              })
-                            }
-                          />
-                        </label>
-                        <label className={styles.originChoice}>
-                          <span>Valor (T$)</span>
-                          <input
-                            type="number"
-                            min="0"
-                            value={item.value}
-                            onChange={(event) =>
-                              updateOriginChoice(index, {
-                                items: (
-                                  choice.items || [{ item: "", value: "" }]
-                                ).map((current, currentIndex) =>
-                                  currentIndex === itemIndex
-                                    ? { ...current, value: event.target.value }
-                                    : current,
-                                ),
-                              })
-                            }
-                          />
-                        </label>
+                        <TextField
+                          label="Item escolhido"
+                          compact
+                          value={item.item}
+                          onChange={(event) =>
+                            updateOriginChoice(index, {
+                              items: (
+                                choice.items || [{ item: "", value: "" }]
+                              ).map((current, currentIndex) =>
+                                currentIndex === itemIndex
+                                  ? { ...current, item: event.target.value }
+                                  : current,
+                              ),
+                            })
+                          }
+                        />
+                        <NumberField
+                          label="Valor (T$)"
+                          compact
+                          min="0"
+                          value={item.value}
+                          onChange={(event) =>
+                            updateOriginChoice(index, {
+                              items: (
+                                choice.items || [{ item: "", value: "" }]
+                              ).map((current, currentIndex) =>
+                                currentIndex === itemIndex
+                                  ? { ...current, value: event.target.value }
+                                  : current,
+                              ),
+                            })
+                          }
+                        />
                       </div>
                     ),
                   )}
-                  <button
-                    type="button"
+                  <Button
                     onClick={() =>
                       updateOriginChoice(index, {
                         items: [
@@ -463,7 +457,7 @@ function EquipmentInventory({
                     }
                   >
                     Adicionar outro item
-                  </button>
+                  </Button>
                   <p className={styles.note}>
                     Valor total máximo: T$ {entry.maximumTotalValue}. A escolha
                     depende da aprovação do mestre.
@@ -471,28 +465,27 @@ function EquipmentInventory({
                 </div>
               )}
               {entry.chooseSkill && (
-                <label className={styles.originChoice}>
-                  <span>Perícia beneficiada</span>
-                  <select
-                    value={choice.skillId || ""}
-                    onChange={(event) =>
-                      updateOriginChoice(index, { skillId: event.target.value })
-                    }
-                  >
-                    <option value="">Selecione uma perícia</option>
-                    {Object.values(skills)
-                      .filter((skill) =>
-                        Array.isArray(entry.chooseSkill)
-                          ? entry.chooseSkill.includes(skill.id)
-                          : skill.attribute === entry.chooseSkill,
-                      )
-                      .map((skill) => (
-                        <option value={skill.id} key={skill.id}>
-                          {skill.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                <SelectField
+                  label="Perícia beneficiada"
+                  compact
+                  value={choice.skillId || ""}
+                  onChange={(event) =>
+                    updateOriginChoice(index, { skillId: event.target.value })
+                  }
+                >
+                  <option value="">Selecione uma perícia</option>
+                  {Object.values(skills)
+                    .filter((skill) =>
+                      Array.isArray(entry.chooseSkill)
+                        ? entry.chooseSkill.includes(skill.id)
+                        : skill.attribute === entry.chooseSkill,
+                    )
+                    .map((skill) => (
+                      <option value={skill.id} key={skill.id}>
+                        {skill.name}
+                      </option>
+                    ))}
+                </SelectField>
               )}
               {weaponOptions.length > 0 &&
                 !entry.chooseOne &&
@@ -508,14 +501,13 @@ function EquipmentInventory({
                     Dinheiro concedido pela origem: role {entry.dice} e some ao
                     saldo inicial.
                   </p>
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => {
                       onOriginMoneyChange?.(rollNotation(entry.dice).total);
                     }}
                   >
                     Rolar {entry.dice}
-                  </button>
+                  </Button>
                   {originMoneyBonus > 0 && (
                     <strong>Último salário: T$ {originMoneyBonus}</strong>
                   )}
@@ -531,117 +523,112 @@ function EquipmentInventory({
             </div>
           );
         })}
-        {!originResolution.valid && (
-          <ul className={styles.originErrors}>
-            {originResolution.errors.map((error) => (
-              <li key={error}>{error}</li>
-            ))}
-          </ul>
-        )}
-        <p className={styles.note}>
-          Itens encontrados no catálogo usam seus dados e espaços de carga.
-          Descrições sem peso definido permanecem no inventário sem receber um
-          peso inventado.
-        </p>
+        <WarningList
+          title="Escolhas de equipamento da origem precisam de ajustes"
+          items={originResolution.errors}
+        />
+        <div>
+          <HelpToggle>
+            <p>
+              Itens encontrados no catálogo usam seus dados e espaços de carga.
+              Descrições sem peso definido permanecem no inventário sem receber
+              um peso inventado.
+            </p>
+          </HelpToggle>
+        </div>
       </section>
 
       <div className={styles.equipmentGrid}>
-        <label>
-          <span>Armadura vestida</span>
-          <select
-            value={equipment.armorId}
-            onChange={(event) => {
-              setClassChoices((current) => ({
-                ...current,
-                armorId: event.target.value,
-              }));
-              updateEquipment({ armorId: event.target.value });
-            }}
-          >
-            <option value="">Nenhuma</option>
-            {armors
-              .filter((armor) => armor.category !== "shield")
-              .map((armor) => (
-                <option value={armor.id} key={armor.id}>
-                  {armor.name} — Defesa +{armor.defenseBonus}, penalidade{" "}
-                  {armor.armorPenalty}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label>
-          <span>Escudo equipado</span>
-          <select
-            value={equipment.shieldId}
-            onChange={(event) =>
-              updateEquipment({ shieldId: event.target.value })
-            }
-          >
-            <option value="">Nenhum</option>
-            {armors
-              .filter((armor) => armor.category === "shield")
-              .map((shield) => (
-                <option value={shield.id} key={shield.id}>
-                  {shield.name} — Defesa +{shield.defenseBonus}, penalidade{" "}
-                  {shield.armorPenalty}
-                </option>
-              ))}
-          </select>
-        </label>
-      </div>
-      <div className={styles.addItem}>
-        <label>
-          <span>Adicionar item do catálogo</span>
-          <select
-            value={newItem}
-            onChange={(event) => setNewItem(event.target.value)}
-          >
-            <option value="">Selecione uma arma, item ou munição</option>
-            {inventoryOptions.map((item) => (
-              <option
-                value={item.type + ":" + item.id}
-                key={item.type + ":" + item.id}
-              >
-                {item.name} — {item.spaces} espaço(s) ({item.categoryLabel})
+        <SelectField
+          label="Armadura vestida"
+          compact
+          value={equipment.armorId}
+          onChange={(event) => {
+            setClassChoices((current) => ({
+              ...current,
+              armorId: event.target.value,
+            }));
+            updateEquipment({ armorId: event.target.value });
+          }}
+        >
+          <option value="">Nenhuma</option>
+          {armors
+            .filter((armor) => armor.category !== "shield")
+            .map((armor) => (
+              <option value={armor.id} key={armor.id}>
+                {armor.name} — Defesa +{armor.defenseBonus}, penalidade{" "}
+                {armor.armorPenalty}
               </option>
             ))}
-          </select>
-        </label>
-        <button type="button" onClick={addItem} disabled={!newItem}>
+        </SelectField>
+        <SelectField
+          label="Escudo equipado"
+          compact
+          value={equipment.shieldId}
+          onChange={(event) =>
+            updateEquipment({ shieldId: event.target.value })
+          }
+        >
+          <option value="">Nenhum</option>
+          {armors
+            .filter((armor) => armor.category === "shield")
+            .map((shield) => (
+              <option value={shield.id} key={shield.id}>
+                {shield.name} — Defesa +{shield.defenseBonus}, penalidade{" "}
+                {shield.armorPenalty}
+              </option>
+            ))}
+        </SelectField>
+      </div>
+      <div className={styles.addItem}>
+        <SelectField
+          label="Adicionar item do catálogo"
+          compact
+          value={newItem}
+          onChange={(event) => setNewItem(event.target.value)}
+        >
+          <option value="">Selecione uma arma, item ou munição</option>
+          {inventoryOptions.map((item) => (
+            <option
+              value={item.type + ":" + item.id}
+              key={item.type + ":" + item.id}
+            >
+              {item.name} — {item.spaces} espaço(s) ({item.categoryLabel})
+            </option>
+          ))}
+        </SelectField>
+        <Button onClick={addItem} disabled={!newItem}>
           Adicionar
-        </button>
+        </Button>
       </div>
       <div className={styles.customItem}>
-        <label>
-          <span>Item inicial ou personalizado</span>
-          <input
-            value={customName}
-            onChange={(event) => setCustomName(event.target.value)}
-            placeholder="Ex.: ferramenta agrícola, uniforme militar..."
-          />
-        </label>
-        <label>
-          <span>Espaços de carga (opcional)</span>
-          <input
-            type="number"
-            min="0"
-            step="0.5"
-            value={customSpaces}
-            onChange={(event) => setCustomSpaces(event.target.value)}
-            placeholder="Não definido"
-          />
-        </label>
-        <button
-          type="button"
-          onClick={addCustomItem}
-          disabled={!customName.trim()}
-        >
+        <TextField
+          label="Item inicial ou personalizado"
+          compact
+          value={customName}
+          onChange={(event) => setCustomName(event.target.value)}
+          placeholder="Ex.: ferramenta agrícola, uniforme militar..."
+        />
+        <NumberField
+          label="Espaços de carga (opcional)"
+          compact
+          min="0"
+          step="0.5"
+          value={customSpaces}
+          onChange={(event) => setCustomSpaces(event.target.value)}
+          placeholder="Não definido"
+        />
+        <Button onClick={addCustomItem} disabled={!customName.trim()}>
           Adicionar item
-        </button>
-        <p className={styles.note}>
-          Use para registrar itens que não existam no catálogo. Se o livro não
-          definir espaços, deixe o campo em branco.
-        </p>
+        </Button>
+        <div className={styles.fullRow}>
+          <HelpToggle>
+            <p>
+              Use para registrar itens que não existam no catálogo. Se o livro
+              não definir espaços, deixe o campo em branco.
+            </p>
+          </HelpToggle>
+        </div>
       </div>
       {equipment.items.length ? (
         <ul className={styles.itemList}>
@@ -680,8 +667,8 @@ function EquipmentInventory({
                   }}
                 />
               </label>
-              <button
-                type="button"
+              <Button
+                variant="outline"
                 onClick={() =>
                   updateEquipment({
                     items: equipment.items.filter(
@@ -691,7 +678,7 @@ function EquipmentInventory({
                 }
               >
                 Remover
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

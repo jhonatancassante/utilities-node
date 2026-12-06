@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 
+import Button from "@/components/Button";
+import CheckboxField from "@/components/CheckboxField";
+import FieldGroup from "@/components/FieldGroup";
+import SelectField from "@/components/SelectField";
+import StatusMessage from "@/components/StatusMessage";
+import TextField from "@/components/TextField";
+import WarningList from "@/components/WarningList";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import {
   getFeatureLabel,
@@ -122,26 +129,26 @@ const extraPowerOptions = {
 
 function SchoolSelection({ classId, selectedSchools, onChange }) {
   return (
-    <fieldset className={styles.schoolField}>
-      <legend>Escolas de magia ({selectedSchools.length}/3)</legend>
+    <FieldGroup
+      variant="boxed"
+      legend={<>Escolas de magia ({selectedSchools.length}/3)</>}
+    >
       {spellSchoolOptions.map(([schoolId, label]) => (
-        <label className={styles.schoolOption} key={schoolId}>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={selectedSchools.includes(schoolId)}
-            disabled={
-              !selectedSchools.includes(schoolId) && selectedSchools.length >= 3
-            }
-            onChange={(event) =>
-              onChange(classId, schoolId, event.target.checked)
-            }
-          />
-          <span className={styles.schoolTrack} aria-hidden="true" />
-          <span>{label}</span>
-        </label>
+        <CheckboxField
+          variant="inline"
+          key={schoolId}
+          checked={selectedSchools.includes(schoolId)}
+          disabled={
+            !selectedSchools.includes(schoolId) && selectedSchools.length >= 3
+          }
+          onChange={(event) =>
+            onChange(classId, schoolId, event.target.checked)
+          }
+        >
+          {label}
+        </CheckboxField>
       ))}
-    </fieldset>
+    </FieldGroup>
   );
 }
 
@@ -579,13 +586,9 @@ function CharacterProgression({
             atual ou iniciar uma nova classe.
           </p>
         </div>
-        <button
-          type="button"
-          className={styles.toggleButton}
-          onClick={() => setShowProgression((current) => !current)}
-        >
+        <Button onClick={() => setShowProgression((current) => !current)}>
           {showProgression ? "Ocultar evolução" : "Começar evolução"}
-        </button>
+        </Button>
       </div>
 
       {showProgression && (
@@ -640,22 +643,21 @@ function CharacterProgression({
                       </span>
                     )}
                   </div>
-                  <label className={styles.field}>
-                    <span>Classe neste nível</span>
-                    <select
-                      value={entry.classId}
-                      disabled={index === 0}
-                      onChange={(event) =>
-                        handleClassChange(index, event.target.value)
-                      }
-                    >
-                      {classOptions.map((option) => (
-                        <option key={option.id} value={option.id}>
-                          {option.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <SelectField
+                    label="Classe neste nível"
+                    compact
+                    value={entry.classId}
+                    disabled={index === 0}
+                    onChange={(event) =>
+                      handleClassChange(index, event.target.value)
+                    }
+                  >
+                    {classOptions.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.name}
+                      </option>
+                    ))}
+                  </SelectField>
 
                   {classLevel === 1 ? (
                     <p className={styles.note}>
@@ -665,20 +667,19 @@ function CharacterProgression({
                     </p>
                   ) : (
                     <div className={styles.powerFields}>
-                      <label className={styles.field}>
-                        <span>Categoria do poder</span>
-                        <select
-                          value={powerType}
-                          onChange={(event) =>
-                            handlePowerTypeChange(index, event.target.value)
-                          }
-                        >
-                          <option value="">Selecione</option>
-                          <option value="class">Poder de classe</option>
-                          <option value="general">Poder geral</option>
-                          <option value="tormenta">Poder da Tormenta</option>
-                        </select>
-                      </label>
+                      <SelectField
+                        label="Categoria do poder"
+                        compact
+                        value={powerType}
+                        onChange={(event) =>
+                          handlePowerTypeChange(index, event.target.value)
+                        }
+                      >
+                        <option value="">Selecione</option>
+                        <option value="class">Poder de classe</option>
+                        <option value="general">Poder geral</option>
+                        <option value="tormenta">Poder da Tormenta</option>
+                      </SelectField>
                       {powerType && (
                         <div className={styles.field}>
                           <span>Poder escolhido</span>
@@ -700,57 +701,9 @@ function CharacterProgression({
                       )}
                       {selectedPower?.effect?.learnSpell &&
                         typeof selectedPower.effect.learnSpell === "object" && (
-                          <label className={styles.field}>
-                            <span>Magia aprendida por este poder</span>
-                            <select
-                              value={entry.power?.options?.spellId || ""}
-                              onChange={(event) =>
-                                updatePowerOption(
-                                  index,
-                                  "spellId",
-                                  event.target.value,
-                                )
-                              }
-                            >
-                              <option value="">Selecione uma magia</option>
-                              {spells
-                                .filter((spell) => {
-                                  const rule = selectedPower.effect.learnSpell;
-                                  const schools = Array.isArray(rule.school)
-                                    ? rule.school
-                                    : [rule.school];
-                                  const types = Array.isArray(rule.type)
-                                    ? rule.type
-                                    : [rule.type];
-                                  return (
-                                    (!schools[0] ||
-                                      schools.includes(spell.school)) &&
-                                    (!types[0] || types.includes(spell.type)) &&
-                                    (!selectedSchoolsByClass[classId]?.length ||
-                                      selectedSchoolsByClass[classId].includes(
-                                        spell.school,
-                                      )) &&
-                                    spell.circle <=
-                                      (context.character.maximumSpellCircle ||
-                                        1)
-                                  );
-                                })
-                                .map((spell) => (
-                                  <option key={spell.id} value={spell.id}>
-                                    {spell.name} ({spell.circle}º círculo)
-                                  </option>
-                                ))}
-                            </select>
-                          </label>
-                        )}
-                      {["magic-trick", "prayer"].includes(entry.power?.id) && (
-                        <label className={styles.field}>
-                          <span>
-                            {entry.power.id === "magic-trick"
-                              ? "Magia aprendida pelo Truque Mágico"
-                              : "Magia divina aprendida por Orar"}
-                          </span>
-                          <select
+                          <SelectField
+                            label="Magia aprendida por este poder"
+                            compact
                             value={entry.power?.options?.spellId || ""}
                             onChange={(event) =>
                               updatePowerOption(
@@ -762,28 +715,70 @@ function CharacterProgression({
                           >
                             <option value="">Selecione uma magia</option>
                             {spells
-                              .filter((spell) =>
-                                entry.power.id === "magic-trick"
-                                  ? spell.circle <= 2
-                                  : spell.type === "divine" &&
-                                    spell.circle === 1,
-                              )
+                              .filter((spell) => {
+                                const rule = selectedPower.effect.learnSpell;
+                                const schools = Array.isArray(rule.school)
+                                  ? rule.school
+                                  : [rule.school];
+                                const types = Array.isArray(rule.type)
+                                  ? rule.type
+                                  : [rule.type];
+                                return (
+                                  (!schools[0] ||
+                                    schools.includes(spell.school)) &&
+                                  (!types[0] || types.includes(spell.type)) &&
+                                  (!selectedSchoolsByClass[classId]?.length ||
+                                    selectedSchoolsByClass[classId].includes(
+                                      spell.school,
+                                    )) &&
+                                  spell.circle <=
+                                    (context.character.maximumSpellCircle || 1)
+                                );
+                              })
                               .map((spell) => (
-                                <option
-                                  key={spell.id}
-                                  value={spell.id}
-                                  disabled={
-                                    allSelectedKnownSpellIds.includes(
-                                      spell.id,
-                                    ) &&
-                                    entry.power?.options?.spellId !== spell.id
-                                  }
-                                >
+                                <option key={spell.id} value={spell.id}>
                                   {spell.name} ({spell.circle}º círculo)
                                 </option>
                               ))}
-                          </select>
-                        </label>
+                          </SelectField>
+                        )}
+                      {["magic-trick", "prayer"].includes(entry.power?.id) && (
+                        <SelectField
+                          label={
+                            entry.power.id === "magic-trick"
+                              ? "Magia aprendida pelo Truque Mágico"
+                              : "Magia divina aprendida por Orar"
+                          }
+                          compact
+                          value={entry.power?.options?.spellId || ""}
+                          onChange={(event) =>
+                            updatePowerOption(
+                              index,
+                              "spellId",
+                              event.target.value,
+                            )
+                          }
+                        >
+                          <option value="">Selecione uma magia</option>
+                          {spells
+                            .filter((spell) =>
+                              entry.power.id === "magic-trick"
+                                ? spell.circle <= 2
+                                : spell.type === "divine" && spell.circle === 1,
+                            )
+                            .map((spell) => (
+                              <option
+                                key={spell.id}
+                                value={spell.id}
+                                disabled={
+                                  allSelectedKnownSpellIds.includes(spell.id) &&
+                                  entry.power?.options?.spellId !== spell.id
+                                }
+                              >
+                                {spell.name} ({spell.circle}º círculo)
+                              </option>
+                            ))}
+                        </SelectField>
                       )}
                       {entry.power?.id === "spirit-totem" &&
                         entry.power?.options?.totemId && (
@@ -796,301 +791,285 @@ function CharacterProgression({
                           </p>
                         )}
                       {extraPowerOptions[entry.power?.id] && (
-                        <label className={styles.field}>
-                          <span>{extraPowerOptions[entry.power.id].label}</span>
-                          <select
-                            value={
-                              entry.power?.options?.[
-                                extraPowerOptions[entry.power.id].key
-                              ] || ""
-                            }
-                            onChange={(event) =>
-                              updatePowerOption(
-                                index,
-                                extraPowerOptions[entry.power.id].key,
-                                event.target.value,
-                              )
-                            }
-                          >
-                            <option value="">Selecione uma opção</option>
-                            {extraPowerOptions[entry.power.id].options.map(
-                              ([id, label]) => (
-                                <option key={id} value={id}>
-                                  {label}
-                                </option>
-                              ),
-                            )}
-                          </select>
-                        </label>
+                        <SelectField
+                          label={extraPowerOptions[entry.power.id].label}
+                          compact
+                          value={
+                            entry.power?.options?.[
+                              extraPowerOptions[entry.power.id].key
+                            ] || ""
+                          }
+                          onChange={(event) =>
+                            updatePowerOption(
+                              index,
+                              extraPowerOptions[entry.power.id].key,
+                              event.target.value,
+                            )
+                          }
+                        >
+                          <option value="">Selecione uma opção</option>
+                          {extraPowerOptions[entry.power.id].options.map(
+                            ([id, label]) => (
+                              <option key={id} value={id}>
+                                {label}
+                              </option>
+                            ),
+                          )}
+                        </SelectField>
                       )}
                       {["favored-enemy", "weapon-specialization"].includes(
                         entry.power?.id,
                       ) && (
-                        <label className={styles.field}>
-                          <span>
-                            {entry.power.id === "favored-enemy"
+                        <TextField
+                          label={
+                            entry.power.id === "favored-enemy"
                               ? "Tipo de criatura ou raça escolhida"
-                              : "Arma escolhida"}
-                          </span>
-                          <input
-                            value={
-                              entry.power?.options?.[
-                                entry.power.id === "favored-enemy"
-                                  ? "creatureType"
-                                  : "weaponId"
-                              ] || ""
-                            }
-                            onChange={(event) =>
-                              updatePowerOption(
-                                index,
-                                entry.power.id === "favored-enemy"
-                                  ? "creatureType"
-                                  : "weaponId",
-                                event.target.value,
-                              )
-                            }
-                          />
-                        </label>
+                              : "Arma escolhida"
+                          }
+                          compact
+                          value={
+                            entry.power?.options?.[
+                              entry.power.id === "favored-enemy"
+                                ? "creatureType"
+                                : "weaponId"
+                            ] || ""
+                          }
+                          onChange={(event) =>
+                            updatePowerOption(
+                              index,
+                              entry.power.id === "favored-enemy"
+                                ? "creatureType"
+                                : "weaponId",
+                              event.target.value,
+                            )
+                          }
+                        />
                       )}
                       {["treinamento-em-pericia", "foco-em-pericia"].includes(
                         entry.power?.id,
                       ) && (
-                        <label className={styles.field}>
-                          <span>
-                            {entry.power.id === "foco-em-pericia"
+                        <SelectField
+                          label={
+                            entry.power.id === "foco-em-pericia"
                               ? "Perícia treinada para receber Foco"
-                              : "Perícia que será treinada"}
-                          </span>
-                          <select
-                            value={entry.power?.options?.skillId || ""}
-                            onChange={(event) =>
-                              updatePowerOption(
-                                index,
-                                "skillId",
-                                event.target.value,
-                              )
-                            }
-                          >
-                            <option value="">Selecione uma perícia</option>
-                            {skillOptions
-                              .filter((skill) =>
-                                entry.power.id === "foco-em-pericia"
-                                  ? context.character.trainedSkills.includes(
-                                      skill.id,
-                                    )
-                                  : !context.character.trainedSkills.includes(
-                                      skill.id,
-                                    ),
-                              )
-                              .map((skill) => (
-                                <option key={skill.id} value={skill.id}>
-                                  {skill.name}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
+                              : "Perícia que será treinada"
+                          }
+                          compact
+                          value={entry.power?.options?.skillId || ""}
+                          onChange={(event) =>
+                            updatePowerOption(
+                              index,
+                              "skillId",
+                              event.target.value,
+                            )
+                          }
+                        >
+                          <option value="">Selecione uma perícia</option>
+                          {skillOptions
+                            .filter((skill) =>
+                              entry.power.id === "foco-em-pericia"
+                                ? context.character.trainedSkills.includes(
+                                    skill.id,
+                                  )
+                                : !context.character.trainedSkills.includes(
+                                    skill.id,
+                                  ),
+                            )
+                            .map((skill) => (
+                              <option key={skill.id} value={skill.id}>
+                                {skill.name}
+                              </option>
+                            ))}
+                        </SelectField>
                       )}
                       {entry.power?.id === "proficiencia" && (
-                        <label className={styles.field}>
-                          <span>Proficiência concedida</span>
-                          <select
-                            value={entry.power?.options?.proficiencyId || ""}
-                            onChange={(event) =>
-                              updatePowerOption(
-                                index,
-                                "proficiencyId",
-                                event.target.value,
-                              )
-                            }
-                          >
-                            <option value="">Selecione uma proficiência</option>
-                            {proficiencyOptions
-                              .filter(
-                                (proficiency) =>
-                                  !context.character.proficiencies.includes(
-                                    proficiency,
-                                  ),
-                              )
-                              .map((proficiency) => (
-                                <option key={proficiency} value={proficiency}>
-                                  {proficiency}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
+                        <SelectField
+                          label="Proficiência concedida"
+                          compact
+                          value={entry.power?.options?.proficiencyId || ""}
+                          onChange={(event) =>
+                            updatePowerOption(
+                              index,
+                              "proficiencyId",
+                              event.target.value,
+                            )
+                          }
+                        >
+                          <option value="">Selecione uma proficiência</option>
+                          {proficiencyOptions
+                            .filter(
+                              (proficiency) =>
+                                !context.character.proficiencies.includes(
+                                  proficiency,
+                                ),
+                            )
+                            .map((proficiency) => (
+                              <option key={proficiency} value={proficiency}>
+                                {proficiency}
+                              </option>
+                            ))}
+                        </SelectField>
                       )}
                       {entry.power?.id === "foco-em-arma" && (
-                        <label className={styles.field}>
-                          <span>Arma escolhida</span>
-                          <input
-                            value={entry.power?.options?.weaponId || ""}
-                            onChange={(event) =>
-                              updatePowerOption(
-                                index,
-                                "weaponId",
-                                event.target.value,
-                              )
-                            }
-                            placeholder="Informe o nome da arma"
-                          />
-                        </label>
+                        <TextField
+                          label="Arma escolhida"
+                          compact
+                          value={entry.power?.options?.weaponId || ""}
+                          onChange={(event) =>
+                            updatePowerOption(
+                              index,
+                              "weaponId",
+                              event.target.value,
+                            )
+                          }
+                          placeholder="Informe o nome da arma"
+                        />
                       )}
                       {selectedPower?.effect?.attributeBonus && (
-                        <label className={styles.field}>
-                          <span>Atributo que receberá +1</span>
-                          <select
-                            value={entry.power?.options?.attributeId || ""}
-                            onChange={(event) =>
-                              updatePowerOption(
-                                index,
-                                "attributeId",
-                                event.target.value,
-                              )
-                            }
-                          >
-                            <option value="">Selecione o atributo</option>
-                            {ATTRIBUTE_IDS.map((attributeId) => {
-                              const alreadyIncreased =
-                                context.character.attributeIncreaseSelections?.[
-                                  getCharacterTier(context.character.level).id
-                                ]?.[attributeId];
+                        <SelectField
+                          label="Atributo que receberá +1"
+                          compact
+                          value={entry.power?.options?.attributeId || ""}
+                          onChange={(event) =>
+                            updatePowerOption(
+                              index,
+                              "attributeId",
+                              event.target.value,
+                            )
+                          }
+                        >
+                          <option value="">Selecione o atributo</option>
+                          {ATTRIBUTE_IDS.map((attributeId) => {
+                            const alreadyIncreased =
+                              context.character.attributeIncreaseSelections?.[
+                                getCharacterTier(context.character.level).id
+                              ]?.[attributeId];
 
-                              return (
-                                <option
-                                  key={attributeId}
-                                  value={attributeId}
-                                  disabled={Boolean(alreadyIncreased)}
-                                >
-                                  {ATTRIBUTE_LABELS[attributeId]} (
-                                  {context.character.attributes[attributeId] ??
-                                    0}
-                                  )
-                                  {alreadyIncreased
-                                    ? " — já aumentado neste patamar"
-                                    : ""}
-                                </option>
-                              );
-                            })}
-                          </select>
-                        </label>
+                            return (
+                              <option
+                                key={attributeId}
+                                value={attributeId}
+                                disabled={Boolean(alreadyIncreased)}
+                              >
+                                {ATTRIBUTE_LABELS[attributeId]} (
+                                {context.character.attributes[attributeId] ?? 0}
+                                )
+                                {alreadyIncreased
+                                  ? " — já aumentado neste patamar"
+                                  : ""}
+                              </option>
+                            );
+                          })}
+                        </SelectField>
                       )}
                     </div>
                   )}
 
                   {classId === "arcanist" && classLevel === 1 && (
-                    <label className={styles.field}>
-                      <span>Caminho do Arcanista</span>
-                      <select
-                        value={classChoices.arcanist?.magicPath || ""}
-                        onChange={(event) =>
-                          updateClassChoice(
-                            "arcanist",
-                            "magicPath",
-                            event.target.value,
-                          )
-                        }
-                      >
-                        <option value="">Selecione o caminho</option>
-                        {Object.keys(classes.arcanist.magicPaths).map(
-                          (path) => (
-                            <option key={path} value={path}>
-                              {ARCANIST_PATH_LABELS[path]}
-                            </option>
-                          ),
-                        )}
-                      </select>
-                    </label>
+                    <SelectField
+                      label="Caminho do Arcanista"
+                      compact
+                      value={classChoices.arcanist?.magicPath || ""}
+                      onChange={(event) =>
+                        updateClassChoice(
+                          "arcanist",
+                          "magicPath",
+                          event.target.value,
+                        )
+                      }
+                    >
+                      <option value="">Selecione o caminho</option>
+                      {Object.keys(classes.arcanist.magicPaths).map((path) => (
+                        <option key={path} value={path}>
+                          {ARCANIST_PATH_LABELS[path]}
+                        </option>
+                      ))}
+                    </SelectField>
                   )}
 
                   {classId === "arcanist" &&
                     classLevel === 1 &&
                     classChoices.arcanist?.magicPath === "sorcerer" && (
                       <div className={styles.classChoiceFields}>
-                        <label className={styles.field}>
-                          <span>Linhagem sobrenatural</span>
-                          <select
-                            value={classChoices.arcanist?.bloodlineId || ""}
+                        <SelectField
+                          label="Linhagem sobrenatural"
+                          compact
+                          value={classChoices.arcanist?.bloodlineId || ""}
+                          onChange={(event) =>
+                            updateClassChoice(
+                              "arcanist",
+                              "bloodlineId",
+                              event.target.value,
+                            )
+                          }
+                        >
+                          <option value="">Selecione uma linhagem</option>
+                          {Object.entries(sorcererBloodlines).map(
+                            ([id, bloodline]) => (
+                              <option key={id} value={id}>
+                                {bloodline.name}
+                              </option>
+                            ),
+                          )}
+                        </SelectField>
+                        {classChoices.arcanist?.bloodlineId === "draconic" && (
+                          <SelectField
+                            label="Tipo de dano dracônico"
+                            compact
+                            value={
+                              classChoices.arcanist?.bloodlineChoices
+                                ?.damageType || ""
+                            }
                             onChange={(event) =>
-                              updateClassChoice(
-                                "arcanist",
-                                "bloodlineId",
+                              updateBloodlineChoice(
+                                "damageType",
                                 event.target.value,
                               )
                             }
                           >
-                            <option value="">Selecione uma linhagem</option>
-                            {Object.entries(sorcererBloodlines).map(
-                              ([id, bloodline]) => (
-                                <option key={id} value={id}>
-                                  {bloodline.name}
-                                </option>
-                              ),
-                            )}
-                          </select>
-                        </label>
-                        {classChoices.arcanist?.bloodlineId === "draconic" && (
-                          <label className={styles.field}>
-                            <span>Tipo de dano dracônico</span>
-                            <select
-                              value={
-                                classChoices.arcanist?.bloodlineChoices
-                                  ?.damageType || ""
-                              }
-                              onChange={(event) =>
-                                updateBloodlineChoice(
-                                  "damageType",
-                                  event.target.value,
-                                )
-                              }
-                            >
-                              <option value="">Selecione o tipo de dano</option>
-                              {[
-                                ["acid", "Ácido"],
-                                ["electricity", "Eletricidade"],
-                                ["fire", "Fogo"],
-                                ["cold", "Frio"],
-                              ].map(([id, label]) => (
-                                <option key={id} value={id}>
-                                  {label}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
+                            <option value="">Selecione o tipo de dano</option>
+                            {[
+                              ["acid", "Ácido"],
+                              ["electricity", "Eletricidade"],
+                              ["fire", "Fogo"],
+                              ["cold", "Frio"],
+                            ].map(([id, label]) => (
+                              <option key={id} value={id}>
+                                {label}
+                              </option>
+                            ))}
+                          </SelectField>
                         )}
                         {classChoices.arcanist?.bloodlineId === "fey" && (
-                          <label className={styles.field}>
-                            <span>
-                              Magia da linhagem feérica (magia adicional de 1º
-                              círculo)
-                            </span>
-                            <select
-                              value={
-                                classChoices.arcanist?.bloodlineChoices
-                                  ?.spellId || ""
-                              }
-                              onChange={(event) =>
-                                updateBloodlineChoice(
-                                  "spellId",
-                                  event.target.value,
-                                )
-                              }
-                            >
-                              <option value="">Selecione uma magia</option>
-                              {spells
-                                .filter(
-                                  (spell) =>
-                                    spell.circle === 1 &&
-                                    ["enchantment", "illusion"].includes(
-                                      spell.school,
-                                    ),
-                                )
-                                .map((spell) => (
-                                  <option key={spell.id} value={spell.id}>
-                                    {spell.name}
-                                  </option>
-                                ))}
-                            </select>
-                          </label>
+                          <SelectField
+                            label="Magia da linhagem feérica (magia adicional de 1º círculo)"
+                            compact
+                            value={
+                              classChoices.arcanist?.bloodlineChoices
+                                ?.spellId || ""
+                            }
+                            onChange={(event) =>
+                              updateBloodlineChoice(
+                                "spellId",
+                                event.target.value,
+                              )
+                            }
+                          >
+                            <option value="">Selecione uma magia</option>
+                            {spells
+                              .filter(
+                                (spell) =>
+                                  spell.circle === 1 &&
+                                  ["enchantment", "illusion"].includes(
+                                    spell.school,
+                                  ),
+                              )
+                              .map((spell) => (
+                                <option key={spell.id} value={spell.id}>
+                                  {spell.name}
+                                </option>
+                              ))}
+                          </SelectField>
                         )}
                         {classChoices.arcanist?.bloodlineId === "red" &&
                           progression.selectedPowers.class.includes(
@@ -1220,53 +1199,49 @@ function CharacterProgression({
 
                   {classId === "inventor" && classLevel === 1 && (
                     <div className={styles.classChoiceFields}>
-                      <label className={styles.field}>
-                        <span>Protótipo inicial</span>
-                        <select
-                          value={entry.featureChoices?.prototype?.type || ""}
-                          onChange={(event) => {
-                            const type = event.target.value;
-                            updateFeatureChoice(index, "prototype", {
-                              type,
-                              description: "",
-                              items:
-                                type === "alchemical-items"
-                                  ? Array.from({ length: 10 }, () => ({
-                                      name: "",
-                                      price: "",
-                                    }))
-                                  : [],
-                            });
-                          }}
-                        >
-                          <option value="">Selecione o protótipo</option>
-                          <option value="superior-item">
-                            Um item superior
-                          </option>
-                          <option value="alchemical-items">
-                            Dez itens alquímicos (até T$ 500)
-                          </option>
-                        </select>
-                      </label>
+                      <SelectField
+                        label="Protótipo inicial"
+                        compact
+                        value={entry.featureChoices?.prototype?.type || ""}
+                        onChange={(event) => {
+                          const type = event.target.value;
+                          updateFeatureChoice(index, "prototype", {
+                            type,
+                            description: "",
+                            items:
+                              type === "alchemical-items"
+                                ? Array.from({ length: 10 }, () => ({
+                                    name: "",
+                                    price: "",
+                                  }))
+                                : [],
+                          });
+                        }}
+                      >
+                        <option value="">Selecione o protótipo</option>
+                        <option value="superior-item">Um item superior</option>
+                        <option value="alchemical-items">
+                          Dez itens alquímicos (até T$ 500)
+                        </option>
+                      </SelectField>
                       {entry.featureChoices?.prototype?.type ===
                         "superior-item" && (
-                        <label className={styles.field}>
-                          <span>Item superior escolhido</span>
-                          <input
-                            value={
-                              entry.featureChoices.prototype.description || ""
-                            }
-                            onChange={(event) =>
-                              updateNestedFeatureChoice(
-                                index,
-                                "prototype",
-                                "description",
-                                event.target.value,
-                              )
-                            }
-                            placeholder="Descreva o item superior"
-                          />
-                        </label>
+                        <TextField
+                          label="Item superior escolhido"
+                          compact
+                          value={
+                            entry.featureChoices.prototype.description || ""
+                          }
+                          onChange={(event) =>
+                            updateNestedFeatureChoice(
+                              index,
+                              "prototype",
+                              "description",
+                              event.target.value,
+                            )
+                          }
+                          placeholder="Descreva o item superior"
+                        />
                       )}
                       {entry.featureChoices?.prototype?.type ===
                         "alchemical-items" && (
@@ -1319,128 +1294,124 @@ function CharacterProgression({
                       <div className={styles.classChoiceFields}>
                         <strong>Explorador</strong>
                         {classLevel > 3 && (
-                          <label className={styles.field}>
-                            <span>Tipo de escolha</span>
-                            <select
-                              value={entry.featureChoices?.explorer?.mode || ""}
-                              onChange={(event) =>
-                                updateNestedFeatureChoice(
-                                  index,
-                                  "explorer",
-                                  "mode",
-                                  event.target.value,
-                                )
-                              }
-                            >
-                              <option value="">Selecione</option>
-                              <option value="new">Escolher novo terreno</option>
-                              <option value="improve">
-                                Aumentar bônus de terreno existente (+2)
-                              </option>
-                            </select>
-                          </label>
-                        )}
-                        <label className={styles.field}>
-                          <span>Terreno</span>
-                          <select
-                            value={
-                              entry.featureChoices?.explorer?.terrainId || ""
+                          <SelectField
+                            label="Tipo de escolha"
+                            compact
+                            value={entry.featureChoices?.explorer?.mode || ""}
+                            onChange={(event) =>
+                              updateNestedFeatureChoice(
+                                index,
+                                "explorer",
+                                "mode",
+                                event.target.value,
+                              )
                             }
-                            onChange={(event) => {
-                              if (classLevel === 3) {
-                                updateLevel(index, {
-                                  featureChoices: {
-                                    ...(entry.featureChoices || {}),
-                                    explorer: {
-                                      ...(entry.featureChoices?.explorer || {}),
-                                      mode: "new",
-                                      terrainId: event.target.value,
-                                    },
-                                  },
-                                });
-                              } else {
-                                updateNestedFeatureChoice(
-                                  index,
-                                  "explorer",
-                                  "terrainId",
-                                  event.target.value,
-                                );
-                              }
-                            }}
                           >
-                            <option value="">Selecione um terreno</option>
-                            {hunterTerrainOptions
-                              .filter(([id]) => {
-                                const previous =
-                                  context.previousExplorerTerrainBonuses;
-                                const mode =
-                                  classLevel === 3
-                                    ? "new"
-                                    : entry.featureChoices?.explorer?.mode;
-                                if (id === "tormenta" && classLevel < 11) {
-                                  return false;
-                                }
-                                return mode === "improve"
-                                  ? Object.hasOwn(previous, id)
-                                  : !Object.hasOwn(previous, id);
-                              })
-                              .map(([id, label]) => (
-                                <option key={id} value={id}>
-                                  {label}
-                                  {context.previousExplorerTerrainBonuses[id]
-                                    ? ` (+${context.previousExplorerTerrainBonuses[id]})`
-                                    : ""}
-                                </option>
-                              ))}
-                          </select>
-                        </label>
+                            <option value="">Selecione</option>
+                            <option value="new">Escolher novo terreno</option>
+                            <option value="improve">
+                              Aumentar bônus de terreno existente (+2)
+                            </option>
+                          </SelectField>
+                        )}
+                        <SelectField
+                          label="Terreno"
+                          compact
+                          value={
+                            entry.featureChoices?.explorer?.terrainId || ""
+                          }
+                          onChange={(event) => {
+                            if (classLevel === 3) {
+                              updateLevel(index, {
+                                featureChoices: {
+                                  ...(entry.featureChoices || {}),
+                                  explorer: {
+                                    ...(entry.featureChoices?.explorer || {}),
+                                    mode: "new",
+                                    terrainId: event.target.value,
+                                  },
+                                },
+                              });
+                            } else {
+                              updateNestedFeatureChoice(
+                                index,
+                                "explorer",
+                                "terrainId",
+                                event.target.value,
+                              );
+                            }
+                          }}
+                        >
+                          <option value="">Selecione um terreno</option>
+                          {hunterTerrainOptions
+                            .filter(([id]) => {
+                              const previous =
+                                context.previousExplorerTerrainBonuses;
+                              const mode =
+                                classLevel === 3
+                                  ? "new"
+                                  : entry.featureChoices?.explorer?.mode;
+                              if (id === "tormenta" && classLevel < 11) {
+                                return false;
+                              }
+                              return mode === "improve"
+                                ? Object.hasOwn(previous, id)
+                                : !Object.hasOwn(previous, id);
+                            })
+                            .map(([id, label]) => (
+                              <option key={id} value={id}>
+                                {label}
+                                {context.previousExplorerTerrainBonuses[id]
+                                  ? ` (+${context.previousExplorerTerrainBonuses[id]})`
+                                  : ""}
+                              </option>
+                            ))}
+                        </SelectField>
                       </div>
                     )}
 
                   {classId === "knight" && classLevel === 5 && (
-                    <label className={styles.field}>
-                      <span>Caminho do Cavaleiro</span>
-                      <select
-                        value={entry.featureChoices?.knightPath || ""}
-                        onChange={(event) =>
-                          updateFeatureChoice(
-                            index,
-                            "knightPath",
-                            event.target.value,
-                          )
-                        }
-                      >
-                        <option value="">Selecione o caminho</option>
-                        <option value="bastion">Bastião</option>
-                        <option value="mount">Montaria</option>
-                      </select>
-                    </label>
+                    <SelectField
+                      label="Caminho do Cavaleiro"
+                      compact
+                      value={entry.featureChoices?.knightPath || ""}
+                      onChange={(event) =>
+                        updateFeatureChoice(
+                          index,
+                          "knightPath",
+                          event.target.value,
+                        )
+                      }
+                    >
+                      <option value="">Selecione o caminho</option>
+                      <option value="bastion">Bastião</option>
+                      <option value="mount">Montaria</option>
+                    </SelectField>
                   )}
 
                   {classId === "paladin" && classLevel === 5 && (
-                    <label className={styles.field}>
-                      <span>Bênção da Justiça</span>
-                      <select
-                        value={entry.featureChoices?.paladinBlessing || ""}
-                        onChange={(event) =>
-                          updateFeatureChoice(
-                            index,
-                            "paladinBlessing",
-                            event.target.value,
-                          )
-                        }
-                      >
-                        <option value="">Selecione a bênção</option>
-                        <option value="sacred-aegis">Égide Sagrada</option>
-                        <option value="sacred-mount">Montaria Sagrada</option>
-                      </select>
-                    </label>
+                    <SelectField
+                      label="Bênção da Justiça"
+                      compact
+                      value={entry.featureChoices?.paladinBlessing || ""}
+                      onChange={(event) =>
+                        updateFeatureChoice(
+                          index,
+                          "paladinBlessing",
+                          event.target.value,
+                        )
+                      }
+                    >
+                      <option value="">Selecione a bênção</option>
+                      <option value="sacred-aegis">Égide Sagrada</option>
+                      <option value="sacred-mount">Montaria Sagrada</option>
+                    </SelectField>
                   )}
 
                   {index > 0 && (
-                    <button
-                      type="button"
-                      className={styles.removeButton}
+                    <Button
+                      className={styles.alignStart}
+                      variant="outline"
                       onClick={() =>
                         setLevels((current) =>
                           current.filter(
@@ -1450,16 +1421,15 @@ function CharacterProgression({
                       }
                     >
                       Remover este nível e os posteriores
-                    </button>
+                    </Button>
                   )}
                 </article>
               );
             })}
           </div>
 
-          <button
-            type="button"
-            className={styles.addButton}
+          <Button
+            className={styles.alignStart}
             disabled={levels.length >= 20}
             onClick={() =>
               setLevels((current) => [
@@ -1472,7 +1442,7 @@ function CharacterProgression({
             }
           >
             + Adicionar próximo nível
-          </button>
+          </Button>
 
           {missingDevotionClasses.length > 0 && (
             <div className={styles.devotionSection}>
@@ -1485,13 +1455,9 @@ function CharacterProgression({
                 Devoção da criação inicial para manter uma única devoção na
                 ficha.
               </p>
-              <button
-                type="button"
-                className={styles.addButton}
-                onClick={focusDeityField}
-              >
+              <Button className={styles.alignStart} onClick={focusDeityField}>
                 Ir para devoção na criação
-              </button>
+              </Button>
             </div>
           )}
 
@@ -1506,13 +1472,9 @@ function CharacterProgression({
                     .join(", ")}.`}{" "}
                 Ajuste a devoção no campo da criação inicial.
               </p>
-              <button
-                type="button"
-                className={styles.addButton}
-                onClick={focusDeityField}
-              >
+              <Button className={styles.alignStart} onClick={focusDeityField}>
                 Ajustar devoção na criação
-              </button>
+              </Button>
             </div>
           )}
 
@@ -1657,7 +1619,9 @@ function CharacterProgression({
                           />
                         )}
                       {spellProgressError && (
-                        <p className={styles.error}>{spellProgressError}</p>
+                        <StatusMessage type="inline-error">
+                          {spellProgressError}
+                        </StatusMessage>
                       )}
                     </div>
                   );
@@ -1720,42 +1684,39 @@ function CharacterProgression({
                             const selectedSpell =
                               knownSelections[selectionIndex] || "";
                             return (
-                              <label
-                                className={styles.field}
+                              <SelectField
+                                label={<>Nova magia conhecida {index + 1}</>}
+                                error={
+                                  selectedSpell
+                                    ? ""
+                                    : "Escolha uma magia para este nível."
+                                }
                                 key={selectionIndex}
+                                compact
+                                value={selectedSpell}
+                                onChange={(event) =>
+                                  updateSpellSelection(
+                                    "knownSpellsByClass",
+                                    classId,
+                                    selectionIndex,
+                                    event.target.value,
+                                  )
+                                }
                               >
-                                <span>Nova magia conhecida {index + 1}</span>
-                                <select
-                                  value={selectedSpell}
-                                  onChange={(event) =>
-                                    updateSpellSelection(
-                                      "knownSpellsByClass",
-                                      classId,
-                                      selectionIndex,
-                                      event.target.value,
-                                    )
-                                  }
-                                >
-                                  <option value="">Selecione uma magia</option>
-                                  {options.map((spell) => (
-                                    <option
-                                      key={spell.id}
-                                      value={spell.id}
-                                      disabled={
-                                        allKnownSelections.includes(spell.id) &&
-                                        selectedSpell !== spell.id
-                                      }
-                                    >
-                                      {spell.name} ({spell.circle}º círculo)
-                                    </option>
-                                  ))}
-                                </select>
-                                {!selectedSpell && (
-                                  <p className={styles.error}>
-                                    Escolha uma magia para este nível.
-                                  </p>
-                                )}
-                              </label>
+                                <option value="">Selecione uma magia</option>
+                                {options.map((spell) => (
+                                  <option
+                                    key={spell.id}
+                                    value={spell.id}
+                                    disabled={
+                                      allKnownSelections.includes(spell.id) &&
+                                      selectedSpell !== spell.id
+                                    }
+                                  >
+                                    {spell.name} ({spell.circle}º círculo)
+                                  </option>
+                                ))}
+                              </SelectField>
                             );
                           },
                         )}
@@ -1914,20 +1875,9 @@ function CharacterProgression({
             </div>
           </div>
 
-          <div className={progression.valid ? styles.valid : styles.errors}>
-            <strong>
-              {progression.valid
-                ? "Progressão válida"
-                : "A progressão precisa de ajustes"}
-            </strong>
-            {progression.errors.length > 0 && (
-              <ul>
-                {progression.errors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
-            )}
-            {progression.valid && (
+          {progression.valid ? (
+            <div className={styles.valid}>
+              <strong>Progressão válida</strong>
               <p>
                 Atributos atualizados:{" "}
                 {ATTRIBUTE_IDS.map(
@@ -1935,8 +1885,13 @@ function CharacterProgression({
                     `${ATTRIBUTE_LABELS[id]} ${currentAttributes[id] ?? 0}`,
                 ).join(" · ")}
               </p>
-            )}
-          </div>
+            </div>
+          ) : (
+            <WarningList
+              title="A progressão precisa de ajustes"
+              items={progression.errors}
+            />
+          )}
         </>
       )}
     </section>

@@ -37,37 +37,8 @@
   text-transform: uppercase;
 }
 
-.toggleButton,
-.addButton,
-.removeButton {
-  min-height: 40px;
-  padding: 8px 13px;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  background: var(--accent);
-  color: white;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 650;
-}
-
-.addButton {
+.alignStart {
   justify-self: start;
-}
-
-.removeButton {
-  min-height: 34px;
-  border-color: var(--border-color);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.78rem;
-}
-
-.toggleButton:disabled,
-.addButton:disabled {
-  cursor: not-allowed;
-  opacity: 0.5;
 }
 
 .summary {
@@ -191,74 +162,6 @@
   gap: 10px;
 }
 
-.schoolField {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
-  padding: 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-}
-
-.schoolField legend {
-  padding: 0 5px;
-  font-size: 0.8rem;
-  font-weight: 650;
-}
-
-.schoolOption {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.78rem;
-  cursor: pointer;
-}
-
-.schoolOption input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.schoolTrack {
-  position: relative;
-  width: 32px;
-  height: 18px;
-  flex: 0 0 32px;
-  border-radius: 999px;
-  background: var(--border-color);
-  transition: background-color 0.2s ease;
-}
-
-.schoolTrack::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: white;
-  content: "";
-  transition: transform 0.2s ease;
-}
-
-.schoolOption input:checked + .schoolTrack {
-  background: var(--accent);
-}
-
-.schoolOption input:checked + .schoolTrack::after {
-  transform: translateX(14px);
-}
-
-.schoolOption input:focus-visible + .schoolTrack {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.errors,
 .valid {
   padding: 14px 16px;
   border: 1px solid var(--danger);
@@ -268,14 +171,6 @@
 
 .valid {
   border-color: var(--success);
-}
-
-.errors ul {
-  display: grid;
-  gap: 5px;
-  margin: 9px 0 0;
-  padding-left: 20px;
-  color: var(--text-secondary);
 }
 
 .valid p {
