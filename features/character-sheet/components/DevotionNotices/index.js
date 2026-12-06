@@ -1,0 +1,131 @@
+import Button from "@/components/Button";
+import { hasMutuallyExclusiveSelections } from "@/features/character-sheet/lib/rules/choices.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+
+import styles from "@/features/character-sheet/components/CharacterProgression/CharacterProgression.module.css";
+
+function DevotionNotices({ progress }) {
+  const {
+    draft,
+    onDeityPowersChange,
+    onDevotionRestrictionChange,
+    deityPowers,
+    deity,
+    classLevels,
+    focusDeityField,
+    missingDevotionClasses,
+    deityEligibility,
+    incompatibleDeityClasses,
+    additionalDeityPowerRequired,
+    selectedDeity,
+    deityPowerCount,
+    deityPowerOptions,
+  } = progress;
+
+  return (
+    <>
+      {missingDevotionClasses.length > 0 && (
+        <div className={styles.devotionSection}>
+          <h3>Devoção pendente</h3>
+          <p className={styles.note}>
+            {missingDevotionClasses
+              .map((classId) => classes[classId].name)
+              .join(", ")}{" "}
+            exige(m) uma escolha de devoção. Faça essa escolha no campo Devoção
+            da criação inicial para manter uma única devoção na ficha.
+          </p>
+          <Button className={styles.alignStart} onClick={focusDeityField}>
+            Ir para devoção na criação
+          </Button>
+        </div>
+      )}
+
+      {deity && !deityEligibility.eligible && (
+        <div className={styles.devotionSection}>
+          <h3>Devoção incompatível com a multiclasse</h3>
+          <p className={styles.note}>
+            {deityEligibility.reason}
+            {incompatibleDeityClasses.length > 0 &&
+              ` Classes mais restritas: ${incompatibleDeityClasses
+                .map((classId) => classes[classId].name)
+                .join(", ")}.`}{" "}
+            Ajuste a devoção no campo da criação inicial.
+          </p>
+          <Button className={styles.alignStart} onClick={focusDeityField}>
+            Ajustar devoção na criação
+          </Button>
+        </div>
+      )}
+
+      {selectedDeity?.restrictions?.clericMustHaveGivenBirth &&
+        classLevels.cleric && (
+          <label className={styles.deityPowerOption}>
+            <input
+              type="checkbox"
+              checked={Boolean(draft.lenaClericHasGivenBirth)}
+              onChange={(event) =>
+                onDevotionRestrictionChange?.(
+                  "lenaClericHasGivenBirth",
+                  event.target.checked,
+                )
+              }
+            />
+            <span>A clériga já deu à luz ao menos uma vez</span>
+          </label>
+        )}
+
+      {additionalDeityPowerRequired && selectedDeity && (
+        <div className={styles.devotionSection}>
+          <h3>Poder concedido da multiclasse</h3>
+          <p className={styles.note}>
+            A habilidade Abençoado do Paladino, assim como a entrada em Clérigo
+            ou Druida, exige dois poderes concedidos. Selecione aqui o poder
+            adicional da mesma divindade escolhida na criação.
+          </p>
+          <div className={styles.deityPowerList}>
+            <strong>
+              Poderes concedidos ({deityPowers.length}/{deityPowerCount})
+            </strong>
+            {deityPowerOptions.map((option) => {
+              const selected = deityPowers.includes(option.id);
+              const conflictsWithSelected = hasMutuallyExclusiveSelections(
+                [option.id, ...deityPowers.filter((id) => id !== option.id)],
+                Object.values(grantedPowers),
+              );
+              const disabled =
+                (!option.eligible ||
+                  conflictsWithSelected ||
+                  deityPowers.length >= deityPowerCount) &&
+                !selected;
+              return (
+                <label className={styles.deityPowerOption} key={option.id}>
+                  <input
+                    type="checkbox"
+                    checked={selected}
+                    disabled={disabled}
+                    onChange={(event) =>
+                      onDeityPowersChange(
+                        event.target.checked
+                          ? [...deityPowers, option.id]
+                          : deityPowers.filter((id) => id !== option.id),
+                      )
+                    }
+                  />
+                  <span>
+                    <strong>{option.name}</strong>
+                    {!option.eligible && option.missing.length > 0 && (
+                      <small>{option.missing.join(", ")}</small>
+                    )}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default DevotionNotices;
