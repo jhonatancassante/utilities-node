@@ -9,7 +9,10 @@ import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { inventoryOptions } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+import {
+  getInventoryItemName,
+  inventoryOptions,
+} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 import { resolveOriginStartingEquipment } from "@/features/character-sheet/lib/rules/origin-equipment.js";
 import {
   getOriginStartingItems,
@@ -225,19 +228,6 @@ function EquipmentInventory({
     setCustomSpaces("");
   }
 
-  function getItemName(entry) {
-    if (entry.type === "custom") {
-      return entry.name;
-    }
-    return (
-      entry.displayName ||
-      inventoryOptions.find(
-        (item) => item.type === entry.type && item.id === entry.id,
-      )?.name ||
-      entry.id
-    );
-  }
-
   return (
     <div className={styles.inventory}>
       <StartingEquipment
@@ -357,7 +347,7 @@ function EquipmentInventory({
               key={item.type + ":" + item.id + ":" + index}
               item={item}
               index={index}
-              name={getItemName(item)}
+              name={getInventoryItemName(item)}
               onQuantityChange={(quantity) =>
                 updateEquipment({
                   items: equipment.items.map((entry, itemIndex) =>

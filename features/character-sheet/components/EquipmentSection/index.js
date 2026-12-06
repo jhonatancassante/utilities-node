@@ -79,7 +79,7 @@ function EquipmentSection({ character }) {
           />
         )}
         {progressionSummary?.characterLevel === 1 && initialMoney === null && (
-          <p className={styles.helper}>
+          <p className={`${styles.helper} ${styles.moneyNote}`}>
             Ao retornar ao 1º nível, o saldo é zerado para uma nova rolagem de
             4d6.
           </p>
