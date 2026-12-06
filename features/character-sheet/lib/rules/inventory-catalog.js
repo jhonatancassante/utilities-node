@@ -1,4 +1,5 @@
 import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 
@@ -11,6 +12,11 @@ export const inventoryOptions = [
   ...equipmentItems
     .filter((item) => Number.isFinite(item.spaces))
     .map((item) => ({ ...item, type: "item", categoryLabel: "Item" })),
+  ...armors.map((item) => ({
+    ...item,
+    type: "armor",
+    categoryLabel: item.category === "shield" ? "Escudo" : "Armadura",
+  })),
   ...ammunition.map((item) => ({
     ...item,
     type: "ammunition",

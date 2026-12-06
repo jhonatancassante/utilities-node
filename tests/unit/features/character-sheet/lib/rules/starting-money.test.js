@@ -1,6 +1,7 @@
 import {
   initialMoneyByLevel,
   rollInitialMoney,
+  rollInitialMoneyDetailed,
 } from "@/features/character-sheet/lib/rules/starting-money.js";
 
 describe("dinheiro inicial de Tormenta20 v1.3", () => {
@@ -16,5 +17,14 @@ describe("dinheiro inicial de Tormenta20 v1.3", () => {
     let index = 0;
     expect(rollInitialMoney(() => rolls[index++])).toBe(13);
     expect(index).toBe(4);
+  });
+
+  test("devolve os dados rolados junto com o total", () => {
+    const rolls = [0.999, 0.6, 0.6, 0];
+    let index = 0;
+    expect(rollInitialMoneyDetailed(() => rolls[index++])).toEqual({
+      dice: [6, 4, 4, 1],
+      total: 15,
+    });
   });
 });
