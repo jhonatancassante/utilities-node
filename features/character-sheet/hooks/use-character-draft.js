@@ -18,7 +18,7 @@ import {
 } from "@/features/character-sheet/lib/rules/spellcasting.js";
 import {
   initialMoneyByLevel,
-  rollInitialMoney,
+  rollInitialMoneyDetailed,
 } from "@/features/character-sheet/lib/rules/starting-money.js";
 
 // Estado da criação de personagem: o rascunho (reducer puro em
@@ -87,6 +87,11 @@ function useCharacterDraft() {
       : characterLevel === 1
         ? null
         : initialMoneyByLevel[characterLevel];
+
+  const initialMoneyDice =
+    initialMoneyState && initialMoneyState.level === characterLevel
+      ? (initialMoneyState.dice ?? null)
+      : null;
 
   const characterValid =
     validation.valid &&
@@ -172,8 +177,10 @@ function useCharacterDraft() {
         setOriginMoneyBonus(0);
         setOriginEquipmentValid(true);
       },
-      rollInitialMoney: () =>
-        setInitialMoneyState({ level: 1, value: rollInitialMoney() }),
+      rollInitialMoney: () => {
+        const { dice, total } = rollInitialMoneyDetailed();
+        setInitialMoneyState({ level: 1, value: total, dice });
+      },
       setInitialMoney: (level, value) => setInitialMoneyState({ level, value }),
       // Chamadas pelos componentes filhos (equipamento e evolução).
       applyStartingEquipment: (equipment) =>
@@ -239,6 +246,7 @@ function useCharacterDraft() {
     getFieldErrors,
     progressionSummary,
     initialMoney,
+    initialMoneyDice,
     originMoneyBonus,
     initialSpellcastingProgress,
     initialSpellcastingValidation,

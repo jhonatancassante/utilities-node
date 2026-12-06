@@ -12,6 +12,7 @@ function EquipmentSection({ character }) {
     validation,
     progressionSummary,
     initialMoney,
+    initialMoneyDice,
     originMoneyBonus,
   } = character;
 
@@ -50,9 +51,18 @@ function EquipmentSection({ character }) {
           <div className={styles.actions}>
             <Button onClick={actions.rollInitialMoney}>Rolar 4d6 T$</Button>
             {initialMoney !== null && (
-              <strong>
-                Saldo inicial: T$ {initialMoney + originMoneyBonus}
-              </strong>
+              <div className={styles.moneyResult}>
+                <strong>
+                  Saldo inicial: T$ {initialMoney + originMoneyBonus}
+                </strong>
+                {initialMoneyDice && (
+                  <small>
+                    ({initialMoneyDice.join(" + ")})
+                    {originMoneyBonus > 0 &&
+                      ` + T$ ${originMoneyBonus} da origem`}
+                  </small>
+                )}
+              </div>
             )}
             {initialMoney === null && originMoneyBonus > 0 && (
               <strong>Bônus de origem: T$ {originMoneyBonus}</strong>

@@ -74,7 +74,7 @@ function useCharacterProgression({
     () => draft.selectedSchoolsByClass || {},
     [draft.selectedSchoolsByClass],
   );
-  const [showProgression, setShowProgression] = useState(true);
+  const [showProgression, setShowProgression] = useState(false);
 
   const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
     knownSpellsByClass,

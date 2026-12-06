@@ -5,7 +5,6 @@ import HelpToggle from "@/components/HelpToggle";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
@@ -19,10 +18,15 @@ import {
   startingCommonItems,
 } from "@/features/character-sheet/lib/rules/starting-items.js";
 
+import EquippedGear from "@/features/character-sheet/components/EquippedGear";
 import InventoryRow from "@/features/character-sheet/components/InventoryRow";
 import OriginEquipment from "@/features/character-sheet/components/OriginEquipment";
 import StartingEquipment from "@/features/character-sheet/components/StartingEquipment";
 import styles from "./EquipmentInventory.module.css";
+
+function createCustomItemId() {
+  return "custom-" + Date.now();
+}
 
 const emptyOriginChoices = Object.freeze({});
 
@@ -150,14 +154,23 @@ function EquipmentInventory({
         : []),
     ];
 
+    const armorId = classId === "arcanist" ? "" : classChoices.armorId;
+    const shieldId = proficientWithShields
+      ? classChoices.shieldId || "light-shield"
+      : "";
+    const gearItems = [armorId, shieldId].filter(Boolean).map((id) => ({
+      type: "armor",
+      id,
+      quantity: 1,
+      source: "starting-equipment",
+    }));
+
     onStartingEquipmentChange({
       classId,
       originId,
-      armorId: classId === "arcanist" ? "" : classChoices.armorId,
-      shieldId: proficientWithShields
-        ? classChoices.shieldId || "light-shield"
-        : "",
-      items: [...classItems, ...originItems],
+      armorId,
+      shieldId,
+      items: [...classItems, ...gearItems, ...originItems],
     });
   }, [
     classChoices,
@@ -184,6 +197,26 @@ function EquipmentInventory({
         },
       };
     });
+  }
+
+  // Ao remover a última cópia de uma armadura ou escudo, ele deixa de estar
+  // equipado.
+  function removeItem(index) {
+    const removed = equipment.items[index];
+    const items = equipment.items.filter((_, itemIndex) => itemIndex !== index);
+    const stillListed = items.some(
+      ({ type, id }) => type === "armor" && id === removed.id,
+    );
+    const changes = { items };
+    if (removed.type === "armor" && !stillListed) {
+      if (equipment.armorId === removed.id) {
+        changes.armorId = "";
+      }
+      if (equipment.shieldId === removed.id) {
+        changes.shieldId = "";
+      }
+    }
+    updateEquipment(changes);
   }
 
   function addItem() {
@@ -217,7 +250,7 @@ function EquipmentInventory({
     if (spaces !== null && (!Number.isFinite(spaces) || spaces < 0)) {
       return;
     }
-    const id = "custom-" + Date.now();
+    const id = createCustomItemId();
     updateEquipment({
       items: [
         ...equipment.items,
@@ -248,48 +281,6 @@ function EquipmentInventory({
         originMoneyBonus={originMoneyBonus}
       />
 
-      <div className={styles.equipmentGrid}>
-        <SelectField
-          label="Armadura vestida"
-          compact
-          value={equipment.armorId}
-          onChange={(event) => {
-            setClassChoices((current) => ({
-              ...current,
-              armorId: event.target.value,
-            }));
-            updateEquipment({ armorId: event.target.value });
-          }}
-        >
-          <option value="">Nenhuma</option>
-          {armors
-            .filter((armor) => armor.category !== "shield")
-            .map((armor) => (
-              <option value={armor.id} key={armor.id}>
-                {armor.name} — Defesa +{armor.defenseBonus}, penalidade{" "}
-                {armor.armorPenalty}
-              </option>
-            ))}
-        </SelectField>
-        <SelectField
-          label="Escudo equipado"
-          compact
-          value={equipment.shieldId}
-          onChange={(event) =>
-            updateEquipment({ shieldId: event.target.value })
-          }
-        >
-          <option value="">Nenhum</option>
-          {armors
-            .filter((armor) => armor.category === "shield")
-            .map((shield) => (
-              <option value={shield.id} key={shield.id}>
-                {shield.name} — Defesa +{shield.defenseBonus}, penalidade{" "}
-                {shield.armorPenalty}
-              </option>
-            ))}
-        </SelectField>
-      </div>
       <div className={styles.addItem}>
         <SelectField
           label="Adicionar item do catálogo"
@@ -297,7 +288,9 @@ function EquipmentInventory({
           value={newItem}
           onChange={(event) => setNewItem(event.target.value)}
         >
-          <option value="">Selecione uma arma, item ou munição</option>
+          <option value="">
+            Selecione uma arma, armadura, item ou munição
+          </option>
           {inventoryOptions.map((item) => (
             <option
               value={item.type + ":" + item.id}
@@ -355,19 +348,14 @@ function EquipmentInventory({
                   ),
                 })
               }
-              onRemove={() =>
-                updateEquipment({
-                  items: equipment.items.filter(
-                    (_, itemIndex) => itemIndex !== index,
-                  ),
-                })
-              }
+              onRemove={() => removeItem(index)}
             />
           ))}
         </ul>
       ) : (
         <p className={styles.note}>Nenhum item adicional no inventário.</p>
       )}
+      <EquippedGear equipment={equipment} onChange={updateEquipment} />
       {summary && (
         <div className={summary.cannotCarry ? styles.warning : styles.summary}>
           <strong>
