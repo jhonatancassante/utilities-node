@@ -1,5 +1,6 @@
 import {
   findCatalogItem,
+  getInventoryItemName,
   getWeaponOptions,
   inventoryOptions,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
@@ -85,6 +86,34 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
 
     test("Devolve nulo para item desconhecido", () => {
       expect(findCatalogItem("Item inexistente")).toBeNull();
+    });
+  });
+
+  describe(".getInventoryItemName()", () => {
+    test("Usa o nome do catálogo para itens sem espaços definidos", () => {
+      expect(getInventoryItemName({ type: "item", id: "backpack" })).toBe(
+        "Mochila",
+      );
+      expect(
+        getInventoryItemName({ type: "item", id: "traveler-clothes" }),
+      ).toBe("Traje de viajante");
+    });
+
+    test("Prefere o nome de exibição e o nome de item personalizado", () => {
+      expect(
+        getInventoryItemName({
+          type: "weapon",
+          id: "dagger",
+          displayName: "X",
+        }),
+      ).toBe("X");
+      expect(
+        getInventoryItemName({ type: "custom", id: "c", name: "Mapa" }),
+      ).toBe("Mapa");
+    });
+
+    test("Cai para o id quando o item é desconhecido", () => {
+      expect(getInventoryItemName({ type: "item", id: "nada" })).toBe("nada");
     });
   });
 });
