@@ -2,7 +2,9 @@ import {
   getClassName,
   getDeityName,
   getFeatureLabel,
+  getPowerName,
   getProficiencyLabel,
+  getSkillName,
   SKILL_REQUIREMENT_SPECIALIZATION_LABELS,
 } from "@/features/character-sheet/lib/labels.js";
 import {
@@ -180,6 +182,57 @@ export function formatGeneralPowerRequirement(requirement) {
   const tormentaPowersMatch = requirement.match(/^(\d+) poderes da Tormenta$/);
   if (tormentaPowersMatch) {
     return `${tormentaPowersMatch[1]} poderes da Tormenta`;
+  }
+
+  return requirement;
+}
+
+// Requisito que falta a um poder na criação (nível 1), no texto curto usado
+// nas listas de poderes da criação de personagem.
+export function formatMissingPowerRequirement(requirement) {
+  const levelMatch = requirement.match(/^nível de personagem (\d+)$/);
+  if (levelMatch) {
+    return levelMatch[1] + "º nível de personagem";
+  }
+
+  const powerMatch = requirement.match(/^poder (.+)$/);
+  if (powerMatch) {
+    const id = powerMatch[1];
+    return getPowerName(id);
+  }
+
+  const skillMatch = requirement.match(/^treinamento em (.+)$/);
+  if (skillMatch) {
+    const id = skillMatch[1];
+    return getSkillName(id);
+  }
+
+  const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
+  if (attributeMatch) {
+    const attribute = ATTRIBUTE_LABELS[attributeMatch[1]];
+    return attribute ? attribute + " " + attributeMatch[2] : requirement;
+  }
+
+  if (requirement.startsWith("proficiência: ")) {
+    const id = requirement.slice("proficiência: ".length);
+    return (
+      "proficiência em " + getProficiencyLabel(id).toLocaleLowerCase("pt-BR")
+    );
+  }
+
+  if (requirement.startsWith("habilidade de classe ")) {
+    const id = requirement.slice("habilidade de classe ".length);
+    return getFeatureLabel(id);
+  }
+
+  if (requirement.startsWith("devoção a ")) {
+    const id = requirement.slice("devoção a ".length);
+    return "devoção a " + getDeityName(id);
+  }
+
+  if (requirement.startsWith("classe ")) {
+    const id = requirement.slice("classe ".length);
+    return getClassName(id);
   }
 
   return requirement;

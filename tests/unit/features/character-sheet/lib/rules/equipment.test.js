@@ -321,6 +321,22 @@ describe("cálculo integrado de equipamentos e carga", () => {
     expect(result.errors).toEqual([]);
   });
 
+  test("conta uma única vez a armadura equipada que também está na lista", () => {
+    const result = calculateEquipmentLoad({
+      attributes: { strength: 2 },
+      equipment: {
+        armorId: "chainmail",
+        shieldId: "heavy-shield",
+        items: [
+          { type: "armor", id: "chainmail", quantity: 1 },
+          { type: "armor", id: "heavy-shield", quantity: 1 },
+        ],
+      },
+    });
+    expect(result.carriedSpaces).toBe(7);
+    expect(result.errors).toEqual([]);
+  });
+
   test("aplica sobrecarga, penalidade adicional e limite máximo de carga", () => {
     const items = Array.from({ length: 8 }, () => ({
       type: "weapon",

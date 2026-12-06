@@ -173,6 +173,20 @@
   margin: -5px 0 14px;
 }
 
+.moneyResult {
+  display: grid;
+  gap: 2px;
+}
+
+.moneyResult small {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.subsection .moneyNote {
+  margin: 12px 0 0;
+}
+
 .optionGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

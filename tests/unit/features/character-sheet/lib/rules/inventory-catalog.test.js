@@ -1,16 +1,17 @@
 import {
   findCatalogItem,
+  getInventoryItemName,
   getWeaponOptions,
   inventoryOptions,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 
 describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
   describe("inventoryOptions", () => {
-    test("Reúne armas, itens e munições em ordem alfabética", () => {
+    test("Reúne armas, armaduras, itens e munições em ordem alfabética", () => {
       const types = new Set(inventoryOptions.map(({ type }) => type));
       const names = inventoryOptions.map(({ name }) => name);
 
-      expect(types).toEqual(new Set(["weapon", "item", "ammunition"]));
+      expect(types).toEqual(new Set(["weapon", "armor", "item", "ammunition"]));
       expect(names).toEqual(
         [...names].sort((a, b) => a.localeCompare(b, "pt-BR")),
       );
@@ -22,6 +23,19 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
           .filter(({ type }) => type === "item")
           .every(({ spaces }) => Number.isFinite(spaces)),
       ).toBe(true);
+    });
+  });
+
+  describe("inventoryOptions (armaduras)", () => {
+    test("Inclui armaduras e escudos com a categoria correta", () => {
+      const byId = Object.fromEntries(
+        inventoryOptions
+          .filter(({ type }) => type === "armor")
+          .map((item) => [item.id, item.categoryLabel]),
+      );
+
+      expect(byId["leather-armor"]).toBe("Armadura");
+      expect(byId["light-shield"]).toBe("Escudo");
     });
   });
 
@@ -85,6 +99,34 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
 
     test("Devolve nulo para item desconhecido", () => {
       expect(findCatalogItem("Item inexistente")).toBeNull();
+    });
+  });
+
+  describe(".getInventoryItemName()", () => {
+    test("Usa o nome do catálogo para itens sem espaços definidos", () => {
+      expect(getInventoryItemName({ type: "item", id: "backpack" })).toBe(
+        "Mochila",
+      );
+      expect(
+        getInventoryItemName({ type: "item", id: "traveler-clothes" }),
+      ).toBe("Traje de viajante");
+    });
+
+    test("Prefere o nome de exibição e o nome de item personalizado", () => {
+      expect(
+        getInventoryItemName({
+          type: "weapon",
+          id: "dagger",
+          displayName: "X",
+        }),
+      ).toBe("X");
+      expect(
+        getInventoryItemName({ type: "custom", id: "c", name: "Mapa" }),
+      ).toBe("Mapa");
+    });
+
+    test("Cai para o id quando o item é desconhecido", () => {
+      expect(getInventoryItemName({ type: "item", id: "nada" })).toBe("nada");
     });
   });
 });

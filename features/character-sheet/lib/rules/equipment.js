@@ -246,7 +246,12 @@ export function getEquipmentCatalogItem(itemId) {
   );
 }
 
-const equipmentCatalogs = { weapon: weapons, item: equipmentItems, ammunition };
+const equipmentCatalogs = {
+  weapon: weapons,
+  armor: armors,
+  item: equipmentItems,
+  ammunition,
+};
 
 export function calculateEquipmentLoad({
   attributes = {},
@@ -266,8 +271,16 @@ export function calculateEquipmentLoad({
     errors.push("O escudo selecionado não existe no catálogo.");
   }
 
-  let carriedSpaces = (armor?.spaces || 0) + (shield?.spaces || 0);
-  for (const entry of Array.isArray(equipment.items) ? equipment.items : []) {
+  const inventoryItems = Array.isArray(equipment.items) ? equipment.items : [];
+  // A armadura e o escudo equipados contam espaços por conta própria, a menos
+  // que também estejam na lista de itens (que então os conta uma única vez).
+  const listedArmorIds = new Set(
+    inventoryItems.filter(({ type }) => type === "armor").map(({ id }) => id),
+  );
+  let carriedSpaces =
+    (armor && !listedArmorIds.has(armor.id) ? armor.spaces || 0 : 0) +
+    (shield && !listedArmorIds.has(shield.id) ? shield.spaces || 0 : 0);
+  for (const entry of inventoryItems) {
     if (!Number.isInteger(entry?.quantity) || entry.quantity < 1) {
       errors.push("O inventário contém um item ou quantidade inválida.");
       continue;

@@ -1,10 +1,4 @@
 .inventory {
-  --field-gap: 0.4rem;
-  --field-label-size: 1rem;
-  --field-label-weight: 600;
-  --field-control-padding: 0.65rem 0.75rem;
-  --field-control-min-height: 0;
-
   display: grid;
   gap: 1rem;
 }
@@ -12,11 +6,12 @@
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
-  border: 1px solid var(--border, #cbd5e1);
+  border: 1px solid var(--border-color);
   border-radius: 0.65rem;
 }
 .startingSection h3 {
-  margin: 0;
+  margin: 0 0 12px;
+  font-size: 0.95rem;
 }
 .equipmentGrid {
   display: grid;
@@ -37,25 +32,22 @@
 .originChoice span {
   font-weight: 600;
 }
-.equipmentGrid select,
-.addItem select,
-.customItem input,
-.itemList input,
-.originChoice input,
-.originChoice select {
+.itemList input {
   width: 100%;
   min-width: 0;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid var(--border, #cbd5e1);
-  border-radius: 0.5rem;
-  background: var(--surface, #fff);
-  color: inherit;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
 }
 .originEntry {
   display: grid;
   gap: 0.65rem;
   padding: 0.75rem 0;
-  border-bottom: 1px solid var(--border, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
 }
 .originEntry strong {
   font-size: 0.9rem;
@@ -101,7 +93,7 @@
   min-width: 0;
 }
 .itemDetails small {
-  color: var(--muted, #64748b);
+  color: var(--text-secondary);
   font-size: 0.8rem;
 }
 .itemList li {
@@ -110,18 +102,18 @@
   align-items: center;
   gap: 0.75rem;
   padding: 0.65rem 0;
-  border-bottom: 1px solid var(--border, #e2e8f0);
+  border-bottom: 1px solid var(--border-color);
 }
 .note {
   margin: 0;
-  color: var(--muted, #64748b);
+  color: var(--text-secondary);
 }
 .summary,
 .warning {
   display: grid;
   gap: 0.35rem;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--border, #cbd5e1);
+  border: 1px solid var(--border-color);
   border-radius: 0.65rem;
 }
 .warning {

@@ -1,0 +1,85 @@
+import {} from "@/features/character-sheet/lib/labels.js";
+import {} from "@/features/character-sheet/lib/power-options.js";
+import {} from "@/features/character-sheet/lib/rules/choices.js";
+import { SPELL_SCHOOLS } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  arcanistFamiliarOptions,
+  barbarianTotems,
+  druidAnimalCompanionTypes,
+  druidWildShapeForms,
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import {} from "@/features/character-sheet/lib/rules/progression-selections.js";
+import {} from "@/features/character-sheet/lib/rules/progression-validation.js";
+
+export const classOptions = Object.values(classes).sort((a, b) =>
+  a.name.localeCompare(b.name, "pt-BR"),
+);
+
+export const hunterTerrainOptions = [
+  ["aquatic", "Aquático"],
+  ["arctic", "Ártico"],
+  ["hill", "Colina"],
+  ["desert", "Deserto"],
+  ["forest", "Floresta"],
+  ["mountain", "Montanha"],
+  ["swamp", "Pântano"],
+  ["plains", "Planície"],
+  ["underground", "Subterrâneo"],
+  ["urban", "Urbano"],
+  ["tormenta", "Área de Tormenta"],
+];
+export const skillOptions = Object.values(skills).sort((a, b) =>
+  a.name.localeCompare(b.name, "pt-BR"),
+);
+export const proficiencyOptions = [
+  ...new Set(
+    Object.values(classes).flatMap(({ proficiencies }) => proficiencies),
+  ),
+];
+export const spellSchoolOptions = Object.entries(SPELL_SCHOOLS);
+export const extraPowerOptions = {
+  "foco-em-magia": {
+    key: "schoolId",
+    label: "Escola de magia escolhida",
+    options: spellSchoolOptions,
+  },
+  "school-specialist": {
+    key: "schoolId",
+    label: "Escola de magia escolhida",
+    options: spellSchoolOptions,
+  },
+  familiar: {
+    key: "familiarId",
+    label: "Benefício do familiar",
+    options: Object.entries(arcanistFamiliarOptions).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+  "spirit-totem": {
+    key: "totemId",
+    label: "Animal totêmico",
+    options: Object.entries(barbarianTotems).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+  "animal-companion": {
+    key: "companionType",
+    label: "Tipo de companheiro animal",
+    options: Object.entries(druidAnimalCompanionTypes).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+  "wild-shape": {
+    key: "formId",
+    label: "Forma selvagem",
+    options: Object.entries(druidWildShapeForms).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+};
