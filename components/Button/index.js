@@ -12,13 +12,20 @@ function Button({
   variant = "primary",
   icon,
   type = "button",
+  className = "",
   children,
   ...props
 }) {
   return (
     <button
       type={type}
-      className={`${styles.button} ${VARIANT_CLASS[variant] ?? styles.primary}`}
+      className={[
+        styles.button,
+        VARIANT_CLASS[variant] ?? styles.primary,
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
       {...props}
     >
       {icon && <i className={`fas ${icon}`} aria-hidden="true"></i>}
