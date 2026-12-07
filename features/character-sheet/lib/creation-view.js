@@ -6,6 +6,7 @@ import {
 import { formatMissingPowerRequirement } from "@/features/character-sheet/lib/requirement-descriptions.js";
 import { evaluateRequirements } from "@/features/character-sheet/lib/rules/choices.js";
 import {
+  ATTRIBUTE_IDS,
   ATTRIBUTE_POINT_BUY_COSTS,
   SPELL_SCHOOLS,
 } from "@/features/character-sheet/lib/rules/constants.js";
@@ -23,6 +24,18 @@ import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-p
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+
+// A evolução devolve `{}` enquanto a criação ainda é inválida (por exemplo,
+// sem os bônus flexíveis da raça). Só vale o conjunto que tem os seis atributos.
+export function resolveSummaryAttributes(...candidates) {
+  return (
+    candidates.find(
+      (attributes) =>
+        attributes &&
+        ATTRIBUTE_IDS.every((id) => Number.isFinite(attributes[id])),
+    ) ?? null
+  );
+}
 
 export const spellSchoolOptions = Object.entries(SPELL_SCHOOLS);
 
@@ -292,8 +305,10 @@ export function buildCreationView({
     ([id]) => !["versatile", "deformity", "origin"].includes(id),
   );
 
-  const summaryAttributes =
-    progressionSummary?.effectiveAttributes || validation.attributes;
+  const summaryAttributes = resolveSummaryAttributes(
+    progressionSummary?.effectiveAttributes,
+    validation.attributes,
+  );
   const summaryHitPoints =
     progressionSummary?.stats?.maximumHitPoints ??
     validation.derivedStats?.maximumHitPoints;
