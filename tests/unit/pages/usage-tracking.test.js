@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
+import { entertainmentApps } from "@/configs/entertainment.js";
 import { tools } from "@/configs/tools.js";
 
 const PAGES_DIRECTORY = path.join(process.cwd(), "pages", "tools");
@@ -53,5 +54,25 @@ describe("pages/tools/*", () => {
         expect(content).toContain('useUsageTracking("tool", "certificates"');
       }
     });
+  });
+});
+
+describe("pages/entertainment/*", () => {
+  describe("Registro de uso", () => {
+    test("Existe ao menos uma página de entretenimento configurada", () => {
+      expect(entertainmentApps.length).toBeGreaterThan(0);
+    });
+
+    test.each(entertainmentApps)(
+      "A página $slug registra o uso no painel",
+      ({ slug, href }) => {
+        const pagePath = path.join(process.cwd(), "pages", href, "index.js");
+        const content = fs.readFileSync(pagePath, "utf8");
+
+        expect(content).toContain(
+          `useUsageTracking("entertainment", "${slug}"`,
+        );
+      },
+    );
   });
 });
