@@ -177,7 +177,7 @@ function SpellPicker({ progress }) {
                             <option value="">Selecione uma magia</option>
                             {options.map((spell) => (
                               <option
-                                key={spell.id}
+                                key={`${spell.type}-${spell.id}`}
                                 value={spell.id}
                                 disabled={
                                   allKnownSelections.includes(spell.id) &&

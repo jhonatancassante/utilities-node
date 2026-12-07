@@ -105,7 +105,7 @@ function LevelPowerFields({ progress, level }) {
                     );
                   })
                   .map((spell) => (
-                    <option key={spell.id} value={spell.id}>
+                    <option key={`${spell.type}-${spell.id}`} value={spell.id}>
                       {spell.name} ({spell.circle}º círculo)
                     </option>
                   ))}
@@ -133,7 +133,7 @@ function LevelPowerFields({ progress, level }) {
                 )
                 .map((spell) => (
                   <option
-                    key={spell.id}
+                    key={`${spell.type}-${spell.id}`}
                     value={spell.id}
                     disabled={
                       allSelectedKnownSpellIds.includes(spell.id) &&

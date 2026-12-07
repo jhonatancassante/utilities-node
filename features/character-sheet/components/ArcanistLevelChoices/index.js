@@ -1,15 +1,9 @@
 import SelectField from "@/components/SelectField";
-import {} from "@/features/character-sheet/lib/labels.js";
-import {} from "@/features/character-sheet/lib/power-options.js";
-import {} from "@/features/character-sheet/lib/rules/choices.js";
 import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import {} from "@/features/character-sheet/lib/rules/progression-selections.js";
-import {} from "@/features/character-sheet/lib/rules/progression-validation.js";
 
-import {} from "@/features/character-sheet/lib/progression-options.js";
 import { ClassChoiceFields } from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
@@ -103,7 +97,7 @@ function ArcanistLevelChoices({ progress, level }) {
                       ["enchantment", "illusion"].includes(spell.school),
                   )
                   .map((spell) => (
-                    <option key={spell.id} value={spell.id}>
+                    <option key={`${spell.type}-${spell.id}`} value={spell.id}>
                       {spell.name}
                     </option>
                   ))}
@@ -149,7 +143,7 @@ function ArcanistLevelChoices({ progress, level }) {
                           )
                           .map((spell) => (
                             <option
-                              key={spell.id}
+                              key={`${spell.type}-${spell.id}`}
                               value={spell.id}
                               disabled={(
                                 classChoices.arcanist?.bloodlineChoices

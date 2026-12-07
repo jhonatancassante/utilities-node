@@ -226,7 +226,7 @@ function ClassSection({ character }) {
                         <option value="">Selecione uma magia</option>
                         {availableSpells.map((spell) => (
                           <option
-                            key={spell.id}
+                            key={`${spell.type}-${spell.id}`}
                             value={spell.id}
                             disabled={
                               selectedSpells.includes(spell.id) &&
