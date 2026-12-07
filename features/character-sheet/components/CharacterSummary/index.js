@@ -62,7 +62,7 @@ function CharacterSummary({ character }) {
             <li key={attribute}>
               <span>{ATTRIBUTE_LABELS[attribute]}</span>
               <strong>
-                {summaryAttributes
+                {summaryAttributes && summaryAttributes?.[attribute]
                   ? (summaryAttributes[attribute] > 0 ? "+" : "") +
                     summaryAttributes[attribute]
                   : "—"}
