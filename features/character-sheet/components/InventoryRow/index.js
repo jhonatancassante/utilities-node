@@ -1,7 +1,4 @@
 import Button from "@/components/Button";
-import {} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
-import {} from "@/features/character-sheet/lib/rules/starting-items.js";
-
 import styles from "./index.module.css";
 
 function InventoryRow({ item, index, name, onQuantityChange, onRemove }) {
@@ -32,9 +29,12 @@ function InventoryRow({ item, index, name, onQuantityChange, onRemove }) {
           }}
         />
       </label>
-      <Button variant="outline" onClick={onRemove}>
-        Remover
-      </Button>
+      <Button
+        variant="delete"
+        onClick={onRemove}
+        icon="fa-trash"
+        title="Remover"
+      />
     </li>
   );
 }

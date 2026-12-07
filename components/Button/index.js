@@ -6,6 +6,7 @@ const VARIANT_CLASS = {
   danger: styles.danger,
   success: styles.success,
   outline: styles.outline,
+  delete: styles.delete,
 };
 
 function Button({
