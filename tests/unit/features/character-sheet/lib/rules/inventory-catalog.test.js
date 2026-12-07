@@ -56,6 +56,7 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
     test("Filtra por grupo e proficiência", () => {
       const options = getWeaponOptions("Uma arma marcial corpo a corpo");
 
+      expect(options.length).toBeGreaterThan(0);
       expect(
         options.every(
           ({ proficiency, group }) =>
