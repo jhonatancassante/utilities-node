@@ -1,6 +1,3 @@
-import {} from "@/features/character-sheet/lib/labels.js";
-import {} from "@/features/character-sheet/lib/power-options.js";
-import {} from "@/features/character-sheet/lib/rules/choices.js";
 import { SPELL_SCHOOLS } from "@/features/character-sheet/lib/rules/constants.js";
 import {
   arcanistFamiliarOptions,
@@ -10,8 +7,6 @@ import {
 } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import {} from "@/features/character-sheet/lib/rules/progression-selections.js";
-import {} from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 export const classOptions = Object.values(classes).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),

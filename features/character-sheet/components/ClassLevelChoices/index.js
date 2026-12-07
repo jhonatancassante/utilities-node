@@ -1,12 +1,5 @@
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
-import {} from "@/features/character-sheet/lib/labels.js";
-import {} from "@/features/character-sheet/lib/power-options.js";
-import {} from "@/features/character-sheet/lib/rules/choices.js";
-import {} from "@/features/character-sheet/lib/rules/constants.js";
-import {} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import {} from "@/features/character-sheet/lib/rules/progression-selections.js";
-import {} from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 import {
   hunterTerrainOptions,

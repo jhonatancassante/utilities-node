@@ -2,14 +2,8 @@ import {
   getFeatureLabel,
   getProficiencyLabel,
 } from "@/features/character-sheet/lib/labels.js";
-import {} from "@/features/character-sheet/lib/power-options.js";
-import {} from "@/features/character-sheet/lib/rules/choices.js";
-import {} from "@/features/character-sheet/lib/rules/constants.js";
-import {} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import {} from "@/features/character-sheet/lib/rules/progression-selections.js";
-import {} from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.js";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";

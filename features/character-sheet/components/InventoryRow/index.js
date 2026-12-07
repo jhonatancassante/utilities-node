@@ -1,4 +1,5 @@
 import Button from "@/components/Button";
+
 import styles from "./index.module.css";
 
 function InventoryRow({ item, index, name, onQuantityChange, onRemove }) {
@@ -29,12 +30,9 @@ function InventoryRow({ item, index, name, onQuantityChange, onRemove }) {
           }}
         />
       </label>
-      <Button
-        variant="delete"
-        onClick={onRemove}
-        icon="fa-trash"
-        title="Remover"
-      />
+      <Button variant="outline" onClick={onRemove}>
+        Remover
+      </Button>
     </li>
   );
 }

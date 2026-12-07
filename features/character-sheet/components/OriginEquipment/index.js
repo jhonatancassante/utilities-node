@@ -6,7 +6,6 @@ import TextField from "@/components/TextField";
 import WarningList from "@/components/WarningList";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { getWeaponOptions } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
-import {} from "@/features/character-sheet/lib/rules/starting-items.js";
 
 import DiceRoller from "@/features/character-sheet/components/DiceRoller";
 import InventorySection, {

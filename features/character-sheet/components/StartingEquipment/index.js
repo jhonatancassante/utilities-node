@@ -1,6 +1,4 @@
 import SelectField from "@/components/SelectField";
-import {} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
-import {} from "@/features/character-sheet/lib/rules/starting-items.js";
 
 import InventorySection, {
   InventoryGrid,
