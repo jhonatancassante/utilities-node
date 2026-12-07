@@ -12,7 +12,7 @@ const entertainmentAppsList = [
   },
   {
     slug: "character-sheet",
-    title: "Criador de Personagens de Tormenta20",
+    title: "Criador de Personagens",
     description:
       "Monte uma ficha de personagem de Tormenta20 com escolhas e cálculos validados pelas regras da edição Jogo do Ano.",
     icon: "fa-dragon",

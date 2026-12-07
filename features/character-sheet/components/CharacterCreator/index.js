@@ -21,7 +21,7 @@ function CharacterCreator() {
     <main className={styles.main}>
       <header className={styles.header}>
         <span className={styles.eyebrow}>
-          Tormenta20 · Edição Jogo do Ano v1.2
+          Tormenta20 · Edição Jogo do Ano v1.3
         </span>
         <h1>Criação de personagem</h1>
         <p>
