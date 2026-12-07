@@ -14,8 +14,15 @@ import styles from "./index.module.css";
 
 function CharacterCreator() {
   const character = useCharacterDraft();
-  const { draft, actions, validation, submitted, hasStarted, characterValid } =
-    character;
+  const {
+    draft,
+    actions,
+    validation,
+    submitted,
+    hasStarted,
+    characterValid,
+    progressionErrors,
+  } = character;
 
   return (
     <main className={styles.main}>
@@ -104,7 +111,18 @@ function CharacterCreator() {
               etapas posteriores.
             </p>
           ) : (
-            <p>Corrija os avisos exibidos abaixo dos campos correspondentes.</p>
+            <>
+              <p>
+                Corrija os avisos exibidos abaixo dos campos correspondentes.
+              </p>
+              {progressionErrors.length > 0 && (
+                <ul>
+                  {progressionErrors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
         </section>
       )}

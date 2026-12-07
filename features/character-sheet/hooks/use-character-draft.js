@@ -93,10 +93,14 @@ function useCharacterDraft() {
       ? (initialMoneyState.dice ?? null)
       : null;
 
+  // A evolução também valida as escolhas de nível 1 (Protótipo do Inventor,
+  // perícias do Especialista, caminho do Arcanista etc.).
+  const progressionErrors = progressionSummary?.errors ?? [];
   const characterValid =
     validation.valid &&
     initialSpellcastingValidation.valid &&
-    originEquipmentValid;
+    originEquipmentValid &&
+    progressionErrors.length === 0;
 
   const pointBuy = validation.pointBuy;
   const availablePoints = pointBuy?.availablePoints ?? 10;
@@ -250,6 +254,7 @@ function useCharacterDraft() {
     originMoneyBonus,
     initialSpellcastingProgress,
     initialSpellcastingValidation,
+    progressionErrors,
     pointBuy: { availablePoints, pointsSpent, remainingPoints },
     sortedRollResults,
     selectedRace,
