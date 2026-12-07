@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 
-import {} from "@/features/character-sheet/lib/labels.js";
-import {} from "@/features/character-sheet/lib/power-options.js";
 import {
   canChooseDeity,
   evaluateRequirements,
 } from "@/features/character-sheet/lib/rules/choices.js";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
-import {} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
@@ -18,8 +15,6 @@ import {
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
-
-import {} from "@/features/character-sheet/lib/progression-options.js";
 
 function useCharacterProgression({
   draft,
@@ -37,27 +32,25 @@ function useCharacterProgression({
       featureChoices: draft.classFeatureChoices || {},
     },
   ]);
-  const [classChoices, setClassChoices] = useState(() => {
-    const initialChoices = draft.classChoices || {};
-    if (draft.classId !== "arcanist" || !initialChoices.magicPath) {
-      return initialChoices;
-    }
-
-    return {
-      draft,
-      creationValidation,
-      onSpellSelectionChange,
-      onSchoolSelectionChange,
-      onDeityPowersChange,
-      onDevotionRestrictionChange,
-      onInitialFeatureChoiceChange,
-      ...initialChoices,
-      arcanist: {
-        ...initialChoices.arcanist,
-        magicPath: initialChoices.magicPath,
-      },
-    };
-  });
+  const [localClassChoices, setClassChoices] = useState(
+    () => draft.classChoices || {},
+  );
+  // O caminho do Arcanista é escolhido na criação e pode mudar depois que a
+  // evolução já foi montada; a criação é a fonte da verdade desse campo.
+  const creationMagicPath = draft.classChoices?.magicPath;
+  const classChoices = useMemo(
+    () =>
+      draft.classId === "arcanist" && creationMagicPath
+        ? {
+            ...localClassChoices,
+            arcanist: {
+              ...localClassChoices.arcanist,
+              magicPath: creationMagicPath,
+            },
+          }
+        : localClassChoices,
+    [draft.classId, creationMagicPath, localClassChoices],
+  );
   const deityId = draft.deityId || "";
   const deityPowers = useMemo(
     () => draft.deityPowers || [],
@@ -142,6 +135,8 @@ function useCharacterProgression({
 
   useEffect(() => {
     onProgressionSummaryChange({
+      valid: progression.valid,
+      errors: progression.errors,
       characterLevel: progression.characterLevel,
       classLevels: progression.classLevels,
       stats: progression.stats,
