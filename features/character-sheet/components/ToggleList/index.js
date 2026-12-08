@@ -24,12 +24,15 @@ function ToggleList({
         const limitReached = selected.length >= maxSelection;
         const hasMissingRequirements =
           (option.missingRequirements || []).length > 0;
+        const blocked = Boolean(option.disabledReason);
         const cannotAdd =
+          blocked ||
           option.disabled ||
           unavailable ||
           hasMissingRequirements ||
           limitReached;
         const disabled =
+          (blocked && !isSelected) ||
           (option.disabled && !isSelected) ||
           unavailable ||
           (!isSelected && (limitReached || hasMissingRequirements));
@@ -86,6 +89,7 @@ function ToggleList({
             aria-label={option.name}
           >
             {option.name}
+            {blocked && <small> — {option.disabledReason}</small>}
           </CheckboxField>
         );
       })}

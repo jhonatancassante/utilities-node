@@ -120,7 +120,6 @@ export function buildCreationView({
     ...(draft.intelligenceSkills || []),
     ...(draft.originSkills || []),
     ...(draft.versatilitySkills || []),
-    ...(draft.deformitySkills || []),
     draft.originSpecialSelections.gameMasterSkill,
     draft.raceSelections.posthumousMemory?.type === "trained-skill"
       ? draft.raceSelections.posthumousMemory.id

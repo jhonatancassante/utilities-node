@@ -290,10 +290,6 @@ export function validateCharacterCreation(draft) {
       id,
       source: "versatilitySkills",
     })),
-    ...(draft.deformitySkills || []).map((id) => ({
-      id,
-      source: "deformitySkills",
-    })),
     ...(draft.originId === "amnesiac" &&
     draft.originSpecialSelections?.gameMasterSkill
       ? [
@@ -467,6 +463,7 @@ export function validateCharacterCreation(draft) {
         shieldDefense: equipmentLoad.shieldDefense,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
         overloaded: equipmentLoad.overloaded,
+        armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
       });
 
       const trainedSkills = new Set([
@@ -474,8 +471,19 @@ export function validateCharacterCreation(draft) {
         ...(originResult.selected?.skills || []),
         ...raceGrantedSkills,
         ...(draft.versatilitySkills || []),
-        ...(draft.deformitySkills || []),
       ]);
+
+      // A Deformidade do Lefou é um bônus de +2, não um treinamento: perícias
+      // que exigem treinamento só recebem o bônus se o personagem já as tem.
+      if (draft.raceId === "lefou") {
+        (draft.deformitySkills || []).forEach((skillId) => {
+          if (skills[skillId]?.trainedOnly && !trainedSkills.has(skillId)) {
+            errors.push(
+              `A perícia ${skills[skillId].name} exige treinamento para receber o bônus da Deformidade.`,
+            );
+          }
+        });
+      }
 
       if (draft.classId === "rogue") {
         const specialistSkillIds =
@@ -552,6 +560,11 @@ export function validateCharacterCreation(draft) {
                   armorPenalty: equipmentLoad.armorPenalty,
                   wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus:
+                    (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
+                    (draft.raceId === "lefou" &&
+                    (draft.deformitySkills || []).includes(skillId)
+                      ? 2
+                      : 0) +
                     (selectedPowerEntries.includes("vitalidade") &&
                     skillId === "fortitude"
                       ? 2
@@ -615,7 +628,6 @@ export function validateCharacterCreation(draft) {
       ...(classSkillResult.selected || []),
       ...raceGrantedSkills,
       ...(draft.versatilitySkills || []),
-      ...(draft.deformitySkills || []),
       ...(originResult.selected?.skills || []),
     ],
     originBenefits: originResult.selected,

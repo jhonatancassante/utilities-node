@@ -217,6 +217,7 @@ export function calculateDerivedStats({
   fanatic = false,
   additionalMovement = 0,
   generalPowerIds = [],
+  armorSavingThrowBonuses = {},
 }) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
@@ -305,9 +306,10 @@ export function calculateDerivedStats({
       otherDefense +
       (hasDodge ? 2 : 0),
     savingThrowBonuses: {
-      fortitude: hasVitality ? 2 : 0,
-      reflexes: hasDodge ? 2 : 0,
-      will: hasIronWill ? 2 : 0,
+      fortitude:
+        (hasVitality ? 2 : 0) + (armorSavingThrowBonuses.fortitude || 0),
+      reflexes: (hasDodge ? 2 : 0) + (armorSavingThrowBonuses.reflexes || 0),
+      will: (hasIronWill ? 2 : 0) + (armorSavingThrowBonuses.will || 0),
     },
     situationalAbilities: {
       avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,

@@ -7,6 +7,8 @@ export const armors = Object.freeze([
     defenseBonus: 1,
     armorPenalty: 0,
     spaces: 2,
+    // A túnica acolchoada protege o corpo todo: +2 em Fortitude enquanto vestida.
+    savingThrowBonuses: { fortitude: 2 },
   },
   {
     id: "leather-armor",

@@ -321,11 +321,7 @@ function validatePowerChoice({
       isValidSpell =
         isValidSpell &&
         (!allowedSchools[0] || allowedSchools.includes(selectedSpell.school)) &&
-        (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type)) &&
-        (!character.selectedSchoolsByClass?.[classId]?.length ||
-          character.selectedSchoolsByClass[classId].includes(
-            selectedSpell.school,
-          ));
+        (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type));
     }
 
     if (!isValidSpell) {
@@ -987,7 +983,13 @@ export function validateCharacterProgression({
       ],
     ),
   );
+  // Deformidade do Lefou: +2 em cada perícia escolhida (não é treinamento).
   const skillBonuses = {};
+  if (raceId === "lefou") {
+    for (const skillId of raceChoices.deformitySkills || []) {
+      skillBonuses[skillId] = (skillBonuses[skillId] || 0) + 2;
+    }
+  }
 
   if (characterLevel > 0 && characterLevel <= 20) {
     try {
@@ -1087,6 +1089,7 @@ export function validateCharacterProgression({
           selectedSchools: selectedSchoolsByClass[classId] || [],
           additionalKnownSpells,
           additionalAllowedSpellIds,
+          deityId: deity,
         });
         spellcastingResults[classId] = spellcasting;
         errors.push(
@@ -1143,6 +1146,7 @@ export function validateCharacterProgression({
         shieldDefense: equipmentLoad.shieldDefense,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
         overloaded: equipmentLoad.overloaded,
+        armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
       });
 
       skillTestOptions = {
@@ -1193,7 +1197,9 @@ export function validateCharacterProgression({
                   trained,
                   armorPenalty: equipmentLoad.armorPenalty,
                   wearingArmor: equipmentLoad.wearingArmor,
-                  otherBonus: powerSkillBonuses[skillId] || 0,
+                  otherBonus:
+                    (powerSkillBonuses[skillId] || 0) +
+                    (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0),
                   raceId,
                   raceChoices,
                   skillAttributeOverrides: selectedPowers.general.includes(

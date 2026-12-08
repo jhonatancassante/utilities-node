@@ -18,8 +18,17 @@ import {
 } from "@/features/character-sheet/components/SheetSection";
 
 function RaceSection({ character }) {
-  const { draft, actions, view, getFieldErrors, selectedRace } = character;
+  const { draft, actions, view, validation, getFieldErrors, selectedRace } =
+    character;
   const { getUnavailableSkillIds, getPowerOptions, raceChoiceFields } = view;
+  const trainedSkillIds = new Set(validation.trainedSkills || []);
+  // O bônus da Deformidade não treina: perícias que exigem treinamento só
+  // aparecem liberadas se o personagem já for treinado nelas.
+  const deformityOptions = skillOptions.map((skill) =>
+    skill.trainedOnly && !trainedSkillIds.has(skill.id)
+      ? { ...skill, disabledReason: "exige treinamento" }
+      : skill,
+  );
 
   return (
     <>
@@ -85,9 +94,8 @@ function RaceSection({ character }) {
           </SheetHelper>
           <ToggleList
             name="Perícias da Deformidade"
-            options={skillOptions}
+            options={deformityOptions}
             selected={draft.deformitySkills}
-            disabledIds={getUnavailableSkillIds("deformitySkills")}
             maxSelection={draft.deformityPower ? 1 : 2}
             onToggle={(id) => actions.changeArray("deformitySkills", id)}
           />

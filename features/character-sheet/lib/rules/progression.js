@@ -90,6 +90,7 @@ export function calculateMulticlassStats({
   fanatic = false,
   additionalMovement = 0,
   generalPowerIds = [],
+  armorSavingThrowBonuses = {},
 }) {
   const classEntries = Object.entries(classLevels || {});
 
@@ -148,9 +149,12 @@ export function calculateMulticlassStats({
       ? characterClass.hitPoints.initial +
         constitution +
         (racialHitPoints.initial || 0)
-      : characterClass.hitPoints.perLevel +
-        constitution +
-        (racialHitPoints.perLevel || 0);
+      : Math.max(
+          1,
+          characterClass.hitPoints.perLevel +
+            constitution +
+            (racialHitPoints.perLevel || 0),
+        );
     const additionalLevels = level - 1;
     const hitPointsPerLevel = Math.max(
       1,
@@ -239,9 +243,10 @@ export function calculateMulticlassStats({
       otherDefense +
       (hasDodge ? 2 : 0),
     savingThrowBonuses: {
-      fortitude: hasVitality ? 2 : 0,
-      reflexes: hasDodge ? 2 : 0,
-      will: hasIronWill ? 2 : 0,
+      fortitude:
+        (hasVitality ? 2 : 0) + (armorSavingThrowBonuses.fortitude || 0),
+      reflexes: (hasDodge ? 2 : 0) + (armorSavingThrowBonuses.reflexes || 0),
+      will: (hasIronWill ? 2 : 0) + (armorSavingThrowBonuses.will || 0),
     },
     situationalAbilities: {
       avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,

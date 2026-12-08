@@ -42,6 +42,7 @@ function EquipmentInventory({
   originId,
   summary,
   movement,
+  trainedSkillIds,
 }) {
   const [newItem, setNewItem] = useState("");
   const [customName, setCustomName] = useState("");
@@ -114,8 +115,12 @@ function EquipmentInventory({
       }
     });
 
-    return resolveOriginStartingEquipment({ originId, choices });
-  }, [originEntries, originChoices, originId]);
+    return resolveOriginStartingEquipment({
+      originId,
+      choices,
+      trainedSkillIds,
+    });
+  }, [originEntries, originChoices, originId, trainedSkillIds]);
 
   useEffect(() => {
     onStartingEquipmentValidationChange?.(originResolution.valid);
@@ -280,6 +285,7 @@ function EquipmentInventory({
         originResolution={originResolution}
         onOriginMoneyChange={onOriginMoneyChange}
         originMoneyBonus={originMoneyBonus}
+        trainedSkillIds={trainedSkillIds}
       />
 
       <div className={styles.addItem}>

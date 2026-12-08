@@ -37,6 +37,7 @@ function EquipmentSection({ character }) {
         originId={draft.originId}
         summary={validation.equipmentLoad}
         movement={validation.derivedStats?.movement}
+        trainedSkillIds={validation.trainedSkills}
       />
       <SheetSubSection>
         <h3>Dinheiro inicial</h3>

@@ -335,6 +335,7 @@ export function calculateEquipmentLoad({
     armorId: armor?.id || null,
     shieldId: shield?.id || null,
     armorDefense: armor?.defenseBonus || 0,
+    armorSavingThrowBonuses: armor?.savingThrowBonuses || {},
     shieldDefense: shield?.defenseBonus || 0,
     wearingArmor: Boolean(armor),
     wearingHeavyArmor: armor?.category === "heavy",

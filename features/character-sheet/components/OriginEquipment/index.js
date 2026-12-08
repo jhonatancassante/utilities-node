@@ -51,6 +51,7 @@ function OriginEquipment({
   originResolution,
   onOriginMoneyChange,
   originMoneyBonus,
+  trainedSkillIds,
 }) {
   return (
     <InventorySection title="Equipamento inicial da origem">
@@ -191,11 +192,23 @@ function OriginEquipment({
                       ? entry.chooseSkill.includes(skill.id)
                       : skill.attribute === entry.chooseSkill,
                   )
-                  .map((skill) => (
-                    <option value={skill.id} key={skill.id}>
-                      {skill.name}
-                    </option>
-                  ))}
+                  .map((skill) => {
+                    const needsTraining =
+                      Array.isArray(trainedSkillIds) &&
+                      skill.trainedOnly &&
+                      !trainedSkillIds.includes(skill.id);
+
+                    return (
+                      <option
+                        value={skill.id}
+                        key={skill.id}
+                        disabled={needsTraining}
+                      >
+                        {skill.name}
+                        {needsTraining ? " — exige treinamento" : ""}
+                      </option>
+                    );
+                  })}
               </SelectField>
             )}
             {weaponOptions.length > 0 && !entry.chooseOne && (
