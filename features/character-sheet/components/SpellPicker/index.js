@@ -1,9 +1,12 @@
 import SelectField from "@/components/SelectField";
 import StatusMessage from "@/components/StatusMessage";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { spellsByName as spells } from "@/features/character-sheet/lib/spell-options.js";
 import { getSpellChoicesForClass } from "@/features/character-sheet/lib/rules/progression-selections.js";
-import { getSpellcastingProgress } from "@/features/character-sheet/lib/rules/spellcasting.js";
+import {
+  isSpellAllowedForDeity,
+  getSpellcastingProgress,
+} from "@/features/character-sheet/lib/rules/spellcasting.js";
 
 import SchoolSelection from "@/features/character-sheet/components/SchoolSelection";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
@@ -18,6 +21,7 @@ function SpellPicker({ progress }) {
     spellcastingClasses,
     levels,
     classChoices,
+    deityId,
   } = progress;
 
   return (
@@ -101,6 +105,7 @@ function SpellPicker({ progress }) {
 
             const options = spells.filter(
               (spell) =>
+                isSpellAllowedForDeity(spell.id, deityId) &&
                 spell.type === spellProgress.type &&
                 spell.circle <= spellProgress.maximumCircle &&
                 (!selectedSchools.length ||

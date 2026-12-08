@@ -8,7 +8,8 @@ import {
   spellSchoolOptions,
 } from "@/features/character-sheet/lib/creation-view.js";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { spellsByName as spells } from "@/features/character-sheet/lib/spell-options.js";
+import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
 
 import {
   SheetFieldGrid,
@@ -194,6 +195,7 @@ function ClassSection({ character }) {
                     const selectedSpell = selectedSpells[index] || "";
                     const availableSpells = spells.filter(
                       (spell) =>
+                        isSpellAllowedForDeity(spell.id, draft.deityId) &&
                         spell.type === initialSpellcastingProgress.type &&
                         spell.circle <=
                           initialSpellcastingProgress.maximumCircle &&

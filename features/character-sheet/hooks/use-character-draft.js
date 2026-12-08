@@ -69,6 +69,7 @@ function useCharacterDraft() {
         classPath: draft.classChoices.magicPath,
         selectedSchools: draft.selectedSchoolsByClass?.[draft.classId] || [],
         knownSpellIds: draft.knownSpellsByClass?.[draft.classId] || [],
+        deityId: draft.deityId || null,
       });
     } catch (error) {
       return { valid: false, errors: [error.message] };
@@ -78,6 +79,7 @@ function useCharacterDraft() {
     draft.classChoices.magicPath,
     draft.selectedSchoolsByClass,
     draft.knownSpellsByClass,
+    draft.deityId,
   ]);
 
   const characterLevel = progressionSummary?.characterLevel;

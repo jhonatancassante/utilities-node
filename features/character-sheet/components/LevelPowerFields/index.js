@@ -6,7 +6,8 @@ import {
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.js";
 import { barbarianTotems } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { spellsByName as spells } from "@/features/character-sheet/lib/spell-options.js";
+import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
 import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 import {
@@ -19,17 +20,16 @@ import styles from "./index.module.css";
 
 function LevelPowerFields({ progress, level }) {
   const {
-    selectedSchoolsByClass,
     allSelectedKnownSpellIds,
     handlePowerTypeChange,
     handlePowerChange,
     updatePowerOption,
+    deityId,
   } = progress;
   const {
     entry,
     index,
     context,
-    classId,
     classLevel,
     powerType,
     powerOptions,
@@ -94,12 +94,9 @@ function LevelPowerFields({ progress, level }) {
                       ? rule.type
                       : [rule.type];
                     return (
+                      isSpellAllowedForDeity(spell.id, deityId) &&
                       (!schools[0] || schools.includes(spell.school)) &&
                       (!types[0] || types.includes(spell.type)) &&
-                      (!selectedSchoolsByClass[classId]?.length ||
-                        selectedSchoolsByClass[classId].includes(
-                          spell.school,
-                        )) &&
                       spell.circle <=
                         (context.character.maximumSpellCircle || 1)
                     );
@@ -126,10 +123,12 @@ function LevelPowerFields({ progress, level }) {
             >
               <option value="">Selecione uma magia</option>
               {spells
-                .filter((spell) =>
-                  entry.power.id === "magic-trick"
-                    ? spell.type === "arcane" && spell.circle === 1
-                    : spell.type === "divine" && spell.circle === 1,
+                .filter(
+                  (spell) =>
+                    isSpellAllowedForDeity(spell.id, deityId) &&
+                    (entry.power.id === "magic-trick"
+                      ? spell.type === "arcane" && spell.circle === 1
+                      : spell.type === "divine" && spell.circle === 1),
                 )
                 .map((spell) => (
                   <option

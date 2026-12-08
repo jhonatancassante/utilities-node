@@ -1,5 +1,6 @@
 import { magicPowers } from "./data/magic-powers.js";
 import { spellManaCosts, spellcastingRules } from "./data/spellcasting.js";
+import { deities } from "./data/deities.js";
 import { spells } from "./data/spells/index.js";
 
 function getAvailableCircle(classRules, level) {
@@ -331,6 +332,14 @@ export function validateSpellCasting({
   };
 }
 
+// Arma Espiritual invoca a arma preferida da divindade: devotos de divindades
+// sem arma preferida (Lena e Marah) não podem aprender a magia.
+export function isSpellAllowedForDeity(spellId, deityId) {
+  return !(
+    spellId === "arma-espiritual" && deities[deityId]?.cannotCastSpiritualWeapon
+  );
+}
+
 export function resolveSpellcastingLoadout({
   classId,
   classLevel,
@@ -341,6 +350,7 @@ export function resolveSpellcastingLoadout({
   hasRequiredFocus = true,
   hasGrimoire = true,
   additionalAllowedSpellIds = [],
+  deityId = null,
 }) {
   const progress = getSpellcastingProgress({
     classId,
@@ -389,6 +399,12 @@ export function resolveSpellcastingLoadout({
   if (knownSpellIds.some((id) => !availableIds.has(id))) {
     errors.push(
       "Há magias incompatíveis com o tipo, círculo ou escolas disponíveis.",
+    );
+  }
+
+  if (knownSpellIds.some((id) => !isSpellAllowedForDeity(id, deityId))) {
+    errors.push(
+      "Devotos de divindades sem arma preferida não podem aprender Arma Espiritual.",
     );
   }
 

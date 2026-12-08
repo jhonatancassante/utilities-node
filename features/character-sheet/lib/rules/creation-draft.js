@@ -64,9 +64,36 @@ function toggleInList(selected, value) {
     : [...selected, value];
 }
 
+const ATTRIBUTE_DEPENDENT_KEYS = [
+  "attributeMethod",
+  "attributeRolls",
+  "baseAttributes",
+  "raceSelections",
+  "raceId",
+];
+
+// Perícias extras de Inteligência dependem do modificador do atributo. Se
+// qualquer entrada do cálculo mudar, a escolha antiga pode passar do limite e
+// ficar escondida na tela, bloqueando a finalização; por isso é refeita.
+function clearStaleAttributeChoices(previous, next) {
+  if (next === previous || !next.intelligenceSkills?.length) {
+    return next;
+  }
+
+  const changed = ATTRIBUTE_DEPENDENT_KEYS.some(
+    (key) => JSON.stringify(previous[key]) !== JSON.stringify(next[key]),
+  );
+
+  return changed ? { ...next, intelligenceSkills: [] } : next;
+}
+
 // Reducer puro do rascunho da ficha. Cada ação tem um nome e devolve um novo
 // rascunho; ações desconhecidas devolvem o rascunho sem alterações.
 export function draftReducer(draft, action) {
+  return clearStaleAttributeChoices(draft, reduceDraft(draft, action));
+}
+
+function reduceDraft(draft, action) {
   switch (action.type) {
     case "set":
       return { ...draft, [action.key]: action.value };
