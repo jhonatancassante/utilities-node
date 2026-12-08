@@ -478,6 +478,7 @@ export const weapons = Object.freeze([
     critical: "19",
     damageType: "slashing",
     abilities: ["Adaptável"],
+    alternateUse: { proficiency: "martial", hands: 2, size: "two-handed" },
     spaces: 1,
   },
   {
@@ -492,6 +493,7 @@ export const weapons = Object.freeze([
     critical: "19",
     damageType: "slashing",
     abilities: ["Adaptável", "Ágil"],
+    alternateUse: { proficiency: "martial", hands: 2, size: "two-handed" },
     spaces: 1,
   },
   {
