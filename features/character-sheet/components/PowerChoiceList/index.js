@@ -1,9 +1,32 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import FieldError from "@/components/FieldError";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 
 import styles from "./index.module.css";
+
+const SEARCH_THRESHOLD = 6;
+
+// Ignora acentos e maiúsculas para a busca por nome.
+export function normalizeSearch(text) {
+  return String(text || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+export function filterOptions(options, query) {
+  const normalized = normalizeSearch(query);
+
+  if (!normalized) {
+    return options;
+  }
+
+  return options.filter((option) =>
+    normalizeSearch(option.name).includes(normalized),
+  );
+}
 
 function PowerChoiceList({
   label,
@@ -20,10 +43,46 @@ function PowerChoiceList({
   errorId,
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const rootRef = useRef(null);
+  const searchable = options.length >= SEARCH_THRESHOLD;
+  const visibleOptions = searchable ? filterOptions(options, query) : options;
   const selectedOption = options.find((option) => option.id === selected);
 
+  function close() {
+    setOpen(false);
+    setQuery("");
+  }
+
+  useEffect(() => {
+    if (!open) {
+      return undefined;
+    }
+
+    function handlePointerDown(event) {
+      if (rootRef.current && !rootRef.current.contains(event.target)) {
+        setOpen(false);
+        setQuery("");
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        setQuery("");
+      }
+    }
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
   const dropdown = (
-    <div className={styles.powerChoiceDropdown}>
+    <div className={styles.powerChoiceDropdown} ref={rootRef}>
       <button
         type="button"
         className={styles.powerChoiceTrigger}
@@ -31,7 +90,7 @@ function PowerChoiceList({
         aria-expanded={open}
         aria-label={name}
         disabled={readOnly || (disabled && !selected)}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => (open ? close() : setOpen(true))}
       >
         <span>
           {selectedOption?.name || emptyLabel}
@@ -45,19 +104,30 @@ function PowerChoiceList({
           role="listbox"
           aria-label={name}
         >
+          {searchable && (
+            <input
+              type="search"
+              className={styles.powerChoiceSearch}
+              placeholder="Buscar..."
+              aria-label={`Buscar em ${name}`}
+              value={query}
+              autoFocus
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          )}
           {allowEmpty && (
             <button
               type="button"
               className={styles.powerChoiceOption}
               onClick={() => {
                 onChange("");
-                setOpen(false);
+                close();
               }}
             >
               {emptyLabel}
             </button>
           )}
-          {options.map((option) => {
+          {visibleOptions.map((option) => {
             const missing = option.missingRequirements || [];
             const optionDisabled =
               (disabled && selected !== option.id) ||
@@ -74,7 +144,7 @@ function PowerChoiceList({
                 disabled={optionDisabled}
                 onClick={() => {
                   onChange(option.id);
-                  setOpen(false);
+                  close();
                 }}
               >
                 <span className={styles.optionDetails}>
@@ -82,6 +152,11 @@ function PowerChoiceList({
                     {option.name}
                     <SourceBadge source={option.source} />
                   </span>
+                  {option.description && (
+                    <small className={styles.optionDescription}>
+                      {option.description}
+                    </small>
+                  )}
                   {missing.length > 0 && (
                     <small className={styles.missingRequirements}>
                       Pré-requisitos: {missing.join(", ")}.
@@ -91,6 +166,9 @@ function PowerChoiceList({
               </button>
             );
           })}
+          {searchable && visibleOptions.length === 0 && (
+            <p className={styles.noResults}>Nenhum resultado.</p>
+          )}
         </div>
       )}
     </div>

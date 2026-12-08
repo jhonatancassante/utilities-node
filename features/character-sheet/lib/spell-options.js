@@ -22,6 +22,7 @@ export function toSpellChoiceOptions(spellList, isDisabled = () => false) {
       id: spell.id,
       name: `${spell.name} (${spell.circle}º círculo)`,
       source: spell.source,
+      description: spell.description,
       disabled: isDisabled(spell),
     }));
 }
