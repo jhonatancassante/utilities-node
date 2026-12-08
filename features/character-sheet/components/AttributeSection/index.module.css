@@ -133,3 +133,30 @@
   color: var(--text-secondary);
   font-size: 0.8rem;
 }
+
+.methodTabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.methodTab {
+  padding: 9px 18px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+
+.methodTab:hover {
+  color: var(--text-primary);
+}
+
+.methodTabActive {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
