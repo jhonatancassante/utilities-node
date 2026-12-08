@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useState } from "react";
+
+import Button from "@/components/Button";
+import WarningList from "@/components/WarningList";
+import AttributeSection from "@/features/character-sheet/components/AttributeSection";
+import CharacterSummary from "@/features/character-sheet/components/CharacterSummary";
+import DeitySection from "@/features/character-sheet/components/DeitySection";
+import EquipmentSection from "@/features/character-sheet/components/EquipmentSection";
+import IdentitySection from "@/features/character-sheet/components/IdentitySection";
+import OriginSection from "@/features/character-sheet/components/OriginSection";
+import RaceClassOriginSection from "@/features/character-sheet/components/RaceClassOriginSection";
+import SkillPicker from "@/features/character-sheet/components/SkillPicker";
+import {
+  CREATION_STEPS,
+  canAdvanceFrom,
+  groupErrorsByStep,
+} from "@/features/character-sheet/lib/creation-steps.js";
+
+import styles from "./index.module.css";
+
+function StepContent({ stepId, character }) {
+  switch (stepId) {
+    case "basics":
+      return (
+        <>
+          <IdentitySection character={character} />
+          <RaceClassOriginSection character={character} />
+        </>
+      );
+    case "attributes":
+      return <AttributeSection character={character} />;
+    case "skills":
+      return <SkillPicker character={character} />;
+    case "origin":
+      return <OriginSection character={character} />;
+    case "deity":
+      return <DeitySection character={character} />;
+    case "equipment":
+      return <EquipmentSection character={character} />;
+    default:
+      return (
+        <>
+          <CharacterSummary character={character} />
+          {character.progressionErrors.length > 0 && (
+            <WarningList
+              title="Pendências nas escolhas do 1º nível"
+              items={character.progressionErrors}
+            />
+          )}
+        </>
+      );
+  }
+}
+
+// Passo a passo de criação em tela cheia. Só avança quando a etapa atual não
+// tem pendências; é possível voltar e refazer qualquer etapa já liberada.
+function CreationWizard({ character, editing = false, onCancel, onFinish }) {
+  const { validation, progressionErrors } = character;
+  const [stepIndex, setStepIndex] = useState(0);
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, []);
+
+  const errors = validation.errors;
+  const groups = useMemo(() => groupErrorsByStep(errors), [errors]);
+  const step = CREATION_STEPS[stepIndex];
+  const isLast = stepIndex === CREATION_STEPS.length - 1;
+  const stepErrors = isLast
+    ? [...errors, ...progressionErrors]
+    : groups[step.id];
+  const canAdvance = canAdvanceFrom(stepIndex, errors, progressionErrors);
+
+  // Uma etapa à frente só é acessível se todas as anteriores estão liberadas.
+  function isReachable(index) {
+    if (index <= stepIndex) {
+      return true;
+    }
+
+    return CREATION_STEPS.slice(0, index).every((_, previous) =>
+      canAdvanceFrom(previous, errors),
+    );
+  }
+
+  function goTo(index) {
+    setConfirmingCancel(false);
+    setStepIndex(index);
+  }
+
+  return (
+    <div className={styles.overlay}>
+      <section
+        className={styles.wizard}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="creation-wizard-title"
+      >
+        <header className={styles.header}>
+          <h2 id="creation-wizard-title">
+            {editing ? "Editar personagem" : "Criação de personagem"}
+          </h2>
+          <ol className={styles.stepper}>
+            {CREATION_STEPS.map((candidate, index) => {
+              const reachable = isReachable(index);
+              const done =
+                index < stepIndex && canAdvanceFrom(index, errors, []);
+              const classNames = [styles.stepButton];
+
+              if (index === stepIndex) {
+                classNames.push(styles.stepCurrent);
+              } else if (done) {
+                classNames.push(styles.stepDone);
+              }
+
+              return (
+                <li key={candidate.id}>
+                  <button
+                    type="button"
+                    className={classNames.join(" ")}
+                    disabled={!reachable}
+                    aria-current={index === stepIndex ? "step" : undefined}
+                    onClick={() => goTo(index)}
+                  >
+                    <span className={styles.stepNumber}>
+                      {done ? (
+                        <i className="fas fa-check" aria-hidden="true"></i>
+                      ) : (
+                        index + 1
+                      )}
+                    </span>
+                    <span className={styles.stepLabel}>{candidate.label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </header>
+
+        <div className={styles.body}>
+          <StepContent stepId={step.id} character={character} />
+          {!canAdvance && !isLast && (
+            <WarningList
+              title="Resolva as pendências para continuar"
+              items={stepErrors}
+            />
+          )}
+          {!canAdvance && isLast && (
+            <WarningList
+              title="Ainda há pendências na ficha"
+              items={stepErrors}
+            />
+          )}
+        </div>
+
+        <footer className={styles.footer}>
+          {confirmingCancel ? (
+            <div className={styles.confirm} role="alert">
+              <span>Descartar a ficha em andamento?</span>
+              <Button variant="danger" onClick={onCancel}>
+                Descartar
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setConfirmingCancel(false)}
+              >
+                Continuar editando
+              </Button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              onClick={() => (editing ? onCancel() : setConfirmingCancel(true))}
+            >
+              {editing ? "Fechar" : "Cancelar"}
+            </Button>
+          )}
+          <div className={styles.navigation}>
+            {!canAdvance && (
+              <span className={styles.pending} aria-live="polite">
+                {stepErrors.length || 1} pendência(s) nesta etapa
+              </span>
+            )}
+            <Button
+              variant="outline"
+              disabled={stepIndex === 0}
+              onClick={() => goTo(stepIndex - 1)}
+            >
+              Voltar
+            </Button>
+            {isLast ? (
+              <Button disabled={!canAdvance} onClick={onFinish}>
+                Concluir ficha
+              </Button>
+            ) : (
+              <Button
+                disabled={!canAdvance}
+                onClick={() => goTo(stepIndex + 1)}
+              >
+                Próximo
+              </Button>
+            )}
+          </div>
+        </footer>
+      </section>
+    </div>
+  );
+}
+
+export default CreationWizard;

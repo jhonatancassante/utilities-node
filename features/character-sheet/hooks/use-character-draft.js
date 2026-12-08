@@ -175,6 +175,10 @@ function useCharacterDraft() {
         setSubmitted(true);
         setHasStarted(true);
       },
+      finish: () => {
+        setSubmitted(true);
+        setHasStarted(true);
+      },
       reset: () => {
         dispatch({ type: "reset" });
         setSubmitted(false);
