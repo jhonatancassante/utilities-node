@@ -1,3 +1,4 @@
+import { validateImageUrl } from "./character-image.js";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
@@ -58,6 +59,11 @@ export function validateCharacterCreation(draft) {
 
   if (!draft.name?.trim()) {
     errors.push("Informe o nome do personagem.");
+  }
+
+  const imageCheck = validateImageUrl(draft.imageUrl);
+  if (!imageCheck.valid) {
+    errors.push(imageCheck.error);
   }
 
   if (!race) {

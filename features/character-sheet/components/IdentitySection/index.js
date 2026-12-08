@@ -1,5 +1,7 @@
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
+import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
+import { validateImageUrl } from "@/features/character-sheet/lib/rules/character-image.js";
 
 import SheetSection, {
   SheetFieldGrid,
@@ -34,6 +36,25 @@ function IdentitySection({ character }) {
           <option value="female">Feminino</option>
           <option value="other">Outro / não binário</option>
         </SelectField>
+      </SheetFieldGrid>
+      <SheetFieldGrid>
+        <TextField
+          label="Imagem (URL .jpg, .png ou .webp)"
+          errorId="character-image-error"
+          error={getFieldErrors("imagem")[0]}
+          value={draft.imageUrl}
+          onChange={(event) => actions.set("imageUrl", event.target.value)}
+          placeholder="https://..."
+          inputMode="url"
+          autoComplete="off"
+          maxLength={500}
+          aria-invalid={getFieldErrors("imagem").length > 0}
+        />
+        <CharacterPortrait
+          url={validateImageUrl(draft.imageUrl).url}
+          name={draft.name}
+          size="small"
+        />
       </SheetFieldGrid>
     </SheetSection>
   );

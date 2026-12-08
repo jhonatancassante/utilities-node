@@ -9,6 +9,7 @@ export const CREATION_STEPS = Object.freeze([
     label: "Identidade e raça",
     terms: [
       "nome do personagem",
+      "imagem",
       "raça",
       "classe válida",
       "bônus racial",
