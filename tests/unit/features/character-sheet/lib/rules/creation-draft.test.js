@@ -349,4 +349,48 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       ).toBe(initialDraft);
     });
   });
+
+  describe("Escolhas dependentes de atributos", () => {
+    const withSkills = {
+      ...initialDraft,
+      intelligenceSkills: ["knowledge", "mysticism"],
+    };
+
+    test("Mudar a rolagem de um atributo limpa as perícias de Inteligência", () => {
+      const draft = draftReducer(
+        {
+          ...withSkills,
+          rolledAttributeResults: [{ id: "a", roll: 3 }],
+        },
+        {
+          type: "assignRolledAttribute",
+          attribute: "intelligence",
+          resultId: "a",
+        },
+      );
+
+      expect(draft.intelligenceSkills).toEqual([]);
+    });
+
+    test("Trocar os atributos base ou a raça limpa as perícias de Inteligência", () => {
+      expect(
+        draftReducer(withSkills, {
+          type: "set",
+          key: "baseAttributes",
+          value: { ...initialDraft.baseAttributes, intelligence: 2 },
+        }).intelligenceSkills,
+      ).toEqual([]);
+      expect(
+        draftReducer(withSkills, { type: "changeRace", raceId: "elf" })
+          .intelligenceSkills,
+      ).toEqual([]);
+    });
+
+    test("Mudanças que não afetam atributos preservam as perícias", () => {
+      expect(
+        draftReducer(withSkills, { type: "set", key: "name", value: "Ayla" })
+          .intelligenceSkills,
+      ).toEqual(["knowledge", "mysticism"]);
+    });
+  });
 });

@@ -3,6 +3,7 @@ import {
   getMaximumSpellMana,
   getSpellManaCost,
   getSpellcastingProgress,
+  isSpellAllowedForDeity,
   resolveSpellcastingLoadout,
   validateSpellCasting,
   validateSpellEnhancements,
@@ -319,6 +320,47 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
           knownSpellIds,
         }).valid,
       ).toBe(true);
+    });
+  });
+
+  describe(".isSpellAllowedForDeity()", () => {
+    test("Bloqueia Arma Espiritual para devotos de Lena e Marah", () => {
+      expect(isSpellAllowedForDeity("arma-espiritual", "lena")).toBe(false);
+      expect(isSpellAllowedForDeity("arma-espiritual", "marah")).toBe(false);
+    });
+
+    test("Permite Arma Espiritual para outras divindades e sem divindade", () => {
+      expect(isSpellAllowedForDeity("arma-espiritual", "khalmyr")).toBe(true);
+      expect(isSpellAllowedForDeity("arma-espiritual", null)).toBe(true);
+    });
+
+    test("Não restringe outras magias", () => {
+      expect(isSpellAllowedForDeity("curar-ferimentos", "lena")).toBe(true);
+    });
+  });
+
+  describe(".resolveSpellcastingLoadout() com divindade", () => {
+    const base = {
+      classId: "cleric",
+      classLevel: 1,
+      knownSpellIds: ["arma-espiritual", "consagrar", "curar-ferimentos"],
+    };
+
+    test("Recusa Arma Espiritual para devoto de Lena", () => {
+      const result = resolveSpellcastingLoadout({ ...base, deityId: "lena" });
+
+      expect(result.errors).toContain(
+        "Devotos de divindades sem arma preferida não podem aprender Arma Espiritual.",
+      );
+    });
+
+    test("Não acrescenta o erro de divindade para devoto de Khalmyr", () => {
+      const result = resolveSpellcastingLoadout({
+        ...base,
+        deityId: "khalmyr",
+      });
+
+      expect(result.errors.join(" ")).not.toContain("sem arma preferida");
     });
   });
 });
