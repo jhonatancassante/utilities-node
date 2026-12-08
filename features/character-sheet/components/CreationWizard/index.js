@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import Button from "@/components/Button";
+import SelectField from "@/components/SelectField";
 import WarningList from "@/components/WarningList";
 import AttributeSection from "@/features/character-sheet/components/AttributeSection";
 import CharacterSummary from "@/features/character-sheet/components/CharacterSummary";
@@ -9,7 +10,9 @@ import EquipmentSection from "@/features/character-sheet/components/EquipmentSec
 import IdentitySection from "@/features/character-sheet/components/IdentitySection";
 import OriginSection from "@/features/character-sheet/components/OriginSection";
 import RaceClassOriginSection from "@/features/character-sheet/components/RaceClassOriginSection";
+import SheetSection from "@/features/character-sheet/components/SheetSection";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
+import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
 import {
   CREATION_STEPS,
   canAdvanceFrom,
@@ -18,12 +21,35 @@ import {
 
 import styles from "./index.module.css";
 
-function StepContent({ stepId, character }) {
+function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
   switch (stepId) {
     case "basics":
       return (
         <>
           <IdentitySection character={character} />
+          {onStartLevelChange && (
+            <SheetSection
+              title="Nível inicial"
+              description="Comece em um nível maior que 1: depois de concluir a ficha você escolhe a classe e as escolhas de cada nível."
+            >
+              <SelectField
+                label="Nível inicial"
+                value={startLevel}
+                onChange={(event) =>
+                  onStartLevelChange(Number(event.target.value))
+                }
+              >
+                {Array.from(
+                  { length: MAX_CHARACTER_LEVEL },
+                  (_, i) => i + 1,
+                ).map((value) => (
+                  <option key={value} value={value}>
+                    Nível {value}
+                  </option>
+                ))}
+              </SelectField>
+            </SheetSection>
+          )}
           <RaceClassOriginSection character={character} />
         </>
       );
@@ -54,7 +80,14 @@ function StepContent({ stepId, character }) {
 
 // Passo a passo de criação em tela cheia. Só avança quando a etapa atual não
 // tem pendências; é possível voltar e refazer qualquer etapa já liberada.
-function CreationWizard({ character, editing = false, onCancel, onFinish }) {
+function CreationWizard({
+  character,
+  editing = false,
+  startLevel = 1,
+  onStartLevelChange,
+  onCancel,
+  onFinish,
+}) {
   const { validation, progressionErrors } = character;
   const [stepIndex, setStepIndex] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
@@ -143,7 +176,12 @@ function CreationWizard({ character, editing = false, onCancel, onFinish }) {
         </header>
 
         <div className={styles.body}>
-          <StepContent stepId={step.id} character={character} />
+          <StepContent
+            stepId={step.id}
+            character={character}
+            startLevel={startLevel}
+            onStartLevelChange={editing ? undefined : onStartLevelChange}
+          />
           {!canAdvance && !isLast && (
             <WarningList
               title="Resolva as pendências para continuar"

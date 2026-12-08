@@ -14,6 +14,12 @@ function CharacterCreator() {
     character;
   const [wizardOpen, setWizardOpen] = useState(false);
   const [completed, setCompleted] = useState(false);
+  const [startLevel, setStartLevel] = useState(1);
+  const [levelUpRequest, setLevelUpRequest] = useState(null);
+
+  function requestLevelUp(count) {
+    setLevelUpRequest((current) => ({ id: (current?.id ?? 0) + 1, count }));
+  }
 
   function handleCancel() {
     if (!completed) {
@@ -24,14 +30,22 @@ function CharacterCreator() {
   }
 
   function handleFinish() {
+    const firstCompletion = !completed;
+
     actions.finish();
     setCompleted(true);
     setWizardOpen(false);
+
+    // Nível inicial maior que 1: abre o fluxo de subir de nível.
+    if (firstCompletion && startLevel > 1) {
+      requestLevelUp(startLevel - 1);
+    }
   }
 
   function handleNewSheet() {
     actions.reset();
     setCompleted(false);
+    setStartLevel(1);
     setWizardOpen(true);
   }
 
@@ -64,7 +78,10 @@ function CharacterCreator() {
               Nova ficha
             </Button>
           </div>
-          <CharacterSheet character={character} />
+          <CharacterSheet
+            character={character}
+            onLevelUp={() => requestLevelUp(1)}
+          />
           <section
             className={characterValid ? styles.success : styles.errors}
             aria-live="polite"
@@ -95,6 +112,7 @@ function CharacterCreator() {
       <div hidden={!completed}>
         <CharacterProgression
           key={draft.classId}
+          levelUpRequest={levelUpRequest}
           draft={draft}
           creationValidation={validation}
           onSpellSelectionChange={actions.setSpellSelection}
@@ -112,6 +130,8 @@ function CharacterCreator() {
         <CreationWizard
           character={character}
           editing={completed}
+          startLevel={startLevel}
+          onStartLevelChange={setStartLevel}
           onCancel={handleCancel}
           onFinish={handleFinish}
         />
