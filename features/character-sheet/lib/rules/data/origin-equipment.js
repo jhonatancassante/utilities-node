@@ -66,7 +66,7 @@ export const originStartingEquipment = Object.freeze({
     { item: "Carroça" },
     { item: "Ferramenta agrícola (estatísticas de uma lança)" },
     { item: "Rações de viagem", quantity: 10 },
-    { item: "Animal não combativo (como um cão)" },
+    { item: "Animal não combativo (como uma galinha, porco ou ovelha)" },
   ],
   outsider: [
     { item: "Equipamento de viagem" },
