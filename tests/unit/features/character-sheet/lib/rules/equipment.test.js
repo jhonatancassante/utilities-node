@@ -328,7 +328,11 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
         equipment: { armorId: "padded-armor", items: [] },
       });
 
-      expect(result.armorSavingThrowBonuses).toEqual({ fortitude: 2 });
+      expect(result.armorSavingThrowBonuses).toEqual({
+        fortitude: 2,
+        reflexes: 0,
+        will: 0,
+      });
     });
 
     test("Sem armadura, não há bônus de resistência", () => {
@@ -337,7 +341,11 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
         equipment: { items: [] },
       });
 
-      expect(result.armorSavingThrowBonuses).toEqual({});
+      expect(result.armorSavingThrowBonuses).toEqual({
+        fortitude: 0,
+        reflexes: 0,
+        will: 0,
+      });
     });
   });
 });
