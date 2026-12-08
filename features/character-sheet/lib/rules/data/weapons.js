@@ -186,6 +186,8 @@ export const weapons = Object.freeze([
     usesStrengthForDamage: true,
     spaces: 1,
     ammunition: "stones",
+    // Sem pedras adequadas, o dano da funda cai um passo.
+    improperAmmunitionDamageSteps: 1,
     reloadAction: "movement",
   },
   {

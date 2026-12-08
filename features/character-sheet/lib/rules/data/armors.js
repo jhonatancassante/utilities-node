@@ -106,6 +106,7 @@ export const armors = Object.freeze([
   {
     id: "light-shield",
     source: SOURCE_BASE_BOOK,
+    shieldAttack: { damage: "1d4", damageType: "impact", critical: "x2" },
     name: "Escudo leve",
     category: "shield",
     price: 5,
@@ -116,6 +117,7 @@ export const armors = Object.freeze([
   {
     id: "heavy-shield",
     source: SOURCE_BASE_BOOK,
+    shieldAttack: { damage: "1d6", damageType: "impact", critical: "x2" },
     name: "Escudo pesado",
     category: "shield",
     price: 15,

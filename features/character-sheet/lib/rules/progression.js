@@ -86,6 +86,7 @@ export function calculateMulticlassStats({
   wearingHeavyArmor = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
+  maxDexterityInHeavyArmor = null,
   overloaded = false,
   fanatic = false,
   additionalMovement = 0,
@@ -230,6 +231,7 @@ export function calculateMulticlassStats({
         wearingHeavyArmor,
         immobile,
         allowCharismaInHeavyArmor,
+        maxDexterityInHeavyArmor,
       }) +
       getBuccaneerDefenseBonus(classLevels.buccaneer || 0, {
         wearingHeavyArmor,
