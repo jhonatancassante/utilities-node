@@ -1,4 +1,5 @@
 import SelectField from "@/components/SelectField";
+import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import ClassSection from "@/features/character-sheet/components/ClassSection";
 import RaceSection from "@/features/character-sheet/components/RaceSection";
 import { sortedOptions } from "@/features/character-sheet/lib/creation-view.js";
@@ -22,7 +23,12 @@ function RaceClassOriginSection({ character }) {
     >
       <SheetFieldGrid>
         <SelectField
-          label="Raça"
+          label={
+            <>
+              Raça
+              <SourceBadge source={races[draft.raceId]?.source} />
+            </>
+          }
           errorId="race-selection-error"
           error={getFieldErrors("escolha uma raça").join(" ")}
           value={draft.raceId}
@@ -37,7 +43,12 @@ function RaceClassOriginSection({ character }) {
             ))}
         </SelectField>
         <SelectField
-          label="Classe"
+          label={
+            <>
+              Classe
+              <SourceBadge source={classes[draft.classId]?.source} />
+            </>
+          }
           value={draft.classId}
           onChange={(event) => actions.changeClass(event.target.value)}
         >

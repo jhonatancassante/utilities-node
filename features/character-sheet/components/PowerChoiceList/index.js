@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import SourceBadge from "@/features/character-sheet/components/SourceBadge";
+
 import styles from "./index.module.css";
 
 function PowerChoiceList({
@@ -26,7 +28,10 @@ function PowerChoiceList({
         disabled={disabled && !selected}
         onClick={() => setOpen((current) => !current)}
       >
-        <span>{selectedOption?.name || emptyLabel}</span>
+        <span>
+          {selectedOption?.name || emptyLabel}
+          {selectedOption && <SourceBadge source={selectedOption.source} />}
+        </span>
         <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
       {open && (
@@ -66,7 +71,10 @@ function PowerChoiceList({
                 }}
               >
                 <span className={styles.optionDetails}>
-                  <span>{option.name}</span>
+                  <span>
+                    {option.name}
+                    <SourceBadge source={option.source} />
+                  </span>
                   {missing.length > 0 && (
                     <small className={styles.missingRequirements}>
                       Pré-requisitos: {missing.join(", ")}.

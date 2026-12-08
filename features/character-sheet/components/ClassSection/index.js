@@ -8,7 +8,11 @@ import {
   spellSchoolOptions,
 } from "@/features/character-sheet/lib/creation-view.js";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
-import { spellsByName as spells } from "@/features/character-sheet/lib/spell-options.js";
+import {
+  getSpellSource,
+  spellsByName as spells,
+} from "@/features/character-sheet/lib/spell-options.js";
+import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
 
 import {
@@ -207,7 +211,14 @@ function ClassSection({ character }) {
 
                     return (
                       <SelectField
-                        label={<>Magia conhecida {index + 1}</>}
+                        label={
+                          <>
+                            Magia conhecida {index + 1}
+                            <SourceBadge
+                              source={getSpellSource(selectedSpell)}
+                            />
+                          </>
+                        }
                         key={index}
                         errorId={"initial-known-spell-" + index}
                         error={

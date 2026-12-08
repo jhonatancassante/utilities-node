@@ -1,7 +1,11 @@
 import SelectField from "@/components/SelectField";
 import StatusMessage from "@/components/StatusMessage";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { spellsByName as spells } from "@/features/character-sheet/lib/spell-options.js";
+import {
+  getSpellSource,
+  spellsByName as spells,
+} from "@/features/character-sheet/lib/spell-options.js";
+import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import { getSpellChoicesForClass } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import {
   isSpellAllowedForDeity,
@@ -161,7 +165,14 @@ function SpellPicker({ progress }) {
                           knownSelections[selectionIndex] || "";
                         return (
                           <SelectField
-                            label={<>Nova magia conhecida {index + 1}</>}
+                            label={
+                              <>
+                                Nova magia conhecida {index + 1}
+                                <SourceBadge
+                                  source={getSpellSource(selectedSpell)}
+                                />
+                              </>
+                            }
                             error={
                               selectedSpell
                                 ? ""

@@ -6,7 +6,11 @@ import {
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.js";
 import { barbarianTotems } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { spellsByName as spells } from "@/features/character-sheet/lib/spell-options.js";
+import {
+  getSpellSource,
+  spellsByName as spells,
+} from "@/features/character-sheet/lib/spell-options.js";
+import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
 import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
@@ -76,7 +80,14 @@ function LevelPowerFields({ progress, level }) {
           {selectedPower?.effect?.learnSpell &&
             typeof selectedPower.effect.learnSpell === "object" && (
               <SelectField
-                label="Magia aprendida por este poder"
+                label={
+                  <>
+                    Magia aprendida por este poder
+                    <SourceBadge
+                      source={getSpellSource(entry.power?.options?.spellId)}
+                    />
+                  </>
+                }
                 compact
                 value={entry.power?.options?.spellId || ""}
                 onChange={(event) =>
@@ -111,9 +122,14 @@ function LevelPowerFields({ progress, level }) {
           {["magic-trick", "prayer"].includes(entry.power?.id) && (
             <SelectField
               label={
-                entry.power.id === "magic-trick"
-                  ? "Magia aprendida pelo Truque Mágico"
-                  : "Magia divina aprendida por Orar"
+                <>
+                  {entry.power.id === "magic-trick"
+                    ? "Magia aprendida pelo Truque Mágico"
+                    : "Magia divina aprendida por Orar"}
+                  <SourceBadge
+                    source={getSpellSource(entry.power?.options?.spellId)}
+                  />
+                </>
               }
               compact
               value={entry.power?.options?.spellId || ""}
