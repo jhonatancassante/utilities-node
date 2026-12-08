@@ -245,7 +245,7 @@ export const sorcererBloodlines = Object.freeze({
     },
     superior: {
       charismaBonus: 2,
-      failedSpellSaveCondition: "weakened",
+      failedSpellSaveCondition: "broken",
       spellSchools: ["enchantment", "illusion"],
     },
   },

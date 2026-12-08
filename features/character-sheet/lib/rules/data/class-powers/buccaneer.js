@@ -21,7 +21,7 @@ export const buccaneerPowers = [
     requirements: ["attribute:charisma:1", "class-level:6"],
     effect: { portCommunityContact: true, partnerDurationDays: 1 },
     effectDescription:
-      "Em comunidade portuária, pode encontrar um contato que concede favor ou atua como parceiro veterano por um dia.",
+      "Ao chegar em uma comunidade portuária, você pode fazer um teste de Carisma (CD 10). Se passar, encontra um amigo a quem pode pedir um favor ou que o ajuda como parceiro veterano de um tipo à sua escolha por um dia.",
   },
   {
     id: "parry",
@@ -94,7 +94,7 @@ export const buccaneerPowers = [
       noFlatFootedWhileBalancingOrClimbing: true,
     },
     effectDescription:
-      "Recebe +2 em Acrobacia e Atletismo e mantém mobilidade ao se equilibrar ou escalar.",
+      "Você recebe +2 em Acrobacia e Atletismo. Ao se equilibrar ou escalar, não fica desprevenido e seu deslocamento não é reduzido à metade.",
   },
   {
     id: "gunfighter",

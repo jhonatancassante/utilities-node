@@ -3,8 +3,14 @@ export const hunterPowers = [
     id: "ambidexterity",
     name: "Ambidestria",
     requirements: ["attribute:dexterity:2"],
-    effect: { offHandPenaltyReduction: 2 },
-    effectDescription: "Reduz as penalidades por lutar com duas armas.",
+    effect: {
+      twoWeaponAttacks: true,
+      requiresLightWeapon: true,
+      attackPenalty: -2,
+      penaltyDuration: "until your next turn",
+    },
+    effectDescription:
+      "Se estiver empunhando duas armas (ao menos uma leve) e fizer a ação agredir, você pode fazer dois ataques, um com cada arma. Se fizer isso, sofre –2 em todos os testes de ataque até o seu próximo turno.",
   },
   {
     id: "trap-spikes",
@@ -28,10 +34,14 @@ export const hunterPowers = [
       trap: true,
       area: "3m-square",
       entanglesCreatures: true,
-      movementDeniedUntilEscape: true,
+      escapeDC: 25,
+      escapeAction: "standard",
+      escapeSkills: ["strength", "acrobatics"],
+      difficultTerrain: true,
+      triggerCreatureCountChosenByYou: true,
     },
     effectDescription:
-      "Prepara armadilha que deixa todas as criaturas na área enredadas e incapazes de sair até escapar.",
+      "Prepara armadilha que deixa todas as criaturas na área enredadas e incapazes de sair dela. Uma vítima se liberta com uma ação padrão e um teste de Força ou Acrobacia (CD 25). A área da rede é terreno difícil, e você escolhe quantas criaturas precisam estar na área para ativá-la.",
   },
   {
     id: "trap-arataca",
@@ -47,12 +57,14 @@ export const hunterPowers = [
     requirements: [],
     effect: {
       trap: true,
-      reflexesSave: true,
+      reflexesSave: "wisdom",
       successCondition: "prone",
       failureCondition: "grappled",
+      escapeAction: "standard",
+      escapeSkills: ["strength", "acrobatics"],
     },
     effectDescription:
-      "A vítima faz Reflexos contra CD de Sabedoria; se passar, fica caída, se falhar, fica agarrada.",
+      "A vítima faz teste de Reflexos (CD Sab); se passar, fica caída; se falhar, fica agarrada. Uma criatura agarrada se solta com uma ação padrão e um teste de Força ou Acrobacia (CD Sab).",
   },
   {
     id: "trapper",
@@ -61,9 +73,9 @@ export const hunterPowers = [
       "power:trap-arataca-or-trap-spikes-or-trap-loop-or-trap-net",
       "class-level:5",
     ],
-    effect: { trapSearchAndSaveDcBonus: 5, wisdomToTrapDamage: true },
+    effect: { wisdomToTrapDamage: true, wisdomToTrapDC: true },
     effectDescription:
-      "Aumenta em +5 a CD para encontrar e resistir às suas armadilhas e soma Sabedoria ao dano delas.",
+      "Você soma sua Sabedoria no dano e na CD das suas armadilhas (cumulativo com a CD base).",
   },
   {
     id: "archer",
@@ -104,7 +116,7 @@ export const hunterPowers = [
       noHeavyArmor: true,
     },
     effectDescription:
-      "Após mover-se pelo menos 6 m, recebe +2 na Defesa e Reflexos e +1d8 no dano até o próximo turno; não funciona com armadura pesada.",
+      "Quando se move 6 m ou mais, você recebe +2 na Defesa e em Reflexos e +1d8 nas rolagens de dano de ataques corpo a corpo e à distância em alcance curto, até o início do seu próximo turno. Não funciona com armadura pesada.",
   },
   {
     id: "improved-skirmish",

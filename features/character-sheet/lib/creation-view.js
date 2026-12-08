@@ -143,6 +143,7 @@ export function buildCreationView({
     escriba: "craft-scribe",
     armeiro: "craft-armorer",
     cozinheiro: "craft-cook",
+    engenhoqueiro: "craft-engineer",
   })
     .filter(([specialization]) =>
       craftSpecializationValues.some((value) => value.includes(specialization)),

@@ -24,13 +24,13 @@ export const knightPowers = [
     name: "Autoridade Feudal",
     requirements: ["class-level:6"],
     effect: {
-      action: "one-hour",
+      duration: "1 hour",
       manaCost: 2,
-      recruitsBeginnerPartners: true,
-      duration: "adventure",
+      partner: "beginner",
+      untilEndOfAdventure: true,
     },
     effectDescription:
-      "Conclama pessoas sem título ou cargo religioso a ajudá-lo como parceiros iniciantes até o fim da aventura, em locais onde sua posição tenha influência.",
+      "Com uma hora de trabalho e 2 PM, você conclama o povo a ajudá-lo (qualquer pessoa sem título de nobreza ou posição numa igreja reconhecida). Em termos de jogo, são um parceiro iniciante de um tipo à sua escolha (aprovado pelo mestre) que o acompanha até o fim da aventura. Só funciona onde sua posição tenha influência, a critério do mestre.",
   },
   {
     id: "despise-cowards",
@@ -38,10 +38,10 @@ export const knightPowers = [
     requirements: [],
     effect: {
       damageReduction: 5,
-      onlyWhen: ["prone", "flat-footed", "flanked"],
+      whenConditions: ["prone", "flat-footed", "flanked"],
     },
     effectDescription:
-      "Recebe RD 5 quando está caído, desprevenido ou flanqueado.",
+      "Você recebe redução de dano 5 se estiver caído, desprevenido ou flanqueado.",
   },
   {
     id: "squire",
@@ -50,172 +50,182 @@ export const knightPowers = [
     effect: {
       weaponDamageBonus: 1,
       armorDefenseBonus: 1,
-      combatAssistance: true,
+      manaCost: 1,
+      movementActionHelp: true,
+      countsAsPartner: false,
     },
     effectDescription:
-      "Recebe um escudeiro que melhora armas e armadura e pode ajudá-lo em combate com uma ação de movimento.",
+      "Você tem um escudeiro, parceiro especial que cuida do seu equipamento: suas armas dão +1 nas rolagens de dano e sua armadura dá +1 na Defesa. Pagando 1 PM, recebe a ajuda dele em combate, ganhando uma ação de movimento para se levantar, sacar um item ou trazer a montaria. Ele não conta no limite de parceiros; se morrer, você treina outro com um mês de trabalho.",
   },
   {
     id: "armor-specialization",
     name: "Especialização em Armadura",
     requirements: ["class-level:12"],
-    effect: { damageReduction: 5, requiresHeavyArmor: true },
+    effect: {
+      damageReduction: 5,
+      requiresHeavyArmor: true,
+      stacksWith: "bastion",
+    },
     effectDescription:
-      "Recebe RD 5 enquanto usa armadura pesada, cumulativa com Bastião.",
+      "Se estiver usando armadura pesada, você recebe redução de dano 5 (cumulativa com a RD de Bastião).",
   },
   {
     id: "banner",
     name: "Estandarte",
     requirements: ["power:noble-title", "class-level:14"],
     effect: {
-      temporaryMana: "charisma-minimum-1",
-      affectsVisibleAllies: true,
-      duration: "scene",
+      temporaryManaAttribute: "charisma",
+      minimum: 1,
+      timing: "start-of-scene",
     },
     effectDescription:
-      "No início da cena, você e aliados que vejam seu estandarte recebem PM temporários iguais ao Carisma, mínimo 1.",
+      "No início de cada cena, você e os aliados que vejam seu estandarte recebem PM temporários iguais ao seu Carisma (mínimo 1), que somem ao fim da cena.",
   },
   {
     id: "etiquette",
     name: "Etiqueta",
     requirements: [],
     effect: {
-      diplomacyOrNobilityBonus: 2,
+      skillBonus: { diplomacy: 2, nobility: 2 },
       manaCost: 1,
-      rerollSocialSkill: true,
+      reroll: true,
     },
     effectDescription:
-      "Recebe +2 em Diplomacia ou Nobreza e pode gastar 1 PM para rolar novamente um teste recém-realizado de uma dessas perícias.",
+      "Você recebe +2 em Diplomacia e Nobreza e, ao fazer teste dessas perícias, pode gastar 1 PM para rolá-lo novamente.",
   },
   {
     id: "destructive-charge",
     name: "Investida Destruidora",
     requirements: [],
-    effect: {
-      manaCost: 2,
-      extraDamage: "2d8",
-      declareBeforeAttackRoll: true,
-    },
+    effect: { manaCost: 2, extraDamage: "2d8", appliesTo: "charge" },
     effectDescription:
-      "Ao fazer uma investida, pode gastar 2 PM antes do ataque para causar +2d8 de dano.",
+      "Ao fazer a ação investida, você pode gastar 2 PM (antes de rolar o ataque) para causar +2d8 de dano.",
   },
   {
     id: "brave-mount",
     name: "Montaria Corajosa",
     requirements: ["class-feature:knight:knightPath:mount"],
-    effect: {
-      mountMeleeDamageBonus: "1d6",
-      cumulativeWithPartnerBonuses: true,
-    },
+    effect: { meleeDamageBonus: "1d6", requiresMount: true },
     effectDescription:
-      "Sua montaria concede +1d6 nas rolagens de dano corpo a corpo, cumulativo com qualquer bônus que já forneça como parceiro.",
+      "Sua montaria concede +1d6 nas rolagens de dano corpo a corpo, cumulativo com qualquer bônus que ela já dê como parceira.",
   },
   {
     id: "page",
     name: "Pajem",
     requirements: [],
-    effect: {
-      diplomacyBonus: 2,
-      improvedRestCondition: true,
-      partnerDoesNotCountAgainstLimit: true,
-    },
+    effect: { diplomacyBonus: 2, restConditionStep: 1, countsAsPartner: false },
     effectDescription:
-      "Recebe um pajem que executa pequenas tarefas, concede +2 em Diplomacia e melhora uma categoria sua condição de descanso.",
+      "Você recebe um pajem, parceiro que cuida de pequenos afazeres (entregar mensagens, comprar itens). Você recebe +2 em Diplomacia, e sua condição de descanso fica uma categoria acima do padrão. Ele não conta no limite de parceiros; se morrer, você treina outro com uma semana de trabalho.",
   },
   {
     id: "stance-immovable-ram",
     name: "Postura de Combate: Aríete Implacável",
     requirements: [],
     effect: {
-      action: "movement",
-      manaCost: 2,
+      stance: true,
       chargeAttackBonus: 2,
-      extraManaAttackBonus: 1,
-      extraDamageAgainstConstructs: "2d8",
+      extraBonusPerExtra2Mana: 1,
+      extraDamageVsConstructOrObject: "2d8",
+      mustMoveEachTurn: true,
     },
     effectDescription:
-      "Aumenta o bônus de ataque em investidas e causa +2d8 contra construtos e objetos; exige deslocamento a cada turno.",
+      "Postura (ação de movimento, 2 PM). Seu bônus de ataque em investidas aumenta em +2, e em +1 para cada 2 PM adicionais gastos ao assumi-la. Investidas contra construtos ou objetos causam +2d8 de dano. Você precisa se deslocar todo turno para manter a postura.",
   },
   {
     id: "stance-iron-punishment",
     name: "Postura de Combate: Castigo de Ferro",
     requirements: [],
     effect: {
-      adjacentAllyMeleeAttackTriggersCounterattack: true,
-      manaCostPerCounterattack: 1,
+      stance: true,
+      manaCost: 1,
+      counterAttackOnAdjacentAllyMeleeHit: true,
     },
     effectDescription:
-      "Quando um aliado adjacente sofre ataque corpo a corpo, pode gastar 1 PM para atacar o agressor.",
+      "Postura. Sempre que um aliado adjacente sofrer ataque corpo a corpo, você pode gastar 1 PM para atacar a criatura que o atacou.",
   },
   {
     id: "stance-battle-focus",
     name: "Postura de Combate: Foco de Batalha",
     requirements: [],
     effect: {
-      temporaryManaWhenEnemyAttacks: 1,
-      maximumTemporaryManaPerScene: "class-level",
+      stance: true,
+      temporaryManaPerEnemyAttack: 1,
+      temporaryManaPerSceneLimit: "level",
     },
     effectDescription:
-      "Recebe 1 PM temporário sempre que um inimigo o ataca, limitado ao nível por cena.",
+      "Postura. Sempre que um inimigo o atacar, você recebe 1 PM temporário (cumulativo), até um máximo por cena igual ao seu nível; eles somem ao fim da cena.",
   },
   {
     id: "stance-impassable-wall",
     name: "Postura de Combate: Muralha Intransponível",
-    requirements: ["shield-proficiency"],
+    requirements: [],
     effect: {
+      stance: true,
+      requiresShield: true,
       defenseBonus: 1,
       reflexesBonus: 1,
-      reflexesSuccessNegatesDamage: true,
-      movement: 3,
+      extraBonusPerExtra2Mana: 1,
+      noDamageOnReflexesSuccess: true,
+      speed: "3 m",
     },
     effectDescription:
-      "Com escudo, recebe +1 na Defesa e Reflexos, evita todo o dano ao passar em Reflexos e tem deslocamento reduzido a 3 m.",
+      "Postura que exige empunhar um escudo. Você recebe +1 na Defesa e em Reflexos (e +1 a mais para cada 2 PM adicionais gastos ao assumi-la). Se um efeito permitir Reflexos para reduzir o dano à metade, você não sofre dano ao passar. Seu deslocamento fica reduzido a 3 m.",
   },
   {
     id: "stance-petulant-provocation",
     name: "Postura de Combate: Provocação Petulante",
     requirements: [],
     effect: {
-      shortRangeWillSave: true,
-      saveAttribute: "charisma",
-      failedSaveMustTargetKnightWithHostileActions: true,
+      stance: true,
+      resistance: "Vontade (CD Car)",
+      range: "short",
+      forcesHostileActionsToTargetYou: true,
+      mental: true,
     },
     effectDescription:
-      "Inimigos em alcance curto que falhem em Vontade contra sua CD de Carisma devem direcionar ações hostis contra você.",
+      "Postura. Inimigos que iniciem o turno em alcance curto fazem teste de Vontade (CD Car); se falharem, toda ação hostil deles deve ter você como alvo (as outras ações não são restritas). Efeito mental.",
   },
   {
     id: "stance-unshakable-tower",
     name: "Postura de Combate: Torre Inabalável",
     requirements: [],
-    effect: { defenseAndResistanceBonus: true },
+    effect: {
+      stance: true,
+      immuneToForcedMovement: true,
+      defenseBonusAttribute: "constitution",
+      cannotMove: true,
+      substituteSaves: "fortitude",
+    },
     effectDescription:
-      "Assume postura defensiva que aumenta sua capacidade de resistir a ataques e efeitos.",
+      "Postura defensiva: você fica imune a qualquer tentativa de tirá-lo do lugar, mundana ou mágica, e não pode se deslocar. Soma sua Constituição na Defesa e pode substituir testes de Reflexos e Vontade por testes de Fortitude.",
   },
   {
     id: "solidity",
     name: "Solidez",
-    requirements: ["shield-proficiency"],
+    requirements: [],
     effect: { shieldDefenseBonusAlsoAppliesToSavingThrows: true },
     effectDescription:
-      "Aplica o bônus de Defesa do escudo também aos testes de resistência.",
+      "Se estiver usando escudo, você soma o bônus de Defesa dele aos testes de resistência.",
   },
   {
     id: "noble-title",
     name: "Título",
     requirements: ["power:feudal-authority", "class-level:10"],
-    effect: {
-      nobleTitle: true,
-      requiresLandsOrServiceToNoble: true,
-    },
+    effect: { incomePerLevel: "20 TO", alternative: "veteran partner" },
     effectDescription:
-      "Adquire um título de nobreza. No início de cada aventura, recebe 20 TO por nível de cavaleiro ou a ajuda de um parceiro veterano. Exige ter conquistado terras ou realizado um serviço para um nobre que possa se tornar seu suserano.",
+      "Você adquire um título de nobreza; os benefícios exatos são definidos com o mestre. Como regra geral, no início de cada aventura recebe 20 TO por nível de cavaleiro (impostos) ou a ajuda de um parceiro veterano (um membro da sua corte).",
   },
   {
     id: "armed-tower",
     name: "Torre Armada",
     requirements: [],
-    effect: { enemyMissTriggersCounterattack: true },
+    effect: {
+      manaCost: 1,
+      damageBonus: 5,
+      trigger: "enemy-misses-you",
+      duration: "until end of your next turn",
+    },
     effectDescription:
-      "Permite aproveitar erros de inimigos para contra-atacar.",
+      "Quando um inimigo erra um ataque contra você, você pode gastar 1 PM para receber +5 nas rolagens de dano contra ele até o fim do seu próximo turno.",
   },
 ];

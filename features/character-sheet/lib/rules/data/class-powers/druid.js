@@ -66,7 +66,7 @@ export const druidPowers = [
   {
     id: "animal-companion",
     name: "Companheiro Animal",
-    requirements: ["attribute:charisma:1", "trained:animalHandling"],
+    requirements: [],
     repeatable: true,
     effect: { companion: "beginner", differentTypesRequired: true },
     effectDescription:

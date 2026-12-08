@@ -54,6 +54,7 @@ export const SKILL_REQUIREMENT_SPECIALIZATION_LABELS = Object.freeze({
   alchemist: "Alquimia",
   armorer: "Armeiro",
   cook: "Culinária",
+  engineer: "Engenhoqueiro",
   scribe: "Escriba",
 });
 

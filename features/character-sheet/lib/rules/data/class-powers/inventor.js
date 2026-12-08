@@ -2,219 +2,260 @@ export const inventorPowers = [
   {
     id: "shake-before-use",
     name: "Agite Antes de Usar",
-    requirements: [],
-    effect: { alchemicalPreparedItemBonusDamage: true },
+    requirements: ["trained:craft-alchemist"],
+    effect: {
+      extraDamageDicePerMana: 1,
+      manaLimit: "intelligence",
+      appliesTo: "alchemical-preparation",
+    },
     effectDescription:
-      "Aprimora o dano causado por preparados alquímicos usados em combate.",
+      "Ao usar um preparado alquímico que cause dano, você pode gastar PM à escolha (limitado pela sua Inteligência). Para cada PM gasto, o item causa um dado extra de dano do mesmo tipo.",
   },
   {
     id: "aim-adjustment",
     name: "Ajuste de Mira",
     requirements: ["power:ballistics"],
     effect: {
-      action: "movement",
-      attackBonusWithRangedWeapon: 2,
+      actionType: "standard",
+      manaLimit: "intelligence",
+      damageBonusPerMana: 1,
       duration: "scene",
     },
     effectDescription:
-      "Ajusta a mira para melhorar ataques à distância durante a cena.",
+      "Com uma ação padrão e PM à escolha (limitado pela sua Inteligência), você aprimora uma arma de ataque à distância: para cada PM gasto, recebe +1 nas rolagens de dano com ela até o fim da cena.",
   },
   {
     id: "battle-alchemist",
     name: "Alquimista de Batalha",
-    requirements: ["trained:craft-alchemist"],
-    effect: { intelligenceToAlchemicalDamage: true },
-    effectDescription: "Soma Inteligência ao dano de preparados alquímicos.",
+    requirements: ["power:alchemist-initiate"],
+    effect: {
+      damageBonusAttribute: "intelligence",
+      appliesTo: "alchemical-preparation-or-potion",
+    },
+    effectDescription:
+      "Ao usar um preparado alquímico ou poção que cause dano, você soma sua Inteligência na rolagem de dano.",
   },
   {
     id: "alchemist-initiate",
     name: "Alquimista Iniciado",
-    requirements: ["attribute:intelligence:1", "trained:craft-alchemist"],
-    effect: { alchemyFormulaBook: true, craftPotions: true },
+    requirements: [
+      "attribute:intelligence:1",
+      "attribute:wisdom:1",
+      "trained:craft-alchemist",
+    ],
+    effect: {
+      formulaBook: true,
+      potionFormulaCircles: [1, 2],
+      startingFormulas: 3,
+    },
     effectDescription:
-      "Recebe um livro de fórmulas e aprende a fabricar poções e itens alquímicos.",
+      "Você recebe um livro de fórmulas e pode fabricar poções com fórmulas conhecidas de 1º e 2º círculos. Começa com três fórmulas de 1º círculo e aprende uma a mais a cada nível além do 1º; a partir do 6º nível, pode aprender fórmulas de 2º círculo.",
   },
   {
     id: "armorer",
     name: "Armeiro",
     requirements: ["trained:fight", "trained:craft-armorer"],
     effect: {
-      martialMeleeWeaponProficiency: true,
-      weaponDamageStepWithCraftedWeapons: 1,
+      proficiencies: ["martial-melee"],
+      attributeSubstitution: {
+        from: "strength",
+        to: "intelligence",
+        applies: ["melee-attack", "melee-damage"],
+      },
     },
     effectDescription:
-      "Concede proficiência com armas marciais corpo a corpo e aprimora armas fabricadas por você.",
+      "Você recebe proficiência com armas marciais corpo a corpo. Ao empunhar arma corpo a corpo, pode usar Inteligência no lugar de Força nos testes de ataque e rolagens de dano.",
   },
   {
     id: "quick-activation",
     name: "Ativação Rápida",
     requirements: ["power:engineer", "class-level:7"],
-    effect: { gadgetActivationAction: "movement" },
-    effectDescription: "Reduz o tempo necessário para ativar engenhocas.",
+    effect: { manaCost: 2, activationActionReduction: "standard-to-movement" },
+    effectDescription:
+      "Ao ativar uma engenhoca com ação padrão, você pode pagar 2 PM para ativá-la com uma ação de movimento.",
   },
   {
     id: "automaton",
     name: "Autômato",
     requirements: ["power:engineer"],
     effect: {
-      grantsConstructPartner: true,
-      partnerAdvancesAtLevels: [7, 15],
+      partner: "beginner",
+      types: [
+        "helper",
+        "assassin",
+        "shooter",
+        "fighter",
+        "guardian",
+        "mount",
+        "watcher",
+      ],
+      veteranAtLevel: 7,
+      masterAtLevel: 15,
     },
     effectDescription:
-      "Fabrica um construto parceiro que evolui com seus níveis de inventor.",
+      "Você fabrica um autômato, construto que obedece a seus comandos. Ele é um parceiro iniciante de um tipo à sua escolha (ajudante, assassino, atirador, combatente, guardião, montaria ou vigilante), que passa a veterano no 7º nível e a mestre no 15º. Se for destruído, você fabrica outro com uma semana de trabalho e T$ 100.",
   },
   {
     id: "engineer",
     name: "Engenhoqueiro",
-    requirements: [],
+    requirements: ["attribute:intelligence:3", "trained:craft-engineer"],
     effect: { craftGadgets: true },
     effectDescription:
-      "Permite fabricar engenhocas que simulam efeitos de magias.",
+      "Você pode fabricar engenhocas, conforme as regras do inventor.",
   },
   {
     id: "pharmacist",
     name: "Farmacêutico",
     requirements: ["attribute:wisdom:1", "trained:craft-alchemist"],
-    effect: { alchemicalHealingExtraDie: true },
-    effectDescription: "Aprimora a cura de itens alquímicos usados por você.",
+    effect: { extraHealingDicePerMana: 1, manaLimit: "intelligence" },
+    effectDescription:
+      "Ao usar um item alquímico que cure PV, você pode gastar PM à escolha (limitado pela sua Inteligência). Para cada PM gasto, o item cura um dado extra do mesmo tipo.",
   },
   {
     id: "blacksmith",
     name: "Ferreiro",
     requirements: ["power:armorer", "class-level:5"],
-    effect: { meleeWeaponDamageStep: 1 },
+    effect: {
+      weaponDamageStepIncrease: 1,
+      appliesTo: "self-made-melee-weapon",
+    },
     effectDescription:
-      "Aumenta em um passo o dano de armas corpo a corpo que utiliza.",
+      "Uma arma corpo a corpo feita por você tem o dano aumentado em um passo.",
   },
   {
     id: "grenadier",
     name: "Granadeiro",
-    requirements: ["trained:craft-alchemist"],
-    effect: {
-      alchemicalItemRange: "medium",
-      savingThrowDcAttribute: "intelligence",
-    },
+    requirements: ["power:battle-alchemist"],
+    effect: { throwRange: "medium", saveDCAttribute: "intelligence" },
     effectDescription:
-      "Arremessa itens alquímicos e poções em alcance médio e usa Inteligência para calcular a CD.",
+      "Você pode arremessar itens alquímicos e poções em alcance médio e usar Inteligência no lugar de Destreza para calcular a CD dos testes de resistência desses itens.",
   },
   {
     id: "homunculus",
     name: "Homúnculo",
     requirements: ["power:alchemist-initiate"],
-    effect: { grantsHomunculusPartner: true },
+    effect: {
+      partner: "beginner-helper",
+      telepathyRange: "long",
+      guardianFormHpCost: "1d6",
+    },
     effectDescription:
-      "Cria um homúnculo parceiro que o acompanha e obedece a seus comandos.",
+      "Você possui um homúnculo, criatura Minúscula de alquimia. Vocês se comunicam telepaticamente em alcance longo e ele obedece às suas ordens, limitado ao que uma criatura do tamanho dele pode fazer. É um parceiro ajudante iniciante. Você pode perder 1d6 PV para ele assumir forma protetora e virar também parceiro guardião iniciante até o fim da cena.",
   },
   {
     id: "ballistics",
     name: "Balística",
-    requirements: ["trained:aim"],
-    effect: { firearmProficiency: true, rangedAttackAndDamageBonus: 1 },
+    requirements: ["trained:aim", "trained:craft-armorer"],
+    effect: {
+      proficiencies: ["martial-ranged", "firearms"],
+      attributeSubstitution: {
+        from: "dexterity",
+        to: "intelligence",
+        applies: ["ranged-attack"],
+      },
+    },
     effectDescription:
-      "Concede proficiência com armas de disparo e bônus com ataques à distância.",
+      "Você recebe proficiência com armas marciais de ataque à distância ou de fogo. Ao usar arma de ataque à distância, pode usar Inteligência no lugar de Destreza nos testes de ataque (e nas rolagens de dano, se tiver Estilo de Disparo).",
   },
   {
     id: "armor-plating",
     name: "Blindagem",
-    requirements: ["power:automaton"],
-    effect: { intelligenceToAutomatonDefense: true },
+    requirements: ["power:heavy-armor-crafter", "class-level:8"],
+    effect: {
+      defenseBonusAttribute: "intelligence",
+      requiresHeavyArmor: true,
+      forbidsDexterity: true,
+    },
     effectDescription:
-      "Permite usar Inteligência para melhorar a Defesa do autômato.",
+      "Quando usa armadura pesada, você pode somar sua Inteligência na Defesa; se fizer isso, não pode somar Destreza, mesmo que outros efeitos permitam.",
   },
   {
     id: "potent-invention",
     name: "Invenção Potente",
-    requirements: ["class-level:5"],
-    effect: { gadgetOrAlchemySaveDcBonus: 2 },
+    requirements: [],
+    effect: {
+      manaCost: 1,
+      saveDCBonus: 2,
+      appliesTo: "self-made-item-or-gadget",
+    },
     effectDescription:
-      "Aumenta a CD para resistir a efeitos de engenhocas ou itens alquímicos.",
+      "Ao usar um item ou engenhoca fabricado por você, pode pagar 1 PM para aumentar em +2 a CD para resistir a ele.",
   },
   {
     id: "prototype-automaton",
     name: "Autômato Prototipado",
     requirements: ["power:automaton"],
     effect: {
-      action: "standard",
+      actionType: "standard",
       manaCost: 2,
-      roll: "1d6",
-      successRange: [2, 6],
-      increasesPartnerLevelOrGrantsTypeAbility: true,
+      die: "d6",
+      successOn: "2-6",
       failureOn: 1,
     },
     effectDescription:
-      "Gasta uma ação padrão e 2 PM; com resultado 2–6 no d6, melhora o nível de parceiro ou concede habilidade de outro tipo até o fim da cena; com 1, enguiça.",
+      "Com uma ação padrão e 2 PM, você ativa uma melhoria experimental no autômato e rola 1d6. Com 2 a 6, o nível de parceiro dele sobe um passo (até mestre) ou ele ganha a habilidade iniciante de outro de seus tipos, até o fim da cena. Com 1, o autômato enguiça como uma engenhoca.",
   },
   {
     id: "rifled-barrel",
     name: "Cano Raiado",
     requirements: ["power:ballistics", "class-level:5"],
-    effect: { selfMadeRangedWeaponThreatRangeBonus: 1 },
+    effect: { threatRangeBonus: 1, appliesTo: "self-made-ranged-weapon" },
     effectDescription:
-      "Armas de disparo fabricadas por você recebem +1 na margem de ameaça.",
+      "Uma arma de disparo feita por você ganha +1 na margem de ameaça.",
   },
   {
     id: "unstable-catalyst",
     name: "Catalisador Instável",
     requirements: ["power:alchemist-initiate"],
     effect: {
-      action: "full",
+      actionType: "full",
       manaCost: 3,
-      craftKnownFormulaInstantly: true,
-      craftingCostMultiplier: 0.5,
+      costMultiplier: 0.5,
       duration: "scene",
-      noCraftCheck: true,
+      skipCraftTest: true,
     },
     effectDescription:
-      "Fabrica instantaneamente um preparado ou poção de fórmula conhecida por metade do custo; dura até o fim da cena.",
+      "Com uma ação completa e 3 PM, você fabrica instantaneamente um preparado alquímico ou poção cuja fórmula conheça. O custo do item cai à metade e não há teste de Ofício (alquimista), mas ele dura só até o fim da cena.",
   },
   {
     id: "kicks-and-curses",
     name: "Chutes e Palavrões",
     requirements: ["power:engineer"],
-    effect: {
-      oncePerRound: true,
-      manaCost: 1,
-      rerollGadgetActivationCheck: true,
-    },
+    effect: { manaCost: 1, oncePerRound: true, rerollSkill: "craft-engineer" },
     effectDescription:
-      "Uma vez por rodada, gasta 1 PM para repetir um teste recém-realizado de Ofício (engenhoqueiro) para ativar uma engenhoca.",
+      "Uma vez por rodada, ao fazer o teste de Ofício (engenhoqueiro) para ativar uma engenhoca, você pode gastar 1 PM para rolá-lo novamente.",
   },
   {
     id: "master-cook",
     name: "Mestre Cuca",
     requirements: ["trained:craft-cook"],
-    effect: { foodNumericalBonus: 1 },
+    effect: { foodBonusIncrease: 1 },
     effectDescription:
-      "Aumenta em +1 o bônus numérico de todas as comidas que cozinha.",
+      "Todas as comidas que você cozinha têm o bônus numérico aumentado em +1.",
   },
   {
     id: "boiling-mixture",
     name: "Mistura Fervilhante",
     requirements: ["power:alchemist-initiate", "class-level:5"],
-    effect: { manaCost: 2, doublesAlchemyOrPotionArea: true },
+    effect: { manaCost: 2, areaMultiplier: 2 },
     effectDescription:
-      "Gasta 2 PM ao usar item alquímico ou poção para dobrar sua área de efeito.",
+      "Ao usar um item alquímico ou poção, você pode gastar 2 PM para dobrar a área de efeito dele.",
   },
   {
     id: "skill-mastery",
     name: "Maestria em Perícia",
     requirements: [],
-    effect: {
-      selectedSkillCount: "intelligence",
-      skillTestOption: "choose-10",
-      manaCost: 1,
-      excludesAttackTests: true,
-    },
+    effect: { manaCost: 1, takeTenSkills: "intelligence" },
     effectDescription:
-      "Escolha um número de perícias treinadas igual à sua Inteligência (sem contar bônus temporários). Quando faz um teste de uma delas, pode gastar 1 PM para escolher 10 em qualquer situação, exceto testes de ataque.",
+      "Escolha um número de perícias treinadas igual à sua Inteligência (exceto bônus temporários). Ao testá-las, você pode gastar 1 PM para escolher 10 em qualquer situação, exceto testes de ataque.",
   },
   {
     id: "efficient-maintenance",
     name: "Manutenção Eficiente",
     requirements: ["power:engineer", "class-level:5"],
-    effect: { gadgetUsesIncrease: true },
+    effect: { gadgetCapacityBonus: 3, gadgetSpaces: 0.5 },
     effectDescription:
-      "Aumenta a quantidade de usos disponíveis de suas engenhocas.",
+      "Você pode manter +3 engenhocas, e cada engenhoca passa a ocupar meio espaço.",
   },
   {
     id: "master-alchemist",
@@ -225,53 +266,68 @@ export const inventorPowers = [
       "power:alchemist-initiate",
       "class-level:10",
     ],
-    effect: { craftPotionsWithKnownFormulasOfAnyCircle: true },
+    effect: { potionFormulaCircles: "any" },
     effectDescription:
-      "Permite fabricar poções com fórmulas que conheça de qualquer círculo.",
+      "Você pode fabricar poções com fórmulas conhecidas de qualquer círculo. A cada quatro níveis (10º, 14º e 18º) pode aprender fórmulas de um círculo maior.",
   },
   {
     id: "formula-knowledge",
     name: "Conhecimento de Fórmulas",
     requirements: ["power:alchemist-initiate"],
     repeatable: true,
-    effect: { additionalAlchemyFormulas: 3 },
+    effect: { learnFormulas: 3 },
     effectDescription:
-      "Aprende três fórmulas alquímicas adicionais; pode ser escolhido novamente.",
+      "Você aprende três fórmulas de quaisquer círculos que possa aprender. Pode escolher este poder quantas vezes quiser.",
   },
   {
     id: "heavy-armor-crafter",
     name: "Couraceiro",
     requirements: ["trained:craft-armorer"],
     effect: {
-      heavyArmorAndShieldProficiency: true,
-      intelligenceMayReplaceDexterityInDefense: true,
+      proficiencies: ["heavy-armor", "shields"],
+      attributeSubstitution: {
+        from: "dexterity",
+        to: "intelligence",
+        applies: ["defense-with-armor"],
+      },
     },
     effectDescription:
-      "Concede proficiência com armaduras pesadas e escudos e permite usar Inteligência na Defesa com armadura.",
+      "Você recebe proficiência com armaduras pesadas e escudos. Ao usar armadura, pode usar Inteligência no lugar de Destreza na Defesa (mas, com armadura pesada, continua sem poder somar atributo na Defesa).",
   },
   {
     id: "field-workshop",
     name: "Oficina de Campo",
-    requirements: ["trained:craft"],
-    effect: { fieldCrafting: true, temporaryItemBenefits: true },
+    requirements: ["trained:craft-armorer"],
+    effect: {
+      duration: "1 hour",
+      manaCost: 2,
+      weaponAttackBonus: 1,
+      armorDefenseBonus: 1,
+      effectDuration: "1 day",
+    },
     effectDescription:
-      "Permite improvisar reparos e fabricar itens simples durante uma aventura.",
+      "Com uma hora de trabalho e 2 PM, você faz a manutenção do equipamento do grupo. Cada membro escolhe uma arma, armadura ou escudo: armas recebem +1 nos testes de ataque, e armaduras e escudos aumentam seu bônus na Defesa em +1. Os benefícios duram um dia.",
   },
   {
     id: "whetstone",
     name: "Pedra de Amolar",
     requirements: ["power:armorer"],
-    effect: { weaponDamageBonus: 1, action: "movement", duration: "scene" },
+    effect: {
+      actionType: "movement",
+      manaLimit: "intelligence",
+      damageBonusPerMana: 1,
+      duration: "scene",
+    },
     effectDescription:
-      "Prepara uma arma para melhorar seu dano durante a cena.",
+      "Com uma ação de movimento e PM à escolha (limitado pela sua Inteligência), você aprimora uma arma corpo a corpo empunhada: para cada PM gasto, recebe +1 nas rolagens de dano com ela até o fim da cena.",
   },
   {
     id: "rapid-synthesis",
     name: "Síntese Rápida",
     requirements: ["power:alchemist-initiate"],
-    effect: { alchemicalCraftingTimeReduction: true },
+    effect: { doubleDoses: true },
     effectDescription:
-      "Reduz o tempo necessário para fabricar preparados alquímicos.",
+      "Ao fabricar um item alquímico ou poção, você pode fabricar o dobro de doses no mesmo tempo, pagando a matéria-prima de cada uma.",
   },
   {
     id: "attribute-increase",

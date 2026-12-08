@@ -3,17 +3,27 @@ export const fighterPowers = [
     id: "improvised-weapon",
     name: "Arma Improvisada",
     requirements: [],
-    effect: { improvisedWeaponPenaltyReduction: true },
+    effect: {
+      improvisedWeaponCountsAsUnarmed: true,
+      damageStepIncrease: 1,
+      searchAction: "movement",
+      perceptionDC: 20,
+      breaksOnOddMiss: true,
+    },
     effectDescription:
-      "Reduz penalidades e melhora o uso de armas improvisadas.",
+      "Atacar com arma improvisada conta como ataque desarmado, mas com dano um passo maior. Uma ação de movimento e um teste de Percepção (CD 20) bastam para achar algo que sirva de arma. Armas improvisadas são frágeis: se você errar o ataque e o resultado do d20 for ímpar, ela quebra.",
   },
   {
     id: "until-hit",
     name: "Até Acertar",
     requirements: [],
-    effect: { attackRerollOrPersistence: true },
+    effect: {
+      cumulativeUnarmedBonus: { attack: 2, damage: 2 },
+      sameOpponent: true,
+      endsOnHitOrSceneEnd: true,
+    },
     effectDescription:
-      "Permite insistir em ataques até acertar, conforme a condição do poder.",
+      "Ao errar um ataque desarmado, você recebe +2 cumulativo nos ataques e no dano desarmado contra o mesmo oponente. Os bônus acabam quando você acertar ou ao fim da cena, o que ocorrer primeiro.",
   },
   {
     id: "attribute-increase",
@@ -28,110 +38,164 @@ export const fighterPowers = [
     id: "calloused-arms",
     name: "Braços Calejados",
     requirements: [],
-    effect: { unarmedDamageBonus: true },
+    effect: {
+      defenseBonusAttribute: "strength",
+      limitedByLevel: true,
+      requiresNoArmor: true,
+    },
     effectDescription:
-      "Aprimora o dano e a resistência dos ataques desarmados.",
+      "Sem armadura, você soma sua Força na Defesa, limitada pelo seu nível.",
   },
   {
     id: "headbutt",
     name: "Cabeçada",
     requirements: [],
-    effect: { unarmedAttackOption: true, stunOrCondition: true },
-    effectDescription: "Adiciona uma cabeçada como opção de ataque desarmado.",
+    effect: {
+      manaCost: 2,
+      targetFlatFooted: true,
+      oncePerSceneAgainstSameTarget: true,
+    },
+    effectDescription:
+      "Ao fazer um ataque desarmado, você pode gastar 2 PM para deixar o oponente desprevenido contra esse ataque. Só pode usar contra o mesmo alvo uma vez por cena.",
   },
   {
     id: "grapple",
     name: "Chave",
-    requirements: [],
-    effect: { grappleBonus: true, controlGrappledTarget: true },
+    requirements: [
+      "attribute:intelligence:1",
+      "power:ground-fighter",
+      "class-level:4",
+    ],
+    effect: { grappleDamageStepIncrease: 1 },
     effectDescription:
-      "Aprimora manobras de agarrar e o controle de criaturas agarradas.",
+      "Se estiver agarrando uma criatura e fizer contra ela um teste de manobra para causar dano, o dano desarmado aumenta em um passo.",
   },
   {
     id: "ring-confidence",
     name: "Confiança dos Ringues",
-    requirements: [],
-    effect: { arenaReputationBonus: true },
+    requirements: ["class-level:8"],
+    effect: {
+      temporaryManaPerEnemyMeleeMiss: 2,
+      temporaryManaPerSceneLimit: "level",
+    },
     effectDescription:
-      "A experiência nos ringues concede benefícios em combates e apresentações em arenas.",
+      "Quando um inimigo erra um ataque corpo a corpo contra você, você recebe 2 PM temporários, cumulativos. O máximo de PM temporários por cena é igual ao seu nível, e eles somem ao fim da cena.",
   },
   {
     id: "cocky",
     name: "Convencido",
     requirements: [],
-    effect: { charismaOrIntimidationCombatBonus: true },
+    effect: { resistanceBonus: { fear: 5, mental: 5 } },
     effectDescription:
-      "Usa sua confiança e presença para obter vantagem em confrontos.",
+      "Você recebe +5 em testes de resistência contra efeitos de medo e mentais.",
   },
   {
     id: "low-blow",
     name: "Golpe Baixo",
     requirements: [],
-    effect: { unarmedAttackImposesCondition: true },
+    effect: {
+      manaCost: 2,
+      resistance: "Fortitude (CD For)",
+      condition: "stunned",
+      durationRounds: 1,
+      oncePerScene: true,
+    },
     effectDescription:
-      "Aplica uma condição debilitante ao acertar um ataque desarmado.",
+      "Ao fazer um ataque desarmado, você pode gastar 2 PM. Se acertar, o oponente faz um teste de Fortitude (CD For); se falhar, fica atordoado por uma rodada (uma vez por cena).",
   },
   {
     id: "reckless-blow",
     name: "Golpe Imprudente",
     requirements: [],
-    effect: { tradeDefenseForDamage: true },
+    effect: {
+      requiresPower: "flash-strike",
+      extraUnarmedDamageDie: 1,
+      defensePenalty: -5,
+    },
     effectDescription:
-      "Troca proteção por maior potencial de dano em ataques desarmados.",
+      "Quando usa Golpe Relâmpago, pode atacar de forma impulsiva: seus ataques desarmados recebem um dado de dano extra do mesmo tipo, mas você sofre –5 na Defesa até o início do seu próximo turno.",
   },
   {
     id: "immobilization",
     name: "Imobilização",
-    requirements: [],
-    effect: { grappleTargetMovementDenied: true },
-    effectDescription: "Impede o deslocamento de uma criatura agarrada.",
+    requirements: ["power:grapple", "class-level:8"],
+    effect: {
+      actionType: "full",
+      maneuverTest: true,
+      targetHelpless: true,
+      escapeRequiresManeuverTest: true,
+    },
+    effectDescription:
+      "Se estiver agarrando uma criatura, você pode gastar uma ação completa e fazer um teste de manobra contra ela. Se passar, a criatura fica imobilizada: indefesa e incapaz de agir, exceto para tentar se soltar (teste de manobra). Ao se soltar, continua agarrada. Enquanto imobiliza, você sofre as penalidades de agarrar.",
   },
   {
     id: "toughened",
     name: "Trincado",
-    requirements: [],
-    effect: { hitPointsBonus: true },
+    requirements: ["attribute:constitution:3", "power:fit", "class-level:10"],
+    effect: { unarmedDamageBonusAttribute: "constitution" },
     effectDescription:
-      "Aumenta sua resistência física e capacidade de suportar dano.",
+      "Você soma sua Constituição nas rolagens de dano desarmado.",
   },
   {
     id: "brawling",
     name: "Trocação",
-    requirements: [],
-    effect: { extraUnarmedAttack: true },
-    effectDescription: "Permite encadear ataques desarmados adicionais.",
+    requirements: ["class-level:6"],
+    effect: {
+      extraUnarmedAttack: true,
+      manaCostPerExtraAttack: "ataques já realizados na rodada",
+    },
+    effectDescription:
+      "Ao acertar um ataque desarmado, você pode fazer outro contra o mesmo alvo, pagando PM igual ao número de ataques que já fez na rodada (1 PM no primeiro extra, 2 PM no segundo e assim por diante), até errar ou ficar sem PM.",
   },
   {
     id: "street-talk",
     name: "Língua dos Becos",
-    requirements: ["attribute:strength:1"],
-    effect: { manaCost: 1, charismaSkillBonus: true },
+    requirements: ["attribute:strength:1", "trained:intimidation"],
+    effect: {
+      manaCost: 1,
+      attributeSubstitution: { from: "charisma", to: "strength" },
+    },
     effectDescription:
-      "Gasta 1 PM para somar Força a um teste de perícia baseado em Carisma.",
+      "Ao fazer um teste de perícia baseada em Carisma, você pode pagar 1 PM para usar Força no lugar desse atributo.",
   },
   {
     id: "chaotic-brawling",
     name: "Trocação Tumultuosa",
-    requirements: ["power:brawling"],
-    effect: { manaCost: 2, attackAllAdjacentCreatures: true },
+    requirements: ["power:brawling", "class-level:8"],
+    effect: {
+      manaCost: 2,
+      attackAllAdjacentCreatures: true,
+      includesAllies: true,
+    },
     effectDescription:
-      "Ao agredir desarmado, gasta 2 PM para atacar todas as criaturas adjacentes.",
+      "Ao usar a ação agredir para fazer um ataque desarmado, você pode gastar 2 PM para atingir todas as criaturas adjacentes, aliados inclusive. Declare antes de rolar; o resultado do teste é comparado com a Defesa de cada criatura.",
   },
   {
     id: "ground-fighter",
     name: "Lutador de Chão",
     requirements: [],
-    effect: { grappleAndTripAttackBonus: 2 },
+    effect: {
+      grappleAndTripAttackBonus: 2,
+      manaCost: 1,
+      freeActionTripOnGrapple: true,
+    },
     effectDescription:
-      "Recebe +2 em ataques para agarrar e derrubar e melhora seus ataques contra criaturas agarradas.",
+      "Você recebe +2 em testes de ataque para agarrar e derrubar. Ao agarrar uma criatura, pode gastar 1 PM para fazer contra ela a manobra derrubar como ação livre.",
   },
   {
     id: "arena-name",
     name: "Nome na Arena",
     requirements: ["class-level:11"],
-    effect: { arenaReputationAndSocialAttitude: true },
+    effect: {
+      oncePerScene: true,
+      actionType: "full",
+      skillTest: "Luta",
+      difficulty: 10,
+      charismaSkillBonus: 2,
+      bonusPerExtra10: 2,
+    },
     effectDescription:
-      "Sua fama nos ringues melhora a reação de pessoas que conhecem sua reputação.",
+      "Uma vez por cena, você gasta uma ação completa e faz um teste de Luta (CD 10) para impressionar os presentes. Se passar, recebe +2 em perícias originalmente baseadas em Carisma até o fim da cena, e a atitude de quem for fã de lutas melhora em uma categoria. O bônus sobe em +2 para cada 10 pontos acima da CD.",
   },
   {
     id: "bully",
@@ -142,46 +206,59 @@ export const fighterPowers = [
       againstConditions: ["prone", "flat-footed", "flanked", "helpless"],
     },
     effectDescription:
-      "Recebe +2 em ataques e dano contra oponentes caídos, desprevenidos, flanqueados ou indefesos.",
+      "Você recebe +2 em ataques e dano contra oponentes caídos, desprevenidos, flanqueados ou indefesos.",
   },
   {
     id: "flying-kick",
     name: "Voadora",
     requirements: [],
-    effect: { chargeUnarmedDamageBonus: true },
+    effect: {
+      manaCost: 2,
+      damageDicePerDistance: { die: "d6", perMeters: 3 },
+      limitedByLevel: true,
+    },
     effectDescription:
-      "Aprimora o dano de um ataque desarmado realizado durante uma investida.",
+      "Ao fazer uma investida desarmada, você pode gastar 2 PM para receber +1d6 de dano para cada 3 m percorridos até o oponente, limitado pelo seu nível.",
   },
   {
     id: "adamant-fists",
     name: "Punhos de Adamante",
     requirements: ["class-level:8"],
-    effect: { unarmedDamageCountsAsAdamant: true },
+    effect: { ignoredDamageReduction: 10 },
     effectDescription:
-      "Seus ataques desarmados recebem propriedades de adamante para superar reduções de dano.",
+      "Seus ataques desarmados ignoram 10 pontos de redução de dano do alvo.",
   },
   {
     id: "trip",
     name: "Rasteira",
     requirements: [],
-    effect: { unarmedHitKnocksProne: true },
+    effect: { manaCost: 2, maxTargetSize: "one-larger", condition: "prone" },
     effectDescription:
-      "Ao acertar um ataque desarmado, pode deixar o alvo caído.",
+      "Ao fazer um ataque desarmado contra criatura até uma categoria de tamanho maior que a sua, você pode gastar 2 PM. Se acertar, a criatura fica caída.",
   },
   {
     id: "fit",
     name: "Sarado",
     requirements: ["attribute:strength:3"],
-    effect: { strengthToHitPointsAndFortitude: true },
+    effect: {
+      hitPointsBonusAttribute: "strength",
+      fortitudeBonusAttribute: "strength",
+      diplomacyAttributeSubstitution: "strength",
+    },
     effectDescription:
-      "Soma Força aos PV e à Fortitude; também pode usar Força em Diplomacia com pessoas impressionadas por seu físico.",
+      "Você soma sua Força aos pontos de vida totais e à Fortitude. Também pode usar Força no lugar de Carisma em Diplomacia com pessoas que se atraiam por físicos definidos.",
   },
   {
     id: "devastating-sequence",
     name: "Sequência Destruidora",
-    requirements: ["class-level:6"],
-    effect: { consecutiveUnarmedAttacksIncreaseDamage: true },
+    requirements: ["power:brawling", "class-level:12"],
+    effect: {
+      manaCost: 2,
+      timing: "start-of-turn",
+      minimumDeclaredHits: 2,
+      cumulativeDamageBonusPerHit: 4,
+    },
     effectDescription:
-      "Aumenta o dano de ataques desarmados consecutivos durante a mesma sequência.",
+      "No início do seu turno, você pode gastar 2 PM e declarar um número (mínimo 2). Se acertar essa quantidade de ataques, o último recebe +4 de dano cumulativo por ataque feito (por exemplo, declarando três e acertando três, o terceiro recebe +12 de dano).",
   },
 ];
