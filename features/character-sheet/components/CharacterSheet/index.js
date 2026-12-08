@@ -1,7 +1,9 @@
 import { useState } from "react";
 
+import Button from "@/components/Button";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
+import { canLevelUp } from "@/features/character-sheet/lib/level-up.js";
 import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
 import {
   ATTRIBUTE_IDS,
@@ -138,7 +140,7 @@ function EquipmentTab({ sheet }) {
 
 // Ficha final do personagem: cabeçalho, atributos, deslocamento, perícias e
 // abas de Defesa, Poderes, Magias e Equipamento.
-function CharacterSheet({ character }) {
+function CharacterSheet({ character, onLevelUp }) {
   const { view, draft } = character;
   const sheet = buildSheetView(character);
   const [tab, setTab] = useState("defense");
@@ -152,6 +154,16 @@ function CharacterSheet({ character }) {
           <h2>{sheet.name}</h2>
           <p>{sheet.subtitle}</p>
           <p className={styles.muted}>Nível {sheet.level}</p>
+          {onLevelUp && (
+            <Button
+              className={styles.levelUp}
+              icon="fa-arrow-up"
+              disabled={!canLevelUp(sheet.level)}
+              onClick={onLevelUp}
+            >
+              Subir de nível
+            </Button>
+          )}
         </div>
         <div className={styles.vitals}>
           <Stat label="PV" value={view.summaryHitPoints} />

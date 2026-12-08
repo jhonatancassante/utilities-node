@@ -13,6 +13,8 @@ export const ATTRIBUTE_POINT_BUY_COSTS = Object.freeze({
   ...attributes.pointBuyCosts,
 });
 
+export const MAX_CHARACTER_LEVEL = 20;
+
 // Método "Livre": a mesa define os valores; só limitamos a faixa plausível.
 export const FREE_ATTRIBUTE_MIN = -5;
 export const FREE_ATTRIBUTE_MAX = 10;

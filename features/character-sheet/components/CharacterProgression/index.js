@@ -1,19 +1,25 @@
+import { useState } from "react";
+
 import Button from "@/components/Button";
 import WarningList from "@/components/WarningList";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
+  MAX_CHARACTER_LEVEL,
 } from "@/features/character-sheet/lib/rules/constants.js";
 import DevotionNotices from "@/features/character-sheet/components/DevotionNotices";
 import LevelCard from "@/features/character-sheet/components/LevelCard";
+import LevelUpWizard from "@/features/character-sheet/components/LevelUpWizard";
 import ProgressionOverview from "@/features/character-sheet/components/ProgressionOverview";
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
 import useCharacterProgression from "@/features/character-sheet/hooks/use-character-progression.js";
 
 import styles from "./index.module.css";
 
-function CharacterProgression(props) {
+function CharacterProgression({ levelUpRequest, ...props }) {
   const progress = useCharacterProgression(props);
+  const [levelUp, setLevelUp] = useState(null);
+  const [handledRequestId, setHandledRequestId] = useState(null);
   const {
     draft,
     progression,
@@ -23,6 +29,27 @@ function CharacterProgression(props) {
     showProgression,
     setShowProgression,
   } = progress;
+
+  // Um pedido de subir de nível (botão da ficha ou nível inicial maior que 1)
+  // abre o modal acrescentando o primeiro nível novo. O pedido é tratado uma
+  // única vez, ajustando o estado durante a renderização.
+  if (levelUpRequest && handledRequestId !== levelUpRequest.id) {
+    setHandledRequestId(levelUpRequest.id);
+
+    if (levels.length < MAX_CHARACTER_LEVEL) {
+      setLevels((current) => [
+        ...current,
+        { classId: current[current.length - 1]?.classId || draft.classId },
+      ]);
+      setLevelUp({
+        startLength: levels.length,
+        total: Math.min(
+          levelUpRequest.count,
+          MAX_CHARACTER_LEVEL - levels.length,
+        ),
+      });
+    }
+  }
 
   return (
     <section className={styles.section}>
@@ -37,7 +64,7 @@ function CharacterProgression(props) {
           </p>
         </div>
         <Button onClick={() => setShowProgression((current) => !current)}>
-          {showProgression ? "Ocultar evolução" : "Começar evolução"}
+          {showProgression ? "Ocultar níveis" : "Ver e editar todos os níveis"}
         </Button>
       </div>
 
@@ -110,6 +137,14 @@ function CharacterProgression(props) {
             />
           )}
         </>
+      )}
+      {levelUp && (
+        <LevelUpWizard
+          progress={progress}
+          total={levelUp.total}
+          startLength={levelUp.startLength}
+          onClose={() => setLevelUp(null)}
+        />
       )}
     </section>
   );

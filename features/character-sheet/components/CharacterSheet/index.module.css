@@ -334,3 +334,7 @@
   display: grid;
   gap: 4px;
 }
+
+.levelUp {
+  margin-top: 10px;
+}
