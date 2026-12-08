@@ -28,6 +28,40 @@ describe("creation-steps", () => {
     expect(groups.review).toEqual(["Algo que ninguém reconhece."]);
   });
 
+  test("a etapa de raça vem depois dos atributos e antes das perícias", () => {
+    const ids = CREATION_STEPS.map(({ id }) => id);
+
+    expect(ids.indexOf("attributes")).toBeLessThan(ids.indexOf("race"));
+    expect(ids.indexOf("race")).toBeLessThan(ids.indexOf("skills"));
+  });
+
+  test("escolhas da raça caem na etapa de raça, não na de identidade", () => {
+    const groups = groupErrorsByStep([
+      "Escolha uma raça válida.",
+      "Escolha 3 atributos para o bônus racial.",
+      "Escolha duas perícias para a habilidade Versátil.",
+      "Escolha 2 perícia(s) adicional(is) concedida(s) pela raça.",
+      "Esta raça não concede perícias adicionais livres.",
+      "Escolha uma opção válida para Memória Póstuma.",
+    ]);
+
+    expect(groups.basics).toEqual(["Escolha uma raça válida."]);
+    expect(groups.race).toHaveLength(5);
+    expect(groups.review).toEqual([]);
+  });
+
+  test("erros forçados entram na etapa indicada e bloqueiam o avanço", () => {
+    const forced = { basics: ["Escolha as magias iniciais."] };
+
+    expect(groupErrorsByStep([], forced).basics).toHaveLength(1);
+    expect(canAdvanceFrom(0, [], [], forced)).toBe(false);
+    expect(canAdvanceFrom(1, [], [], forced)).toBe(true);
+    expect(canAdvanceFrom(CREATION_STEPS.length - 1, [], [], forced)).toBe(
+      false,
+    );
+    expect(firstBlockedStepIndex([], forced)).toBe(0);
+  });
+
   test("bloqueia o avanço só quando a própria etapa tem pendência", () => {
     const errors = ["A distribuição ultrapassa os pontos disponíveis."];
 

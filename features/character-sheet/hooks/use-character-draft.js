@@ -260,6 +260,7 @@ function useCharacterDraft() {
     originMoneyBonus,
     initialSpellcastingProgress,
     initialSpellcastingValidation,
+    originEquipmentValid,
     progressionErrors,
     pointBuy: { availablePoints, pointsSpent, remainingPoints },
     sortedRollResults,

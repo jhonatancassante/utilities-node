@@ -11,6 +11,7 @@ import IdentitySection from "@/features/character-sheet/components/IdentitySecti
 import OriginSection from "@/features/character-sheet/components/OriginSection";
 import RaceClassOriginSection from "@/features/character-sheet/components/RaceClassOriginSection";
 import SheetSection from "@/features/character-sheet/components/SheetSection";
+import RaceSection from "@/features/character-sheet/components/RaceSection";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
 import {
@@ -55,6 +56,15 @@ function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
       );
     case "attributes":
       return <AttributeSection character={character} />;
+    case "race":
+      return (
+        <SheetSection
+          title="Escolhas da raça"
+          description="Bônus de atributo, habilidades e perícias que a raça concede. Algumas raças não têm escolhas: nesse caso, é só avançar."
+        >
+          <RaceSection character={character} />
+        </SheetSection>
+      );
     case "skills":
       return <SkillPicker character={character} />;
     case "origin":
@@ -88,7 +98,12 @@ function CreationWizard({
   onCancel,
   onFinish,
 }) {
-  const { validation, progressionErrors } = character;
+  const {
+    validation,
+    progressionErrors,
+    initialSpellcastingValidation,
+    originEquipmentValid,
+  } = character;
   const [stepIndex, setStepIndex] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const stepperRef = useRef(null);
@@ -114,13 +129,34 @@ function CreationWizard({
   }, []);
 
   const errors = validation.errors;
-  const groups = useMemo(() => groupErrorsByStep(errors), [errors]);
+  // Pendências que não vêm da validação textual: magias iniciais (etapa de
+  // classe) e equipamento da origem.
+  const forced = useMemo(
+    () => ({
+      basics: initialSpellcastingValidation.valid
+        ? []
+        : initialSpellcastingValidation.errors,
+      equipment: originEquipmentValid
+        ? []
+        : ["Conclua as escolhas do equipamento inicial da origem."],
+    }),
+    [initialSpellcastingValidation, originEquipmentValid],
+  );
+  const groups = useMemo(
+    () => groupErrorsByStep(errors, forced),
+    [errors, forced],
+  );
   const step = CREATION_STEPS[stepIndex];
   const isLast = stepIndex === CREATION_STEPS.length - 1;
   const stepErrors = isLast
-    ? [...errors, ...progressionErrors]
+    ? [...Object.values(groups).flat(), ...progressionErrors]
     : groups[step.id];
-  const canAdvance = canAdvanceFrom(stepIndex, errors, progressionErrors);
+  const canAdvance = canAdvanceFrom(
+    stepIndex,
+    errors,
+    progressionErrors,
+    forced,
+  );
 
   // Uma etapa à frente só é acessível se todas as anteriores estão liberadas.
   function isReachable(index) {
@@ -129,7 +165,7 @@ function CreationWizard({
     }
 
     return CREATION_STEPS.slice(0, index).every((_, previous) =>
-      canAdvanceFrom(previous, errors),
+      canAdvanceFrom(previous, errors, [], forced),
     );
   }
 
@@ -154,7 +190,7 @@ function CreationWizard({
             {CREATION_STEPS.map((candidate, index) => {
               const reachable = isReachable(index);
               const done =
-                index < stepIndex && canAdvanceFrom(index, errors, []);
+                index < stepIndex && canAdvanceFrom(index, errors, [], forced);
               const classNames = [styles.stepButton];
 
               if (index === stepIndex) {
