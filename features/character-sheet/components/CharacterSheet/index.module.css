@@ -1,0 +1,336 @@
+/* Mobile primeiro; breakpoints: 480, 768, 1024. */
+.sheet {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.header,
+.panel {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+}
+
+.header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.identity h2 {
+  margin: 0 0 4px;
+  font-size: 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+.identity p {
+  margin: 0;
+}
+
+.vitals {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.stat {
+  display: grid;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  text-align: center;
+}
+
+.stat span,
+.movement span,
+.attributes span,
+.defenseTotal span {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.stat strong {
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.attributes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.attributes li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 4px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  text-align: center;
+}
+
+.attributes strong {
+  color: var(--accent);
+  font-size: 1.5rem;
+}
+
+.movement {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.movement div {
+  display: grid;
+  gap: 2px;
+}
+
+/* No celular as abas vêm antes da lista longa de perícias. */
+.columns {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.skills {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skills li {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.skills li:last-child {
+  border-bottom: 0;
+}
+
+.skillButton {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.skillButton:hover,
+.skillButton:focus-visible {
+  background: var(--bg-primary);
+}
+
+.trained .skillButton {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+.trained i {
+  color: var(--success);
+}
+
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tab {
+  display: inline-flex;
+  min-height: 44px;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tabActive {
+  border-bottom-color: var(--accent);
+  color: var(--accent);
+}
+
+.block {
+  margin-bottom: 14px;
+}
+
+.block h4 {
+  margin: 0 0 8px;
+  font-size: 0.9rem;
+}
+
+.chips,
+.equipmentList,
+.spellList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chips li,
+.equipmentList li {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  font-size: 0.85rem;
+}
+
+.spellList {
+  display: grid;
+  gap: 8px;
+}
+
+.spellList li {
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.spellList p {
+  margin: 6px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.badge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.defense {
+  display: grid;
+  gap: 14px;
+}
+
+.defenseTotal {
+  display: grid;
+  width: 96px;
+  height: 96px;
+  place-items: center;
+  align-content: center;
+  border: 3px solid var(--accent);
+  border-radius: var(--radius-lg);
+}
+
+.defenseTotal strong {
+  font-size: 2.2rem;
+  line-height: 1;
+}
+
+.defenseParts {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.defenseParts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.9rem;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.alert {
+  margin: 10px 0 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+@media (min-width: 480px) {
+  .movement {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
+}
+
+@media (min-width: 768px) {
+  .header {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 20px;
+  }
+
+  .vitals {
+    grid-column: auto;
+    min-width: 280px;
+  }
+
+  .attributes {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .defense {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .defense > p {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+    align-items: start;
+  }
+}
+
+.spellGroups {
+  display: grid;
+  gap: 4px;
+}

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import Button from "@/components/Button";
 import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
-import CharacterSummary from "@/features/character-sheet/components/CharacterSummary";
+import CharacterSheet from "@/features/character-sheet/components/CharacterSheet";
 import CreationWizard from "@/features/character-sheet/components/CreationWizard";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
 
@@ -64,7 +64,7 @@ function CharacterCreator() {
               Nova ficha
             </Button>
           </div>
-          <CharacterSummary character={character} />
+          <CharacterSheet character={character} />
           <section
             className={characterValid ? styles.success : styles.errors}
             aria-live="polite"
