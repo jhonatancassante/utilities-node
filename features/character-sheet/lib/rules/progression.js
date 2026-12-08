@@ -63,6 +63,15 @@ export function getSkillLevelBonus(level) {
   return Math.floor(level / 2);
 }
 
+// Bônus de PM pela quantidade de Virtudes Paladinescas (Jogo do Ano v1.3).
+const PALADIN_VIRTUE_MANA_BONUS = Object.freeze([0, 1, 3, 6, 10, 15]);
+
+export function getPaladinVirtueManaBonus(virtueCount) {
+  const count = Math.min(Math.max(0, virtueCount || 0), 5);
+
+  return PALADIN_VIRTUE_MANA_BONUS[count];
+}
+
 export function calculateMulticlassStats({
   attributes,
   classLevels,
@@ -70,6 +79,7 @@ export function calculateMulticlassStats({
   classChoices = {},
   raceId,
   additionalManaBonusAttributes = [],
+  additionalMana = 0,
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
@@ -197,7 +207,9 @@ export function calculateMulticlassStats({
     classLevels: { ...classLevels },
     maximumHitPoints: maximumHitPoints + (hasVitality ? characterLevel : 0),
     maximumMana:
-      maximumMana + (hasIronWill ? Math.floor(characterLevel / 2) : 0),
+      maximumMana +
+      additionalMana +
+      (hasIronWill ? Math.floor(characterLevel / 2) : 0),
     size: race?.traits?.size || "medium",
     movement: calculateMovement({
       raceId,

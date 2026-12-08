@@ -31,6 +31,7 @@ import { calculateEquipmentLoad } from "./equipment.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
+  getPaladinVirtueManaBonus,
 } from "./progression.js";
 import {
   getSpellcastingProgress,
@@ -297,7 +298,10 @@ function validatePowerChoice({
     let isValidSpell = Boolean(selectedSpell);
 
     if (choice.id === "magic-trick") {
-      isValidSpell = isValidSpell && selectedSpell.circle <= 2;
+      isValidSpell =
+        isValidSpell &&
+        selectedSpell.type === "arcane" &&
+        selectedSpell.circle === 1;
     } else if (choice.id === "prayer") {
       isValidSpell =
         isValidSpell &&
@@ -1120,6 +1124,18 @@ export function validateCharacterProgression({
         classChoices,
         raceId,
         additionalManaBonusAttributes: [...manaBonusAttributes],
+        additionalMana: getPaladinVirtueManaBonus(
+          new Set(
+            powerChoices
+              .filter(
+                (choice) =>
+                  choice.type === "class" &&
+                  choice.classId === "paladin" &&
+                  choice.id.startsWith("virtue-"),
+              )
+              .map(({ id }) => id),
+          ).size,
+        ),
         fanatic: selectedPowers.general.includes("fanatico"),
         additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
         generalPowerIds: selectedPowers.general,

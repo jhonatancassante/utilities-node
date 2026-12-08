@@ -600,6 +600,33 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       expect(result.knownSpellIds).toContain("alarme");
     });
 
+    test("Truque Mágico só aceita magia arcana de 1º círculo", () => {
+      const build = (spellId) =>
+        validateCharacterProgression({
+          levels: [
+            {
+              classId: "rogue",
+              featureChoices: { specialistSkillIds: ["stealth"] },
+            },
+            {
+              classId: "rogue",
+              power: { type: "class", id: "magic-trick", options: { spellId } },
+            },
+          ],
+          attributes: { intelligence: 1 },
+          trainedSkills: ["stealth"],
+        });
+      const secondCircleArcane = spells.find(
+        ({ type, circle }) => type === "arcane" && circle === 2,
+      );
+      const firstCircleDivine = spells.find(
+        ({ type, circle }) => type === "divine" && circle === 1,
+      );
+
+      expect(build(secondCircleArcane.id).valid).toBe(false);
+      expect(build(firstCircleDivine.id).valid).toBe(false);
+    });
+
     test("Exige divindade ao ingressar como Druida", () => {
       const result = validateCharacterProgression({
         levels: [{ classId: "druid" }],

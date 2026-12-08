@@ -128,7 +128,7 @@ function LevelPowerFields({ progress, level }) {
               {spells
                 .filter((spell) =>
                   entry.power.id === "magic-trick"
-                    ? spell.circle <= 2
+                    ? spell.type === "arcane" && spell.circle === 1
                     : spell.type === "divine" && spell.circle === 1,
                 )
                 .map((spell) => (
