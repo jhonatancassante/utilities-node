@@ -29,6 +29,9 @@
 
 .pill {
   padding: 6px 10px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
   border-radius: 999px;
   background: var(--bg-primary);
   color: var(--text-secondary);

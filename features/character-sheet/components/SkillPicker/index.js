@@ -1,6 +1,10 @@
+import { useState } from "react";
+
+import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
 import FieldGroup from "@/components/FieldGroup";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
+import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import { getSkillName } from "@/features/character-sheet/lib/labels.js";
 
@@ -12,6 +16,7 @@ import styles from "./index.module.css";
 
 function SkillPicker({ character }) {
   const { draft, actions, view, getFieldErrors } = character;
+  const [usesSkillId, setUsesSkillId] = useState(null);
   const {
     classSkillRules,
     expectedClassSkills,
@@ -28,12 +33,25 @@ function SkillPicker({ character }) {
       description="Treinamentos da classe e perícias adicionais por Inteligência."
     >
       <SheetSubSection>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setUsesSkillId("acrobatics")}
+        >
+          Consultar usos das perícias
+        </Button>
         <h3>Perícias fixas da classe</h3>
         <div className={styles.pillList}>
           {fixedSkills.map((id) => (
-            <span className={styles.pill} key={id}>
+            <button
+              type="button"
+              className={styles.pill}
+              key={id}
+              onClick={() => setUsesSkillId(id)}
+              aria-label={`Ver usos de ${getSkillName(id)}`}
+            >
               {getSkillName(id)}
-            </span>
+            </button>
           ))}
         </div>
         {
@@ -161,6 +179,12 @@ function SkillPicker({ character }) {
           </SheetHelper>
         )}
       </SheetSubSection>
+      {usesSkillId && (
+        <SkillUsesModal
+          initialSkillId={usesSkillId}
+          onClose={() => setUsesSkillId(null)}
+        />
+      )}
     </SheetSection>
   );
 }
