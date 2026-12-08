@@ -1,6 +1,9 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 export const specialMaterials = Object.freeze([
   {
     id: "ruby-steel",
+    source: SOURCE_BASE_BOOK,
     name: "Aço-rubi",
     additionalPrice: {
       weapon: 6000,
@@ -20,6 +23,7 @@ export const specialMaterials = Object.freeze([
   },
   {
     id: "adamant",
+    source: SOURCE_BASE_BOOK,
     name: "Adamante",
     additionalPrice: {
       weapon: 3000,
@@ -38,6 +42,7 @@ export const specialMaterials = Object.freeze([
   },
   {
     id: "eternal-ice",
+    source: SOURCE_BASE_BOOK,
     name: "Gelo eterno",
     additionalPrice: {
       weapon: 600,
@@ -56,6 +61,7 @@ export const specialMaterials = Object.freeze([
   },
   {
     id: "tollon-wood",
+    source: SOURCE_BASE_BOOK,
     name: "Madeira Tollon",
     additionalPrice: {
       weapon: 1500,
@@ -83,6 +89,7 @@ export const specialMaterials = Object.freeze([
   },
   {
     id: "red-matter",
+    source: SOURCE_BASE_BOOK,
     name: "Matéria Vermelha",
     additionalPrice: {
       weapon: 1500,
@@ -103,6 +110,7 @@ export const specialMaterials = Object.freeze([
   },
   {
     id: "mithral",
+    source: SOURCE_BASE_BOOK,
     name: "Mitral",
     additionalPrice: {
       weapon: 1500,

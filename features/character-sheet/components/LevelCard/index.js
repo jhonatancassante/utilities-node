@@ -1,5 +1,4 @@
 import Button from "@/components/Button";
-import SelectField from "@/components/SelectField";
 import {
   getPowerOptions,
   powerCatalogs,
@@ -7,6 +6,7 @@ import {
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";
@@ -53,19 +53,16 @@ function LevelCard({ progress, entry, index }) {
           </span>
         )}
       </div>
-      <SelectField
+      <PowerChoiceList
         label="Classe neste nível"
+        name="Classe neste nível"
         compact
-        value={entry.classId}
-        disabled={index === 0}
-        onChange={(event) => handleClassChange(index, event.target.value)}
-      >
-        {classOptions.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.name}
-          </option>
-        ))}
-      </SelectField>
+        allowEmpty={false}
+        readOnly={index === 0}
+        options={classOptions}
+        selected={entry.classId}
+        onChange={(value) => handleClassChange(index, value)}
+      />
 
       <LevelPowerFields progress={progress} level={level} />
       <ArcanistLevelChoices progress={progress} level={level} />

@@ -1,11 +1,10 @@
-import SelectField from "@/components/SelectField";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import StatusMessage from "@/components/StatusMessage";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import {
-  getSpellSource,
   spellsByName as spells,
+  toSpellChoiceOptions,
 } from "@/features/character-sheet/lib/spell-options.js";
-import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import { getSpellChoicesForClass } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import {
   isSpellAllowedForDeity,
@@ -164,46 +163,34 @@ function SpellPicker({ progress }) {
                         const selectedSpell =
                           knownSelections[selectionIndex] || "";
                         return (
-                          <SelectField
-                            label={
-                              <>
-                                Nova magia conhecida {index + 1}
-                                <SourceBadge
-                                  source={getSpellSource(selectedSpell)}
-                                />
-                              </>
-                            }
+                          <PowerChoiceList
+                            label={<>Nova magia conhecida {index + 1}</>}
+                            name={`Nova magia conhecida ${index + 1}`}
+                            key={selectionIndex}
+                            compact
+                            allowEmpty={false}
+                            emptyLabel="Selecione uma magia"
                             error={
                               selectedSpell
                                 ? ""
                                 : "Escolha uma magia para este nível."
                             }
-                            key={selectionIndex}
-                            compact
-                            value={selectedSpell}
-                            onChange={(event) =>
+                            options={toSpellChoiceOptions(
+                              options,
+                              (spell) =>
+                                allKnownSelections.includes(spell.id) &&
+                                selectedSpell !== spell.id,
+                            )}
+                            selected={selectedSpell}
+                            onChange={(value) =>
                               updateSpellSelection(
                                 "knownSpellsByClass",
                                 classId,
                                 selectionIndex,
-                                event.target.value,
+                                value,
                               )
                             }
-                          >
-                            <option value="">Selecione uma magia</option>
-                            {options.map((spell) => (
-                              <option
-                                key={`${spell.type}-${spell.id}`}
-                                value={spell.id}
-                                disabled={
-                                  allKnownSelections.includes(spell.id) &&
-                                  selectedSpell !== spell.id
-                                }
-                              >
-                                {spell.name} ({spell.circle}º círculo)
-                              </option>
-                            ))}
-                          </SelectField>
+                          />
                         );
                       },
                     )}

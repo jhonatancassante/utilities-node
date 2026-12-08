@@ -1,10 +1,18 @@
-import SelectField from "@/components/SelectField";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 
 import { InventoryGrid } from "@/features/character-sheet/components/InventorySection";
 
 function describe(armor) {
   return `${armor.name} — Defesa +${armor.defenseBonus}, penalidade ${armor.armorPenalty}`;
+}
+
+function toGearOptions(list) {
+  return list.map((armor) => ({
+    id: armor.id,
+    name: describe(armor),
+    source: armor.source,
+  }));
 }
 
 // Armadura vestida e escudo equipado: só aparece o que está na lista de itens.
@@ -23,32 +31,24 @@ function EquippedGear({ equipment, onChange }) {
 
   return (
     <InventoryGrid>
-      <SelectField
+      <PowerChoiceList
         label="Armadura vestida"
+        name="Armadura vestida"
         compact
-        value={equipment.armorId}
-        onChange={(event) => onChange({ armorId: event.target.value })}
-      >
-        <option value="">Nenhuma</option>
-        {available(false, equipment.armorId).map((armor) => (
-          <option value={armor.id} key={armor.id}>
-            {describe(armor)}
-          </option>
-        ))}
-      </SelectField>
-      <SelectField
+        emptyLabel="Nenhuma"
+        options={toGearOptions(available(false, equipment.armorId))}
+        selected={equipment.armorId}
+        onChange={(value) => onChange({ armorId: value })}
+      />
+      <PowerChoiceList
         label="Escudo equipado"
+        name="Escudo equipado"
         compact
-        value={equipment.shieldId}
-        onChange={(event) => onChange({ shieldId: event.target.value })}
-      >
-        <option value="">Nenhum</option>
-        {available(true, equipment.shieldId).map((shield) => (
-          <option value={shield.id} key={shield.id}>
-            {describe(shield)}
-          </option>
-        ))}
-      </SelectField>
+        emptyLabel="Nenhum"
+        options={toGearOptions(available(true, equipment.shieldId))}
+        selected={equipment.shieldId}
+        onChange={(value) => onChange({ shieldId: value })}
+      />
     </InventoryGrid>
   );
 }

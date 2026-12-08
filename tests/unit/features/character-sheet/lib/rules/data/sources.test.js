@@ -4,14 +4,20 @@ import {
   getSourceName,
 } from "@/features/character-sheet/lib/rules/data/sources.js";
 import {
+  ammunition,
+  armors,
   classPowers,
   classes,
+  equipmentItems,
   generalPowers,
   grantedPowers,
+  origins,
   originPowers,
+  specialMaterials,
   races,
   spells,
   tormentaPowers,
+  weapons,
 } from "@/features/character-sheet/lib/rules/data/index.js";
 
 describe("features/character-sheet/lib/rules/data/sources.js", () => {
@@ -36,6 +42,12 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
       "poderes de origem": Object.values(originPowers),
       "poderes da Tormenta": Object.values(tormentaPowers),
       "poderes concedidos": Object.values(grantedPowers),
+      origens: origins,
+      armas: weapons,
+      "armaduras e escudos": armors,
+      "itens gerais": equipmentItems,
+      munições: ammunition,
+      "materiais especiais": specialMaterials,
     };
 
     test.each(Object.entries(catalogs))(

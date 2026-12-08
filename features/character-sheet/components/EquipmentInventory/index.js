@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
 import NumberField from "@/components/NumberField";
-import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
@@ -18,6 +17,7 @@ import {
   startingCommonItems,
 } from "@/features/character-sheet/lib/rules/starting-items.js";
 
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import EquippedGear from "@/features/character-sheet/components/EquippedGear";
 import InventoryRow from "@/features/character-sheet/components/InventoryRow";
 import OriginEquipment from "@/features/character-sheet/components/OriginEquipment";
@@ -28,6 +28,12 @@ import styles from "./index.module.css";
 function createCustomItemId() {
   return "custom-" + Date.now();
 }
+
+const catalogOptions = inventoryOptions.map((item) => ({
+  id: `${item.type}:${item.id}`,
+  name: `${item.name} — ${item.spaces} espaço(s) (${item.categoryLabel})`,
+  source: item.source,
+}));
 
 const emptyOriginChoices = Object.freeze({});
 
@@ -289,24 +295,16 @@ function EquipmentInventory({
       />
 
       <div className={styles.addItem}>
-        <SelectField
+        <PowerChoiceList
           label="Adicionar item do catálogo"
+          name="Adicionar item do catálogo"
           compact
-          value={newItem}
-          onChange={(event) => setNewItem(event.target.value)}
-        >
-          <option value="">
-            Selecione uma arma, armadura, item ou munição
-          </option>
-          {inventoryOptions.map((item) => (
-            <option
-              value={item.type + ":" + item.id}
-              key={item.type + ":" + item.id}
-            >
-              {item.name} — {item.spaces} espaço(s) ({item.categoryLabel})
-            </option>
-          ))}
-        </SelectField>
+          allowEmpty={false}
+          emptyLabel="Selecione uma arma, armadura, item ou munição"
+          options={catalogOptions}
+          selected={newItem}
+          onChange={setNewItem}
+        />
         <Button onClick={addItem} disabled={!newItem}>
           Adicionar
         </Button>

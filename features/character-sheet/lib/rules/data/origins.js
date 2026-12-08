@@ -1,6 +1,9 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 export const origins = Object.freeze([
   {
     id: "acolyte",
+    source: SOURCE_BASE_BOOK,
     name: "Acólito",
     skills: ["medicine", "religion", "will"],
     powers: ["medicina", "church-member", "vontade-de-ferro"],
@@ -8,6 +11,7 @@ export const origins = Object.freeze([
   },
   {
     id: "animal-friend",
+    source: SOURCE_BASE_BOOK,
     name: "Amigo dos Animais",
     skills: ["animalHandling", "ride"],
     powers: ["special-friend"],
@@ -15,6 +19,7 @@ export const origins = Object.freeze([
   },
   {
     id: "amnesiac",
+    source: SOURCE_BASE_BOOK,
     name: "Amnésico",
     skills: [],
     powers: ["gradual-memories"],
@@ -23,6 +28,7 @@ export const origins = Object.freeze([
   },
   {
     id: "aristocrat",
+    source: SOURCE_BASE_BOOK,
     name: "Aristocrata",
     skills: ["diplomacy", "deception", "nobility"],
     powers: ["comandar", "blue-blood"],
@@ -30,6 +36,7 @@ export const origins = Object.freeze([
   },
   {
     id: "artisan",
+    source: SOURCE_BASE_BOOK,
     name: "Artesão",
     skills: ["craft", "will"],
     powers: ["fruits-of-labor", "sortudo"],
@@ -37,6 +44,7 @@ export const origins = Object.freeze([
   },
   {
     id: "artist",
+    source: SOURCE_BASE_BOOK,
     name: "Artista",
     skills: ["performance", "deception"],
     powers: ["atraente", "artistic-gift", "sortudo", "torcida"],
@@ -44,6 +52,7 @@ export const origins = Object.freeze([
   },
   {
     id: "laboratory-assistant",
+    source: SOURCE_BASE_BOOK,
     name: "Assistente de Laboratório",
     skills: ["craft", "mysticism"],
     specializations: ["alchemist"],
@@ -53,6 +62,7 @@ export const origins = Object.freeze([
   },
   {
     id: "scout",
+    source: SOURCE_BASE_BOOK,
     name: "Batedor",
     skills: ["stealth", "perception", "survival"],
     powers: ["weatherproof", "estilo-de-disparo", "sentidos-agucados"],
@@ -60,6 +70,7 @@ export const origins = Object.freeze([
   },
   {
     id: "henchman",
+    source: SOURCE_BASE_BOOK,
     name: "Capanga",
     skills: ["fight", "intimidation"],
     powers: ["confession"],
@@ -68,6 +79,7 @@ export const origins = Object.freeze([
   },
   {
     id: "charlatan",
+    source: SOURCE_BASE_BOOK,
     name: "Charlatão",
     skills: ["deception", "gambling"],
     powers: ["social-climber", "aparencia-inofensiva", "sortudo"],
@@ -75,6 +87,7 @@ export const origins = Object.freeze([
   },
   {
     id: "circus-performer",
+    source: SOURCE_BASE_BOOK,
     name: "Circense",
     skills: ["acrobatics", "performance", "reflexes"],
     powers: ["acrobatico", "torcida", "magic-trick"],
@@ -82,6 +95,7 @@ export const origins = Object.freeze([
   },
   {
     id: "criminal",
+    source: SOURCE_BASE_BOOK,
     name: "Criminoso",
     skills: ["deception", "stealth", "thievery"],
     powers: ["pickpocket", "veneficio"],
@@ -89,6 +103,7 @@ export const origins = Object.freeze([
   },
   {
     id: "healer",
+    source: SOURCE_BASE_BOOK,
     name: "Curandeiro",
     skills: ["medicine", "will"],
     powers: ["medicina", "field-medic", "veneficio"],
@@ -96,6 +111,7 @@ export const origins = Object.freeze([
   },
   {
     id: "hermit",
+    source: SOURCE_BASE_BOOK,
     name: "Eremita",
     skills: ["mysticism", "religion", "survival"],
     powers: ["inner-search", "lobo-solitario"],
@@ -103,6 +119,7 @@ export const origins = Object.freeze([
   },
   {
     id: "slave",
+    source: SOURCE_BASE_BOOK,
     name: "Escravo",
     skills: ["athletics", "fortitude", "stealth"],
     powers: ["desire-for-freedom", "vitalidade"],
@@ -110,6 +127,7 @@ export const origins = Object.freeze([
   },
   {
     id: "scholar",
+    source: SOURCE_BASE_BOOK,
     name: "Estudioso",
     skills: ["knowledge", "war", "mysticism"],
     powers: ["aparencia-inofensiva", "educated-guess"],
@@ -117,6 +135,7 @@ export const origins = Object.freeze([
   },
   {
     id: "farmer",
+    source: SOURCE_BASE_BOOK,
     name: "Fazendeiro",
     skills: ["animalHandling", "ride", "craft", "survival"],
     specializations: ["farmer"],
@@ -125,6 +144,7 @@ export const origins = Object.freeze([
   },
   {
     id: "outsider",
+    source: SOURCE_BASE_BOOK,
     name: "Forasteiro",
     skills: ["ride", "piloting", "survival"],
     powers: ["exotic-culture", "lobo-solitario"],
@@ -132,6 +152,7 @@ export const origins = Object.freeze([
   },
   {
     id: "gladiator",
+    source: SOURCE_BASE_BOOK,
     name: "Gladiador",
     skills: ["performance", "fight"],
     powers: ["atraente", "bread-and-circuses", "torcida"],
@@ -140,6 +161,7 @@ export const origins = Object.freeze([
   },
   {
     id: "guard",
+    source: SOURCE_BASE_BOOK,
     name: "Guarda",
     skills: ["investigation", "fight", "perception"],
     powers: ["detective", "investigador"],
@@ -148,6 +170,7 @@ export const origins = Object.freeze([
   },
   {
     id: "heir",
+    source: SOURCE_BASE_BOOK,
     name: "Herdeiro",
     skills: ["mysticism", "nobility", "craft"],
     powers: ["comandar", "inheritance"],
@@ -155,6 +178,7 @@ export const origins = Object.freeze([
   },
   {
     id: "folk-hero",
+    source: SOURCE_BASE_BOOK,
     name: "Herói Camponês",
     skills: ["animalHandling", "craft"],
     powers: ["heroic-heart", "sortudo", "surto-heroico", "torcida"],
@@ -162,6 +186,7 @@ export const origins = Object.freeze([
   },
   {
     id: "sailor",
+    source: SOURCE_BASE_BOOK,
     name: "Marujo",
     skills: ["athletics", "gambling", "piloting"],
     powers: ["acrobatico", "passage-by-ship"],
@@ -169,6 +194,7 @@ export const origins = Object.freeze([
   },
   {
     id: "woodsman",
+    source: SOURCE_BASE_BOOK,
     name: "Mateiro",
     skills: ["athletics", "stealth", "survival"],
     powers: ["lobo-solitario", "sentidos-agucados", "carcass-seller"],
@@ -176,6 +202,7 @@ export const origins = Object.freeze([
   },
   {
     id: "guild-member",
+    source: SOURCE_BASE_BOOK,
     name: "Membro de Guilda",
     skills: ["diplomacy", "deception", "mysticism", "craft"],
     powers: ["foco-em-pericia", "contact-network"],
@@ -183,6 +210,7 @@ export const origins = Object.freeze([
   },
   {
     id: "merchant",
+    source: SOURCE_BASE_BOOK,
     name: "Mercador",
     skills: ["diplomacy", "insight", "craft"],
     powers: ["negotiation", "proficiencia", "sortudo"],
@@ -190,6 +218,7 @@ export const origins = Object.freeze([
   },
   {
     id: "miner",
+    source: SOURCE_BASE_BOOK,
     name: "Minerador",
     skills: ["athletics", "fortitude", "craft"],
     specializations: ["miner"],
@@ -198,6 +227,7 @@ export const origins = Object.freeze([
   },
   {
     id: "nomad",
+    source: SOURCE_BASE_BOOK,
     name: "Nômade",
     skills: ["ride", "piloting", "survival"],
     powers: ["lobo-solitario", "backpacker", "sentidos-agucados"],
@@ -205,6 +235,7 @@ export const origins = Object.freeze([
   },
   {
     id: "urchin",
+    source: SOURCE_BASE_BOOK,
     name: "Pivete",
     skills: ["stealth", "initiative", "thievery"],
     powers: ["acrobatico", "aparencia-inofensiva", "jack-of-all-trades"],
@@ -212,6 +243,7 @@ export const origins = Object.freeze([
   },
   {
     id: "refugee",
+    source: SOURCE_BASE_BOOK,
     name: "Refugiado",
     skills: ["fortitude", "reflexes", "will"],
     powers: ["stoic", "vontade-de-ferro"],
@@ -219,6 +251,7 @@ export const origins = Object.freeze([
   },
   {
     id: "follower",
+    source: SOURCE_BASE_BOOK,
     name: "Seguidor",
     skills: ["animalHandling", "craft"],
     powers: ["old-master", "proficiencia", "surto-heroico"],
@@ -226,6 +259,7 @@ export const origins = Object.freeze([
   },
   {
     id: "wild",
+    source: SOURCE_BASE_BOOK,
     name: "Selvagem",
     skills: ["perception", "reflexes", "survival"],
     powers: ["lobo-solitario", "rustic-life", "vitalidade"],
@@ -233,6 +267,7 @@ export const origins = Object.freeze([
   },
   {
     id: "soldier",
+    source: SOURCE_BASE_BOOK,
     name: "Soldado",
     skills: ["fortitude", "war", "fight", "aim"],
     powers: ["military-influence"],
@@ -241,6 +276,7 @@ export const origins = Object.freeze([
   },
   {
     id: "tavern-keeper",
+    source: SOURCE_BASE_BOOK,
     name: "Taverneiro",
     skills: ["diplomacy", "gambling", "craft"],
     specializations: ["cook"],
@@ -249,6 +285,7 @@ export const origins = Object.freeze([
   },
   {
     id: "worker",
+    source: SOURCE_BASE_BOOK,
     name: "Trabalhador",
     skills: ["athletics", "fortitude"],
     powers: ["atletico", "hard-worker"],

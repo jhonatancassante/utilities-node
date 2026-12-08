@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import FieldError from "@/components/FieldError";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 
 import styles from "./index.module.css";
@@ -13,6 +14,10 @@ function PowerChoiceList({
   onChange,
   disabled = false,
   emptyLabel = "Não escolher",
+  allowEmpty = true,
+  readOnly = false,
+  error = "",
+  errorId,
 }) {
   const [open, setOpen] = useState(false);
   const selectedOption = options.find((option) => option.id === selected);
@@ -25,7 +30,7 @@ function PowerChoiceList({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={name}
-        disabled={disabled && !selected}
+        disabled={readOnly || (disabled && !selected)}
         onClick={() => setOpen((current) => !current)}
       >
         <span>
@@ -40,16 +45,18 @@ function PowerChoiceList({
           role="listbox"
           aria-label={name}
         >
-          <button
-            type="button"
-            className={styles.powerChoiceOption}
-            onClick={() => {
-              onChange("");
-              setOpen(false);
-            }}
-          >
-            {emptyLabel}
-          </button>
+          {allowEmpty && (
+            <button
+              type="button"
+              className={styles.powerChoiceOption}
+              onClick={() => {
+                onChange("");
+                setOpen(false);
+              }}
+            >
+              {emptyLabel}
+            </button>
+          )}
           {options.map((option) => {
             const missing = option.missingRequirements || [];
             const optionDisabled =
@@ -89,8 +96,17 @@ function PowerChoiceList({
     </div>
   );
 
+  const errorMessage = error ? (
+    <FieldError id={errorId}>{error}</FieldError>
+  ) : null;
+
   if (!label) {
-    return dropdown;
+    return (
+      <>
+        {dropdown}
+        {errorMessage}
+      </>
+    );
   }
 
   return (
@@ -99,6 +115,7 @@ function PowerChoiceList({
     >
       <span>{label}</span>
       {dropdown}
+      {errorMessage}
     </div>
   );
 }
