@@ -12,6 +12,7 @@
   display: grid;
   width: min(1100px, 100%);
   max-height: 100%;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
   border: 1px solid var(--border-color);
@@ -22,6 +23,7 @@
 }
 
 .header {
+  min-width: 0;
   padding: 20px 24px 0;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-card);
@@ -34,6 +36,9 @@
 
 .stepper {
   display: flex;
+  min-width: 0;
+  position: relative;
+  scroll-behavior: smooth;
   gap: 4px;
   margin: 0;
   padding: 0 0 12px;
@@ -91,6 +96,7 @@
 
 .body {
   display: grid;
+  min-width: 0;
   align-content: start;
   gap: 18px;
   padding: 20px 24px;
@@ -122,6 +128,26 @@
 }
 
 @media (max-width: 700px) {
+  .footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .navigation,
+  .confirm {
+    width: 100%;
+  }
+
+  .navigation > button,
+  .confirm > button {
+    flex: 1 1 0;
+  }
+
+  .pending {
+    width: 100%;
+    text-align: center;
+  }
+
   .overlay {
     padding: 0;
   }

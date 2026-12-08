@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
@@ -91,6 +91,18 @@ function CreationWizard({
   const { validation, progressionErrors } = character;
   const [stepIndex, setStepIndex] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const stepperRef = useRef(null);
+
+  // Mantém a etapa atual visível no stepper rolável (celular).
+  useEffect(() => {
+    const container = stepperRef.current;
+    const current = container?.querySelector('[aria-current="step"]');
+
+    if (container && current) {
+      container.scrollLeft =
+        current.offsetLeft - (container.clientWidth - current.offsetWidth) / 2;
+    }
+  }, [stepIndex]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -138,7 +150,7 @@ function CreationWizard({
           <h2 id="creation-wizard-title">
             {editing ? "Editar personagem" : "Criação de personagem"}
           </h2>
-          <ol className={styles.stepper}>
+          <ol className={styles.stepper} ref={stepperRef}>
             {CREATION_STEPS.map((candidate, index) => {
               const reachable = isReachable(index);
               const done =
