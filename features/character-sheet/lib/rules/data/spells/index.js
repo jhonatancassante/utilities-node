@@ -1,3 +1,4 @@
+import { SOURCE_BASE_BOOK } from "../sources.js";
 import { circle1Spells } from "./circle-1.js";
 import { circle2Spells } from "./circle-2.js";
 import { circle3Spells } from "./circle-3.js";
@@ -37,6 +38,7 @@ function createSpellEntries(type) {
         return {
           id,
           name,
+          source: SOURCE_BASE_BOOK,
           type,
           circle,
           school,

@@ -1,3 +1,5 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 const entries = [
   ["afinidade-com-a-tormenta", "Afinidade com a Tormenta", ["aharadak"]],
   ["almejar-o-impossivel", "Almejar o Impossível", ["valkaria", "thwor"]],
@@ -244,6 +246,7 @@ export const grantedPowers = Object.freeze(
       {
         id,
         name,
+        source: SOURCE_BASE_BOOK,
         category: "granted",
         keyAttribute: "wisdom",
         description: grantedPowerDescriptions[id],

@@ -1,3 +1,5 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 const tormentaPowerDescriptions = {
   "anatomia-insana":
     "Concede 25% de chance de ignorar o dano adicional de acertos críticos ou ataques furtivos. A chance aumenta em mais 25% para cada dois outros poderes da Tormenta.",
@@ -77,6 +79,7 @@ export const tormentaPowers = Object.freeze(
       {
         id,
         name,
+        source: SOURCE_BASE_BOOK,
         category: "tormenta",
         description: tormentaPowerDescriptions[id],
         requirements: additionalRequirement

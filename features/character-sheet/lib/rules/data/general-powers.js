@@ -1,3 +1,5 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 const entries = [
   [
     "acuidade-com-arma",
@@ -499,6 +501,7 @@ export const generalPowers = Object.freeze(
       {
         id,
         name,
+        source: SOURCE_BASE_BOOK,
         category,
         requirements,
         repeatable: repeatablePowerIds.has(id),
