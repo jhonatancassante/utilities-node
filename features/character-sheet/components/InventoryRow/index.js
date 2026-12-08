@@ -1,11 +1,24 @@
 import Button from "@/components/Button";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 
 import styles from "./index.module.css";
 
-function InventoryRow({ item, index, name, onQuantityChange, onRemove }) {
+function InventoryRow({
+  item,
+  index,
+  name,
+  effectText,
+  useSlot,
+  onInUseChange,
+  materialOptions = [],
+  materialEffectText,
+  onMaterialChange,
+  onQuantityChange,
+  onRemove,
+}) {
   return (
     <li key={item.type + ":" + item.id + ":" + index}>
-      <span className={styles.itemDetails}>
+      <div className={styles.itemDetails}>
         <strong>{name}</strong>
         {item.description && <small>{item.description}</small>}
         {item.value !== undefined && <small>Valor: T$ {item.value}</small>}
@@ -15,7 +28,33 @@ function InventoryRow({ item, index, name, onQuantityChange, onRemove }) {
             {item.actualValue}.
           </small>
         )}
-      </span>
+        {effectText && <small>{effectText}</small>}
+        {useSlot && (
+          <label className={styles.inUse}>
+            <input
+              type="checkbox"
+              checked={Boolean(item.inUse)}
+              onChange={(event) => onInUseChange(event.target.checked)}
+            />
+            <span>
+              {useSlot.slot === "worn"
+                ? "Vestido (conta no limite de 4 itens)"
+                : `Empunhado (${useSlot.hands} mão${useSlot.hands > 1 ? "s" : ""})`}
+            </span>
+          </label>
+        )}
+        {materialOptions.length > 0 && (
+          <PowerChoiceList
+            name={`Material especial de ${name}`}
+            compact
+            emptyLabel="Sem material especial"
+            options={materialOptions}
+            selected={item.materialId || ""}
+            onChange={onMaterialChange}
+          />
+        )}
+        {materialEffectText && <small>{materialEffectText}</small>}
+      </div>
       <label>
         <span className={styles.srOnly}>Quantidade de {name}</span>
         <input

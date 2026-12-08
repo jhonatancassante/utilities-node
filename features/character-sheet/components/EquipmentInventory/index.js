@@ -6,11 +6,18 @@ import NumberField from "@/components/NumberField";
 import TextField from "@/components/TextField";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
+import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import {
   getInventoryItemName,
   inventoryOptions,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+import {
+  describeEquipmentUse,
+  getItemUseSlot,
+} from "@/features/character-sheet/lib/rules/equipment-use.js";
+import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
+import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { resolveOriginStartingEquipment } from "@/features/character-sheet/lib/rules/origin-equipment.js";
 import {
   getOriginStartingItems,
@@ -34,6 +41,37 @@ const catalogOptions = inventoryOptions.map((item) => ({
   name: `${item.name} — ${item.spaces} espaço(s) (${item.categoryLabel})`,
   source: item.source,
 }));
+
+// Material especial aplicável a uma entrada do inventário (armas e esotéricos).
+function getEntryMaterials(entry) {
+  const category =
+    entry.type === "weapon"
+      ? "weapon"
+      : entry.type === "item" &&
+          equipmentItems.find(({ id }) => id === entry.id)?.category ===
+            "esoteric"
+        ? "esoteric"
+        : null;
+
+  return category
+    ? getCompatibleMaterials({ itemCategory: category, itemId: entry.id })
+    : [];
+}
+
+function getMaterialEffectText(entry) {
+  const material = specialMaterials.find(({ id }) => id === entry.materialId);
+  const key = entry.type === "weapon" ? "weapon" : "esoteric";
+
+  return material
+    ? [material.effect[key], material.effect.any].filter(Boolean).join(" ")
+    : undefined;
+}
+
+function getEntryEffectText(entry) {
+  return entry.type === "item"
+    ? equipmentItems.find(({ id }) => id === entry.id)?.effect
+    : undefined;
+}
 
 const emptyOriginChoices = Object.freeze({});
 
@@ -74,6 +112,11 @@ function EquipmentInventory({
     items: Array.isArray(value.items) ? value.items : [],
   };
   const selectedClass = classes[classId];
+  const useLines = describeEquipmentUse({
+    load: summary,
+    equipment,
+    proficiencies: selectedClass?.proficiencies || [],
+  });
   const originEntries = useMemo(
     () => originStartingEquipment[originId] || [],
     [originId],
@@ -195,6 +238,14 @@ function EquipmentInventory({
 
   function updateEquipment(changes) {
     onChange({ ...equipment, ...changes });
+  }
+
+  function updateItemAt(index, changes) {
+    updateEquipment({
+      items: equipment.items.map((entry, itemIndex) =>
+        itemIndex === index ? { ...entry, ...changes } : entry,
+      ),
+    });
   }
 
   function updateOriginChoice(index, changes) {
@@ -346,6 +397,18 @@ function EquipmentInventory({
               item={item}
               index={index}
               name={getInventoryItemName(item)}
+              effectText={getEntryEffectText(item)}
+              useSlot={getItemUseSlot(item)}
+              onInUseChange={(inUse) => updateItemAt(index, { inUse })}
+              materialOptions={getEntryMaterials(item).map((material) => ({
+                id: material.id,
+                name: material.name,
+                source: material.source,
+              }))}
+              materialEffectText={getMaterialEffectText(item)}
+              onMaterialChange={(materialId) =>
+                updateItemAt(index, { materialId })
+              }
               onQuantityChange={(quantity) =>
                 updateEquipment({
                   items: equipment.items.map((entry, itemIndex) =>
@@ -361,6 +424,18 @@ function EquipmentInventory({
         <InventoryNote>Nenhum item adicional no inventário.</InventoryNote>
       )}
       <EquippedGear equipment={equipment} onChange={updateEquipment} />
+      <NumberField
+        label="Moedas carregadas (cada 1.000 ocupam 1 espaço)"
+        compact
+        min="0"
+        step="1"
+        value={equipment.coins ?? 0}
+        onChange={(event) =>
+          updateEquipment({
+            coins: Math.max(0, Math.trunc(Number(event.target.value) || 0)),
+          })
+        }
+      />
       {summary && (
         <div className={summary.cannotCarry ? styles.warning : styles.summary}>
           <strong>
@@ -375,6 +450,9 @@ function EquipmentInventory({
             {summary.armorDefense + summary.shieldDefense} · Deslocamento
             terrestre final: {movement?.land ?? "—"} m
           </span>
+          {useLines.map((line) => (
+            <span key={line}>{line}</span>
+          ))}
           {summary.overloaded && (
             <span>
               Sobrecarregado: −5 nas perícias afetadas e −3 m de deslocamento.
