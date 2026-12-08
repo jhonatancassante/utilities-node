@@ -6,8 +6,10 @@ import {
   superiorItemPriceIncreases,
 } from "./data/item-improvements.js";
 import { equipmentItems } from "./data/items.js";
+import { materialEffects } from "./data/material-effects.js";
 import { specialMaterials } from "./data/special-materials.js";
 import { weapons } from "./data/weapons.js";
+import { COINS_PER_SPACE, calculateEquipmentEffects } from "./equipment-use.js";
 
 const improvementById = Object.fromEntries(
   itemImprovements.map((improvement) => [improvement.id, improvement]),
@@ -238,6 +240,25 @@ export function calculateSuperiorItemCrafting({
   };
 }
 
+// Materiais especiais que podem ser aplicados a um item (categoria weapon,
+// esoteric, shield ou armor), respeitando preço, armas e escudos compatíveis.
+export function getCompatibleMaterials({
+  itemCategory,
+  itemId,
+  armorCategory,
+}) {
+  return specialMaterials.filter(
+    (material) =>
+      validateItemImprovements({
+        itemCategory,
+        itemId,
+        armorCategory,
+        improvementIds: ["special-material"],
+        materialId: material.id,
+      }).valid,
+  );
+}
+
 export function getEquipmentCatalogItem(itemId) {
   return (
     weapons.find((item) => item.id === itemId) ||
@@ -253,9 +274,25 @@ const equipmentCatalogs = {
   ammunition,
 };
 
+// Espaços de um item considerando material (mitral reduz 1, mínimo 1) e o poder
+// Inventário Organizado (itens de meio espaço passam a ocupar um quarto).
+function getItemSpaces(item, { materialId, organized }) {
+  const base = item.spaces;
+  if (!Number.isFinite(base)) {
+    return base;
+  }
+  const reduction = materialEffects[materialId]?.any?.spaceReduction || 0;
+  const reduced = reduction ? Math.max(1, base - reduction) : base;
+
+  return organized && reduced === 0.5 ? 0.25 : reduced;
+}
+
 export function calculateEquipmentLoad({
   attributes = {},
   equipment = {},
+  generalPowerIds = [],
+  classIds = [],
+  hasDeity = false,
 } = {}) {
   const errors = [];
   const armor = armors.find(
@@ -271,15 +308,50 @@ export function calculateEquipmentLoad({
     errors.push("O escudo selecionado não existe no catálogo.");
   }
 
+  for (const [piece, materialId] of [
+    [armor, equipment.armorMaterialId],
+    [shield, equipment.shieldMaterialId],
+  ]) {
+    if (piece && materialId) {
+      errors.push(
+        ...validateItemImprovements({
+          itemCategory: piece.category === "shield" ? "shield" : "armor",
+          itemId: piece.id,
+          armorCategory: piece.category,
+          improvementIds: ["special-material"],
+          materialId,
+        }).errors,
+      );
+    }
+  }
+
   const inventoryItems = Array.isArray(equipment.items) ? equipment.items : [];
   // A armadura e o escudo equipados contam espaços por conta própria, a menos
   // que também estejam na lista de itens (que então os conta uma única vez).
   const listedArmorIds = new Set(
     inventoryItems.filter(({ type }) => type === "armor").map(({ id }) => id),
   );
+  const organized = generalPowerIds.includes("inventario-organizado");
+  const materialOf = (entry) => {
+    if (entry.type === "armor" && entry.id === armor?.id) {
+      return equipment.armorMaterialId;
+    }
+    if (entry.type === "armor" && entry.id === shield?.id) {
+      return equipment.shieldMaterialId;
+    }
+    return entry.materialId;
+  };
+  const coins = Number.isFinite(equipment.coins)
+    ? Math.max(0, equipment.coins)
+    : 0;
   let carriedSpaces =
-    (armor && !listedArmorIds.has(armor.id) ? armor.spaces || 0 : 0) +
-    (shield && !listedArmorIds.has(shield.id) ? shield.spaces || 0 : 0);
+    (armor && !listedArmorIds.has(armor.id)
+      ? getItemSpaces(armor, { materialId: equipment.armorMaterialId }) || 0
+      : 0) +
+    (shield && !listedArmorIds.has(shield.id)
+      ? getItemSpaces(shield, { materialId: equipment.shieldMaterialId }) || 0
+      : 0) +
+    Math.floor(coins / COINS_PER_SPACE);
   for (const entry of inventoryItems) {
     if (!Number.isInteger(entry?.quantity) || entry.quantity < 1) {
       errors.push("O inventário contém um item ou quantidade inválida.");
@@ -313,11 +385,17 @@ export function calculateEquipmentLoad({
     if (!Number.isFinite(item.spaces)) {
       continue;
     }
-    carriedSpaces += item.spaces * entry.quantity;
+    carriedSpaces +=
+      getItemSpaces(item, { materialId: materialOf(entry), organized }) *
+      entry.quantity;
   }
 
   const strength = attributes.strength || 0;
-  const carryingCapacity = 10 + (strength >= 0 ? strength * 2 : strength);
+  const capacityBonus =
+    (generalPowerIds.includes("costas-largas") ? 5 : 0) +
+    (organized ? Math.max(0, attributes.intelligence || 0) : 0);
+  const carryingCapacity =
+    10 + (strength >= 0 ? strength * 2 : strength) + capacityBonus;
   const maximumCapacity = carryingCapacity * 2;
   const overloaded = carriedSpaces > carryingCapacity;
   const cannotCarry = carriedSpaces > maximumCapacity;
@@ -326,16 +404,62 @@ export function calculateEquipmentLoad({
       `A carga de ${carriedSpaces} espaços ultrapassa o máximo de ${maximumCapacity} espaços que o personagem pode carregar.`,
     );
   }
+  const effects = calculateEquipmentEffects({
+    equipment,
+    armor,
+    shield,
+    classIds,
+    hasDeity,
+    generalPowerIds,
+  });
+  errors.push(...effects.errors);
+  // Mitral reduz a penalidade de cada peça (que nunca passa de zero).
+  const reducedPenalty = (piece, materialId) =>
+    Math.min(
+      0,
+      (piece?.armorPenalty || 0) +
+        (materialEffects[materialId]?.[
+          piece?.category === "shield"
+            ? "shield"
+            : piece?.category === "heavy"
+              ? "heavy"
+              : "light"
+        ]?.armorPenaltyReduction || 0),
+    );
   const armorPenalty =
-    (armor?.armorPenalty || 0) +
-    (shield?.armorPenalty || 0) +
+    reducedPenalty(armor, equipment.armorMaterialId) +
+    reducedPenalty(shield, equipment.shieldMaterialId) +
+    effects.armorPenalty +
     (overloaded ? -5 : 0);
+  const { savingThrowBonuses: itemSavingThrowBonuses, skillBonuses } = effects;
+  const itemSkillBonuses = Object.fromEntries(
+    Object.entries(skillBonuses).filter(
+      ([skillId]) => !(skillId in itemSavingThrowBonuses),
+    ),
+  );
+  const equipmentSavingThrowBonuses = Object.fromEntries(
+    ["fortitude", "reflexes", "will"].map((id) => [
+      id,
+      (armor?.savingThrowBonuses?.[id] || 0) + itemSavingThrowBonuses[id],
+    ]),
+  );
 
   return {
     armorId: armor?.id || null,
     shieldId: shield?.id || null,
     armorDefense: armor?.defenseBonus || 0,
-    armorSavingThrowBonuses: armor?.savingThrowBonuses || {},
+    // Bônus de resistência da armadura e dos itens em uso.
+    armorSavingThrowBonuses: equipmentSavingThrowBonuses,
+    itemSkillBonuses,
+    skillPenalties: effects.skillPenalties,
+    equipmentManaBonus: effects.manaBonus,
+    combatEffects: effects.combat,
+    maxDexterityInHeavyArmor: effects.combat.maxDexterityInDefense,
+    useWarnings: effects.warnings,
+    useNotes: effects.notes,
+    wornItemCount: effects.wornCount,
+    wornItemLimit: effects.wornLimit,
+    heldHands: effects.handsUsed,
     shieldDefense: shield?.defenseBonus || 0,
     wearingArmor: Boolean(armor),
     wearingHeavyArmor: armor?.category === "heavy",

@@ -448,6 +448,9 @@ export function validateCharacterCreation(draft) {
       equipmentLoad = calculateEquipmentLoad({
         attributes,
         equipment: draft.equipment,
+        generalPowerIds: selectedPowerEntries,
+        classIds: [draft.classId],
+        hasDeity: Boolean(draft.deityId),
       });
       errors.push(...equipmentLoad.errors);
       derivedStats = calculateDerivedStats({
@@ -464,6 +467,8 @@ export function validateCharacterCreation(draft) {
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
         overloaded: equipmentLoad.overloaded,
         armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
+        maxDexterityInHeavyArmor: equipmentLoad.maxDexterityInHeavyArmor,
+        additionalMana: equipmentLoad.equipmentManaBonus,
       });
 
       const trainedSkills = new Set([
@@ -561,6 +566,8 @@ export function validateCharacterCreation(draft) {
                   wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus:
                     (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
+                    (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
+                    (equipmentLoad.skillPenalties?.[skillId] || 0) +
                     (draft.raceId === "lefou" &&
                     (draft.deformitySkills || []).includes(skillId)
                       ? 2

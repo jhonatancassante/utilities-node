@@ -1,3 +1,4 @@
+import { itemEffects } from "./item-effects.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
 export const equipmentItems = Object.freeze(
@@ -148,5 +149,6 @@ export const equipmentItems = Object.freeze(
     category,
     price,
     spaces,
+    ...itemEffects[id],
   })),
 );

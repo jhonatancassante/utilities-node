@@ -1118,6 +1118,9 @@ export function validateCharacterProgression({
       equipmentLoad = calculateEquipmentLoad({
         attributes: effectiveAttributes,
         equipment,
+        generalPowerIds: selectedPowers.general,
+        classIds: Object.keys(classLevels),
+        hasDeity: Boolean(deity),
       });
       errors.push(...equipmentLoad.errors);
       stats = calculateMulticlassStats({
@@ -1127,18 +1130,20 @@ export function validateCharacterProgression({
         classChoices,
         raceId,
         additionalManaBonusAttributes: [...manaBonusAttributes],
-        additionalMana: getPaladinVirtueManaBonus(
-          new Set(
-            powerChoices
-              .filter(
-                (choice) =>
-                  choice.type === "class" &&
-                  choice.classId === "paladin" &&
-                  choice.id.startsWith("virtue-"),
-              )
-              .map(({ id }) => id),
-          ).size,
-        ),
+        additionalMana:
+          equipmentLoad.equipmentManaBonus +
+          getPaladinVirtueManaBonus(
+            new Set(
+              powerChoices
+                .filter(
+                  (choice) =>
+                    choice.type === "class" &&
+                    choice.classId === "paladin" &&
+                    choice.id.startsWith("virtue-"),
+                )
+                .map(({ id }) => id),
+            ).size,
+          ),
         fanatic: selectedPowers.general.includes("fanatico"),
         additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
         generalPowerIds: selectedPowers.general,
@@ -1147,6 +1152,7 @@ export function validateCharacterProgression({
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
         overloaded: equipmentLoad.overloaded,
         armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
+        maxDexterityInHeavyArmor: equipmentLoad.maxDexterityInHeavyArmor,
       });
 
       skillTestOptions = {
@@ -1199,7 +1205,9 @@ export function validateCharacterProgression({
                   wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus:
                     (powerSkillBonuses[skillId] || 0) +
-                    (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0),
+                    (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
+                    (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
+                    (equipmentLoad.skillPenalties?.[skillId] || 0),
                   raceId,
                   raceChoices,
                   skillAttributeOverrides: selectedPowers.general.includes(
