@@ -9,9 +9,12 @@ const VARIANT_CLASS = {
   delete: styles.delete,
 };
 
+// `iconOnlyOnMobile` esconde o texto em telas estreitas e deixa só o ícone;
+// quem usa deve passar `aria-label` para o botão continuar acessível.
 function Button({
   variant = "primary",
   icon,
+  iconOnlyOnMobile = false,
   type = "button",
   className = "",
   children,
@@ -23,6 +26,7 @@ function Button({
       className={[
         styles.button,
         VARIANT_CLASS[variant] ?? styles.primary,
+        iconOnlyOnMobile ? styles.iconOnlyOnMobile : "",
         className,
       ]
         .filter(Boolean)
@@ -30,7 +34,11 @@ function Button({
       {...props}
     >
       {icon && <i className={`fas ${icon}`} aria-hidden="true"></i>}
-      {children}
+      {iconOnlyOnMobile ? (
+        <span className={styles.label}>{children}</span>
+      ) : (
+        children
+      )}
     </button>
   );
 }

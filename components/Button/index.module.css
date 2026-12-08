@@ -70,16 +70,46 @@
   color: var(--accent);
 }
 
+/* Exclusão discreta: borda e texto neutros, vermelho só ao passar o mouse ou
+   focar, para não pesar visualmente em listas com muitos itens. */
 .delete {
-  border: 2px solid var(--danger);
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--border-color);
   background: transparent;
-  color: var(--danger);
+  color: var(--text-secondary);
+  font-size: 14px;
 }
 
-.delete:hover {
-  border-color: #b92e32;
-  background: var(--danger-soft);
-  color: #b92e32;
+.delete:hover,
+.delete:focus-visible {
+  border-color: var(--danger);
+  background: var(--danger-box-bg);
+  color: var(--danger-fg);
+  box-shadow: none;
+}
+
+.iconOnlyOnMobile {
+  position: relative;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .iconOnlyOnMobile {
+    min-width: 44px;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  .iconOnlyOnMobile .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* No tema escuro o acento é claro: texto escuro mantém o contraste. */

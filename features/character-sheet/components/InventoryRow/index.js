@@ -30,7 +30,13 @@ function InventoryRow({ item, index, name, onQuantityChange, onRemove }) {
           }}
         />
       </label>
-      <Button variant="outline" onClick={onRemove}>
+      <Button
+        variant="delete"
+        icon="fa-trash-alt"
+        iconOnlyOnMobile
+        aria-label={`Remover ${name}`}
+        onClick={onRemove}
+      >
         Remover
       </Button>
     </li>
