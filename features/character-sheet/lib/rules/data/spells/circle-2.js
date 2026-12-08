@@ -387,17 +387,9 @@ export const circle2Spells = {
         "Humanoides na área são acometidos por grande tristeza e ficam fracos e frustrados até o fim da cena (ou por uma rodada, se passarem no teste de resistência).",
       enhancements: [
         {
-          cost: "+1 PM",
-          description: "Aumenta o dano em +10.",
-        },
-        {
-          cost: "+5 PM",
-          description: "Afeta apenas criaturas escolhidas por você.",
-        },
-        {
           cost: "+2 PM",
           description:
-            "Em vez do normal, as condições impostas são debilitado e ensurdecido.",
+            "Em vez do normal, as condições impostas são debilitado e esmorecido.",
         },
         {
           cost: "+3 PM",
@@ -516,7 +508,7 @@ export const circle2Spells = {
     },
     relampago: {
       execution: "padrão",
-      range: "médio",
+      range: "pessoal",
       summary:
         "Dispara um raio elétrico em linha reta, causando dano de eletricidade.",
       area: "linha de 30 m",
@@ -552,6 +544,11 @@ export const circle2Spells = {
         {
           cost: "+2 PM",
           description: "Aumenta o dano de frio em +2d6.",
+        },
+        {
+          cost: "+3 PM",
+          description:
+            "Aumenta em uma categoria o tamanho máximo das criaturas afetadas. Requer 3º círculo.",
         },
       ],
     },
@@ -705,7 +702,7 @@ export const circle2Spells = {
         "Sua mão brilha com energia sombria, causando 6d6 pontos de dano de trevas. Você recupera pontos de vida iguais à metade do dano causado, caso cause dano.",
       enhancements: [
         {
-          cost: "+1 PM",
+          cost: "+2 PM",
           description:
             "Remove a resistência. Como parte da execução, você faz um ataque corpo a corpo contra o alvo; se acertar, causa o dano do ataque e da magia e recupera PV iguais à metade do dano causado pela magia.",
         },
@@ -1200,6 +1197,11 @@ export const circle2Spells = {
           description:
             "Também permite que o alvo solte qualquer item amaldiçoado que esteja segurando, mas não remove a maldição do item.",
         },
+        {
+          cost: "+7 PM",
+          description:
+            "Também dissipa magias e efeitos prejudiciais de encantamento, necromancia e transmutação que estejam afetando o alvo. Requer 3º círculo.",
+        },
       ],
     },
     "raio-solar": {
@@ -1240,28 +1242,41 @@ export const circle2Spells = {
       execution: "completa",
       range: "longo",
       summary:
-        "Cria uma tempestade que prejudica a percepção e os ataques à distância e permite invocar relâmpagos.",
+        "Cria uma tempestade em ambiente aberto com vendaval que atrapalha ataques à distância, apaga chamas e dissipa névoas, podendo ainda gerar chuva, neve ou granizo.",
       area: "cilindro com 15 m de raio e 15 m de altura",
       target: null,
       duration: "sustentada",
       resistance: null,
       description:
-        "A área fica sujeita a uma tempestade que impõe –10 em testes de Percepção e –5 em testes de ataque à distância, apaga chamas e dissipa névoas. Uma vez por rodada, você pode gastar uma ação de movimento para fazer um relâmpago atingir uma criatura na área, causando 3d8 pontos de dano de eletricidade e deixando-a surda e ofuscada por uma rodada. Reflexos reduz o dano à metade e evita as condições.",
+        "Só pode ser lançada em ambiente aberto. A área sofre um vendaval: ataques à distância têm –5, chamas se apagam e névoas se dissipam. Você também pode gerar chuva (–5 em Percepção), neve (como a chuva, e a área vira terreno difícil) ou granizo (como a chuva, mais 1 ponto de dano de impacto por rodada no início de seus turnos).",
       enhancements: [
         {
-          cost: "+2 PM",
+          cost: "+1 PM",
           description:
-            "A chuva se torna grossa e revela a silhueta de criaturas invisíveis na área. Criaturas Médias ou menores ficam lentas, e criaturas voadoras devem passar em Atletismo (CD da magia) ou caem ao solo; podem usar Acrobacia para reduzir o dano da queda.",
+            "Além do normal, uma vez por rodada você pode gastar uma ação padrão para fazer um raio cair sobre um alvo na área, causando 3d8 de dano de eletricidade (Reflexos reduz à metade).",
+        },
+        {
+          cost: "+2 PM",
+          description: "Aumenta o dano dos raios em +1d8.",
         },
         {
           cost: "+3 PM",
           description:
-            "A chuva se torna uma nevasca, transformando a área em terreno difícil e causando 3d6 pontos de dano de frio a todas as criaturas que iniciarem seus turnos na área. Requer 3º círculo.",
+            "Se escolheu chuva, ela se torna mais grossa e revela a silhueta de criaturas invisíveis na área. Criaturas Médias ou menores ficam lentas e criaturas voadoras devem passar em Atletismo a cada rodada ou caem (podem usar Acrobacia para reduzir o dano da queda).",
         },
         {
-          cost: "+2 PM",
+          cost: "+3 PM",
+          description: "Se escolheu granizo, muda o dano para 2d6 por rodada.",
+        },
+        {
+          cost: "+3 PM",
           description:
-            "Aumenta o dano do relâmpago em +1d8 e o dano da nevasca em +1d6.",
+            "Se escolheu neve, criaturas na área sofrem 2d6 de dano de frio no início de seus turnos.",
+        },
+        {
+          cost: "+3 PM",
+          description:
+            "Muda a área para um cilindro com 90 m de raio e 90 m de altura.",
         },
       ],
     },
@@ -1386,22 +1401,22 @@ export const circle2Spells = {
         {
           cost: "+3 PM",
           description:
-            "Muda o alcance para curto e o alvo para criaturas escolhidas. Requer 3º círculo.",
+            "Muda o alcance para curto e o alvo para criaturas escolhidas.",
         },
         {
           cost: "+3 PM",
           description:
-            "Em vez do efeito normal, o alvo recebe +4 nos três atributos físicos. Requer 3º círculo.",
+            "Em vez do efeito normal, o alvo recebe +2 nos três atributos físicos. Requer 3º círculo.",
         },
         {
           cost: "+7 PM",
           description:
-            "Em vez do efeito normal, o alvo recebe +8 no atributo escolhido. Requer 4º círculo.",
+            "Em vez do efeito normal, o alvo recebe +4 no atributo escolhido. Requer 4º círculo.",
         },
         {
           cost: "+12 PM",
           description:
-            "Em vez do efeito normal, o alvo recebe +8 nos três atributos físicos. Requer 5º círculo.",
+            "Em vez do efeito normal, o alvo recebe +4 nos três atributos físicos. Requer 5º círculo.",
         },
       ],
     },

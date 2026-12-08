@@ -4,7 +4,7 @@ export const circle4Spells = {
   arcane: [
     ["abjuration", ["Campo Antimagia", "Libertação"]],
     ["divination", ["Sonho", "Visão da Verdade"]],
-    ["enchantment", ["Alterar Memória"]],
+    ["enchantment", ["Alterar Memória", "Marionete"]],
     [
       "evocation",
       [
@@ -43,7 +43,7 @@ export const circle4Spells = {
         "Terremoto",
       ],
     ],
-    ["necromancy", ["Ligação Sombria"]],
+    ["necromancy", ["Ligação Sombria", "Muralha de Ossos"]],
     ["transmutation", ["Controlar o Clima"]],
   ],
   details: {
@@ -111,6 +111,11 @@ export const circle4Spells = {
           cost: "+2 PM",
           description:
             "Transforma o sonho em pesadelo. O alvo faz um teste de Vontade; se falhar, não recupera PV nem PM naquela noite, sofre 1d10 pontos de dano de trevas e desperta fatigado. Modificadores do teste dependem do quanto o conjurador conhece o alvo, seguindo os critérios usados por Vidência.",
+        },
+        {
+          cost: "+1 PM",
+          description:
+            "Aumenta o número de alvos em +1. Todos os alvos compartilham o mesmo sonho (ou pesadelo) entre si e com você.",
         },
       ],
     },
@@ -189,7 +194,7 @@ export const circle4Spells = {
       ],
     },
     "relampago-flamejante-de-reynard": {
-      execution: "completa",
+      execution: "duas rodadas",
       range: "médio",
       summary:
         "Permite disparar bolas de fogo, relâmpagos ou uma descarga de energia mista.",
@@ -198,10 +203,10 @@ export const circle4Spells = {
       duration: "sustentada",
       resistance: "Reflexos reduz à metade",
       description:
-        "Esta é uma magia poderosa, desenvolvida pelo metódico e impassível arquimago Reynard. Você invoca as energias elementais do fogo e do relâmpago, fazendo com que uma de suas mãos fique em chamas e a outra eletrificada. Pela duração da magia, pode usar uma ação de movimento para disparar uma bola de fogo que causa 6d6 pontos de dano de fogo numa esfera de 6 m de raio ou um relâmpago que causa 6d6 pontos de dano de eletricidade numa linha. Também pode, como uma ação padrão, usar as duas mãos num ataque de energia mista, causando 12d12 pontos de dano, metade de fogo e metade de eletricidade, numa esfera de 6 m de raio. Você precisa estar com as duas mãos livres para invocar o efeito misto; isso consome toda a energia da magia e a encerra imediatamente. Por se tratar de um ritual complexo, o tempo de execução não pode ser reduzido de nenhuma maneira.",
+        "Esta é uma magia poderosa, desenvolvida pelo metódico e impassível arquimago Reynard. Você invoca as energias elementais do fogo e do relâmpago, fazendo com que uma de suas mãos fique em chamas e a outra eletrificada. Pela duração da magia, pode usar uma ação de movimento para disparar uma bola de fogo que causa 10d6 pontos de dano de fogo numa esfera de 6 m de raio ou um relâmpago que causa 10d6 pontos de dano de eletricidade numa linha. Também pode, como uma ação padrão, usar as duas mãos num ataque de energia mista, causando 20d12 pontos de dano, metade de fogo e metade de eletricidade, numa esfera de 9 m de raio. Você precisa estar com as duas mãos livres para invocar o efeito misto; isso consome toda a energia da magia e a encerra imediatamente. Por se tratar de um ritual complexo, o tempo de execução não pode ser reduzido de nenhuma maneira.",
       enhancements: [
         {
-          cost: "+3 PM",
+          cost: "+2 PM",
           description:
             "Aumenta o dano das rajadas em +1d6 e o dano da rajada mista em +2d12.",
         },
@@ -217,7 +222,7 @@ export const circle4Spells = {
       duration: "instantânea",
       resistance: "Fortitude parcial",
       description:
-        "Você dispara uma lâmina de ar em alta velocidade. Criaturas na área sofrem 8d8 pontos de dano de corte e ficam sangrando. Quem passar em Fortitude sofre metade do dano e evita a condição.",
+        "Você dispara uma lâmina de ar em alta velocidade. Criaturas na área sofrem 10d8 pontos de dano de corte e ficam sangrando. Quem passar em Fortitude sofre metade do dano e evita a condição.",
       enhancements: [
         {
           cost: "+2 PM",
@@ -293,12 +298,16 @@ export const circle4Spells = {
       duration: "sustentada",
       resistance: null,
       description:
-        "Uma mão flutuante Grande sempre se posiciona entre você e um oponente a sua escolha, fornecendo cobertura leve (+5 na Defesa) contra ele. Nada é capaz de enganar a mão — escuridão, invisibilidade, metamorfose e disfarces mundanos não a impedem de protegê-lo. A mão tem Defesa 20 e PV e resistências iguais aos seus. Com uma ação de movimento, você pode comandá-la para protegê-lo de outro oponente ou realizar uma destas ações: Agarrar, usando seu Misticismo com +10; a mão mantém o oponente agarrado, mas não causa dano. Esmagar um oponente agarrado, causando 2d6+12 pontos de dano de impacto. Empurrar, usando seu Misticismo com +10; a mão acompanha o oponente para empurrá-lo o máximo possível, dentro do alcance da magia.",
+        "Uma mão flutuante Grande sempre se posiciona entre você e um oponente a sua escolha, fornecendo cobertura leve (+5 na Defesa) contra ele. Nada é capaz de enganar a mão — escuridão, invisibilidade, metamorfose e disfarces mundanos não a impedem de protegê-lo. A mão tem Defesa 20 e PV e resistências iguais aos seus. Com uma ação de movimento, você pode comandá-la para protegê-lo de outro oponente ou realizar uma destas ações: Agarrar, usando seu Misticismo com +10; a mão mantém o oponente agarrado, mas não causa dano. Esmagar um oponente agarrado, causando 2d6+10 pontos de dano de impacto. Empurrar, usando seu Misticismo com +10; a mão acompanha o oponente para empurrá-lo o máximo possível, dentro do alcance da magia.",
       enhancements: [
         {
-          cost: "+3 PM",
+          cost: "+2 PM",
+          description: "Aumenta o dano de Esmagar em +1d6+5.",
+        },
+        {
+          cost: "+5 PM",
           description:
-            "Aumenta em +5 o bônus nos testes de Misticismo da mão e o dano de Esmagar em +1d6+6.",
+            "Muda o bônus adicional de Misticismo da mão (Agarrar e Empurrar) para +20. Requer 5º círculo.",
         },
       ],
     },
@@ -331,6 +340,16 @@ export const circle4Spells = {
       resistance: "Vontade anula; Fortitude parcial",
       description:
         "Usando os medos subconscientes do alvo, você cria uma imagem daquilo que ele mais teme. Apenas a própria vítima pode ver o Assassino Fantasmagórico com nitidez; outras criaturas presentes (incluindo o conjurador) enxergam apenas um espectro sombrio. Quando você lança a magia, o espectro surge adjacente a você e a vítima faz um teste de Vontade. Se ela passar, percebe que o espectro é uma ilusão e a magia é dissipada. Se falhar, acredita na existência do espectro, que então flutua 18m por rodada em direção à vítima, sempre no fim do seu turno. Ele é incorpóreo e imune a magias (exceto magias que dissipam outras). Se o espectro terminar seu turno adjacente à vítima, ela deve fazer um teste de Fortitude. Se passar, sofre 6d6 pontos de dano de trevas (este dano não pode reduzir o alvo a menos de 0 PV e não o deixa sangrando). Se falhar, sofre um colapso, ficando imediatamente com –1 PV e sangrando. O espectro persegue o alvo implacavelmente. Ele desaparece se o alvo ficar inconsciente ou se afastar além de alcance longo dele, ou se for dissipado.",
+    },
+    marionete: {
+      execution: "padrão",
+      range: "médio",
+      summary: "Assume o controle dos movimentos físicos do alvo.",
+      target: "1 criatura",
+      duration: "sustentada",
+      resistance: "Fortitude anula",
+      description:
+        "A magia manipula o sistema nervoso do alvo. No lançamento e no início de cada turno dele, o alvo faz Fortitude; se passar, a magia termina. Se falhar, suas ações físicas ficam sob controle do conjurador naquele turno. A vítima continua consciente, pode perceber os arredores e falar com esforço, mas não consegue lançar magias. O conjurador precisa manter linha de efeito; se perdê-la, não pode controlar o alvo, que permanece paralisado até o contato ser restabelecido ou a magia terminar.",
     },
     "muralha-de-ossos": {
       execution: "padrão",
@@ -459,7 +478,7 @@ export const circle4Spells = {
             "Muda a execução para reação, o alcance para curto, o alvo para uma criatura e a duração para instantânea. A magia só pode ser usada em uma criatura que acabou de fazer um teste; ela deve aceitar a nova rolagem. Uma criatura involuntária pode fazer Vontade para negar.",
         },
         {
-          cost: "+5 PM",
+          cost: "+10 PM",
           description: "Muda a duração para um dia.",
         },
       ],
@@ -548,7 +567,7 @@ export const circle4Spells = {
       duration: "sustentada",
       resistance: null,
       description:
-        "Ao aprender a magia, escolha uma das versões; ela não pode ser alterada. Manto de Luz: um manto dourado e luminoso faz você e seus aliados em alcance curto recuperarem 2d8 PV no início de cada um de seus turnos. Você fica imune a dano de trevas e seus ataques corpo a corpo causam +2d8 pontos de dano de luz. Manto de Trevas: um manto negro faz todos os inimigos em alcance curto sofrerem 2d8 pontos de dano de trevas no início de cada um de seus turnos. Você recupera PV iguais à metade do dano causado pela magia.",
+        "Ao aprender a magia, escolha uma das versões; ela não pode ser alterada. Manto de Luz: um manto dourado e luminoso faz você e seus aliados em alcance curto recuperarem 2d8 PV no início de cada um de seus turnos. Você fica imune a dano de trevas e seus ataques corpo a corpo causam +2d8 pontos de dano de luz. Manto de Trevas: um manto negro faz todos os inimigos em alcance curto sofrerem 4d8 pontos de dano de trevas no início de cada um de seus turnos. Você recupera PV iguais à metade do dano causado pela magia.",
     },
     terremoto: {
       execution: "padrão",

@@ -11,7 +11,7 @@ export const spellcastingRules = Object.freeze({
     requiresFreeHand: true,
     requiresVerbalComponent: true,
     concentrationChecks: {
-      damage: "10 + damageTaken",
+      damage: "damageTaken",
       difficult: "15 + spellManaCost",
       terrible: "20 + spellManaCost",
     },
