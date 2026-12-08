@@ -1,4 +1,7 @@
-import { spellsByName } from "@/features/character-sheet/lib/spell-options.js";
+import {
+  getSpellSource,
+  spellsByName,
+} from "@/features/character-sheet/lib/spell-options.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 describe("features/character-sheet/lib/spell-options.js", () => {
@@ -13,5 +16,10 @@ describe("features/character-sheet/lib/spell-options.js", () => {
   test("Mantém todas as magias e não altera a lista original", () => {
     expect(spellsByName).toHaveLength(spells.length);
     expect(spellsByName).not.toBe(spells);
+  });
+
+  test("Informa a fonte de uma magia pelo id", () => {
+    expect(getSpellSource("arma-espiritual")).toBe("livro-base");
+    expect(getSpellSource("inexistente")).toBeUndefined();
   });
 });
