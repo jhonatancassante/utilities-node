@@ -13,6 +13,10 @@ export const ATTRIBUTE_POINT_BUY_COSTS = Object.freeze({
   ...attributes.pointBuyCosts,
 });
 
+// Método "Livre": a mesa define os valores; só limitamos a faixa plausível.
+export const FREE_ATTRIBUTE_MIN = -5;
+export const FREE_ATTRIBUTE_MAX = 10;
+
 export const SPELLCASTING_CLASS_IDS = Object.freeze([
   "arcanist",
   "bard",

@@ -1,4 +1,9 @@
-import { ATTRIBUTE_IDS, ATTRIBUTE_LABELS } from "./constants.js";
+import {
+  ATTRIBUTE_IDS,
+  ATTRIBUTE_LABELS,
+  FREE_ATTRIBUTE_MAX,
+  FREE_ATTRIBUTE_MIN,
+} from "./constants.js";
 import { classes } from "./data/classes.js";
 import { deities } from "./data/deities.js";
 import { generalPowers } from "./data/general-powers.js";
@@ -133,6 +138,27 @@ export function validateCharacterCreation(draft) {
           baseAttributes = convertedAttributes;
         }
       }
+    }
+  } else if (draft.attributeMethod === "free") {
+    const invalid = ATTRIBUTE_IDS.filter((attribute) => {
+      const value = baseAttributes[attribute];
+      return (
+        !Number.isInteger(value) ||
+        value < FREE_ATTRIBUTE_MIN ||
+        value > FREE_ATTRIBUTE_MAX
+      );
+    });
+
+    if (invalid.length > 0) {
+      errors.push(
+        `Atributo livre inválido (${invalid
+          .map((attribute) => ATTRIBUTE_LABELS[attribute])
+          .join(
+            ", ",
+          )}): use inteiros entre ${FREE_ATTRIBUTE_MIN} e ${FREE_ATTRIBUTE_MAX}.`,
+      );
+    } else {
+      attributeSelectionValid = true;
     }
   } else {
     pointBuy = validatePointBuy(baseAttributes);
