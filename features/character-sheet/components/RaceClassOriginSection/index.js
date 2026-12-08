@@ -17,7 +17,6 @@ function RaceClassOriginSection({ character }) {
 
   return (
     <SheetSection
-      step="02"
       title="Raça, classe e origem"
       description="Defina de onde veio e como enfrentará o mundo."
     >

@@ -30,7 +30,6 @@ function OriginSection({ character }) {
     selectedOrigin &&
     draft.raceId !== "golem" && (
       <SheetSection
-        step="05"
         title="Benefícios da origem"
         description="Escolha dois benefícios entre as opções concedidas pela origem."
       >

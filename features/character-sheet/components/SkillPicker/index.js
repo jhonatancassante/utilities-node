@@ -28,7 +28,6 @@ function SkillPicker({ character }) {
 
   return (
     <SheetSection
-      step="04"
       title="Perícias"
       description="Treinamentos da classe e perícias adicionais por Inteligência."
     >

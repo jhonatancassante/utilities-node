@@ -9,7 +9,7 @@ function SheetSection({ step, title, description, children }) {
   return (
     <section className={styles.section}>
       <div className={styles.sectionTitle}>
-        <span className={styles.step}>{step}</span>
+        {step && <span className={styles.step}>{step}</span>}
         <div>
           <h2>{title}</h2>
           <p>{description}</p>

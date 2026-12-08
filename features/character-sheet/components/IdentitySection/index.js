@@ -10,7 +10,6 @@ function IdentitySection({ character }) {
 
   return (
     <SheetSection
-      step="01"
       title="Identidade"
       description="O primeiro passo de toda grande história."
     >

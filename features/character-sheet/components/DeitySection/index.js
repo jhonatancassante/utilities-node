@@ -20,7 +20,6 @@ function DeitySection({ character }) {
 
   return (
     <SheetSection
-      step="06"
       title="Devoção"
       description="Uma divindade pode conceder poderes e impor obrigações."
     >
