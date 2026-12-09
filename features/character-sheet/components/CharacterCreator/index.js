@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import Button from "@/components/Button";
+import ActionsMenu from "@/features/character-sheet/components/ActionsMenu";
 import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
 import CharacterSheet from "@/features/character-sheet/components/CharacterSheet";
 import CreationWizard from "@/features/character-sheet/components/CreationWizard";
@@ -290,6 +291,82 @@ function CharacterCreator() {
     setWizardOpen(true);
   }
 
+  const saveLabel =
+    saveState.status === "saving"
+      ? "Salvando..."
+      : savedId
+        ? "Salvar alterações"
+        : "Salvar ficha";
+  const pdfBusy = pdfStatus === "compact" || pdfStatus === "full";
+
+  function handleImportClick() {
+    fileInputRef.current?.click();
+  }
+
+  // As mesmas ações servem à barra (telas largas) e ao menu (telas estreitas).
+  const actionItems = [
+    {
+      id: "edit",
+      label: "Editar ficha",
+      icon: "fa-pen",
+      variant: "primary",
+      onClick: () => setWizardOpen(true),
+    },
+    {
+      id: "save",
+      label: saveLabel,
+      icon: "fa-save",
+      variant: "success",
+      onClick: handleSave,
+      disabled: saveState.status === "saving",
+    },
+    {
+      id: "pdf",
+      label: pdfStatus === "compact" ? "Gerando PDF..." : "Baixar ficha",
+      icon: "fa-file-pdf",
+      variant: "primary",
+      onClick: () => handleDownloadPdf("compact"),
+      disabled: pdfBusy,
+    },
+    {
+      id: "pdf-full",
+      label: pdfStatus === "full" ? "Gerando PDF..." : "Baixar ficha completa",
+      icon: "fa-file-alt",
+      variant: "outline",
+      onClick: () => handleDownloadPdf("full"),
+      disabled: pdfBusy,
+    },
+    {
+      id: "export",
+      label: "Exportar JSON",
+      icon: "fa-file-export",
+      variant: "outline",
+      onClick: handleExport,
+    },
+    {
+      id: "import",
+      label: "Importar ficha",
+      icon: "fa-file-import",
+      variant: "outline",
+      onClick: handleImportClick,
+    },
+    {
+      id: "saved",
+      label: "Meus personagens",
+      icon: "fa-folder-open",
+      variant: "outline",
+      onClick: () => setSavedPanelOpen((open) => !open),
+      expanded: savedPanelOpen,
+    },
+    {
+      id: "new",
+      label: "Nova ficha",
+      icon: "fa-plus",
+      variant: "outline",
+      onClick: handleNewSheet,
+    },
+  ];
+
   return (
     <main className={styles.main}>
       <header className={styles.header}>
@@ -372,53 +449,33 @@ function CharacterCreator() {
 
       {completed && (
         <section className={styles.sheet}>
-          <div className={styles.actions}>
-            <Button onClick={() => setWizardOpen(true)}>Editar ficha</Button>
+          <div className={styles.toolbar}>
+            {actionItems.map((item) => (
+              <Button
+                key={item.id}
+                variant={item.variant}
+                onClick={item.onClick}
+                disabled={item.disabled}
+                aria-expanded={item.expanded}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </div>
+          {/* Em telas estreitas (e tablets), só o botão de salvar fica à
+              mostra; o resto vai para o menu. */}
+          <div className={styles.compactActions}>
             <Button
               variant="success"
+              icon="fa-save"
               onClick={handleSave}
               disabled={saveState.status === "saving"}
             >
-              {saveState.status === "saving"
-                ? "Salvando..."
-                : savedId
-                  ? "Salvar alterações"
-                  : "Salvar ficha"}
+              {saveLabel}
             </Button>
-            <Button
-              onClick={() => handleDownloadPdf("compact")}
-              disabled={pdfStatus === "compact" || pdfStatus === "full"}
-            >
-              {pdfStatus === "compact" ? "Gerando PDF..." : "Baixar ficha"}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => handleDownloadPdf("full")}
-              disabled={pdfStatus === "compact" || pdfStatus === "full"}
-            >
-              {pdfStatus === "full"
-                ? "Gerando PDF..."
-                : "Baixar ficha completa"}
-            </Button>
-            <Button variant="outline" onClick={handleExport}>
-              Exportar JSON
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => fileInputRef.current?.click()}
-            >
-              Importar ficha
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setSavedPanelOpen((open) => !open)}
-              aria-expanded={savedPanelOpen}
-            >
-              Meus personagens
-            </Button>
-            <Button variant="outline" onClick={handleNewSheet}>
-              Nova ficha
-            </Button>
+            <ActionsMenu
+              items={actionItems.filter((item) => item.id !== "save")}
+            />
           </div>
           {saveState.status === "saved" && (
             <p className={styles.saveMessage} role="status">

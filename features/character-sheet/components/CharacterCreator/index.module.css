@@ -165,6 +165,32 @@
   gap: 10px;
 }
 
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.compactActions {
+  display: none;
+}
+
+/* Abaixo de 1100 px os oito botões não cabem numa linha: ficam só "Salvar" e o
+   menu com as demais ações. */
+@media (max-width: 1099px) {
+  .toolbar {
+    display: none;
+  }
+
+  .compactActions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+}
+
 .start {
   display: flex;
   flex-wrap: wrap;
