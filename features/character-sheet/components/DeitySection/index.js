@@ -1,8 +1,10 @@
 import CheckboxField from "@/components/CheckboxField";
 import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { canChooseDeity } from "@/features/character-sheet/lib/rules/choices.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import {
   DOGMA_KINDS,
@@ -28,34 +30,46 @@ function DeitySection({ character }) {
     deityPowers,
     getPowerOptions,
   } = view;
+  const classIds = Object.keys(character.progression?.classLevels || {});
+  const deityOptions = Object.values(deities)
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+    .map((deity) => {
+      const eligibility = canChooseDeity({
+        deityId: deity.id,
+        raceId: draft.raceId,
+        lineage: draft.raceSelections?.lineage,
+        classIds: classIds.length ? classIds : [draft.classId],
+        gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+      });
+
+      return {
+        id: deity.id,
+        name: deity.name,
+        source: deity.source,
+        disabled: !eligibility.eligible,
+        unavailableReason: eligibility.eligible ? "" : eligibility.reason,
+      };
+    });
 
   return (
     <SheetSection
       title="Devoção"
       description="Uma divindade pode conceder poderes e impor obrigações."
     >
-      <SelectField
+      <PowerChoiceList
         label="Divindade"
+        name="Divindade"
         errorId="deity-error"
         error={getFieldErrors("divindade", "devoção", "paladino deve").join(
           " ",
         )}
-        id="deity-select"
-        value={draft.deityId}
-        onChange={(event) => actions.changeDeity(event.target.value)}
-        aria-invalid={
-          getFieldErrors("divindade", "devoção", "paladino deve").length > 0
-        }
-      >
-        <option value="">Sem devoção</option>
-        {Object.values(deities)
-          .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-          .map((deity) => (
-            <option value={deity.id} key={deity.id}>
-              {deity.name}
-            </option>
-          ))}
-      </SelectField>
+        options={deityOptions}
+        selected={draft.deityId}
+        onChange={(deityId) => actions.changeDeity(deityId)}
+        emptyLabel="Sem devoção"
+      />
       {draft.classId === "paladin" && (
         <CheckboxField
           checked={draft.worshipGood}
