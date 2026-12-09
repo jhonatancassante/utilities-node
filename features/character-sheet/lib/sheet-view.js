@@ -245,7 +245,11 @@ function armorDetails(armor) {
 
 function entryDescription(entry) {
   if (entry.type === "custom") {
-    return { details: [], description: entry.description || "" };
+    return {
+      details: [],
+      description: entry.description || "",
+      spaces: Number.isFinite(entry.spaces) ? entry.spaces : null,
+    };
   }
 
   const catalogItem = inventoryOptions.find(
@@ -253,20 +257,25 @@ function entryDescription(entry) {
   );
 
   if (!catalogItem) {
-    return { details: [], description: "" };
+    return { details: [], description: "", spaces: null };
   }
 
+  const spaces = Number.isFinite(catalogItem.spaces)
+    ? catalogItem.spaces
+    : null;
+
   if (entry.type === "weapon") {
-    return { details: weaponDetails(catalogItem), description: "" };
+    return { details: weaponDetails(catalogItem), description: "", spaces };
   }
 
   if (entry.type === "armor") {
-    return { details: armorDetails(catalogItem), description: "" };
+    return { details: armorDetails(catalogItem), description: "", spaces };
   }
 
   return {
     details: [spacesLabel(catalogItem.spaces)].filter(Boolean),
     description: catalogItem.effect || "",
+    spaces,
   };
 }
 
@@ -305,6 +314,7 @@ export function buildEquipmentList(equipment, equipmentLoad) {
         worn: true,
         details: armorDetails(worn),
         description: "",
+        spaces: Number.isFinite(worn.spaces) ? worn.spaces : null,
       });
     }
   }
