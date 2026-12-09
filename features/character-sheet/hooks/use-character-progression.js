@@ -13,6 +13,7 @@ import {
   getSelectedKnownSpellIds,
   getSelectedPowers,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
@@ -88,8 +89,12 @@ function useCharacterProgression({
     [creationValidation.trainedSkills],
   );
   const proficiencies = useMemo(
-    () => classes[draft.classId]?.proficiencies || [],
-    [draft.classId],
+    () => [
+      ...(classes[draft.classId]?.proficiencies || []),
+      ...getOriginEffects(draft.originId, draft.originSpecialSelections)
+        .proficiencies,
+    ],
+    [draft.classId, draft.originId, draft.originSpecialSelections],
   );
   const deity = deityId || null;
 
@@ -119,8 +124,12 @@ function useCharacterProgression({
         knownSpellsByClass,
         selectedSchoolsByClass,
         equipment: draft.equipment,
+        originId: draft.originId,
+        originSelections: draft.originSpecialSelections || {},
       }),
     [
+      draft.originId,
+      draft.originSpecialSelections,
       levels,
       creationValidation.attributes,
       draft.knownSpellIds,
@@ -227,6 +236,8 @@ function useCharacterProgression({
       worshipGood,
       worshipPantheon,
       pantheonEnergy,
+      originId: draft.originId,
+      originSelections: draft.originSpecialSelections || {},
     });
     const classProgression = (() => {
       try {

@@ -38,6 +38,7 @@ export function calculateSkillBonus({
   environment,
   wearingArmor = false,
   heavyClothing = false,
+  canUseUntrained = false,
 }) {
   const skill = skills[skillId];
 
@@ -49,7 +50,7 @@ export function calculateSkillBonus({
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
   }
 
-  if (skill.trainedOnly && !trained) {
+  if (skill.trainedOnly && !trained && !canUseUntrained) {
     throw new Error("Esta perícia exige treinamento.");
   }
 

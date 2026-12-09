@@ -29,7 +29,18 @@ import {
   validatePointBuy,
   validateRolledAttributes,
 } from "./index.js";
-import { getRaceBonusSkillCount, raceAllowsOrigin } from "./choices.js";
+import {
+  evaluateRequirements,
+  getRaceBonusSkillCount,
+  raceAllowsOrigin,
+} from "./choices.js";
+import {
+  applyOriginAttributeBonus,
+  getOriginDynamicBonuses,
+  getOriginEffects,
+  mergeOriginEffects,
+  validateOriginChoices,
+} from "./origin-effects.js";
 import {
   collectOwnedRacePowers,
   getArmorWornItemAdjustment,
@@ -170,6 +181,14 @@ export function validateCharacterCreation(draft) {
         ...draft.raceSelections,
         flexibleAttributes: draft.flexibleAttributes || [],
       });
+
+      if (origin && raceAllowsOrigin(draft.raceId)) {
+        attributes = applyOriginAttributeBonus(
+          attributes,
+          draft.originId,
+          draft.originSpecialSelections,
+        );
+      }
     } catch (error) {
       errors.push(error.message);
     }
@@ -409,6 +428,39 @@ export function validateCharacterCreation(draft) {
     );
   }
 
+  if (origin?.regional && raceAllowsOrigin(draft.raceId)) {
+    errors.push(
+      ...validateOriginChoices(draft.originId, draft.originSpecialSelections, {
+        classId: draft.classId,
+        trainedElsewhere: selectedSkillEntries
+          .filter(({ source }) => source !== "originSkills")
+          .map(({ id }) => id),
+        character: {
+          attributes,
+          trainedSkills: selectedSkillEntries.map(({ id }) => id),
+          powers: selectedPowerEntries,
+          classLevels: { [draft.classId]: 1 },
+          classIds: [draft.classId],
+          proficiencies: [
+            "simple-weapons",
+            ...(characterClass?.proficiencies || []),
+          ],
+        },
+        isGeneralPowerEligible: (power) =>
+          evaluateRequirements(power.requirements, {
+            attributes,
+            trainedSkills: selectedSkillEntries.map(({ id }) => id),
+            powers: selectedPowerEntries.filter((id) => id !== power.id),
+            classLevels: { [draft.classId]: 1 },
+            proficiencies: [
+              "simple-weapons",
+              ...(characterClass?.proficiencies || []),
+            ],
+          }).eligible,
+      }),
+    );
+  }
+
   const craftSelections = skillSelectionsById.get("craft") || [];
   if (craftSelections.length > 0) {
     const occurrenceBySource = new Map();
@@ -492,8 +544,22 @@ export function validateCharacterCreation(draft) {
   let skillScores = {};
   if (characterClass && race && attributes) {
     try {
-      const raceEffects = getRacePowerEffects(
-        collectOwnedRacePowers(draft.raceId, draft.raceSelections),
+      const originTrainedSkills = [
+        ...(classSkillResult.selected || []),
+        ...(originResult.selected?.skills || []),
+        ...raceGrantedSkills,
+        ...(draft.versatilitySkills || []),
+      ];
+      const originEffects = getOriginEffects(
+        origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
+        draft.originSpecialSelections,
+        { trainedSkills: originTrainedSkills },
+      );
+      const raceEffects = mergeOriginEffects(
+        getRacePowerEffects(
+          collectOwnedRacePowers(draft.raceId, draft.raceSelections),
+        ),
+        originEffects,
       );
 
       const keyAttribute = getSpellcastingKeyAttribute(
@@ -517,6 +583,11 @@ export function validateCharacterCreation(draft) {
           ),
       });
       errors.push(...equipmentLoad.errors);
+      const originDynamic = getOriginDynamicBonuses(originEffects, {
+        attributes,
+        level: 1,
+        wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+      });
       derivedStats = calculateDerivedStats({
         attributes,
         classId: draft.classId,
@@ -525,7 +596,9 @@ export function validateCharacterCreation(draft) {
         raceId: draft.raceId,
         raceChoices: draft.raceSelections || {},
         fanatic: selectedPowerEntries.includes("fanatico"),
-        additionalMovement: selectedPowerEntries.includes("atletico") ? 3 : 0,
+        additionalMovement:
+          (selectedPowerEntries.includes("atletico") ? 3 : 0) +
+          raceEffects.originMovement,
         generalPowerIds: selectedPowerEntries,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
@@ -535,12 +608,15 @@ export function validateCharacterCreation(draft) {
         armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
         maxDexterityInHeavyArmor: equipmentLoad.maxDexterityInHeavyArmor,
         additionalMana:
-          equipmentLoad.equipmentManaBonus + raceEffects.additionalMana,
+          equipmentLoad.equipmentManaBonus +
+          raceEffects.additionalMana +
+          originDynamic.additionalMana,
         otherDefense: raceEffects.defenseBonus,
         additionalFlight: raceEffects.flight,
-        additionalHitPoints: raceEffects.hitPointsFromKeyAttribute
-          ? attributes[keyAttribute] || 0
-          : 0,
+        additionalHitPoints:
+          (raceEffects.hitPointsFromKeyAttribute
+            ? attributes[keyAttribute] || 0
+            : 0) + originDynamic.additionalHitPoints,
       });
 
       const trainedSkills = new Set([
@@ -661,13 +737,17 @@ export function validateCharacterCreation(draft) {
           const trained = trainedSkills.has(skillId);
           return [
             skillId,
-            skills[skillId].trainedOnly && !trained
+            skills[skillId].trainedOnly &&
+            !trained &&
+            !raceEffects.untrainedSkills.includes(skillId)
               ? null
               : calculateSkillBonus({
                   skillId,
                   attributes,
                   level: 1,
                   trained,
+                  canUseUntrained:
+                    raceEffects.untrainedSkills.includes(skillId),
                   armorPenalty: equipmentLoad.armorPenalty,
                   wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus:
@@ -698,6 +778,7 @@ export function validateCharacterCreation(draft) {
                   raceId: draft.raceId,
                   raceChoices: draft.raceSelections || {},
                   skillAttributeOverrides: {
+                    ...raceEffects.originSkillAttributes,
                     ...(selectedPowerEntries.includes("acrobatico")
                       ? { athletics: "dexterity" }
                       : {}),
