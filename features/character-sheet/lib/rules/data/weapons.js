@@ -1,6 +1,7 @@
+import { threatsOfArtonWeapons } from "./books/ameacas-de-arton/weapons.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
-export const weapons = Object.freeze([
+const baseWeapons = [
   {
     id: "dagger",
     source: SOURCE_BASE_BOOK,
@@ -652,4 +653,9 @@ export const weapons = Object.freeze([
     ammunition: "bullets",
     reloadAction: "standard",
   },
+];
+
+export const weapons = Object.freeze([
+  ...baseWeapons,
+  ...threatsOfArtonWeapons,
 ]);
