@@ -14,6 +14,7 @@ import { evaluateClassPowerRequirements } from "@/features/character-sheet/lib/r
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
 import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
 
 export const powerCatalogs = {
@@ -21,6 +22,7 @@ export const powerCatalogs = {
   general: generalPowers,
   tormenta: tormentaPowers,
   distinction: distinctionPowers,
+  gift: divineGifts,
   class: classPowers,
 };
 
@@ -71,6 +73,7 @@ export function getPowerOptions({
           ...selectedPowers.general,
           ...selectedPowers.class,
           ...(selectedPowers.distinction || []),
+          ...(selectedPowers.gift || []),
         ],
         tormentaPowers: selectedPowers.tormenta,
       });

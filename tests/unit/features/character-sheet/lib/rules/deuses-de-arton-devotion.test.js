@@ -58,16 +58,20 @@ const clericDraft = (overrides = {}) =>
 describe("features/character-sheet/lib/rules (Deuses de Arton: devoção)", () => {
   describe("poderes concedidos novos", () => {
     const fromBook = Object.values(grantedPowers).filter(
-      ({ source }) => source === SOURCE_GODS_OF_ARTON,
+      ({ source, minorDeity }) =>
+        source === SOURCE_GODS_OF_ARTON && !minorDeity,
     );
 
     test("o livro traz 75 poderes únicos e 85 vínculos com os deuses", () => {
       expect(fromBook).toHaveLength(75);
       const links = Object.values(deities).reduce(
-        (total, { grantedPowers: ids }) =>
-          total +
-          ids.filter((id) => grantedPowers[id].source === SOURCE_GODS_OF_ARTON)
-            .length,
+        (total, { grantedPowers: ids, minor }) =>
+          minor
+            ? total
+            : total +
+              ids.filter(
+                (id) => grantedPowers[id].source === SOURCE_GODS_OF_ARTON,
+              ).length,
         0,
       );
 
@@ -301,7 +305,10 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: devoção)", () =
   describe("Autoridades Divinas", () => {
     test("há um benefício para cada um dos vinte deuses", () => {
       expect(Object.keys(ecclesiasticalAuthorityByDeity).sort()).toEqual(
-        Object.keys(deities).sort(),
+        Object.values(deities)
+          .filter(({ minor }) => !minor)
+          .map(({ id }) => id)
+          .sort(),
       );
     });
   });

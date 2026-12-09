@@ -1,4 +1,5 @@
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
+import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
 import {
   distinctionPowers,
   distinctions,
@@ -76,6 +77,7 @@ const POWER_CATALOGS = {
   tormenta: idSet(tormentaPowers),
   race: idSet(racePowers),
   distinction: idSet(distinctionPowers),
+  gift: idSet(divineGifts),
   class: classPowerIds,
 };
 const distinctionIds = idSet(Object.values(distinctions));
@@ -84,6 +86,7 @@ const allPowerIds = new Set([
   ...POWER_CATALOGS.tormenta,
   ...POWER_CATALOGS.race,
   ...POWER_CATALOGS.distinction,
+  ...POWER_CATALOGS.gift,
   ...classPowerIds,
   ...idSet(grantedPowers),
   ...idSet(originPowers),
@@ -107,6 +110,7 @@ const powerSources = sourceMap(
   originPowers,
   classPowerList,
   distinctionPowers,
+  divineGifts,
 );
 // Fonte de cada item do inventário, por tipo (os ids são únicos só por tipo).
 const INVENTORY_SOURCES = {

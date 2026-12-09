@@ -1,3 +1,4 @@
+import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
 import {
   distinctionPowers,
   distinctions,
@@ -205,6 +206,7 @@ export function getPowerName(id) {
     grantedPowers[id]?.name ??
     tormentaPowers[id]?.name ??
     distinctionPowers[id]?.name ??
+    divineGifts[id]?.name ??
     allClassPowers.find((power) => power.id === id)?.name ??
     spells.find((spell) => spell.id === id)?.name ??
     id

@@ -1,4 +1,5 @@
 import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-powers.js";
+import { minorGrantedPowerEntries } from "./books/deuses-de-arton/minor-deities.js";
 import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
 
 const entries = [
@@ -281,29 +282,31 @@ const baseGrantedPowers = entries.map(
   ],
 );
 
-const godsOfArtonGrantedPowers = godsOfArtonGrantedPowerEntries.map(
-  ([id, name, deities, description, extras = {}]) => [
+const godsOfArtonGrantedPowers = [
+  ...godsOfArtonGrantedPowerEntries,
+  ...minorGrantedPowerEntries.map((entry) => [...entry, { minor: true }]),
+].map(([id, name, deities, description, extras = {}]) => [
+  id,
+  {
     id,
-    {
-      id,
-      name,
-      source: SOURCE_GODS_OF_ARTON,
-      category: "granted",
-      keyAttribute: "wisdom",
-      description,
-      deities,
-      additionalRequirement: godsOfArtonRequirements[id] || null,
-      ...(extras.grantedSpells
-        ? {
-            grantedSpells: extras.grantedSpells,
-            ...(extras.spellAttribute
-              ? { spellAttribute: extras.spellAttribute }
-              : {}),
-          }
-        : {}),
-    },
-  ],
-);
+    name,
+    source: SOURCE_GODS_OF_ARTON,
+    category: "granted",
+    ...(extras.minor ? { minorDeity: true } : {}),
+    keyAttribute: "wisdom",
+    description,
+    deities,
+    additionalRequirement: godsOfArtonRequirements[id] || null,
+    ...(extras.grantedSpells
+      ? {
+          grantedSpells: extras.grantedSpells,
+          ...(extras.spellAttribute
+            ? { spellAttribute: extras.spellAttribute }
+            : {}),
+        }
+      : {}),
+  },
+]);
 
 function buildRequirements({ deities, additionalRequirement }) {
   const deityRequirement = { any: deities.map((deity) => ({ deity })) };

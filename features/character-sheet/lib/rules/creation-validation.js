@@ -13,6 +13,8 @@ import {
   BROAD_DEVOTION_CLASS_IDS,
   getBroadDevotion,
   getBroadDevotionMana,
+  getMinorDeityMana,
+  getRequiredGrantedPowerCount,
   validateDevotionExtras,
 } from "./devotion.js";
 import { origins } from "./data/origins.js";
@@ -537,10 +539,13 @@ export function validateCharacterCreation(draft) {
         errors.push(eligibility.reason);
       }
 
-      const requiredGrantedPowers =
-        (["paladin", "cleric", "druid", "friar"].includes(draft.classId)
-          ? 2
-          : 1) + (draft.fundamentalist ? 1 : 0);
+      const requiredGrantedPowers = getRequiredGrantedPowerCount({
+        deity,
+        hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
+          draft.classId,
+        ),
+        fundamentalist: draft.fundamentalist,
+      });
       const selectedGrantedPowers = draft.deityPowers || [];
 
       if (selectedGrantedPowers.length !== requiredGrantedPowers) {
@@ -674,7 +679,12 @@ export function validateCharacterCreation(draft) {
           equipmentLoad.equipmentManaBonus +
           raceEffects.additionalMana +
           originDynamic.additionalMana +
-          getBroadDevotionMana(getBroadDevotion(draft), 1),
+          getBroadDevotionMana(getBroadDevotion(draft), 1) +
+          getMinorDeityMana(
+            deity,
+            1,
+            ["paladin", "cleric", "druid", "friar"].includes(draft.classId),
+          ),
         otherDefense:
           raceEffects.defenseBonus +
           equipmentLoad.itemDefenseBonus +

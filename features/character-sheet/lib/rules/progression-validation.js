@@ -37,6 +37,8 @@ import {
   BROAD_DEVOTION_CLASS_IDS,
   getBroadDevotion,
   getBroadDevotionMana,
+  getMinorDeityMana,
+  getRequiredGrantedPowerCount,
   validateDevotionExtras,
 } from "./devotion.js";
 import { skills } from "./data/skills.js";
@@ -62,6 +64,16 @@ import {
   mergeOriginEffects,
 } from "./origin-effects.js";
 import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
+import {
+  getDivineGiftEffects,
+  getMiracleCircle,
+  validateDivineGiftChoice,
+} from "./divine-gifts.js";
+import {
+  DIVINE_STATUS_RANGE,
+  PLAYER_DIVINE_NATURE,
+  divineGifts,
+} from "./data/books/deuses-de-arton/divine-gifts.js";
 import {
   getDistinctionEffects,
   validateDistinctionPowerOptions,
@@ -230,6 +242,9 @@ function getPowerCatalog(type) {
   if (type === "distinction") {
     return distinctionPowers;
   }
+  if (type === "gift") {
+    return divineGifts;
+  }
   return null;
 }
 
@@ -258,7 +273,7 @@ function validatePowerChoice({
 }) {
   if (
     !choice ||
-    !["class", "general", "tormenta", "race", "distinction"].includes(
+    !["class", "general", "tormenta", "race", "distinction", "gift"].includes(
       choice.type,
     )
   ) {
@@ -321,12 +336,26 @@ function validatePowerChoice({
         ...selectedPowers.general,
         ...selectedPowers.class,
         ...selectedPowers.distinction,
+        ...selectedPowers.gift,
       ],
       tormentaPowers: selectedPowers.tormenta,
     });
 
     if (!requirements.eligible) {
       return `Pré-requisitos não atendidos para ${power.name}: ${requirements.missing.join(", ")}.`;
+    }
+
+    if (choice.type === "gift") {
+      const giftError = validateDivineGiftChoice(power, choice.options, {
+        status: character.divineStatus,
+        previousChoices: selectedPowers.options.filter(({ id }) =>
+          Boolean(divineGifts[id]),
+        ),
+        trainedSkills: character.trainedSkills,
+      });
+      if (giftError) {
+        return giftError;
+      }
     }
 
     if (choice.type === "distinction") {
@@ -505,8 +534,23 @@ export function validateCharacterProgression({
   originId = null,
   originSelections = {},
   distinctionIds = [],
+  divineStatus = 0,
 } = {}) {
   const errors = [];
+
+  if (
+    !Number.isInteger(divineStatus) ||
+    divineStatus < 0 ||
+    divineStatus > DIVINE_STATUS_RANGE.maximum
+  ) {
+    errors.push("O status divino deve ficar entre 1 e 5.");
+    divineStatus = 0;
+  }
+  if (divineStatus && deity) {
+    errors.push(
+      "Um deus menor perde qualquer devoção e é devoto de si mesmo: remova a divindade escolhida.",
+    );
+  }
   const classLevels = {};
 
   if (
@@ -533,6 +577,7 @@ export function validateCharacterProgression({
     tormenta: [],
     race: [],
     distinction: [],
+    gift: [],
     options: [],
   };
   const racePowerChoices = [];
@@ -867,7 +912,13 @@ export function validateCharacterProgression({
       ),
       classFeatures: currentProgression.classFeatures,
       classFeatureChoices,
-      maximumSpellCircle: currentProgression.maximumSpellCircle,
+      maximumSpellCircle: Math.max(
+        currentProgression.maximumSpellCircle,
+        getMiracleCircle(
+          divineStatus,
+          selectedPowers.options.filter(({ id }) => Boolean(divineGifts[id])),
+        ),
+      ),
       attributes: { ...effectiveAttributes },
       trainedSkills: [
         ...(effectiveTrainedSkills.includes("chosen-skill")
@@ -887,10 +938,13 @@ export function validateCharacterProgression({
         ...selectedPowers.general,
         ...selectedPowers.class,
         ...selectedPowers.distinction,
+        ...selectedPowers.gift,
       ],
       tormentaPowers: [...selectedPowers.tormenta],
       classPowerIds: [...selectedPowers.class],
       distinctionIds,
+      divineStatus,
+      divineNature: divineStatus ? PLAYER_DIVINE_NATURE : "",
     };
 
     const error = validatePowerChoice({
@@ -1039,6 +1093,21 @@ export function validateCharacterProgression({
       }
     }
 
+    // Dádivas de deus menor: +1 de atributo (Aprimoramento Divino) e perícias
+    // treinadas (Ampliar Conhecimento).
+    if (entry.power.id === "dadiva-aprimoramento-divino") {
+      const attributeId = entry.power.options.attributeId;
+      effectiveAttributes[attributeId] =
+        (effectiveAttributes[attributeId] || 0) + 1;
+    }
+    if (entry.power.id === "dadiva-ampliar-conhecimento") {
+      for (const skillId of entry.power.options.skillIds || []) {
+        if (!effectiveTrainedSkills.includes(skillId)) {
+          effectiveTrainedSkills.push(skillId);
+        }
+      }
+    }
+
     if (selectedPower?.effect?.attributeBonus) {
       const attributeId = entry.power.options.attributeId;
       const tier = getCharacterTier(characterLevel);
@@ -1135,13 +1204,16 @@ export function validateCharacterProgression({
       const hasSecondGrantedPowerFeature = classFeaturesByLevel.some(
         ({ features }) => features.includes("blessed"),
       );
-      const requiredDeityPowerCount =
-        (classLevels.cleric ||
-        classLevels.friar ||
-        classLevels.druid ||
-        hasSecondGrantedPowerFeature
-          ? 2
-          : 1) + (fundamentalist ? 1 : 0);
+      const requiredDeityPowerCount = getRequiredGrantedPowerCount({
+        deity: selectedDeity,
+        hasTwoPowers: Boolean(
+          classLevels.cleric ||
+          classLevels.friar ||
+          classLevels.druid ||
+          hasSecondGrantedPowerFeature,
+        ),
+        fundamentalist,
+      });
       if (deityPowers.length !== requiredDeityPowerCount) {
         errors.push(
           `Escolha exatamente ${requiredDeityPowerCount} poder(es) concedido(s) pela divindade.`,
@@ -1429,6 +1501,10 @@ export function validateCharacterProgression({
         effectiveAttributes[attributeId] =
           (effectiveAttributes[attributeId] || 0) + amount;
       }
+      const giftEffects = getDivineGiftEffects(
+        divineStatus,
+        selectedPowers.options.filter(({ id }) => Boolean(divineGifts[id])),
+      );
       const distinctionEffects = getDistinctionEffects({
         distinctionIds,
         distinctionPowerIds: selectedPowers.distinction,
@@ -1450,6 +1526,19 @@ export function validateCharacterProgression({
         additionalMana:
           raceEffects.additionalMana +
           distinctionEffects.mana +
+          giftEffects.mana +
+          getMinorDeityMana(
+            deity ? deities[deity] : null,
+            characterLevel,
+            Boolean(
+              classLevels.cleric ||
+              classLevels.friar ||
+              classLevels.druid ||
+              classFeaturesByLevel.some(({ features }) =>
+                features.includes("blessed"),
+              ),
+            ),
+          ) +
           originDynamic.additionalMana +
           equipmentLoad.equipmentManaBonus +
           getBroadDevotionMana(
@@ -1475,6 +1564,7 @@ export function validateCharacterProgression({
         generalPowerIds: selectedPowers.general,
         otherDefense:
           raceEffects.defenseBonus +
+          giftEffects.defense +
           equipmentLoad.itemDefenseBonus +
           getOriginConditionalDefense(originEffects, {
             equipment,
@@ -1485,7 +1575,8 @@ export function validateCharacterProgression({
             ? effectiveAttributes[keyAttribute] || 0
             : 0) +
           originDynamic.additionalHitPoints +
-          distinctionEffects.hitPoints,
+          distinctionEffects.hitPoints +
+          giftEffects.hitPoints,
         additionalFlight: raceEffects.flight,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
@@ -1556,6 +1647,10 @@ export function validateCharacterProgression({
                     (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
                     (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
                     (distinctionEffects.skillBonuses[skillId] || 0) +
+                    (giftEffects.skillBonuses[skillId] || 0) +
+                    (["fortitude", "reflexes", "will"].includes(skillId)
+                      ? giftEffects.savingThrows
+                      : 0) +
                     (distinctionEffects.skillAttributeBonuses[skillId] || 0) +
                     (equipmentLoad.skillPenalties?.[skillId] || 0),
                   raceId,
