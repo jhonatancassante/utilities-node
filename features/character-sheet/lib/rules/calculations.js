@@ -68,6 +68,7 @@ export function calculateSkillBonus({
 
   const keyAttribute =
     skillAttributeOverrides[skillId] ||
+    race?.traits?.skillAttributes?.[skillId] ||
     (skillId === "athletics" && race?.traits?.dexterityForAthletics
       ? "dexterity"
       : skill.attribute);
@@ -175,7 +176,12 @@ export function calculateMovement({
   const flight = traits.flight || additionalFlight;
   if (flight) {
     result.flight = {
-      movement: adjusted(flight.movement),
+      movement: adjusted(
+        flight.movementBonus === undefined
+          ? flight.movement
+          : (traits.landMovement ?? traits.movement ?? 9) +
+              flight.movementBonus,
+      ),
       costPerRound: flight.costPerRound,
     };
   }
@@ -304,6 +310,7 @@ export function calculateDerivedStats({
     : 0;
   const maximumMana =
     (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) * level +
+    (race?.traits?.manaPerOddLevel || 0) * Math.ceil(level / 2) +
     manaAttribute +
     firstLevelManaBonus +
     (hasIronWill ? Math.floor(level / 2) : 0) +

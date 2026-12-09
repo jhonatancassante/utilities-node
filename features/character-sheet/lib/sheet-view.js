@@ -891,6 +891,17 @@ export function buildSheetView(character) {
         originId: draft.originId,
         originSelections: draft.originSpecialSelections,
         deityPowerIds: draft.deityPowers,
+        racePowerChoices: [
+          ...getCreationRacePowerIds(draft.raceId, draft.raceSelections).map(
+            (id) => ({
+              id,
+              options: draft.raceSelections?.powerOptions?.[id],
+            }),
+          ),
+          ...(progressionSummary?.powerChoices || []).filter(
+            ({ type }) => type === "race",
+          ),
+        ],
       }),
       attributes:
         progressionSummary?.effectiveAttributes ?? validation.attributes,

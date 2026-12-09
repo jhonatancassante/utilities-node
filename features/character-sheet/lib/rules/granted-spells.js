@@ -9,6 +9,8 @@ import {
 import { classes } from "./data/classes.js";
 import { getSuraggelHeritage } from "./suraggel-heritage.js";
 import { grantedPowers } from "./data/granted-powers.js";
+import { racePowers } from "./data/race-powers.js";
+import { ELEMENTAL_AFFINITIES } from "./data/books/herois-de-arton/race-powers.js";
 
 // Magias que a raça ou a origem concedem. Não entram no limite de magias
 // conhecidas da classe: a ficha as lista à parte, com o atributo-chave e a CD
@@ -86,6 +88,7 @@ export function getGrantedSpells({
   originId,
   originSelections = {},
   deityPowerIds = [],
+  racePowerChoices = [],
 } = {}) {
   const granted = [];
   const add = (entry, source, sourceName) => {
@@ -134,6 +137,28 @@ export function getGrantedSpells({
       "race",
       heritage.name,
     );
+  }
+
+  // Presentes do duende que permitem lançar magias (Heróis de Arton, p. 9).
+  for (const { id, options } of racePowerChoices) {
+    const power = racePowers[id];
+    const affinity = ELEMENTAL_AFFINITIES[options?.element];
+    const spellIds =
+      id === "elemental-affinity" && affinity
+        ? affinity.spells
+        : power?.grantedSpells || [];
+
+    for (const spellId of spellIds) {
+      add(
+        {
+          spellId,
+          attribute: "charisma",
+          notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
+        },
+        "power",
+        power.name,
+      );
+    }
   }
 
   const origin = originsById[originId];

@@ -6,6 +6,12 @@ import {
 import { raceFeatureDescriptions } from "./race-feature-descriptions.js";
 import { createThreatsOfArtonRaces } from "./books/ameacas-de-arton/races.js";
 import { extendGolemRace } from "./books/ameacas-de-arton/golem-variants.js";
+import {
+  createHeroesOfArtonRaces,
+  duendeNatures,
+  duendeSizes,
+  resolveDuende,
+} from "./books/herois-de-arton/races.js";
 
 const baseRaces = Object.freeze({
   human: {
@@ -479,6 +485,7 @@ export const races = Object.freeze({
   ...baseRaces,
   golem: extendGolemRace(baseRaces.golem),
   ...createThreatsOfArtonRaces(baseRaces),
+  ...createHeroesOfArtonRaces(),
 });
 
 function sumModifiers(...sets) {
@@ -500,6 +507,11 @@ function sumModifiers(...sets) {
  */
 export function resolveRaceVariant(raceId, choices = {}) {
   const race = races[raceId];
+
+  if (raceId === "duende") {
+    return resolveDuende(race, choices);
+  }
+
   const variants = race?.variants;
 
   if (!variants) {
@@ -607,6 +619,33 @@ export function getRaceFeatureDetails(raceId, choices = null) {
 
     return { id: resolvedId, ...definition };
   });
+
+  if (raceId === "duende") {
+    const nature = duendeNatures[choices?.duendeNature];
+    const size = duendeSizes[choices?.duendeSize];
+
+    return [
+      ...details,
+      ...(nature
+        ? [
+            {
+              id: `duende-nature-${nature.id}`,
+              name: `Natureza: ${nature.name}`,
+              description: nature.description,
+            },
+          ]
+        : []),
+      ...(size
+        ? [
+            {
+              id: `duende-size-${size.id}`,
+              name: `Tamanho: ${size.name}`,
+              description: size.description,
+            },
+          ]
+        : []),
+    ];
+  }
 
   if (!heritage) {
     return details;

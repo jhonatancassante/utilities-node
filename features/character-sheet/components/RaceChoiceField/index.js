@@ -14,7 +14,7 @@ import {
   getRaceChoiceValueLabel,
 } from "@/features/character-sheet/lib/labels.js";
 import {
-  PAIR_RACE_CHOICES,
+  getRaceChoiceCount,
   raceAllowsOrigin,
   SPELL_PAIR_RACE_CHOICES,
 } from "@/features/character-sheet/lib/rules/choices.js";
@@ -256,38 +256,40 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
   }
 
   if (Array.isArray(allowedValues)) {
-    const isPair = PAIR_RACE_CHOICES.includes(choiceId);
-    if (isPair) {
+    const choiceCount = getRaceChoiceCount(choiceId);
+    if (choiceCount > 1) {
       return (
         <Fragment key={choiceId}>
           <SheetFieldGrid>
-            {[0, 1].map((index) => (
-              <SelectField
-                label={
-                  <>
-                    {getRaceChoiceLabel(choiceId)} —{" "}
-                    {SPELL_PAIR_RACE_CHOICES.includes(choiceId)
-                      ? "magia"
-                      : "opção"}{" "}
-                    {index + 1}
-                  </>
-                }
-                key={index}
-                value={(draft.raceSelections[choiceId] || [])[index] || ""}
-                onChange={(event) => {
-                  const current = [...(draft.raceSelections[choiceId] || [])];
-                  current[index] = event.target.value;
-                  actions.setNested("raceSelections", choiceId, current);
-                }}
-              >
-                <option value="">Selecione</option>
-                {allowedValues.map((value) => (
-                  <option value={value} key={value}>
-                    {getRaceChoiceValueLabel(value)}
-                  </option>
-                ))}
-              </SelectField>
-            ))}
+            {Array.from({ length: choiceCount }, (_, index) => index).map(
+              (index) => (
+                <SelectField
+                  label={
+                    <>
+                      {getRaceChoiceLabel(choiceId)} —{" "}
+                      {SPELL_PAIR_RACE_CHOICES.includes(choiceId)
+                        ? "magia"
+                        : "opção"}{" "}
+                      {index + 1}
+                    </>
+                  }
+                  key={index}
+                  value={(draft.raceSelections[choiceId] || [])[index] || ""}
+                  onChange={(event) => {
+                    const current = [...(draft.raceSelections[choiceId] || [])];
+                    current[index] = event.target.value;
+                    actions.setNested("raceSelections", choiceId, current);
+                  }}
+                >
+                  <option value="">Selecione</option>
+                  {allowedValues.map((value) => (
+                    <option value={value} key={value}>
+                      {getRaceChoiceValueLabel(value)}
+                    </option>
+                  ))}
+                </SelectField>
+              ),
+            )}
           </SheetFieldGrid>
           {powerOptionFields}
         </Fragment>
