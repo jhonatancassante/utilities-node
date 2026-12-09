@@ -1,4 +1,5 @@
 import { SOURCE_ATLAS_OF_ARTON } from "../../sources.js";
+import { atlasOriginCombatEffects } from "./origin-combat.js";
 
 // Origens regionais do Atlas de Arton (Apêndice, p. 470–479).
 //
@@ -16,6 +17,8 @@ import { SOURCE_ATLAS_OF_ARTON } from "../../sources.js";
 //   hitPoints, hitPointsPerLevel              PV fixos e por nível de personagem
 //   proficiencies                             categorias ("shields", "firearms")
 //   grantedPowers                             poderes gerais concedidos
+// Efeitos passivos de combate (resistências, RD, armas) ficam em
+// `origin-combat.js` e são somados a `effects`.
 // `choice` indica a escolha extra que a origem exige (ver origin-effects.js).
 
 const item = (name, quantity = 1) =>
@@ -31,9 +34,12 @@ const origin = (id, name, regions, sourcePage, definition) => ({
   regions,
   sourcePage,
   skills: [],
-  effects: {},
   items: [],
   ...definition,
+  effects: {
+    ...definition.effects,
+    ...atlasOriginCombatEffects[id],
+  },
 });
 
 export const atlasOrigins = Object.freeze(

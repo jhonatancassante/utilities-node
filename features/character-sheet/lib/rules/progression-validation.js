@@ -41,6 +41,7 @@ import {
 } from "./race-powers.js";
 import {
   getOriginDynamicBonuses,
+  getOriginConditionalDefense,
   getOriginEffects,
   mergeOriginEffects,
 } from "./origin-effects.js";
@@ -1223,6 +1224,7 @@ export function validateCharacterProgression({
 
       const originEffects = getOriginEffects(originId, originSelections, {
         trainedSkills: effectiveTrainedSkills,
+        raceId,
       });
       const raceEffects = mergeOriginEffects(
         getRacePowerEffects(
@@ -1286,7 +1288,12 @@ export function validateCharacterProgression({
           (selectedPowers.general.includes("atletico") ? 3 : 0) +
           raceEffects.originMovement,
         generalPowerIds: selectedPowers.general,
-        otherDefense: raceEffects.defenseBonus,
+        otherDefense:
+          raceEffects.defenseBonus +
+          getOriginConditionalDefense(originEffects, {
+            equipment,
+            classProficiencies: effectiveProficiencies,
+          }),
         additionalHitPoints:
           (raceEffects.hitPointsFromKeyAttribute
             ? effectiveAttributes[keyAttribute] || 0
