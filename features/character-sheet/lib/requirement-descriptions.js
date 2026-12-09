@@ -61,6 +61,15 @@ export function describeClassPowerRequirement(requirement, classId) {
     return (ATTRIBUTE_LABELS[attribute] || attribute) + " " + minimum;
   }
 
+  if (requirement.startsWith("spell:")) {
+    const spellId = requirement.slice(6);
+
+    return (
+      "Magia: " +
+      (spells.find((spell) => spell.id === spellId)?.name || spellId)
+    );
+  }
+
   if (requirement.startsWith("trained:")) {
     const skillId = requirement.slice(8);
     return "Treinamento em " + getSkillRequirementName(skillId);

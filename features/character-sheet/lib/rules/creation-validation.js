@@ -313,6 +313,9 @@ export function validateCharacterCreation(draft) {
   if (draft.classId === "cleric" && !draft.deityId && !draft.worshipPantheon) {
     errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão.");
   }
+  if (draft.classId === "friar" && !draft.deityId && !draft.worshipPantheon) {
+    errors.push("O Frade deve escolher uma divindade ou cultuar o Panteão.");
+  }
   if (draft.classId === "druid" && !draft.deityId && !draft.worshipArton) {
     errors.push("O Druida deve escolher uma divindade ou cultuar Arton.");
   }
@@ -323,13 +326,17 @@ export function validateCharacterCreation(draft) {
     draft.worshipPantheon &&
     !BROAD_DEVOTION_CLASS_IDS.pantheon.includes(draft.classId)
   ) {
-    errors.push("A opção de cultuar o Panteão é exclusiva do Clérigo.");
+    errors.push(
+      "A opção de cultuar o Panteão é exclusiva do Clérigo e do Frade.",
+    );
   }
   if (
     draft.worshipPantheon &&
     !["positive", "negative"].includes(draft.pantheonEnergy)
   ) {
-    errors.push("Escolha a energia que o Clérigo do Panteão irá canalizar.");
+    errors.push(
+      `Escolha a energia que o ${draft.classId === "friar" ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
+    );
   }
   if (!draft.worshipPantheon && draft.pantheonEnergy) {
     errors.push(

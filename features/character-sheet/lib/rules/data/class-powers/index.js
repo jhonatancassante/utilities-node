@@ -6,6 +6,7 @@ import { buccaneerPowers } from "./buccaneer.js";
 import { clericPowers } from "./cleric.js";
 import { druidPowers } from "./druid.js";
 import { fighterPowers } from "./fighter.js";
+import { friarPowers } from "./friar.js";
 import { hunterPowers } from "./hunter.js";
 import { inventorPowers } from "./inventor.js";
 import { knightPowers } from "./knight.js";
@@ -19,6 +20,7 @@ export { arcanistFamiliarOptions, sorcererBloodlines } from "./arcanist.js";
 export { barbarianTotems } from "./barbarian.js";
 export { clericMassRules } from "./cleric.js";
 export { druidAnimalCompanionTypes, druidWildShapeForms } from "./druid.js";
+export { friarSanctuaryRules } from "./friar.js";
 export { hunterTrapRules } from "./hunter.js";
 
 const classPowerCatalog = {
@@ -36,6 +38,7 @@ const classPowerCatalog = {
   barbarian: barbarianPowers,
   buccaneer: buccaneerPowers,
   hunter: hunterPowers,
+  friar: friarPowers,
 };
 
 export const classPowers = Object.freeze(

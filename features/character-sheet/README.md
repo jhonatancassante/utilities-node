@@ -107,3 +107,9 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 
 - `lib/rules/data/granted-power-effects.js` liga ao motor os efeitos numéricos e passivos dos poderes concedidos (perícias, Defesa, PM por nível, resistências, redução de dano, imunidades, bônus de armas, visão no escuro, troca de atributo de perícia e de carga). Os efeitos usam o formato de `getOriginEffects` e entram por `getGrantedPowerEffects`/`combineOriginEffects`. Poderes ativos, situacionais ou que pedem escolha seguem só descritos na ficha.
 - `lib/rules/data/books/deuses-de-arton/heroes-devotees.js` reserva os ids das raças (`duende`, `eiradaan`, `galokk`, `naidora`, `satyr`) e da classe (`trainer`) de Heróis de Arton nas listas de devotos. Ao criar a raça ou a classe com o mesmo id, as divindades já a aceitam.
+
+### Frade (Deuses de Arton)
+
+- Classe `friar` (`data/classes.js`, `class-progressions.js`, `spellcasting.js`, `class-powers/friar.js`): 12 PV (+3), 6 PM por nível, magias divinas como o clérigo, Erudição, Versiculário, Dádiva da Fé e Solo Santificado, mais 29 poderes de frade.
+- Devoção: o Frade escolhe uma divindade ou o Panteão (como o clérigo) e recebe dois poderes concedidos.
+- Pré-requisitos novos: `spell:<id>` (magia conhecida) e `trained:craft-<especialização>` também na progressão, via `craftSkillIds`.

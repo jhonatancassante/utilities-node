@@ -89,3 +89,16 @@ export function craftMatches(value, id) {
     (ALIASES[id] || []).some((alias) => normalized.includes(alias))
   );
 }
+
+// Ids de perícia por especialização ("craft-scribe"), usados nos
+// pré-requisitos de poderes que exigem um Ofício específico.
+export function toCraftSkillIds(values = []) {
+  return [
+    ...new Set(
+      values
+        .map((value) => normalizeCraftSpecialization(value))
+        .filter(Boolean)
+        .map((id) => `craft-${id}`),
+    ),
+  ];
+}

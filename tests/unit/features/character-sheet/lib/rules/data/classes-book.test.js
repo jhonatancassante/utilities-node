@@ -341,10 +341,13 @@ const BOOK_CLASSES = {
 };
 
 describe("classes × livro (Capítulo 1)", () => {
-  test("cobre exatamente as 14 classes do livro", () => {
-    expect(Object.keys(classes).sort()).toEqual(
-      Object.keys(BOOK_CLASSES).sort(),
-    );
+  test("cobre exatamente as 14 classes do livro base", () => {
+    expect(
+      Object.values(classes)
+        .filter(({ source }) => source === "livro-base")
+        .map(({ id }) => id)
+        .sort(),
+    ).toEqual(Object.keys(BOOK_CLASSES).sort());
   });
 
   test.each(Object.entries(BOOK_CLASSES))(
