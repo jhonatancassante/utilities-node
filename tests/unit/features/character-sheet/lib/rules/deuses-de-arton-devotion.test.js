@@ -345,3 +345,33 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: devoção)", () =
     });
   });
 });
+
+describe("features/character-sheet/lib/rules (Deuses de Arton: itens litúrgicos)", () => {
+  const marahDraft = (items) =>
+    clericDraft({
+      deityId: "marah",
+      deityPowers: ["aura-de-paz", "dom-da-esperanca"],
+      equipment: { items },
+    });
+
+  test("devotos de Marah recebem Carisma e Defesa do Véu Diáfano", () => {
+    const veil = {
+      type: "item",
+      id: "diaphanous-veil",
+      quantity: 1,
+      inUse: true,
+    };
+    const without = marahDraft([]);
+    const withVeil = marahDraft([veil]);
+    const nonDevotee = clericDraft({ equipment: { items: [veil] } });
+
+    expect(withVeil.errors).toEqual([]);
+    expect(withVeil.attributes.charisma).toBe(without.attributes.charisma + 1);
+    expect(withVeil.derivedStats.defense).toBeGreaterThan(
+      without.derivedStats.defense,
+    );
+    expect(nonDevotee.attributes.charisma).toBe(
+      clericDraft().attributes.charisma,
+    );
+  });
+});

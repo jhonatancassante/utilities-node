@@ -6,7 +6,10 @@ import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
 //
 // `grade` é a classe do item no livro (menor, médio ou maior) e `kind`, se é
 // acessório, arma ou armadura específica. Os bônus de perícia incondicionais
-// entram nos cálculos; o que depende de devoção ou de ação fica no texto.
+// entram nos cálculos. `devoteeEffects` guarda o que só vale para devotos do
+// deus do item e é calculado (atributos, Defesa, redução de dano, perícias);
+// `benefitWhenCarried` vale só por estar em posse. O que depende de ação,
+// terreno ou melhoria da arma fica apenas no texto.
 // [id, nome, deus, tipo, classe, preço, espaços, página, efeitos, texto]
 const rows = [
   [
@@ -42,7 +45,7 @@ const rows = [
     9000,
     1,
     55,
-    { slot: "worn" },
+    { slot: "worn", devoteeEffects: { attributeBonuses: { wisdom: 1 } } },
     "Devoto de Allihanna que a veste recebe +1 em Sabedoria (após 1 dia de uso) e +1 por dado nos efeitos numéricos variáveis de suas magias.",
   ],
   [
@@ -150,7 +153,11 @@ const rows = [
     90000,
     1,
     56,
-    { slot: "worn", skillBonuses: { intimidation: 4, diplomacy: -2 } },
+    {
+      slot: "worn",
+      skillBonuses: { intimidation: 4, diplomacy: -2 },
+      devoteeEffects: { attributeBonuses: { strength: 2, charisma: 2 } },
+    },
     "Acessório de ossos densos que emana energia. Vestido, dá +4 em Intimidação e –2 em Diplomacia; vestido por devoto de Kallyadranoch também dá +2 em Força, +2 em Carisma e +2 na CD de todas as suas habilidades.",
   ],
   [
@@ -198,7 +205,11 @@ const rows = [
     36000,
     2,
     57,
-    {},
+    {
+      slot: "held",
+      hands: 2,
+      devoteeEffects: { skillBonuses: { initiative: 5 } },
+    },
     "Alabarda certeira e precisa. Para devotos de Lin-Wu é formidável, dá +5 em Iniciativa e, ao agir primeiro no combate, 2 PM temporários por nível até o fim da cena.",
   ],
   [
@@ -234,7 +245,11 @@ const rows = [
     13500,
     1,
     57,
-    { slot: "worn", skillBonuses: { reflexes: 2 } },
+    {
+      slot: "worn",
+      skillBonuses: { reflexes: 2 },
+      devoteeEffects: { attributeBonuses: { charisma: 1 }, defenseBonus: 2 },
+    },
     "Conta como veste de seda aprimorada (+2 em Reflexos). Para devotos de Marah dá também +1 em Carisma (após 1 dia de uso) e +2 na Defesa (cumulativo com outros itens).",
   ],
   [
@@ -378,7 +393,10 @@ const rows = [
     15000,
     1,
     59,
-    {},
+    {
+      benefitWhenCarried: true,
+      devoteeEffects: { attributeBonuses: { wisdom: 1 } },
+    },
     "Pequena bacia de cerâmica negra. Devotos de Thyatis com ela em posse recebem +1 em Sabedoria (após 1 dia). Uma vez por dia, ao fitar a água, rolam novamente um teste de Iniciativa, Percepção ou resistência.",
   ],
   [
@@ -390,7 +408,7 @@ const rows = [
     15000,
     1,
     59,
-    { slot: "worn" },
+    { slot: "worn", devoteeEffects: { attributeBonuses: { constitution: 1 } } },
     "Botas surradas pelas viagens. Devotos de Valkaria que as vestem recebem +1 em Constituição (após 1 dia), +5 em Fortitude para marcha forçada e 1 PM temporário cumulativo a cada investida em combate (máximo de 3 PM por patamar por dia).",
   ],
   [
@@ -426,7 +444,7 @@ const rows = [
     30000,
     1,
     59,
-    {},
+    { benefitWhenCarried: true, devoteeEffects: { damageReduction: 5 } },
     "Varinha arcana de madeira Tollon com runas púrpuras. Devotos de Wynna ganham redução de dano 5 e, a cada magia lançada, um aliado em alcance curto recebe 1 PM temporário por círculo (limitado aos PM gastos; cada aliado, uma vez por dia).",
   ],
 ];

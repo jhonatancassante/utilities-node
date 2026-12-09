@@ -93,6 +93,7 @@ export function calculateEquipmentEffects({
   shield = null,
   classIds = [],
   hasDeity = false,
+  deityId = null,
   generalPowerIds = [],
   extraWornItems = 0,
 } = {}) {
@@ -111,6 +112,8 @@ export function calculateEquipmentEffects({
     magicResistance: 0,
     maxDexterityInDefense: null,
   };
+  const attributeBonuses = {};
+  let defenseBonus = 0;
   let armorPenalty = 0;
   let manaBonus = 0;
   let wornCount = 0;
@@ -131,6 +134,27 @@ export function calculateEquipmentEffects({
     }
   }
 
+  // Efeitos de itens litúrgicos que só valem para devotos do deus do item.
+  function applyDevoteeEffects(item) {
+    const effects = item.devoteeEffects;
+
+    if (!effects || !deityId || item.deityId !== deityId) {
+      return;
+    }
+    for (const [skillId, amount] of Object.entries(
+      effects.skillBonuses || {},
+    )) {
+      addTo(skillBonuses, skillId, amount);
+    }
+    for (const [attributeId, amount] of Object.entries(
+      effects.attributeBonuses || {},
+    )) {
+      addTo(attributeBonuses, attributeId, amount);
+    }
+    defenseBonus += effects.defenseBonus || 0;
+    combat.damageReduction += effects.damageReduction || 0;
+  }
+
   function applyItemBenefits(item) {
     if (
       item.requiresClassIds &&
@@ -144,6 +168,7 @@ export function calculateEquipmentEffects({
       }
       addTo(skillBonuses, skillId, amount);
     }
+    applyDevoteeEffects(item);
     if (item.armorPenalty) {
       armorPenalty += item.armorPenalty;
     }
@@ -159,6 +184,12 @@ export function calculateEquipmentEffects({
     const slot = entry?.inUse ? getItemUseSlot(entry) : null;
 
     if (!slot) {
+      // Itens que dão benefício só por estarem em posse do devoto.
+      const carried = entry?.type === "item" ? getCatalogEntry(entry) : null;
+
+      if (carried?.benefitWhenCarried && !entry?.inUse) {
+        applyDevoteeEffects(carried);
+      }
       continue;
     }
 
@@ -222,6 +253,8 @@ export function calculateEquipmentEffects({
     skillPenalties,
     armorPenalty,
     manaBonus,
+    attributeBonuses,
+    defenseBonus,
     combat,
     spaceReduction,
     wornCount,

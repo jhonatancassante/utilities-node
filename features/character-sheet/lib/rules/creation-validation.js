@@ -627,6 +627,7 @@ export function validateCharacterCreation(draft) {
         generalPowerIds: selectedPowerEntries,
         classIds: [draft.classId],
         hasDeity: Boolean(draft.deityId),
+        deityId: draft.deityId || null,
         loadAttribute: raceEffects.loadAttribute || "strength",
         extraCapacity: raceEffects.loadCapacityBonus || 0,
         extraWornItems:
@@ -638,6 +639,13 @@ export function validateCharacterCreation(draft) {
           ),
       });
       errors.push(...equipmentLoad.errors);
+      // Bônus de atributo de itens litúrgicos (só para devotos do deus do item).
+      attributes = { ...attributes };
+      for (const [attributeId, amount] of Object.entries(
+        equipmentLoad.itemAttributeBonuses,
+      )) {
+        attributes[attributeId] = (attributes[attributeId] || 0) + amount;
+      }
       const originDynamic = getOriginDynamicBonuses(originEffects, {
         attributes,
         level: 1,
@@ -669,6 +677,7 @@ export function validateCharacterCreation(draft) {
           getBroadDevotionMana(getBroadDevotion(draft), 1),
         otherDefense:
           raceEffects.defenseBonus +
+          equipmentLoad.itemDefenseBonus +
           getOriginConditionalDefense(originEffects, {
             equipment: draft.equipment,
             classProficiencies: characterClass?.proficiencies || [],
