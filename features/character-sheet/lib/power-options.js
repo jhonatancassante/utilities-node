@@ -14,11 +14,13 @@ import { evaluateClassPowerRequirements } from "@/features/character-sheet/lib/r
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
 
 export const powerCatalogs = {
   race: racePowers,
   general: generalPowers,
   tormenta: tormentaPowers,
+  distinction: distinctionPowers,
   class: classPowers,
 };
 
@@ -65,13 +67,17 @@ export function getPowerOptions({
           power.id === "foco-em-arma"
             ? [...(character.proficiencies || []), "chosen-weapon"]
             : character.proficiencies,
-        powers: [...selectedPowers.general, ...selectedPowers.class],
+        powers: [
+          ...selectedPowers.general,
+          ...selectedPowers.class,
+          ...(selectedPowers.distinction || []),
+        ],
         tormentaPowers: selectedPowers.tormenta,
       });
       const missingRequirements = requirements.missing.map(
         formatGeneralPowerRequirement,
       );
-      if (!power.repeatable && selectedPowers[type].includes(power.id)) {
+      if (!power.repeatable && selectedPowers[type]?.includes(power.id)) {
         missingRequirements.push("Já escolhido em um nível anterior");
       }
 

@@ -13,8 +13,33 @@ import {
 import { skills as skillsById } from "./data/skills.js";
 import { spells as spellsCatalog } from "./data/spells/index.js";
 import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js";
+import { distinctionPowers as distinctionPowersById } from "./data/books/deuses-de-arton/distinctions/index.js";
 
 function describeMissingRequirement(requirement) {
+  if (requirement.distinction) {
+    return `distinção ${requirement.distinction}`;
+  }
+
+  if (requirement.distinctionPowers) {
+    return `${requirement.distinctionPowers} poderes da distinção ${requirement.distinctionId}`;
+  }
+
+  if (requirement.minGrantedPowers) {
+    return `${requirement.minGrantedPowers} poderes concedidos`;
+  }
+
+  if (requirement.hasDeity) {
+    return "devoção a uma divindade";
+  }
+
+  if (requirement.powerCategory) {
+    return `${requirement.minimum} poderes de ${requirement.powerCategory}`;
+  }
+
+  if (requirement.spell) {
+    return `magia ${requirement.spell}`;
+  }
+
   if (requirement.minLevel) {
     return `nível de personagem ${requirement.minLevel}`;
   }
@@ -99,6 +124,52 @@ function evaluateSingleRequirement(requirement, character) {
   if (
     requirement.attribute &&
     (character.attributes?.[requirement.attribute] || 0) < requirement.minimum
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.distinction &&
+    !(character.distinctionIds || []).includes(requirement.distinction)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.distinctionPowers) {
+    const owned = (character.powers || []).filter(
+      (powerId) =>
+        distinctionPowersById[powerId]?.distinctionId ===
+        requirement.distinctionId,
+    ).length;
+    if (owned < requirement.distinctionPowers) {
+      return [describeMissingRequirement(requirement)];
+    }
+  }
+
+  if (
+    requirement.minGrantedPowers &&
+    new Set(character.grantedPowers || []).size < requirement.minGrantedPowers
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.hasDeity && !character.deity) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.powerCategory) {
+    const owned = (character.powers || []).filter(
+      (powerId) =>
+        generalPowersById[powerId]?.category === requirement.powerCategory,
+    ).length;
+    if (owned < (requirement.minimum || 1)) {
+      return [describeMissingRequirement(requirement)];
+    }
+  }
+
+  if (
+    requirement.spell &&
+    !(character.knownSpellIds || []).includes(requirement.spell)
   ) {
     return [describeMissingRequirement(requirement)];
   }

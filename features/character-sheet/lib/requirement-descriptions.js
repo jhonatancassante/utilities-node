@@ -1,6 +1,7 @@
 import {
   getClassName,
   getDeityName,
+  getDistinctionName,
   getFeatureLabel,
   getPowerName,
   getProficiencyLabel,
@@ -115,6 +116,17 @@ export function describeClassPowerRequirement(requirement, classId) {
   return labels[requirement] || requirement;
 }
 
+function powerCategoryLabel(category) {
+  return (
+    {
+      combat: "combate",
+      destiny: "destino",
+      magic: "magia",
+      tormenta: "Tormenta",
+    }[category] || category
+  );
+}
+
 export function formatGeneralPowerRequirement(requirement) {
   const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
   if (attributeMatch) {
@@ -186,6 +198,28 @@ export function formatGeneralPowerRequirement(requirement) {
       .split(" ou ")
       .map(formatGeneralPowerRequirement)
       .join(" ou ");
+  }
+
+  const distinctionMatch = requirement.match(/^distinção (.+)$/);
+  if (distinctionMatch) {
+    return `Distinção ${getDistinctionName(distinctionMatch[1])}`;
+  }
+
+  const distinctionPowersMatch = requirement.match(
+    /^(\d+) poderes da distinção (.+)$/,
+  );
+  if (distinctionPowersMatch) {
+    return `${distinctionPowersMatch[1]} poderes da distinção ${getDistinctionName(distinctionPowersMatch[2])}`;
+  }
+
+  const spellMatch = requirement.match(/^magia (.+)$/);
+  if (spellMatch) {
+    return `Magia ${getPowerName(spellMatch[1])}`;
+  }
+
+  const categoryPowersMatch = requirement.match(/^(\d+) poderes de (.+)$/);
+  if (categoryPowersMatch) {
+    return `${categoryPowersMatch[1]} poderes de ${powerCategoryLabel(categoryPowersMatch[2])}`;
   }
 
   const tormentaPowersMatch = requirement.match(/^(\d+) poderes da Tormenta$/);

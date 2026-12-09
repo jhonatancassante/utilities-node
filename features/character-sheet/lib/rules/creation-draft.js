@@ -34,6 +34,7 @@ export const initialDraft = {
   fundamentalistDogmaKind: "",
   fundamentalistPowerId: "",
   pantheonEnergy: "",
+  distinctionIds: [],
   baseAttributes: emptyAttributes(),
   flexibleAttributes: [],
   racialSkills: [],

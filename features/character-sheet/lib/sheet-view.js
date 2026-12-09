@@ -26,6 +26,14 @@ import {
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
 import { getSuraggelHeritageEffects } from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import {
+  distinctionPowers,
+  distinctions,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+import {
+  akzathInnerConcepts,
+  akzathOuterConcepts,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/exegete-of-akzath.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -66,6 +74,7 @@ export function getPowerDescription(id, classId) {
   return (
     generalPowers[id]?.description ||
     tormentaPowers[id]?.description ||
+    distinctionPowers[id]?.description ||
     grantedPowers[id]?.description ||
     originPowers[id]?.description ||
     (classId &&
@@ -195,6 +204,7 @@ export function buildPowerGroups({
   originId = null,
   originSelections = {},
   devotion = null,
+  distinctionIds = [],
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -245,7 +255,35 @@ export function buildPowerGroups({
     counts.set(id, (counts.get(id) || 0) + 1);
   }
 
-  for (const choice of powerChoices.filter(({ type }) => type !== "race")) {
+  // Poderes de distinção aparecem um a um (os do Exegeta têm o conceito
+  // escolhido), precedidos pela Marca de cada distinção conquistada.
+  const distinctionEntries = [
+    ...distinctionIds
+      .filter((id) => distinctions[id])
+      .map((id) => ({
+        id: `distinction-mark-${id}`,
+        name: `${distinctions[id].mark.name} (${distinctions[id].name})`,
+        description: distinctions[id].mark.description,
+      })),
+    ...powerChoices
+      .filter(({ type }) => type === "distinction")
+      .map((choice, index) => {
+        const concept = [...akzathOuterConcepts, ...akzathInnerConcepts].find(
+          ([conceptId]) => conceptId === choice.options?.conceptId,
+        );
+        const base = distinctionPowers[choice.id];
+
+        return {
+          id: `distinction-power-${choice.id}-${index}`,
+          name: concept ? `${base.name} (${concept[1]})` : base.name,
+          description: concept ? concept[concept.length - 1] : base.description,
+        };
+      }),
+  ];
+
+  for (const choice of powerChoices.filter(
+    ({ type }) => type !== "race" && type !== "distinction",
+  )) {
     counts.set(choice.id, (counts.get(choice.id) || 0) + 1);
     classOf.set(choice.id, choice.classId);
   }
@@ -279,6 +317,8 @@ export function buildPowerGroups({
 
     (isClassPower ? classEntries : powers).push(entry);
   }
+
+  powers.push(...distinctionEntries);
 
   if (devotion) {
     powers.push(...describeDevotion(devotion));
@@ -817,6 +857,7 @@ export function buildSheetView(character) {
         ...(progressionSummary?.bloodlineGrantedPowerIds || []),
       ],
       powerChoices: progressionSummary?.powerChoices,
+      distinctionIds: draft.distinctionIds || [],
       originId: draft.originId,
       originSelections: draft.originSpecialSelections,
       devotion: {

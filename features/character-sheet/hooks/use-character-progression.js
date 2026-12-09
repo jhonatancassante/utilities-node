@@ -80,6 +80,10 @@ function useCharacterProgression({
   const fundamentalistDogmaKind = draft.fundamentalistDogmaKind || "";
   const fundamentalistPowerId = draft.fundamentalistPowerId || "";
   const pantheonEnergy = draft.pantheonEnergy || "";
+  const distinctionIds = useMemo(
+    () => draft.distinctionIds || [],
+    [draft.distinctionIds],
+  );
   const knownSpellsByClass = useMemo(
     () => draft.knownSpellsByClass || {},
     [draft.knownSpellsByClass],
@@ -143,8 +147,10 @@ function useCharacterProgression({
         equipment: draft.equipment,
         originId: draft.originId,
         originSelections: draft.originSpecialSelections || {},
+        distinctionIds,
       }),
     [
+      distinctionIds,
       draft.originId,
       draft.originSpecialSelections,
       levels,
@@ -265,6 +271,7 @@ function useCharacterProgression({
       pantheonEnergy,
       originId: draft.originId,
       originSelections: draft.originSpecialSelections || {},
+      distinctionIds,
     });
     const classProgression = (() => {
       try {
@@ -342,9 +349,11 @@ function useCharacterProgression({
         powers: [
           ...currentSelectedPowers.general,
           ...currentSelectedPowers.class,
+          ...currentSelectedPowers.distinction,
         ],
         tormentaPowers: currentSelectedPowers.tormenta,
         classPowerIds: currentSelectedPowers.class,
+        distinctionIds,
       },
     };
   }
