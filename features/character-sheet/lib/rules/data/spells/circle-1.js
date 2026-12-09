@@ -248,7 +248,7 @@ export const circle1Spells = {
         "Permite compreender idiomas escritos e se comunicar com criaturas sem idioma em comum.",
       target: "1 criatura ou texto",
       duration: "cena",
-      resistance: "Vontade anula (veja descrição)",
+      resistance: "Vontade evita (veja descrição)",
       description:
         "Concede compreensão sobrenatural. Ao tocar um texto, você entende suas palavras mesmo sem conhecer o idioma. Ao tocar uma criatura inteligente, consegue se comunicar com ela mesmo sem compartilhar um idioma. Ao tocar uma criatura não inteligente, como um animal, percebe seus sentimentos. Você também pode gastar uma ação de movimento para ouvir os pensamentos de uma criatura tocada (você “ouve” o que o alvo está pensando), mas um alvo involuntário tem direito a um teste de Vontade para proteger seus pensamentos e evitar este efeito.",
       enhancements: [
@@ -479,7 +479,7 @@ export const circle1Spells = {
       area: "cubo com 6 m de lado",
       target: null,
       duration: "cena",
-      resistance: "Reflexos anula",
+      resistance: "Reflexos evita",
       description:
         "Cria várias camadas de fibras entrelaçadas e pegajosas na área. Criaturas que falharem na resistência ficam enredadas e podem se libertar com uma ação padrão e um teste de Acrobacia ou Atletismo. A área ocupada é terreno difícil. A teia é inflamável: ataques que causem dano de fogo destroem as partes atingidas, libertando as criaturas enredadas, mas deixando-as em chamas.",
       enhancements: [
@@ -559,7 +559,7 @@ export const circle1Spells = {
       summary: "Fascina o alvo com palavras e movimentos ritmados.",
       target: "1 animal ou humanoide",
       duration: "1d4 rodadas",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Suas palavras e movimentos ritmados deixam o alvo fascinado. A magia só afeta criaturas capazes de percebê-lo. Se usada em combate, o alvo recebe +5 no teste de resistência; se passar, fica imune a este efeito por um dia.",
       enhancements: [
@@ -1072,7 +1072,7 @@ export const circle1Spells = {
       execution: "reação",
       range: "curto",
       summary: "Reduz a velocidade de queda do alvo para evitar dano.",
-      target: "1 criatura ou objeto com até 200 kg",
+      target: "1 criatura ou objeto Grande ou menor",
       duration: "até chegar ao solo ou cena, o que ocorrer primeiro",
       resistance: null,
       description:
@@ -1211,7 +1211,7 @@ export const circle1Spells = {
         "Protege o alvo contra ações hostis, impedindo que criaturas o ataquem livremente.",
       target: "1 criatura",
       duration: "cena",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Qualquer criatura que tente fazer uma ação hostil contra o alvo deve passar em Vontade. Se falhar, perde a ação e não pode tentar novamente enquanto a magia durar. Santuário não protege contra efeitos de área. O próprio alvo também não pode realizar ações hostis, incluindo forçar outras criaturas a atacá-lo, ou a magia é dissipada; pode, porém, usar habilidades e magias de cura e suporte.",
       enhancements: [
@@ -1400,7 +1400,7 @@ export const circle1Spells = {
       summary: "Torna um animal prestativo em relação ao conjurador.",
       target: "1 animal",
       duration: "cena",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "O animal passa a considerar você de forma prestativa, embora não fique sob seu controle. Você recebe +10 em Adestramento e Diplomacia contra ele. Um animal hostil ou envolvido em combate recebe +5 no teste de resistência. Se você ou seus aliados agirem hostilmente contra ele, a magia termina e sua atitude retorna ao estado anterior ou piora, conforme o mestre. Se for bem tratado, pode continuar prestativo depois do fim da magia.",
       enhancements: [
@@ -1453,7 +1453,7 @@ export const circle1Spells = {
         "Dá uma ordem irresistível que o alvo deve obedecer em seu próximo turno.",
       target: "1 humanoide",
       duration: "1 rodada",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Você dá uma ordem irresistível que o alvo deve ser capaz de ouvir, mas não precisa compreender. Se falhar na resistência, deve obedecer no próprio turno da melhor forma possível. Escolha uma opção: Fuja, afastando-se de você e usando suas ações para isso; Largue, soltando os itens que segura e sem poder pegá-los até o início do próximo turno; Pare, ficando pasmo por uma rodada, uma vez por cena; Senta, sentando-se como ação livre e sem poder se levantar até o início do próximo turno; ou Venha, aproximando-se de você e usando suas ações para isso.",
       enhancements: [
@@ -1742,7 +1742,7 @@ export const circle1Spells = {
       area: "quadrado de 9 m de lado",
       target: null,
       duration: "cena",
-      resistance: "Reflexos anula",
+      resistance: "Reflexos evita",
       description:
         "A magia só funciona em uma área com vegetação. As plantas se enroscam nas criaturas; as que falharem em Reflexos ficam enredadas. A vítima pode gastar uma ação padrão e passar em Acrobacia ou Atletismo para se libertar. A área se torna terreno difícil e, no início de seus turnos, a vegetação tenta enredar novamente as criaturas, exigindo novos testes de Reflexos.",
       enhancements: [

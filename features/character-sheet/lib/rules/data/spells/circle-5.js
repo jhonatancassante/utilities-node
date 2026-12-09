@@ -30,7 +30,7 @@ export const circle5Spells = {
         "Prende uma criatura em uma prisão mágica escolhida pelo conjurador.",
       target: "1 criatura",
       duration: "permanente",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       specialCosts:
         "Componentes materiais de T$ 1.000, conforme a forma escolhida: corrente fina de mitral (Acorrentamento); pedra preciosa, como diamante ou rubi (Contenção Mínima); representação em miniatura da prisão feita de jade (Prisão Dimensional); pequeno orbe de adamante (Sepultamento); fruta preparada com ervas soníferas raras (Sono Eterno).",
       description:
@@ -203,7 +203,7 @@ export const circle5Spells = {
         "Transfere a consciência do conjurador para o corpo de uma criatura, assumindo seu controle.",
       target: "1 criatura",
       duration: "1 dia",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Você projeta sua consciência no corpo do alvo e assume seu controle total. Seu corpo fica inconsciente e a consciência do alvo, inerte. Você continua usando sua ficha, mas com os atributos físicos e deslocamento da criatura. Se o alvo resistir, percebe a tentativa e fica imune a esta magia por um dia. Se o corpo possuído morrer, a criatura morre e você deve passar em Vontade contra a CD da própria magia para retornar ao seu corpo; se falhar, também morre. Retornar voluntariamente ao corpo original é uma ação livre.",
       enhancements: [
@@ -293,7 +293,7 @@ export const circle5Spells = {
         "Cria uma ilusão individual que faz cada alvo repetir as próprias ações.",
       target: "criaturas escolhidas",
       duration: "sustentada",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "A magia cria uma ilusão particular para cada criatura atingida. Enquanto a magia durar, no início de cada um de seus turnos, cada criatura afetada deve fazer um teste de Vontade; se falhar, acha que não tomou as ações que realmente fez no turno anterior e é obrigada a repetir as mesmas ações neste turno, com uma penalidade cumulativa de –5 em todos os testes para cada vez que se repetir. A penalidade não se aplica ao teste de Vontade contra esta magia. A ação repetida não pode ser usada para lançar magias ou ativar engenhocas.",
     },

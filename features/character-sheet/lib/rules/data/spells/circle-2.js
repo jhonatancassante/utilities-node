@@ -203,11 +203,11 @@ export const circle2Spells = {
       range: "toque",
       summary:
         "Cria um elo mental que permite comunicação telepática entre os alvos.",
-      target: "2 criaturas voluntárias com Inteligência 3 ou maior",
+      target: "2 criaturas voluntárias com Inteligência –3 ou maior",
       duration: "1 dia",
       resistance: null,
       description:
-        "Cria um elo mental entre duas criaturas voluntárias com Inteligência 3 ou maior; você pode ser uma delas. As criaturas podem se comunicar independentemente do idioma ou da distância, mas não se estiverem em mundos diferentes.",
+        "Cria um elo mental entre duas criaturas voluntárias com Inteligência –3 ou maior; você pode ser uma delas. As criaturas podem se comunicar independentemente do idioma ou da distância, mas não se estiverem em mundos diferentes.",
       enhancements: [
         {
           cost: "+2 PM",
@@ -268,7 +268,7 @@ export const circle2Spells = {
       summary: "Cria três laços de energia que agarram e prendem o alvo.",
       target: "1 criatura",
       duration: "cena",
-      resistance: "Reflexos anula",
+      resistance: "Reflexos evita",
       description:
         "Três laços de energia se prendem ao alvo, deixando-o agarrado. A vítima pode gastar uma ação padrão e fazer Atletismo para tentar destruir um laço, além de um laço adicional para cada 5 pontos pelos quais superar a CD. Cada laço também pode ser atacado: Defesa 10, 10 PV, RD 5 e imunidade a dano mágico. Se todos forem destruídos, a magia termina. Os laços afetam criaturas incorpóreas.",
       enhancements: [
@@ -409,7 +409,7 @@ export const circle2Spells = {
         "Grava uma marca mística no alvo e o obriga a cumprir uma ordem.",
       target: "1 criatura",
       duration: "cena",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Ao tocar o alvo, você grava uma marca mística em seu corpo e profere uma ordem. O alvo pode receber instruções como não atacar você ou seus aliados, seguir você ou não sair de determinado local. Ele precisa gastar suas ações para cumprir a ordem, mas não pode ser obrigado a realizar ações suicidas nem tarefas impossíveis. A cada rodada, pode fazer um teste de Vontade; se passar, a magia termina.",
       enhancements: [
@@ -431,7 +431,7 @@ export const circle2Spells = {
       summary: "Confunde a mente do alvo com palavras desconexas.",
       target: "1 humanoide",
       duration: "cena",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "O conjurador murmura palavras sem sentido que perturbam a mente do alvo, deixando-o confuso durante a duração da magia.",
       enhancements: [
@@ -598,7 +598,7 @@ export const circle2Spells = {
         "Altera os sons emitidos pelo alvo, podendo omiti-los ou modificar suas características.",
       target: "1 criatura ou objeto",
       duration: "cena",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Altera os sons emitidos pelo alvo. A magia não cria sons novos, mas pode omiti-los, como silenciar uma carroça, ou transformá-los, como mudar uma voz para soar como o canto de um pássaro. Você não pode criar sons que não conhece nem fazer uma criatura falar em um idioma que desconhece. Depois de escolhida, a alteração não pode ser modificada. Se a voz de um conjurador for alterada drasticamente, ele não poderá lançar magias.",
       enhancements: [
@@ -1338,7 +1338,7 @@ export const circle2Spells = {
         "Amaldiçoa o alvo com debilidade, doença, fraqueza ou perda de um sentido.",
       target: "1 criatura",
       duration: "sustentada ou instantânea, conforme a maldição",
-      resistance: "Fortitude anula",
+      resistance: "Fortitude evita",
       description:
         "Você entoa cânticos maléficos e escolhe uma maldição. Debilidade: o alvo fica esmorecido e não pode se comunicar nem lançar magias, embora ainda reconheça e possa seguir ou ajudar aliados de maneira simplória. Doença: a duração passa a instantânea e o alvo contrai imediatamente uma doença escolhida, sem período de incubação. Fraqueza: o alvo fica debilitado e lento. Isolamento: o alvo perde um dos cinco sentidos; perder a visão causa cegueira, a audição causa surdez, olfato ou paladar impede o uso de faro, e perder o tato deixa o alvo caído e incapaz de se levantar. Você pode propor outra maldição, mas o mestre decide seu efeito.",
       enhancements: [

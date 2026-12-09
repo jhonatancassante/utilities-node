@@ -190,7 +190,7 @@ export const circle3Spells = {
         "Permite observar e ouvir uma criatura distante por meio de uma superfície reflexiva.",
       target: "1 criatura",
       duration: "sustentada",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Por meio de uma superfície reflexiva adequada à sua tradição, você vê e ouve uma criatura escolhida e os arredores imediatos dela, mesmo que ela se mova. O alvo pode estar a qualquer distância, mas um teste de Vontade bem-sucedido faz a magia falhar. A resistência recebe os seguintes modificadores: +10 se você não conhece o alvo; +5 se apenas ouviu falar dele; +5 se ele está em outro plano ou mundo; +0 se já o encontrou pessoalmente; –2 se possui uma pintura, escultura ou representação; –5 se o conhece bem; –5 se possui um pertence pessoal ou peça de roupa; –10 se possui uma parte do corpo, como unhas ou cabelos.",
       enhancements: [],
@@ -428,7 +428,7 @@ export const circle3Spells = {
       area: "cubo de 9 m",
       target: null,
       duration: "sustentada",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Cria uma ilusão de algum perigo mortal. Ao conjurar, criaturas na área fazem Vontade; quem falhar acredita que a ilusão é real e sofre 3d6 de dano psíquico não letal. No início de cada turno, uma criatura que permaneça na área repete o teste e sofre o dano novamente se falhar. Apenas criaturas que falharem veem a ilusão e racionalizam seus efeitos, mesmo que pareçam se repetir.",
       enhancements: [
