@@ -64,6 +64,10 @@ export const RACE_CHOICE_LABELS = Object.freeze({
   posthumousMemory: "Memória Póstuma",
   songOfTheSeas: "Canto dos Mares",
   faerieMagic: "Magia das Fadas",
+  dragonHeritage: "Herança Dracônica",
+  dragonBlessings: "Bênção de Kallyadranoch",
+  flockTalents: "Talentos do Bando",
+  attributeSet: "Gênero",
 });
 
 export const RACE_CHOICE_VALUE_LABELS = Object.freeze({
@@ -81,6 +85,40 @@ export const RACE_CHOICE_VALUE_LABELS = Object.freeze({
   "trained-skill": "Perícia treinada",
   "general-power": "Poder geral",
   "humanoid-race-feature": "Habilidade de raça humanoide",
+  // Nagah
+  male: "Macho",
+  female: "Fêmea",
+  // Moreau (heranças)
+  owl: "Coruja",
+  hyena: "Hiena",
+  fox: "Raposa",
+  snake: "Serpente",
+  buffalo: "Búfalo",
+  rabbit: "Coelho",
+  crocodile: "Crocodilo",
+  cat: "Gato",
+  lion: "Leão",
+  wolf: "Lobo",
+  bat: "Morcego",
+  bear: "Urso",
+  // Kallyanach (bênçãos)
+  armament: "Armamento Kallyanach",
+  "draconic-wings": "Asas Dracônicas",
+  "elemental-scales": "Escamas Elementais",
+  "arcane-practice": "Prática Arcana",
+  "draconic-senses": "Sentidos Dracônicos",
+  "dragon-breath": "Sopro de Dragão",
+  // Kobolds (talentos do bando)
+  amontoados: "Amontoados",
+  "armadilha-terrivel": "Armadilha Terrível",
+  diferentao: "Diferentão",
+  "ex-familiar": "Ex-Familiar",
+  "o-ousado": "O Ousado",
+  "os-do-fundo": "Os do Fundo",
+  organizadinhos: "Organizadinhos",
+  "pestes-oportunistas": "Pestes Oportunistas",
+  "somos-explosivos": "Somos Explosivos",
+  "tatica-de-enxame": "Tática de Enxame",
 });
 
 const labelOf = (labels, id) => labels[id] ?? id;

@@ -1,7 +1,8 @@
 import { SOURCE_BASE_BOOK } from "./sources.js";
 import { raceFeatureDescriptions } from "./race-feature-descriptions.js";
+import { createThreatsOfArtonRaces } from "./books/ameacas-de-arton/races.js";
 
-export const races = Object.freeze({
+const baseRaces = Object.freeze({
   human: {
     id: "human",
     source: SOURCE_BASE_BOOK,
@@ -464,6 +465,11 @@ export const races = Object.freeze({
     },
     sourcePage: 31,
   },
+});
+
+export const races = Object.freeze({
+  ...baseRaces,
+  ...createThreatsOfArtonRaces(baseRaces),
 });
 
 export function getRaceFeatureDetails(raceId, choices = null) {
