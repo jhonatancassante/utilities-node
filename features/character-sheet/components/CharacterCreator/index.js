@@ -1,9 +1,16 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import Button from "@/components/Button";
 import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
 import CharacterSheet from "@/features/character-sheet/components/CharacterSheet";
 import CreationWizard from "@/features/character-sheet/components/CreationWizard";
+import {
+  getCharacterFileName,
+  parseCharacterFile,
+  serializeCharacter,
+  snapshotToState,
+} from "@/features/character-sheet/lib/character-file.js";
+import { downloadBlob } from "@/lib/client/files.js";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
 
 import styles from "./index.module.css";
@@ -16,6 +23,10 @@ function CharacterCreator() {
   const [completed, setCompleted] = useState(false);
   const [startLevel, setStartLevel] = useState(1);
   const [levelUpRequest, setLevelUpRequest] = useState(null);
+  // Ficha importada: alimenta a evolução (níveis e escolhas) na remontagem.
+  const [imported, setImported] = useState(null);
+  const [importErrors, setImportErrors] = useState([]);
+  const fileInputRef = useRef(null);
 
   function requestLevelUp(count) {
     setLevelUpRequest((current) => ({ id: (current?.id ?? 0) + 1, count }));
@@ -42,8 +53,61 @@ function CharacterCreator() {
     }
   }
 
+  function handleExport() {
+    const json = serializeCharacter({
+      draft,
+      progression: {
+        levels: character.progressionSummary?.levels,
+        classChoices: character.progressionSummary?.classChoices,
+      },
+      initialMoneyState: character.initialMoneyState,
+      originMoneyBonus: character.originMoneyBonus,
+    });
+
+    downloadBlob(
+      new Blob([json], { type: "application/json" }),
+      getCharacterFileName(draft.name),
+    );
+  }
+
+  async function handleImportFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    if (
+      completed &&
+      !window.confirm("Importar substitui a ficha atual. Deseja continuar?")
+    ) {
+      return;
+    }
+
+    const result = parseCharacterFile(await file.text());
+
+    if (!result.ok) {
+      setImportErrors(result.errors);
+      return;
+    }
+
+    const state = snapshotToState(result.snapshot);
+    setImportErrors([]);
+    setImported({
+      id: (imported?.id ?? 0) + 1,
+      levels: state.progression.levels,
+      classChoices: state.progression.classChoices,
+    });
+    actions.load(state);
+    setCompleted(true);
+    setWizardOpen(false);
+    setStartLevel(1);
+  }
+
   function handleNewSheet() {
     actions.reset();
+    setImported(null);
     setCompleted(false);
     setStartLevel(1);
     setWizardOpen(true);
@@ -67,6 +131,33 @@ function CharacterCreator() {
           <Button onClick={() => setWizardOpen(true)}>
             {character.hasStarted ? "Continuar criação" : "Criar ficha"}
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Importar ficha
+          </Button>
+        </section>
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        aria-label="Importar ficha (arquivo JSON)"
+        onChange={handleImportFile}
+        tabIndex={-1}
+      />
+
+      {importErrors.length > 0 && (
+        <section className={styles.importErrors} role="alert">
+          <h2>Não foi possível importar a ficha</h2>
+          <ul>
+            {importErrors.slice(0, 10).map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -74,6 +165,15 @@ function CharacterCreator() {
         <section className={styles.sheet}>
           <div className={styles.actions}>
             <Button onClick={() => setWizardOpen(true)}>Editar ficha</Button>
+            <Button variant="outline" onClick={handleExport}>
+              Exportar JSON
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              Importar ficha
+            </Button>
             <Button variant="outline" onClick={handleNewSheet}>
               Nova ficha
             </Button>
@@ -111,7 +211,9 @@ function CharacterCreator() {
           escolhas do 1º nível e informa o nível total ao rascunho. */}
       <div hidden={!completed}>
         <CharacterProgression
-          key={draft.classId}
+          key={`${draft.classId}:${imported?.id ?? 0}`}
+          initialLevels={imported?.levels}
+          initialClassChoices={imported?.classChoices}
           levelUpRequest={levelUpRequest}
           draft={draft}
           creationValidation={validation}

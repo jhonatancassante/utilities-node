@@ -114,6 +114,27 @@
   margin: 0;
 }
 
+.importErrors {
+  margin: 20px 0;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-lg);
+  padding: 20px 24px;
+  background: var(--bg-card);
+}
+
+.importErrors h2 {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+}
+
+.importErrors ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
 .errors ul {
   margin: 0;
   padding-left: 20px;
