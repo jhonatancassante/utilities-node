@@ -1,6 +1,6 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import { SOURCE_BASE_BOOK, SOURCE_THREATS_OF_ARTON } from "./sources.js";
 
-export const ammunition = Object.freeze([
+const baseAmmunition = [
   {
     id: "bullets",
     source: SOURCE_BASE_BOOK,
@@ -28,5 +28,17 @@ export const ammunition = Object.freeze([
     name: "Virotes (20)",
     price: 2,
     spaces: 1,
+  },
+];
+
+export const ammunition = Object.freeze([
+  ...baseAmmunition,
+  {
+    id: "darts",
+    source: SOURCE_THREATS_OF_ARTON,
+    sourcePage: 394,
+    name: "Dardos de zarabatana (20)",
+    price: 2,
+    spaces: 0.5,
   },
 ]);
