@@ -165,6 +165,8 @@ export function getOriginStartingItems(originId, choices) {
         quantity: entry.quantity || 1,
         metadata: {
           value: entry.value,
+          // Espaços informados pelo livro para itens fora do catálogo.
+          ...(Number.isFinite(entry.spaces) ? { spaces: entry.spaces } : {}),
           apparentValue: entry.apparentValue,
           actualValue: entry.actualValue,
           selectedSkill,
