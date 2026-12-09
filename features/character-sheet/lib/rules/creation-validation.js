@@ -44,6 +44,8 @@ import {
   applyOriginAttributeBonus,
   getOriginDynamicBonuses,
   getOriginConditionalDefense,
+  combineOriginEffects,
+  getGrantedPowerEffects,
   getOriginEffects,
   mergeOriginEffects,
   validateOriginChoices,
@@ -570,10 +572,16 @@ export function validateCharacterCreation(draft) {
         ...raceGrantedSkills,
         ...(draft.versatilitySkills || []),
       ];
-      const originEffects = getOriginEffects(
-        origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
-        draft.originSpecialSelections,
-        { trainedSkills: originTrainedSkills, raceId: draft.raceId },
+      const originEffects = combineOriginEffects(
+        getOriginEffects(
+          origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
+          draft.originSpecialSelections,
+          { trainedSkills: originTrainedSkills, raceId: draft.raceId },
+        ),
+        getGrantedPowerEffects(draft.deityId ? draft.deityPowers || [] : [], {
+          level: 1,
+          attributes,
+        }),
       );
       const raceEffects = mergeOriginEffects(
         getRacePowerEffects(

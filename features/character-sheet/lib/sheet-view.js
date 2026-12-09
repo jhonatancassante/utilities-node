@@ -36,6 +36,8 @@ import {
 import {
   describeOriginChoices,
   getOriginDefenseTraits,
+  combineOriginEffects,
+  getGrantedPowerEffects,
   getOriginEffects,
   getOriginWeaponBonuses,
 } from "@/features/character-sheet/lib/rules/origin-effects.js";
@@ -627,6 +629,9 @@ const RESISTANCE_LABELS = Object.freeze({
   fear: "medo",
   spirits: "espíritos",
   magic: "magia",
+  divineMagic: "magia divina",
+  poison: "veneno",
+  tormenta: "efeitos da Tormenta",
   traps: "armadilhas",
   movement: "efeitos de movimento",
 });
@@ -682,6 +687,14 @@ export function buildDefenseTraits({ equipmentLoad, originEffects }) {
     ),
   );
 
+  for (const immunity of originEffects?.immunities || []) {
+    lines.push(`Imunidade a ${immunity} (poder concedido).`);
+  }
+
+  if (originEffects?.darkvisionFromPower) {
+    lines.push("Visão no escuro (poder concedido).");
+  }
+
   if (originEffects?.grantsDarkvision) {
     lines.push("Visão no escuro (origem).");
   }
@@ -727,10 +740,21 @@ export function buildSheetView(character) {
   const equipmentLoad =
     progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
 
-  const originEffects = getOriginEffects(
-    draft.originId,
-    draft.originSpecialSelections,
-    { raceId: draft.raceId },
+  const originEffects = combineOriginEffects(
+    getOriginEffects(draft.originId, draft.originSpecialSelections, {
+      raceId: draft.raceId,
+    }),
+    getGrantedPowerEffects(draft.deityId ? draft.deityPowers || [] : [], {
+      level: Math.max(
+        1,
+        Object.values(progressionSummary?.classLevels || {}).reduce(
+          (total, level) => total + level,
+          0,
+        ),
+      ),
+      attributes:
+        progressionSummary?.effectiveAttributes ?? validation.attributes,
+    }),
   );
   const classProficiencies = [
     ...new Set(

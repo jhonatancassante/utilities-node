@@ -5,6 +5,7 @@ import { classes } from "./data/classes.js";
 import { generalPowers } from "./data/general-powers.js";
 import { races } from "./data/races.js";
 import { isWeaponProficient } from "./proficiency.js";
+import { grantedPowerEffects } from "./data/granted-power-effects.js";
 import { skills } from "./data/skills.js";
 import { spells } from "./data/spells/index.js";
 import { ATTRIBUTE_IDS } from "./constants.js";
@@ -148,6 +149,10 @@ export function getOriginEffects(
     shieldDefenseIfProficient: 0,
     hasDarkvisionFromRace: false,
     grantsDarkvision: false,
+    immunities: [],
+    weaponAttackBonuses: [],
+    loadAttribute: null,
+    darkvisionFromPower: false,
   };
   const origin = regionalOriginsById[originId];
 
@@ -284,6 +289,7 @@ export function mergeOriginEffects(raceEffects, originEffects) {
     defenseBonus: raceEffects.defenseBonus + originEffects.defenseBonus,
     additionalMana: raceEffects.additionalMana + originEffects.additionalMana,
     skillBonuses,
+    loadAttribute: raceEffects.loadAttribute || originEffects.loadAttribute,
     originMovement: originEffects.movement,
     originSkillAttributes: originEffects.skillAttributes,
     untrainedSkills: originEffects.untrainedSkills,
@@ -293,6 +299,111 @@ export function mergeOriginEffects(raceEffects, originEffects) {
       ...raceEffects.borrowedClassPowers,
       ...originEffects.borrowedClassPowers,
     ],
+  };
+}
+
+/**
+ * Efeitos numéricos dos poderes concedidos escolhidos, no formato de
+ * `getOriginEffects` (ver `granted-power-effects.js`).
+ *
+ * @param {string[]} powerIds poderes concedidos do personagem
+ * @param {{level?: number, attributes?: object}} context
+ */
+export function getGrantedPowerEffects(
+  powerIds = [],
+  { level = 1, attributes = {} } = {},
+) {
+  const result = getOriginEffects(null);
+
+  for (const id of powerIds) {
+    const effect = grantedPowerEffects[id];
+
+    if (!effect) {
+      continue;
+    }
+
+    sumInto(result.skillBonuses, effect.skillBonuses);
+    sumInto(result.resistances, effect.resistances);
+    sumInto(result.damageReductionByType, effect.damageReductionByType);
+    result.defenseBonus += effect.defenseBonus || 0;
+    result.additionalMana +=
+      (effect.manaPerTwoLevels || 0) * Math.ceil(Math.max(1, level) / 2);
+    result.unarmedDamage += effect.unarmedDamage || 0;
+    result.immunities.push(...(effect.immunities || []));
+    result.weaponDamageBonuses.push(...(effect.weaponDamageBonuses || []));
+    result.weaponAttackBonuses.push(...(effect.weaponAttackBonuses || []));
+    result.weaponProficiencies.push(...(effect.weaponProficiencies || []));
+    result.darkvisionFromPower ||= Boolean(effect.darkvision);
+
+    for (const [skillId, attributeId] of Object.entries(
+      effect.skillBonusFromAttribute || {},
+    )) {
+      result.skillBonuses[skillId] =
+        (result.skillBonuses[skillId] || 0) +
+        Math.max(0, attributes[attributeId] || 0);
+    }
+
+    // Troca de atributo: só vale quando é melhor que o padrão da perícia.
+    for (const [skillId, attributeId] of Object.entries(
+      effect.skillAttributes || {},
+    )) {
+      const current = skills[skillId]?.attribute;
+
+      if (
+        ATTRIBUTE_IDS.includes(attributeId) &&
+        (attributes[attributeId] || 0) > (attributes[current] || 0)
+      ) {
+        result.skillAttributes[skillId] = attributeId;
+      }
+    }
+
+    if (
+      effect.loadAttribute &&
+      (attributes[effect.loadAttribute] || 0) > (attributes.strength || 0)
+    ) {
+      result.loadAttribute = effect.loadAttribute;
+    }
+  }
+
+  return result;
+}
+
+/** Soma dois conjuntos de efeitos no formato de `getOriginEffects`. */
+export function combineOriginEffects(base, extra) {
+  const sum = (a = {}, b = {}) => {
+    const merged = { ...a };
+
+    sumInto(merged, b);
+    return merged;
+  };
+
+  return {
+    ...base,
+    defenseBonus: base.defenseBonus + extra.defenseBonus,
+    additionalMana: base.additionalMana + extra.additionalMana,
+    skillBonuses: sum(base.skillBonuses, extra.skillBonuses),
+    skillAttributes: { ...base.skillAttributes, ...extra.skillAttributes },
+    resistances: sum(base.resistances, extra.resistances),
+    damageReductionByType: sum(
+      base.damageReductionByType,
+      extra.damageReductionByType,
+    ),
+    proficiencies: [...base.proficiencies],
+    weaponProficiencies: [
+      ...new Set([...base.weaponProficiencies, ...extra.weaponProficiencies]),
+    ],
+    weaponDamageBonuses: [
+      ...base.weaponDamageBonuses,
+      ...extra.weaponDamageBonuses,
+    ],
+    weaponAttackBonuses: [
+      ...(base.weaponAttackBonuses || []),
+      ...(extra.weaponAttackBonuses || []),
+    ],
+    unarmedDamage: base.unarmedDamage + extra.unarmedDamage,
+    immunities: [...(base.immunities || []), ...(extra.immunities || [])],
+    loadAttribute: base.loadAttribute || extra.loadAttribute,
+    darkvisionFromPower: base.darkvisionFromPower || extra.darkvisionFromPower,
   };
 }
 
@@ -696,16 +807,47 @@ export function getOriginWeaponBonuses(
     result.threat += rule.threat || 0;
   }
 
+  let grantedAttack = 0;
+  let grantedThreat = 0;
+
+  for (const rule of originEffects.weaponAttackBonuses || []) {
+    if (rule.weapons && !rule.weapons.includes(weapon.id)) {
+      continue;
+    }
+    if (
+      rule.onlyIfProficient &&
+      !(alreadyProficient
+        ? isWeaponProficient(weapon, alreadyProficient)
+        : hasClassWeaponProficiency(weapon, classProficiencies))
+    ) {
+      continue;
+    }
+    grantedAttack += rule.attack || 0;
+    grantedThreat += rule.threat || 0;
+  }
+
+  result.attack += grantedAttack;
+  result.threat += grantedThreat;
+
   if (result.damage) {
     result.lines.push(`Dano +${result.damage} (origem).`);
   }
-  if (result.attack) {
-    result.lines.push(`Ataque +${result.attack} (origem, com escudo pesado).`);
+  const shieldAttack = result.attack - grantedAttack;
+  const shieldThreat = result.threat - grantedThreat;
+
+  if (shieldAttack) {
+    result.lines.push(`Ataque +${shieldAttack} (origem, com escudo pesado).`);
   }
-  if (result.threat) {
+  if (shieldThreat) {
     result.lines.push(
-      `Margem de ameaça +${result.threat} (origem, com escudo pesado).`,
+      `Margem de ameaça +${shieldThreat} (origem, com escudo pesado).`,
     );
+  }
+  if (grantedAttack) {
+    result.lines.push(`Ataque +${grantedAttack} (poder concedido).`);
+  }
+  if (grantedThreat) {
+    result.lines.push(`Margem de ameaça +${grantedThreat} (poder concedido).`);
   }
 
   return result;

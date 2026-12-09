@@ -1,3 +1,8 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+import {
+  heroesClassDevotees,
+  heroesRaceDevotees,
+} from "./books/deuses-de-arton/heroes-devotees.js";
 import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-powers.js";
 
 // Poderes concedidos de Deuses de Arton, agrupados por divindade.
@@ -7,6 +12,20 @@ for (const [powerId, , deityIds] of godsOfArtonGrantedPowerEntries) {
   for (const deityId of deityIds) {
     (godsOfArtonPowersByDeity[deityId] ||= []).push(powerId);
   }
+}
+
+// Soma às listas de devotos as raças e classes de Heróis de Arton (ids
+// reservados em `heroes-devotees.js`), sem mexer em "any".
+function withHeroes(list, deityId, devoteesById) {
+  if (!Array.isArray(list)) {
+    return list;
+  }
+
+  const extra = Object.entries(devoteesById)
+    .filter(([, deityIds]) => deityIds.includes(deityId))
+    .map(([id]) => id);
+
+  return [...new Set([...list, ...extra])];
 }
 
 const baseDeities = {
@@ -397,7 +416,14 @@ export const deities = Object.freeze(
     Object.entries(baseDeities).map(([id, deity]) => [
       id,
       {
+        source: SOURCE_BASE_BOOK,
         ...deity,
+        allowedRaces: withHeroes(deity.allowedRaces, id, heroesRaceDevotees),
+        allowedClasses: withHeroes(
+          deity.allowedClasses,
+          id,
+          heroesClassDevotees,
+        ),
         grantedPowers: [
           ...deity.grantedPowers,
           ...(godsOfArtonPowersByDeity[id] || []),
