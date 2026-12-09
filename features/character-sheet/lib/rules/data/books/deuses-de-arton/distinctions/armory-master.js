@@ -1,4 +1,4 @@
-// Mestre de Armaria (pp. 108–111). Texto parafraseado.
+// Mestre de Armearia (pp. 108–111). Texto parafraseado.
 export const armoryMasterInnovations = [
   [
     "Câmara de Bala (arma)",
@@ -44,7 +44,7 @@ export const armoryMasterInnovations = [
 
 export const armoryMaster = {
   id: "armory-master",
-  name: "Mestre de Armaria",
+  name: "Mestre de Armearia",
   sourcePage: 108,
   summary:
     "Armeiro que domina as técnicas anãs de criar e aprimorar armas de fogo, artista da forja e da pólvora.",

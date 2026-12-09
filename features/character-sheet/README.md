@@ -140,5 +140,6 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 #### Limitações conhecidas (capítulo 3)
 
 - Os avatares dos deuses são fichas de criatura. O criador não tem bestiário, então não são modelados, e o capítulo 4 (Ameaças Divinas) está fora do escopo.
-- A natureza do deus jogável é fixa em "mortal ascendido". O teto de círculo de magia por status não aparece no capítulo, e só Milagre o amplia.
+- A natureza do deus jogável é fixa em "mortal ascendido". Um deus menor mantém os círculos que já lança; só a dádiva Milagre os amplia.
+- Devotos de deus menor em classes divinas só lançam até o círculo máximo que o deus oferece (p. 231). Esse círculo é por deus e não está listado neste livro, então o limite não é aplicado e `maxSpellCircle` fica reservado em `minor-deities.js`.
 - A unicidade do paladino único e a condição "digno" de Rhumnam, da Toga e da Coroa ficam a critério da mesa.
