@@ -198,3 +198,20 @@ describe("character-file", () => {
     expect(getCharacterFileName("")).toBe("ficha-personagem.json");
   });
 });
+
+describe("fontes de golem desperto", () => {
+  test("chassi do golem lista Ameaças de Arton nas fontes da ficha", () => {
+    const base = { ...initialDraft, raceId: "golem" };
+    const sources = (raceSelections) =>
+      buildCharacterSnapshot({
+        draft: { ...base, raceSelections },
+      }).sources.map(({ id }) => id);
+
+    expect(sources({ elementalSource: "fire" })).not.toContain(
+      "ameacas-de-arton",
+    );
+    expect(sources({ elementalSource: "fire", chassis: "barro" })).toContain(
+      "ameacas-de-arton",
+    );
+  });
+});
