@@ -1,0 +1,379 @@
+import { spellsByName } from "@/features/character-sheet/lib/spell-options.js";
+import {
+  getInventoryItemName,
+  inventoryOptions,
+} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+import {
+  getFeatureLabel,
+  getPowerName,
+} from "@/features/character-sheet/lib/labels.js";
+import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
+import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+
+// Dados prontos para a ficha final (abas Defesa, Poderes, Magias e
+// Equipamento). Só monta e formata o que o motor de regras já calculou.
+
+export const SIZE_LABELS = Object.freeze({
+  tiny: "Minúsculo",
+  small: "Pequeno",
+  medium: "Médio",
+  large: "Grande",
+  huge: "Enorme",
+  colossal: "Colossal",
+});
+
+// Descrição de um poder, seja ele geral, da Tormenta, concedido, de origem ou
+// de classe. Devolve texto vazio quando o catálogo não traz descrição.
+export function getPowerDescription(id, classId) {
+  return (
+    generalPowers[id]?.description ||
+    tormentaPowers[id]?.description ||
+    grantedPowers[id]?.description ||
+    originPowers[id]?.description ||
+    (classId &&
+      classPowers[classId]?.find((power) => power.id === id)?.description) ||
+    Object.values(classPowers)
+      .flat()
+      .find((power) => power.id === id)?.description ||
+    ""
+  );
+}
+
+export function getClassFeatureDescription(classId, featureId) {
+  return (
+    classFeatureDescriptions[`${classId}:${featureId}`]?.description ||
+    classFeatureDescriptions[featureId]?.description ||
+    ""
+  );
+}
+
+// Poderes e habilidades da ficha, agrupados em racial, classe e "poderes e
+// benefícios" (gerais, da Tormenta, de origem, divindade e concedidos).
+export function buildPowerGroups({
+  raceId,
+  raceSelections,
+  classId,
+  classFeaturesByLevel,
+  selectedPowerIds = [],
+  powerChoices = [],
+}) {
+  const racial = raceId
+    ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
+        ({ id, name, description }) => ({
+          id: `race-${id}`,
+          name,
+          description: description || "",
+        }),
+      )
+    : [];
+
+  const seenFeatures = new Set();
+  const classEntries = [];
+
+  for (const { classId: levelClassId, features } of classFeaturesByLevel ||
+    []) {
+    for (const featureId of features) {
+      const key = `${levelClassId}:${featureId}`;
+
+      if (!seenFeatures.has(key)) {
+        seenFeatures.add(key);
+        classEntries.push({
+          id: `class-${key}`,
+          name: getFeatureLabel(featureId),
+          description: getClassFeatureDescription(levelClassId, featureId),
+        });
+      }
+    }
+  }
+
+  const counts = new Map();
+  const classOf = new Map();
+
+  for (const id of selectedPowerIds) {
+    counts.set(id, (counts.get(id) || 0) + 1);
+  }
+
+  for (const choice of powerChoices) {
+    counts.set(choice.id, (counts.get(choice.id) || 0) + 1);
+    classOf.set(choice.id, choice.classId);
+  }
+
+  const powers = [];
+
+  for (const [id, count] of counts.entries()) {
+    const owner = classOf.get(id) || classId;
+    const isClassPower = Boolean(
+      classPowers[owner]?.some((power) => power.id === id),
+    );
+    const entry = {
+      id: `power-${id}`,
+      name: count > 1 ? `${getPowerName(id)} (${count}x)` : getPowerName(id),
+      description: getPowerDescription(id, owner),
+    };
+
+    (isClassPower ? classEntries : powers).push(entry);
+  }
+
+  return { racial, classFeatures: classEntries, powers };
+}
+
+// Magias arcanas e divinas compartilham o id: vale a primeira da lista.
+const SPELLS_BY_ID = new Map();
+for (const spell of spellsByName) {
+  if (!SPELLS_BY_ID.has(spell.id)) {
+    SPELLS_BY_ID.set(spell.id, spell);
+  }
+}
+const ARMORS_BY_ID = new Map(armors.map((armor) => [armor.id, armor]));
+
+// 1 quadrado equivale a 1,5 m.
+export function metersToSquares(meters) {
+  return Math.round((meters / 1.5) * 10) / 10;
+}
+
+function movementRow(label, meters) {
+  return { label, meters, squares: metersToSquares(meters) };
+}
+
+export function buildMovementRows(movement) {
+  if (!movement) {
+    return [];
+  }
+
+  const rows = [movementRow("Terrestre", movement.land)];
+
+  if (movement.climbing) {
+    rows.push(movementRow("Escalada", movement.climbing));
+  }
+
+  if (movement.swimming) {
+    rows.push(movementRow("Natação", movement.swimming));
+  }
+
+  if (movement.flight) {
+    rows.push(movementRow("Voo", movement.flight.movement));
+  }
+
+  return rows;
+}
+
+export function buildDefenseBreakdown({ defense, equipmentLoad }) {
+  if (defense === undefined || defense === null) {
+    return null;
+  }
+
+  const armor = equipmentLoad?.armorDefense || 0;
+  const shield = equipmentLoad?.shieldDefense || 0;
+
+  return {
+    total: defense,
+    base: 10,
+    armor,
+    shield,
+    // Atributos, habilidades e itens que somam à Defesa.
+    other: defense - 10 - armor - shield,
+    armorPenalty: equipmentLoad?.armorPenalty || 0,
+  };
+}
+
+export function buildKnownSpells(knownSpellsByClass = {}) {
+  return Object.entries(knownSpellsByClass).flatMap(([classId, ids]) => {
+    const spells = (ids || [])
+      .map((id) => SPELLS_BY_ID.get(id))
+      .filter(Boolean)
+      .map((spell) => ({
+        id: spell.id,
+        name: spell.name,
+        circle: spell.circle,
+        description: spell.description || "",
+      }))
+      .sort(
+        (a, b) => a.circle - b.circle || a.name.localeCompare(b.name, "pt-BR"),
+      );
+
+    return spells.length > 0
+      ? [{ classId, className: classes[classId]?.name || classId, spells }]
+      : [];
+  });
+}
+
+const RANGE_LABELS = Object.freeze({
+  short: "curto",
+  medium: "médio",
+  long: "longo",
+});
+
+const DAMAGE_TYPE_LABELS = Object.freeze({
+  slashing: "corte",
+  piercing: "perfuração",
+  bludgeoning: "impacto",
+  "slashing/piercing": "corte/perfuração",
+});
+
+const plural = (count, one, many) => (count === 1 ? one : many);
+
+const spacesLabel = (spaces) =>
+  Number.isFinite(spaces)
+    ? `${String(spaces).replace(".", ",")} ${plural(spaces, "espaço", "espaços")}`
+    : "";
+
+function weaponDetails(weapon) {
+  return [
+    weapon.damage && `Dano ${weapon.damage}`,
+    weapon.critical && `Crítico ${weapon.critical}`,
+    weapon.range && `Alcance ${RANGE_LABELS[weapon.range] || weapon.range}`,
+    DAMAGE_TYPE_LABELS[weapon.damageType],
+    spacesLabel(weapon.spaces),
+  ].filter(Boolean);
+}
+
+function armorDetails(armor) {
+  return [
+    Number.isFinite(armor.defenseBonus) && `Defesa +${armor.defenseBonus}`,
+    armor.armorPenalty > 0 && `Penalidade de armadura ${armor.armorPenalty}`,
+    spacesLabel(armor.spaces),
+  ].filter(Boolean);
+}
+
+function entryDescription(entry) {
+  if (entry.type === "custom") {
+    return { details: [], description: entry.description || "" };
+  }
+
+  const catalogItem = inventoryOptions.find(
+    (item) => item.type === entry.type && item.id === entry.id,
+  );
+
+  if (!catalogItem) {
+    return { details: [], description: "" };
+  }
+
+  if (entry.type === "weapon") {
+    return { details: weaponDetails(catalogItem), description: "" };
+  }
+
+  if (entry.type === "armor") {
+    return { details: armorDetails(catalogItem), description: "" };
+  }
+
+  return {
+    details: [spacesLabel(catalogItem.spaces)].filter(Boolean),
+    description: catalogItem.effect || "",
+  };
+}
+
+const GROUP_LABELS = Object.freeze({
+  weapon: "Armas",
+  armor: "Armaduras e escudos",
+  item: "Itens",
+  ammunition: "Munição",
+  custom: "Outros itens",
+});
+
+export function buildEquipmentList(equipment, equipmentLoad) {
+  const armor = ARMORS_BY_ID.get(equipment?.armorId);
+  const shield = ARMORS_BY_ID.get(equipment?.shieldId);
+  const groups = new Map();
+  const add = (type, entry) => {
+    if (!groups.has(type)) {
+      groups.set(type, []);
+    }
+    groups.get(type).push(entry);
+  };
+
+  const wornIds = [equipment?.armorId, equipment?.shieldId].filter(Boolean);
+  const inventory = equipment?.items || [];
+
+  // Armadura e escudo em uso também costumam estar no inventário: só entram
+  // à parte quando não estiverem lá.
+  for (const worn of [armor, shield].filter(Boolean)) {
+    if (
+      !inventory.some((entry) => entry.type === "armor" && entry.id === worn.id)
+    ) {
+      add("armor", {
+        id: `worn-${worn.id}`,
+        name: worn.name,
+        quantity: 1,
+        worn: true,
+        details: armorDetails(worn),
+        description: "",
+      });
+    }
+  }
+
+  inventory.forEach((entry, index) => {
+    add(entry.type in GROUP_LABELS ? entry.type : "item", {
+      id: `item-${index}`,
+      name: getInventoryItemName(entry),
+      quantity: entry.quantity ?? 1,
+      worn: entry.type === "armor" && wornIds.includes(entry.id),
+      ...entryDescription(entry),
+    });
+  });
+
+  return {
+    armorName: armor?.name || "",
+    shieldName: shield?.name || "",
+    items: (equipment?.items || []).map((entry) => ({
+      name: getInventoryItemName(entry),
+      quantity: entry.quantity ?? 1,
+    })),
+    groups: Object.keys(GROUP_LABELS)
+      .filter((type) => groups.has(type))
+      .map((type) => ({
+        id: type,
+        label: GROUP_LABELS[type],
+        entries: groups.get(type),
+      })),
+    carriedSpaces: equipmentLoad?.carriedSpaces ?? null,
+    carryingCapacity: equipmentLoad?.carryingCapacity ?? null,
+    overloaded: Boolean(equipmentLoad?.overloaded),
+  };
+}
+
+export function buildSheetView(character) {
+  const { draft, validation, progressionSummary, view, selectedRace } =
+    character;
+  const stats = progressionSummary?.stats ?? validation.derivedStats;
+  const equipmentLoad =
+    progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
+
+  return {
+    name: draft.name.trim() || "Personagem sem nome",
+    imageUrl: draft.imageUrl,
+    subtitle: `${selectedRace?.name || "Raça"} · ${view.summaryClassLabel}`,
+    level: view.summaryLevel,
+    size: SIZE_LABELS[stats?.size] || "—",
+    movement: buildMovementRows(stats?.movement),
+    defense: buildDefenseBreakdown({
+      defense: view.summaryDefense,
+      equipmentLoad,
+    }),
+    powerGroups: buildPowerGroups({
+      raceId: draft.raceId,
+      raceSelections: draft.raceSelections,
+      classId: draft.classId,
+      classFeaturesByLevel:
+        progressionSummary?.classFeaturesByLevel?.length > 0
+          ? progressionSummary.classFeaturesByLevel
+          : [
+              {
+                classId: draft.classId,
+                features: getClassLevelFeatures(draft.classId, 1).features,
+              },
+            ],
+      selectedPowerIds: view.selectedPowerIds,
+      powerChoices: progressionSummary?.powerChoices,
+    }),
+    spells: buildKnownSpells(draft.knownSpellsByClass),
+    equipment: buildEquipmentList(draft.equipment, equipmentLoad),
+  };
+}

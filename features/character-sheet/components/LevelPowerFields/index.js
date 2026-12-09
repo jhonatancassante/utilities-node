@@ -1,4 +1,5 @@
 import SelectField from "@/components/SelectField";
+import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
 import TextField from "@/components/TextField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import {
@@ -212,7 +213,8 @@ function LevelPowerFields({ progress, level }) {
                 .filter((skill) =>
                   entry.power.id === "foco-em-pericia"
                     ? context.character.trainedSkills.includes(skill.id)
-                    : !context.character.trainedSkills.includes(skill.id),
+                    : skill.id === "craft" ||
+                      !context.character.trainedSkills.includes(skill.id),
                 )
                 .map((skill) => (
                   <option key={skill.id} value={skill.id}>
@@ -221,6 +223,23 @@ function LevelPowerFields({ progress, level }) {
                 ))}
             </SelectField>
           )}
+          {entry.power?.id === "treinamento-em-pericia" &&
+            entry.power?.options?.skillId === "craft" && (
+              <PowerChoiceList
+                label="Especialização de Ofício"
+                name="Especialização de Ofício"
+                compact
+                allowEmpty={false}
+                allowCustom
+                options={CRAFT_OPTIONS}
+                selected={entry.power?.options?.craftSpecialization || ""}
+                emptyLabel="Buscar ou criar ofício…"
+                searchPlaceholder="Buscar ou criar ofício…"
+                onChange={(value) =>
+                  updatePowerOption(index, "craftSpecialization", value)
+                }
+              />
+            )}
           {entry.power?.id === "proficiencia" && (
             <SelectField
               label="Proficiência concedida"

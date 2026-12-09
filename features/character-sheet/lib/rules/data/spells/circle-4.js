@@ -155,7 +155,7 @@ export const circle4Spells = {
       summary: "Altera ou apaga lembranças recentes do alvo.",
       target: "1 criatura",
       duration: "instantânea",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Você invade a mente do alvo e modifica ou apaga as memórias que ele possui da última hora.",
       enhancements: [
@@ -337,7 +337,7 @@ export const circle4Spells = {
         "Cria uma aparição baseada no maior medo do alvo, que o persegue e ataca.",
       target: "1 criatura",
       duration: "cena ou até ser descarregada",
-      resistance: "Vontade anula; Fortitude parcial",
+      resistance: "Vontade evita, Fortitude parcial",
       description:
         "Usando os medos subconscientes do alvo, você cria uma imagem daquilo que ele mais teme. Apenas a própria vítima pode ver o Assassino Fantasmagórico com nitidez; outras criaturas presentes (incluindo o conjurador) enxergam apenas um espectro sombrio. Quando você lança a magia, o espectro surge adjacente a você e a vítima faz um teste de Vontade. Se ela passar, percebe que o espectro é uma ilusão e a magia é dissipada. Se falhar, acredita na existência do espectro, que então flutua 18m por rodada em direção à vítima, sempre no fim do seu turno. Ele é incorpóreo e imune a magias (exceto magias que dissipam outras). Se o espectro terminar seu turno adjacente à vítima, ela deve fazer um teste de Fortitude. Se passar, sofre 6d6 pontos de dano de trevas (este dano não pode reduzir o alvo a menos de 0 PV e não o deixa sangrando). Se falhar, sofre um colapso, ficando imediatamente com –1 PV e sangrando. O espectro persegue o alvo implacavelmente. Ele desaparece se o alvo ficar inconsciente ou se afastar além de alcance longo dele, ou se for dissipado.",
     },
@@ -347,7 +347,7 @@ export const circle4Spells = {
       summary: "Assume o controle dos movimentos físicos do alvo.",
       target: "1 criatura",
       duration: "sustentada",
-      resistance: "Fortitude anula",
+      resistance: "Fortitude evita",
       description:
         "A magia manipula o sistema nervoso do alvo. No lançamento e no início de cada turno dele, o alvo faz Fortitude; se passar, a magia termina. Se falhar, suas ações físicas ficam sob controle do conjurador naquele turno. A vítima continua consciente, pode perceber os arredores e falar com esforço, mas não consegue lançar magias. O conjurador precisa manter linha de efeito; se perdê-la, não pode controlar o alvo, que permanece paralisado até o contato ser restabelecido ou a magia terminar.",
     },
@@ -446,7 +446,7 @@ export const circle4Spells = {
         "Cria uma cúpula invisível que impede a aproximação de um tipo de criatura.",
       target: "você",
       duration: "sustentada",
-      resistance: "Vontade anula",
+      resistance: "Vontade evita",
       description:
         "Uma cúpula de energia invisível o cerca e impede a aproximação de um tipo de criatura escolhido: animais, espíritos, monstros ou uma raça de humanoides. Criaturas do tipo escolhido que tentem ficar a menos de 3 m de você fazem Vontade; se falharem, não conseguem se aproximar e gastam a ação, podendo tentar novamente na rodada seguinte. Isso impede ataques corpo a corpo, mas não ataques ou efeitos à distância. Se você tentar se aproximar além do limite, rompe a cúpula e a magia termina.",
       enhancements: [
@@ -588,7 +588,7 @@ export const circle4Spells = {
         "Vincula o corpo do conjurador ao de uma criatura, compartilhando dano e condições.",
       target: "1 criatura",
       duration: "1 dia",
-      resistance: "Fortitude anula",
+      resistance: "Fortitude evita",
       description:
         "Uma marca idêntica surge na pele do conjurador e do alvo, conectando seus corpos. Enquanto a magia durar, sempre que o conjurador sofrer dano ou receber uma condição, o alvo deve fazer um teste de Fortitude; se falhar, sofre a mesma quantidade e tipo de dano ou adquire a mesma condição. A magia termina se o alvo chegar a 0 PV.",
       enhancements: [

@@ -1,0 +1,91 @@
+// Especializações de Ofício. Cada treinamento em Ofício é uma perícia
+// separada, então um personagem pode ter vários (um por escolha de perícia).
+// Os ids são estáveis; textos livres continuam aceitos (ofícios criados).
+
+export const CRAFT_OPTIONS = Object.freeze([
+  { id: "alchemist", name: "Alquimia" },
+  { id: "armorer", name: "Armeiro" },
+  { id: "artisan", name: "Artesão" },
+  { id: "cook", name: "Culinária" },
+  { id: "tailor", name: "Alfaiate" },
+  { id: "masonry", name: "Alvenaria" },
+  { id: "carpenter", name: "Carpinteiro" },
+  { id: "jeweler", name: "Joalheiro" },
+  { id: "farmer", name: "Fazendeiro" },
+  { id: "fisher", name: "Pescador" },
+  { id: "innkeeper", name: "Estalajadeiro" },
+  { id: "scribe", name: "Escriba" },
+  { id: "sculptor", name: "Escultor" },
+  { id: "engineer", name: "Engenhoqueiro" },
+  { id: "painter", name: "Pintor" },
+  { id: "miner", name: "Minerador" },
+  { id: "tattooist", name: "Tatuador" },
+]);
+
+const strip = (value) =>
+  String(value || "")
+    .trim()
+    .toLocaleLowerCase("pt-BR")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "");
+
+// Nomes antigos e variações aceitos para cada id.
+const ALIASES = {
+  alchemist: ["alquimista", "alquimia"],
+  armorer: ["armeiro", "armoreiro"],
+  artisan: ["artesao", "artesa"],
+  cook: ["cozinheiro", "culinaria", "cozinha"],
+  tailor: ["alfaiate"],
+  masonry: ["alvenaria", "pedreiro"],
+  carpenter: ["carpinteiro"],
+  jeweler: ["joalheiro"],
+  farmer: ["fazendeiro"],
+  fisher: ["pescador"],
+  innkeeper: ["estalajadeiro"],
+  scribe: ["escriba"],
+  sculptor: ["escultor"],
+  engineer: ["engenhoqueiro"],
+  painter: ["pintor"],
+  miner: ["minerador", "mineiro"],
+  tattooist: ["tatuador"],
+};
+
+const ALIAS_TO_ID = new Map(
+  Object.entries(ALIASES).flatMap(([id, names]) => [
+    [id, id],
+    ...names.map((name) => [name, id]),
+  ]),
+);
+
+export function normalizeCraftSpecialization(value) {
+  const normalized = strip(value);
+
+  return ALIAS_TO_ID.get(normalized) || normalized;
+}
+
+// Nome exibido: ids conhecidos usam o rótulo; textos livres ficam como foram
+// digitados.
+export function getCraftName(value) {
+  const id = ALIAS_TO_ID.get(strip(value));
+
+  return CRAFT_OPTIONS.find((option) => option.id === id)?.name || value;
+}
+
+// A especialização de uma fonte é uma lista (uma por treinamento em Ofício).
+// Rascunhos antigos guardavam um texto só.
+export function toCraftList(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => String(item ?? ""));
+  }
+
+  return typeof value === "string" && value ? [value] : [];
+}
+
+export function craftMatches(value, id) {
+  const normalized = strip(value);
+
+  return (
+    normalizeCraftSpecialization(value) === id ||
+    (ALIASES[id] || []).some((alias) => normalized.includes(alias))
+  );
+}

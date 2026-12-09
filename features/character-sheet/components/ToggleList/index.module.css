@@ -8,8 +8,35 @@
 .optionGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 8px;
   margin: 10px 0 16px;
+}
+
+.craftEntry {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.craftEntry .withInfo > label {
+  border: 0;
+  padding-left: 2px;
+  background: transparent;
+}
+
+.withInfo {
+  position: relative;
+  min-width: 0;
+}
+
+.withInfo > label {
+  height: 100%;
+  padding-right: 42px;
 }
 
 .switchSelected {

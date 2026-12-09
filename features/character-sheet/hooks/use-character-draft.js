@@ -175,6 +175,10 @@ function useCharacterDraft() {
         setSubmitted(true);
         setHasStarted(true);
       },
+      finish: () => {
+        setSubmitted(true);
+        setHasStarted(true);
+      },
       reset: () => {
         dispatch({ type: "reset" });
         setSubmitted(false);
@@ -256,6 +260,7 @@ function useCharacterDraft() {
     originMoneyBonus,
     initialSpellcastingProgress,
     initialSpellcastingValidation,
+    originEquipmentValid,
     progressionErrors,
     pointBuy: { availablePoints, pointsSpent, remainingPoints },
     sortedRollResults,

@@ -20,7 +20,6 @@ function DeitySection({ character }) {
 
   return (
     <SheetSection
-      step="06"
       title="Devoção"
       description="Uma divindade pode conceder poderes e impor obrigações."
     >
@@ -130,6 +129,7 @@ function DeitySection({ character }) {
           </h3>
           <ToggleList
             name="Poderes concedidos"
+            powerInfo
             options={getPowerOptions(deityPowers, "deityPowers")}
             selected={draft.deityPowers}
             disabledIds={getUnavailablePowerIds("deityPowers")}

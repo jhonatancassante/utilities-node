@@ -9,6 +9,7 @@ const emptyAssignments = () =>
 export const initialDraft = {
   name: "",
   gender: "",
+  imageUrl: "",
   equipment: { armorId: "", shieldId: "", items: [] },
   attributeMethod: "point-buy",
   attributeRolls: emptyAttributes(),
@@ -255,6 +256,7 @@ function reduceDraft(draft, action) {
         ...initialDraft,
         name: draft.name,
         gender: draft.gender,
+        imageUrl: draft.imageUrl,
         classId: draft.classId,
         originId: action.raceId === "golem" ? "" : draft.originId,
         attributeMethod: draft.attributeMethod,

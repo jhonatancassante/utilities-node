@@ -1,4 +1,9 @@
+import { Fragment, useState } from "react";
+
 import CheckboxField from "@/components/CheckboxField";
+import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
+import PowerInfoModal from "@/features/character-sheet/components/PowerInfoModal";
+import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 
 import styles from "./index.module.css";
 
@@ -9,7 +14,11 @@ function ToggleList({
   name,
   disabledIds = [],
   maxSelection = Infinity,
+  skillInfo = false,
+  powerInfo = false,
+  craft,
 }) {
+  const [infoSkillId, setInfoSkillId] = useState(null);
   const selectedCounts = selected.reduce((counts, id) => {
     counts.set(id, (counts.get(id) || 0) + 1);
     return counts;
@@ -80,7 +89,45 @@ function ToggleList({
           );
         }
 
-        return (
+        if (craft && option.id === "craft") {
+          const fieldFor = (checked, onChange, key, blocked = false) => (
+            <div className={styles.withInfo} key={key}>
+              <CheckboxField
+                checked={checked}
+                disabled={!checked && (blocked || limitReached || unavailable)}
+                onChange={onChange}
+                aria-label={option.name}
+              >
+                {option.name}
+              </CheckboxField>
+              {skillInfo && (
+                <SkillInfoButton
+                  label={option.name}
+                  onClick={() => setInfoSkillId(option.id)}
+                />
+              )}
+            </div>
+          );
+          const allChosen = Array.from(
+            { length: selectedCount },
+            (_, index) => craft.values[index],
+          ).every(Boolean);
+
+          return (
+            <Fragment key={option.id}>
+              {Array.from({ length: selectedCount }, (_, index) => (
+                <div className={styles.craftEntry} key={index}>
+                  {fieldFor(true, () => craft.onRemove(index), index)}
+                  {craft.renderPicker(index)}
+                </div>
+              ))}
+              {(selectedCount === 0 || (craft.multiple && allChosen)) &&
+                fieldFor(false, craft.onAdd, "add", limitReached)}
+            </Fragment>
+          );
+        }
+
+        const field = (
           <CheckboxField
             key={option.id}
             checked={isSelected}
@@ -92,11 +139,41 @@ function ToggleList({
             {blocked && <small> — {option.disabledReason}</small>}
           </CheckboxField>
         );
+
+        if (!skillInfo && !powerInfo) {
+          return field;
+        }
+
+        return (
+          <div className={styles.withInfo} key={option.id}>
+            {field}
+            <SkillInfoButton
+              label={option.name}
+              verb={powerInfo ? "Ver descrição de" : "Ver usos de"}
+              onClick={() => setInfoSkillId(option.id)}
+            />
+          </div>
+        );
       })}
       {options.length === 0 && (
         <p className={styles.muted}>Não há opções disponíveis.</p>
       )}
       <span className={styles.srOnly}>{name}</span>
+      {infoSkillId && powerInfo && (
+        <PowerInfoModal
+          powerId={infoSkillId}
+          description={
+            options.find((option) => option.id === infoSkillId)?.description
+          }
+          onClose={() => setInfoSkillId(null)}
+        />
+      )}
+      {infoSkillId && !powerInfo && (
+        <SkillUsesModal
+          skillId={infoSkillId}
+          onClose={() => setInfoSkillId(null)}
+        />
+      )}
     </div>
   );
 }

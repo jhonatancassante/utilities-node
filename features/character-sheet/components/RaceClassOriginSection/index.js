@@ -1,7 +1,6 @@
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ClassSection from "@/features/character-sheet/components/ClassSection";
-import RaceSection from "@/features/character-sheet/components/RaceSection";
 import { sortedOptions } from "@/features/character-sheet/lib/creation-view.js";
 import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -17,7 +16,6 @@ function RaceClassOriginSection({ character }) {
 
   return (
     <SheetSection
-      step="02"
       title="Raça, classe e origem"
       description="Defina de onde veio e como enfrentará o mundo."
     >
@@ -78,7 +76,6 @@ function RaceClassOriginSection({ character }) {
       </SheetFieldGrid>
 
       <ClassSection character={character} />
-      <RaceSection character={character} />
     </SheetSection>
   );
 }

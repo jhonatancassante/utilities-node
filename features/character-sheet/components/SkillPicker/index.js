@@ -1,7 +1,11 @@
+import { useState } from "react";
+
 import FieldError from "@/components/FieldError";
 import FieldGroup from "@/components/FieldGroup";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
-import ToggleList from "@/features/character-sheet/components/ToggleList";
+import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
+import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
+import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import { getSkillName } from "@/features/character-sheet/lib/labels.js";
 
 import SheetSection, {
@@ -12,6 +16,7 @@ import styles from "./index.module.css";
 
 function SkillPicker({ character }) {
   const { draft, actions, view, getFieldErrors } = character;
+  const [usesSkillId, setUsesSkillId] = useState(null);
   const {
     classSkillRules,
     expectedClassSkills,
@@ -23,7 +28,6 @@ function SkillPicker({ character }) {
 
   return (
     <SheetSection
-      step="04"
       title="Perícias"
       description="Treinamentos da classe e perícias adicionais por Inteligência."
     >
@@ -33,6 +37,11 @@ function SkillPicker({ character }) {
           {fixedSkills.map((id) => (
             <span className={styles.pill} key={id}>
               {getSkillName(id)}
+              <SkillInfoButton
+                inline
+                label={getSkillName(id)}
+                onClick={() => setUsesSkillId(id)}
+              />
             </span>
           ))}
         </div>
@@ -75,6 +84,11 @@ function SkillPicker({ character }) {
                       }
                     />
                     {getSkillName(id)}
+                    <SkillInfoButton
+                      inline
+                      label={getSkillName(id)}
+                      onClick={() => setUsesSkillId(id)}
+                    />
                   </label>
                 ))}
               </div>
@@ -88,7 +102,10 @@ function SkillPicker({ character }) {
           Perícias adicionais da classe ({draft.classSkills.length}/
           {expectedClassSkills})
         </h3>
-        <ToggleList
+        <SkillToggleList
+          character={character}
+          source="classSkills"
+
           name="Perícias da classe"
           options={(classSkillRules?.chooseFrom || []).map((id) => ({
             id,
@@ -115,14 +132,8 @@ function SkillPicker({ character }) {
           ]}
           maxSelection={expectedClassSkills}
           onToggle={(id) => actions.changeArray("classSkills", id)}
+          skillInfo
         />
-        {
-          <CraftSpecializationField
-            character={character}
-            source={"classSkills"}
-            selected={draft.classSkills}
-          />
-        }
         <FieldError id="class-skills-error">
           {getFieldErrors(
             "perícia(s) entre as opções da classe",
@@ -136,21 +147,18 @@ function SkillPicker({ character }) {
         </h3>
         {intelligenceCount > 0 ? (
           <>
-            <ToggleList
+            <SkillToggleList
+              character={character}
+              source="intelligenceSkills"
+
               name="Perícias de Inteligência"
               options={intelligenceOptions}
               selected={draft.intelligenceSkills}
               disabledIds={getUnavailableSkillIds("intelligenceSkills")}
               maxSelection={intelligenceCount}
               onToggle={(id) => actions.changeArray("intelligenceSkills", id)}
+              skillInfo
             />
-            {
-              <CraftSpecializationField
-                character={character}
-                source={"intelligenceSkills"}
-                selected={draft.intelligenceSkills}
-              />
-            }
             <FieldError id="intelligence-skills-error">
               {getFieldErrors("inteligência concede").join(" ")}
             </FieldError>
@@ -161,6 +169,12 @@ function SkillPicker({ character }) {
           </SheetHelper>
         )}
       </SheetSubSection>
+      {usesSkillId && (
+        <SkillUsesModal
+          skillId={usesSkillId}
+          onClose={() => setUsesSkillId(null)}
+        />
+      )}
     </SheetSection>
   );
 }

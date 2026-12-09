@@ -22,7 +22,6 @@ function EquipmentSection({ character }) {
 
   return (
     <SheetSection
-      step="07"
       title="Equipamentos e carga"
       description="Selecione armadura, escudo e itens transportados para atualizar Defesa, perícias e deslocamento."
     >

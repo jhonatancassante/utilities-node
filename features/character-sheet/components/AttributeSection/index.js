@@ -1,18 +1,36 @@
 import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
 import HelpToggle from "@/components/HelpToggle";
-import SelectField from "@/components/SelectField";
 import { attributeValues } from "@/features/character-sheet/lib/creation-view.js";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
   ATTRIBUTE_POINT_BUY_COSTS,
+  FREE_ATTRIBUTE_MAX,
+  FREE_ATTRIBUTE_MIN,
 } from "@/features/character-sheet/lib/rules/constants.js";
 
 import SheetSection, {
   SheetHelper,
 } from "@/features/character-sheet/components/SheetSection";
 import styles from "./index.module.css";
+
+const METHOD_TABS = [
+  { id: "free", label: "Livre" },
+  { id: "roll", label: "Dados" },
+  { id: "point-buy", label: "Pontos" },
+];
+
+const METHOD_DESCRIPTIONS = {
+  "point-buy": "Distribua os 10 pontos da compra de atributos.",
+  roll: "Distribua os modificadores obtidos nas rolagens.",
+  free: "Defina cada atributo com o valor que a mesa combinou.",
+};
+
+const freeValues = Array.from(
+  { length: FREE_ATTRIBUTE_MAX - FREE_ATTRIBUTE_MIN + 1 },
+  (_, index) => FREE_ATTRIBUTE_MIN + index,
+);
 
 function AttributeSection({ character }) {
   const {
@@ -24,26 +42,35 @@ function AttributeSection({ character }) {
     sortedRollResults,
   } = character;
   const { pointsSpent, remainingPoints } = pointBuy;
+  const method = draft.attributeMethod || "point-buy";
 
   return (
-    <SheetSection
-      step="03"
-      title="Atributos"
-      description={
-        draft.attributeMethod === "point-buy"
-          ? "Distribua os 10 pontos da compra de atributos."
-          : "Distribua os modificadores obtidos nas rolagens."
-      }
-    >
-      <SelectField
-        label="Método de distribuição"
-        value={draft.attributeMethod}
-        onChange={(event) => actions.setAttributeMethod(event.target.value)}
+    <SheetSection title="Atributos" description={METHOD_DESCRIPTIONS[method]}>
+      <div
+        className={styles.methodTabs}
+        role="tablist"
+        aria-label="Método de distribuição"
       >
-        <option value="point-buy">Compra de pontos</option>
-        <option value="roll">Rolagem de atributos</option>
-      </SelectField>
-      {draft.attributeMethod === "point-buy" ? (
+        {METHOD_TABS.map((tab) => (
+          <button
+            type="button"
+            role="tab"
+            key={tab.id}
+            aria-selected={method === tab.id}
+            className={
+              method === tab.id
+                ? `${styles.methodTab} ${styles.methodTabActive}`
+                : styles.methodTab
+            }
+            onClick={() =>
+              method !== tab.id && actions.setAttributeMethod(tab.id)
+            }
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {method === "free" ? null : method === "point-buy" ? (
         <div className={styles.pointBuy}>
           <div>
             <span>Pontos utilizados</span>
@@ -113,7 +140,25 @@ function AttributeSection({ character }) {
           return (
             <label className={styles.attribute} key={attribute}>
               <span>{ATTRIBUTE_LABELS[attribute]}</span>
-              {draft.attributeMethod === "point-buy" ? (
+              {method === "free" ? (
+                <select
+                  value={draft.baseAttributes[attribute]}
+                  onChange={(event) =>
+                    actions.setNested(
+                      "baseAttributes",
+                      attribute,
+                      Number(event.target.value),
+                    )
+                  }
+                >
+                  {freeValues.map((value) => (
+                    <option value={value} key={value}>
+                      {value > 0 ? "+" : ""}
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              ) : method === "point-buy" ? (
                 <select
                   value={draft.baseAttributes[attribute]}
                   onChange={(event) =>

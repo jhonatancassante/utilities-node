@@ -1,4 +1,5 @@
 import { resolveSorcererBloodline } from "./bloodlines.js";
+import { normalizeCraftSpecialization } from "./craft.js";
 import { calculateSkillBonus } from "./calculations.js";
 import {
   canChooseDeity,
@@ -775,7 +776,35 @@ export function validateCharacterProgression({
 
     if (entry.power.id === "treinamento-em-pericia") {
       const skillId = entry.power.options?.skillId;
-      if (!skills[skillId] || effectiveTrainedSkills.includes(skillId)) {
+      const craftSpecialization = String(
+        entry.power.options?.craftSpecialization || "",
+      ).trim();
+      const previousCrafts = powerChoices
+        .slice(0, -1)
+        .filter(
+          (choice) =>
+            choice.id === "treinamento-em-pericia" &&
+            choice.options?.skillId === "craft",
+        )
+        .map((choice) =>
+          normalizeCraftSpecialization(choice.options?.craftSpecialization),
+        );
+
+      // Ofício pode ser treinado de novo, desde que com outra especialização.
+      if (skillId === "craft") {
+        if (
+          !craftSpecialization ||
+          previousCrafts.includes(
+            normalizeCraftSpecialization(craftSpecialization),
+          )
+        ) {
+          errors.push(
+            `Nível ${characterLevel}: escolha uma especialização de Ofício diferente das já escolhidas para Treinamento em Perícia.`,
+          );
+        } else if (!effectiveTrainedSkills.includes("craft")) {
+          effectiveTrainedSkills.push("craft");
+        }
+      } else if (!skills[skillId] || effectiveTrainedSkills.includes(skillId)) {
         errors.push(
           `Nível ${characterLevel}: escolha uma perícia válida ainda não treinada para Treinamento em Perícia.`,
         );

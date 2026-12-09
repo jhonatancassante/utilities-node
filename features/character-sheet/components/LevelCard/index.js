@@ -1,9 +1,5 @@
 import Button from "@/components/Button";
-import {
-  getPowerOptions,
-  powerCatalogs,
-} from "@/features/character-sheet/lib/power-options.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { buildLevelModel } from "@/features/character-sheet/lib/level-model.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -14,34 +10,9 @@ import { classOptions } from "@/features/character-sheet/lib/progression-options
 import styles from "./index.module.css";
 
 function LevelCard({ progress, entry, index }) {
-  const { getLevelContext, handleClassChange, setLevels } = progress;
-  const context = getLevelContext(index);
-  const { classId, classLevel } = context;
-  const powerType = entry.power?.type || "";
-  const powerOptions = powerType
-    ? getPowerOptions({
-        type: powerType,
-        classId,
-        character: context.character,
-        selectedPowers: context.selectedPowers,
-      })
-    : [];
-  const selectedPower =
-    powerCatalogs[powerType]?.[classId]?.find?.(
-      ({ id }) => id === entry.power?.id,
-    ) ||
-    powerCatalogs[powerType]?.[entry.power?.id] ||
-    classPowers[classId]?.find(({ id }) => id === entry.power?.id);
-  const level = {
-    entry,
-    index,
-    context,
-    classId,
-    classLevel,
-    powerType,
-    powerOptions,
-    selectedPower,
-  };
+  const { handleClassChange, setLevels } = progress;
+  const level = buildLevelModel(progress, entry, index);
+  const { classId, classLevel } = level;
 
   return (
     <article className={styles.levelCard} key={index}>

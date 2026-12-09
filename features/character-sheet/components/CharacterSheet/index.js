@@ -1,0 +1,289 @@
+import { useState } from "react";
+
+import Button from "@/components/Button";
+import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
+import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
+import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
+import { canLevelUp } from "@/features/character-sheet/lib/level-up.js";
+import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
+import {
+  ATTRIBUTE_IDS,
+  ATTRIBUTE_LABELS,
+} from "@/features/character-sheet/lib/rules/constants.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+
+import styles from "./index.module.css";
+
+const TABS = [
+  { id: "defense", label: "Defesa", icon: "fa-shield-alt" },
+  { id: "powers", label: "Poderes", icon: "fa-bolt" },
+  { id: "spells", label: "Magias", icon: "fa-magic" },
+  { id: "equipment", label: "Equipamento", icon: "fa-suitcase" },
+];
+
+const signed = (value) => (value > 0 ? `+${value}` : String(value));
+
+function Stat({ label, value }) {
+  return (
+    <div className={styles.stat}>
+      <span>{label}</span>
+      <strong>{value ?? "—"}</strong>
+    </div>
+  );
+}
+
+function DefenseTab({ sheet }) {
+  const { defense } = sheet;
+
+  if (!defense) {
+    return <p className={styles.muted}>Defesa indisponível.</p>;
+  }
+
+  const parts = [
+    ["Base", defense.base],
+    ["Armadura", defense.armor],
+    ["Escudo", defense.shield],
+    ["Atributos e habilidades", defense.other],
+  ];
+
+  return (
+    <div className={styles.defense}>
+      <div className={styles.defenseTotal}>
+        <strong>{defense.total}</strong>
+        <span>Defesa</span>
+      </div>
+      <ul className={styles.defenseParts}>
+        {parts.map(([label, value]) => (
+          <li key={label}>
+            <span>{label}</span>
+            <strong>{signed(value)}</strong>
+          </li>
+        ))}
+      </ul>
+      <p className={styles.muted}>
+        Penalidade de armadura: {defense.armorPenalty}
+      </p>
+    </div>
+  );
+}
+
+function PowersTab({ sheet }) {
+  const { racial, classFeatures, powers } = sheet.powerGroups;
+
+  return (
+    <CollapsibleList
+      empty="Nenhum poder ou habilidade."
+      groups={[
+        { id: "racial", label: "Habilidades raciais", entries: racial },
+        {
+          id: "class",
+          label: "Habilidades e poderes de classe",
+          entries: classFeatures,
+        },
+        { id: "powers", label: "Poderes e benefícios", entries: powers },
+      ]}
+    />
+  );
+}
+
+function SpellsTab({ sheet }) {
+  return (
+    <CollapsibleList
+      empty="Este personagem não conhece magias."
+      groups={sheet.spells.map((group) => ({
+        id: group.classId,
+        label: `Magias de ${group.className}`,
+        entries: group.spells.map((spell) => ({
+          id: spell.id,
+          name: spell.name,
+          badge: `${spell.circle}º círculo`,
+          description: spell.description,
+        })),
+      }))}
+    />
+  );
+}
+
+function EquipmentTab({ sheet }) {
+  const { equipment } = sheet;
+
+  return (
+    <>
+      <CollapsibleList
+        empty="Nenhum item."
+        groups={equipment.groups.map((group) => ({
+          id: group.id,
+          label: group.label,
+          entries: group.entries.map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            badge:
+              entry.quantity > 1
+                ? `×${entry.quantity}`
+                : entry.worn
+                  ? "Em uso"
+                  : undefined,
+            details: entry.details,
+            description: entry.description,
+          })),
+        }))}
+      />
+      {equipment.carriedSpaces !== null && (
+        <p className={equipment.overloaded ? styles.alert : styles.muted}>
+          Carga: {equipment.carriedSpaces}/{equipment.carryingCapacity} espaços
+          {equipment.overloaded && " — sobrecarregado"}
+        </p>
+      )}
+    </>
+  );
+}
+
+// Ficha final do personagem: cabeçalho, atributos, deslocamento, perícias e
+// abas de Defesa, Poderes, Magias e Equipamento.
+function CharacterSheet({ character, onLevelUp }) {
+  const { view, draft } = character;
+  const sheet = buildSheetView(character);
+  const [tab, setTab] = useState("defense");
+  const [usesSkillId, setUsesSkillId] = useState(null);
+
+  return (
+    <article className={styles.sheet}>
+      <header className={styles.header}>
+        <CharacterPortrait url={sheet.imageUrl} name={draft.name} />
+        <div className={styles.identity}>
+          <h2>{sheet.name}</h2>
+          <p>{sheet.subtitle}</p>
+          <p className={styles.muted}>Nível {sheet.level}</p>
+          {onLevelUp && (
+            <Button
+              className={styles.levelUp}
+              icon="fa-arrow-up"
+              disabled={!canLevelUp(sheet.level)}
+              onClick={onLevelUp}
+            >
+              Subir de nível
+            </Button>
+          )}
+        </div>
+        <div className={styles.vitals}>
+          <Stat label="PV" value={view.summaryHitPoints} />
+          <Stat label="PM" value={view.summaryMana} />
+          <Stat label="Defesa" value={view.summaryDefense} />
+        </div>
+      </header>
+
+      <section className={styles.panel} aria-label="Atributos">
+        <ul className={styles.attributes}>
+          {ATTRIBUTE_IDS.map((id) => (
+            <li key={id}>
+              <strong>
+                {view.summaryAttributes?.[id] === undefined
+                  ? "—"
+                  : signed(view.summaryAttributes[id])}
+              </strong>
+              <span>{ATTRIBUTE_LABELS[id]}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className={styles.panel} aria-label="Tamanho e deslocamento">
+        <div className={styles.movement}>
+          <div>
+            <span>Tamanho</span>
+            <strong>{sheet.size}</strong>
+          </div>
+          {sheet.movement.map((row) => (
+            <div key={row.label}>
+              <span>{row.label}</span>
+              <strong>
+                {row.meters} m ({row.squares} q)
+              </strong>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className={styles.columns}>
+        <section className={styles.panel} aria-label="Detalhes da ficha">
+          <div className={styles.tabs} role="tablist" aria-label="Seções">
+            {TABS.map((item) => (
+              <button
+                type="button"
+                role="tab"
+                key={item.id}
+                aria-selected={tab === item.id}
+                className={
+                  tab === item.id
+                    ? `${styles.tab} ${styles.tabActive}`
+                    : styles.tab
+                }
+                onClick={() => setTab(item.id)}
+              >
+                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel">
+            {tab === "defense" && <DefenseTab sheet={sheet} />}
+            {tab === "powers" && <PowersTab sheet={sheet} />}
+            {tab === "spells" && <SpellsTab sheet={sheet} />}
+            {tab === "equipment" && <EquipmentTab sheet={sheet} />}
+          </div>
+        </section>
+
+        <section className={styles.panel} aria-label="Perícias">
+          <h3>Perícias</h3>
+          <ul className={styles.skills}>
+            {view.summarySkillRows.map((skill) => (
+              <li
+                key={skill.id}
+                className={skill.trained ? styles.trained : ""}
+              >
+                <button
+                  type="button"
+                  className={styles.skillButton}
+                  onClick={() =>
+                    setUsesSkillId(skills[skill.id] ? skill.id : "craft")
+                  }
+                  aria-label={`Ver usos de ${skill.name}`}
+                >
+                  <span>
+                    {skill.trained && (
+                      <i className="fas fa-check" aria-hidden="true"></i>
+                    )}{" "}
+                    {skill.name}
+                    {skill.trainedOnly && (
+                      <span title="Exige treinamento"> ⭐</span>
+                    )}
+                    {skills[skill.id]?.armorPenalty && (
+                      <span title="Sofre penalidade de armadura"> 🛡️</span>
+                    )}
+                  </span>
+                  <strong>
+                    {skill.score === null || skill.score === undefined
+                      ? "—"
+                      : signed(skill.score)}
+                  </strong>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className={styles.muted}>
+            ⭐ Exige treinamento · 🛡️ Sofre penalidade de armadura
+          </p>
+        </section>
+      </div>
+
+      {usesSkillId && (
+        <SkillUsesModal
+          skillId={usesSkillId}
+          onClose={() => setUsesSkillId(null)}
+        />
+      )}
+    </article>
+  );
+}
+
+export default CharacterSheet;

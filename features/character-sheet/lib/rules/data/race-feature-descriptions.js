@@ -74,7 +74,7 @@ export const raceFeatureDescriptions = Object.freeze({
   "spawn-of-tormenta": {
     name: "Cria da Tormenta",
     description:
-      "Você é uma criatura do tipo monstro e recebe +5 em testes de resistência contra efeitos causados por lefou e pela Tormenta.",
+      "Você é uma criatura do tipo monstro e recebe +5 em testes de resistência contra efeitos causados por lefeu e pela Tormenta.",
   },
   deformity: {
     name: "Deformidade",

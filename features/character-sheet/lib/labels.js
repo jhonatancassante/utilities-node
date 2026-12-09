@@ -1,3 +1,4 @@
+import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
 import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -42,12 +43,9 @@ export const PROFICIENCY_LABELS = Object.freeze({
 });
 
 // Especialização de Ofício escolhida na ficha.
-export const CRAFT_SPECIALIZATION_LABELS = Object.freeze({
-  alchemist: "Alquimista",
-  cook: "Cozinheiro",
-  farmer: "Fazendeiro",
-  miner: "Minerador",
-});
+export const CRAFT_SPECIALIZATION_LABELS = Object.freeze(
+  Object.fromEntries(CRAFT_OPTIONS.map(({ id, name }) => [id, name])),
+);
 
 // Especialização de perícia citada em pré-requisitos (ex.: Ofício (Alquimia)).
 export const SKILL_REQUIREMENT_SPECIALIZATION_LABELS = Object.freeze({

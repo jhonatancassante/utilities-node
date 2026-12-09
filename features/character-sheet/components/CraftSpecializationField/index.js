@@ -1,7 +1,8 @@
-import SelectField from "@/components/SelectField";
-import TextField from "@/components/TextField";
-import { getCraftSpecializationLabel } from "@/features/character-sheet/lib/labels.js";
+import CraftPicker from "@/features/character-sheet/components/CraftPicker";
+import { toCraftList } from "@/features/character-sheet/lib/rules/craft.js";
 
+// Especialização de Ofício para fontes que não usam interruptores (perícias
+// fixas, escolhas únicas). Mostra um seletor por treinamento em Ofício.
 function CraftSpecializationField({
   character,
   source,
@@ -9,48 +10,51 @@ function CraftSpecializationField({
   allowedOptions = [],
 }) {
   const { draft, actions, getFieldErrors } = character;
-  if (!selected.includes("craft")) {
+  const count = selected.filter((id) => id === "craft").length;
+
+  if (count === 0) {
     return null;
   }
 
+  const error = getFieldErrors("treinamento em ofício")[0];
+
   if (allowedOptions.length > 0) {
     return (
-      <SelectField
-        label="Especialização de Ofício"
-        errorId="origin-craft-error"
-        error={getFieldErrors("treinamento em ofício")[0]}
+      <CraftPicker
+        character={character}
+        allowedIds={allowedOptions}
         value={draft.originSpecialSelections.craftSpecialization || ""}
-        onChange={(event) =>
+        onChange={(id) =>
           actions.setNested(
             "originSpecialSelections",
             "craftSpecialization",
-            event.target.value,
+            id,
           )
         }
-      >
-        <option value="">Selecione</option>
-        {allowedOptions.map((specialization) => (
-          <option value={specialization} key={specialization}>
-            {getCraftSpecializationLabel(specialization)}
-          </option>
-        ))}
-      </SelectField>
+        error={error}
+        errorId="origin-craft-error"
+      />
     );
   }
 
-  return (
-    <TextField
-      label="Especialização de Ofício"
+  const values = toCraftList(draft.skillSpecializations[source]);
+
+  return Array.from({ length: count }, (_, index) => (
+    <CraftPicker
+      key={index}
+      character={character}
+      label={count > 1 ? `Especialização de Ofício ${index + 1}` : undefined}
+      value={values[index] || ""}
+      onChange={(id) => {
+        const next = Array.from({ length: count }, (_, i) => values[i] || "");
+
+        next[index] = id;
+        actions.setNested("skillSpecializations", source, next);
+      }}
+      error={index === 0 ? error : undefined}
       errorId={"craft-" + source + "-error"}
-      error={getFieldErrors("treinamento em ofício")[0]}
-      value={draft.skillSpecializations[source] || ""}
-      onChange={(event) =>
-        actions.setNested("skillSpecializations", source, event.target.value)
-      }
-      placeholder="Ex.: Armeiro, alquimista, mineiro..."
-      maxLength={60}
     />
-  );
+  ));
 }
 
 export default CraftSpecializationField;
