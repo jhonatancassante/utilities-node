@@ -171,6 +171,14 @@ export function getOriginEffects(
       (result.attributeBonus[selections.attribute] || 0) + 1;
   }
 
+  // Duplo Feérico copiando Magias: aprende uma magia e recebe +1 PM.
+  if (
+    origin.choice === "classFeature" &&
+    String(selections.featureId || "").endsWith("spellcasting")
+  ) {
+    result.additionalMana += 1;
+  }
+
   if (origin.choice === "tattoo" && selections.tattoo === "defense") {
     result.defenseBonus += 1;
   }
