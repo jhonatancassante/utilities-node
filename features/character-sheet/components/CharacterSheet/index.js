@@ -63,6 +63,15 @@ function DefenseTab({ sheet }) {
       <p className={styles.muted}>
         Penalidade de armadura: {defense.armorPenalty}
       </p>
+      {sheet.defenseTraits?.length > 0 && (
+        <ul className={styles.defenseParts}>
+          {sheet.defenseTraits.map((line) => (
+            <li key={line}>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

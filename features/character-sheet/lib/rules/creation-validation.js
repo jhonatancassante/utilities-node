@@ -37,6 +37,7 @@ import {
 import {
   applyOriginAttributeBonus,
   getOriginDynamicBonuses,
+  getOriginConditionalDefense,
   getOriginEffects,
   mergeOriginEffects,
   validateOriginChoices,
@@ -553,7 +554,7 @@ export function validateCharacterCreation(draft) {
       const originEffects = getOriginEffects(
         origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
         draft.originSpecialSelections,
-        { trainedSkills: originTrainedSkills },
+        { trainedSkills: originTrainedSkills, raceId: draft.raceId },
       );
       const raceEffects = mergeOriginEffects(
         getRacePowerEffects(
@@ -611,7 +612,12 @@ export function validateCharacterCreation(draft) {
           equipmentLoad.equipmentManaBonus +
           raceEffects.additionalMana +
           originDynamic.additionalMana,
-        otherDefense: raceEffects.defenseBonus,
+        otherDefense:
+          raceEffects.defenseBonus +
+          getOriginConditionalDefense(originEffects, {
+            equipment: draft.equipment,
+            classProficiencies: characterClass?.proficiencies || [],
+          }),
         additionalFlight: raceEffects.flight,
         additionalHitPoints:
           (raceEffects.hitPointsFromKeyAttribute

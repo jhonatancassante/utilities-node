@@ -3,6 +3,7 @@ import { classFeatureDescriptions } from "./data/class-feature-descriptions.js";
 import { classProgressions } from "./data/class-progressions.js";
 import { classes } from "./data/classes.js";
 import { generalPowers } from "./data/general-powers.js";
+import { races } from "./data/races.js";
 import { skills } from "./data/skills.js";
 import { spells } from "./data/spells/index.js";
 import { ATTRIBUTE_IDS } from "./constants.js";
@@ -121,7 +122,7 @@ const sumInto = (target, source = {}) => {
 export function getOriginEffects(
   originId,
   selections = {},
-  { trainedSkills = [] } = {},
+  { trainedSkills = [], raceId = null } = {},
 ) {
   const result = {
     attributeBonus: {},
@@ -136,6 +137,15 @@ export function getOriginEffects(
     untrainedSkills: [],
     proficiencies: [],
     borrowedClassPowers: [],
+    resistances: {},
+    damageReductionByType: {},
+    weaponProficiencies: [],
+    weaponDamageBonuses: [],
+    weaponConditionals: [],
+    whenNoHeavyArmor: { damageReduction: 0, weaponDamage: 0 },
+    unarmedDamage: 0,
+    shieldDefenseIfProficient: 0,
+    hasDarkvisionFromRace: false,
   };
   const origin = regionalOriginsById[originId];
 
@@ -166,6 +176,28 @@ export function getOriginEffects(
     }
   }
 
+  sumInto(result.resistances, effects.resistances);
+  sumInto(result.damageReductionByType, effects.damageReductionByType);
+  result.weaponProficiencies.push(...(effects.weaponProficiencies || []));
+  result.weaponDamageBonuses.push(...(effects.weaponDamageBonuses || []));
+  result.weaponConditionals.push(...(effects.weaponConditionals || []));
+  result.whenNoHeavyArmor = {
+    damageReduction: effects.whenNoHeavyArmor?.damageReduction || 0,
+    weaponDamage: effects.whenNoHeavyArmor?.weaponDamage || 0,
+  };
+  result.unarmedDamage = effects.unarmedDamage || 0;
+  result.shieldDefenseIfProficient = effects.shieldDefenseIfProficient || 0;
+
+  // Visão no escuro, ou +2 em Percepção para quem já a possui pela raça.
+  if (effects.darkvisionOrPerception) {
+    result.hasDarkvisionFromRace = Boolean(races[raceId]?.traits?.darkvision);
+
+    if (result.hasDarkvisionFromRace) {
+      result.skillBonuses.perception =
+        (result.skillBonuses.perception || 0) + effects.darkvisionOrPerception;
+    }
+  }
+
   if (origin.choice === "attribute" && selections.attribute) {
     result.attributeBonus[selections.attribute] =
       (result.attributeBonus[selections.attribute] || 0) + 1;
@@ -181,6 +213,10 @@ export function getOriginEffects(
 
   if (origin.choice === "tattoo" && selections.tattoo === "defense") {
     result.defenseBonus += 1;
+  }
+
+  if (origin.choice === "tattoo" && selections.tattoo === "spellResistance") {
+    result.resistances.magic = (result.resistances.magic || 0) + 2;
   }
 
   if (origin.choice === "classPower") {
@@ -244,6 +280,7 @@ export function mergeOriginEffects(raceEffects, originEffects) {
     originSkillAttributes: originEffects.skillAttributes,
     untrainedSkills: originEffects.untrainedSkills,
     originProficiencies: originEffects.proficiencies,
+    originCombat: originEffects,
     borrowedClassPowers: [
       ...raceEffects.borrowedClassPowers,
       ...originEffects.borrowedClassPowers,
@@ -478,4 +515,143 @@ export function describeOriginChoices(originId, selections = {}, labels = {}) {
   }
 
   return lines;
+}
+
+const WEAPON_PROFICIENCY_CATEGORY = Object.freeze({
+  simple: "simple-weapons",
+  martial: "martial-weapons",
+  firearms: "firearms",
+});
+
+// Proficiência por categoria (a da classe); armas exóticas só entram por
+// proficiência específica.
+function hasClassWeaponProficiency(weapon, classProficiencies = []) {
+  const category = WEAPON_PROFICIENCY_CATEGORY[weapon.proficiency];
+
+  return (
+    Boolean(category) &&
+    (category === "simple-weapons" || classProficiencies.includes(category))
+  );
+}
+
+const hasEquipped = (equipment = {}, weaponId, shieldId) =>
+  (equipment.items || []).some(
+    ({ type, id }) => type === "weapon" && id === weaponId,
+  ) &&
+  (!shieldId || equipment.shieldId === shieldId);
+
+/**
+ * Bônus de Defesa condicionais ao equipamento: Legionário (gládio + escudo
+ * pesado) e Andarilho Ubaneri (escudo, se a classe já tinha a proficiência).
+ */
+export function getOriginConditionalDefense(
+  originEffects,
+  { equipment = {}, classProficiencies = [] } = {},
+) {
+  if (!originEffects) {
+    return 0;
+  }
+
+  let bonus = 0;
+
+  for (const rule of originEffects.weaponConditionals || []) {
+    if (rule.defense && hasEquipped(equipment, rule.weapon, rule.withShield)) {
+      bonus += rule.defense;
+    }
+  }
+
+  if (
+    originEffects.shieldDefenseIfProficient &&
+    equipment.shieldId &&
+    classProficiencies.includes("shields")
+  ) {
+    bonus += originEffects.shieldDefenseIfProficient;
+  }
+
+  return bonus;
+}
+
+/**
+ * Resistências e redução de dano da origem, já considerando a armadura.
+ * `resistances`: bônus em testes de resistência por alvo.
+ */
+export function getOriginDefenseTraits(
+  originEffects,
+  { wearingHeavyArmor = false } = {},
+) {
+  if (!originEffects) {
+    return { resistances: {}, damageReduction: 0, damageReductionByType: {} };
+  }
+
+  return {
+    resistances: { ...originEffects.resistances },
+    damageReduction: wearingHeavyArmor
+      ? 0
+      : originEffects.whenNoHeavyArmor.damageReduction,
+    damageReductionByType: { ...originEffects.damageReductionByType },
+  };
+}
+
+/**
+ * Bônus de uma arma específica vindos da origem. Retorna números a somar
+ * (`damage`, `attack`, `threat`) e frases curtas para a ficha.
+ */
+export function getOriginWeaponBonuses(
+  originEffects,
+  weapon,
+  { equipment = {}, classProficiencies = [], wearingHeavyArmor = false } = {},
+) {
+  const result = { damage: 0, attack: 0, threat: 0, lines: [] };
+
+  if (!originEffects || !weapon) {
+    return result;
+  }
+
+  if (originEffects.weaponProficiencies.includes(weapon.id)) {
+    result.lines.push("Proficiência da origem.");
+  }
+
+  for (const rule of originEffects.weaponDamageBonuses) {
+    if (rule.weapons && !rule.weapons.includes(weapon.id)) {
+      continue;
+    }
+    if (
+      rule.onlyIfProficient &&
+      !hasClassWeaponProficiency(weapon, classProficiencies)
+    ) {
+      continue;
+    }
+    result.damage += rule.bonus;
+  }
+
+  const savage = originEffects.whenNoHeavyArmor.weaponDamage;
+
+  if (savage && !wearingHeavyArmor) {
+    result.damage += savage;
+  }
+
+  for (const rule of originEffects.weaponConditionals) {
+    if (
+      rule.weapon !== weapon.id ||
+      !hasEquipped(equipment, rule.weapon, rule.withShield)
+    ) {
+      continue;
+    }
+    result.attack += rule.attack || 0;
+    result.threat += rule.threat || 0;
+  }
+
+  if (result.damage) {
+    result.lines.push(`Dano +${result.damage} (origem).`);
+  }
+  if (result.attack) {
+    result.lines.push(`Ataque +${result.attack} (origem, com escudo pesado).`);
+  }
+  if (result.threat) {
+    result.lines.push(
+      `Margem de ameaça +${result.threat} (origem, com escudo pesado).`,
+    );
+  }
+
+  return result;
 }

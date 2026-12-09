@@ -30,7 +30,12 @@ import {
   getGrantedSpellDifficulty,
   getGrantedSpells,
 } from "@/features/character-sheet/lib/rules/granted-spells.js";
-import { describeOriginChoices } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import {
+  describeOriginChoices,
+  getOriginDefenseTraits,
+  getOriginEffects,
+  getOriginWeaponBonuses,
+} from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
 
 // Dados prontos para a ficha final (abas Defesa, Poderes, Magias e
@@ -365,6 +370,7 @@ const RANGE_LABELS = Object.freeze({
   short: "curto",
   medium: "médio",
   long: "longo",
+  special: "especial",
 });
 
 const DAMAGE_TYPE_LABELS = Object.freeze({
@@ -421,7 +427,11 @@ function entryDescription(entry) {
     : null;
 
   if (entry.type === "weapon") {
-    return { details: weaponDetails(catalogItem), description: "", spaces };
+    return {
+      details: weaponDetails(catalogItem),
+      description: catalogItem.description || "",
+      spaces,
+    };
   }
 
   if (entry.type === "armor") {
@@ -443,7 +453,36 @@ const GROUP_LABELS = Object.freeze({
   custom: "Outros itens",
 });
 
-export function buildEquipmentList(equipment, equipmentLoad) {
+// Bônus de arma vindos da origem (proficiência, dano, ataque, ameaça).
+function annotateWeaponWithOrigin(description, entry, context) {
+  if (entry.type !== "weapon" || !context.originEffects) {
+    return description;
+  }
+
+  const weapon = inventoryOptions.find(
+    (item) => item.type === "weapon" && item.id === entry.id,
+  );
+  const { lines } = getOriginWeaponBonuses(
+    context.originEffects,
+    weapon,
+    context,
+  );
+
+  return lines.length === 0
+    ? description
+    : {
+        ...description,
+        description: [description.description, ...lines]
+          .filter(Boolean)
+          .join(" "),
+      };
+}
+
+export function buildEquipmentList(
+  equipment,
+  equipmentLoad,
+  { originEffects = null, classProficiencies = [] } = {},
+) {
   const armor = ARMORS_BY_ID.get(equipment?.armorId);
   const shield = ARMORS_BY_ID.get(equipment?.shieldId);
   const groups = new Map();
@@ -481,7 +520,12 @@ export function buildEquipmentList(equipment, equipmentLoad) {
       name: getInventoryItemName(entry),
       quantity: entry.quantity ?? 1,
       worn: entry.type === "armor" && wornIds.includes(entry.id),
-      ...entryDescription(entry),
+      ...annotateWeaponWithOrigin(entryDescription(entry), entry, {
+        originEffects,
+        equipment,
+        classProficiencies,
+        wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
+      }),
     });
   });
 
@@ -503,6 +547,76 @@ export function buildEquipmentList(equipment, equipmentLoad) {
     carryingCapacity: equipmentLoad?.carryingCapacity ?? null,
     overloaded: Boolean(equipmentLoad?.overloaded),
   };
+}
+
+const RESISTANCE_LABELS = Object.freeze({
+  fear: "medo",
+  spirits: "espíritos",
+  magic: "magia",
+  traps: "armadilhas",
+  movement: "efeitos de movimento",
+});
+
+const REDUCTION_LABELS = Object.freeze({
+  cold: "frio",
+  darkness: "trevas",
+  fire: "fogo",
+  acid: "ácido",
+});
+
+// Resistências e reduções de dano (equipamento e origem) para a aba Defesa.
+export function buildDefenseTraits({ equipmentLoad, originEffects }) {
+  const combat = equipmentLoad?.combatEffects || {};
+  const origin = getOriginDefenseTraits(originEffects, {
+    wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
+  });
+  const lines = [];
+  const resistances = { ...origin.resistances };
+
+  if (combat.magicResistance) {
+    resistances.magic = (resistances.magic || 0) + combat.magicResistance;
+  }
+
+  for (const [target, bonus] of Object.entries(resistances)) {
+    lines.push(
+      `Resistência a ${RESISTANCE_LABELS[target] || target} +${bonus}.`,
+    );
+  }
+
+  const reduction = (combat.damageReduction || 0) + origin.damageReduction;
+
+  if (reduction) {
+    lines.push(`Redução de dano ${reduction}.`);
+  }
+
+  const byType = { ...origin.damageReductionByType };
+
+  for (const [type, amount] of Object.entries(
+    combat.damageReductionByType || {},
+  )) {
+    byType[type] = (byType[type] || 0) + amount;
+  }
+
+  for (const [type, amount] of Object.entries(byType)) {
+    lines.push(`Redução de ${REDUCTION_LABELS[type] || type} ${amount}.`);
+  }
+
+  if (originEffects?.unarmedDamage) {
+    lines.push(
+      `+${originEffects.unarmedDamage} em rolagens de dano com armas naturais e ataques desarmados.`,
+    );
+  }
+
+  if (
+    originEffects?.whenNoHeavyArmor?.weaponDamage &&
+    !equipmentLoad?.wearingHeavyArmor
+  ) {
+    lines.push(
+      `+${originEffects.whenNoHeavyArmor.weaponDamage} em rolagens de dano com armas (sem armadura pesada).`,
+    );
+  }
+
+  return lines;
 }
 
 // Experiência necessária para alcançar o nível (tabela do livro, p. 35).
@@ -527,6 +641,20 @@ export function buildSheetView(character) {
   const stats = progressionSummary?.stats ?? validation.derivedStats;
   const equipmentLoad =
     progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
+
+  const originEffects = getOriginEffects(
+    draft.originId,
+    draft.originSpecialSelections,
+    { raceId: draft.raceId },
+  );
+  const classProficiencies = [
+    ...new Set(
+      [
+        draft.classId,
+        ...Object.keys(progressionSummary?.classLevels || {}),
+      ].flatMap((classId) => classes[classId]?.proficiencies || []),
+    ),
+  ];
 
   return {
     name: draft.name.trim() || "Personagem sem nome",
@@ -570,6 +698,10 @@ export function buildSheetView(character) {
         progressionSummary?.effectiveAttributes ?? validation.attributes,
       level: view.summaryLevel,
     }),
-    equipment: buildEquipmentList(draft.equipment, equipmentLoad),
+    defenseTraits: buildDefenseTraits({ equipmentLoad, originEffects }),
+    equipment: buildEquipmentList(draft.equipment, equipmentLoad, {
+      originEffects,
+      classProficiencies,
+    }),
   };
 }
