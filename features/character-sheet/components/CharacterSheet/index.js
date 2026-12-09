@@ -168,6 +168,7 @@ function CharacterSheet({ character, onLevelUp }) {
             <Button
               className={styles.levelUp}
               icon="fa-arrow-up"
+              iconOnlyOnMobile
               disabled={!canLevelUp(sheet.level)}
               onClick={onLevelUp}
             >
@@ -228,10 +229,11 @@ function CharacterSheet({ character, onLevelUp }) {
                     ? `${styles.tab} ${styles.tabActive}`
                     : styles.tab
                 }
+                title={item.label}
                 onClick={() => setTab(item.id)}
               >
                 <i className={`fas ${item.icon}`} aria-hidden="true"></i>
-                <span>{item.label}</span>
+                <span className={styles.tabLabel}>{item.label}</span>
               </button>
             ))}
           </div>

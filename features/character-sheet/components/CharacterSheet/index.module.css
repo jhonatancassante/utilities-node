@@ -179,6 +179,25 @@
   white-space: nowrap;
 }
 
+/* Em telas estreitas as abas mostram só o ícone; o nome continua para o leitor
+   de tela. */
+@media (max-width: 600px) {
+  .tabLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tab {
+    position: relative;
+    font-size: 1.1rem;
+  }
+}
+
 .tabActive {
   border-bottom-color: var(--accent);
   color: var(--accent);
