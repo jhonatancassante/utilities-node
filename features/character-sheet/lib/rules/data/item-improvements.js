@@ -1,3 +1,5 @@
+import { threatsOfArtonItemImprovements } from "./books/ameacas-de-arton/item-improvements.js";
+
 export const superiorItemPriceIncreases = Object.freeze({
   1: 300,
   2: 3000,
@@ -12,7 +14,7 @@ export const superiorItemDifficultyIncreases = Object.freeze({
   4: 20,
 });
 
-export const itemImprovements = Object.freeze([
+const baseItemImprovements = [
   {
     id: "adjusted",
     name: "Ajustada",
@@ -252,4 +254,9 @@ export const itemImprovements = Object.freeze([
     effect: { defenseBonus: 2 },
     effectDescription: "Concede +2 na Defesa.",
   },
+];
+
+export const itemImprovements = Object.freeze([
+  ...baseItemImprovements,
+  ...threatsOfArtonItemImprovements,
 ]);

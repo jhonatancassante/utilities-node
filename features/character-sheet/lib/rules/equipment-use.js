@@ -121,6 +121,13 @@ export function calculateEquipmentEffects({
     notes.push(`${shield.name} ocupa uma das mãos.`);
   }
 
+  // Armadura e escudo equipados também podem conceder bônus de perícia.
+  for (const piece of [armor, shield]) {
+    for (const [skillId, amount] of Object.entries(piece?.skillBonuses || {})) {
+      addTo(skillBonuses, skillId, amount);
+    }
+  }
+
   function applyItemBenefits(item) {
     for (const [skillId, amount] of Object.entries(item.skillBonuses || {})) {
       if (item.requiresDeity && !hasDeity) {

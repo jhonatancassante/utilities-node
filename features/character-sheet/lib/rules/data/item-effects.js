@@ -1,3 +1,5 @@
+import { threatsOfArtonItemEffects } from "./books/ameacas-de-arton/item-effects.js";
+
 // Efeitos de itens gerais (Tabela 3-6 e descrições, pp. 157–161 do livro).
 //
 // - `slot`: "worn" (precisa ser vestido) ou "held" (precisa ser empunhado,
@@ -11,7 +13,7 @@
 //   de magia ficam só no texto, pois dependem da situação de jogo.
 const SAVES = { fortitude: 1, reflexes: 1, will: 1 };
 
-export const itemEffects = Object.freeze({
+const baseItemEffects = {
   // Equipamento de aventura
   "holy-symbol": {
     slot: "worn",
@@ -226,4 +228,9 @@ export const itemEffects = Object.freeze({
     hands: 1,
     effect: "+1 na CD das magias arcanas.",
   },
+};
+
+export const itemEffects = Object.freeze({
+  ...baseItemEffects,
+  ...threatsOfArtonItemEffects,
 });

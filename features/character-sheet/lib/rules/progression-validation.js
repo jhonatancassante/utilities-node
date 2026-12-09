@@ -1179,6 +1179,7 @@ export function validateCharacterProgression({
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+        armorIgnoresMovementPenalty: equipmentLoad.armorIgnoresMovementPenalty,
         overloaded: equipmentLoad.overloaded,
         armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
         maxDexterityInHeavyArmor: equipmentLoad.maxDexterityInHeavyArmor,
