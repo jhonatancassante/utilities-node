@@ -44,6 +44,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
         general: ["dodge"],
         tormenta: ["x"],
         race: [],
+        distinction: [],
       });
     });
   });

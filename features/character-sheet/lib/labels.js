@@ -1,3 +1,7 @@
+import {
+  distinctionPowers,
+  distinctions,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
 import { suraggelHeritages } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.js";
 import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
 import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
@@ -200,8 +204,13 @@ export function getPowerName(id) {
     generalPowers[id]?.name ??
     grantedPowers[id]?.name ??
     tormentaPowers[id]?.name ??
+    distinctionPowers[id]?.name ??
     allClassPowers.find((power) => power.id === id)?.name ??
     spells.find((spell) => spell.id === id)?.name ??
     id
   );
+}
+
+export function getDistinctionName(id) {
+  return distinctions[id]?.name ?? id;
 }

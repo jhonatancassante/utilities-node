@@ -63,6 +63,15 @@ import {
 } from "./origin-effects.js";
 import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
 import {
+  getDistinctionEffects,
+  validateDistinctionPowerOptions,
+} from "./distinctions.js";
+import {
+  DISTINCTION_MINIMUM_LEVEL,
+  distinctionPowers,
+  distinctions,
+} from "./data/books/deuses-de-arton/distinctions/index.js";
+import {
   collectProficiencies,
   getChoosableProficiencies,
 } from "./proficiency.js";
@@ -218,6 +227,9 @@ function getPowerCatalog(type) {
   if (type === "tormenta") {
     return tormentaPowers;
   }
+  if (type === "distinction") {
+    return distinctionPowers;
+  }
   return null;
 }
 
@@ -246,7 +258,9 @@ function validatePowerChoice({
 }) {
   if (
     !choice ||
-    !["class", "general", "tormenta", "race"].includes(choice.type)
+    !["class", "general", "tormenta", "race", "distinction"].includes(
+      choice.type,
+    )
   ) {
     return "Escolha um poder válido para este nível.";
   }
@@ -303,12 +317,27 @@ function validatePowerChoice({
         choice.id === "foco-em-arma"
           ? [...character.proficiencies, "chosen-weapon"]
           : character.proficiencies,
-      powers: [...selectedPowers.general, ...selectedPowers.class],
+      powers: [
+        ...selectedPowers.general,
+        ...selectedPowers.class,
+        ...selectedPowers.distinction,
+      ],
       tormentaPowers: selectedPowers.tormenta,
     });
 
     if (!requirements.eligible) {
       return `Pré-requisitos não atendidos para ${power.name}: ${requirements.missing.join(", ")}.`;
+    }
+
+    if (choice.type === "distinction") {
+      const optionError = validateDistinctionPowerOptions(
+        power,
+        choice.options,
+        selectedPowers.options,
+      );
+      if (optionError) {
+        return optionError;
+      }
     }
 
     if (!power.repeatable && selectedPowers[choice.type].includes(choice.id)) {
@@ -475,9 +504,24 @@ export function validateCharacterProgression({
   equipment = {},
   originId = null,
   originSelections = {},
+  distinctionIds = [],
 } = {}) {
   const errors = [];
   const classLevels = {};
+
+  if (
+    !Array.isArray(distinctionIds) ||
+    distinctionIds.some((id) => !distinctions[id]) ||
+    new Set(distinctionIds).size !== distinctionIds.length
+  ) {
+    errors.push("Escolha apenas distinções válidas, sem repetir.");
+    distinctionIds = [];
+  }
+  if (distinctionIds.length && levels.length < DISTINCTION_MINIMUM_LEVEL) {
+    errors.push(
+      `Distinções exigem personagem de nível ${DISTINCTION_MINIMUM_LEVEL} ou superior.`,
+    );
+  }
   const effectiveAttributes = { ...attributes };
   const effectiveTrainedSkills = [...trainedSkills];
   // Ofícios específicos (criação e Treinamento em Perícia), para pré-requisitos.
@@ -488,6 +532,7 @@ export function validateCharacterProgression({
     general: [],
     tormenta: [],
     race: [],
+    distinction: [],
     options: [],
   };
   const racePowerChoices = [];
@@ -838,9 +883,14 @@ export function validateCharacterProgression({
       grantedPowers: deityPowers,
       knownSpellIds: effectiveKnownSpellIds,
       selectedSchoolsByClass,
-      powers: [...selectedPowers.general, ...selectedPowers.class],
+      powers: [
+        ...selectedPowers.general,
+        ...selectedPowers.class,
+        ...selectedPowers.distinction,
+      ],
       tormentaPowers: [...selectedPowers.tormenta],
       classPowerIds: [...selectedPowers.class],
+      distinctionIds,
     };
 
     const error = validatePowerChoice({
@@ -1379,6 +1429,11 @@ export function validateCharacterProgression({
         effectiveAttributes[attributeId] =
           (effectiveAttributes[attributeId] || 0) + amount;
       }
+      const distinctionEffects = getDistinctionEffects({
+        distinctionIds,
+        distinctionPowerIds: selectedPowers.distinction,
+        attributes: effectiveAttributes,
+      });
       const originDynamic = getOriginDynamicBonuses(originEffects, {
         attributes: effectiveAttributes,
         level: characterLevel,
@@ -1394,6 +1449,7 @@ export function validateCharacterProgression({
         additionalManaBonusAttributes: [...manaBonusAttributes],
         additionalMana:
           raceEffects.additionalMana +
+          distinctionEffects.mana +
           originDynamic.additionalMana +
           equipmentLoad.equipmentManaBonus +
           getBroadDevotionMana(
@@ -1427,7 +1483,9 @@ export function validateCharacterProgression({
         additionalHitPoints:
           (raceEffects.hitPointsFromKeyAttribute
             ? effectiveAttributes[keyAttribute] || 0
-            : 0) + originDynamic.additionalHitPoints,
+            : 0) +
+          originDynamic.additionalHitPoints +
+          distinctionEffects.hitPoints,
         additionalFlight: raceEffects.flight,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
@@ -1497,6 +1555,8 @@ export function validateCharacterProgression({
                     (raceEffects.skillBonuses[skillId] || 0) +
                     (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
                     (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
+                    (distinctionEffects.skillBonuses[skillId] || 0) +
+                    (distinctionEffects.skillAttributeBonuses[skillId] || 0) +
                     (equipmentLoad.skillPenalties?.[skillId] || 0),
                   raceId,
                   raceChoices,

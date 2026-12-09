@@ -1,5 +1,9 @@
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import {
+  distinctionPowers,
+  distinctions,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+import {
   ammunition,
   armors,
   classes,
@@ -71,12 +75,15 @@ const POWER_CATALOGS = {
   general: idSet(generalPowers),
   tormenta: idSet(tormentaPowers),
   race: idSet(racePowers),
+  distinction: idSet(distinctionPowers),
   class: classPowerIds,
 };
+const distinctionIds = idSet(Object.values(distinctions));
 const allPowerIds = new Set([
   ...POWER_CATALOGS.general,
   ...POWER_CATALOGS.tormenta,
   ...POWER_CATALOGS.race,
+  ...POWER_CATALOGS.distinction,
   ...classPowerIds,
   ...idSet(grantedPowers),
   ...idSet(originPowers),
@@ -99,6 +106,7 @@ const powerSources = sourceMap(
   grantedPowers,
   originPowers,
   classPowerList,
+  distinctionPowers,
 );
 // Fonte de cada item do inventário, por tipo (os ids são únicos só por tipo).
 const INVENTORY_SOURCES = {
@@ -304,6 +312,9 @@ function validateDraft(draft, errors) {
   checkId(errors, classIds, draft.classId, "Classe");
   checkId(errors, originIds, draft.originId, "Origem");
   checkId(errors, deityIds, draft.deityId, "Divindade", { allowEmpty: true });
+  if (draft.distinctionIds !== undefined) {
+    checkIdList(errors, distinctionIds, draft.distinctionIds, "Distinção");
+  }
 
   [
     "racialSkills",
