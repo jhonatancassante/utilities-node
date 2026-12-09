@@ -113,3 +113,10 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - Classe `friar` (`data/classes.js`, `class-progressions.js`, `spellcasting.js`, `class-powers/friar.js`): 12 PV (+3), 6 PM por nível, magias divinas como o clérigo, Erudição, Versiculário, Dádiva da Fé e Solo Santificado, mais 29 poderes de frade.
 - Devoção: o Frade escolhe uma divindade ou o Panteão (como o clérigo) e recebe dois poderes concedidos.
 - Pré-requisitos novos: `spell:<id>` (magia conhecida) e `trained:craft-<especialização>` também na progressão, via `craftSkillIds`.
+
+### Heranças do suraggel e Linhagem Abençoada (Deuses de Arton)
+
+- `lib/rules/data/books/deuses-de-arton/suraggel-heritages.js` traz as 22 heranças planares (pp. 36–37). Escolher uma (escolha opcional `heritage` da raça suraggel, com as opções em `raceSelections.heritageOptions`) substitui a Luz Sagrada/Sombra Profana: sem bônus de perícia da linhagem e sem a magia Luz/Escuridão.
+- `lib/rules/suraggel-heritage.js` valida as opções e devolve os efeitos no formato de `getOriginEffects` (`getSuraggelHeritageEffects`), somados por `combineOriginEffects` na criação, na progressão e na ficha. Ligados ao motor: +1 no atributo de Al-Gazara, perícias, Defesa, PM, RD, PV por patamar, movimento e PM do Nivenciuén, bônus de ataque e proficiências do Werra, +2 espaços de carga do Odisseia e a magia do Magika. As demais (Serena, Solaris, Sombria, Pyra, Skerry, Pelágia, Ramknal, Formas Selvagens) aparecem descritas, com as escolhas registradas.
+- A magia singular `grantedSpell` do suraggel (Luz/Escuridão), que antes não era lida, agora aparece na ficha.
+- Linhagem Abençoada (`sorcererBloodlines.blessed`, p. 33): deus maior, magia divina de 1º círculo, poder concedido a partir do 2º nível, magias divinas de até 1º/3º/5º círculo por patamar e +1 em Sabedoria na herança superior (`lib/rules/bloodlines.js`). O custo –1 PM da herança aprimorada e a troca diária da superior ficam descritivos.
