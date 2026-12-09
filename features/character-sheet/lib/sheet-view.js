@@ -24,6 +24,7 @@ import {
   parseClassPowerRef,
 } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
+import { getSuraggelHeritageEffects } from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
@@ -740,20 +741,32 @@ export function buildSheetView(character) {
   const equipmentLoad =
     progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
 
+  const characterLevel = Math.max(
+    1,
+    Object.values(progressionSummary?.classLevels || {}).reduce(
+      (total, level) => total + level,
+      0,
+    ),
+  );
   const originEffects = combineOriginEffects(
-    getOriginEffects(draft.originId, draft.originSpecialSelections, {
-      raceId: draft.raceId,
-    }),
-    getGrantedPowerEffects(draft.deityId ? draft.deityPowers || [] : [], {
-      level: Math.max(
-        1,
-        Object.values(progressionSummary?.classLevels || {}).reduce(
-          (total, level) => total + level,
-          0,
-        ),
+    combineOriginEffects(
+      getOriginEffects(draft.originId, draft.originSpecialSelections, {
+        raceId: draft.raceId,
+      }),
+      getGrantedPowerEffects(
+        [
+          ...(draft.deityId ? draft.deityPowers || [] : []),
+          ...(progressionSummary?.bloodlineGrantedPowerIds || []),
+        ],
+        {
+          level: characterLevel,
+          attributes:
+            progressionSummary?.effectiveAttributes ?? validation.attributes,
+        },
       ),
-      attributes:
-        progressionSummary?.effectiveAttributes ?? validation.attributes,
+    ),
+    getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
+      level: characterLevel,
     }),
   );
   const classProficiencies = [
@@ -799,7 +812,10 @@ export function buildSheetView(character) {
                 features: getClassLevelFeatures(draft.classId, 1).features,
               },
             ],
-      selectedPowerIds: view.selectedPowerIds,
+      selectedPowerIds: [
+        ...view.selectedPowerIds,
+        ...(progressionSummary?.bloodlineGrantedPowerIds || []),
+      ],
       powerChoices: progressionSummary?.powerChoices,
       originId: draft.originId,
       originSelections: draft.originSpecialSelections,

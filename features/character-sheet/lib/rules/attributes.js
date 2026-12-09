@@ -127,6 +127,17 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
     }
   }
 
+  // Herança de Al-Gazara (suraggel): +1 no atributo sorteado.
+  const randomAttribute = choices.heritageOptions?.attribute;
+
+  if (
+    raceId === "suraggel" &&
+    choices.heritage === "al-gazara" &&
+    attributes.names.includes(randomAttribute)
+  ) {
+    result[randomAttribute] = (result[randomAttribute] || 0) + 1;
+  }
+
   return result;
 }
 

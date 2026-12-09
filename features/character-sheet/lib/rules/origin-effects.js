@@ -291,6 +291,7 @@ export function mergeOriginEffects(raceEffects, originEffects) {
     skillBonuses,
     loadAttribute: raceEffects.loadAttribute || originEffects.loadAttribute,
     originMovement: originEffects.movement,
+    loadCapacityBonus: originEffects.loadCapacityBonus || 0,
     originSkillAttributes: originEffects.skillAttributes,
     untrainedSkills: originEffects.untrainedSkills,
     originProficiencies: originEffects.proficiencies,
@@ -388,7 +389,14 @@ export function combineOriginEffects(base, extra) {
       base.damageReductionByType,
       extra.damageReductionByType,
     ),
-    proficiencies: [...base.proficiencies],
+    movement: base.movement + (extra.movement || 0),
+    hitPoints: base.hitPoints + (extra.hitPoints || 0),
+    hitPointsPerLevel: base.hitPointsPerLevel + (extra.hitPointsPerLevel || 0),
+    loadCapacityBonus:
+      (base.loadCapacityBonus || 0) + (extra.loadCapacityBonus || 0),
+    proficiencies: [
+      ...new Set([...base.proficiencies, ...(extra.proficiencies || [])]),
+    ],
     weaponProficiencies: [
       ...new Set([...base.weaponProficiencies, ...extra.weaponProficiencies]),
     ],

@@ -1,4 +1,5 @@
 import { classes as classesById } from "./data/classes.js";
+import { validateSuraggelHeritage } from "./suraggel-heritage.js";
 import { deities as deitiesById } from "./data/deities.js";
 import { generalPowers as generalPowersById } from "./data/general-powers.js";
 import { origins } from "./data/origins.js";
@@ -556,6 +557,7 @@ const RACE_CHOICE_ERROR_NAMES = Object.freeze({
   chassis: "o chassi",
   golemSize: "o tamanho do golem",
   energySource: "a fonte de energia",
+  heritage: "a herança planar",
 });
 
 const ENERGY_SOURCE_ERROR_NAMES = Object.freeze({
@@ -856,6 +858,16 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
     if (chassisError) {
       errors.push(chassisError);
+    }
+  }
+
+  if (raceId === "suraggel" && selections.heritage) {
+    const heritageErrors = validateSuraggelHeritage(selections);
+
+    if (heritageErrors.length > 0) {
+      errors.push(...heritageErrors);
+    } else {
+      selected.heritageOptions = selections.heritageOptions || {};
     }
   }
 

@@ -1,4 +1,9 @@
-import { resolveSorcererBloodline } from "./bloodlines.js";
+import {
+  getBloodlineGrantedPowerIds,
+  getBloodlineSpellAccess,
+  getBloodlineTier,
+  resolveSorcererBloodline,
+} from "./bloodlines.js";
 import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.js";
 import { calculateSkillBonus } from "./calculations.js";
 import {
@@ -56,6 +61,7 @@ import {
   getOriginEffects,
   mergeOriginEffects,
 } from "./origin-effects.js";
+import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
 import {
   collectProficiencies,
   getChoosableProficiencies,
@@ -92,13 +98,16 @@ function getKnownSpellIdsAtProgression({
   const result = [...knownSpellIds];
 
   if (classLevels.arcanist > 0) {
-    const bloodlineChoices = classChoices.arcanist?.bloodlineChoices || {};
-    if (
-      classChoices.arcanist?.bloodlineId === "fey" &&
-      bloodlineChoices.spellId
-    ) {
-      result.push(bloodlineChoices.spellId);
-    }
+    result.push(
+      ...getBloodlineSpellAccess(
+        classChoices,
+        getBloodlineTier(
+          powerChoices
+            .filter((choice) => choice.classId === "arcanist")
+            .map(({ id }) => id),
+        ),
+      ).fixedSpellIds,
+    );
   }
 
   for (const [classId, classLevel] of Object.entries(classLevels)) {
@@ -126,13 +135,14 @@ function getKnownSpellIdsAtProgression({
     const fixedSpellIds = selectedClassPowerData
       .map((power) => power?.effect?.learnSpell)
       .filter((spellId) => typeof spellId === "string");
-    if (
-      classId === "arcanist" &&
-      classChoices.arcanist?.bloodlineId === "fey" &&
-      classChoices.arcanist.bloodlineChoices?.spellId
-    ) {
-      additionalKnownSpells += 1;
-      fixedSpellIds.push(classChoices.arcanist.bloodlineChoices.spellId);
+    if (classId === "arcanist") {
+      const { fixedSpellIds: bloodlineSpellIds } = getBloodlineSpellAccess(
+        classChoices,
+        getBloodlineTier(selectedClassPowerChoices.map(({ id }) => id)),
+      );
+
+      additionalKnownSpells += bloodlineSpellIds.length;
+      fixedSpellIds.push(...bloodlineSpellIds);
     }
     const optionSpellIds = selectedClassPowerChoices
       .map((choice) => choice.options?.spellId)
@@ -990,6 +1000,28 @@ export function validateCharacterProgression({
     }
   }
 
+  // Herança superior da linhagem abençoada: +1 em Sabedoria.
+  if (
+    classChoices.arcanist?.magicPath === "sorcerer" &&
+    classChoices.arcanist?.bloodlineId === "blessed" &&
+    levels.some(
+      (entry) =>
+        entry.classId === "arcanist" &&
+        entry.power?.type === "class" &&
+        entry.power.id === "superior-heritage",
+    )
+  ) {
+    effectiveAttributes.wisdom = (effectiveAttributes.wisdom || 0) + 1;
+  }
+
+  const bloodlineGrantedPowerIds =
+    classChoices.arcanist?.magicPath === "sorcerer"
+      ? getBloodlineGrantedPowerIds(
+          classChoices,
+          levels.filter((entry) => entry.classId === "arcanist").length,
+        )
+      : [];
+
   const effectivePrimaryClassId = primaryClassId || levels[0]?.classId;
 
   if (levels[0]?.classId && effectivePrimaryClassId !== levels[0].classId) {
@@ -1180,11 +1212,7 @@ export function validateCharacterProgression({
       classChoices.arcanist?.magicPath === "sorcerer"
     ) {
       const arcanistPowers = selectedClassPowersByClass.arcanist || [];
-      const bloodlineTier = arcanistPowers.includes("superior-heritage")
-        ? "superior"
-        : arcanistPowers.includes("improved-heritage")
-          ? "improved"
-          : "basic";
+      const bloodlineTier = getBloodlineTier(arcanistPowers);
       const bloodline = resolveSorcererBloodline({
         bloodlineId: classChoices.arcanist.bloodlineId,
         tier: bloodlineTier,
@@ -1193,6 +1221,7 @@ export function validateCharacterProgression({
           ...(classChoices.arcanist.bloodlineChoices || {}),
           spellIds: classChoices.arcanist.bloodlineChoices?.spellIds || [],
           hasImprovedHeritage: arcanistPowers.includes("improved-heritage"),
+          wisdom: effectiveAttributes.wisdom,
           tormentaPowerCount: selectedPowers.tormenta.length,
         },
         knownSpellIds: effectiveKnownSpellIds,
@@ -1228,16 +1257,15 @@ export function validateCharacterProgression({
         .map((power) => power?.effect?.learnSpell)
         .filter((spellId) => typeof spellId === "string");
       const additionalAllowedSpellIds = [];
-      if (
-        classId === "arcanist" &&
-        classChoices.arcanist?.bloodlineId === "fey" &&
-        classChoices.arcanist.bloodlineChoices?.spellId
-      ) {
-        additionalKnownSpells += 1;
-        fixedKnownSpellIds.push(classChoices.arcanist.bloodlineChoices.spellId);
-        additionalAllowedSpellIds.push(
-          classChoices.arcanist.bloodlineChoices.spellId,
+      if (classId === "arcanist") {
+        const bloodlineAccess = getBloodlineSpellAccess(
+          classChoices,
+          getBloodlineTier(selectedClassPowerChoices.map(({ id }) => id)),
         );
+
+        additionalKnownSpells += bloodlineAccess.fixedSpellIds.length;
+        fixedKnownSpellIds.push(...bloodlineAccess.fixedSpellIds);
+        additionalAllowedSpellIds.push(...bloodlineAccess.allowedSpellIds);
       }
       const optionKnownSpellIds = selectedClassPowerChoices
         .map((choice) => choice.options?.spellId)
@@ -1284,13 +1312,21 @@ export function validateCharacterProgression({
       );
 
       const originEffects = combineOriginEffects(
-        getOriginEffects(originId, originSelections, {
-          trainedSkills: effectiveTrainedSkills,
-          raceId,
-        }),
-        getGrantedPowerEffects(deity ? deityPowers : [], {
+        combineOriginEffects(
+          getOriginEffects(originId, originSelections, {
+            trainedSkills: effectiveTrainedSkills,
+            raceId,
+          }),
+          getGrantedPowerEffects(
+            [...(deity ? deityPowers : []), ...bloodlineGrantedPowerIds],
+            {
+              level: levels.length,
+              attributes: effectiveAttributes,
+            },
+          ),
+        ),
+        getSuraggelHeritageEffects(raceId, raceChoices, {
           level: levels.length,
-          attributes: effectiveAttributes,
         }),
       );
       const raceEffects = mergeOriginEffects(
@@ -1329,6 +1365,7 @@ export function validateCharacterProgression({
         classIds: Object.keys(classLevels),
         hasDeity: Boolean(deity),
         loadAttribute: raceEffects.loadAttribute || "strength",
+        extraCapacity: raceEffects.loadCapacityBonus || 0,
         extraWornItems:
           raceEffects.extraWornItem +
           getArmorWornItemAdjustment(raceId, raceChoices, equipment),
@@ -1533,6 +1570,7 @@ export function validateCharacterProgression({
     skillBonuses,
     skillTestOptions,
     deityPowers,
+    bloodlineGrantedPowerIds,
     selectedSchoolsByClass,
     spellcastingResults,
     knownSpellIds: [
