@@ -1,3 +1,4 @@
+import { collectTrainerBuild } from "./trainer.js";
 import { validateImageUrl } from "./character-image.js";
 import {
   ATTRIBUTE_IDS,
@@ -772,6 +773,16 @@ export function validateCharacterCreation(draft) {
             "Especialista só pode escolher perícias nas quais o personagem seja treinado.",
           );
         }
+      }
+
+      if (draft.classId === "trainer") {
+        const build = collectTrainerBuild([
+          {
+            classId: "trainer",
+            featureChoices: draft.classFeatureChoices || {},
+          },
+        ]);
+        errors.push(...build.errors);
       }
 
       if (draft.classId === "inventor") {

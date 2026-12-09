@@ -37,10 +37,20 @@ export function describeClassPowerRequirement(requirement, classId) {
     const [, requiredClassId, featureId, expectedValue] =
       requirement.split(":");
     const className = classes[requiredClassId]?.name || requiredClassId;
+    if (requiredClassId === "trainer" && featureId === "mount") {
+      return "Melhor amigo montaria";
+    }
     const featureName =
-      { knightPath: "Caminho do Cavaleiro" }[featureId] || featureId;
+      {
+        knightPath: "Caminho do Cavaleiro",
+        training: "Treino Especializado",
+      }[featureId] || featureId;
     const optionName =
-      { mount: "Montaria", bastion: "Bastião" }[expectedValue] || expectedValue;
+      {
+        mount: "Montaria",
+        bastion: "Bastião",
+        numbers: "Conquistar pelos Números",
+      }[expectedValue] || expectedValue;
     return featureName + " (" + className + "): " + optionName;
   }
 

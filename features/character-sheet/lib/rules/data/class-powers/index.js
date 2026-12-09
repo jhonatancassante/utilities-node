@@ -14,6 +14,7 @@ import { noblePowers } from "./noble.js";
 import { paladinPowers } from "./paladin.js";
 import { roguePowers } from "./rogue.js";
 import { warriorPowers } from "./warrior.js";
+import { trainerPowers } from "../books/herois-de-arton/class-powers/trainer.js";
 
 // Tabelas auxiliares de cada classe ficam no arquivo da própria classe.
 export { arcanistFamiliarOptions, sorcererBloodlines } from "./arcanist.js";
@@ -39,6 +40,7 @@ const classPowerCatalog = {
   buccaneer: buccaneerPowers,
   hunter: hunterPowers,
   friar: friarPowers,
+  trainer: trainerPowers,
 };
 
 export const classPowers = Object.freeze(

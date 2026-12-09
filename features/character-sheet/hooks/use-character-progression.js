@@ -23,6 +23,7 @@ import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-ef
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
+import { getTrainerFeatureChoices } from "@/features/character-sheet/lib/rules/trainer.js";
 
 function useCharacterProgression({
   draft,
@@ -303,6 +304,16 @@ function useCharacterProgression({
       }
       return choices;
     }, {});
+    if (currentClassLevels.trainer) {
+      classFeatureChoices.trainer = {
+        ...(classFeatureChoices.trainer || {}),
+        ...getTrainerFeatureChoices(
+          previousLevels.map((entry, entryIndex) =>
+            entryIndex === index ? { ...entry, power: undefined } : entry,
+          ),
+        ),
+      };
+    }
 
     return {
       classId: currentClassId,

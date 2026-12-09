@@ -158,3 +158,19 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - Duende: a criação aleatória ("Sonhos Malucos", +2 PM) não é modelada, e a aversão a ferro e a sinos, o tabu e a natureza vegetal ou mineral ficam descritivos.
 - Eiradaan: a Magia Instintiva (Sabedoria como atributo-chave de magias arcanas) só vale para Misticismo; o +1 PM nos aprimoramentos e a Canção da Melancolia ficam descritivos.
 - Meio-elfo: a Ambição Herdada escolhe só um poder geral (não um poder único de origem).
+
+### Classe Treinador (cap. 1, pp. 16–21)
+
+- **Classe e progressão** (`data/classes.js`, `data/class-progressions.js`, `data/books/herois-de-arton/class-feature-descriptions.js`): PV 12 + 3 por nível, 4 PM por nível, Adestramento e Vontade fixos e 4 perícias a escolher. Poder de treinador a partir do 2º nível. O id `trainer` já estava reservado nas listas de devotos de Deuses de Arton, então Allihanna, Megalokk, Nimb, Oceano, Tenebra e Wynna passam a aceitá-lo.
+- **Poderes** (`data/books/herois-de-arton/class-powers/trainer.js`): os 21 poderes de treinador, com pré-requisitos de nível, de poder (Domador Lendário), do Treino Especializado (Líder da Matilha) e de melhor amigo montaria (Investida Conjunta). Aumento de Atributo funciona como nas outras classes (um por patamar para cada atributo). Convocar Enxame ensina Enxame de Pestes.
+- **Melhor amigo** (`data/books/herois-de-arton/trainer.js`, `lib/rules/trainer.js`): tipo (animal, construto, espírito, monstro ou morto-vivo), tamanho, tipo de dano da arma natural, três perícias, energia do espírito e os 22 truques, com pré-requisitos de tipo, nível, tamanho, outros truques e número de armas naturais, além das escolhas de cada truque (manobra, magia de 1º círculo, tipo de sopro, deslocamento, atributos do Condicionamento Especial). Os truques entram na criação (2), nos níveis 4, 7, 10, 13, 16 e 19, pelo Treino Intensivo (níveis 5 e 11) e pelo poder Ensinar Truque. Condicionamento Especial e Deslocamento Especial respeitam os limites do livro.
+- **Treino Especializado** (5º nível): Conquistar pelos Números cria o segundo melhor amigo; Treino Intensivo dá +4 PV por nível, RD e truques extras.
+- **Ficha do melhor amigo** (aba "Melhor amigo"): atributos (base For 1, Des 1, Con 1, Int –4, Sab 1, Car 0, mais tipo, Amigão e Condicionamento), PV, Defesa (com o Carisma do treinador), RD, deslocamentos, perícias treinadas, ataque natural, truques e mascotes. Treinador Eclético usa o nível de personagem.
+- **Mascotes**: poder Mascote, com os 8 mascotes do livro, sem repetir o mesmo.
+
+#### Limitações conhecidas (Treinador)
+
+- Os efeitos de combate dos truques, dos mascotes e das habilidades de classe (Direcionar, Domar Criatura, Sincronia) ficam descritivos; o motor não rola testes nem gasta PM.
+- O aumento de passo de dano da arma natural (Amigo Feroz, Amigão) é mostrado como "+N passo(s)" sobre o 1d8 base, porque Heróis de Arton não repete a tabela de passos.
+- O limite de parceiros e os bônus de parceiro veterano e mestre (Amigo Veterano e Amigo Mestre) não são calculados. Cada melhor amigo recebe o número completo de truques da classe; o livro não diz se o segundo melhor amigo divide os truques.
+- Domar Criatura não controla criaturas na ficha; Convocar Enxame só registra a magia aprendida.

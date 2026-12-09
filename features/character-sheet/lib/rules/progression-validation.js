@@ -45,6 +45,11 @@ import { skills } from "./data/skills.js";
 import { spells } from "./data/spells/index.js";
 import { racePowers } from "./data/race-powers.js";
 import { tormentaPowers } from "./data/tormenta-powers.js";
+import {
+  collectTrainerBuild,
+  getTrainerFeatureChoices,
+  trainerMascots,
+} from "./trainer.js";
 import { calculateEquipmentLoad } from "./equipment.js";
 import {
   collectOwnedRacePowers,
@@ -227,6 +232,8 @@ const requiredPowerOptions = {
   "foco-em-pericia": ["skillId"],
   "magic-trick": ["spellId"],
   prayer: ["spellId"],
+  mascot: ["mascotId"],
+  "teach-trick": ["teachedTrick"],
 };
 
 function getPowerCatalog(type) {
@@ -391,6 +398,7 @@ function validatePowerChoice({
     companionType: Object.keys(druidAnimalCompanionTypes),
     formId: Object.keys(druidWildShapeForms),
     spellId: spells.map(({ id }) => id),
+    mascotId: Object.keys(trainerMascots),
   };
   for (const [optionKey, validValues] of Object.entries(validOptionValues)) {
     if (
@@ -899,6 +907,12 @@ export function validateCharacterProgression({
       },
       {},
     );
+    if (classLevels.trainer) {
+      classFeatureChoices.trainer = {
+        ...(classFeatureChoices.trainer || {}),
+        ...getTrainerFeatureChoices(levels.slice(0, index + 1)),
+      };
+    }
 
     const character = {
       level: characterLevel,
@@ -1711,9 +1725,17 @@ export function validateCharacterProgression({
     }
   }
 
+  const trainerBuild = classLevels.trainer
+    ? collectTrainerBuild(levels.slice(0, 20))
+    : null;
+  if (trainerBuild) {
+    errors.push(...trainerBuild.errors);
+  }
+
   return {
     valid: errors.length === 0,
     errors: [...new Set(errors)],
+    trainerBuild,
     characterLevel,
     primaryClassId: effectivePrimaryClassId || null,
     classLevels,
