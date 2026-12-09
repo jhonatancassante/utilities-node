@@ -105,7 +105,7 @@ function DeitySection({ character }) {
           ameaça sua sobrevivência e recebe +2 PM por patamar.
         </SheetHelper>
       )}
-      {draft.classId === "cleric" && (
+      {["cleric", "friar"].includes(draft.classId) && (
         <CheckboxField
           checked={draft.worshipPantheon}
           onChange={(event) => {
@@ -118,14 +118,16 @@ function DeitySection({ character }) {
             }
           }}
         >
-          Clérigo do Panteão — não recebe poderes concedidos
+          {draft.classId === "friar" ? "Frade" : "Clérigo"} do Panteão — não
+          recebe poderes concedidos
         </CheckboxField>
       )}
-      {draft.classId === "cleric" && draft.worshipPantheon && (
+      {["cleric", "friar"].includes(draft.classId) && draft.worshipPantheon && (
         <>
           <SheetHelper>
-            O Clérigo do Panteão não recebe poderes concedidos, usa a maça como
-            arma preferida e não pode usar armas cortantes ou perfurantes.
+            {draft.classId === "friar" ? "O Frade" : "O Clérigo"} do Panteão não
+            recebe poderes concedidos, usa a maça como arma preferida e não pode
+            usar armas cortantes ou perfurantes.
           </SheetHelper>
           <SelectField
             label="Energia canalizada"
@@ -148,7 +150,11 @@ function DeitySection({ character }) {
       {(selectedDeity ||
         draft.worshipPantheon ||
         draft.worshipGood ||
-        draft.worshipArton) && <FundamentalistFields character={character} />}
+        draft.worshipArton) && (
+        <SheetSubSection>
+          <FundamentalistFields character={character} />
+        </SheetSubSection>
+      )}
       {selectedDeity?.specialDevoteeGroup === "duyshidakk" && (
         <CheckboxField
           checked={draft.specialDevoteeGroup === "duyshidakk"}

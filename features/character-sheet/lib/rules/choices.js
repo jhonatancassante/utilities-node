@@ -4,7 +4,7 @@ import { generalPowers as generalPowersById } from "./data/general-powers.js";
 import { origins } from "./data/origins.js";
 import { getExpectedOriginPowers, getOriginSkills } from "./origin-effects.js";
 import { racePowers } from "./data/race-powers.js";
-import { races as racesById } from "./data/races.js";
+import { races as racesById, resolveRaceVariant } from "./data/races.js";
 import {
   getRacePowerMissingRequirements,
   validateRacePowerOptions,
@@ -594,6 +594,28 @@ function validateChassisEnergySource(race, selections) {
 // Raças como o golem não escolhem origem (`choices.origin.allowed: false`).
 export function raceAllowsOrigin(raceId) {
   return racesById[raceId]?.choices?.origin?.allowed !== false;
+}
+
+// Indica se a etapa "Escolhas da raça" tem algo para decidir. Raças sem
+// bônus flexíveis, perícias livres nem escolhas próprias (como o anão) não
+// precisam dela.
+export function raceHasCreationChoices(raceId) {
+  const race = racesById[raceId];
+
+  if (!race) {
+    return true;
+  }
+
+  const variant = resolveRaceVariant(raceId, {});
+
+  return (
+    ["human", "lefou", "kliren"].includes(raceId) ||
+    Boolean(variant?.flexibleBonuses || race.flexibleBonuses) ||
+    getRaceBonusSkillCount(raceId, {}) > 0 ||
+    Object.keys(race.choices || {}).some(
+      (id) => !["versatile", "deformity", "origin"].includes(id),
+    )
+  );
 }
 
 // Perícias treinadas livres da raça. Em raças com

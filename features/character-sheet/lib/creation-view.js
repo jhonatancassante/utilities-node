@@ -113,9 +113,9 @@ export function buildCreationView({
   const intelligenceOptions = skillOptions.filter(
     ({ id }) => !getUnavailableSkillIds("intelligenceSkills").includes(id),
   );
-  const deityPowerCount = ["paladin", "cleric", "druid"].includes(draft.classId)
-    ? 2
-    : 1;
+  const deityPowerCount =
+    (["paladin", "cleric", "druid", "friar"].includes(draft.classId) ? 2 : 1) +
+    (draft.fundamentalist ? 1 : 0);
   const deityPowers = selectedDeity
     ? selectedDeity.grantedPowers
         .map((id) => grantedPowers[id])
@@ -153,6 +153,7 @@ export function buildCreationView({
     alchemist: "craft-alchemist",
     scribe: "craft-scribe",
     armorer: "craft-armorer",
+    artisan: "craft-artisan",
     cook: "craft-cook",
     engineer: "craft-engineer",
   })
