@@ -25,6 +25,11 @@ export const SPELLCASTING_CLASS_IDS = Object.freeze([
   "cleric",
   "druid",
   "friar",
+  "necromancer",
+  "martial-mage",
+  "hermit",
+  "usurper",
+  "ventanista",
 ]);
 
 export const SPELL_SCHOOLS = Object.freeze({

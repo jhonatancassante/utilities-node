@@ -1,4 +1,5 @@
-import { SOURCE_BASE_BOOK } from "../sources.js";
+import { SOURCE_BASE_BOOK, SOURCE_HEROES_OF_ARTON } from "../sources.js";
+import { classVariantDefinitions } from "../books/herois-de-arton/class-variants.js";
 import { arcanistPowers } from "./arcanist.js";
 import { barbarianPowers } from "./barbarian.js";
 import { bardPowers } from "./bard.js";
@@ -43,18 +44,61 @@ const classPowerCatalog = {
   trainer: trainerPowers,
 };
 
-export const classPowers = Object.freeze(
-  Object.fromEntries(
-    Object.entries(classPowerCatalog).map(([classId, powers]) => [
-      classId,
-      powers.map((power) => ({
-        source: SOURCE_BASE_BOOK,
-        ...power,
-        description: power.effectDescription,
-      })),
+const baseClassPowers = Object.fromEntries(
+  Object.entries(classPowerCatalog).map(([classId, powers]) => [
+    classId,
+    powers.map((power) => ({
+      source: SOURCE_BASE_BOOK,
+      ...power,
+      description: power.effectDescription,
+    })),
+  ]),
+);
+
+// Poder exclusivo do necromante (Heróis de Arton, p. 36).
+const lichRitual = {
+  id: "lich-ritual",
+  name: "Ritual do Lich",
+  source: SOURCE_HEROES_OF_ARTON,
+  requirements: [
+    "class-level:17",
+    "power:celebrar-ritual",
+    "power:escrever-pergaminho-or-wizard-ink",
+    "power:preparar-pocao-or-witch-cauldron",
+  ],
+  effectDescription:
+    "Você aprendeu o Ritual do Lich e pode executar seus passos: o filactério (T$ 20.000) com Profanar, Ligação Sombria, Roubar a Alma e Tranca Arcana; a poção do sono eterno (Ofício alquimista CD 35) com Erupção Glacial, Rogar Maldição e Servo Morto-Vivo; e a transformação em lich (tipo morto-vivo, Int, Sab e Car +1, Con –1, +5 na Defesa e RD 10/mágico, Aura de Medo, Toque Gélido, Filactério e Preço da Não Vida).",
+};
+
+// Uma variante usa a lista de poderes da classe básica, menos os que ela
+// não pode escolher e os que dependem deles.
+function variantPowers(definition) {
+  const excluded = new Set(definition.excludedPowerIds || []);
+  const dependsOnExcluded = (power) =>
+    (power.requirements || []).some((requirement) =>
+      (definition.excludeDependentsOf || []).some((id) =>
+        requirement.startsWith(`power:${id}`),
+      ),
+    );
+
+  const powers = baseClassPowers[definition.baseClassId]
+    .filter((power) => !excluded.has(power.id) && !dependsOnExcluded(power))
+    .map((power) => ({ ...power }));
+
+  return definition.id === "necromancer"
+    ? [...powers, { ...lichRitual, description: lichRitual.effectDescription }]
+    : powers;
+}
+
+export const classPowers = Object.freeze({
+  ...baseClassPowers,
+  ...Object.fromEntries(
+    classVariantDefinitions.map((definition) => [
+      definition.id,
+      variantPowers(definition),
     ]),
   ),
-);
+});
 
 export function getClassPowers(classId) {
   const powers = classPowers[classId];

@@ -1,9 +1,10 @@
+import { createClassVariants } from "./class-variants.js";
 import {
   SOURCE_BASE_BOOK,
   SOURCE_GODS_OF_ARTON,
   SOURCE_HEROES_OF_ARTON,
 } from "./sources.js";
-export const classes = Object.freeze({
+const baseClasses = {
   arcanist: {
     id: "arcanist",
     source: SOURCE_BASE_BOOK,
@@ -464,4 +465,9 @@ export const classes = Object.freeze({
     proficiencies: ["martial-weapons", "heavy-armor", "shields"],
     sourcePage: 90,
   },
+};
+
+export const classes = Object.freeze({
+  ...baseClasses,
+  ...createClassVariants(baseClasses),
 });

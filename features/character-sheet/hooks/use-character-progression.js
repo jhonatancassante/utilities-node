@@ -10,6 +10,7 @@ import {
   toCraftSkillIds,
 } from "@/features/character-sheet/lib/rules/craft.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { PLAYER_DIVINE_NATURE } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
@@ -475,7 +476,16 @@ function useCharacterProgression({
       (level > 1 || levels.findIndex((entry) => entry.classId === classId) > 0),
   );
 
-  const devotionClasses = Object.keys(classLevels).filter((classId) =>
+  const devotionLevels = {};
+  for (const [classId, level] of Object.entries(classLevels)) {
+    const devotionClassId = getDevotionClassId(classId, classes);
+
+    if (devotionClassId) {
+      devotionLevels[devotionClassId] =
+        (devotionLevels[devotionClassId] || 0) + level;
+    }
+  }
+  const devotionClasses = Object.keys(devotionLevels).filter((classId) =>
     ["paladin", "cleric", "friar", "druid"].includes(classId),
   );
   const missingDevotionClasses = devotionClasses.filter((classId) => {
@@ -492,7 +502,7 @@ function useCharacterProgression({
         deityId: deity,
         raceId: draft.raceId,
         lineage: draft.raceSelections?.lineage,
-        classIds: Object.keys(classLevels),
+        classIds: Object.keys(devotionLevels),
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
@@ -502,10 +512,10 @@ function useCharacterProgression({
   const additionalDeityPowerRequired =
     Boolean(deity) &&
     Boolean(
-      classLevels.paladin ||
-      classLevels.cleric ||
-      classLevels.friar ||
-      classLevels.druid,
+      devotionLevels.paladin ||
+      devotionLevels.cleric ||
+      devotionLevels.friar ||
+      devotionLevels.druid,
     ) &&
     deityPowers.length < (fundamentalist ? 3 : 2) &&
     !deities[deity]?.minor &&
@@ -517,10 +527,10 @@ function useCharacterProgression({
     ? getRequiredGrantedPowerCount({
         deity: selectedDeity,
         hasTwoPowers: Boolean(
-          classLevels.paladin ||
-          classLevels.cleric ||
-          classLevels.friar ||
-          classLevels.druid,
+          devotionLevels.paladin ||
+          devotionLevels.cleric ||
+          devotionLevels.friar ||
+          devotionLevels.druid,
         ),
         fundamentalist,
       })

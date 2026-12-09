@@ -9,9 +9,16 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { trainerMascots } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 
-export const classOptions = Object.values(classes).sort((a, b) =>
-  a.name.localeCompare(b.name, "pt-BR"),
-);
+export const classOptions = Object.values(classes)
+  .map((characterClass) =>
+    characterClass.variant
+      ? {
+          ...characterClass,
+          name: `${characterClass.name} (variante de ${classes[characterClass.baseClassId].name})`,
+        }
+      : characterClass,
+  )
+  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
 export const hunterTerrainOptions = [
   ["aquatic", "Aquático"],

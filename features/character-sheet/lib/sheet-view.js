@@ -1025,6 +1025,9 @@ export function buildSheetView(character) {
         originId: draft.originId,
         originSelections: draft.originSpecialSelections,
         deityPowerIds: draft.deityPowers,
+        classLevels: progressionSummary?.classLevels || {
+          [draft.classId]: 1,
+        },
         racePowerChoices: [
           ...getCreationRacePowerIds(draft.raceId, draft.raceSelections).map(
             (id) => ({

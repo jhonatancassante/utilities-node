@@ -56,7 +56,9 @@ export function getSpellcastingProgress({
 
   const availableSchools = new Set(spells.map(({ school }) => school));
 
-  if (
+  if (classRules.fixedSchools) {
+    selectedSchools = classRules.fixedSchools;
+  } else if (
     classRules.allowedSchools &&
     selectedSchools.length !== classRules.allowedSchools
   ) {
@@ -380,11 +382,19 @@ export function resolveSpellcastingLoadout({
   }
 
   const additionalAllowedIds = new Set(additionalAllowedSpellIds);
+  const schoolFilter = progress.selectedSchools;
+  const extra = classRules.extraSpells;
+  const excluded = classRules.excludedSchools || [];
   const available = spells.filter(
     (spell) =>
-      (spell.type === progress.type || additionalAllowedIds.has(spell.id)) &&
+      (spell.type === progress.type ||
+        additionalAllowedIds.has(spell.id) ||
+        (extra &&
+          spell.type === extra.type &&
+          spell.school === extra.school)) &&
       spell.circle <= progress.maximumCircle &&
-      (!selectedSchools.length || selectedSchools.includes(spell.school)),
+      !excluded.includes(spell.school) &&
+      (!schoolFilter.length || schoolFilter.includes(spell.school)),
   );
   const availableIds = new Set(available.map(({ id }) => id));
 
@@ -395,6 +405,17 @@ export function resolveSpellcastingLoadout({
   }
   if (new Set(knownSpellIds).size !== knownSpellIds.length) {
     errors.push("Não escolha a mesma magia mais de uma vez.");
+  }
+  if (classRules.minimumSchoolShare) {
+    const { school, fraction } = classRules.minimumSchoolShare;
+    const inSchool = knownSpellIds.filter(
+      (id) => spells.find((spell) => spell.id === id)?.school === school,
+    ).length;
+    if (inSchool < Math.ceil(knownSpellIds.length * fraction)) {
+      errors.push(
+        "Pelo menos metade das magias aprendidas deve ser de necromancia.",
+      );
+    }
   }
   if (knownSpellIds.some((id) => !availableIds.has(id))) {
     errors.push(

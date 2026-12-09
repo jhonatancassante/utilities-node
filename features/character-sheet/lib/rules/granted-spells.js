@@ -89,6 +89,7 @@ export function getGrantedSpells({
   originSelections = {},
   deityPowerIds = [],
   racePowerChoices = [],
+  classLevels = {},
 } = {}) {
   const granted = [];
   const add = (entry, source, sourceName) => {
@@ -158,6 +159,17 @@ export function getGrantedSpells({
         "power",
         power.name,
       );
+    }
+  }
+
+  // Magias simuladas das classes variantes de Heróis de Arton.
+  for (const [classId, level] of Object.entries(classLevels)) {
+    const characterClass = classes[classId];
+
+    for (const entry of characterClass?.grantedSpells || []) {
+      if (level >= (entry.minLevel || 1)) {
+        add({ ...entry, notes: [entry.note] }, "class", characterClass.name);
+      }
     }
   }
 

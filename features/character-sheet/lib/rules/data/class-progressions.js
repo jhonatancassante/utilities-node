@@ -1,10 +1,14 @@
 import { classFeatureDescriptions } from "./class-feature-descriptions.js";
+import {
+  classVariantDefinitions,
+  DEFAULT_VARIANT_POWER_LEVELS,
+} from "./books/herois-de-arton/class-variants.js";
 
 const classPowerLevels = Object.freeze(
   Array.from({ length: 19 }, (_, index) => index + 2),
 );
 
-export const classProgressions = Object.freeze({
+const baseProgressions = {
   arcanist: {
     classPowerLevels,
     featuresByLevel: {
@@ -251,6 +255,23 @@ export const classProgressions = Object.freeze({
       20: ["holy-avenger"],
     },
   },
+};
+
+export const classProgressions = Object.freeze({
+  ...baseProgressions,
+  ...Object.fromEntries(
+    classVariantDefinitions.map((definition) => [
+      definition.id,
+      {
+        classPowerLevels:
+          definition.classPowerLevels || DEFAULT_VARIANT_POWER_LEVELS,
+        featuresByLevel: definition.featuresByLevel,
+        canCastInLightArmorWithoutCheck:
+          baseProgressions[definition.baseClassId]
+            ?.canCastInLightArmorWithoutCheck,
+      },
+    ]),
+  ),
 });
 
 export function getClassLevelFeatures(classId, level) {
@@ -268,6 +289,9 @@ export function getClassLevelFeatures(classId, level) {
   const featureDetails = features.map((featureId) => {
     const definition =
       classFeatureDescriptions[`${classId}:${featureId}`] ??
+      classFeatureDescriptions[
+        `${classVariantDefinitions.find(({ id }) => id === classId)?.baseClassId}:${featureId}`
+      ] ??
       classFeatureDescriptions[featureId];
 
     if (!definition) {
