@@ -1,0 +1,132 @@
+import {
+  buildCharacterSnapshot,
+  CHARACTER_FORMAT,
+  getCharacterFileName,
+  parseCharacterFile,
+  SCHEMA_VERSION,
+  serializeCharacter,
+  snapshotToState,
+  validateSnapshot,
+} from "@/features/character-sheet/lib/character-file.js";
+import {
+  draftReducer,
+  initialDraft,
+} from "@/features/character-sheet/lib/rules/creation-draft.js";
+import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
+
+function makeState() {
+  let draft = draftReducer(initialDraft, {
+    type: "set",
+    key: "name",
+    value: "Jhow",
+  });
+  draft = draftReducer(draft, { type: "changeClass", classId: "arcanist" });
+  draft = draftReducer(draft, {
+    type: "applyStartingEquipment",
+    classId: "arcanist",
+    originId: draft.originId,
+    armorId: "",
+    shieldId: "",
+    items: [
+      {
+        type: "weapon",
+        id: "dagger",
+        quantity: 1,
+        source: "starting-equipment",
+      },
+    ],
+    choices: { class: { simpleWeaponId: "dagger" }, origin: {} },
+  });
+  return {
+    draft,
+    progression: {
+      levels: [
+        { classId: "arcanist", featureChoices: {} },
+        {
+          classId: "arcanist",
+          power: { type: "general", id: "acuidade-com-arma" },
+        },
+      ],
+      classChoices: { magicPath: "mage" },
+    },
+    initialMoneyState: { level: 2, value: 500 },
+    originMoneyBonus: 10,
+  };
+}
+
+describe("character-file", () => {
+  test("snapshot tem formato, versão, origens e resumo", () => {
+    const snapshot = buildCharacterSnapshot(makeState());
+    expect(snapshot.format).toBe(CHARACTER_FORMAT);
+    expect(snapshot.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(snapshot.sources).toEqual([
+      { id: "livro-base", name: expect.any(String) },
+    ]);
+    expect(snapshot.summary).toMatchObject({
+      name: "Jhow",
+      level: 2,
+      classId: "arcanist",
+    });
+  });
+
+  test("ida e volta preserva o estado e a validação recalculada", () => {
+    const state = makeState();
+    const result = parseCharacterFile(serializeCharacter(state));
+    expect(result.errors).toEqual([]);
+    expect(result.ok).toBe(true);
+
+    const restored = snapshotToState(result.snapshot);
+    expect(restored.draft).toEqual({ ...initialDraft, ...state.draft });
+    expect(restored.progression).toEqual(state.progression);
+    expect(restored.initialMoneyState).toEqual(state.initialMoneyState);
+    expect(restored.originMoneyBonus).toBe(10);
+    expect(validateCharacterCreation(restored.draft)).toEqual(
+      validateCharacterCreation(state.draft),
+    );
+  });
+
+  test.each([
+    ["JSON inválido", "{oi"],
+    ["formato errado", JSON.stringify({ format: "outro", schemaVersion: 1 })],
+  ])("rejeita %s", (_, text) => {
+    expect(parseCharacterFile(text).ok).toBe(false);
+  });
+
+  test("rejeita versão mais nova, ausente e inválida", () => {
+    const base = buildCharacterSnapshot(makeState());
+    expect(
+      validateSnapshot({ ...base, schemaVersion: SCHEMA_VERSION + 1 }).ok,
+    ).toBe(false);
+    expect(validateSnapshot({ ...base, schemaVersion: undefined }).ok).toBe(
+      false,
+    );
+    expect(validateSnapshot({ ...base, schemaVersion: 0 }).ok).toBe(false);
+  });
+
+  test("rejeita ids inexistentes", () => {
+    const base = buildCharacterSnapshot(makeState());
+    const bad = (mutate) => {
+      const copy = JSON.parse(JSON.stringify(base));
+      mutate(copy);
+      return validateSnapshot(copy);
+    };
+    expect(bad((s) => (s.draft.raceId = "nao-existe")).ok).toBe(false);
+    expect(bad((s) => (s.draft.originPowers = ["xxx"])).ok).toBe(false);
+    expect(
+      bad((s) => (s.draft.knownSpellsByClass = { arcanist: ["xxx"] })).ok,
+    ).toBe(false);
+    expect(bad((s) => (s.progression.levels[1].power.id = "xxx")).ok).toBe(
+      false,
+    );
+    expect(bad((s) => (s.draft.equipment.items[0].id = "xxx")).ok).toBe(false);
+    expect(bad((s) => (s.draft.campoNovo = 1)).ok).toBe(false);
+    expect(bad((s) => (s.draft.name = 5)).ok).toBe(false);
+  });
+
+  test("nome de arquivo", () => {
+    expect(getCharacterFileName("Jhôw da Silva")).toBe(
+      "ficha-jhow-da-silva.json",
+    );
+    expect(getCharacterFileName("")).toBe("ficha-personagem.json");
+  });
+});
