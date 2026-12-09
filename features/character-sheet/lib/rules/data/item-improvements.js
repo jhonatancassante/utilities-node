@@ -239,7 +239,7 @@ export const itemImprovements = Object.freeze([
   {
     id: "custom-fit",
     name: "Sob Medida",
-    categories: ["armor"],
+    categories: ["armor", "shield"],
     requires: ["adjusted"],
     effect: { armorPenalty: 2 },
     effectDescription:
