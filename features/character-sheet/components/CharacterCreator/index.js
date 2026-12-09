@@ -10,6 +10,11 @@ import {
   serializeCharacter,
   snapshotToState,
 } from "@/features/character-sheet/lib/character-file.js";
+import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
+import {
+  generateCharacterPdf,
+  getCharacterPdfFileName,
+} from "@/features/character-sheet/lib/character-pdf.js";
 import { downloadBlob } from "@/lib/client/files.js";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
 
@@ -26,6 +31,7 @@ function CharacterCreator() {
   // Ficha importada: alimenta a evolução (níveis e escolhas) na remontagem.
   const [imported, setImported] = useState(null);
   const [importErrors, setImportErrors] = useState([]);
+  const [pdfStatus, setPdfStatus] = useState("idle");
   const fileInputRef = useRef(null);
 
   function requestLevelUp(count) {
@@ -68,6 +74,25 @@ function CharacterCreator() {
       new Blob([json], { type: "application/json" }),
       getCharacterFileName(draft.name),
     );
+  }
+
+  // `mode`: "compact" (só nomes) ou "full" (com descrições).
+  async function handleDownloadPdf(mode) {
+    setPdfStatus(mode);
+
+    try {
+      const bytes = await generateCharacterPdf(
+        buildCharacterPdfModel(character),
+        { mode },
+      );
+      downloadBlob(
+        new Blob([bytes], { type: "application/pdf" }),
+        getCharacterPdfFileName(draft.name, mode),
+      );
+      setPdfStatus("idle");
+    } catch {
+      setPdfStatus("error");
+    }
   }
 
   async function handleImportFile(event) {
@@ -165,6 +190,21 @@ function CharacterCreator() {
         <section className={styles.sheet}>
           <div className={styles.actions}>
             <Button onClick={() => setWizardOpen(true)}>Editar ficha</Button>
+            <Button
+              onClick={() => handleDownloadPdf("compact")}
+              disabled={pdfStatus === "compact" || pdfStatus === "full"}
+            >
+              {pdfStatus === "compact" ? "Gerando PDF..." : "Baixar ficha"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleDownloadPdf("full")}
+              disabled={pdfStatus === "compact" || pdfStatus === "full"}
+            >
+              {pdfStatus === "full"
+                ? "Gerando PDF..."
+                : "Baixar ficha completa"}
+            </Button>
             <Button variant="outline" onClick={handleExport}>
               Exportar JSON
             </Button>
@@ -178,6 +218,11 @@ function CharacterCreator() {
               Nova ficha
             </Button>
           </div>
+          {pdfStatus === "error" && (
+            <p className={styles.pdfError} role="alert">
+              Não foi possível gerar o PDF. Tente novamente ou exporte o JSON.
+            </p>
+          )}
           <CharacterSheet
             character={character}
             onLevelUp={() => requestLevelUp(1)}
