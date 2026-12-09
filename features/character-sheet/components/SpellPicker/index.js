@@ -5,7 +5,10 @@ import {
   spellsByName as spells,
   toSpellChoiceOptions,
 } from "@/features/character-sheet/lib/spell-options.js";
-import { getSpellChoicesForClass } from "@/features/character-sheet/lib/rules/progression-selections.js";
+import {
+  getBloodlineAllowedSpellIds,
+  getSpellChoicesForClass,
+} from "@/features/character-sheet/lib/rules/progression-selections.js";
 import {
   isSpellAllowedForDeity,
   getSpellcastingProgress,
@@ -41,6 +44,10 @@ function SpellPicker({ progress }) {
               classChoices[classId]?.magicPath || classChoices[classId]?.path;
             const spellChoices = getSpellChoicesForClass(
               classId,
+              levels,
+              classChoices,
+            );
+            const bloodlineAllowedIds = getBloodlineAllowedSpellIds(
               levels,
               classChoices,
             );
@@ -109,7 +116,9 @@ function SpellPicker({ progress }) {
             const options = spells.filter(
               (spell) =>
                 isSpellAllowedForDeity(spell.id, deityId) &&
-                spell.type === spellProgress.type &&
+                (spell.type === spellProgress.type ||
+                  (classId === "arcanist" &&
+                    bloodlineAllowedIds.includes(spell.id))) &&
                 spell.circle <= spellProgress.maximumCircle &&
                 (!selectedSchools.length ||
                   selectedSchools.includes(spell.school)),
