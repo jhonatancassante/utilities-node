@@ -35,18 +35,6 @@ export const CREATION_STEPS = Object.freeze([
     ],
   },
   {
-    id: "skills",
-    label: "Perícias",
-    terms: [
-      "perícia(s) entre as opções da classe",
-      "perícia(s) adicionais de inteligência",
-      "inteligência concede",
-      "grupo obrigatório",
-      "perícia(s) selecionada(s) mais de uma vez",
-      "especialista",
-    ],
-  },
-  {
     id: "origin",
     label: "Origem",
     terms: ["origem", "benefício"],
@@ -81,6 +69,18 @@ export const CREATION_STEPS = Object.freeze([
       "perícias raciais",
       "vanguardista",
       "opção válida para",
+    ],
+  },
+  {
+    id: "skills",
+    label: "Perícias",
+    terms: [
+      "perícia(s) entre as opções da classe",
+      "perícia(s) adicionais de inteligência",
+      "inteligência concede",
+      "grupo obrigatório",
+      "perícia(s) selecionada(s) mais de uma vez",
+      "especialista",
     ],
   },
   {

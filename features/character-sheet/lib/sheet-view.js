@@ -17,6 +17,7 @@ import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormen
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
 
 // Dados prontos para a ficha final (abas Defesa, Poderes, Magias e
 // Equipamento). Só monta e formata o que o motor de regras já calculou.
@@ -349,6 +350,22 @@ export function buildEquipmentList(equipment, equipmentLoad) {
   };
 }
 
+// Experiência necessária para alcançar o nível (tabela do livro, p. 35).
+export function getLevelExperience(level) {
+  return characterLevels.find((entry) => entry.level === level)?.experience;
+}
+
+// Dinheiro do personagem: o saldo inicial somado ao que a origem concedeu.
+// Devolve `null` quando nada foi definido ainda.
+export function getCharacterMoney({ initialMoney, originMoneyBonus } = {}) {
+  const hasInitial = typeof initialMoney === "number";
+  const bonus = Number(originMoneyBonus) || 0;
+
+  return hasInitial || bonus > 0
+    ? (hasInitial ? initialMoney : 0) + bonus
+    : null;
+}
+
 export function buildSheetView(character) {
   const { draft, validation, progressionSummary, view, selectedRace } =
     character;
@@ -361,6 +378,8 @@ export function buildSheetView(character) {
     imageUrl: draft.imageUrl,
     subtitle: `${selectedRace?.name || "Raça"} · ${view.summaryClassLabel}`,
     level: view.summaryLevel,
+    experience: getLevelExperience(view.summaryLevel) ?? null,
+    money: getCharacterMoney(character),
     size: SIZE_LABELS[stats?.size] || "—",
     movement: buildMovementRows(stats?.movement),
     defense: buildDefenseBreakdown({

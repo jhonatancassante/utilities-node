@@ -105,7 +105,7 @@ function SpellsTab({ sheet }) {
 }
 
 function EquipmentTab({ sheet }) {
-  const { equipment } = sheet;
+  const { equipment, money } = sheet;
 
   return (
     <>
@@ -128,12 +128,18 @@ function EquipmentTab({ sheet }) {
           })),
         }))}
       />
-      {equipment.carriedSpaces !== null && (
-        <p className={equipment.overloaded ? styles.alert : styles.muted}>
-          Carga: {equipment.carriedSpaces}/{equipment.carryingCapacity} espaços
-          {equipment.overloaded && " — sobrecarregado"}
-        </p>
-      )}
+      <div className={styles.equipmentFooter}>
+        {equipment.carriedSpaces !== null && (
+          <span className={equipment.overloaded ? styles.alertText : undefined}>
+            Carga: {equipment.carriedSpaces}/{equipment.carryingCapacity}{" "}
+            espaços
+            {equipment.overloaded && " — sobrecarregado"}
+          </span>
+        )}
+        <span className={styles.money}>
+          Dinheiro: T$ {(money ?? 0).toLocaleString("pt-BR")}
+        </span>
+      </div>
     </>
   );
 }
@@ -153,7 +159,11 @@ function CharacterSheet({ character, onLevelUp }) {
         <div className={styles.identity}>
           <h2>{sheet.name}</h2>
           <p>{sheet.subtitle}</p>
-          <p className={styles.muted}>Nível {sheet.level}</p>
+          <p className={styles.muted}>
+            Nível {sheet.level}
+            {sheet.experience !== null &&
+              ` (${sheet.experience.toLocaleString("pt-BR")} exp.)`}
+          </p>
           {onLevelUp && (
             <Button
               className={styles.levelUp}

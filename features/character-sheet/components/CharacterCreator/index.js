@@ -171,6 +171,11 @@ function CharacterCreator() {
     applySnapshot(result.snapshot, null);
   }
 
+  // A evolução da ficha carregada só vale enquanto a classe do 1º nível é a
+  // mesma; se a classe foi trocada na edição, a evolução recomeça da classe nova.
+  const importedProgression =
+    imported?.levels?.[0]?.classId === draft.classId ? imported : null;
+
   // Carrega uma ficha já validada (importada, salva ou do rascunho local).
   function applySnapshot(snapshot, id) {
     const state = snapshotToState(snapshot);
@@ -464,8 +469,8 @@ function CharacterCreator() {
       <div hidden={!completed}>
         <CharacterProgression
           key={`${draft.classId}:${imported?.id ?? 0}`}
-          initialLevels={imported?.levels}
-          initialClassChoices={imported?.classChoices}
+          initialLevels={importedProgression?.levels}
+          initialClassChoices={importedProgression?.classChoices}
           levelUpRequest={levelUpRequest}
           draft={draft}
           creationValidation={validation}

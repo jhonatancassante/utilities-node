@@ -155,6 +155,6 @@ export function buildCharacterPdfModel(character) {
       })),
     })),
     equipment: sheet.equipment,
-    money: character.initialMoney ?? null,
+    money: sheet.money,
   };
 }

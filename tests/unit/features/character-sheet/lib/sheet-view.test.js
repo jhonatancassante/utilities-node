@@ -5,6 +5,8 @@ import {
   buildKnownSpells,
   buildMovementRows,
   buildPowerGroups,
+  getCharacterMoney,
+  getLevelExperience,
   getPowerDescription,
   metersToSquares,
 } from "@/features/character-sheet/lib/sheet-view.js";
@@ -110,6 +112,45 @@ describe("sheet-view", () => {
 
   test("ignora ids de magia desconhecidos", () => {
     expect(buildKnownSpells({ arcanist: ["nao-existe"] })).toEqual([]);
+  });
+});
+
+describe("getLevelExperience", () => {
+  test.each([
+    [1, 0],
+    [2, 1000],
+    [3, 3000],
+    [10, 45000],
+    [20, 190000],
+  ])("o nível %i exige %i de experiência", (level, experience) => {
+    expect(getLevelExperience(level)).toBe(experience);
+  });
+
+  test("nível fora da tabela devolve undefined", () => {
+    expect(getLevelExperience(21)).toBeUndefined();
+    expect(getLevelExperience(undefined)).toBeUndefined();
+  });
+});
+
+describe("getCharacterMoney", () => {
+  test("sem dinheiro definido devolve null", () => {
+    expect(getCharacterMoney({ initialMoney: null, originMoneyBonus: 0 })).toBe(
+      null,
+    );
+    expect(getCharacterMoney()).toBe(null);
+  });
+
+  test("soma o saldo inicial e o bônus da origem", () => {
+    expect(getCharacterMoney({ initialMoney: 80, originMoneyBonus: 15 })).toBe(
+      95,
+    );
+    expect(getCharacterMoney({ initialMoney: 0, originMoneyBonus: 0 })).toBe(0);
+  });
+
+  test("só o bônus da origem já conta como dinheiro", () => {
+    expect(
+      getCharacterMoney({ initialMoney: null, originMoneyBonus: 12 }),
+    ).toBe(12);
   });
 });
 

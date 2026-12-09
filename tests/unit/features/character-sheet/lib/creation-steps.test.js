@@ -28,12 +28,13 @@ describe("creation-steps", () => {
     expect(groups.review).toEqual(["Algo que ninguém reconhece."]);
   });
 
-  test("a etapa de raça vem depois de perícias, origem e divindade", () => {
+  test("a etapa de raça vem depois de origem e divindade, e as perícias depois da raça", () => {
     const ids = CREATION_STEPS.map(({ id }) => id);
 
-    expect(ids.indexOf("skills")).toBeLessThan(ids.indexOf("race"));
     expect(ids.indexOf("origin")).toBeLessThan(ids.indexOf("race"));
     expect(ids.indexOf("deity")).toBeLessThan(ids.indexOf("race"));
+    expect(ids.indexOf("race")).toBeLessThan(ids.indexOf("skills"));
+    expect(ids.indexOf("skills")).toBeLessThan(ids.indexOf("equipment"));
   });
 
   test("escolhas da raça caem na etapa de raça, não na de identidade", () => {

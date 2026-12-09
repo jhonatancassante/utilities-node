@@ -284,10 +284,24 @@
   line-height: 1.5;
 }
 
-.alert {
-  margin: 10px 0 0;
-  color: var(--danger);
+.equipmentFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 16px;
+  color: var(--text-secondary);
   font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.money {
+  margin-left: auto;
+  font-weight: 650;
+}
+
+.alertText {
+  color: var(--danger);
   font-weight: 650;
 }
 

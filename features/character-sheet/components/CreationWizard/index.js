@@ -74,17 +74,7 @@ function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
     case "equipment":
       return <EquipmentSection character={character} />;
     default:
-      return (
-        <>
-          <CharacterSummary character={character} />
-          {character.progressionErrors.length > 0 && (
-            <WarningList
-              title="Pendências nas escolhas do 1º nível"
-              items={character.progressionErrors}
-            />
-          )}
-        </>
-      );
+      return <CharacterSummary character={character} />;
   }
 }
 
@@ -224,6 +214,14 @@ function CreationWizard({
         </header>
 
         <div className={styles.body}>
+          {/* Na revisão, as pendências vêm antes do resumo: depois dos cards
+              ficariam fora da vista. */}
+          {!canAdvance && isLast && (
+            <WarningList
+              title="Ainda há pendências na ficha"
+              items={stepErrors}
+            />
+          )}
           <StepContent
             stepId={step.id}
             character={character}
@@ -233,12 +231,6 @@ function CreationWizard({
           {!canAdvance && !isLast && (
             <WarningList
               title="Resolva as pendências para continuar"
-              items={stepErrors}
-            />
-          )}
-          {!canAdvance && isLast && (
-            <WarningList
-              title="Ainda há pendências na ficha"
               items={stepErrors}
             />
           )}
