@@ -48,6 +48,7 @@ function PowerChoiceList({
   const [query, setQuery] = useState("");
   const rootRef = useRef(null);
   const triggerRef = useRef(null);
+  const menuRef = useRef(null);
   const searchable = allowCustom || options.length >= SEARCH_THRESHOLD;
   const visibleOptions = searchable ? filterOptions(options, query) : options;
   const selectedOption =
@@ -84,6 +85,24 @@ function PowerChoiceList({
     event.preventDefault();
     items[(next + items.length) % items.length]?.focus();
   }
+
+  // Ao abrir, rola a tela o mínimo necessário para a lista aparecer por
+  // inteiro, em vez de ficar escondida abaixo da dobra.
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+
+    const reduceMotion = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    menuRef.current?.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -132,6 +151,7 @@ function PowerChoiceList({
       </button>
       {open && (
         <div
+          ref={menuRef}
           className={styles.powerChoiceMenu}
           role="listbox"
           aria-label={name}
