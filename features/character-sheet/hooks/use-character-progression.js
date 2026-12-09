@@ -331,7 +331,10 @@ function useCharacterProgression({
         attributes: prefixValidation.effectiveAttributes,
         attributeIncreaseSelections:
           prefixValidation.attributeIncreaseSelections,
-        trainedSkills: [...prefixValidation.trainedSkills, ...craftSkillIds],
+        trainedSkills: [
+          ...prefixValidation.trainedSkills,
+          ...(prefixValidation.craftSkillIds || craftSkillIds),
+        ],
         proficiencies: prefixValidation.proficiencies,
         deity,
         grantedPowers: deityPowers,
