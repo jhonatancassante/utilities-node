@@ -601,6 +601,10 @@ export function buildDefenseTraits({ equipmentLoad, originEffects }) {
     lines.push(`Redução de ${REDUCTION_LABELS[type] || type} ${amount}.`);
   }
 
+  if (originEffects?.grantsDarkvision) {
+    lines.push("Visão no escuro (origem).");
+  }
+
   if (originEffects?.unarmedDamage) {
     lines.push(
       `+${originEffects.unarmedDamage} em rolagens de dano com armas naturais e ataques desarmados.`,
