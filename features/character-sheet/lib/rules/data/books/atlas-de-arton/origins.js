@@ -198,7 +198,11 @@ export const atlasOrigins = Object.freeze(
         items: [
           item("Luneta"),
           item("Luvas de pelica"),
-          { item: "Tranqueiras resgatadas do mar (2 espaços)", value: 100 },
+          {
+            item: "Tranqueiras resgatadas do mar (2 espaços)",
+            value: 100,
+            spaces: 2,
+          },
         ],
       },
     ),
@@ -240,6 +244,7 @@ export const atlasOrigins = Object.freeze(
         {
           item: "Item artístico de origem cultural indefinida (½ espaço)",
           value: 100,
+          spaces: 0.5,
         },
       ],
     }),
@@ -551,6 +556,7 @@ export const atlasOrigins = Object.freeze(
           {
             item: "Réplica de uma peça artística élfica (1 espaço)",
             value: 50,
+            spaces: 1,
           },
         ],
       },
@@ -566,7 +572,7 @@ export const atlasOrigins = Object.freeze(
           "Quando chega em uma cidade pela primeira vez em cada aventura, você pode fazer um teste de Diplomacia (CD 20). Se passar, recebe 10% de desconto em todos os itens que comprar neste lugar (cumulativo com barganha).",
         items: [
           item("Carroça"),
-          { item: "Mercadorias sortidas (8 espaços)", value: 400 },
+          { item: "Mercadorias sortidas (8 espaços)", value: 400, spaces: 8 },
         ],
       },
     ),
@@ -604,7 +610,11 @@ export const atlasOrigins = Object.freeze(
         "Você recebe +2 em Atletismo, Fortitude e Sobrevivência e +3 PV. Além disso, quando faz um teste de Atletismo para nadar, você avança seu deslocamento (em vez de apenas a metade).",
       items: [
         item("Vara de pesca (pode usar Sobrevivência para sustento)"),
-        { item: "Peixes raros salgados para revenda (1 espaço)", value: 50 },
+        {
+          item: "Peixes raros salgados para revenda (1 espaço)",
+          value: 50,
+          spaces: 1,
+        },
       ],
     }),
     origin("plebeu-arcano", "Plebeu Arcano", ["Wynlla"], 477, {
@@ -672,7 +682,13 @@ export const atlasOrigins = Object.freeze(
     origin("receptador-das-nuvens", "Receptador das Nuvens", ["Vectora"], 478, {
       benefit:
         "Você possui contatos em Vectora que lhe dão acesso a mercadorias. Se estiver em uma cidade ou outro lugar em que, a critério do mestre, possa acessar seus contatos, pode gastar 1 dia para obter um aparato mágico: um item de 1 espaço que você (e apenas você) pode empunhar para lançar uma magia de 1º círculo (atributo-chave Inteligência), escolhida ao obter o aparato. Você pode ter até 2 aparatos ao mesmo tempo; eles não têm valor comercial.",
-      items: [{ item: "Mercadorias raras e variadas (2 espaços)", value: 300 }],
+      items: [
+        {
+          item: "Mercadorias raras e variadas (2 espaços)",
+          value: 300,
+          spaces: 2,
+        },
+      ],
     }),
     origin("recruta-arcano", "Recruta Arcano", ["Wynlla"], 478, {
       benefit:
