@@ -44,6 +44,7 @@ Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suple
 - Dados de suplemento ficam em `lib/rules/data/books/<id-do-livro>/` e são mesclados aos catálogos base (`races.js`, `items.js`, `armors.js`, `special-materials.js`, `item-improvements.js`, `spells/index.js`), sem alterar as entradas do Livro Base.
 - Livros incluídos: **Ameaças de Arton** (`ameacas-de-arton`): 28 raças, 4 armaduras, 44 itens, 8 materiais especiais, 2 melhorias e 7 magias.
 - **Atlas de Arton** (`atlas-de-arton`): as 66 origens regionais do apêndice (pp. 470–479). O livro não traz outras regras de jogo.
+- **Deuses de Arton** (`deuses-de-arton`): devoção, poderes concedidos e demais regras divinas (veja "Deuses de Arton" abaixo).
 - Para adicionar um livro: registre a fonte em `bookSources`, crie a pasta `books/<id>/`, mescle os catálogos e escreva testes cujo _fixture_ seja o texto do livro (um por categoria).
 - O filtro de livros da criação (`hooks/use-source-filter.js` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.js` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
 - O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`).
@@ -72,6 +73,14 @@ Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suple
 - Cosmopolita escolhe um poder geral ou, quando a ficha começa (ou já está) em nível 2 ou maior, um poder da própria classe; a progressão exige pelo menos 2 níveis na classe e os pré-requisitos cumpridos. A troca por aventura é manual.
 - Itens de origem fora do catálogo trazem o valor em T$ e, quando o livro informa, os espaços (por exemplo, as mercadorias do Membro do Principado); entram no inventário e na carga.
 
+### Deuses de Arton
+
+- Poderes concedidos novos (Tabela 1-2, pp. 42–47): 75 poderes únicos e 85 vínculos com os vinte deuses, em `data/books/deuses-de-arton/granted-powers.js`, mesclados a `granted-powers.js` e aos poderes de cada divindade em `deities.js`. Como no Livro Base, o efeito é descrito na ficha; o motor liga as magias que o poder ensina (Chamado Monstruoso, Manto Ardiloso, Palavra de Poder, Trilha Desimpedida e, do Livro Base, Dedo Verde, Voz da Natureza, Transmissão da Loucura e Carícia Sombria), que aparecem em "Magias concedidas (nome do poder)" com atributo-chave e CD.
+- Devoção ampla (`lib/rules/devotion.js`): clérigo do Panteão, paladino do bem e o novo druida de Arton (caixa "Druida de Arton", arma preferida foice) não têm poderes concedidos e recebem +2 PM por patamar (criação e progressão). A arma preferida do Panteão (maça) e de Arton (foice) conta para Abençoar Arma.
+- Fundamentalista: um poder concedido a mais; na devoção ampla, um poder de combate ou de destino (Panteão e bem) ou um poder geral (Arton). O dogma de cada deus por classe (sacerdote, druida, paladino) fica em `data/books/deuses-de-arton/fundamentalist-dogmas.js` e aparece na ficha; quem não é dessas classes escolhe o dogma entre os da divindade.
+- Quem pode ser devoto: a lista de raças e classes é a atualizada do livro (p. 34). Druidas e paladinos só seguem seus deuses, qualquer que seja a raça (Tenebra passa a aceitar druidas; Valkaria não aceita druidas e Thwor não aceita druidas nem paladinos); o mashin segue só Lin-Wu, Tanna-Toh e Wynna. Raças e classes de Heróis de Arton (duende, eiradaan, galokk, sátiro, naidora e treinador) entram com esse livro.
+- Autoridades Divinas (pp. 22–23): a variante de cada deus do poder Autoridade Eclesiástica aparece na descrição do poder, abaixo do texto padrão.
+
 ### Proficiências
 
 - `lib/rules/proficiency.js` reúne as proficiências do personagem: classe, origem (categorias e armas específicas), raça (Tradição anã, Kliren e hobgoblin), poder geral Proficiência, poderes de classe (Pistoleiro, Armeiro, Balística, Abençoar Arma com a arma preferida da divindade) e as variantes de armas marciais corpo a corpo, à distância e de fogo.
@@ -93,3 +102,44 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - Todo botão que perde o texto visível em telas pequenas precisa de `aria-label` (por exemplo, os passos do assistente).
 - Cores de texto e de fundo usam os tokens de `styles/globals.css`; para botão com texto branco use `--success-solid`, e para texto de sucesso, `--success-fg`.
 - Ao criar um componente com lista de escolhas ou diálogo, rode uma varredura com axe-core (WCAG 2.2 AA) nos temas claro e escuro, em 360 e 1280 px.
+
+### Poderes concedidos e Heróis de Arton
+
+- `lib/rules/data/granted-power-effects.js` liga ao motor os efeitos numéricos e passivos dos poderes concedidos (perícias, Defesa, PM por nível, resistências, redução de dano, imunidades, bônus de armas, visão no escuro, troca de atributo de perícia e de carga). Os efeitos usam o formato de `getOriginEffects` e entram por `getGrantedPowerEffects`/`combineOriginEffects`. Poderes ativos, situacionais ou que pedem escolha seguem só descritos na ficha.
+- `lib/rules/data/books/deuses-de-arton/heroes-devotees.js` reserva os ids das raças (`duende`, `eiradaan`, `galokk`, `naidora`, `satyr`) e da classe (`trainer`) de Heróis de Arton nas listas de devotos. Ao criar a raça ou a classe com o mesmo id, as divindades já a aceitam.
+
+### Frade (Deuses de Arton)
+
+- Classe `friar` (`data/classes.js`, `class-progressions.js`, `spellcasting.js`, `class-powers/friar.js`): 12 PV (+3), 6 PM por nível, magias divinas como o clérigo, Erudição, Versiculário, Dádiva da Fé e Solo Santificado, mais 29 poderes de frade.
+- Devoção: o Frade escolhe uma divindade ou o Panteão (como o clérigo) e recebe dois poderes concedidos.
+- Pré-requisitos novos: `spell:<id>` (magia conhecida) e `trained:craft-<especialização>` também na progressão, via `craftSkillIds`.
+
+### Heranças do suraggel e Linhagem Abençoada (Deuses de Arton)
+
+- `lib/rules/data/books/deuses-de-arton/suraggel-heritages.js` traz as 22 heranças planares (pp. 36–37). Escolher uma (escolha opcional `heritage` da raça suraggel, com as opções em `raceSelections.heritageOptions`) substitui a Luz Sagrada/Sombra Profana: sem bônus de perícia da linhagem e sem a magia Luz/Escuridão.
+- `lib/rules/suraggel-heritage.js` valida as opções e devolve os efeitos no formato de `getOriginEffects` (`getSuraggelHeritageEffects`), somados por `combineOriginEffects` na criação, na progressão e na ficha. Ligados ao motor: +1 no atributo de Al-Gazara, perícias, Defesa, PM, RD, PV por patamar, movimento e PM do Nivenciuén, bônus de ataque e proficiências do Werra, +2 espaços de carga do Odisseia e a magia do Magika. As demais (Serena, Solaris, Sombria, Pyra, Skerry, Pelágia, Ramknal, Formas Selvagens) aparecem descritas, com as escolhas registradas.
+- A magia singular `grantedSpell` do suraggel (Luz/Escuridão), que antes não era lida, agora aparece na ficha.
+- Linhagem Abençoada (`sorcererBloodlines.blessed`, p. 33): deus maior, magia divina de 1º círculo, poder concedido a partir do 2º nível, magias divinas de até 1º/3º/5º círculo por patamar e +1 em Sabedoria na herança superior (`lib/rules/bloodlines.js`). O custo –1 PM da herança aprimorada e a troca diária da superior ficam descritivos.
+
+### Distinções (Deuses de Arton)
+
+- `lib/rules/data/books/deuses-de-arton/distinctions/` traz as 23 distinções do capítulo 2 (pp. 66–141), um arquivo por distinção, com admissão (texto parafraseado), Marca da Distinção e poderes (115 no total). `index.js` monta `distinctionList`, `distinctions` e o catálogo `distinctionPowers` (categoria `distinction`), já com os pré-requisitos `{distinction}` e `{minLevel: 5}` somados aos de cada poder.
+- A admissão é narrativa e decidida pelo mestre: a ficha só registra as distinções conquistadas (`draft.distinctionIds`, marcadas em "Distinções" na evolução, a partir do 5º nível). Os poderes são escolhidos nos níveis como categoria "Poder de distinção" (`entry.power.type = "distinction"`).
+- Requisitos novos em `choices.js`: `distinction`, `distinctionPowers` (+ `distinctionId`), `minGrantedPowers`, `hasDeity`, `powerCategory` (+ `minimum`) e `spell`.
+- `lib/rules/distinctions.js` calcula os efeitos passivos (`getDistinctionEffects`): bônus fixos de perícia da Marca, atributo somado a perícias (Cavaleiro da Luz, Dançarino de Marah, Detectar Anticriação) e PV/PM por poder da distinção (Evolução Espiritual). `validateDistinctionPowerOptions` valida os conceitos do Exegeta do Akzath (até 3 externos adjacentes, até 2 internos, cada um com o externo correspondente).
+- Habilidades ativas, companheiros e demais efeitos de jogo ficam descritivos, como nas demais regras.
+
+### Perfis, deuses menores e dádivas (Deuses de Arton, cap. 3)
+
+- **Perfis dos vinte deuses** (`deity-profiles.js`): outros nomes, áreas de influência, símbolo sagrado, cores e lema, exibidos sob o seletor de divindade. São descritivos.
+- **Deuses menores** (`minor-deities.js`): Gwendolynn, Mauziell e Tibar entram em `deities` com `minor: true`. Cada um tem um único poder concedido (ids `minorDeity` em `granted-powers.js`) e, no lugar do segundo poder, a classe ganha PM igual a 1 + status divino do deus, limitado ao nível (`getMinorDeityMana`). Paladino só pode ser o "paladino único" listado. Linhagem Abençoada e a escolha arcana de devoção rejeitam deuses menores.
+- **Jogar como deus menor** (`divine-gifts.js`, `lib/rules/divine-gifts.js`): `divineStatus` de 1 a 5 no rascunho, até 2 × status dádivas divinas (poder do tipo `gift`), com requisitos `divineStatus` e `divineNature`. Calculam-se Defesa, PV, PM, resistências, perícias, atributo (Aprimoramento Divino) e círculo máximo (Milagre). Um deus menor não pode ter devoção. Os desafios divinos (1d10 + status) ficam em texto e em `getDivineChallenge`.
+- **Antigos Deuses** (`ancient-gods.js`): Glórienn, Keenn, Ragnar, Tauron e Tilliann, só consulta. O livro não traz regras de devoção para eles, então não entram em `deities`.
+- **Artefatos Divinos** (`artifacts.js`): seis itens únicos (categoria `artifact`, sem preço). Só o que vale sempre é calculado (+5 nas resistências da Holy Avenger); o resto depende de condição, ação ou cena e fica no texto.
+
+#### Limitações conhecidas (capítulo 3)
+
+- Os avatares dos deuses são fichas de criatura. O criador não tem bestiário, então não são modelados, e o capítulo 4 (Ameaças Divinas) está fora do escopo.
+- A natureza do deus jogável é fixa em "mortal ascendido". Um deus menor mantém os círculos que já lança; só a dádiva Milagre os amplia.
+- Devotos de deus menor em classes divinas só lançam até o círculo máximo que o deus oferece (p. 231). Esse círculo é por deus e não está listado neste livro, então o limite não é aplicado e `maxSpellCircle` fica reservado em `minor-deities.js`.
+- A unicidade do paladino único e a condição "digno" de Rhumnam, da Toga e da Coroa ficam a critério da mesa.

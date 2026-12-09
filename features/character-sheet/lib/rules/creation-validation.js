@@ -9,6 +9,14 @@ import { classes } from "./data/classes.js";
 import { deities } from "./data/deities.js";
 import { generalPowers } from "./data/general-powers.js";
 import { grantedPowers } from "./data/granted-powers.js";
+import {
+  BROAD_DEVOTION_CLASS_IDS,
+  getBroadDevotion,
+  getBroadDevotionMana,
+  getMinorDeityMana,
+  getRequiredGrantedPowerCount,
+  validateDevotionExtras,
+} from "./devotion.js";
 import { origins } from "./data/origins.js";
 import { racePowers } from "./data/race-powers.js";
 import { races } from "./data/races.js";
@@ -34,10 +42,13 @@ import {
   getRaceBonusSkillCount,
   raceAllowsOrigin,
 } from "./choices.js";
+import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
 import {
   applyOriginAttributeBonus,
   getOriginDynamicBonuses,
   getOriginConditionalDefense,
+  combineOriginEffects,
+  getGrantedPowerEffects,
   getOriginEffects,
   mergeOriginEffects,
   validateOriginChoices,
@@ -305,32 +316,51 @@ export function validateCharacterCreation(draft) {
   if (draft.classId === "cleric" && !draft.deityId && !draft.worshipPantheon) {
     errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão.");
   }
-  if (draft.classId === "druid" && !draft.deityId) {
-    errors.push("O Druida deve escolher uma divindade.");
+  if (draft.classId === "friar" && !draft.deityId && !draft.worshipPantheon) {
+    errors.push("O Frade deve escolher uma divindade ou cultuar o Panteão.");
+  }
+  if (draft.classId === "druid" && !draft.deityId && !draft.worshipArton) {
+    errors.push("O Druida deve escolher uma divindade ou cultuar Arton.");
   }
   if (draft.worshipGood && draft.classId !== "paladin") {
     errors.push("A opção de cultuar o bem é exclusiva do Paladino.");
   }
-  if (draft.worshipPantheon && draft.classId !== "cleric") {
-    errors.push("A opção de cultuar o Panteão é exclusiva do Clérigo.");
+  if (
+    draft.worshipPantheon &&
+    !BROAD_DEVOTION_CLASS_IDS.pantheon.includes(draft.classId)
+  ) {
+    errors.push(
+      "A opção de cultuar o Panteão é exclusiva do Clérigo e do Frade.",
+    );
   }
   if (
     draft.worshipPantheon &&
     !["positive", "negative"].includes(draft.pantheonEnergy)
   ) {
-    errors.push("Escolha a energia que o Clérigo do Panteão irá canalizar.");
+    errors.push(
+      `Escolha a energia que o ${draft.classId === "friar" ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
+    );
   }
   if (!draft.worshipPantheon && draft.pantheonEnergy) {
     errors.push(
       "A energia canalizada só pode ser escolhida ao cultuar o Panteão.",
     );
   }
-  if (draft.worshipGood && draft.worshipPantheon) {
-    errors.push("Escolha apenas uma forma de devoção.");
-  }
   if (draft.deityId && (draft.worshipGood || draft.worshipPantheon)) {
     errors.push("Escolha uma divindade ou uma forma de culto, não ambos.");
   }
+  errors.push(
+    ...validateDevotionExtras({
+      classIds: [draft.classId],
+      deityId: draft.deityId,
+      worshipPantheon: draft.worshipPantheon,
+      worshipGood: draft.worshipGood,
+      worshipArton: draft.worshipArton,
+      fundamentalist: draft.fundamentalist,
+      fundamentalistDogmaKind: draft.fundamentalistDogmaKind,
+      fundamentalistPowerId: draft.fundamentalistPowerId,
+    }),
+  );
 
   const selectedSkillEntries = [
     ...(characterClass?.trainedSkills?.fixed || []).map((id) => ({
@@ -390,6 +420,7 @@ export function validateCharacterCreation(draft) {
           draft.originSpecialSelections?.tormentaPower,
         ]),
     ...(draft.deityPowers || []),
+    draft.fundamentalistPowerId,
     draft.versatilityPower,
     draft.deformityPower,
     draft.raceSelections?.generalPower,
@@ -508,11 +539,13 @@ export function validateCharacterCreation(draft) {
         errors.push(eligibility.reason);
       }
 
-      const requiredGrantedPowers = ["paladin", "cleric", "druid"].includes(
-        draft.classId,
-      )
-        ? 2
-        : 1;
+      const requiredGrantedPowers = getRequiredGrantedPowerCount({
+        deity,
+        hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
+          draft.classId,
+        ),
+        fundamentalist: draft.fundamentalist,
+      });
       const selectedGrantedPowers = draft.deityPowers || [];
 
       if (selectedGrantedPowers.length !== requiredGrantedPowers) {
@@ -552,10 +585,21 @@ export function validateCharacterCreation(draft) {
         ...raceGrantedSkills,
         ...(draft.versatilitySkills || []),
       ];
-      const originEffects = getOriginEffects(
-        origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
-        draft.originSpecialSelections,
-        { trainedSkills: originTrainedSkills, raceId: draft.raceId },
+      const originEffects = combineOriginEffects(
+        combineOriginEffects(
+          getOriginEffects(
+            origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
+            draft.originSpecialSelections,
+            { trainedSkills: originTrainedSkills, raceId: draft.raceId },
+          ),
+          getGrantedPowerEffects(draft.deityId ? draft.deityPowers || [] : [], {
+            level: 1,
+            attributes,
+          }),
+        ),
+        getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
+          level: 1,
+        }),
       );
       const raceEffects = mergeOriginEffects(
         getRacePowerEffects(
@@ -578,6 +622,7 @@ export function validateCharacterCreation(draft) {
         raceChoices: draft.raceSelections,
         originEffects,
         deityId: draft.deityId || null,
+        broadDevotion: getBroadDevotion(draft),
       });
 
       equipmentLoad = calculateEquipmentLoad({
@@ -587,7 +632,9 @@ export function validateCharacterCreation(draft) {
         generalPowerIds: selectedPowerEntries,
         classIds: [draft.classId],
         hasDeity: Boolean(draft.deityId),
+        deityId: draft.deityId || null,
         loadAttribute: raceEffects.loadAttribute || "strength",
+        extraCapacity: raceEffects.loadCapacityBonus || 0,
         extraWornItems:
           raceEffects.extraWornItem +
           getArmorWornItemAdjustment(
@@ -597,6 +644,13 @@ export function validateCharacterCreation(draft) {
           ),
       });
       errors.push(...equipmentLoad.errors);
+      // Bônus de atributo de itens litúrgicos (só para devotos do deus do item).
+      attributes = { ...attributes };
+      for (const [attributeId, amount] of Object.entries(
+        equipmentLoad.itemAttributeBonuses,
+      )) {
+        attributes[attributeId] = (attributes[attributeId] || 0) + amount;
+      }
       const originDynamic = getOriginDynamicBonuses(originEffects, {
         attributes,
         level: 1,
@@ -624,9 +678,16 @@ export function validateCharacterCreation(draft) {
         additionalMana:
           equipmentLoad.equipmentManaBonus +
           raceEffects.additionalMana +
-          originDynamic.additionalMana,
+          originDynamic.additionalMana +
+          getBroadDevotionMana(getBroadDevotion(draft), 1) +
+          getMinorDeityMana(
+            deity,
+            1,
+            ["paladin", "cleric", "druid", "friar"].includes(draft.classId),
+          ),
         otherDefense:
           raceEffects.defenseBonus +
+          equipmentLoad.itemDefenseBonus +
           getOriginConditionalDefense(originEffects, {
             equipment: draft.equipment,
             classProficiencies: characterClass?.proficiencies || [],

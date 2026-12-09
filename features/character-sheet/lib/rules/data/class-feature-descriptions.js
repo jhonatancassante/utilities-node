@@ -48,6 +48,36 @@ const classFeatureDefinitions = {
     description:
       "Escolha uma divindade maior permitida para clérigos e receba dois poderes concedidos dela. Como alternativa, você pode cultuar o Panteão inteiro: não recebe poderes concedidos, sua única obrigação e restrição é não usar armas cortantes ou perfurantes, sua arma preferida é a maça e você escolhe, em definitivo, canalizar energia positiva ou negativa. Isso conta como sua devoção.",
   },
+  "friar:faithful-devotee": {
+    name: "Devoto Fiel",
+    description:
+      "Você se torna devoto de uma divindade maior e recebe dois poderes concedidos dela, em vez de apenas um. Como alternativa, pode cultuar o Panteão inteiro: não recebe poderes concedidos, sua única obrigação e restrição é não usar armas cortantes ou perfurantes, sua arma preferida é a maça e você escolhe, em definitivo, canalizar energia positiva ou negativa. Isso conta como sua devoção.",
+  },
+  "friar:spellcasting": {
+    name: "Magias",
+    description:
+      "Você pode lançar magias divinas de 1º círculo e, a cada quatro níveis, de um círculo maior (2º no 5º nível, 3º no 9º e assim por diante). Começa com três magias de 1º círculo e aprende uma nova magia de qualquer círculo que possa lançar a cada nível. Pode lançar magias com armaduras leves; com armadura pesada, faz um teste de Misticismo como um conjurador arcano. Sabedoria é seu atributo-chave e é somada ao total de PM.",
+  },
+  erudition: {
+    name: "Erudição",
+    description:
+      "Ao fazer um teste de perícia (exceto de ataque), você pode gastar PM à sua escolha, limitados pela sua Inteligência. Para cada PM gasto, recebe +2 no teste.",
+  },
+  versicle: {
+    name: "Versiculário",
+    description:
+      "Você recebe um versiculário, um livro de anotações religiosas pessoais. Uma vez por dia, gastando 1 hora de estudo, escolha magias em quantidade igual à sua Inteligência (limitada pelo seu nível). Até o próximo dia, ao lançar uma delas você recebe +1 PM para gastar em aprimoramentos. Se perder o livro, pode escrever outro com 1 semana de trabalho e T$ 100.",
+  },
+  "faith-gift": {
+    name: "Dádiva da Fé",
+    description:
+      "Você recebe Proteção Sagrada, se sua divindade canaliza energia positiva, ou Cólera Divina, se canaliza energia negativa. Com uma ação de movimento e até 2 PM por círculo de magia a que tem acesso, você energiza seu símbolo sagrado até o fim da cena; enquanto o empunhar, ele projeta uma aura de 9m. Proteção Sagrada: criaturas à sua escolha na aura recebem redução de dano igual à metade dos PM gastos. Cólera Divina: recebem bônus nas rolagens de dano igual à metade dos PM gastos.",
+  },
+  "hallowed-ground": {
+    name: "Solo Santificado",
+    description:
+      "O raio da sua Dádiva da Fé passa a ser 30m e as criaturas afetadas por ela também somam o bônus concedido na CD das próprias habilidades.",
+  },
   "druid:faithful-devotee": {
     name: "Devoto Fiel",
     description:

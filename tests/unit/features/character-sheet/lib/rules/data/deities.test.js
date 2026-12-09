@@ -1,3 +1,7 @@
+import {
+  heroesClassDevotees,
+  heroesRaceDevotees,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/heroes-devotees.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
@@ -32,11 +36,19 @@ describe("features/character-sheet/lib/rules/data/deities.js", () => {
       for (const { allowedRaces, allowedClasses } of entries) {
         expect(
           allowedRaces === "any" ||
-            allowedRaces.every((raceId) => Object.hasOwn(races, raceId)),
+            allowedRaces.every(
+              (raceId) =>
+                Object.hasOwn(races, raceId) ||
+                Object.hasOwn(heroesRaceDevotees, raceId),
+            ),
         ).toBe(true);
         expect(
           allowedClasses === "any" ||
-            allowedClasses.every((classId) => Object.hasOwn(classes, classId)),
+            allowedClasses.every(
+              (classId) =>
+                Object.hasOwn(classes, classId) ||
+                Object.hasOwn(heroesClassDevotees, classId),
+            ),
         ).toBe(true);
       }
     });

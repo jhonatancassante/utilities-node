@@ -19,6 +19,16 @@ describe("creation-steps", () => {
     expect(golem.at(-1)).toBe("review");
   });
 
+  test("raças sem escolhas (anão) não têm a etapa de escolhas da raça", () => {
+    const dwarf = getCreationSteps("dwarf").map(({ id }) => id);
+    const human = getCreationSteps("human").map(({ id }) => id);
+
+    expect(dwarf).not.toContain("race");
+    expect(dwarf).toContain("origin");
+    expect(human).toContain("race");
+    expect(getCreationSteps("golem").map(({ id }) => id)).toContain("race");
+  });
+
   test("sem a etapa de origem, os erros dela vão para a revisão", () => {
     const steps = getCreationSteps("golem");
     const groups = groupErrorsByStep(

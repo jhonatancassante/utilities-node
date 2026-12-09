@@ -406,7 +406,7 @@ export function createThreatsOfArtonRaces(baseRaces) {
           bonusTrainedSkillCountReducedBy: "mechanicalWonder",
           longevity: "indefinite",
         },
-        devotees: "any",
+        devotees: ["linwu", "tannaToh", "wynna"],
       }),
       race("minauro", "Minauro", 175, {
         attributeModifiers: { strength: 1 },

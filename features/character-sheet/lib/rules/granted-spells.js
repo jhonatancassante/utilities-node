@@ -7,6 +7,8 @@ import {
   getClassFeatureName,
 } from "./origin-effects.js";
 import { classes } from "./data/classes.js";
+import { getSuraggelHeritage } from "./suraggel-heritage.js";
+import { grantedPowers } from "./data/granted-powers.js";
 
 // Magias que a raça ou a origem concedem. Não entram no limite de magias
 // conhecidas da classe: a ficha as lista à parte, com o atributo-chave e a CD
@@ -83,6 +85,7 @@ export function getGrantedSpells({
   raceChoices = {},
   originId,
   originSelections = {},
+  deityPowerIds = [],
 } = {}) {
   const granted = [];
   const add = (entry, source, sourceName) => {
@@ -103,13 +106,34 @@ export function getGrantedSpells({
   };
 
   const race = races[raceId] ? resolveRaceVariant(raceId, raceChoices) : null;
+  const lineageTraits = race?.traits?.[raceChoices.lineage];
+  const heritage = getSuraggelHeritage(raceId, raceChoices);
+  const lineageSpell = lineageTraits?.grantedSpell;
   const raceSpells = [
     ...(race?.traits?.grantedSpells || []),
-    ...(race?.traits?.[raceChoices.lineage]?.grantedSpells || []),
+    ...(lineageTraits?.grantedSpells || []),
+    // Luz (aggelus) e Escuridão (sulfure): a herança planar os substitui.
+    ...(lineageSpell && !heritage ? [lineageSpell] : []),
   ];
 
   for (const { id, attribute } of raceSpells) {
     add({ spellId: id, attribute }, "race", race.name);
+  }
+
+  const heritageOptions = raceChoices.heritageOptions || {};
+
+  if (heritage?.id === "magika" && heritageOptions.spellId) {
+    add(
+      {
+        spellId: heritageOptions.spellId,
+        attribute: heritageOptions.attribute,
+        notes: [
+          "Magia arcana de 1º círculo (Herança de Magika); se aprender essa magia novamente, o custo dela diminui em 1 PM.",
+        ],
+      },
+      "race",
+      heritage.name,
+    );
   }
 
   const origin = originsById[originId];
@@ -136,6 +160,22 @@ export function getGrantedSpells({
 
     if (chosen) {
       add(chosen, "origin", origin.name);
+    }
+  }
+
+  for (const powerId of deityPowerIds) {
+    const power = grantedPowers[powerId];
+
+    for (const spellId of power?.grantedSpells || []) {
+      add(
+        {
+          spellId,
+          attribute: power.spellAttribute || "wisdom",
+          notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
+        },
+        "power",
+        power.name,
+      );
     }
   }
 

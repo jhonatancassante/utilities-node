@@ -76,6 +76,14 @@ export const spellcastingRules = Object.freeze({
     startingSpells: 3,
     learning: "every-level",
   },
+  friar: {
+    type: "divine",
+    attribute: "wisdom",
+    circleLevels: { 1: 1, 2: 5, 3: 9, 4: 13, 5: 17 },
+    startingSpells: 3,
+    learning: "every-level",
+    canCastInLightArmorWithoutCheck: true,
+  },
   druid: {
     type: "divine",
     attribute: "wisdom",

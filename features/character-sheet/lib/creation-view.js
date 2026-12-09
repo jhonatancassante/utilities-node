@@ -19,6 +19,7 @@ import {
   normalizeCraftSpecialization,
   toCraftList,
 } from "@/features/character-sheet/lib/rules/craft.js";
+import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -79,6 +80,9 @@ export function buildCreationView({
   const selectedPowerSources = {
     originPowers: draft.originPowers || [],
     deityPowers: draft.deityPowers || [],
+    fundamentalistPower: draft.fundamentalistPowerId
+      ? [draft.fundamentalistPowerId]
+      : [],
     versatilityPower: draft.versatilityPower ? [draft.versatilityPower] : [],
     deformityPower: draft.deformityPower ? [draft.deformityPower] : [],
     generalPower: draft.raceSelections.generalPower
@@ -110,9 +114,13 @@ export function buildCreationView({
   const intelligenceOptions = skillOptions.filter(
     ({ id }) => !getUnavailableSkillIds("intelligenceSkills").includes(id),
   );
-  const deityPowerCount = ["paladin", "cleric", "druid"].includes(draft.classId)
-    ? 2
-    : 1;
+  const deityPowerCount = getRequiredGrantedPowerCount({
+    deity: selectedDeity,
+    hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
+      draft.classId,
+    ),
+    fundamentalist: draft.fundamentalist,
+  });
   const deityPowers = selectedDeity
     ? selectedDeity.grantedPowers
         .map((id) => grantedPowers[id])
@@ -150,6 +158,7 @@ export function buildCreationView({
     alchemist: "craft-alchemist",
     scribe: "craft-scribe",
     armorer: "craft-armorer",
+    artisan: "craft-artisan",
     cook: "craft-cook",
     engineer: "craft-engineer",
   })
@@ -223,6 +232,7 @@ export function buildCreationView({
     draft.originSpecialSelections.combatPower,
     draft.originSpecialSelections.tormentaPower,
     ...draft.deityPowers,
+    draft.fundamentalistPowerId,
     draft.versatilityPower,
     draft.deformityPower,
     draft.raceSelections.generalPower,

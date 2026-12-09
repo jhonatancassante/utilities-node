@@ -46,6 +46,10 @@ function hasRequirement(requirement, classId, character) {
     return paths.includes(selectedPath);
   }
 
+  if (requirement.startsWith("spell:")) {
+    return (character.knownSpellIds || []).includes(requirement.slice(6));
+  }
+
   if (requirement.startsWith("trained:")) {
     const skillId = requirement.slice(8);
     return (character.trainedSkills || []).includes(skillId);

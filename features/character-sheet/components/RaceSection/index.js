@@ -3,6 +3,7 @@ import CraftPicker from "@/features/character-sheet/components/CraftPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import RaceChoiceField from "@/features/character-sheet/components/RaceChoiceField";
 import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
+import SuraggelHeritageFields from "@/features/character-sheet/components/SuraggelHeritageFields";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import {
   powerOptions,
@@ -196,6 +197,7 @@ function RaceSection({ character }) {
           </SheetFieldGrid>
         </SheetSubSection>
       )}
+      <SuraggelHeritageFields character={character} />
       <FieldError id="race-choices-error">
         {getFieldErrors(
           "memória póstuma",
@@ -206,6 +208,7 @@ function RaceSection({ character }) {
           "magias escolhidas",
           "ao trocar uma perícia",
           "poder(es) selecionado(s) mais de uma vez",
+          "herança",
         ).join(" ")}
       </FieldError>
     </>

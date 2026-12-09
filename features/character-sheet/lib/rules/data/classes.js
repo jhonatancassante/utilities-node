@@ -1,4 +1,4 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
 export const classes = Object.freeze({
   arcanist: {
     id: "arcanist",
@@ -197,6 +197,36 @@ export const classes = Object.freeze({
     },
     proficiencies: ["heavy-armor", "shields"],
     sourcePage: 62,
+  },
+  friar: {
+    id: "friar",
+    source: SOURCE_GODS_OF_ARTON,
+    name: "Frade",
+    hitPoints: { initial: 12, perLevel: 3 },
+    mana: { perLevel: 6, attribute: "wisdom" },
+    trainedSkills: {
+      fixed: ["religion", "will"],
+      choose: 4,
+      chooseFrom: [
+        "animalHandling",
+        "performance",
+        "knowledge",
+        "medicine",
+        "diplomacy",
+        "fortitude",
+        "war",
+        "initiative",
+        "intimidation",
+        "insight",
+        "investigation",
+        "mysticism",
+        "craft",
+        "perception",
+        "nobility",
+      ],
+    },
+    proficiencies: [],
+    sourcePage: 39,
   },
   druid: {
     id: "druid",

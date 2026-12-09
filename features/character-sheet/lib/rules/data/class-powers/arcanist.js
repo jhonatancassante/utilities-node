@@ -1,3 +1,5 @@
+import { SOURCE_GODS_OF_ARTON } from "../sources.js";
+
 export const arcanistPowers = [
   {
     id: "arcane-battle",
@@ -247,6 +249,26 @@ export const sorcererBloodlines = Object.freeze({
       charismaBonus: 2,
       failedSpellSaveCondition: "broken",
       spellSchools: ["enchantment", "illusion"],
+    },
+  },
+  blessed: {
+    name: "Abençoada",
+    source: SOURCE_GODS_OF_ARTON,
+    sourcePage: 33,
+    basic: {
+      spellCircle: 1,
+      spellTypes: ["divine"],
+      maximumDivineCircle: 1,
+      grantedPowerAtClassLevel: 2,
+    },
+    improved: {
+      divineSpellManaCostReduction: 1,
+      maximumDivineCircle: 3,
+    },
+    superior: {
+      wisdomBonus: 1,
+      dailySwappableDivineSpells: true,
+      maximumDivineCircle: 5,
     },
   },
   red: {

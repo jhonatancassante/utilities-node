@@ -139,7 +139,9 @@ function deityIds(requirements) {
 
 describe("poderes concedidos conforme o livro", () => {
   const byDeity = {};
-  for (const power of Object.values(grantedPowers)) {
+  for (const power of Object.values(grantedPowers).filter(
+    ({ source }) => source === "livro-base",
+  )) {
     for (const id of deityIds(power.requirements)) {
       (byDeity[id] ||= []).push(power.name);
     }

@@ -29,7 +29,13 @@ export const initialDraft = {
   lenaClericHasGivenBirth: false,
   worshipGood: false,
   worshipPantheon: false,
+  worshipArton: false,
+  fundamentalist: false,
+  fundamentalistDogmaKind: "",
+  fundamentalistPowerId: "",
   pantheonEnergy: "",
+  distinctionIds: [],
+  divineStatus: 0,
   baseAttributes: emptyAttributes(),
   flexibleAttributes: [],
   racialSkills: [],
@@ -57,6 +63,10 @@ const resetDevotion = {
   lenaClericHasGivenBirth: false,
   worshipGood: false,
   worshipPantheon: false,
+  worshipArton: false,
+  fundamentalist: false,
+  fundamentalistDogmaKind: "",
+  fundamentalistPowerId: "",
   pantheonEnergy: "",
 };
 
@@ -328,6 +338,7 @@ function reduceDraft(draft, action) {
         ...draft,
         deityId: action.deityId,
         deityPowers: [],
+        ...(action.deityId ? { divineStatus: 0 } : {}),
         ...resetDevotion,
       };
 

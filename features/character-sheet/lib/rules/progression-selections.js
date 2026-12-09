@@ -1,4 +1,5 @@
 import { barbarianTotems, classPowers } from "./data/class-powers/index.js";
+import { getBloodlineSpellAccess, getBloodlineTier } from "./bloodlines.js";
 import { classes } from "./data/classes.js";
 
 // Funções puras que derivam seleções (níveis, poderes e magias) da lista de
@@ -13,6 +14,20 @@ export function getClassLevels(levels) {
   }, {});
 }
 
+export function getBloodlineAllowedSpellIds(levels, classChoices = {}) {
+  return getBloodlineSpellAccess(
+    classChoices,
+    getBloodlineTier(
+      levels
+        .filter(
+          (entry) =>
+            entry.classId === "arcanist" && entry.power?.type === "class",
+        )
+        .map((entry) => entry.power.id),
+    ),
+  ).allowedSpellIds;
+}
+
 export function getSpellChoicesForClass(classId, levels, classChoices = {}) {
   const choices = levels.filter(
     (entry) => entry.classId === classId && entry.power?.type === "class",
@@ -20,10 +35,17 @@ export function getSpellChoicesForClass(classId, levels, classChoices = {}) {
   const powers = choices.map((entry) =>
     (classPowers[classId] || []).find(({ id }) => id === entry.power.id),
   );
-  const feySpellId =
-    classId === "arcanist" && classChoices.arcanist?.bloodlineId === "fey"
-      ? classChoices.arcanist.bloodlineChoices?.spellId
-      : null;
+  const bloodlineSpellIds =
+    classId === "arcanist"
+      ? getBloodlineSpellAccess(
+          classChoices,
+          getBloodlineTier(
+            choices
+              .filter((entry) => entry.power?.type === "class")
+              .map((entry) => entry.power.id),
+          ),
+        ).fixedSpellIds
+      : [];
   return {
     additionalKnownSpells:
       powers.reduce(
@@ -34,7 +56,7 @@ export function getSpellChoicesForClass(classId, levels, classChoices = {}) {
           (power?.effect?.learnOneSpell ? 1 : 0) +
           (power?.effect?.learnSpell ? 1 : 0),
         0,
-      ) + (feySpellId ? 1 : 0),
+      ) + bloodlineSpellIds.length,
     fixedSpellIds: [
       ...powers
         .map((power, index) => {
@@ -48,7 +70,7 @@ export function getSpellChoicesForClass(classId, levels, classChoices = {}) {
           return null;
         })
         .filter((spellId) => typeof spellId === "string"),
-      ...(feySpellId ? [feySpellId] : []),
+      ...bloodlineSpellIds,
     ],
     selectedSpellIds: choices
       .map((entry) => entry.power.options?.spellId)
@@ -84,6 +106,13 @@ export function getSelectedPowers(levels) {
       }
       return result;
     },
-    { class: [], general: [], tormenta: [], race: [] },
+    {
+      class: [],
+      general: [],
+      tormenta: [],
+      race: [],
+      distinction: [],
+      gift: [],
+    },
   );
 }
