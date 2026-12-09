@@ -1,6 +1,7 @@
+import { atlasOrigins } from "./books/atlas-de-arton/origins.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
-export const origins = Object.freeze([
+const baseOrigins = [
   {
     id: "acolyte",
     source: SOURCE_BASE_BOOK,
@@ -291,4 +292,13 @@ export const origins = Object.freeze([
     powers: ["atletico", "hard-worker"],
     sourcePage: 93,
   },
-]);
+];
+
+// Origens regionais: um único benefício fixo (registrado como poder de origem
+// de mesmo id) mais os poderes que a origem concede.
+const regionalOrigins = atlasOrigins.map((origin) => ({
+  ...origin,
+  powers: [origin.id, ...(origin.effects.grantedPowers || [])],
+}));
+
+export const origins = Object.freeze([...baseOrigins, ...regionalOrigins]);

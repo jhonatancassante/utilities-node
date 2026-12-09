@@ -28,11 +28,6 @@ export const hunterTerrainOptions = [
 export const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
-export const proficiencyOptions = [
-  ...new Set(
-    Object.values(classes).flatMap(({ proficiencies }) => proficiencies),
-  ),
-];
 export const spellSchoolOptions = Object.entries(SPELL_SCHOOLS);
 export const extraPowerOptions = {
   "foco-em-magia": {

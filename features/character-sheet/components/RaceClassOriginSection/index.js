@@ -12,6 +12,15 @@ import SheetSection, {
   SheetFieldGrid,
 } from "@/features/character-sheet/components/SheetSection";
 
+// Origens regionais mostram a região no nome (também vale para a busca).
+const originOptions = origins
+  .map((origin) =>
+    origin.regional
+      ? { ...origin, name: `${origin.name} (${origin.regions.join(", ")})` }
+      : origin,
+  )
+  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
 function RaceClassOriginSection({ character }) {
   const { draft, actions, getFieldErrors } = character;
 
@@ -49,9 +58,7 @@ function RaceClassOriginSection({ character }) {
             error={getFieldErrors("escolha uma origem").join(" ")}
             emptyLabel="Selecione uma origem"
             allowEmpty={false}
-            options={[...origins].sort((a, b) =>
-              a.name.localeCompare(b.name, "pt-BR"),
-            )}
+            options={originOptions}
             selected={draft.originId}
             onChange={actions.changeOrigin}
           />

@@ -1,4 +1,5 @@
 import {
+  SOURCE_ATLAS_OF_ARTON,
   SOURCE_BASE_BOOK,
   SOURCE_THREATS_OF_ARTON,
   allSourceIds,
@@ -34,7 +35,16 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
   test("Identifica Ameaças de Arton", () => {
     expect(SOURCE_THREATS_OF_ARTON).toBe("ameacas-de-arton");
     expect(getSourceName(SOURCE_THREATS_OF_ARTON)).toBe("Ameaças de Arton");
-    expect(allSourceIds).toEqual([SOURCE_BASE_BOOK, SOURCE_THREATS_OF_ARTON]);
+    expect(allSourceIds).toEqual([
+      SOURCE_BASE_BOOK,
+      SOURCE_THREATS_OF_ARTON,
+      SOURCE_ATLAS_OF_ARTON,
+    ]);
+  });
+
+  test("Identifica o Atlas de Arton", () => {
+    expect(SOURCE_ATLAS_OF_ARTON).toBe("atlas-de-arton");
+    expect(getSourceName(SOURCE_ATLAS_OF_ARTON)).toBe("Atlas de Arton");
   });
 
   test("Retorna texto vazio para fonte desconhecida", () => {

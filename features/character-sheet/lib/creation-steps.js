@@ -3,6 +3,8 @@
 // ordem, que casar fica com o erro). Erros que nenhuma etapa reconhece caem na
 // revisão final, então nada passa sem ser notado.
 
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
+
 export const CREATION_STEPS = Object.freeze([
   {
     id: "basics",
@@ -102,9 +104,17 @@ export const CREATION_STEPS = Object.freeze([
   { id: "review", label: "Revisão", terms: [] },
 ]);
 
-function findStepId(error) {
+// Raças que não escolhem origem (como o golem) não passam pela etapa de
+// origem: ela some do passo a passo e os erros dela caem na revisão.
+export function getCreationSteps(raceId) {
+  return raceAllowsOrigin(raceId)
+    ? CREATION_STEPS
+    : CREATION_STEPS.filter(({ id }) => id !== "origin");
+}
+
+function findStepId(error, steps) {
   const text = String(error).toLocaleLowerCase("pt-BR");
-  const step = CREATION_STEPS.find((candidate) =>
+  const step = steps.find((candidate) =>
     candidate.terms.some((term) => text.includes(term)),
   );
 
@@ -114,11 +124,11 @@ function findStepId(error) {
 // Agrupa os erros por etapa. A revisão sempre recebe os que ninguém reconhece.
 // `forced` leva erros que não vêm do texto da validação e pertencem a uma
 // etapa fixa (por exemplo, as magias iniciais, que são da etapa de classe).
-export function groupErrorsByStep(errors, forced = {}) {
-  const groups = Object.fromEntries(CREATION_STEPS.map(({ id }) => [id, []]));
+export function groupErrorsByStep(errors, forced = {}, steps = CREATION_STEPS) {
+  const groups = Object.fromEntries(steps.map(({ id }) => [id, []]));
 
   for (const error of errors) {
-    groups[findStepId(error)].push(error);
+    groups[findStepId(error, steps)].push(error);
   }
 
   for (const [stepId, stepErrors] of Object.entries(forced)) {
@@ -132,14 +142,20 @@ export function groupErrorsByStep(errors, forced = {}) {
 
 // A etapa de índice `index` só pode avançar quando nela não há pendências.
 // Na revisão, qualquer pendência (inclusive da evolução) bloqueia.
-export function canAdvanceFrom(index, errors, extraErrors = [], forced = {}) {
-  const step = CREATION_STEPS[index];
+export function canAdvanceFrom(
+  index,
+  errors,
+  extraErrors = [],
+  forced = {},
+  steps = CREATION_STEPS,
+) {
+  const step = steps[index];
 
   if (!step) {
     return false;
   }
 
-  const groups = groupErrorsByStep(errors, forced);
+  const groups = groupErrorsByStep(errors, forced, steps);
 
   if (step.id === "review") {
     const everything = Object.values(groups).flat();
@@ -151,9 +167,13 @@ export function canAdvanceFrom(index, errors, extraErrors = [], forced = {}) {
 }
 
 // Primeira etapa com pendência; a última (revisão) se estiver tudo certo.
-export function firstBlockedStepIndex(errors, forced = {}) {
-  const groups = groupErrorsByStep(errors, forced);
-  const index = CREATION_STEPS.findIndex(({ id }) => groups[id].length > 0);
+export function firstBlockedStepIndex(
+  errors,
+  forced = {},
+  steps = CREATION_STEPS,
+) {
+  const groups = groupErrorsByStep(errors, forced, steps);
+  const index = steps.findIndex(({ id }) => groups[id].length > 0);
 
-  return index === -1 ? CREATION_STEPS.length - 1 : index;
+  return index === -1 ? steps.length - 1 : index;
 }

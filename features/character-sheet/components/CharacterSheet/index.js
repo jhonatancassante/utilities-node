@@ -63,6 +63,15 @@ function DefenseTab({ sheet }) {
       <p className={styles.muted}>
         Penalidade de armadura: {defense.armorPenalty}
       </p>
+      {sheet.defenseTraits?.length > 0 && (
+        <ul className={styles.defenseParts}>
+          {sheet.defenseTraits.map((line) => (
+            <li key={line}>
+              <span>{line}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -92,7 +101,7 @@ function SpellsTab({ sheet }) {
       empty="Este personagem não conhece magias."
       groups={sheet.spells.map((group) => ({
         id: group.classId,
-        label: `Magias de ${group.className}`,
+        label: group.label || `Magias de ${group.className}`,
         entries: group.spells.map((spell) => ({
           id: spell.id,
           name: spell.name,
