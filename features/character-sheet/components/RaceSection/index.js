@@ -1,8 +1,8 @@
 import FieldError from "@/components/FieldError";
-import TextField from "@/components/TextField";
-import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
+import CraftPicker from "@/features/character-sheet/components/CraftPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import RaceChoiceField from "@/features/character-sheet/components/RaceChoiceField";
+import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import {
   powerOptions,
@@ -60,7 +60,10 @@ function RaceSection({ character }) {
           <SheetHelper>
             Escolha duas perícias ou uma perícia e um poder geral.
           </SheetHelper>
-          <ToggleList
+          <SkillToggleList
+            character={character}
+            source="versatilitySkills"
+
             name="Perícias de Versátil"
             options={skillOptions}
             selected={draft.versatilitySkills}
@@ -68,13 +71,6 @@ function RaceSection({ character }) {
             maxSelection={draft.versatilityPower ? 1 : 2}
             onToggle={(id) => actions.changeArray("versatilitySkills", id)}
           />
-          {
-            <CraftSpecializationField
-              character={character}
-              source={"versatilitySkills"}
-              selected={draft.versatilitySkills}
-            />
-          }
           <PowerChoiceList
             label="Trocar uma perícia por poder geral (opcional)"
             name="Poder geral de Versátil"
@@ -92,20 +88,16 @@ function RaceSection({ character }) {
           <SheetHelper>
             Escolha duas perícias ou troque um bônus por um poder da Tormenta.
           </SheetHelper>
-          <ToggleList
+          <SkillToggleList
+            character={character}
+            source="deformitySkills"
+
             name="Perícias da Deformidade"
             options={deformityOptions}
             selected={draft.deformitySkills}
             maxSelection={draft.deformityPower ? 1 : 2}
             onToggle={(id) => actions.changeArray("deformitySkills", id)}
           />
-          {
-            <CraftSpecializationField
-              character={character}
-              source={"deformitySkills"}
-              selected={draft.deformitySkills}
-            />
-          }
           <PowerChoiceList
             label="Trocar um bônus por poder da Tormenta (opcional)"
             name="Poder da Tormenta de Deformidade"
@@ -124,18 +116,18 @@ function RaceSection({ character }) {
             Escolha uma especialização de Ofício para receber +2 nos testes
             dessa especialidade.
           </SheetHelper>
-          <TextField
+          <CraftPicker
+            character={character}
+            blockUsed={false}
             label="Especialização de Ofício"
             value={draft.raceSelections.vanguardCraftSpecialization || ""}
-            onChange={(event) =>
+            onChange={(id) =>
               actions.setNested(
                 "raceSelections",
                 "vanguardCraftSpecialization",
-                event.target.value,
+                id,
               )
             }
-            placeholder="Ex.: Armeiro, Alquimista, Mineiro..."
-            maxLength={60}
           />
           <FieldError id="kliren-craft-specialization-error">
             {getFieldErrors("especialização de ofício para vanguardista").join(
@@ -152,7 +144,10 @@ function RaceSection({ character }) {
             Esta raça concede {selectedRace.traits.bonusTrainedSkillCount}{" "}
             perícia(s) treinada(s) adicional(is).
           </SheetHelper>
-          <ToggleList
+          <SkillToggleList
+            character={character}
+            source="racialSkills"
+
             name="Perícias adicionais da raça"
             options={skillOptions}
             selected={draft.racialSkills}
@@ -160,13 +155,6 @@ function RaceSection({ character }) {
             maxSelection={selectedRace.traits.bonusTrainedSkillCount}
             onToggle={(id) => actions.changeArray("racialSkills", id)}
           />
-          {
-            <CraftSpecializationField
-              character={character}
-              source={"racialSkills"}
-              selected={draft.racialSkills}
-            />
-          }
           <FieldError id="racial-skills-error">
             {getFieldErrors(
               "perícia(s) adicional(is) concedida(s)",

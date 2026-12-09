@@ -2,6 +2,7 @@ import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
+import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import {
   powerOptions,
@@ -25,6 +26,11 @@ function OriginSection({ character }) {
   const { draft, actions, view, getFieldErrors, selectedOrigin } = character;
   const { getUnavailableSkillIds, getUnavailablePowerIds, getPowerOptions } =
     view;
+  const originBenefitCount =
+    draft.originSkills.length +
+    draft.originPowers.length +
+    Number(Boolean(draft.originSpecialSelections.combatPower)) +
+    Number(Boolean(draft.originSpecialSelections.tormentaPower));
 
   return (
     selectedOrigin &&
@@ -93,7 +99,10 @@ function OriginSection({ character }) {
             <SheetFieldGrid>
               <div>
                 <h3>Perícias da origem</h3>
-                <ToggleList
+                <SkillToggleList
+                  character={character}
+                  source="originSkills"
+                  allowedCraftIds={selectedOrigin.specializations}
                   name="Perícias da origem"
                   options={selectedOrigin.skills.map((id) => ({
                     id,
@@ -109,14 +118,6 @@ function OriginSection({ character }) {
                   }
                   onToggle={(id) => actions.changeArray("originSkills", id)}
                 />
-                {
-                  <CraftSpecializationField
-                    character={character}
-                    source={"originSkills"}
-                    selected={draft.originSkills}
-                    allowedOptions={selectedOrigin.specializations}
-                  />
-                }
               </div>
               <div>
                 <h3>Poderes da origem</h3>
@@ -164,6 +165,10 @@ function OriginSection({ character }) {
                   "combatPower",
                 )}
                 selected={draft.originSpecialSelections.combatPower || ""}
+                disabled={
+                  !draft.originSpecialSelections.combatPower &&
+                  originBenefitCount >= 2
+                }
                 onChange={(id) =>
                   actions.setNested(
                     "originSpecialSelections",
@@ -180,6 +185,10 @@ function OriginSection({ character }) {
                 name="Poder da Tormenta adicional da origem"
                 options={getPowerOptions(tormentaPowerOptions, "tormentaPower")}
                 selected={draft.originSpecialSelections.tormentaPower || ""}
+                disabled={
+                  !draft.originSpecialSelections.tormentaPower &&
+                  originBenefitCount >= 2
+                }
                 onChange={(id) =>
                   actions.setNested(
                     "originSpecialSelections",

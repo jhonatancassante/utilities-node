@@ -400,6 +400,41 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       expect(result.valid).toBe(true);
     });
 
+    test("Permite treinar Ofício de novo com outra especialização e rejeita repetida", () => {
+      const craftLevel = (craftSpecialization) => ({
+        classId: "rogue",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId: "craft", craftSpecialization },
+        },
+      });
+      const base = {
+        attributes: { dexterity: 1 },
+        trainedSkills: ["acrobatics", "craft"],
+      };
+      const first = {
+        classId: "rogue",
+        featureChoices: { specialistSkillIds: ["acrobatics"] },
+      };
+      const valid = validateCharacterProgression({
+        ...base,
+        levels: [first, craftLevel("armorer")],
+      });
+      const missing = validateCharacterProgression({
+        ...base,
+        levels: [first, craftLevel("")],
+      });
+      const repeated = validateCharacterProgression({
+        ...base,
+        levels: [first, craftLevel("armorer"), craftLevel("Armeiro")],
+      });
+
+      expect(valid.valid).toBe(true);
+      expect(missing.valid).toBe(false);
+      expect(repeated.valid).toBe(false);
+    });
+
     test("Registra a magia concedida pelo Totem Espiritual", () => {
       const levels = [
         { classId: "barbarian" },

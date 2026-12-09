@@ -4,6 +4,8 @@ import {
   buildEquipmentList,
   buildKnownSpells,
   buildMovementRows,
+  buildPowerGroups,
+  getPowerDescription,
   metersToSquares,
 } from "@/features/character-sheet/lib/sheet-view.js";
 
@@ -56,6 +58,54 @@ describe("sheet-view", () => {
     expect(list.shieldName).toBeTruthy();
     expect(list.items).toEqual([{ name: "Corda", quantity: 2 }]);
     expect(list.carryingCapacity).toBe(10);
+  });
+
+  test("agrupa o equipamento por tipo com detalhes", () => {
+    const list = buildEquipmentList(
+      {
+        armorId: "leather-armor",
+        items: [
+          { type: "weapon", id: "dagger", quantity: 1 },
+          { type: "custom", name: "Corda", quantity: 2 },
+        ],
+      },
+      {},
+    );
+    const byId = Object.fromEntries(list.groups.map((g) => [g.id, g]));
+
+    expect(list.groups.map(({ label }) => label)).toEqual([
+      "Armas",
+      "Armaduras e escudos",
+      "Outros itens",
+    ]);
+    expect(byId.weapon.entries[0].details).toEqual(
+      expect.arrayContaining(["Dano 1d4", "Crítico 19"]),
+    );
+    expect(byId.armor.entries[0]).toMatchObject({ worn: true });
+    expect(byId.custom.entries[0]).toMatchObject({
+      name: "Corda",
+      quantity: 2,
+    });
+  });
+
+  test("agrupa poderes em racial, classe e poderes e benefícios", () => {
+    const groups = buildPowerGroups({
+      raceId: "human",
+      raceSelections: {},
+      classId: "fighter",
+      classFeaturesByLevel: [
+        { classId: "fighter", features: ["fighter-attack"] },
+      ],
+      selectedPowerIds: ["acuidade-com-arma", "acuidade-com-arma"],
+      powerChoices: [],
+    });
+
+    expect(groups.racial.length).toBeGreaterThan(0);
+    expect(groups.racial[0].description).toBeTruthy();
+    expect(groups.powers[0].name).toMatch(/\(2x\)$/);
+    expect(groups.powers[0].description).toBe(
+      getPowerDescription("acuidade-com-arma"),
+    );
   });
 
   test("ignora ids de magia desconhecidos", () => {

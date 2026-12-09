@@ -382,6 +382,32 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       expect(result.valid).toBe(true);
     });
 
+    test("Permite dois treinamentos de Ofício na mesma fonte com ofícios diferentes", () => {
+      const result = validateCharacterCreation({
+        ...validHumanDraft,
+        versatilitySkills: ["craft", "craft"],
+        skillSpecializations: { versatilitySkills: ["armorer", "Cartografia"] },
+      });
+
+      expect(result.valid).toBe(true);
+    });
+
+    test("Rejeita dois Ofícios iguais na mesma fonte ou com um deles vazio", () => {
+      const repeated = validateCharacterCreation({
+        ...validHumanDraft,
+        versatilitySkills: ["craft", "craft"],
+        skillSpecializations: { versatilitySkills: ["armorer", "Armeiro"] },
+      });
+      const missing = validateCharacterCreation({
+        ...validHumanDraft,
+        versatilitySkills: ["craft", "craft"],
+        skillSpecializations: { versatilitySkills: ["armorer"] },
+      });
+
+      expect(repeated.valid).toBe(false);
+      expect(missing.valid).toBe(false);
+    });
+
     test("Rejeita treinamentos de Ofício sem especializações distintas", () => {
       const result = validateCharacterCreation({
         ...validHumanDraft,

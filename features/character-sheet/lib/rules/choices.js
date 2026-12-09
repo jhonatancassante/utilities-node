@@ -269,13 +269,21 @@ export function resolveChoice({
   };
 }
 
+// Ofício pode ser treinado várias vezes (cada uma com outra especialização,
+// validada à parte); as demais perícias não se repetem.
+function hasRepeatedSkills(skillIds) {
+  const others = skillIds.filter((id) => id !== "craft");
+
+  return new Set(others).size !== others.length;
+}
+
 export function resolveHumanVersatility({
   selectedSkills = [],
   selectedGeneralPower = null,
 }) {
   const errors = [];
 
-  if (new Set(selectedSkills).size !== selectedSkills.length) {
+  if (hasRepeatedSkills(selectedSkills)) {
     errors.push("Não é permitido escolher a mesma perícia duas vezes.");
   }
 
@@ -349,7 +357,7 @@ export function resolveOriginBenefits({
       errors.push("Escolha exatamente dois benefícios da origem.");
     }
 
-    if (new Set(selectedSkills).size !== selectedSkills.length) {
+    if (hasRepeatedSkills(selectedSkills)) {
       errors.push("Não escolha a mesma perícia mais de uma vez.");
     }
 
@@ -602,7 +610,7 @@ export function resolveLefouDeformity({
 }) {
   const errors = [];
 
-  if (new Set(selectedSkills).size !== selectedSkills.length) {
+  if (hasRepeatedSkills(selectedSkills)) {
     errors.push("As perícias escolhidas devem ser diferentes.");
   }
 
@@ -672,7 +680,7 @@ export function resolveClassSkillSelection({
     );
   }
 
-  if (new Set(selectedSkills).size !== selectedSkills.length) {
+  if (hasRepeatedSkills(selectedSkills)) {
     errors.push("Não escolha a mesma perícia mais de uma vez.");
   }
 
@@ -698,7 +706,7 @@ export function resolveClassSkillSelection({
     );
   }
 
-  if (new Set(intelligenceSkills).size !== intelligenceSkills.length) {
+  if (hasRepeatedSkills(intelligenceSkills)) {
     errors.push("As perícias adicionais de Inteligência devem ser diferentes.");
   }
 

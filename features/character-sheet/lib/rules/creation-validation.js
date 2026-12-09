@@ -28,27 +28,9 @@ import {
   validatePointBuy,
   validateRolledAttributes,
 } from "./index.js";
+import { normalizeCraftSpecialization, toCraftList } from "./craft.js";
 
-export function normalizeCraftSpecialization(value) {
-  const normalized = value
-    .trim()
-    .toLocaleLowerCase("pt-BR")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-  const aliases = {
-    alchemist: "alchemist",
-    alquimista: "alchemist",
-    cook: "cook",
-    cozinheiro: "cook",
-    farmer: "farmer",
-    fazendeiro: "farmer",
-    miner: "miner",
-    mineiro: "miner",
-    minerador: "miner",
-  };
-
-  return aliases[normalized] || normalized;
-}
+export { normalizeCraftSpecialization };
 
 export function validateCharacterCreation(draft) {
   const errors = [];
@@ -401,11 +383,16 @@ export function validateCharacterCreation(draft) {
 
   const craftSelections = skillSelectionsById.get("craft") || [];
   if (craftSelections.length > 0) {
-    const specializations = craftSelections.map(({ source }) =>
-      source === "originSkills" && origin?.specializations?.length
+    const occurrenceBySource = new Map();
+    const specializations = craftSelections.map(({ source }) => {
+      const index = occurrenceBySource.get(source) || 0;
+
+      occurrenceBySource.set(source, index + 1);
+
+      return source === "originSkills" && origin?.specializations?.length
         ? draft.originSpecialSelections?.craftSpecialization?.trim()
-        : draft.skillSpecializations?.[source]?.trim(),
-    );
+        : toCraftList(draft.skillSpecializations?.[source])[index]?.trim();
+    });
 
     const normalizedSpecializations = specializations.map((specialization) =>
       specialization ? normalizeCraftSpecialization(specialization) : "",

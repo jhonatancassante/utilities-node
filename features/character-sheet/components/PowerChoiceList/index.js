@@ -41,13 +41,24 @@ function PowerChoiceList({
   readOnly = false,
   error = "",
   errorId,
+  allowCustom = false,
+  searchPlaceholder = "Buscar...",
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef(null);
-  const searchable = options.length >= SEARCH_THRESHOLD;
+  const searchable = allowCustom || options.length >= SEARCH_THRESHOLD;
   const visibleOptions = searchable ? filterOptions(options, query) : options;
-  const selectedOption = options.find((option) => option.id === selected);
+  const selectedOption =
+    options.find((option) => option.id === selected) ||
+    (allowCustom && selected ? { id: selected, name: selected } : undefined);
+  const customName = query.trim().slice(0, 60);
+  const canCreate =
+    allowCustom &&
+    customName &&
+    !options.some(
+      (option) => normalizeSearch(option.name) === normalizeSearch(customName),
+    );
 
   function close() {
     setOpen(false);
@@ -108,7 +119,7 @@ function PowerChoiceList({
             <input
               type="search"
               className={styles.powerChoiceSearch}
-              placeholder="Buscar..."
+              placeholder={searchPlaceholder}
               aria-label={`Buscar em ${name}`}
               value={query}
               autoFocus
@@ -166,7 +177,19 @@ function PowerChoiceList({
               </button>
             );
           })}
-          {searchable && visibleOptions.length === 0 && (
+          {canCreate && (
+            <button
+              type="button"
+              className={styles.powerChoiceOption}
+              onClick={() => {
+                onChange(customName);
+                close();
+              }}
+            >
+              Criar “{customName}”
+            </button>
+          )}
+          {searchable && !canCreate && visibleOptions.length === 0 && (
             <p className={styles.noResults}>Nenhum resultado.</p>
           )}
         </div>

@@ -1,5 +1,4 @@
 import {
-  CRAFT_SPECIALIZATION_LABELS,
   getFeatureLabel,
   getPowerName,
 } from "@/features/character-sheet/lib/labels.js";
@@ -14,7 +13,12 @@ import {
   getSelectedSkillIds,
   isPowerRepeatable,
 } from "@/features/character-sheet/lib/rules/creation-selections.js";
-import { normalizeCraftSpecialization } from "@/features/character-sheet/lib/rules/creation-validation.js";
+import {
+  craftMatches,
+  getCraftName,
+  normalizeCraftSpecialization,
+  toCraftList,
+} from "@/features/character-sheet/lib/rules/craft.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -126,7 +130,7 @@ export function buildCreationView({
       : "",
   ].filter(Boolean);
   const craftSpecializationValues = [
-    ...Object.values(draft.skillSpecializations || {}),
+    ...Object.values(draft.skillSpecializations || {}).flatMap(toCraftList),
     draft.originSpecialSelections.craftSpecialization,
   ]
     .filter(Boolean)
@@ -138,14 +142,16 @@ export function buildCreationView({
         .replace(/[\u0300-\u036f]/g, ""),
     );
   const craftSpecializationSkillIds = Object.entries({
-    alquimista: "craft-alchemist",
-    escriba: "craft-scribe",
-    armeiro: "craft-armorer",
-    cozinheiro: "craft-cook",
-    engenhoqueiro: "craft-engineer",
+    alchemist: "craft-alchemist",
+    scribe: "craft-scribe",
+    armorer: "craft-armorer",
+    cook: "craft-cook",
+    engineer: "craft-engineer",
   })
     .filter(([specialization]) =>
-      craftSpecializationValues.some((value) => value.includes(specialization)),
+      craftSpecializationValues.some((value) =>
+        craftMatches(value, specialization),
+      ),
     )
     .map(([, skillId]) => skillId);
   const selectedPowerIdsForRequirements =
@@ -233,36 +239,40 @@ export function buildCreationView({
     draft.classId,
     1,
   ).features.map((id) => getFeatureLabel(id));
+  const countCraft = (list) => list.filter((id) => id === "craft").length;
+  const craftOf = (source, list) =>
+    toCraftList(draft.skillSpecializations[source]).slice(0, countCraft(list));
   const craftSpecializationLabels = [
-    fixedSkills.includes("craft") &&
-      draft.skillSpecializations.fixedClassSkills,
-    draft.racialSkills.includes("craft") &&
-      draft.skillSpecializations.racialSkills,
-    draft.classSkills.includes("craft") &&
-      draft.skillSpecializations.classSkills,
-    draft.intelligenceSkills.includes("craft") &&
-      draft.skillSpecializations.intelligenceSkills,
-    draft.originSkills.includes("craft") &&
-      (selectedOrigin?.specializations?.length
-        ? draft.originSpecialSelections.craftSpecialization
-        : draft.skillSpecializations.originSkills),
-    draft.versatilitySkills.includes("craft") &&
-      draft.skillSpecializations.versatilitySkills,
-    draft.deformitySkills.includes("craft") &&
-      draft.skillSpecializations.deformitySkills,
-    draft.originSpecialSelections.gameMasterSkill === "craft" &&
-      draft.skillSpecializations.gameMasterSkill,
-    draft.raceSelections.posthumousMemory?.type === "trained-skill" &&
-      draft.raceSelections.posthumousMemory.id === "craft" &&
-      draft.skillSpecializations.posthumousMemory,
+    ...craftOf("fixedClassSkills", fixedSkills),
+    ...craftOf("racialSkills", draft.racialSkills),
+    ...craftOf("classSkills", draft.classSkills),
+    ...craftOf("intelligenceSkills", draft.intelligenceSkills),
+    ...(draft.originSkills.includes("craft")
+      ? selectedOrigin?.specializations?.length
+        ? [draft.originSpecialSelections.craftSpecialization]
+        : craftOf("originSkills", draft.originSkills)
+      : []),
+    ...craftOf("versatilitySkills", draft.versatilitySkills),
+    ...craftOf("deformitySkills", draft.deformitySkills),
+    ...(draft.originSpecialSelections.gameMasterSkill === "craft"
+      ? craftOf("gameMasterSkill", ["craft"])
+      : []),
+    ...(draft.raceSelections.posthumousMemory?.type === "trained-skill" &&
+    draft.raceSelections.posthumousMemory.id === "craft"
+      ? craftOf("posthumousMemory", ["craft"])
+      : []),
+    ...(progressionSummary?.powerChoices || [])
+      .filter(
+        (choice) =>
+          choice.id === "treinamento-em-pericia" &&
+          choice.options?.skillId === "craft",
+      )
+      .map((choice) => choice.options?.craftSpecialization),
   ]
     .filter((value) => typeof value === "string" && value.trim())
     .map((value) => value.trim());
-  const formattedCraftSpecializationLabels = craftSpecializationLabels.map(
-    (value) => {
-      return CRAFT_SPECIALIZATION_LABELS[value] || value;
-    },
-  );
+  const formattedCraftSpecializationLabels =
+    craftSpecializationLabels.map(getCraftName);
   const skillSummaryRows = Object.keys(skills).flatMap((id) => {
     const trained = validation.trainedSkills.includes(id);
     const score = validation.skillScores[id];
