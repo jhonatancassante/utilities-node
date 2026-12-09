@@ -154,8 +154,8 @@ function CharacterCreator() {
         <section className={styles.importErrors} role="alert">
           <h2>Não foi possível importar a ficha</h2>
           <ul>
-            {importErrors.slice(0, 10).map((error) => (
-              <li key={error}>{error}</li>
+            {importErrors.slice(0, 10).map((error, index) => (
+              <li key={index}>{error}</li>
             ))}
           </ul>
         </section>

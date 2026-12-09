@@ -312,9 +312,13 @@ function validateEquipment(equipment, errors) {
       errors.push("Item de inventário inválido.");
       return;
     }
-    if (typeof entry.id === "string" && entry.id.startsWith("custom-")) {
-      if (entry.type !== "custom") {
-        errors.push("Item personalizado com tipo inválido.");
+    // Itens personalizados e linhas da origem (ids "origin-...") não estão em
+    // catálogo: o que importa é o nome e os espaços.
+    if (entry.type === "custom") {
+      if (typeof entry.name !== "string" || !entry.name.trim()) {
+        errors.push("Item personalizado sem nome.");
+      } else if (entry.name.length > MAX_TEXT) {
+        errors.push("Item personalizado com nome longo demais.");
       }
       return;
     }
@@ -408,7 +412,7 @@ export function validateSnapshot(snapshot) {
   }
 
   if (errors.length) {
-    return { ok: false, errors };
+    return { ok: false, errors: [...new Set(errors)] };
   }
   return { ok: true, snapshot, errors: [] };
 }

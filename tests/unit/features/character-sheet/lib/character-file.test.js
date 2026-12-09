@@ -123,6 +123,46 @@ describe("character-file", () => {
     expect(bad((s) => (s.draft.name = 5)).ok).toBe(false);
   });
 
+  test("aceita itens personalizados e linhas de origem (sem catálogo)", () => {
+    const state = makeState();
+    state.draft.equipment.items.push(
+      {
+        type: "custom",
+        id: "custom-1",
+        name: "Corda velha",
+        spaces: 1,
+        quantity: 1,
+      },
+      {
+        type: "custom",
+        id: "origin-acolyte-0",
+        name: "Dinheiro — 1d6",
+        spaces: null,
+        quantity: 1,
+        source: "starting-equipment",
+      },
+    );
+    expect(parseCharacterFile(serializeCharacter(state)).ok).toBe(true);
+
+    state.draft.equipment.items.push({
+      type: "custom",
+      id: "x",
+      name: "",
+      quantity: 1,
+    });
+    expect(parseCharacterFile(serializeCharacter(state)).ok).toBe(false);
+  });
+
+  test("não repete mensagens de erro iguais", () => {
+    const base = buildCharacterSnapshot(makeState());
+    base.draft.equipment.items = [
+      { type: "xxx", id: "a", quantity: 1 },
+      { type: "xxx", id: "b", quantity: 1 },
+    ];
+    const { errors } = validateSnapshot(base);
+    expect(errors).toHaveLength(new Set(errors).size);
+  });
+
   test("nome de arquivo", () => {
     expect(getCharacterFileName("Jhôw da Silva")).toBe(
       "ficha-jhow-da-silva.json",
