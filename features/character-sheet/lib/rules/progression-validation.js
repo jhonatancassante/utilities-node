@@ -36,8 +36,14 @@ import {
   getRacePowerEffects,
   getSpellcastingKeyAttribute,
   getRacePowerTier,
+  parseClassPowerRef,
   validateLevelRacePower,
 } from "./race-powers.js";
+import {
+  getOriginDynamicBonuses,
+  getOriginEffects,
+  mergeOriginEffects,
+} from "./origin-effects.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
@@ -436,6 +442,8 @@ export function validateCharacterProgression({
   knownSpellsByClass = {},
   selectedSchoolsByClass = {},
   equipment = {},
+  originId = null,
+  originSelections = {},
 } = {}) {
   const errors = [];
   const classLevels = {};
@@ -451,6 +459,18 @@ export function validateCharacterProgression({
   };
   const racePowerChoices = [];
   const selectedClassPowersByClass = {};
+
+  // Futura Lenda: o poder de classe da origem já pertence ao personagem.
+  const originClassPower =
+    originId && originSelections.classPower
+      ? parseClassPowerRef(originSelections.classPower)
+      : null;
+
+  if (originClassPower) {
+    selectedClassPowersByClass[originClassPower.classId] = [
+      originClassPower.powerId,
+    ];
+  }
   let effectiveKnownSpellIds = [...knownSpellIds];
   const attributeIncreaseSelections = {};
   const powerChoices = [];
@@ -1201,8 +1221,14 @@ export function validateCharacterProgression({
           .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
       );
 
-      const raceEffects = getRacePowerEffects(
-        collectOwnedRacePowers(raceId, raceChoices, racePowerChoices),
+      const originEffects = getOriginEffects(originId, originSelections, {
+        trainedSkills: effectiveTrainedSkills,
+      });
+      const raceEffects = mergeOriginEffects(
+        getRacePowerEffects(
+          collectOwnedRacePowers(raceId, raceChoices, racePowerChoices),
+        ),
+        originEffects,
       );
       const keyAttribute = getSpellcastingKeyAttribute(
         classLevels,
@@ -1226,6 +1252,11 @@ export function validateCharacterProgression({
           getArmorWornItemAdjustment(raceId, raceChoices, equipment),
       });
       errors.push(...equipmentLoad.errors);
+      const originDynamic = getOriginDynamicBonuses(originEffects, {
+        attributes: effectiveAttributes,
+        level: characterLevel,
+        wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+      });
       stats = calculateMulticlassStats({
         attributes: effectiveAttributes,
         classLevels,
@@ -1236,6 +1267,7 @@ export function validateCharacterProgression({
         additionalManaBonusAttributes: [...manaBonusAttributes],
         additionalMana:
           raceEffects.additionalMana +
+          originDynamic.additionalMana +
           equipmentLoad.equipmentManaBonus +
           getPaladinVirtueManaBonus(
             new Set(
@@ -1250,12 +1282,15 @@ export function validateCharacterProgression({
             ).size,
           ),
         fanatic: selectedPowers.general.includes("fanatico"),
-        additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
+        additionalMovement:
+          (selectedPowers.general.includes("atletico") ? 3 : 0) +
+          raceEffects.originMovement,
         generalPowerIds: selectedPowers.general,
         otherDefense: raceEffects.defenseBonus,
-        additionalHitPoints: raceEffects.hitPointsFromKeyAttribute
-          ? effectiveAttributes[keyAttribute] || 0
-          : 0,
+        additionalHitPoints:
+          (raceEffects.hitPointsFromKeyAttribute
+            ? effectiveAttributes[keyAttribute] || 0
+            : 0) + originDynamic.additionalHitPoints,
         additionalFlight: raceEffects.flight,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
@@ -1305,13 +1340,17 @@ export function validateCharacterProgression({
         Object.keys(skills).map((skillId) => {
           const trained = effectiveTrainedSkills.includes(skillId);
           const baseScore =
-            skills[skillId].trainedOnly && !trained
+            skills[skillId].trainedOnly &&
+            !trained &&
+            !raceEffects.untrainedSkills.includes(skillId)
               ? null
               : calculateSkillBonus({
                   skillId,
                   attributes: effectiveAttributes,
                   level: characterLevel,
                   trained,
+                  canUseUntrained:
+                    raceEffects.untrainedSkills.includes(skillId),
                   armorPenalty: equipmentLoad.armorPenalty,
                   wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus:
@@ -1323,6 +1362,7 @@ export function validateCharacterProgression({
                   raceId,
                   raceChoices,
                   skillAttributeOverrides: {
+                    ...raceEffects.originSkillAttributes,
                     ...(selectedPowers.general.includes("acrobatico")
                       ? { athletics: "dexterity" }
                       : {}),
