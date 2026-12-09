@@ -166,7 +166,11 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
           equipmentLoad: {},
           originEffects: getOriginEffects("querido-filho"),
         }),
-      ).toEqual(["Redução de frio 5.", "Redução de trevas 5."]);
+      ).toEqual([
+        "Redução de frio 5.",
+        "Redução de trevas 5.",
+        "Visão no escuro (origem).",
+      ]);
       expect(
         buildDefenseTraits({
           equipmentLoad: {},
@@ -187,6 +191,8 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
       expect(human.skillBonuses.perception).toBeUndefined();
       expect(dwarf.hasDarkvisionFromRace).toBe(true);
       expect(dwarf.skillBonuses.perception).toBe(2);
+      expect(human.grantsDarkvision).toBe(true);
+      expect(dwarf.grantsDarkvision).toBe(false);
     });
   });
 

@@ -146,6 +146,7 @@ export function getOriginEffects(
     unarmedDamage: 0,
     shieldDefenseIfProficient: 0,
     hasDarkvisionFromRace: false,
+    grantsDarkvision: false,
   };
   const origin = regionalOriginsById[originId];
 
@@ -191,6 +192,8 @@ export function getOriginEffects(
   // Visão no escuro, ou +2 em Percepção para quem já a possui pela raça.
   if (effects.darkvisionOrPerception) {
     result.hasDarkvisionFromRace = Boolean(races[raceId]?.traits?.darkvision);
+
+    result.grantsDarkvision = !result.hasDarkvisionFromRace;
 
     if (result.hasDarkvisionFromRace) {
       result.skillBonuses.perception =
