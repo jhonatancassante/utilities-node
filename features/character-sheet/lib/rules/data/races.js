@@ -1,4 +1,8 @@
 import { SOURCE_BASE_BOOK } from "./sources.js";
+import {
+  SURAGGEL_HERITAGE_IDS,
+  suraggelHeritagesById,
+} from "./books/deuses-de-arton/suraggel-heritages.js";
 import { raceFeatureDescriptions } from "./race-feature-descriptions.js";
 import { createThreatsOfArtonRaces } from "./books/ameacas-de-arton/races.js";
 import { extendGolemRace } from "./books/ameacas-de-arton/golem-variants.js";
@@ -412,7 +416,10 @@ const baseRaces = Object.freeze({
     },
     choices: {
       lineage: ["aggelus", "sulfure"],
+      // Herança planar de Deuses de Arton: substitui Luz Sagrada/Sombra Profana.
+      heritage: SURAGGEL_HERITAGE_IDS,
     },
+    optionalChoices: ["heritage"],
     traits: {
       creatureType: "spirit",
       darkvision: true,
@@ -556,13 +563,15 @@ export function getRaceFeatureDetails(raceId, choices = null) {
   const conditionalFeatureIds = Object.values(
     race.conditionalFeatures || {},
   ).flat();
+  const heritage =
+    raceId === "suraggel" ? suraggelHeritagesById[choices?.heritage] : null;
   const featureIds =
     choices && race.conditionalFeatures
       ? [
           ...race.features.filter(
             (featureId) => !conditionalFeatureIds.includes(featureId),
           ),
-          ...(race.conditionalFeatures[choices.lineage] || []),
+          ...(heritage ? [] : race.conditionalFeatures[choices.lineage] || []),
         ]
       : race.features;
 
@@ -570,7 +579,7 @@ export function getRaceFeatureDetails(raceId, choices = null) {
   const chassis = variants?.chassis[choices?.chassis];
   const energySource = choices?.energySource;
 
-  return featureIds.map((featureId) => {
+  const details = featureIds.map((featureId) => {
     if (featureId === "chassis" && chassis) {
       return {
         id: `chassis-${chassis.id}`,
@@ -598,6 +607,19 @@ export function getRaceFeatureDetails(raceId, choices = null) {
 
     return { id: resolvedId, ...definition };
   });
+
+  if (!heritage) {
+    return details;
+  }
+
+  return [
+    ...details,
+    {
+      id: `heritage-${heritage.id}`,
+      name: heritage.name,
+      description: heritage.description,
+    },
+  ];
 }
 
 export const racesWithFeatureDetails = Object.freeze(

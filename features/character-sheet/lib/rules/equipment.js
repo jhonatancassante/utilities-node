@@ -308,6 +308,7 @@ export function calculateEquipmentLoad({
   hasDeity = false,
   loadAttribute = "strength",
   extraWornItems = 0,
+  extraCapacity = 0,
   proficiencies = null,
 } = {}) {
   const errors = [];
@@ -409,7 +410,8 @@ export function calculateEquipmentLoad({
   const strength = attributes[loadAttribute] || 0;
   const capacityBonus =
     (generalPowerIds.includes("costas-largas") ? 5 : 0) +
-    (organized ? Math.max(0, attributes.intelligence || 0) : 0);
+    (organized ? Math.max(0, attributes.intelligence || 0) : 0) +
+    extraCapacity;
   const carryingCapacity =
     10 + (strength >= 0 ? strength * 2 : strength) + capacityBonus;
   const maximumCapacity = carryingCapacity * 2;

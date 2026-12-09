@@ -7,6 +7,7 @@ import {
   getClassFeatureName,
 } from "./origin-effects.js";
 import { classes } from "./data/classes.js";
+import { getSuraggelHeritage } from "./suraggel-heritage.js";
 import { grantedPowers } from "./data/granted-powers.js";
 
 // Magias que a raça ou a origem concedem. Não entram no limite de magias
@@ -105,13 +106,34 @@ export function getGrantedSpells({
   };
 
   const race = races[raceId] ? resolveRaceVariant(raceId, raceChoices) : null;
+  const lineageTraits = race?.traits?.[raceChoices.lineage];
+  const heritage = getSuraggelHeritage(raceId, raceChoices);
+  const lineageSpell = lineageTraits?.grantedSpell;
   const raceSpells = [
     ...(race?.traits?.grantedSpells || []),
-    ...(race?.traits?.[raceChoices.lineage]?.grantedSpells || []),
+    ...(lineageTraits?.grantedSpells || []),
+    // Luz (aggelus) e Escuridão (sulfure): a herança planar os substitui.
+    ...(lineageSpell && !heritage ? [lineageSpell] : []),
   ];
 
   for (const { id, attribute } of raceSpells) {
     add({ spellId: id, attribute }, "race", race.name);
+  }
+
+  const heritageOptions = raceChoices.heritageOptions || {};
+
+  if (heritage?.id === "magika" && heritageOptions.spellId) {
+    add(
+      {
+        spellId: heritageOptions.spellId,
+        attribute: heritageOptions.attribute,
+        notes: [
+          "Magia arcana de 1º círculo (Herança de Magika); se aprender essa magia novamente, o custo dela diminui em 1 PM.",
+        ],
+      },
+      "race",
+      heritage.name,
+    );
   }
 
   const origin = originsById[originId];

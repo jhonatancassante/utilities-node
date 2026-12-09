@@ -73,7 +73,9 @@ export function calculateSkillBonus({
       : skill.attribute);
   const racialSkillBonus =
     race?.traits?.skillBonuses?.[skillId] ||
-    race?.traits?.[raceChoices.lineage]?.skillBonuses?.[skillId] ||
+    (raceChoices.heritage
+      ? 0
+      : race?.traits?.[raceChoices.lineage]?.skillBonuses?.[skillId]) ||
     0;
   const skillBonusChoice = race?.traits?.skillBonusChoices?.[skillId];
   const selectedSpecialization = skillBonusChoice

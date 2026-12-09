@@ -36,6 +36,7 @@ const DEFAULT_OPTION_LABELS = Object.freeze({
   chassis: "Padrão (Ferro)",
   golemSize: "Padrão (Médio)",
   energySource: "Padrão (Elemental)",
+  heritage: "Nenhuma (manter Luz Sagrada / Sombra Profana)",
 });
 
 function RaceChoiceField({ character, choiceId, allowedValues }) {

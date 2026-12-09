@@ -40,6 +40,7 @@ import {
   getRaceBonusSkillCount,
   raceAllowsOrigin,
 } from "./choices.js";
+import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
 import {
   applyOriginAttributeBonus,
   getOriginDynamicBonuses,
@@ -580,14 +581,19 @@ export function validateCharacterCreation(draft) {
         ...(draft.versatilitySkills || []),
       ];
       const originEffects = combineOriginEffects(
-        getOriginEffects(
-          origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
-          draft.originSpecialSelections,
-          { trainedSkills: originTrainedSkills, raceId: draft.raceId },
+        combineOriginEffects(
+          getOriginEffects(
+            origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
+            draft.originSpecialSelections,
+            { trainedSkills: originTrainedSkills, raceId: draft.raceId },
+          ),
+          getGrantedPowerEffects(draft.deityId ? draft.deityPowers || [] : [], {
+            level: 1,
+            attributes,
+          }),
         ),
-        getGrantedPowerEffects(draft.deityId ? draft.deityPowers || [] : [], {
+        getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
           level: 1,
-          attributes,
         }),
       );
       const raceEffects = mergeOriginEffects(
@@ -622,6 +628,7 @@ export function validateCharacterCreation(draft) {
         classIds: [draft.classId],
         hasDeity: Boolean(draft.deityId),
         loadAttribute: raceEffects.loadAttribute || "strength",
+        extraCapacity: raceEffects.loadCapacityBonus || 0,
         extraWornItems:
           raceEffects.extraWornItem +
           getArmorWornItemAdjustment(

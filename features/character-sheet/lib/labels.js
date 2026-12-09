@@ -1,3 +1,4 @@
+import { suraggelHeritages } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.js";
 import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
 import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
@@ -61,6 +62,7 @@ export const SKILL_REQUIREMENT_SPECIALIZATION_LABELS = Object.freeze({
 // Escolhas raciais (chave da escolha e, quando fixos, seus valores).
 export const RACE_CHOICE_LABELS = Object.freeze({
   lineage: "Linhagem",
+  heritage: "Herança planar (Deuses de Arton)",
   elementalResistance: "Resistência Elemental",
   elementalSource: "Fonte Elemental",
   posthumousMemory: "Memória Póstuma",
@@ -79,6 +81,7 @@ export const RACE_CHOICE_LABELS = Object.freeze({
 });
 
 export const RACE_CHOICE_VALUE_LABELS = Object.freeze({
+  ...Object.fromEntries(suraggelHeritages.map(({ id, name }) => [id, name])),
   aggelus: "Aggelus",
   sulfure: "Sulfure",
   cold: "Frio",
