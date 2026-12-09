@@ -306,6 +306,7 @@ export function calculateEquipmentLoad({
   generalPowerIds = [],
   classIds = [],
   hasDeity = false,
+  deityId = null,
   loadAttribute = "strength",
   extraWornItems = 0,
   extraCapacity = 0,
@@ -407,7 +408,19 @@ export function calculateEquipmentLoad({
       entry.quantity;
   }
 
-  const strength = attributes[loadAttribute] || 0;
+  const effects = calculateEquipmentEffects({
+    equipment,
+    armor,
+    shield,
+    classIds,
+    hasDeity,
+    deityId,
+    extraWornItems,
+    generalPowerIds,
+  });
+  const strength =
+    (attributes[loadAttribute] || 0) +
+    (effects.attributeBonuses[loadAttribute] || 0);
   const capacityBonus =
     (generalPowerIds.includes("costas-largas") ? 5 : 0) +
     (organized ? Math.max(0, attributes.intelligence || 0) : 0) +
@@ -422,15 +435,6 @@ export function calculateEquipmentLoad({
       `A carga de ${carriedSpaces} espaços ultrapassa o máximo de ${maximumCapacity} espaços que o personagem pode carregar.`,
     );
   }
-  const effects = calculateEquipmentEffects({
-    equipment,
-    armor,
-    shield,
-    classIds,
-    hasDeity,
-    extraWornItems,
-    generalPowerIds,
-  });
   errors.push(...effects.errors);
   // Mitral reduz a penalidade de cada peça (que nunca passa de zero).
   const reducedPenalty = (piece, materialId) =>
@@ -500,6 +504,8 @@ export function calculateEquipmentLoad({
     itemSkillBonuses,
     skillPenalties: effects.skillPenalties,
     equipmentManaBonus: effects.manaBonus,
+    itemAttributeBonuses: effects.attributeBonuses,
+    itemDefenseBonus: effects.defenseBonus,
     combatEffects: effects.combat,
     maxDexterityInHeavyArmor: effects.combat.maxDexterityInDefense,
     useWarnings,

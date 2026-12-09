@@ -1364,6 +1364,7 @@ export function validateCharacterProgression({
         generalPowerIds: selectedPowers.general,
         classIds: Object.keys(classLevels),
         hasDeity: Boolean(deity),
+        deityId: deity || null,
         loadAttribute: raceEffects.loadAttribute || "strength",
         extraCapacity: raceEffects.loadCapacityBonus || 0,
         extraWornItems:
@@ -1371,6 +1372,13 @@ export function validateCharacterProgression({
           getArmorWornItemAdjustment(raceId, raceChoices, equipment),
       });
       errors.push(...equipmentLoad.errors);
+      // Bônus de atributo de itens litúrgicos (só para devotos do deus do item).
+      for (const [attributeId, amount] of Object.entries(
+        equipmentLoad.itemAttributeBonuses,
+      )) {
+        effectiveAttributes[attributeId] =
+          (effectiveAttributes[attributeId] || 0) + amount;
+      }
       const originDynamic = getOriginDynamicBonuses(originEffects, {
         attributes: effectiveAttributes,
         level: characterLevel,
@@ -1411,6 +1419,7 @@ export function validateCharacterProgression({
         generalPowerIds: selectedPowers.general,
         otherDefense:
           raceEffects.defenseBonus +
+          equipmentLoad.itemDefenseBonus +
           getOriginConditionalDefense(originEffects, {
             equipment,
             classProficiencies: effectiveProficiencies,
