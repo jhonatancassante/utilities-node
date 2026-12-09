@@ -4,7 +4,6 @@ import FieldError from "@/components/FieldError";
 import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
 import EquipmentInventory from "@/features/character-sheet/components/EquipmentInventory";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import { rollAttributeSet } from "@/features/character-sheet/lib/attribute-rolling.js";
 import {
   CRAFT_SPECIALIZATION_LABELS,
   getClassName,
@@ -17,6 +16,7 @@ import {
   getRaceChoiceValueLabel,
   getSkillName,
 } from "@/features/character-sheet/lib/labels.js";
+import { rollAttributeSet } from "@/features/character-sheet/lib/rules/attribute-rolling.js";
 import { evaluateRequirements } from "@/features/character-sheet/lib/rules/choices.js";
 import {
   ARCANIST_PATH_LABELS,
@@ -26,6 +26,10 @@ import {
   SPELL_SCHOOLS,
   SPELLCASTING_CLASS_IDS,
 } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  getSelectedSkillIds,
+  isPowerRepeatable,
+} from "@/features/character-sheet/lib/rules/creation-selections.js";
 import {
   normalizeCraftSpecialization,
   validateCharacterCreation,
@@ -115,45 +119,6 @@ const sortedOptions = (catalog) =>
 const skillOptions = sortedOptions(skills);
 const powerOptions = sortedOptions(generalPowers);
 const tormentaPowerOptions = sortedOptions(tormentaPowers);
-
-function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
-  const selections = {
-    fixedClassSkills: fixedSkills,
-    classSkillGroupSelections: Object.values(
-      draft.classSkillGroupSelections || {},
-    ).filter(Boolean),
-    racialSkills: draft.racialSkills || [],
-    classSkills: draft.classSkills || [],
-    intelligenceSkills: draft.intelligenceSkills || [],
-    originSkills: draft.originSkills || [],
-    versatilitySkills: draft.versatilitySkills || [],
-    deformitySkills: draft.deformitySkills || [],
-    gameMasterSkill: draft.originSpecialSelections?.gameMasterSkill
-      ? [draft.originSpecialSelections.gameMasterSkill]
-      : [],
-    posthumousMemory:
-      draft.raceSelections?.posthumousMemory?.type === "trained-skill"
-        ? [draft.raceSelections.posthumousMemory.id]
-        : [],
-  };
-
-  return [
-    ...new Set(
-      Object.entries(selections)
-        .filter(([source]) => source !== excludedSource)
-        .flatMap(([, ids]) => ids)
-        .filter((id) => id && id !== "craft"),
-    ),
-  ];
-}
-
-function getPowerRepeatable(powerId) {
-  return Boolean(
-    generalPowers[powerId]?.repeatable ||
-    tormentaPowers[powerId]?.repeatable ||
-    grantedPowers[powerId]?.repeatable,
-  );
-}
 
 function ToggleList({
   options,
@@ -719,7 +684,7 @@ function CharacterCreator() {
     Object.entries(selectedPowerSources)
       .filter(([key]) => key !== source)
       .flatMap(([, ids]) => ids)
-      .filter((id) => id && !getPowerRepeatable(id));
+      .filter((id) => id && !isPowerRepeatable(id));
   const intelligenceCount = Math.max(
     0,
     validation.attributes?.intelligence || 0,
@@ -2241,7 +2206,7 @@ function CharacterCreator() {
                               generalPowers[id]?.requirements ||
                               grantedPowers[id]?.requirements ||
                               {},
-                            repeatable: getPowerRepeatable(id),
+                            repeatable: isPowerRepeatable(id),
                           })),
                           "originPowers",
                         )}

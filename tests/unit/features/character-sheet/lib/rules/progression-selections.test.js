@@ -1,0 +1,149 @@
+import {
+  getClassLevels,
+  getSelectedKnownSpellIds,
+  getSelectedPowers,
+  getSpellChoicesForClass,
+} from "@/features/character-sheet/lib/rules/progression-selections.js";
+
+describe("features/character-sheet/lib/rules/progression-selections.js", () => {
+  describe(".getClassLevels()", () => {
+    test("Conta quantos níveis há em cada classe", () => {
+      expect(
+        getClassLevels([
+          { classId: "arcanist" },
+          { classId: "arcanist" },
+          { classId: "warrior" },
+        ]),
+      ).toEqual({ arcanist: 2, warrior: 1 });
+    });
+
+    test("Ignora níveis vazios e classes desconhecidas", () => {
+      expect(
+        getClassLevels([
+          { classId: "" },
+          { classId: "unknown-class" },
+          null,
+          { classId: "bard" },
+        ]),
+      ).toEqual({ bard: 1 });
+    });
+  });
+
+  describe(".getSelectedPowers()", () => {
+    test("Agrupa os poderes escolhidos por tipo", () => {
+      expect(
+        getSelectedPowers([
+          { classId: "arcanist", power: { type: "class", id: "mana-flow" } },
+          { classId: "arcanist", power: { type: "general", id: "dodge" } },
+          { classId: "arcanist", power: { type: "tormenta", id: "x" } },
+          { classId: "arcanist", power: { type: "", id: "" } },
+          { classId: "arcanist" },
+        ]),
+      ).toEqual({
+        class: ["mana-flow"],
+        general: ["dodge"],
+        tormenta: ["x"],
+      });
+    });
+  });
+
+  describe(".getSpellChoicesForClass()", () => {
+    test("Soma as magias extras dos poderes de classe", () => {
+      const levels = [
+        {
+          classId: "arcanist",
+          power: { type: "class", id: "magical-knowledge", options: {} },
+        },
+        { classId: "warrior", power: { type: "general", id: "dodge" } },
+      ];
+
+      expect(getSpellChoicesForClass("arcanist", levels)).toEqual({
+        additionalKnownSpells: 2,
+        fixedSpellIds: [],
+        selectedSpellIds: [],
+      });
+    });
+
+    test("Registra a magia escolhida em poderes que ensinam uma magia", () => {
+      const levels = [
+        {
+          classId: "rogue",
+          power: {
+            type: "class",
+            id: "magic-trick",
+            options: { spellId: "luz" },
+          },
+        },
+      ];
+
+      expect(getSpellChoicesForClass("rogue", levels)).toEqual({
+        additionalKnownSpells: 1,
+        fixedSpellIds: [],
+        selectedSpellIds: ["luz"],
+      });
+    });
+
+    test("Usa a magia fixa do poder que ensina uma magia específica", () => {
+      const levels = [
+        { classId: "hunter", power: { type: "class", id: "nature-bond" } },
+      ];
+
+      expect(getSpellChoicesForClass("hunter", levels)).toMatchObject({
+        additionalKnownSpells: 1,
+        fixedSpellIds: ["caminhos-da-natureza"],
+      });
+    });
+
+    test("Usa a magia do animal totêmico escolhido", () => {
+      const levels = [
+        {
+          classId: "barbarian",
+          power: {
+            type: "class",
+            id: "spirit-totem",
+            options: { totemId: "owl" },
+          },
+        },
+      ];
+
+      expect(
+        getSpellChoicesForClass("barbarian", levels).fixedSpellIds,
+      ).toEqual(["orientacao"]);
+    });
+
+    test("Conta a magia da linhagem feérica do Feiticeiro", () => {
+      const classChoices = {
+        arcanist: {
+          bloodlineId: "fey",
+          bloodlineChoices: { spellId: "enfeiticar" },
+        },
+      };
+
+      expect(getSpellChoicesForClass("arcanist", [], classChoices)).toEqual({
+        additionalKnownSpells: 1,
+        fixedSpellIds: ["enfeiticar"],
+        selectedSpellIds: [],
+      });
+    });
+  });
+
+  describe(".getSelectedKnownSpellIds()", () => {
+    test("Reúne magias conhecidas, fixas e escolhidas de todas as classes", () => {
+      const levels = [
+        {
+          classId: "rogue",
+          power: {
+            type: "class",
+            id: "magic-trick",
+            options: { spellId: "luz" },
+          },
+        },
+        { classId: "hunter", power: { type: "class", id: "nature-bond" } },
+      ];
+
+      expect(
+        getSelectedKnownSpellIds({ arcanist: ["alarme"] }, levels),
+      ).toEqual(["alarme", "luz", "caminhos-da-natureza"]);
+    });
+  });
+});

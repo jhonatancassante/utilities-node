@@ -1,0 +1,186 @@
+import {
+  getClassName,
+  getDeityName,
+  getFeatureLabel,
+  getProficiencyLabel,
+  SKILL_REQUIREMENT_SPECIALIZATION_LABELS,
+} from "@/features/character-sheet/lib/labels.js";
+import {
+  ARCANIST_PATH_LABELS,
+  ATTRIBUTE_LABELS,
+} from "@/features/character-sheet/lib/rules/constants.js";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+
+// Texto em português dos pré-requisitos de poderes, para a interface.
+
+function getSkillRequirementName(skillId) {
+  const [baseSkillId, specialization] = skillId.split("-", 2);
+  const skillName =
+    skills[skillId]?.name || skills[baseSkillId]?.name || skillId;
+
+  return specialization
+    ? `${skillName} (${SKILL_REQUIREMENT_SPECIALIZATION_LABELS[specialization] || specialization})`
+    : skillName;
+}
+
+export function describeClassPowerRequirement(requirement, classId) {
+  if (requirement.startsWith("class-feature:")) {
+    const [, requiredClassId, featureId, expectedValue] =
+      requirement.split(":");
+    const className = classes[requiredClassId]?.name || requiredClassId;
+    const featureName =
+      { knightPath: "Caminho do Cavaleiro" }[featureId] || featureId;
+    const optionName =
+      { mount: "Montaria", bastion: "Bastião" }[expectedValue] || expectedValue;
+    return featureName + " (" + className + "): " + optionName;
+  }
+
+  if (requirement.startsWith("devotee-except:")) {
+    return "Devoto de uma divindade (exceto Lena e Marah)";
+  }
+
+  if (requirement.startsWith("class-level:")) {
+    return (
+      "Nível " +
+      requirement.split(":")[1] +
+      " de " +
+      (classes[classId]?.name || "classe")
+    );
+  }
+
+  if (requirement.startsWith("attribute:")) {
+    const [, attribute, minimum] = requirement.split(":");
+    return (ATTRIBUTE_LABELS[attribute] || attribute) + " " + minimum;
+  }
+
+  if (requirement.startsWith("trained:")) {
+    const skillId = requirement.slice(8);
+    return "Treinamento em " + getSkillRequirementName(skillId);
+  }
+
+  if (requirement.startsWith("path:")) {
+    const paths = requirement
+      .slice(5)
+      .split("-or-")
+      .map((path) => ARCANIST_PATH_LABELS[path] || path);
+    return "Caminho: " + paths.join(" ou ");
+  }
+
+  if (requirement.startsWith("power:")) {
+    const names = requirement
+      .slice(6)
+      .split("-or-")
+      .map((id) => {
+        const classPower = Object.values(classPowers)
+          .flat()
+          .find((power) => power.id === id);
+        return (
+          classPower?.name ||
+          generalPowers[id]?.name ||
+          tormentaPowers[id]?.name ||
+          grantedPowers[id]?.name ||
+          spells.find((spell) => spell.id === id)?.name ||
+          id
+        );
+      });
+    return "Poder: " + names.join(" ou ");
+  }
+
+  const labels = {
+    "major-deity-devotee": "Devoto de uma divindade maior",
+    devotee: "Devoto de uma divindade",
+    "musical-instrument": "Instrumento musical",
+    "shield-proficiency": "Proficiência com escudos",
+    "heavy-armor": "Armadura pesada",
+    "any-mass-power": "Poder de massa",
+  };
+
+  return labels[requirement] || requirement;
+}
+
+export function formatGeneralPowerRequirement(requirement) {
+  const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
+  if (attributeMatch) {
+    const [, attributeId, minimum] = attributeMatch;
+    return `${ATTRIBUTE_LABELS[attributeId] || attributeId} ${minimum}`;
+  }
+
+  const characterLevelMatch = requirement.match(/^nível de personagem (\d+)$/);
+  if (characterLevelMatch) {
+    return `${characterLevelMatch[1]}º nível de personagem`;
+  }
+
+  const classLevelMatch = requirement.match(/^nível (\d+) na classe (.+)$/);
+  if (classLevelMatch) {
+    const [, level, classId] = classLevelMatch;
+    return `${level}º nível de ${getClassName(classId)}`;
+  }
+
+  const powerMatch = requirement.match(/^poder (.+)$/);
+  if (powerMatch) {
+    const powerId = powerMatch[1];
+    const classPower = Object.values(classPowers)
+      .flat()
+      .find((power) => power.id === powerId);
+    const powerName =
+      generalPowers[powerId]?.name ||
+      tormentaPowers[powerId]?.name ||
+      grantedPowers[powerId]?.name ||
+      classPower?.name ||
+      spells.find((spell) => spell.id === powerId)?.name;
+    return powerName || powerId;
+  }
+
+  const skillMatch = requirement.match(/^treinamento em (.+)$/);
+  if (skillMatch) {
+    const skillId = skillMatch[1];
+    return `Treinamento em ${getSkillRequirementName(skillId)}`;
+  }
+
+  const proficiencyMatch = requirement.match(/^proficiência: (.+)$/);
+  if (proficiencyMatch) {
+    const proficiencyId = proficiencyMatch[1];
+    return `Proficiência em ${getProficiencyLabel(proficiencyId).toLocaleLowerCase("pt-BR")}`;
+  }
+
+  const deityMatch = requirement.match(/^devoção a (.+)$/);
+  if (deityMatch) {
+    const deityId = deityMatch[1];
+    return `Devoção a ${getDeityName(deityId)}`;
+  }
+
+  const classMatch = requirement.match(/^classe (.+)$/);
+  if (classMatch) {
+    const classId = classMatch[1];
+    return getClassName(classId);
+  }
+
+  const featureMatch = requirement.match(/^habilidade de classe (.+)$/);
+  if (featureMatch) {
+    const featureId = featureMatch[1];
+    return getFeatureLabel(featureId);
+  }
+
+  const alternativeMatch = requirement.match(
+    /^um dos seguintes requisitos: (.+)$/,
+  );
+  if (alternativeMatch) {
+    return alternativeMatch[1]
+      .split(" ou ")
+      .map(formatGeneralPowerRequirement)
+      .join(" ou ");
+  }
+
+  const tormentaPowersMatch = requirement.match(/^(\d+) poderes da Tormenta$/);
+  if (tormentaPowersMatch) {
+    return `${tormentaPowersMatch[1]} poderes da Tormenta`;
+  }
+
+  return requirement;
+}
