@@ -4,6 +4,7 @@ import {
   calculateSkillBonus,
   canChooseDeity,
   convertRollToAttribute,
+  calculateEquipmentLoad,
   resolveClassSkillSelection,
   resolveHumanVersatility,
   resolveLefouDeformity,
@@ -21,7 +22,7 @@ import { generalPowers } from "./rules-engine/data/general-powers.js";
 import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import { grantedPowers } from "./rules-engine/data/granted-powers.js";
 
-function normalizeCraftSpecialization(value) {
+export function normalizeCraftSpecialization(value) {
   const normalized = value
     .trim()
     .toLocaleLowerCase("pt-BR")
@@ -428,13 +429,17 @@ export function validateCharacterCreation(draft) {
         lineage: draft.raceSelections?.lineage,
         classIds: [draft.classId],
         gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
       });
 
       if (!eligibility.eligible) {
         errors.push(eligibility.reason);
       }
 
-      const requiredGrantedPowers = ["cleric", "druid"].includes(draft.classId)
+      const requiredGrantedPowers = ["paladin", "cleric", "druid"].includes(
+        draft.classId,
+      )
         ? 2
         : 1;
       const selectedGrantedPowers = draft.deityPowers || [];
@@ -466,15 +471,28 @@ export function validateCharacterCreation(draft) {
   }
 
   let derivedStats = null;
+  let equipmentLoad = null;
   let skillScores = {};
   if (characterClass && race && attributes) {
     try {
+      equipmentLoad = calculateEquipmentLoad({
+        attributes,
+        equipment: draft.equipment,
+      });
+      errors.push(...equipmentLoad.errors);
       derivedStats = calculateDerivedStats({
         attributes,
         classId: draft.classId,
         level: 1,
         classChoices: draft.classChoices || {},
         raceId: draft.raceId,
+        fanatic: selectedPowerEntries.includes("fanatico"),
+        additionalMovement: selectedPowerEntries.includes("atletico") ? 3 : 0,
+        generalPowerIds: selectedPowerEntries,
+        armorDefense: equipmentLoad.armorDefense,
+        shieldDefense: equipmentLoad.shieldDefense,
+        wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+        overloaded: equipmentLoad.overloaded,
       });
 
       const trainedSkills = new Set([
@@ -557,8 +575,32 @@ export function validateCharacterCreation(draft) {
                   attributes,
                   level: 1,
                   trained,
+                  armorPenalty: equipmentLoad.armorPenalty,
+                  wearingArmor: equipmentLoad.wearingArmor,
+                  otherBonus:
+                    (selectedPowerEntries.includes("vitalidade") &&
+                    skillId === "fortitude"
+                      ? 2
+                      : 0) +
+                    (selectedPowerEntries.includes("esquiva") &&
+                    skillId === "reflexes"
+                      ? 2
+                      : 0) +
+                    (selectedPowerEntries.includes("vontade-de-ferro") &&
+                    skillId === "will"
+                      ? 2
+                      : 0) +
+                    (selectedPowerEntries.includes("sentidos-agucados") &&
+                    skillId === "perception"
+                      ? 2
+                      : 0),
                   raceId: draft.raceId,
                   raceChoices: draft.raceSelections || {},
+                  skillAttributeOverrides: selectedPowerEntries.includes(
+                    "acrobatico",
+                  )
+                    ? { athletics: "dexterity" }
+                    : {},
                 }),
           ];
         }),
@@ -568,6 +610,22 @@ export function validateCharacterCreation(draft) {
     }
   }
 
+  const skillBonusChoice = race?.traits?.skillBonusChoices?.craft;
+  const selectedSkillSpecialization = skillBonusChoice
+    ? draft.raceSelections?.[skillBonusChoice.selectionKey]
+    : null;
+  const racialSkillSpecializationBonus =
+    typeof selectedSkillSpecialization === "string" &&
+    selectedSkillSpecialization.trim()
+      ? {
+          skillId: "craft",
+          specialization: normalizeCraftSpecialization(
+            selectedSkillSpecialization,
+          ),
+          bonus: skillBonusChoice.bonus,
+        }
+      : null;
+
   return {
     valid: errors.length === 0,
     errors: [...new Set(errors)],
@@ -576,7 +634,9 @@ export function validateCharacterCreation(draft) {
     baseAttributes,
     attributes,
     derivedStats,
+    equipmentLoad,
     skillScores,
+    racialSkillSpecializationBonus,
     trainedSkills: [
       ...(classSkillResult.selected || []),
       ...raceGrantedSkills,

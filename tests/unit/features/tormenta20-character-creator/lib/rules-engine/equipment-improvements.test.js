@@ -15,8 +15,44 @@ describe("melhorias e materiais especiais de Tormenta20", () => {
 
   test("calcula preço, custo de fabricação e CD de item superior", () => {
     expect(
-      calculateSuperiorItemCrafting({ basePrice: 500, improvementCount: 2 }),
+      calculateSuperiorItemCrafting({
+        basePrice: 500,
+        improvementCount: 2,
+        baseDifficultyClass: 15,
+      }),
     ).toEqual({ price: 3500, craftingCost: 1166, difficultyClass: 25 });
+  });
+
+  test("considera a CD-base de itens complexos na fabricação", () => {
+    expect(
+      calculateSuperiorItemCrafting({
+        basePrice: 500,
+        improvementCount: 2,
+        baseDifficultyClass: 20,
+      }).difficultyClass,
+    ).toBe(30);
+    expect(() =>
+      calculateSuperiorItemCrafting({
+        basePrice: 500,
+        improvementCount: 2,
+        baseDifficultyClass: 25,
+      }),
+    ).toThrow("A CD-base de fabricação deve ser 15 ou 20.");
+    expect(() =>
+      calculateSuperiorItemCrafting({
+        basePrice: 500,
+        improvementCount: 2,
+      }),
+    ).toThrow("A CD-base de fabricação deve ser 15 ou 20.");
+  });
+
+  test("rejeita preço-base não finito", () => {
+    expect(() =>
+      calculateSuperiorItemPrice({
+        basePrice: Number.NaN,
+        improvementCount: 1,
+      }),
+    ).toThrow("O preço-base do item deve ser um número não negativo.");
   });
 
   test("inclui o custo do material especial no preço e fabricação", () => {
@@ -26,8 +62,9 @@ describe("melhorias e materiais especiais de Tormenta20", () => {
         improvementCount: 1,
         itemCategory: "weapon",
         materialId: "mithral",
+        baseDifficultyClass: 20,
       }),
-    ).toEqual({ price: 1815, craftingCost: 605, difficultyClass: 20 });
+    ).toEqual({ price: 1815, craftingCost: 605, difficultyClass: 25 });
   });
 
   test("soma o preço adicional do material especial ao preço das melhorias", () => {

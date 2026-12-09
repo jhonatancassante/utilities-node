@@ -107,6 +107,22 @@ describe("equipamentos iniciais por origem", () => {
       }).valid,
     ).toBe(false);
   });
+  test("rejeita valores não finitos ou nomes vazios em itens escolhidos", () => {
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "amnesiac",
+        choices: { 0: [{ item: "Relíquia", value: Number.NaN }] },
+      }).valid,
+    ).toBe(false);
+
+    expect(
+      resolveOriginStartingEquipment({
+        originId: "artisan",
+        choices: { 1: { item: " ", value: 10 } },
+      }).valid,
+    ).toBe(false);
+  });
+
   test("retorna erro para origem inexistente", () => {
     expect(() => getOriginStartingEquipment("unknown")).toThrow(
       "Equipamento inicial não encontrado para a origem: unknown.",

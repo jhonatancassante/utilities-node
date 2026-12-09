@@ -1,3 +1,12 @@
+export const sizeModifiers = Object.freeze({
+  tiny: { stealth: 5, combatManeuvers: -5 },
+  small: { stealth: 2, combatManeuvers: -2 },
+  medium: { stealth: 0, combatManeuvers: 0 },
+  large: { stealth: -2, combatManeuvers: 2 },
+  huge: { stealth: -5, combatManeuvers: 5 },
+  colossal: { stealth: -10, combatManeuvers: 10 },
+});
+
 export const attributes = Object.freeze({
   names: [
     "strength",

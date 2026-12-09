@@ -1,3 +1,5 @@
+import { raceFeatureDescriptions } from "./race-feature-descriptions";
+
 export const races = Object.freeze({
   human: {
     id: "human",
@@ -119,9 +121,15 @@ export const races = Object.freeze({
     },
     traits: {
       creatureType: "monster",
-      resistanceBonusAgainstLefeuAndTormenta: 5,
-      deformitySkillBonuses: { count: 2, bonus: 2 },
+      resistanceBonusAgainstLefouAndTormenta: 5,
+      deformitySkillBonuses: {
+        count: 2,
+        bonus: 2,
+        countsAsTormentaPower: true,
+        doesNotCauseCharismaPenalty: true,
+      },
       canTradeOneDeformityBonusForTormentaPower: true,
+      tradedTormentaPowerDoesNotCauseCharismaPenalty: true,
     },
     sourcePage: 24,
   },
@@ -137,6 +145,8 @@ export const races = Object.freeze({
         critical: "x2",
         damageType: "piercing",
         extraAttackCost: 1,
+        oncePerRound: true,
+        requiresOtherWeaponAttack: true,
       },
       defenseBonus: 1,
       scent: true,
@@ -194,6 +204,12 @@ export const races = Object.freeze({
       immunities: ["fatigue", "metabolic-effects", "poison"],
       doesNotNeed: ["breathing", "food", "sleep"],
       noBenefitFromMundaneHealing: true,
+      noBenefitFromFoodItems: true,
+      restRequirement: {
+        requiredInertHoursPerDay: 8,
+        recoversHitPointsAndMana: true,
+        ignoresRestQuality: true,
+      },
       craftCanReplaceMedicine: true,
       elementalImmunity: true,
       elementalMagicHealing: 0.5,
@@ -213,7 +229,7 @@ export const races = Object.freeze({
       dexterityForAthletics: true,
       rerollSavingThrowCost: 1,
     },
-    sourcePage: 28,
+    sourcePage: 27,
   },
   kliren: {
     id: "kliren",
@@ -225,7 +241,9 @@ export const races = Object.freeze({
       addIntelligenceToSkillCheckCost: 2,
       extraImpactDamagePerDie: 1,
       firearmProficiency: true,
-      skillBonuses: { craft: 2 },
+      skillBonusChoices: {
+        craft: { bonus: 2, selectionKey: "vanguardCraftSpecialization" },
+      },
     },
     sourcePage: 28,
   },
@@ -244,11 +262,12 @@ export const races = Object.freeze({
         activation: "movement",
         cost: 1,
         save: "fortitude",
+        difficultyAttribute: "charisma",
         durationRounds: 1,
         oncePerScene: true,
       },
     },
-    sourcePage: 29,
+    sourcePage: 28,
   },
   osteon: {
     id: "osteon",
@@ -283,9 +302,17 @@ export const races = Object.freeze({
       darkvision: true,
       immunities: ["fatigue", "metabolic-effects", "darkness", "poison"],
       doesNotNeed: ["breathing", "food", "sleep"],
+      noBenefitFromFoodItems: true,
       healingLightDealsDamage: true,
       darknessDamageRestoresHitPoints: true,
       recoveryRequirement: "eight-hours-under-starlight-or-underground",
+      restRequirement: {
+        requiredHoursPerDay: 8,
+        requiredEnvironment: ["starlight", "underground"],
+        recoversHitPointsAndMana: true,
+        ignoresRestQuality: true,
+        failureEffect: "hunger",
+      },
     },
     sourcePage: 29,
   },
@@ -343,6 +370,7 @@ export const races = Object.freeze({
       movement: 9,
       ignoresDifficultTerrain: true,
       immuneToFallDamage: true,
+      fallDamageImmunityEndsWhenUnconscious: true,
       flight: { movement: 12, costPerRound: 1 },
       creatureType: "spirit",
       twilightVision: true,
@@ -359,6 +387,10 @@ export const races = Object.freeze({
       sulfure: { dexterity: 2, intelligence: 1 },
     },
     features: ["divine-heritage", "holy-light", "unholy-shadows"],
+    conditionalFeatures: {
+      aggelus: ["holy-light"],
+      sulfure: ["unholy-shadows"],
+    },
     choices: {
       lineage: ["aggelus", "sulfure"],
     },
@@ -378,7 +410,7 @@ export const races = Object.freeze({
         },
       },
     },
-    sourcePage: 31,
+    sourcePage: 30,
   },
   trog: {
     id: "trog",
@@ -390,8 +422,12 @@ export const races = Object.freeze({
         activation: "standard",
         cost: 2,
         range: "close",
+        excludedRaces: ["trog"],
         save: "fortitude",
+        saveAgainst: "poison",
+        difficultyAttribute: "constitution",
         duration: "1d6-rounds",
+        successfulSaveImmunityDays: 1,
       },
       naturalWeapon: {
         id: "bite",
@@ -399,6 +435,8 @@ export const races = Object.freeze({
         critical: "x2",
         damageType: "piercing",
         extraAttackCost: 1,
+        oncePerRound: true,
+        requiresOtherWeaponAttack: true,
       },
       creatureType: "monster",
       darkvision: true,
@@ -409,3 +447,48 @@ export const races = Object.freeze({
     sourcePage: 31,
   },
 });
+
+export function getRaceFeatureDetails(raceId, choices = null) {
+  const race = races[raceId];
+
+  if (!race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  const conditionalFeatureIds = Object.values(
+    race.conditionalFeatures || {},
+  ).flat();
+  const featureIds =
+    choices && race.conditionalFeatures
+      ? [
+          ...race.features.filter(
+            (featureId) => !conditionalFeatureIds.includes(featureId),
+          ),
+          ...(race.conditionalFeatures[choices.lineage] || []),
+        ]
+      : race.features;
+
+  return featureIds.map((featureId) => {
+    const definition = raceFeatureDescriptions[featureId];
+
+    if (!definition) {
+      throw new Error(
+        `Descrição da habilidade racial ausente: ${raceId}/${featureId}`,
+      );
+    }
+
+    return { id: featureId, ...definition };
+  });
+}
+
+export const racesWithFeatureDetails = Object.freeze(
+  Object.fromEntries(
+    Object.entries(races).map(([raceId, race]) => [
+      raceId,
+      Object.freeze({
+        ...race,
+        featureDetails: Object.freeze(getRaceFeatureDetails(raceId)),
+      }),
+    ]),
+  ),
+);

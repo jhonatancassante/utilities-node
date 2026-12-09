@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import FieldError from "../../../../components/FieldError";
 import PowerChoiceList from "../PowerChoiceList";
 import CharacterProgression, {
   classFeatureLabels,
 } from "../CharacterProgression";
+import EquipmentInventory from "../EquipmentInventory";
 import { rollAttributeSet } from "../../lib/attribute-rolling.js";
 import { evaluateRequirements } from "../../lib/rules-engine/choices.js";
 
@@ -12,6 +13,7 @@ import {
   ATTRIBUTE_COSTS,
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
+  normalizeCraftSpecialization,
   validateCharacterCreation,
 } from "../../lib/character-creation.js";
 import { classes } from "../../lib/rules-engine/data/classes.js";
@@ -21,7 +23,10 @@ import { generalPowers } from "../../lib/rules-engine/data/general-powers.js";
 import { grantedPowers } from "../../lib/rules-engine/data/granted-powers.js";
 import { originPowers } from "../../lib/rules-engine/data/origin-powers.js";
 import { origins } from "../../lib/rules-engine/data/origins.js";
-import { races } from "../../lib/rules-engine/data/races.js";
+import {
+  getRaceFeatureDetails,
+  races,
+} from "../../lib/rules-engine/data/races.js";
 import { skills } from "../../lib/rules-engine/data/skills.js";
 import { spells } from "../../lib/rules-engine/data/spells.js";
 import {
@@ -30,6 +35,10 @@ import {
 } from "../../lib/rules-engine/spellcasting.js";
 import { getClassLevelFeatures } from "../../lib/rules-engine/data/class-progressions.js";
 import { tormentaPowers } from "../../lib/rules-engine/data/tormenta-powers.js";
+import {
+  initialMoneyByLevel,
+  rollInitialMoney,
+} from "../../lib/rules-engine/starting-money.js";
 import styles from "./CharacterCreator.module.css";
 
 const initialAttributes = Object.fromEntries(
@@ -39,6 +48,7 @@ const initialAttributes = Object.fromEntries(
 const initialDraft = {
   name: "",
   gender: "",
+  equipment: { armorId: "", shieldId: "", items: [] },
   attributeMethod: "point-buy",
   attributeRolls: Object.fromEntries(
     ATTRIBUTE_IDS.map((attribute) => [attribute, 0]),
@@ -51,6 +61,8 @@ const initialDraft = {
   classId: "warrior",
   originId: "acolyte",
   deityId: "",
+  specialDevoteeGroup: "",
+  lenaClericHasGivenBirth: false,
   worshipGood: false,
   worshipPantheon: false,
   pantheonEnergy: "",
@@ -107,7 +119,7 @@ function labelForId(id) {
 const featureLabels = {
   versatile: "Versátil",
   "rock-knowledge": "Conhecimento das Rochas",
-  "slow-and-steady": "Lento e Sempre",
+  "slow-and-steady": "Devagar e Sempre",
   "tough-as-stone": "Duro como Pedra",
   "heredrimm-tradition": "Tradição de Heredrimm",
   "friend-of-plants": "Amiga das Plantas",
@@ -117,8 +129,8 @@ const featureLabels = {
   "magical-blood": "Sangue Mágico",
   "elven-senses": "Sentidos Élficos",
   ingenious: "Engenhosidade",
-  spelunker: "Escavador",
-  "slender-pest": "Praga Esquiva",
+  spelunker: "Espelunqueiro",
+  "slender-pest": "Peste Esguia",
   "street-rat": "Rato das Ruas",
   "spawn-of-tormenta": "Cria da Tormenta",
   deformity: "Deformidade",
@@ -138,7 +150,7 @@ const featureLabels = {
   "saving-luck": "Sorte Salvadora",
   hybrid: "Híbrido",
   "fragile-bones": "Ossos Frágeis",
-  vanguard: "Vanguarda",
+  vanguard: "Vanguardista",
   "spawn-of-megalokk": "Cria de Megalokk",
   "venomous-nature": "Natureza Venenosa",
   "stunning-gaze": "Olhar Atordoante",
@@ -146,18 +158,18 @@ const featureLabels = {
   "posthumous-memory": "Memória Póstuma",
   "skeletal-nature": "Natureza Esquelética",
   "price-of-undeath": "Preço da Não Vida",
-  "song-of-the-seas": "Canto dos Mares",
+  "song-of-the-seas": "Canção dos Mares",
   "master-of-the-trident": "Mestre do Tridente",
   "amphibious-transformation": "Transformação Anfíbia",
   "butterfly-wings": "Asas de Borboleta",
   "nature-spirit": "Espírito da Natureza",
   "faerie-magic": "Magia das Fadas",
   "divine-heritage": "Herança Divina",
-  "holy-light": "Luz Sagrada",
-  "unholy-shadows": "Sombras Profanas",
-  "foul-odor": "Odor Fétido",
+  "holy-light": "Luz Sagrada (Aggelus)",
+  "unholy-shadows": "Sombras Profanas (Sulfure)",
+  "foul-odor": "Mau Cheiro",
   bite: "Mordida",
-  reptilian: "Réptil",
+  reptilian: "Reptiliano",
   "cold-blooded": "Sangue Frio",
   "arcanist-path": "Caminho do Arcanista",
   spellcasting: "Conjuração",
@@ -336,8 +348,58 @@ function CharacterCreator() {
   const [draft, setDraft] = useState(initialDraft);
   const [submitted, setSubmitted] = useState(false);
   const [progressionSummary, setProgressionSummary] = useState(null);
+  const [initialMoneyState, setInitialMoneyState] = useState(null);
+  const [originMoneyBonus, setOriginMoneyBonus] = useState(0);
+  const [originEquipmentValid, setOriginEquipmentValid] = useState(true);
+
+  const handleProgressionSummaryChange = useCallback((summary) => {
+    setProgressionSummary(summary);
+    const level = summary?.characterLevel;
+    if (!level || level < 1 || level > 20) {
+      return;
+    }
+
+    setInitialMoneyState((current) => {
+      if (current?.level === level) {
+        return current;
+      }
+
+      return level === 1 ? null : { level, value: initialMoneyByLevel[level] };
+    });
+  }, []);
+
+  const updateStartingEquipment = useCallback(
+    ({ classId, originId, armorId, shieldId, items }) => {
+      setDraft((current) => {
+        const manualItems = current.equipment.items.filter(
+          (item) => item.source !== "starting-equipment",
+        );
+
+        return {
+          ...current,
+          equipment: {
+            ...current.equipment,
+            armorId,
+            shieldId,
+            items: [...manualItems, ...items],
+            startingEquipment: { classId, originId },
+          },
+        };
+      });
+    },
+    [],
+  );
   const [hasStarted, setHasStarted] = useState(false);
   const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
+
+  const currentCharacterLevel = progressionSummary?.characterLevel;
+
+  const initialMoney =
+    initialMoneyState && initialMoneyState.level === currentCharacterLevel
+      ? initialMoneyState.value
+      : currentCharacterLevel === 1
+        ? null
+        : initialMoneyByLevel[currentCharacterLevel];
   const initialSpellcastingProgress = useMemo(() => {
     if (!["arcanist", "bard", "cleric", "druid"].includes(draft.classId)) {
       return null;
@@ -381,7 +443,9 @@ function CharacterCreator() {
     draft.knownSpellsByClass,
   ]);
   const characterValid =
-    validation.valid && initialSpellcastingValidation.valid;
+    validation.valid &&
+    initialSpellcastingValidation.valid &&
+    originEquipmentValid;
 
   const selectedRace = races[draft.raceId];
   const selectedClass = classes[draft.classId];
@@ -609,6 +673,8 @@ function CharacterCreator() {
       classFeatureChoices: {},
       deityPowers: [],
       deityId: "",
+      specialDevoteeGroup: "",
+      lenaClericHasGivenBirth: false,
       worshipGood: false,
       worshipPantheon: false,
       pantheonEnergy: "",
@@ -625,6 +691,7 @@ function CharacterCreator() {
       originPowers: [],
       originSpecialSelections: {},
     }));
+    setOriginMoneyBonus(0);
     setSubmitted(false);
     setHasStarted(true);
   }
@@ -633,6 +700,8 @@ function CharacterCreator() {
     setDraft((current) => ({
       ...current,
       deityId,
+      specialDevoteeGroup: "",
+      lenaClericHasGivenBirth: false,
       deityPowers: [],
       worshipGood: false,
       worshipPantheon: false,
@@ -742,7 +811,9 @@ function CharacterCreator() {
   const intelligenceOptions = skillOptions.filter(
     ({ id }) => !getUnavailableSkillIds("intelligenceSkills").includes(id),
   );
-  const deityPowerCount = ["cleric", "druid"].includes(draft.classId) ? 2 : 1;
+  const deityPowerCount = ["paladin", "cleric", "druid"].includes(draft.classId)
+    ? 2
+    : 1;
   const deityPowers = selectedDeity
     ? selectedDeity.grantedPowers
         .map((id) => grantedPowers[id])
@@ -799,7 +870,7 @@ function CharacterCreator() {
       ...craftSpecializationSkillIds,
       ...(selectedSkillIds.length > 0 ? ["chosen-skill"] : []),
     ],
-    proficiencies: selectedClass?.proficiencies || [],
+    proficiencies: ["simple-weapons", ...(selectedClass?.proficiencies || [])],
     classFeatures: [...classLevelFeatures, ...(selectedRace?.features || [])],
     maximumSpellCircle: Math.max(
       0,
@@ -926,9 +997,10 @@ function CharacterCreator() {
       return count > 1 ? name + " (" + count + "x)" : name;
     },
   );
-  const raceFeatureNames = (selectedRace?.features || []).map(
-    (id) => featureLabels[id] || labelForId(id),
-  );
+  const raceFeatureNames = getRaceFeatureDetails(
+    draft.raceId,
+    draft.raceSelections || {},
+  ).map(({ name }) => name);
   const classFeatureNames = getClassLevelFeatures(
     draft.classId,
     1,
@@ -975,15 +1047,26 @@ function CharacterCreator() {
     const score = validation.skillScores[id];
 
     if (id === "craft" && formattedCraftSpecializationLabels.length > 0) {
-      return formattedCraftSpecializationLabels.map(
-        (specialization, index) => ({
+      return formattedCraftSpecializationLabels.map((specialization, index) => {
+        const racialBonus = validation.racialSkillSpecializationBonus;
+        const specializationBonus =
+          racialBonus &&
+          normalizeCraftSpecialization(specialization) ===
+            racialBonus.specialization
+            ? racialBonus.bonus
+            : 0;
+
+        return {
           id: "craft-" + index,
           name: "Ofício (" + specialization + ")",
           trained,
           trainedOnly: true,
-          score,
-        }),
-      );
+          score:
+            score === null || score === undefined
+              ? score
+              : score + specializationBonus,
+        };
+      });
     }
 
     return [
@@ -1755,6 +1838,38 @@ function CharacterCreator() {
               </div>
             )}
 
+            {draft.raceId === "kliren" && (
+              <div className={styles.subsection}>
+                <h3>Vanguardista</h3>
+                <p className={styles.helper}>
+                  Escolha uma especialização de Ofício para receber +2 nos
+                  testes dessa especialidade.
+                </p>
+                <label className={styles.field}>
+                  <span>Especialização de Ofício</span>
+                  <input
+                    value={
+                      draft.raceSelections.vanguardCraftSpecialization || ""
+                    }
+                    onChange={(event) =>
+                      updateNested(
+                        "raceSelections",
+                        "vanguardCraftSpecialization",
+                        event.target.value,
+                      )
+                    }
+                    placeholder="Ex.: Armeiro, Alquimista, Mineiro..."
+                    maxLength={60}
+                  />
+                </label>
+                <FieldError id="kliren-craft-specialization-error">
+                  {getFieldErrors(
+                    "especialização de ofício para vanguardista",
+                  ).join(" ")}
+                </FieldError>
+              </div>
+            )}
+
             {(selectedRace?.traits?.bonusTrainedSkillCount || 0) > 0 && (
               <div className={styles.subsection}>
                 <h3>Perícia adicional da raça</h3>
@@ -2422,7 +2537,7 @@ function CharacterCreator() {
             )}
             {draft.classId === "cleric" && draft.worshipPantheon && (
               <>
-                <p className={styles.note}>
+                <p className={styles.helper}>
                   O Clérigo do Panteão não recebe poderes concedidos, usa a maça
                   como arma preferida e não pode usar armas cortantes ou
                   perfurantes.
@@ -2442,8 +2557,61 @@ function CharacterCreator() {
                 </label>
               </>
             )}
+            {selectedDeity?.specialDevoteeGroup === "duyshidakk" && (
+              <label
+                className={
+                  styles.switchOption +
+                  (draft.specialDevoteeGroup === "duyshidakk"
+                    ? " " + styles.switchSelected
+                    : "")
+                }
+              >
+                <input
+                  type="checkbox"
+                  role="switch"
+                  checked={draft.specialDevoteeGroup === "duyshidakk"}
+                  onChange={(event) =>
+                    updateDraft(
+                      "specialDevoteeGroup",
+                      event.target.checked ? "duyshidakk" : "",
+                    )
+                  }
+                />
+                <span className={styles.switchTrack} aria-hidden="true" />
+                <span>Sou reconhecido como membro do povo Duyshidakk</span>
+              </label>
+            )}
+            {selectedDeity?.restrictions?.clericMustHaveGivenBirth &&
+              draft.classId === "cleric" && (
+                <label
+                  className={
+                    styles.switchOption +
+                    (draft.lenaClericHasGivenBirth
+                      ? " " + styles.switchSelected
+                      : "")
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    checked={Boolean(draft.lenaClericHasGivenBirth)}
+                    onChange={(event) =>
+                      updateDraft(
+                        "lenaClericHasGivenBirth",
+                        event.target.checked,
+                      )
+                    }
+                  />
+                  <span className={styles.switchTrack} aria-hidden="true" />
+                  <span>A clériga já deu à luz ao menos uma vez</span>
+                </label>
+              )}
             {selectedDeity && (
               <div className={styles.subsection}>
+                <p className={styles.helper}>
+                  <strong>Obrigações e restrições:</strong>{" "}
+                  {selectedDeity.obligationsAndRestrictions}
+                </p>
                 <h3>
                   Poderes concedidos ({draft.deityPowers.length}/
                   {deityPowerCount})
@@ -2466,6 +2634,91 @@ function CharacterCreator() {
             )}
           </section>
 
+          <section className={styles.section}>
+            <div className={styles.sectionTitle}>
+              <span className={styles.step}>07</span>
+              <div>
+                <h2>Equipamentos e carga</h2>
+                <p>
+                  Selecione armadura, escudo e itens transportados para
+                  atualizar Defesa, perícias e deslocamento.
+                </p>
+              </div>
+            </div>
+            <EquipmentInventory
+              value={draft.equipment}
+              onChange={(equipment) => updateDraft("equipment", equipment)}
+              onStartingEquipmentChange={updateStartingEquipment}
+              onStartingEquipmentValidationChange={setOriginEquipmentValid}
+              onOriginMoneyChange={setOriginMoneyBonus}
+              originMoneyBonus={originMoneyBonus}
+              classId={draft.classId}
+              originId={draft.originId}
+              summary={validation.equipmentLoad}
+              movement={validation.derivedStats?.movement}
+            />
+            <div className={styles.subsection}>
+              <h3>Dinheiro inicial</h3>
+              <p className={styles.helper}>
+                {progressionSummary?.characterLevel > 1
+                  ? "Valor fixo da Tabela 3-1 para o nível atual. O valor é atualizado automaticamente ao subir ou descer de nível."
+                  : "No 1º nível, role 4d6 e some os resultados para determinar o dinheiro inicial."}
+              </p>
+              {progressionSummary?.characterLevel === 1 ? (
+                <div className={styles.actions}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setInitialMoneyState({
+                        level: 1,
+                        value: rollInitialMoney(),
+                      })
+                    }
+                  >
+                    Rolar 4d6 T$
+                  </button>
+                  {initialMoney !== null && (
+                    <strong>
+                      Saldo inicial: T$ {initialMoney + originMoneyBonus}
+                    </strong>
+                  )}
+                  {initialMoney === null && originMoneyBonus > 0 && (
+                    <strong>Bônus de origem: T$ {originMoneyBonus}</strong>
+                  )}
+                </div>
+              ) : (
+                <label className={styles.field}>
+                  <span>
+                    Saldo inicial (T$ {(initialMoney ?? 0) + originMoneyBonus})
+                  </span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={
+                      initialMoney ??
+                      initialMoneyByLevel[progressionSummary?.characterLevel] ??
+                      ""
+                    }
+                    onChange={(event) =>
+                      setInitialMoneyState({
+                        level: currentCharacterLevel,
+                        value: Math.max(0, Number(event.target.value) || 0),
+                      })
+                    }
+                  />
+                </label>
+              )}
+              {progressionSummary?.characterLevel === 1 &&
+                initialMoney === null && (
+                  <p className={styles.helper}>
+                    Ao retornar ao 1º nível, o saldo é zerado para uma nova
+                    rolagem de 4d6.
+                  </p>
+                )}
+            </div>
+          </section>
+
           <div className={styles.actions}>
             <button className={styles.submit} type="submit">
               Validar personagem
@@ -2477,6 +2730,9 @@ function CharacterCreator() {
                 setDraft(initialDraft);
                 setSubmitted(false);
                 setHasStarted(false);
+                setInitialMoneyState(null);
+                setOriginMoneyBonus(0);
+                setOriginEquipmentValid(true);
               }}
             >
               Limpar ficha
@@ -2503,6 +2759,14 @@ function CharacterCreator() {
               <div>
                 <span>Defesa</span>
                 <strong>{summaryDefense ?? "—"}</strong>
+              </div>
+              <div>
+                <span>Carga</span>
+                <strong>
+                  {validation.equipmentLoad
+                    ? `${validation.equipmentLoad.carriedSpaces}/${validation.equipmentLoad.carryingCapacity}`
+                    : "—"}
+                </strong>
               </div>
               <div>
                 <span>Nível</span>
@@ -2601,7 +2865,7 @@ function CharacterCreator() {
             <strong>Regras aplicadas</strong>
             <p>
               Cálculos e requisitos são consultados no motor de regras da edição
-              Jogo do Ano v1.2. A ficha inicial pode ser evoluída na seção de
+              Jogo do Ano v1.3. A ficha inicial pode ser evoluída na seção de
               progressão logo abaixo.
             </p>
           </div>
@@ -2615,10 +2879,11 @@ function CharacterCreator() {
         onSpellSelectionChange={updateSpellSelection}
         onSchoolSelectionChange={updateSchoolSelection}
         onDeityPowersChange={(powers) => updateDraft("deityPowers", powers)}
+        onDevotionRestrictionChange={(key, value) => updateDraft(key, value)}
         onInitialFeatureChoiceChange={(key, value) =>
           updateNested("classFeatureChoices", key, value)
         }
-        onProgressionSummaryChange={setProgressionSummary}
+        onProgressionSummaryChange={handleProgressionSummaryChange}
       />
 
       {submitted && (

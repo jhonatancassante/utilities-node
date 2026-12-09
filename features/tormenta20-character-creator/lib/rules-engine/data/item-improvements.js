@@ -5,6 +5,13 @@ export const superiorItemPriceIncreases = Object.freeze({
   4: 18000,
 });
 
+export const superiorItemDifficultyIncreases = Object.freeze({
+  1: 5,
+  2: 10,
+  3: 15,
+  4: 20,
+});
+
 export const itemImprovements = Object.freeze([
   {
     id: "adjusted",
@@ -18,8 +25,9 @@ export const itemImprovements = Object.freeze([
     name: "Aprimorado",
     categories: ["tool", "clothing"],
     requiresSkillModifyingItem: true,
-    effect: { skillBonus: 1 },
-    effectDescription: "Concede +1 na perícia que o item modifica.",
+    effect: { skillBonus: 1, increasesExistingBonus: true },
+    effectDescription:
+      "Concede +1 na perícia que o item modifica ou aumenta em +1 o bônus que ele já fornece.",
   },
   {
     id: "atrocious",
@@ -33,9 +41,9 @@ export const itemImprovements = Object.freeze([
     id: "gold-plated",
     name: "Banhado a Ouro",
     categories: ["any"],
-    effect: { diplomacyBonus: 2 },
+    effect: { diplomacyBonus: 2, mayAttractThieves: true },
     effectDescription:
-      "Concede +2 em Diplomacia; o mestre pode converter em penalidade contra quem despreza ostentação.",
+      "Concede +2 em Diplomacia; o mestre pode converter em penalidade contra quem despreza ostentação. Pode atrair ladrões.",
   },
   {
     id: "mana-channeler",
@@ -55,8 +63,8 @@ export const itemImprovements = Object.freeze([
     id: "gem-studded",
     name: "Cravejado de Gemas",
     categories: ["any"],
-    effect: { deceptionBonus: 2 },
-    effectDescription: "Concede +2 em Enganação.",
+    effect: { deceptionBonus: 2, mayAttractThieves: true },
+    effectDescription: "Concede +2 em Enganação e pode atrair ladrões.",
   },
   {
     id: "cruel",
@@ -79,9 +87,15 @@ export const itemImprovements = Object.freeze([
     id: "discreet",
     name: "Discreto",
     categories: ["weapon", "armor", "shield", "tool", "clothing", "esoteric"],
-    effect: { spaces: -1, thieveryBonusToHide: 5 },
+    effect: {
+      spaces: -1,
+      minimumSpaces: 1,
+      thieveryBonusToHide: 5,
+      canDisguiseAsInnocuousItem: true,
+      canBeTelescopic: true,
+    },
     effectDescription:
-      "Reduz o espaço ocupado em 1 (mínimo 1) e concede +5 para ocultar o item.",
+      "Pode ser disfarçado como item inócuo ou ser telescópico; ocupa –1 espaço (mínimo 1) e concede +5 para ocultar.",
   },
   {
     id: "energetic",
@@ -126,16 +140,21 @@ export const itemImprovements = Object.freeze([
     id: "esoteric-harmonized",
     name: "Harmonizado",
     categories: ["esoteric"],
-    effect: { selectedSpellManaCost: -1 },
-    effectDescription: "Reduz em 1 PM o custo de uma magia escolhida.",
+    effect: {
+      selectedSpellManaCost: -1,
+      changeSpellRitualDays: 1,
+      changeSpellRitualCost: 100,
+    },
+    effectDescription:
+      "Reduz em 1 PM o custo de uma magia escolhida; é possível trocar a magia com um ritual de um dia e T$ 100 em ingredientes.",
   },
   {
     id: "alchemical-injection",
     name: "Injeção Alquímica",
     categories: ["weapon"],
-    effect: { alchemicalDoses: 2 },
+    effect: { alchemicalDoses: 2, rechargeAction: "full" },
     effectDescription:
-      "Armazena duas doses de preparado alquímico ou água benta, liberando uma carga automaticamente em um acerto.",
+      "Armazena duas doses de preparado alquímico ou água benta, liberando uma carga automaticamente em um acerto. Recarregar exige uma ação completa e o gasto dos itens utilizados.",
   },
   {
     id: "macabre",
@@ -164,9 +183,9 @@ export const itemImprovements = Object.freeze([
     id: "telescopic-sight",
     name: "Mira Telescópica",
     categories: ["weapon"],
-    effect: { rangeStep: 1 },
+    effect: { rangeStep: 1, sneakAttackRange: "medium" },
     effectDescription:
-      "Aumenta o alcance em uma categoria; aplicável a armas de disparo, exceto fundas.",
+      "Aumenta o alcance da arma em uma categoria e o alcance do Ataque Furtivo para médio; aplicável a armas de disparo, exceto fundas.",
   },
   {
     id: "powerful",
@@ -179,11 +198,9 @@ export const itemImprovements = Object.freeze([
     id: "polished",
     name: "Polida",
     categories: ["armor", "shield"],
-    effect: { firstRoundDefense: 5 },
+    effect: { firstRoundDefense: 5, requiresIllumination: true },
     effectDescription:
       "Em ambiente iluminado, concede +5 na Defesa apenas na primeira rodada.",
-    sourceNote:
-      "A descrição detalhada da melhoria indica +5, embora a tabela-resumo do PDF v1.2 apresente +2; foi adotado o valor da descrição detalhada.",
   },
   {
     id: "precise",
@@ -224,7 +241,7 @@ export const itemImprovements = Object.freeze([
     name: "Sob Medida",
     categories: ["armor"],
     requires: ["adjusted"],
-    effect: { armorPenalty: -2 },
+    effect: { armorPenalty: 2 },
     effectDescription:
       "Reduz em 2 a penalidade de armadura para o usuário específico; exige Ajustada.",
   },

@@ -28,6 +28,10 @@ function describeMissingRequirement(requirement) {
     return `treinamento em ${requirement.trainedSkill}`;
   }
 
+  if (requirement.proficiency === "chosen-weapon") {
+    return "proficiência com a arma escolhida";
+  }
+
   if (requirement.proficiency) {
     return `proficiência: ${requirement.proficiency}`;
   }
@@ -109,7 +113,21 @@ function evaluateSingleRequirement(requirement, character) {
     return [describeMissingRequirement(requirement)];
   }
 
-  if (
+  if (requirement.proficiency === "chosen-weapon") {
+    const weaponProficiencies = [
+      "simple-weapons",
+      "martial-weapons",
+      "exotic-weapons",
+      "firearms",
+    ];
+    if (
+      !(character.proficiencies || []).some((proficiency) =>
+        weaponProficiencies.includes(proficiency),
+      )
+    ) {
+      return [describeMissingRequirement(requirement)];
+    }
+  } else if (
     requirement.proficiency &&
     !(character.proficiencies || []).includes(requirement.proficiency)
   ) {
@@ -146,12 +164,13 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (requirement.minPowers) {
     const tormentaPowerIds = new Set(Object.keys(tormentaPowersById));
-    const selectedTormentaPowers = [
-      ...(character.powers || []),
-      ...(character.tormentaPowers || []),
-    ].filter((powerId) => tormentaPowerIds.has(powerId));
+    const selectedTormentaPowers = new Set(
+      [...(character.powers || []), ...(character.tormentaPowers || [])].filter(
+        (powerId) => tormentaPowerIds.has(powerId),
+      ),
+    );
 
-    if (selectedTormentaPowers.length < requirement.minPowers) {
+    if (selectedTormentaPowers.size < requirement.minPowers) {
       return [describeMissingRequirement(requirement)];
     }
   }
@@ -169,14 +188,38 @@ export function evaluateRequirements(requirements = {}, character = {}) {
 }
 
 export function getAvailableOptions(options, character) {
+  const selectedPowerIds = new Set([
+    ...(character.powers || []),
+    ...(character.grantedPowers || []),
+    ...(character.tormentaPowers || []),
+    ...(character.selections || []),
+  ]);
+
   return options.filter((option) => {
-    const alreadySelected = (character.selections || []).includes(option.id);
+    const alreadySelected =
+      (character.selections || []).includes(option.id) ||
+      selectedPowerIds.has(option.id);
+    const conflictsWithSelected = (option.mutuallyExclusiveWith || []).some(
+      (powerId) => selectedPowerIds.has(powerId),
+    );
 
     return (
       (option.repeatable || !alreadySelected) &&
+      !conflictsWithSelected &&
       evaluateRequirements(option.requirements, character).eligible
     );
   });
+}
+
+export function hasMutuallyExclusiveSelections(selectedIds, options) {
+  const selectedIdSet = new Set(selectedIds);
+  const optionById = new Map(options.map((option) => [option.id, option]));
+
+  return selectedIds.some((id) =>
+    (optionById.get(id)?.mutuallyExclusiveWith || []).some((conflictId) =>
+      selectedIdSet.has(conflictId),
+    ),
+  );
 }
 
 export function resolveChoice({
@@ -213,6 +256,10 @@ export function resolveChoice({
 
   if (selectedIds.some((id) => !optionById.has(id))) {
     errors.push("Uma ou mais opções não atendem aos requisitos.");
+  }
+
+  if (hasMutuallyExclusiveSelections(selectedIds, options)) {
+    errors.push("Não é possível escolher poderes mutuamente exclusivos.");
   }
 
   return {
@@ -447,9 +494,20 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       if (
         value.type === "humanoid-race-feature" &&
-        (!racesById[value.raceId] || value.raceId === "golem")
+        (!racesById[value.raceId] ||
+          ["human", "golem", "osteon"].includes(value.raceId))
       ) {
         errors.push("Escolha uma raça humanoide válida para Memória Póstuma.");
+        continue;
+      }
+
+      if (
+        value.type === "humanoid-race-feature" &&
+        !racesById[value.raceId].features?.includes(value.featureId)
+      ) {
+        errors.push(
+          "Escolha uma habilidade racial válida para Memória Póstuma.",
+        );
         continue;
       }
 
@@ -517,6 +575,16 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       selected[choiceId] = selections.generalPower;
       continue;
+    }
+  }
+
+  if (raceId === "kliren") {
+    const specialization = selections.vanguardCraftSpecialization;
+
+    if (typeof specialization !== "string" || !specialization.trim()) {
+      errors.push("Escolha uma especialização de Ofício para Vanguardista.");
+    } else {
+      selected.vanguardCraftSpecialization = specialization.trim();
     }
   }
 
@@ -669,6 +737,8 @@ export function canChooseDeity({
   lineage,
   classIds = [],
   gender,
+  specialDevoteeGroup,
+  lenaClericHasGivenBirth = false,
 }) {
   const deity = deitiesById[deityId];
 
@@ -676,47 +746,107 @@ export function canChooseDeity({
     return { eligible: false, reason: "Divindade não encontrada." };
   }
 
+  if (
+    deity.specialDevoteeGroup &&
+    specialDevoteeGroup !== deity.specialDevoteeGroup
+  ) {
+    return {
+      eligible: false,
+      reason: "Esta devoção exige pertencer ao povo Duyshidakk.",
+    };
+  }
+
   if (deity.restrictions?.gender) {
-    if (!gender) {
+    if (!["female", "male"].includes(gender)) {
       return {
         eligible: false,
-        reason: "Informe o gênero do personagem para validar esta devoção.",
+        reason: "Informe um gênero permitido para validar esta devoção.",
       };
     }
 
-    if (
-      gender === "male" &&
-      !(deityId === "lena" && classIds.includes("paladin"))
-    ) {
+    const maleException =
+      deity.restrictions.gender.includes("paladin-male-exception") &&
+      classIds.includes("paladin") &&
+      !classIds.includes("cleric");
+
+    if (gender === "male" && !maleException) {
       return {
         eligible: false,
         reason: "Esta divindade não permite devotos homens, exceto paladinos.",
       };
     }
+
+    if (
+      deity.restrictions.clericMustHaveGivenBirth &&
+      classIds.includes("cleric") &&
+      !lenaClericHasGivenBirth
+    ) {
+      return {
+        eligible: false,
+        reason:
+          "Uma clériga de Lena precisa ter dado à luz ao menos uma vez antes de receber poderes divinos.",
+      };
+    }
   }
 
-  if (raceId === "human" || classIds.includes("cleric")) {
+  if (
+    raceId === "human" ||
+    (classIds.length === 1 && classIds[0] === "cleric")
+  ) {
     return { eligible: true, reason: null };
   }
 
-  const effectiveRace = raceId === "suraggel" ? lineage : raceId;
+  const isSuraggel = raceId === "suraggel";
+  const lineageAllowed =
+    isSuraggel &&
+    (!deity.allowedRaceLineages || deity.allowedRaceLineages.includes(lineage));
   const raceAllowed =
-    deity.allowedRaces === "any" || deity.allowedRaces.includes(effectiveRace);
+    deity.allowedRaces === "any" ||
+    (deity.allowedRaces.includes(raceId) &&
+      (!isSuraggel || !deity.allowedRaceLineages || lineageAllowed));
 
   if (raceAllowed) {
     return { eligible: true, reason: null };
   }
 
+  const validClassIds = classIds.filter((classId) =>
+    Object.hasOwn(classesById, classId),
+  );
+
+  if (validClassIds.length === 0) {
+    return {
+      eligible: false,
+      reason: "A raça ou a classe do personagem não permite esta devoção.",
+    };
+  }
+
+  const getDeityOptionCount = (classId) =>
+    classId === "cleric"
+      ? Object.keys(deitiesById).length
+      : Object.values(deitiesById).filter(
+          ({ allowedClasses }) =>
+            allowedClasses === "any" || allowedClasses.includes(classId),
+        ).length;
+
+  const minimumOptions = Math.min(...validClassIds.map(getDeityOptionCount));
+  const restrictiveClassIds = validClassIds.filter(
+    (classId) => getDeityOptionCount(classId) === minimumOptions,
+  );
   const classesAllowed =
     deity.allowedClasses === "any" ||
-    (classIds.length > 0 &&
-      classIds.every((classId) => deity.allowedClasses.includes(classId)));
+    restrictiveClassIds.every((classId) =>
+      deity.allowedClasses.includes(classId),
+    );
 
   return classesAllowed
-    ? { eligible: true, reason: null }
+    ? { eligible: true, reason: null, restrictiveClassIds }
     : {
         eligible: false,
-        reason: "A raça ou a classe do personagem não permite esta devoção.",
+        reason:
+          validClassIds.length > 1
+            ? "A devoção não é permitida pela classe com a lista mais restrita de divindades."
+            : "A raça ou a classe do personagem não permite esta devoção.",
+        restrictiveClassIds,
       };
 }
 

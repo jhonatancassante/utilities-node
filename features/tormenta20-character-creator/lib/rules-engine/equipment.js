@@ -1,6 +1,9 @@
 import { armors } from "./data/armors.js";
+import { ammunition } from "./data/ammunition.js";
+import { equipmentItems } from "./data/items.js";
 import {
   itemImprovements,
+  superiorItemDifficultyIncreases,
   superiorItemPriceIncreases,
 } from "./data/item-improvements.js";
 import { specialMaterials } from "./data/special-materials.js";
@@ -35,7 +38,9 @@ export function getSuperiorItemPriceIncrease(improvementCount) {
     improvementCount < 0 ||
     improvementCount > 4
   ) {
-    throw new Error("Um item superior deve possuir de uma a quatro melhorias.");
+    throw new Error(
+      "O número de melhorias deve ser um inteiro entre zero e quatro.",
+    );
   }
 
   return improvementCount === 0
@@ -181,7 +186,7 @@ export function calculateSuperiorItemPrice({
   armorCategory,
   materialId,
 }) {
-  if (typeof basePrice !== "number" || basePrice < 0) {
+  if (!Number.isFinite(basePrice) || basePrice < 0) {
     throw new Error("O preço-base do item deve ser um número não negativo.");
   }
 
@@ -210,7 +215,12 @@ export function calculateSuperiorItemCrafting({
   itemCategory,
   armorCategory,
   materialId,
+  baseDifficultyClass,
 }) {
+  if (![15, 20].includes(baseDifficultyClass)) {
+    throw new Error("A CD-base de fabricação deve ser 15 ou 20.");
+  }
+
   const price = calculateSuperiorItemPrice({
     basePrice,
     improvementCount,
@@ -222,7 +232,9 @@ export function calculateSuperiorItemCrafting({
   return {
     price,
     craftingCost: Math.floor(price / 3),
-    difficultyClass: 15 + improvementCount * 5,
+    difficultyClass:
+      baseDifficultyClass +
+      (superiorItemDifficultyIncreases[improvementCount] ?? 0),
   };
 }
 
@@ -232,4 +244,95 @@ export function getEquipmentCatalogItem(itemId) {
     armors.find((item) => item.id === itemId) ||
     null
   );
+}
+
+const equipmentCatalogs = { weapon: weapons, item: equipmentItems, ammunition };
+
+export function calculateEquipmentLoad({
+  attributes = {},
+  equipment = {},
+} = {}) {
+  const errors = [];
+  const armor = armors.find(
+    ({ id, category }) => category !== "shield" && id === equipment.armorId,
+  );
+  const shield = armors.find(
+    ({ id, category }) => category === "shield" && id === equipment.shieldId,
+  );
+  if (equipment.armorId && !armor) {
+    errors.push("A armadura selecionada não existe no catálogo.");
+  }
+  if (equipment.shieldId && !shield) {
+    errors.push("O escudo selecionado não existe no catálogo.");
+  }
+
+  let carriedSpaces = (armor?.spaces || 0) + (shield?.spaces || 0);
+  for (const entry of Array.isArray(equipment.items) ? equipment.items : []) {
+    if (!Number.isInteger(entry?.quantity) || entry.quantity < 1) {
+      errors.push("O inventário contém um item ou quantidade inválida.");
+      continue;
+    }
+
+    if (entry.type === "custom") {
+      if (typeof entry.name !== "string" || !entry.name.trim()) {
+        errors.push("Itens personalizados precisam ter um nome.");
+        continue;
+      }
+      if (entry.spaces !== null && entry.spaces !== undefined) {
+        if (!Number.isFinite(entry.spaces) || entry.spaces < 0) {
+          errors.push(
+            `O item personalizado "${entry.name}" possui espaços de carga inválidos.`,
+          );
+          continue;
+        }
+        carriedSpaces += entry.spaces * entry.quantity;
+      }
+      continue;
+    }
+
+    const item = equipmentCatalogs[entry?.type]?.find(
+      ({ id }) => id === entry.id,
+    );
+    if (!item) {
+      errors.push("O inventário contém um item ou quantidade inválida.");
+      continue;
+    }
+    if (!Number.isFinite(item.spaces)) {
+      continue;
+    }
+    carriedSpaces += item.spaces * entry.quantity;
+  }
+
+  const strength = attributes.strength || 0;
+  const carryingCapacity = 10 + (strength >= 0 ? strength * 2 : strength);
+  const maximumCapacity = carryingCapacity * 2;
+  const overloaded = carriedSpaces > carryingCapacity;
+  const cannotCarry = carriedSpaces > maximumCapacity;
+  if (cannotCarry) {
+    errors.push(
+      `A carga de ${carriedSpaces} espaços ultrapassa o máximo de ${maximumCapacity} espaços que o personagem pode carregar.`,
+    );
+  }
+  const armorPenalty =
+    (armor?.armorPenalty || 0) +
+    (shield?.armorPenalty || 0) +
+    (overloaded ? -5 : 0);
+
+  return {
+    armorId: armor?.id || null,
+    shieldId: shield?.id || null,
+    armorDefense: armor?.defenseBonus || 0,
+    shieldDefense: shield?.defenseBonus || 0,
+    wearingArmor: Boolean(armor),
+    wearingHeavyArmor: armor?.category === "heavy",
+    armorPenalty,
+    overloaded,
+    carriedSpaces,
+    carryingCapacity,
+    maximumCapacity,
+    cannotCarry,
+    movementPenalty:
+      (armor?.category === "heavy" ? 3 : 0) + (overloaded ? 3 : 0),
+    errors,
+  };
 }

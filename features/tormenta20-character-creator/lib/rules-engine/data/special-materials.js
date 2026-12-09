@@ -11,11 +11,11 @@ export const specialMaterials = Object.freeze([
     },
     effect: {
       weapon:
-        "Ignora 10 pontos de redução de dano e a imunidade a crítico de lefeu.",
+        "Ignora 10 pontos de redução de dano e a imunidade a crítico de lefou.",
       armor:
         "Armaduras leves e escudos: 25% de chance; armaduras pesadas: 50% de chance de ignorar dano extra de críticos e ataques furtivos.",
       esoteric:
-        "Magias que causam dano ignoram 10 pontos de redução de dano e imunidades a dano de lefeu.",
+        "Magias que causam dano ignoram 10 pontos de redução de dano e imunidades a dano de lefou.",
     },
   },
   {
@@ -49,7 +49,7 @@ export const specialMaterials = Object.freeze([
     effect: {
       weapon: "+2 pontos de dano por frio.",
       armor:
-        "Resistência a fogo 5 para armaduras leves e escudos; 10 para armaduras pesadas.",
+        "Redução de dano de fogo 5 para armaduras leves e escudos; 10 para armaduras pesadas.",
       esoteric:
         "Magias de frio que causam dano permitem rolar novamente resultados 1 no dano.",
     },
@@ -94,8 +94,9 @@ export const specialMaterials = Object.freeze([
     effect: {
       weapon:
         "+1d6 de dano; o usuário perde 1 PV por acerto. Lefou e lefeu são imunes aos dois efeitos.",
+      any: "Impõe –2 em testes de perícias baseadas em Carisma, exceto Intimidação.",
       armor:
-        "Impõe –2 em perícias baseadas em Carisma, exceto Intimidação. Escudos e armaduras leves: 10% de chance de falha; armaduras pesadas: 25%. Lefeu ignoram a chance de falha.",
+        "Escudos e armaduras leves: 10% de chance de falha; armaduras pesadas: 25%. Lefou ignoram este efeito.",
       esoteric:
         "Você e todos os inimigos em alcance curto sofrem –2 em testes de resistência contra efeitos mágicos.",
     },

@@ -1,9 +1,56 @@
 import {
   calculateDerivedStats,
+  calculateMovement,
   calculateSkillBonus,
+  getCombatManeuverSizeModifier,
 } from "@/features/tormenta20-character-creator/lib/rules-engine/calculations.js";
 
 describe("motor de regras de Tormenta20 — cálculos", () => {
+  test("calcula deslocamentos raciais e penalidades de armadura e carga", () => {
+    expect(calculateMovement()).toEqual({ land: 9 });
+    expect(calculateMovement({ raceId: "elf" })).toEqual({ land: 12 });
+    expect(calculateMovement({ raceId: "goblin" })).toEqual({
+      land: 9,
+      climbing: 9,
+    });
+    expect(calculateMovement({ raceId: "merfolk" })).toEqual({
+      land: 9,
+      swimming: 12,
+    });
+    expect(calculateMovement({ raceId: "sylph" })).toEqual({
+      land: 9,
+      flight: { movement: 12, costPerRound: 1 },
+    });
+    expect(
+      calculateMovement({
+        raceId: "hynne",
+        wearingHeavyArmor: true,
+        overloaded: true,
+      }),
+    ).toEqual({ land: 0 });
+    expect(
+      calculateMovement({
+        raceId: "dwarf",
+        wearingHeavyArmor: true,
+        overloaded: true,
+      }),
+    ).toEqual({ land: 6 });
+    expect(
+      calculateMovement({
+        raceId: "human",
+        wearingHeavyArmor: true,
+        overloaded: true,
+        fanatic: true,
+      }),
+    ).toEqual({ land: 6 });
+    expect(
+      calculateMovement({
+        raceId: "human",
+        additionalMovement: 3,
+      }),
+    ).toEqual({ land: 12 });
+  });
+
   test("calcula PV, PM e Defesa de um arcanista de 1º nível", () => {
     expect(
       calculateDerivedStats({
@@ -15,9 +62,108 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
       level: 1,
       maximumHitPoints: 10,
       maximumMana: 6,
+      size: "medium",
+      movement: { land: 9 },
       defense: 13,
+      savingThrowBonuses: { fortitude: 0, reflexes: 0, will: 0 },
+      situationalAbilities: {
+        avoidsBeingUnawareOfUnperceivedEnemies: false,
+        rerollsConcealmentFailure: false,
+      },
       skillTrainingBonus: 2,
       halfLevel: 0,
+    });
+  });
+
+  test("calcula a Defesa com Autoconfiança e Insolência", () => {
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 4, charisma: 2 },
+        classId: "noble",
+      }).defense,
+    ).toBe(12);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 3 },
+        classId: "buccaneer",
+      }).defense,
+    ).toBe(13);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "buccaneer",
+        level: 3,
+      }).defense,
+    ).toBe(16);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "noble",
+        armorDefense: 8,
+        wearingHeavyArmor: true,
+      }).defense,
+    ).toBe(18);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "buccaneer",
+        level: 3,
+        wearingHeavyArmor: true,
+      }).defense,
+    ).toBe(10);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "buccaneer",
+        level: 3,
+        immobile: true,
+      }).defense,
+    ).toBe(12);
+
+    expect(
+      calculateDerivedStats({
+        attributes: { dexterity: 2, charisma: 4 },
+        classId: "noble",
+        armorDefense: 8,
+        wearingHeavyArmor: true,
+        allowCharismaInHeavyArmor: true,
+      }).defense,
+    ).toBe(22);
+  });
+
+  test("aplica os efeitos derivados de Vitalidade, Vontade de Ferro e Esquiva", () => {
+    const result = calculateDerivedStats({
+      attributes: { constitution: 1, dexterity: 1, wisdom: 1 },
+      classId: "warrior",
+      level: 4,
+      generalPowerIds: ["vitalidade", "vontade-de-ferro", "esquiva"],
+    });
+
+    expect(result.maximumHitPoints).toBe(43);
+    expect(result.maximumMana).toBe(14);
+    expect(result.defense).toBe(13);
+    expect(result.savingThrowBonuses).toEqual({
+      fortitude: 2,
+      reflexes: 2,
+      will: 2,
+    });
+  });
+
+  test("registra os efeitos situacionais de Sentidos Aguçados", () => {
+    const result = calculateDerivedStats({
+      attributes: {},
+      classId: "warrior",
+      generalPowerIds: ["sentidos-agucados"],
+    });
+
+    expect(result.situationalAbilities).toEqual({
+      avoidsBeingUnawareOfUnperceivedEnemies: true,
+      rerollsConcealmentFailure: true,
     });
   });
 
@@ -106,6 +252,65 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     expect(calculateSkillBonus({ ...common, skillId: "acrobatics" })).toBe(1);
     expect(calculateSkillBonus({ ...common, skillId: "stealth" })).toBe(1);
     expect(calculateSkillBonus({ ...common, skillId: "perception" })).toBe(4);
+    expect(calculateSkillBonus({ ...common, skillId: "athletics" })).toBe(2);
+    expect(
+      calculateSkillBonus({
+        ...common,
+        skillId: "athletics",
+        useId: "swimming",
+      }),
+    ).toBe(-1);
+  });
+
+  test("exige treinamento apenas nos usos específicos que o livro determina", () => {
+    expect(() =>
+      calculateSkillBonus({
+        skillId: "acrobatics",
+        useId: "soften-fall",
+        attributes: { dexterity: 0 },
+        level: 1,
+      }),
+    ).toThrow("Este uso da perícia exige treinamento.");
+
+    expect(() =>
+      calculateSkillBonus({
+        skillId: "medicine",
+        useId: "first-aid",
+        attributes: { wisdom: 0 },
+        level: 1,
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      calculateSkillBonus({
+        skillId: "survival",
+        useId: "tracking",
+        attributes: { wisdom: 0 },
+        level: 1,
+      }),
+    ).toThrow("Este uso da perícia exige treinamento.");
+  });
+
+  test("aplica os modificadores de tamanho à Furtividade e às manobras", () => {
+    expect(
+      calculateSkillBonus({
+        skillId: "stealth",
+        attributes: { dexterity: 0 },
+        level: 1,
+        raceId: "sylph",
+      }),
+    ).toBe(5);
+    expect(
+      calculateSkillBonus({
+        skillId: "stealth",
+        attributes: { dexterity: 0 },
+        level: 1,
+        raceId: "goblin",
+      }),
+    ).toBe(2);
+    expect(getCombatManeuverSizeModifier({ raceId: "sylph" })).toBe(-5);
+    expect(getCombatManeuverSizeModifier({ raceId: "goblin" })).toBe(-2);
+    expect(getCombatManeuverSizeModifier({ raceId: "human" })).toBe(0);
   });
 
   test("aplica bônus raciais de PV, PM e Defesa", () => {
@@ -135,6 +340,28 @@ describe("motor de regras de Tormenta20 — cálculos", () => {
     });
 
     expect(golem.defense).toBe(13);
+  });
+
+  test("usa Destreza em Atletismo para hynne e com o poder Acrobático", () => {
+    const attributes = { strength: -1, dexterity: 3 };
+
+    expect(
+      calculateSkillBonus({
+        skillId: "athletics",
+        attributes,
+        level: 1,
+        raceId: "hynne",
+      }),
+    ).toBe(3);
+
+    expect(
+      calculateSkillBonus({
+        skillId: "athletics",
+        attributes,
+        level: 1,
+        skillAttributeOverrides: { athletics: "dexterity" },
+      }),
+    ).toBe(3);
   });
 
   test("aplica bônus raciais situacionais e de linhagem às perícias", () => {

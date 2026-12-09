@@ -12,6 +12,7 @@ import { tormentaPowers } from "./rules-engine/data/tormenta-powers.js";
 import {
   canChooseDeity,
   evaluateRequirements,
+  hasMutuallyExclusiveSelections,
 } from "./rules-engine/choices.js";
 import { getAvailableClassPowers } from "./rules-engine/class-powers.js";
 import {
@@ -19,6 +20,7 @@ import {
   resolveSpellcastingLoadout,
 } from "./rules-engine/spellcasting.js";
 import { calculateSkillBonus } from "./rules-engine/calculations.js";
+import { calculateEquipmentLoad } from "./rules-engine/equipment.js";
 import { skills } from "./rules-engine/data/skills.js";
 import { spells } from "./rules-engine/data/spells.js";
 import { deities } from "./rules-engine/data/deities.js";
@@ -160,6 +162,7 @@ const requiredPowerOptions = {
   "weapon-specialization": ["weaponId"],
   "foco-em-arma": ["weaponId"],
   "foco-em-magia": ["schoolId"],
+  "foco-em-pericia": ["skillId"],
   "magic-trick": ["spellId"],
   prayer: ["spellId"],
 };
@@ -263,6 +266,7 @@ function validatePowerChoice({
   }
 
   const validOptionValues = {
+    skillId: Object.keys(skills),
     schoolId: [
       "abjuration",
       "conjuration",
@@ -345,6 +349,33 @@ function validatePowerChoice({
     }
   }
 
+  if (choice.id === "foco-em-pericia") {
+    const skillId = choice.options?.skillId;
+    if (
+      !skills[skillId] ||
+      ["fight", "aim"].includes(skillId) ||
+      !character.trainedSkills.includes(skillId)
+    ) {
+      return "Foco em Perícia exige uma perícia treinada, exceto Luta e Pontaria.";
+    }
+  }
+
+  if (choice.id === "skill-mastery") {
+    const skillIds = choice.options?.skillIds;
+    const expectedCount = Math.max(0, character.attributes?.intelligence || 0);
+    if (
+      !Array.isArray(skillIds) ||
+      skillIds.length !== expectedCount ||
+      new Set(skillIds).size !== skillIds.length ||
+      skillIds.some(
+        (skillId) =>
+          !skills[skillId] || !character.trainedSkills.includes(skillId),
+      )
+    ) {
+      return `Maestria em Perícia exige escolher exatamente ${expectedCount} perícia(s) treinada(s), diferentes entre si.`;
+    }
+  }
+
   if (power.effect?.attributeBonus) {
     const attributeId = choice.options?.attributeId;
     if (!ATTRIBUTE_IDS.includes(attributeId)) {
@@ -372,6 +403,8 @@ export function validateCharacterProgression({
   raceId,
   raceChoices = {},
   gender,
+  specialDevoteeGroup,
+  lenaClericHasGivenBirth = false,
   classChoices = {},
   primaryClassId,
   trainedSkills = [],
@@ -384,6 +417,7 @@ export function validateCharacterProgression({
   knownSpellIds = [],
   knownSpellsByClass = {},
   selectedSchoolsByClass = {},
+  equipment = {},
 } = {}) {
   const errors = [];
   const classLevels = {};
@@ -652,18 +686,6 @@ export function validateCharacterProgression({
           "O Clérigo deve escolher uma divindade ou cultuar o Panteão, não ambos.",
         );
       }
-      if (deity && ["paladin", "cleric"].includes(entry.classId)) {
-        const deityEligibility = canChooseDeity({
-          deityId: deity,
-          raceId,
-          lineage: raceChoices?.lineage,
-          classIds: [entry.classId],
-          gender,
-        });
-        if (!deityEligibility.eligible) {
-          errors.push(deityEligibility.reason);
-        }
-      }
       continue;
     }
 
@@ -681,6 +703,25 @@ export function validateCharacterProgression({
       continue;
     }
 
+    const classFeatureChoices = classFeatureChoicesByLevel.reduce(
+      (choices, choice) => {
+        if (choice.knightPath) {
+          choices[choice.classId] = {
+            ...(choices[choice.classId] || {}),
+            knightPath: choice.knightPath,
+          };
+        }
+        if (choice.paladinBlessing) {
+          choices[choice.classId] = {
+            ...(choices[choice.classId] || {}),
+            paladinBlessing: choice.paladinBlessing,
+          };
+        }
+        return choices;
+      },
+      {},
+    );
+
     const character = {
       level: characterLevel,
       classLevels: { ...classLevels },
@@ -692,6 +733,7 @@ export function validateCharacterProgression({
         ]),
       ),
       classFeatures: currentProgression.classFeatures,
+      classFeatureChoices,
       maximumSpellCircle: currentProgression.maximumSpellCircle,
       attributes: { ...effectiveAttributes },
       trainedSkills: effectiveTrainedSkills.includes("chosen-skill")
@@ -863,8 +905,13 @@ export function validateCharacterProgression({
     if (!selectedDeity) {
       errors.push("Escolha uma divindade válida.");
     } else {
+      const hasSecondGrantedPowerFeature = classFeaturesByLevel.some(
+        ({ features }) => features.includes("blessed"),
+      );
       const requiredDeityPowerCount =
-        classLevels.cleric || classLevels.druid ? 2 : 1;
+        classLevels.cleric || classLevels.druid || hasSecondGrantedPowerFeature
+          ? 2
+          : 1;
       if (deityPowers.length !== requiredDeityPowerCount) {
         errors.push(
           `Escolha exatamente ${requiredDeityPowerCount} poder(es) concedido(s) pela divindade.`,
@@ -881,20 +928,17 @@ export function validateCharacterProgression({
         errors.push("Escolha poderes concedidos pela divindade selecionada.");
       }
 
-      for (const classId of ["paladin", "cleric", "druid"]) {
-        if (!classLevels[classId]) {
-          continue;
-        }
-        const eligibility = canChooseDeity({
-          deityId: deity,
-          raceId,
-          lineage: raceChoices?.lineage,
-          classIds: [classId],
-          gender,
-        });
-        if (!eligibility.eligible) {
-          errors.push(eligibility.reason);
-        }
+      const eligibility = canChooseDeity({
+        deityId: deity,
+        raceId,
+        lineage: raceChoices?.lineage,
+        classIds: Object.keys(classLevels),
+        gender,
+        specialDevoteeGroup,
+        lenaClericHasGivenBirth,
+      });
+      if (!eligibility.eligible) {
+        errors.push(eligibility.reason);
       }
 
       const deityContext = {
@@ -917,6 +961,17 @@ export function validateCharacterProgression({
         tormentaPowers: selectedPowers.tormenta,
         knownSpellIds: effectiveKnownSpellIds,
       };
+      if (
+        hasMutuallyExclusiveSelections(
+          deityPowers,
+          selectedDeity.grantedPowers.map((powerId) => grantedPowers[powerId]),
+        )
+      ) {
+        errors.push(
+          "Não é possível escolher poderes concedidos mutuamente exclusivos.",
+        );
+      }
+
       for (const powerId of deityPowers) {
         const power = grantedPowers[powerId];
         if (!power) {
@@ -937,7 +992,9 @@ export function validateCharacterProgression({
 
   let progression = null;
   let stats = null;
+  let equipmentLoad = null;
   let skillScores = {};
+  let skillTestOptions = { rerollWithAdvantage: [], chooseTen: [] };
   const explorerTerrainBonuses = Object.fromEntries(
     Object.entries(explorerTerrainImprovements).map(
       ([terrain, improvements]) => [
@@ -1059,14 +1116,6 @@ export function validateCharacterProgression({
     }
 
     try {
-      stats = calculateMulticlassStats({
-        attributes: effectiveAttributes,
-        classLevels,
-        primaryClassId: effectivePrimaryClassId,
-        classChoices,
-        raceId,
-      });
-
       const manaBonusAttributes = new Set(
         powerChoices
           .filter((choice) => choice.type === "class")
@@ -1078,17 +1127,62 @@ export function validateCharacterProgression({
           )
           .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
       );
-      stats.maximumMana += [...manaBonusAttributes].reduce(
-        (total, attributeId) => total + (effectiveAttributes[attributeId] || 0),
-        0,
-      );
 
-      for (const choice of powerChoices) {
-        if (choice.id === "foco-em-pericia" && choice.options?.skillId) {
-          const skillId = choice.options.skillId;
-          skillBonuses[skillId] = (skillBonuses[skillId] || 0) + 2;
-        }
-      }
+      equipmentLoad = calculateEquipmentLoad({
+        attributes: effectiveAttributes,
+        equipment,
+      });
+      errors.push(...equipmentLoad.errors);
+      stats = calculateMulticlassStats({
+        attributes: effectiveAttributes,
+        classLevels,
+        primaryClassId: effectivePrimaryClassId,
+        classChoices,
+        raceId,
+        additionalManaBonusAttributes: [...manaBonusAttributes],
+        fanatic: selectedPowers.general.includes("fanatico"),
+        additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
+        generalPowerIds: selectedPowers.general,
+        armorDefense: equipmentLoad.armorDefense,
+        shieldDefense: equipmentLoad.shieldDefense,
+        wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+        overloaded: equipmentLoad.overloaded,
+      });
+
+      skillTestOptions = {
+        rerollWithAdvantage: powerChoices
+          .filter(
+            (choice) =>
+              choice.id === "foco-em-pericia" && choice.options?.skillId,
+          )
+          .map((choice) => ({
+            skillId: choice.options.skillId,
+            manaCost: 1,
+            roll: "two-dice-keep-highest",
+          })),
+        chooseTen: powerChoices
+          .filter(
+            (choice) =>
+              choice.id === "skill-mastery" &&
+              Array.isArray(choice.options?.skillIds),
+          )
+          .flatMap((choice) =>
+            choice.options.skillIds.map((skillId) => ({
+              skillId,
+              manaCost: 1,
+              excludesAttackTests: true,
+            })),
+          ),
+      };
+
+      const powerSkillBonuses = {
+        fortitude: selectedPowers.general.includes("vitalidade") ? 2 : 0,
+        reflexes: selectedPowers.general.includes("esquiva") ? 2 : 0,
+        will: selectedPowers.general.includes("vontade-de-ferro") ? 2 : 0,
+        perception: selectedPowers.general.includes("sentidos-agucados")
+          ? 2
+          : 0,
+      };
 
       skillScores = Object.fromEntries(
         Object.keys(skills).map((skillId) => {
@@ -1101,8 +1195,20 @@ export function validateCharacterProgression({
                   attributes: effectiveAttributes,
                   level: characterLevel,
                   trained,
+                  armorPenalty: equipmentLoad.armorPenalty,
+                  wearingArmor: equipmentLoad.wearingArmor,
+                  otherBonus: powerSkillBonuses[skillId] || 0,
                   raceId,
                   raceChoices,
+                  skillAttributeOverrides: selectedPowers.general.includes(
+                    "acrobatico",
+                  )
+                    ? { athletics: "dexterity" }
+                    : {},
+                  skillSpecialization:
+                    skillId === "craft"
+                      ? raceChoices.vanguardCraftSpecialization
+                      : undefined,
                 });
           return [
             skillId,
@@ -1125,6 +1231,7 @@ export function validateCharacterProgression({
     classLevels,
     progression,
     stats,
+    equipmentLoad,
     selectedPowers,
     effectiveAttributes,
     attributeIncreaseSelections,
@@ -1136,6 +1243,7 @@ export function validateCharacterProgression({
     proficiencies: effectiveProficiencies,
     skillScores,
     skillBonuses,
+    skillTestOptions,
     deityPowers,
     selectedSchoolsByClass,
     spellcastingResults,
