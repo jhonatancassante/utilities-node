@@ -1,0 +1,127 @@
+import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
+import { raceFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/race-feature-descriptions.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+
+// Rótulos em português usados pela interface. Os ids ficam em inglês. Um id
+// sem rótulo volta como o próprio id (nunca um texto inventado);
+// `labels.test.js` garante que nenhum id usado fica sem rótulo.
+
+// Os nomes de habilidades vêm dos catálogos (`name`), que seguem o livro. As
+// entradas específicas de uma classe usam a chave `classe:habilidade`.
+function namesById(descriptions) {
+  return Object.fromEntries(
+    Object.entries(descriptions).map(([key, { name }]) => [
+      key.split(":").pop(),
+      name,
+    ]),
+  );
+}
+
+export const FEATURE_LABELS = Object.freeze({
+  ...namesById(raceFeatureDescriptions),
+  ...namesById(classFeatureDescriptions),
+});
+
+export const PROFICIENCY_LABELS = Object.freeze({
+  "simple-weapons": "Armas Simples",
+  "martial-weapons": "Armas Marciais",
+  "exotic-weapons": "Armas Exóticas",
+  firearms: "Armas de Fogo",
+  "light-armor": "Armaduras Leves",
+  "heavy-armor": "Armaduras Pesadas",
+  shields: "Escudos",
+  "chosen-weapon": "Arma Escolhida",
+});
+
+// Especialização de Ofício escolhida na ficha.
+export const CRAFT_SPECIALIZATION_LABELS = Object.freeze({
+  alchemist: "Alquimista",
+  cook: "Cozinheiro",
+  farmer: "Fazendeiro",
+  miner: "Minerador",
+});
+
+// Especialização de perícia citada em pré-requisitos (ex.: Ofício (Alquimia)).
+export const SKILL_REQUIREMENT_SPECIALIZATION_LABELS = Object.freeze({
+  alchemist: "Alquimia",
+  armorer: "Armeiro",
+  cook: "Culinária",
+  scribe: "Escriba",
+});
+
+// Escolhas raciais (chave da escolha e, quando fixos, seus valores).
+export const RACE_CHOICE_LABELS = Object.freeze({
+  lineage: "Linhagem",
+  elementalResistance: "Resistência Elemental",
+  elementalSource: "Fonte Elemental",
+  posthumousMemory: "Memória Póstuma",
+  songOfTheSeas: "Canto dos Mares",
+  faerieMagic: "Magia das Fadas",
+});
+
+export const RACE_CHOICE_VALUE_LABELS = Object.freeze({
+  aggelus: "Aggelus",
+  sulfure: "Sulfure",
+  cold: "Frio",
+  electricity: "Eletricidade",
+  fire: "Fogo",
+  acid: "Ácido",
+  light: "Luz",
+  darkness: "Trevas",
+  water: "Água",
+  air: "Ar",
+  earth: "Terra",
+  "trained-skill": "Perícia treinada",
+  "general-power": "Poder geral",
+  "humanoid-race-feature": "Habilidade de raça humanoide",
+});
+
+const labelOf = (labels, id) => labels[id] ?? id;
+
+export const getFeatureLabel = (id) => labelOf(FEATURE_LABELS, id);
+
+export const getProficiencyLabel = (id) => labelOf(PROFICIENCY_LABELS, id);
+
+export const getCraftSpecializationLabel = (id) =>
+  labelOf(CRAFT_SPECIALIZATION_LABELS, id);
+
+export const getRaceChoiceLabel = (choiceId) =>
+  labelOf(RACE_CHOICE_LABELS, choiceId);
+
+export function getRaceChoiceValueLabel(value) {
+  return (
+    RACE_CHOICE_VALUE_LABELS[value] ??
+    spells.find(({ id }) => id === value)?.name ??
+    value
+  );
+}
+
+export const getSkillName = (id) => skills[id]?.name ?? id;
+
+export const getClassName = (id) => classes[id]?.name ?? id;
+
+export const getDeityName = (id) => deities[id]?.name ?? id;
+
+const allClassPowers = Object.values(classPowers).flat();
+
+// Nome de qualquer poder (de origem, geral, concedido, da Tormenta, de classe)
+// ou magia citado em pré-requisitos e seleções.
+export function getPowerName(id) {
+  return (
+    originPowers[id]?.name ??
+    generalPowers[id]?.name ??
+    grantedPowers[id]?.name ??
+    tormentaPowers[id]?.name ??
+    allClassPowers.find((power) => power.id === id)?.name ??
+    spells.find((spell) => spell.id === id)?.name ??
+    id
+  );
+}

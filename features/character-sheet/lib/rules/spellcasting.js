@@ -1,6 +1,6 @@
 import { magicPowers } from "./data/magic-powers.js";
 import { spellManaCosts, spellcastingRules } from "./data/spellcasting.js";
-import { spells } from "./data/spells.js";
+import { spells } from "./data/spells/index.js";
 
 function getAvailableCircle(classRules, level) {
   return Math.max(

@@ -1,5 +1,5 @@
 import { resolveSorcererBloodline } from "@/features/character-sheet/lib/rules/bloodlines.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 describe("linhagens sobrenaturais do Feiticeiro", () => {
   test("valida o tipo de dano da linhagem dracônica", () => {
