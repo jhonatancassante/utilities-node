@@ -25,6 +25,8 @@ import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormen
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+import { describeOriginChoices } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
 
 // Dados prontos para a ficha final (abas Defesa, Poderes, Magias e
@@ -126,6 +128,8 @@ export function buildPowerGroups({
   classFeaturesByLevel,
   selectedPowerIds = [],
   powerChoices = [],
+  originId = null,
+  originSelections = {},
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -188,13 +192,37 @@ export function buildPowerGroups({
     const isClassPower = Boolean(
       classPowers[owner]?.some((power) => power.id === id),
     );
+    const choiceLines =
+      id === originId
+        ? describeOriginChoices(originId, originSelections, {
+            attributes: ATTRIBUTE_LABELS,
+          })
+        : [];
     const entry = {
       id: `power-${id}`,
       name: count > 1 ? `${getPowerName(id)} (${count}x)` : getPowerName(id),
-      description: getPowerDescription(id, owner),
+      description: [getPowerDescription(id, owner), ...choiceLines]
+        .filter(Boolean)
+        .join(" "),
     };
 
     (isClassPower ? classEntries : powers).push(entry);
+  }
+
+  // Futura Lenda: o poder de classe escolhido na origem.
+  const originClassPower = originSelections.classPower
+    ? parseClassPowerRef(originSelections.classPower)
+    : null;
+
+  if (originId && originClassPower) {
+    classEntries.push({
+      id: `origin-class-power-${originClassPower.powerId}`,
+      name: originClassPower.power.name,
+      description:
+        originClassPower.power.effectDescription ||
+        originClassPower.power.description ||
+        "",
+    });
   }
 
   return {
@@ -479,6 +507,8 @@ export function buildSheetView(character) {
             ],
       selectedPowerIds: view.selectedPowerIds,
       powerChoices: progressionSummary?.powerChoices,
+      originId: draft.originId,
+      originSelections: draft.originSpecialSelections,
     }),
     spells: buildKnownSpells(draft.knownSpellsByClass),
     equipment: buildEquipmentList(draft.equipment, equipmentLoad),

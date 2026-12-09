@@ -169,6 +169,8 @@ function useCharacterDraft() {
         setOriginMoneyBonus(0);
         edit({ type: "changeOrigin", originId });
       },
+      setRegionalOriginSelection: (values) =>
+        edit({ type: "setRegionalOriginSelection", values }),
       changeDeity: (deityId) => edit({ type: "changeDeity", deityId }),
       submit: (event) => {
         event.preventDefault();
