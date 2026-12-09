@@ -1050,9 +1050,29 @@ export function canChooseDeity({
     }
   }
 
+  // Druidas e paladinos só podem ser devotos de certos deuses, qualquer que
+  // seja a raça (Deuses de Arton, p. 34).
+  const deityAllowsClass = (classId) =>
+    !deity.excludedClasses?.includes(classId) &&
+    (deity.allowedClasses === "any" || deity.allowedClasses.includes(classId));
+
+  if (
+    ["druid", "paladin"].some(
+      (classId) => classIds.includes(classId) && !deityAllowsClass(classId),
+    )
+  ) {
+    return {
+      eligible: false,
+      reason: "A classe do personagem não permite esta devoção.",
+      restrictiveClassIds: classIds.filter((classId) =>
+        ["druid", "paladin"].includes(classId),
+      ),
+    };
+  }
+
   if (
     raceId === "human" ||
-    (classIds.length === 1 && classIds[0] === "cleric")
+    (classIds.length === 1 && ["cleric", "friar"].includes(classIds[0]))
   ) {
     return { eligible: true, reason: null };
   }
@@ -1090,7 +1110,7 @@ export function canChooseDeity({
   }
 
   const getDeityOptionCount = (classId) =>
-    classId === "cleric"
+    classId === "cleric" || classId === "friar"
       ? Object.keys(deitiesById).length
       : Object.values(deitiesById).filter(
           ({ allowedClasses }) =>

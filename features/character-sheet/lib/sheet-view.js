@@ -1,3 +1,6 @@
+import { ecclesiasticalAuthorityByDeity } from "./rules/data/books/deuses-de-arton/ecclesiastical-authority.js";
+import { getFundamentalistDogma } from "./rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
+import { BROAD_DEVOTION_NAMES, getBroadDevotion } from "./rules/devotion.js";
 import { spellsByName } from "@/features/character-sheet/lib/spell-options.js";
 import {
   getInventoryItemName,
@@ -134,6 +137,51 @@ function describeRacePower(id, options = {}) {
 
 // Poderes e habilidades da ficha, agrupados em racial, classe e "poderes e
 // benefícios" (gerais, da Tormenta, de origem, divindade e concedidos).
+// Devoção ampla e fundamentalismo (Deuses de Arton) como entradas da ficha.
+function describeDevotion({
+  deityId,
+  broadDevotion,
+  classId,
+  fundamentalist,
+  fundamentalistDogmaKind,
+}) {
+  const entries = [];
+
+  if (broadDevotion) {
+    entries.push({
+      id: "devotion-broad",
+      name: `Devoção ampla: ${BROAD_DEVOTION_NAMES[broadDevotion]}`,
+      description:
+        "Não recebe poderes concedidos e, em compensação, ganha +2 PM por patamar.",
+    });
+  }
+
+  if (fundamentalist) {
+    const kind =
+      { paladin: "paladin", druid: "druid", cleric: "priest", friar: "priest" }[
+        classId
+      ] || fundamentalistDogmaKind;
+    const dogma = getFundamentalistDogma({
+      deityId,
+      kind,
+      broad: broadDevotion,
+    });
+
+    entries.push({
+      id: "devotion-fundamentalist",
+      name: "Fundamentalista",
+      description: [
+        "Segue dogmas rígidos, além das Obrigações & Restrições, em troca de um poder extra. Só pode usar a arma preferida da divindade.",
+        dogma ? `Dogma: ${dogma}` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    });
+  }
+
+  return entries;
+}
+
 export function buildPowerGroups({
   raceId,
   raceSelections,
@@ -143,6 +191,7 @@ export function buildPowerGroups({
   powerChoices = [],
   originId = null,
   originSelections = {},
+  devotion = null,
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -214,12 +263,22 @@ export function buildPowerGroups({
     const entry = {
       id: `power-${id}`,
       name: count > 1 ? `${getPowerName(id)} (${count}x)` : getPowerName(id),
-      description: [getPowerDescription(id, owner), ...choiceLines]
+      description: [
+        getPowerDescription(id, owner),
+        ...choiceLines,
+        id === "ecclesiastical-authority" && devotion?.deityId
+          ? `Variante de Deuses de Arton: ${ecclesiasticalAuthorityByDeity[devotion.deityId] || ""}`
+          : "",
+      ]
         .filter(Boolean)
         .join(" "),
     };
 
     (isClassPower ? classEntries : powers).push(entry);
+  }
+
+  if (devotion) {
+    powers.push(...describeDevotion(devotion));
   }
 
   // Futura Lenda: o poder de classe escolhido na origem.
@@ -720,6 +779,13 @@ export function buildSheetView(character) {
       powerChoices: progressionSummary?.powerChoices,
       originId: draft.originId,
       originSelections: draft.originSpecialSelections,
+      devotion: {
+        deityId: draft.deityId,
+        broadDevotion: getBroadDevotion(draft),
+        classId: draft.classId,
+        fundamentalist: draft.fundamentalist,
+        fundamentalistDogmaKind: draft.fundamentalistDogmaKind,
+      },
     }),
     spells: buildKnownSpells(draft.knownSpellsByClass, {
       granted: getGrantedSpells({
@@ -727,6 +793,7 @@ export function buildSheetView(character) {
         raceChoices: draft.raceSelections,
         originId: draft.originId,
         originSelections: draft.originSpecialSelections,
+        deityPowerIds: draft.deityPowers,
       }),
       attributes:
         progressionSummary?.effectiveAttributes ?? validation.attributes,

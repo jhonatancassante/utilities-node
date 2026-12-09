@@ -1,3 +1,4 @@
+import { BROAD_DEVOTION_FAVORED_WEAPONS } from "./devotion.js";
 import { classPowers } from "./data/class-powers/index.js";
 import { deities } from "./data/deities.js";
 import { resolveRaceVariant } from "./data/races.js";
@@ -54,6 +55,7 @@ const hasEffect = (powers, predicate) =>
  * @param {object} [sources.originEffects] de `getOriginEffects`
  * @param {Object<string, string[]>} [sources.selectedClassPowersByClass]
  * @param {string} [sources.deityId]
+ * @param {string} [sources.broadDevotion] `pantheon`, `good` ou `arton`
  * @returns {{ categories: Set<string>, weapons: Set<string> }} categorias
  * (`martial-weapons`, `firearms`, `heavy-armor`, ...) e armas específicas
  */
@@ -64,6 +66,7 @@ export function collectProficiencies({
   originEffects = null,
   selectedClassPowersByClass = {},
   deityId = null,
+  broadDevotion = null,
 } = {}) {
   const categories = new Set(["simple-weapons", "light-armor", ...base]);
   const weapons = new Set(originEffects?.weaponProficiencies || []);
@@ -96,15 +99,18 @@ export function collectProficiencies({
     }
   }
 
+  const favoredWeaponId = deityId
+    ? deities[deityId]?.favoredWeapon
+    : BROAD_DEVOTION_FAVORED_WEAPONS[broadDevotion];
+
   if (
-    deityId &&
-    deities[deityId]?.favoredWeapon &&
+    favoredWeaponId &&
     hasEffect(
       selectedClassPowersByClass,
       ({ deityFavoredWeaponProficiency }) => deityFavoredWeaponProficiency,
     )
   ) {
-    weapons.add(deities[deityId].favoredWeapon);
+    weapons.add(favoredWeaponId);
   }
 
   return { categories, weapons };

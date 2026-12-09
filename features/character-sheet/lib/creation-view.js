@@ -79,6 +79,9 @@ export function buildCreationView({
   const selectedPowerSources = {
     originPowers: draft.originPowers || [],
     deityPowers: draft.deityPowers || [],
+    fundamentalistPower: draft.fundamentalistPowerId
+      ? [draft.fundamentalistPowerId]
+      : [],
     versatilityPower: draft.versatilityPower ? [draft.versatilityPower] : [],
     deformityPower: draft.deformityPower ? [draft.deformityPower] : [],
     generalPower: draft.raceSelections.generalPower
@@ -223,6 +226,7 @@ export function buildCreationView({
     draft.originSpecialSelections.combatPower,
     draft.originSpecialSelections.tormentaPower,
     ...draft.deityPowers,
+    draft.fundamentalistPowerId,
     draft.versatilityPower,
     draft.deformityPower,
     draft.raceSelections.generalPower,

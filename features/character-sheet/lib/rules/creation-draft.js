@@ -29,6 +29,10 @@ export const initialDraft = {
   lenaClericHasGivenBirth: false,
   worshipGood: false,
   worshipPantheon: false,
+  worshipArton: false,
+  fundamentalist: false,
+  fundamentalistDogmaKind: "",
+  fundamentalistPowerId: "",
   pantheonEnergy: "",
   baseAttributes: emptyAttributes(),
   flexibleAttributes: [],
@@ -57,6 +61,10 @@ const resetDevotion = {
   lenaClericHasGivenBirth: false,
   worshipGood: false,
   worshipPantheon: false,
+  worshipArton: false,
+  fundamentalist: false,
+  fundamentalistDogmaKind: "",
+  fundamentalistPowerId: "",
   pantheonEnergy: "",
 };
 
