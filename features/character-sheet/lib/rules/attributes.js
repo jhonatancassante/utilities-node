@@ -127,6 +127,16 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
     }
   }
 
+  // Duende animal: +1 em um atributo a escolha (Heróis de Arton, p. 9).
+  if (
+    raceId === "duende" &&
+    choices.duendeNature === "animal" &&
+    attributes.names.includes(choices.animalAttribute)
+  ) {
+    result[choices.animalAttribute] =
+      (result[choices.animalAttribute] || 0) + 1;
+  }
+
   // Herança de Al-Gazara (suraggel): +1 no atributo sorteado.
   const randomAttribute = choices.heritageOptions?.attribute;
 

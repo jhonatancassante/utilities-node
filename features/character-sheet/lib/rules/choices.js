@@ -636,6 +636,15 @@ export const PAIR_RACE_CHOICES = Object.freeze([
   "dragonBlessings",
   "flockTalents",
 ]);
+// Escolhas de três opções diferentes (presentes de magia e de caos do duende).
+export const TRIPLE_RACE_CHOICES = Object.freeze(["fairyGifts"]);
+
+export const getRaceChoiceCount = (choiceId) =>
+  TRIPLE_RACE_CHOICES.includes(choiceId)
+    ? 3
+    : PAIR_RACE_CHOICES.includes(choiceId)
+      ? 2
+      : 1;
 
 // Nome da escolha nas mensagens de erro (o padrão é o próprio id).
 const RACE_CHOICE_ERROR_NAMES = Object.freeze({
@@ -648,6 +657,9 @@ const RACE_CHOICE_ERROR_NAMES = Object.freeze({
   golemSize: "o tamanho do golem",
   energySource: "a fonte de energia",
   heritage: "a herança planar",
+  duendeNature: "a natureza do duende",
+  duendeSize: "o tamanho do duende",
+  animalAttribute: "o atributo da natureza animal",
 });
 
 const ENERGY_SOURCE_ERROR_NAMES = Object.freeze({
@@ -826,6 +838,36 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       // Escolha opcional (maravilha mecânica): vazio significa "nenhuma".
       if (race.optionalChoices?.includes(choiceId) && !value) {
+        continue;
+      }
+
+      if (TRIPLE_RACE_CHOICES.includes(choiceId)) {
+        if (
+          !Array.isArray(value) ||
+          value.length !== 3 ||
+          new Set(value).size !== 3
+        ) {
+          errors.push("Escolha exatamente três presentes diferentes.");
+          continue;
+        }
+
+        if (value.some((option) => !allowedValues.includes(option))) {
+          errors.push("Um dos presentes não está disponível para o duende.");
+          continue;
+        }
+
+        const powerError = validateTierPowers(
+          race,
+          choiceId,
+          value,
+          selections,
+        );
+        if (powerError) {
+          errors.push(powerError);
+          continue;
+        }
+
+        selected[choiceId] = value;
         continue;
       }
 

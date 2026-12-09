@@ -45,9 +45,10 @@ Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suple
 - Livros incluídos: **Ameaças de Arton** (`ameacas-de-arton`): 28 raças, 4 armaduras, 44 itens, 8 materiais especiais, 2 melhorias e 7 magias.
 - **Atlas de Arton** (`atlas-de-arton`): as 66 origens regionais do apêndice (pp. 470–479). O livro não traz outras regras de jogo.
 - **Deuses de Arton** (`deuses-de-arton`): devoção, poderes concedidos e demais regras divinas (veja "Deuses de Arton" abaixo).
+- **Heróis de Arton** (`herois-de-arton`): raças, classes, distinções, equipamentos e regras opcionais (veja "Heróis de Arton" abaixo).
 - Para adicionar um livro: registre a fonte em `bookSources`, crie a pasta `books/<id>/`, mescle os catálogos e escreva testes cujo _fixture_ seja o texto do livro (um por categoria).
 - O filtro de livros da criação (`hooks/use-source-filter.js` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.js` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
-- O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`).
+- O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`) ou em trio (`fairyGifts`).
 
 ### Limitações conhecidas (Ameaças de Arton)
 
@@ -143,3 +144,17 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - A natureza do deus jogável é fixa em "mortal ascendido". Um deus menor mantém os círculos que já lança; só a dádiva Milagre os amplia.
 - Devotos de deus menor em classes divinas só lançam até o círculo máximo que o deus oferece (p. 231). Esse círculo é por deus e não está listado neste livro, então o limite não é aplicado e `maxSpellCircle` fica reservado em `minor-deities.js`.
 - A unicidade do paladino único e a condição "digno" de Rhumnam, da Toga e da Coroa ficam a critério da mesa.
+
+## Heróis de Arton
+
+### Raças (cap. 1, pp. 8–15)
+
+- **Duende, eiradaan, galokk, meio-elfo e sátiro** (`data/books/herois-de-arton/races.js`). Os ids `duende`, `eiradaan`, `galokk` e `satyr` já estavam reservados nas listas de devotos de Deuses de Arton, então as divindades passam a aceitá-los. O meio-elfo (`half-elf`) aceita qualquer devoção.
+- **Duende**: natureza (animal, vegetal ou mineral), tamanho (Minúsculo a Grande, que define deslocamento, tamanho e o –1 em Força ou Destreza), dois dons de atributo, +1 em um atributo se for animal e três presentes de magia e de caos. Os 12 presentes são poderes de raça (`race-powers.js`) e, nos níveis, entram no lugar de um poder de classe, um por patamar. O motor calcula bônus de perícia (Língua da Natureza), deslocamento de voo (Voo: base +6 m) e magias concedidas (Enfeitiçar, Invisibilidade e as da Afinidade Elemental). O resto é texto.
+- **Eiradaan**: Misticismo usa Sabedoria (`traits.skillAttributes`). **Galokk**: Grande, Intimidação com Força, +1 em um atributo e uma perícia treinada. **Meio-elfo**: +1 em perícias de Carisma e +1 PM a cada nível ímpar (`traits.manaPerOddLevel`). **Sátiro**: deslocamento 12 m, Atuação e Fortitude +2 e as magias do Instrumentista Mágico na lista de magias concedidas.
+
+#### Limitações conhecidas (raças)
+
+- Duende: a criação aleatória ("Sonhos Malucos", +2 PM) não é modelada, e a aversão a ferro e a sinos, o tabu e a natureza vegetal ou mineral ficam descritivos.
+- Eiradaan: a Magia Instintiva (Sabedoria como atributo-chave de magias arcanas) só vale para Misticismo; o +1 PM nos aprimoramentos e a Canção da Melancolia ficam descritivos.
+- Meio-elfo: a Ambição Herdada escolhe só um poder geral (não um poder único de origem).
