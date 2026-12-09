@@ -96,6 +96,15 @@ const powerSources = sourceMap(
   originPowers,
   classPowerList,
 );
+// Fonte de cada item do inventário, por tipo (os ids são únicos só por tipo).
+const INVENTORY_SOURCES = {
+  item: sourceMap(equipmentItems),
+  weapon: sourceMap(weapons),
+  armor: sourceMap(armors),
+  shield: sourceMap(armors),
+  ammunition: sourceMap(ammunition),
+};
+const MATERIAL_SOURCES = sourceMap(specialMaterials);
 const SOURCE_LOOKUPS = [
   ["race", sourceMap(races)],
   ["class", sourceMap(classes)],
@@ -141,11 +150,25 @@ function collectReferencedIds(snapshot) {
     spell: Object.values(draft.knownSpellsByClass || {})
       .flat()
       .filter((id) => typeof id === "string"),
+    // Armadura, escudo, itens do inventário e materiais especiais.
+    inventory: [
+      ["armor", draft.equipment?.armorId],
+      ["shield", draft.equipment?.shieldId],
+      ...(draft.equipment?.items || []).map((entry) => [
+        entry?.type,
+        entry?.id,
+      ]),
+    ].filter(([type, id]) => INVENTORY_SOURCES[type] && id),
+    materials: [
+      draft.equipment?.armorMaterialId,
+      draft.equipment?.shieldMaterialId,
+      ...(draft.equipment?.items || []).map((entry) => entry?.materialId),
+    ].filter(Boolean),
   };
 }
 
 // Lista as fontes (livros) das regras usadas, para que a ficha diga de onde
-// cada regra veio. Hoje só existe o livro-base, mas o campo já aceita outros.
+// cada regra veio (Livro Base e suplementos).
 export function listSnapshotSources(snapshot) {
   const referenced = collectReferencedIds(snapshot);
   const found = new Set();
@@ -154,6 +177,12 @@ export function listSnapshotSources(snapshot) {
     referenced[kind].forEach((id) => {
       found.add(lookup.get(id) || BASE_BOOK);
     });
+  });
+  referenced.inventory.forEach(([type, id]) => {
+    found.add(INVENTORY_SOURCES[type].get(id) || BASE_BOOK);
+  });
+  referenced.materials.forEach((id) => {
+    found.add(MATERIAL_SOURCES.get(id) || BASE_BOOK);
   });
   found.add(BASE_BOOK);
 
