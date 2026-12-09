@@ -254,6 +254,12 @@ function CharacterSheet({ character, onLevelUp }) {
                       <i className="fas fa-check" aria-hidden="true"></i>
                     )}{" "}
                     {skill.name}
+                    {skill.trainedOnly && (
+                      <span title="Exige treinamento"> ⭐</span>
+                    )}
+                    {skills[skill.id]?.armorPenalty && (
+                      <span title="Sofre penalidade de armadura"> 🛡️</span>
+                    )}
                   </span>
                   <strong>
                     {skill.score === null || skill.score === undefined
@@ -264,6 +270,9 @@ function CharacterSheet({ character, onLevelUp }) {
               </li>
             ))}
           </ul>
+          <p className={styles.muted}>
+            ⭐ Exige treinamento · 🛡️ Sofre penalidade de armadura
+          </p>
         </section>
       </div>
 

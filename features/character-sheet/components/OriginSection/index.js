@@ -123,6 +123,7 @@ function OriginSection({ character }) {
                 <h3>Poderes da origem</h3>
                 <ToggleList
                   name="Poderes da origem"
+                  powerInfo
                   options={getPowerOptions(
                     selectedOrigin.powers.map((id) => ({
                       id,

@@ -129,6 +129,7 @@ function DeitySection({ character }) {
           </h3>
           <ToggleList
             name="Poderes concedidos"
+            powerInfo
             options={getPowerOptions(deityPowers, "deityPowers")}
             selected={draft.deityPowers}
             disabledIds={getUnavailablePowerIds("deityPowers")}
