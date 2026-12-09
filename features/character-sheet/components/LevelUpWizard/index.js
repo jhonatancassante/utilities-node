@@ -5,6 +5,7 @@ import WarningList from "@/components/WarningList";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
 import { buildLevelModel } from "@/features/character-sheet/lib/level-model.js";
@@ -168,16 +169,26 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
                 </div>
               )}
               <div className={styles.group}>
-                <span className={styles.groupTitle}>Outras classes</span>
-                {otherClasses.map(({ id }) => (
+                <PowerChoiceList
+                  label="Outras classes (multiclasse)"
+                  name="Outras classes"
+                  options={otherClasses.map(({ id, name }) => ({ id, name }))}
+                  selected={
+                    existingClassIds.includes(entry.classId)
+                      ? ""
+                      : entry.classId || ""
+                  }
+                  onChange={(value) => value && handleClassChange(index, value)}
+                  emptyLabel="Buscar outra classe"
+                />
+                {!existingClassIds.includes(entry.classId) && entry.classId && (
                   <ClassCard
-                    key={id}
-                    classId={id}
+                    classId={entry.classId}
                     levelInClass={0}
-                    selected={entry.classId === id}
+                    selected
                     onSelect={(value) => handleClassChange(index, value)}
                   />
-                ))}
+                )}
               </div>
             </>
           )}
