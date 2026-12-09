@@ -84,6 +84,6 @@ export function getSelectedPowers(levels) {
       }
       return result;
     },
-    { class: [], general: [], tormenta: [] },
+    { class: [], general: [], tormenta: [], race: [] },
   );
 }

@@ -3,6 +3,7 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import ClassSection from "@/features/character-sheet/components/ClassSection";
 import { sortedOptions } from "@/features/character-sheet/lib/creation-view.js";
 import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
@@ -40,7 +41,7 @@ function RaceClassOriginSection({ character }) {
           selected={draft.classId}
           onChange={actions.changeClass}
         />
-        {draft.raceId !== "golem" && (
+        {raceAllowsOrigin(draft.raceId) && (
           <PowerChoiceList
             label="Origem"
             name="Origem"

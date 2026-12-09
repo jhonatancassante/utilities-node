@@ -2,7 +2,12 @@ import { classes as classesById } from "./data/classes.js";
 import { deities as deitiesById } from "./data/deities.js";
 import { generalPowers as generalPowersById } from "./data/general-powers.js";
 import { origins } from "./data/origins.js";
+import { racePowers } from "./data/race-powers.js";
 import { races as racesById } from "./data/races.js";
+import {
+  getRacePowerMissingRequirements,
+  validateRacePowerOptions,
+} from "./race-powers.js";
 import { skills as skillsById } from "./data/skills.js";
 import { spells as spellsCatalog } from "./data/spells/index.js";
 import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js";
@@ -488,11 +493,53 @@ const RACE_CHOICE_ERROR_NAMES = Object.freeze({
   elementalSource: "a fonte elemental",
 });
 
-// Talentos do Bando dos kobolds que exigem outro talento.
-const FLOCK_TALENT_PREREQUISITES = Object.freeze({
-  "os-do-fundo": "organizadinhos",
-  "tatica-de-enxame": "amontoados",
-});
+// Raças como o golem não escolhem origem (`choices.origin.allowed: false`).
+export function raceAllowsOrigin(raceId) {
+  return racesById[raceId]?.choices?.origin?.allowed !== false;
+}
+
+// Perícias treinadas livres da raça. Em raças com
+// `traits.bonusTrainedSkillCountReducedBy`, a escolha indicada (por exemplo,
+// uma maravilha mecânica do mashin) ocupa o lugar de uma delas.
+export function getRaceBonusSkillCount(raceId, selections = {}) {
+  const traits = racesById[raceId]?.traits;
+  const count = traits?.bonusTrainedSkillCount || 0;
+  const replacedBy = traits?.bonusTrainedSkillCountReducedBy;
+
+  return replacedBy && selections?.[replacedBy] ? count - 1 : count;
+}
+
+// Poderes de raça escolhidos na criação (maravilha mecânica, bênção, talento):
+// pré-requisitos e informações extras de cada um.
+function validateTierPowers(race, choiceId, value, selections) {
+  if (race.tierPowerChoice !== choiceId) {
+    return null;
+  }
+
+  const ownedIds = Array.isArray(value) ? value : [value];
+
+  for (const powerId of ownedIds) {
+    const power = racePowers[powerId];
+    const missing = getRacePowerMissingRequirements(power, {
+      ownedIds,
+      energySource: selections.energySource,
+    });
+
+    if (missing.length > 0) {
+      return `Pré-requisitos não atendidos para ${power.name}: ${missing.join(", ")}.`;
+    }
+
+    const optionsError = validateRacePowerOptions(
+      power,
+      selections.powerOptions?.[powerId],
+    );
+    if (optionsError) {
+      return optionsError;
+    }
+  }
+
+  return null;
+}
 
 export function resolveRaceChoices({ raceId, selections = {} }) {
   const race = racesById[raceId];
@@ -505,6 +552,13 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
   const selected = {};
 
   for (const [choiceId, allowedValues] of Object.entries(race.choices || {})) {
+    // Escolhas que dependem de outra (a fonte elemental só vale se a fonte
+    // de energia for elemental).
+    const condition = race.conditionalChoices?.[choiceId];
+    if (condition && selections[condition.choice] !== condition.equals) {
+      continue;
+    }
+
     if (choiceId === "posthumousMemory") {
       const value = selections[choiceId];
 
@@ -529,7 +583,9 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
       if (
         value.type === "humanoid-race-feature" &&
         (!racesById[value.raceId] ||
-          ["human", "golem", "osteon"].includes(value.raceId))
+          ["human", "golem", "mashin", "osteon", "soterrado"].includes(
+            value.raceId,
+          ))
       ) {
         errors.push("Escolha uma raça humanoide válida para Memória Póstuma.");
         continue;
@@ -551,6 +607,11 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
     if (Array.isArray(allowedValues)) {
       const value = selections[choiceId];
+
+      // Escolha opcional (maravilha mecânica): vazio significa "nenhuma".
+      if (race.optionalChoices?.includes(choiceId) && !value) {
+        continue;
+      }
 
       if (PAIR_RACE_CHOICES.includes(choiceId)) {
         const noun = SPELL_PAIR_RACE_CHOICES.includes(choiceId)
@@ -582,19 +643,14 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
           continue;
         }
 
-        const missingPrerequisite = Object.entries(
-          FLOCK_TALENT_PREREQUISITES,
-        ).find(
-          ([talent, required]) =>
-            choiceId === "flockTalents" &&
-            value.includes(talent) &&
-            !value.includes(required),
+        const powerError = validateTierPowers(
+          race,
+          choiceId,
+          value,
+          selections,
         );
-
-        if (missingPrerequisite) {
-          errors.push(
-            "Os do Fundo exige Organizadinhos e Tática de Enxame exige Amontoados.",
-          );
+        if (powerError) {
+          errors.push(powerError);
           continue;
         }
 
@@ -611,7 +667,32 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
         continue;
       }
 
+      const powerError = validateTierPowers(race, choiceId, value, selections);
+      if (powerError) {
+        errors.push(powerError);
+        continue;
+      }
+
       selected[choiceId] = value;
+      continue;
+    }
+
+    if (choiceId === "sacredSpell") {
+      const sacredSpell = spellsCatalog.find(
+        (spell) =>
+          spell.id === selections.sacredSpell &&
+          spell.circle === allowedValues.circle &&
+          spell.type === allowedValues.type,
+      );
+
+      if (!sacredSpell) {
+        errors.push(
+          "Escolha uma magia divina de 1º círculo para a Fonte de Energia sagrada.",
+        );
+        continue;
+      }
+
+      selected[choiceId] = selections.sacredSpell;
       continue;
     }
 

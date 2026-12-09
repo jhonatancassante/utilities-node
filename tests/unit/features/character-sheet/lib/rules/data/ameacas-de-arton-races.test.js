@@ -7,6 +7,8 @@ import { applyRaceModifiers } from "@/features/character-sheet/lib/rules/attribu
 import { calculateDerivedStats } from "@/features/character-sheet/lib/rules/calculations.js";
 import {
   canChooseDeity,
+  getRaceBonusSkillCount,
+  raceAllowsOrigin,
   resolveRaceChoices,
 } from "@/features/character-sheet/lib/rules/choices.js";
 
@@ -145,8 +147,8 @@ const bookRaces = Object.values(races).filter(
 );
 
 describe("Ameaças de Arton — raças", () => {
-  test("traz as 27 raças jogáveis do livro, todas com página e descrições", () => {
-    expect(bookRaces).toHaveLength(27);
+  test("traz as 28 raças jogáveis do livro, todas com página e descrições", () => {
+    expect(bookRaces).toHaveLength(28);
 
     for (const race of bookRaces) {
       expect(race.sourcePage).toBeGreaterThan(0);
@@ -366,9 +368,25 @@ describe("Ameaças de Arton — raças", () => {
         selections: { dragonHeritage, dragonBlessings },
       });
 
-    expect(resolve("fire", ["armament", "dragon-breath"]).valid).toBe(true);
-    expect(resolve("sound", ["armament", "dragon-breath"]).valid).toBe(false);
-    expect(resolve("fire", ["armament"]).valid).toBe(false);
+    expect(resolve("fire", ["dragon-breath", "draconic-senses"]).valid).toBe(
+      true,
+    );
+    expect(resolve("sound", ["dragon-breath", "draconic-senses"]).valid).toBe(
+      false,
+    );
+    expect(resolve("fire", ["dragon-breath"]).valid).toBe(false);
+    // Armamento Kallyanach exige a arma natural escolhida.
+    expect(resolve("fire", ["armament", "dragon-breath"]).valid).toBe(false);
+    expect(
+      resolveRaceChoices({
+        raceId: "kallyanach",
+        selections: {
+          dragonHeritage: "fire",
+          dragonBlessings: ["armament", "dragon-breath"],
+          powerOptions: { armament: { weapon: "tail" } },
+        },
+      }).valid,
+    ).toBe(true);
   });
 
   test("minauro: Plurivalente exige um poder geral válido", () => {
@@ -388,5 +406,54 @@ describe("Ameaças de Arton — raças", () => {
       "craft",
       "survival",
     ]);
+  });
+
+  test("mashin: chassi de golem com +1 em dois atributos e sem origem", () => {
+    expect(
+      applyRaceModifiers(ZERO, "mashin", {
+        flexibleAttributes: ["dexterity", "wisdom"],
+      }),
+    ).toEqual({ ...ZERO, strength: 1, charisma: -1, dexterity: 1, wisdom: 1 });
+    expect(races.mashin.sourcePage).toBe(160);
+    expect(raceAllowsOrigin("mashin")).toBe(false);
+    expect(raceAllowsOrigin("golem")).toBe(false);
+    expect(raceAllowsOrigin("human")).toBe(true);
+    expect(races.mashin.traits.size).toBeUndefined();
+    expect(races.mashin.traits.creatureType).toBe("construct");
+  });
+
+  test("mashin: duas perícias, ou uma se trocar por uma maravilha mecânica", () => {
+    expect(getRaceBonusSkillCount("mashin", {})).toBe(2);
+    expect(getRaceBonusSkillCount("mashin", { mechanicalWonder: "" })).toBe(2);
+    expect(
+      getRaceBonusSkillCount("mashin", { mechanicalWonder: "mana-dynamo" }),
+    ).toBe(1);
+    expect(getRaceBonusSkillCount("hobgoblin", {})).toBe(0);
+  });
+
+  test("mashin: maravilha mecânica é opcional e precisa ser válida", () => {
+    const resolve = (mechanicalWonder) =>
+      resolveRaceChoices({
+        raceId: "mashin",
+        selections: {
+          energySource: "steam",
+          generalPower: "esquiva",
+          mechanicalWonder,
+        },
+      });
+
+    expect(resolve(undefined).valid).toBe(true);
+    expect(resolve("").valid).toBe(true);
+    expect(resolve("improved-legs").valid).toBe(true);
+    expect(resolve("inventada").valid).toBe(false);
+    expect(races.mashin.choices.mechanicalWonder).toHaveLength(10);
+  });
+
+  test("mashin: devotos de qualquer divindade (Golens Despertos, p. 135)", () => {
+    expect(races.mashin.devotees).toBe("any");
+    expect(
+      canChooseDeity({ deityId: "khalmyr", raceId: "mashin", classIds: [] })
+        .eligible,
+    ).toBe(true);
   });
 });

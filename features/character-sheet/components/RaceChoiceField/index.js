@@ -1,6 +1,9 @@
+import { Fragment } from "react";
+
 import SelectField from "@/components/SelectField";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
+import RacePowerOptionFields from "@/features/character-sheet/components/RacePowerOptionFields";
 import {
   powerOptions,
   skillOptions,
@@ -11,8 +14,11 @@ import {
 } from "@/features/character-sheet/lib/labels.js";
 import {
   PAIR_RACE_CHOICES,
+  raceAllowsOrigin,
   SPELL_PAIR_RACE_CHOICES,
 } from "@/features/character-sheet/lib/rules/choices.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+import { getRacePowerMissingRequirements } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
@@ -21,6 +27,41 @@ import { SheetFieldGrid } from "@/features/character-sheet/components/SheetSecti
 function RaceChoiceField({ character, choiceId, allowedValues }) {
   const { draft, actions } = character;
   const { getUnavailableSkillIds, getPowerOptions } = character.view;
+
+  // Poderes de raça escolhidos aqui (maravilha, bênção, talento) podem pedir
+  // informações extras (perícia, magia, opção).
+  const isTierChoice = races[draft.raceId]?.tierPowerChoice === choiceId;
+  const chosenPowers = isTierChoice
+    ? [draft.raceSelections[choiceId] || []]
+        .flat()
+        .map((id) => racePowers[id])
+        .filter((power) => power?.options)
+    : [];
+  const powerOptionFields = chosenPowers.map((power) => (
+    <RacePowerOptionFields
+      key={power.id}
+      power={power}
+      options={draft.raceSelections.powerOptions?.[power.id]}
+      trainedSkillIds={character.validation?.trainedSkills || []}
+      onChange={(key, value) => {
+        const current = draft.raceSelections.powerOptions || {};
+        actions.setNested("raceSelections", "powerOptions", {
+          ...current,
+          [power.id]: { ...current[power.id], [key]: value },
+        });
+      }}
+    />
+  ));
+  const optionSuffix = (value) => {
+    const missing = racePowers[value]
+      ? getRacePowerMissingRequirements(racePowers[value], {
+          ownedIds: [],
+          energySource: draft.raceSelections.energySource,
+        })
+      : [];
+
+    return missing.length > 0 ? ` (exige ${missing.join(", ")})` : "";
+  };
   if (choiceId === "posthumousMemory") {
     const selected = draft.raceSelections.posthumousMemory || {};
     return (
@@ -105,7 +146,11 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
           >
             <option value="">Selecione</option>
             {Object.values(races)
-              .filter((race) => race.id !== "golem" && race.id !== "osteon")
+              .filter(
+                (race) =>
+                  raceAllowsOrigin(race.id) &&
+                  !["osteon", "soterrado"].includes(race.id),
+              )
               .map((race) => (
                 <option value={race.id} key={race.id}>
                   {race.name}
@@ -114,6 +159,33 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
           </SelectField>
         )}
       </SheetFieldGrid>
+    );
+  }
+
+  if (choiceId === "sacredSpell") {
+    return (
+      <SelectField
+        label="Fonte de Energia sagrada — magia divina de 1º círculo"
+        key={choiceId}
+        value={draft.raceSelections[choiceId] || ""}
+        onChange={(event) =>
+          actions.setNested("raceSelections", choiceId, event.target.value)
+        }
+      >
+        <option value="">Selecione uma magia</option>
+        {spells
+          .filter(
+            (spell) =>
+              spell.circle === allowedValues.circle &&
+              spell.type === allowedValues.type,
+          )
+          .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+          .map((spell) => (
+            <option value={spell.id} key={spell.id}>
+              {spell.name}
+            </option>
+          ))}
+      </SelectField>
     );
   }
 
@@ -158,54 +230,68 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
     const isPair = PAIR_RACE_CHOICES.includes(choiceId);
     if (isPair) {
       return (
-        <SheetFieldGrid key={choiceId}>
-          {[0, 1].map((index) => (
-            <SelectField
-              label={
-                <>
-                  {getRaceChoiceLabel(choiceId)} —{" "}
-                  {SPELL_PAIR_RACE_CHOICES.includes(choiceId)
-                    ? "magia"
-                    : "opção"}{" "}
-                  {index + 1}
-                </>
-              }
-              key={index}
-              value={(draft.raceSelections[choiceId] || [])[index] || ""}
-              onChange={(event) => {
-                const current = [...(draft.raceSelections[choiceId] || [])];
-                current[index] = event.target.value;
-                actions.setNested("raceSelections", choiceId, current);
-              }}
-            >
-              <option value="">Selecione</option>
-              {allowedValues.map((value) => (
-                <option value={value} key={value}>
-                  {getRaceChoiceValueLabel(value)}
-                </option>
-              ))}
-            </SelectField>
-          ))}
-        </SheetFieldGrid>
+        <Fragment key={choiceId}>
+          <SheetFieldGrid>
+            {[0, 1].map((index) => (
+              <SelectField
+                label={
+                  <>
+                    {getRaceChoiceLabel(choiceId)} —{" "}
+                    {SPELL_PAIR_RACE_CHOICES.includes(choiceId)
+                      ? "magia"
+                      : "opção"}{" "}
+                    {index + 1}
+                  </>
+                }
+                key={index}
+                value={(draft.raceSelections[choiceId] || [])[index] || ""}
+                onChange={(event) => {
+                  const current = [...(draft.raceSelections[choiceId] || [])];
+                  current[index] = event.target.value;
+                  actions.setNested("raceSelections", choiceId, current);
+                }}
+              >
+                <option value="">Selecione</option>
+                {allowedValues.map((value) => (
+                  <option value={value} key={value}>
+                    {getRaceChoiceValueLabel(value)}
+                  </option>
+                ))}
+              </SelectField>
+            ))}
+          </SheetFieldGrid>
+          {powerOptionFields}
+        </Fragment>
       );
     }
 
     return (
-      <SelectField
-        label={getRaceChoiceLabel(choiceId)}
-        key={choiceId}
-        value={draft.raceSelections[choiceId] || ""}
-        onChange={(event) =>
-          actions.setNested("raceSelections", choiceId, event.target.value)
-        }
-      >
-        <option value="">Selecione</option>
-        {allowedValues.map((value) => (
-          <option value={value} key={value}>
-            {getRaceChoiceValueLabel(value)}
+      <Fragment key={choiceId}>
+        <SelectField
+          label={getRaceChoiceLabel(choiceId)}
+          value={draft.raceSelections[choiceId] || ""}
+          onChange={(event) =>
+            actions.setNested("raceSelections", choiceId, event.target.value)
+          }
+        >
+          <option value="">
+            {races[draft.raceId]?.optionalChoices?.includes(choiceId)
+              ? "Nenhuma"
+              : "Selecione"}
           </option>
-        ))}
-      </SelectField>
+          {allowedValues.map((value) => (
+            <option
+              value={value}
+              key={value}
+              disabled={isTierChoice && optionSuffix(value) !== ""}
+            >
+              {getRaceChoiceValueLabel(value)}
+              {isTierChoice ? optionSuffix(value) : ""}
+            </option>
+          ))}
+        </SelectField>
+        {powerOptionFields}
+      </Fragment>
     );
   }
 

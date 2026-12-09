@@ -10,6 +10,7 @@ import { deities } from "./data/deities.js";
 import { generalPowers } from "./data/general-powers.js";
 import { grantedPowers } from "./data/granted-powers.js";
 import { origins } from "./data/origins.js";
+import { racePowers } from "./data/race-powers.js";
 import { races } from "./data/races.js";
 import { skills } from "./data/skills.js";
 import { tormentaPowers } from "./data/tormenta-powers.js";
@@ -28,6 +29,8 @@ import {
   validatePointBuy,
   validateRolledAttributes,
 } from "./index.js";
+import { getRaceBonusSkillCount, raceAllowsOrigin } from "./choices.js";
+import { collectOwnedRacePowers, getRacePowerEffects } from "./race-powers.js";
 import { normalizeCraftSpecialization, toCraftList } from "./craft.js";
 
 export { normalizeCraftSpecialization };
@@ -202,7 +205,10 @@ export function validateCharacterCreation(draft) {
     ...racialSkills,
     ...raceMemorySkill,
   ];
-  const requiredRacialSkillCount = race?.traits?.bonusTrainedSkillCount || 0;
+  const requiredRacialSkillCount = getRaceBonusSkillCount(
+    draft.raceId,
+    draft.raceSelections,
+  );
   if (racialSkills.length !== requiredRacialSkillCount) {
     if (requiredRacialSkillCount > 0) {
       errors.push(
@@ -243,7 +249,7 @@ export function validateCharacterCreation(draft) {
   }
 
   let originResult = { valid: true, errors: [], selected: null };
-  if (origin && draft.raceId !== "golem") {
+  if (origin && raceAllowsOrigin(draft.raceId)) {
     const specialSelections = { ...(draft.originSpecialSelections || {}) };
     const selectedPowers =
       draft.originId === "amnesiac"
@@ -480,12 +486,18 @@ export function validateCharacterCreation(draft) {
   let skillScores = {};
   if (characterClass && race && attributes) {
     try {
+      const raceEffects = getRacePowerEffects(
+        collectOwnedRacePowers(draft.raceId, draft.raceSelections),
+      );
+
       equipmentLoad = calculateEquipmentLoad({
         attributes,
         equipment: draft.equipment,
         generalPowerIds: selectedPowerEntries,
         classIds: [draft.classId],
         hasDeity: Boolean(draft.deityId),
+        loadAttribute: raceEffects.loadAttribute || "strength",
+        extraWornItems: raceEffects.extraWornItem,
       });
       errors.push(...equipmentLoad.errors);
       derivedStats = calculateDerivedStats({
@@ -504,7 +516,10 @@ export function validateCharacterCreation(draft) {
         overloaded: equipmentLoad.overloaded,
         armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
         maxDexterityInHeavyArmor: equipmentLoad.maxDexterityInHeavyArmor,
-        additionalMana: equipmentLoad.equipmentManaBonus,
+        additionalMana:
+          equipmentLoad.equipmentManaBonus + raceEffects.additionalMana,
+        otherDefense: raceEffects.defenseBonus,
+        additionalFlight: raceEffects.flight,
       });
 
       const trainedSkills = new Set([
@@ -513,6 +528,17 @@ export function validateCharacterCreation(draft) {
         ...raceGrantedSkills,
         ...(draft.versatilitySkills || []),
       ]);
+
+      for (const { id, options } of collectOwnedRacePowers(
+        draft.raceId,
+        draft.raceSelections,
+      )) {
+        if (options?.skillId && !trainedSkills.has(options.skillId)) {
+          errors.push(
+            `Escolha uma perícia em que o personagem seja treinado para ${racePowers[id].name}.`,
+          );
+        }
+      }
 
       // A Deformidade do Lefou é um bônus de +2, não um treinamento: perícias
       // que exigem treinamento só recebem o bônus se o personagem já as tem.
@@ -604,6 +630,7 @@ export function validateCharacterCreation(draft) {
                     (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
                     (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
                     (equipmentLoad.skillPenalties?.[skillId] || 0) +
+                    (raceEffects.skillBonuses[skillId] || 0) +
                     (draft.raceId === "lefou" &&
                     (draft.deformitySkills || []).includes(skillId)
                       ? 2

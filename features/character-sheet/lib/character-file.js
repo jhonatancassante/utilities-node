@@ -11,6 +11,7 @@ import {
   magicPowers,
   origins,
   originPowers,
+  racePowers,
   races,
   skills,
   spells,
@@ -69,11 +70,13 @@ const classPowerIds = new Set(classPowerList.map((power) => power.id));
 const POWER_CATALOGS = {
   general: idSet(generalPowers),
   tormenta: idSet(tormentaPowers),
+  race: idSet(racePowers),
   class: classPowerIds,
 };
 const allPowerIds = new Set([
   ...POWER_CATALOGS.general,
   ...POWER_CATALOGS.tormenta,
+  ...POWER_CATALOGS.race,
   ...classPowerIds,
   ...idSet(grantedPowers),
   ...idSet(originPowers),
@@ -92,6 +95,7 @@ const materialIds = idSet(specialMaterials);
 const powerSources = sourceMap(
   generalPowers,
   tormentaPowers,
+  racePowers,
   grantedPowers,
   originPowers,
   classPowerList,

@@ -6,6 +6,7 @@ import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
 import { raceFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/race-feature-descriptions.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
@@ -68,6 +69,9 @@ export const RACE_CHOICE_LABELS = Object.freeze({
   dragonBlessings: "Bênção de Kallyadranoch",
   flockTalents: "Talentos do Bando",
   attributeSet: "Gênero",
+  mechanicalWonder: "Maravilha Mecânica (no lugar de uma perícia)",
+  energySource: "Fonte de Energia",
+  sacredSpell: "Magia da Fonte Sagrada",
 });
 
 export const RACE_CHOICE_VALUE_LABELS = Object.freeze({
@@ -108,6 +112,26 @@ export const RACE_CHOICE_VALUE_LABELS = Object.freeze({
   "arcane-practice": "Prática Arcana",
   "draconic-senses": "Sentidos Dracônicos",
   "dragon-breath": "Sopro de Dragão",
+  // Mashin (fonte de energia)
+  alchemical: "Alquímica",
+  elemental: "Elemental",
+  sacred: "Sagrada",
+  steam: "Vapor",
+  // Mashin (maravilhas mecânicas)
+  "elemental-adaptation": "Adaptação Elemental",
+  "integrated-weapon": "Arma Acoplada",
+  "elemental-weapon": "Arma Elemental",
+  "aiming-aid": "Auxílio de Mira",
+  "path-of-perfection": "Caminho da Perfeição",
+  "repair-channeling": "Canalizar Reparos",
+  "energy-cannon": "Canhão Energético",
+  "alchemical-reservoir": "Reservatório Alquímico",
+  "mana-dynamo": "Dínamo de Mana",
+  "improved-legs": "Pernas Aprimoradas",
+  // Kallyanach (arma natural do Armamento)
+  tail: "Cauda",
+  horns: "Chifres",
+  bite: "Mordida",
   // Kobolds (talentos do bando)
   amontoados: "Amontoados",
   "armadilha-terrivel": "Armadilha Terrível",
@@ -154,6 +178,7 @@ const allClassPowers = Object.values(classPowers).flat();
 export function getPowerName(id) {
   return (
     originPowers[id]?.name ??
+    racePowers[id]?.name ??
     generalPowers[id]?.name ??
     grantedPowers[id]?.name ??
     tormentaPowers[id]?.name ??

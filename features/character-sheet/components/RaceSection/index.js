@@ -9,6 +9,7 @@ import {
   skillOptions,
   tormentaPowerOptions,
 } from "@/features/character-sheet/lib/creation-view.js";
+import { getRaceBonusSkillCount } from "@/features/character-sheet/lib/rules/choices.js";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 
 import {
@@ -22,6 +23,10 @@ function RaceSection({ character }) {
     character;
   const { getUnavailableSkillIds, getPowerOptions, raceChoiceFields } = view;
   const trainedSkillIds = new Set(validation.trainedSkills || []);
+  const racialSkillCount = getRaceBonusSkillCount(
+    draft.raceId,
+    draft.raceSelections,
+  );
   // O bônus da Deformidade não treina: perícias que exigem treinamento só
   // aparecem liberadas se o personagem já for treinado nelas.
   const deformityOptions = skillOptions.map((skill) =>
@@ -138,12 +143,12 @@ function RaceSection({ character }) {
         </SheetSubSection>
       )}
 
-      {(selectedRace?.traits?.bonusTrainedSkillCount || 0) > 0 && (
+      {racialSkillCount > 0 && (
         <SheetSubSection>
           <h3>Perícia adicional da raça</h3>
           <SheetHelper>
-            Esta raça concede {selectedRace.traits.bonusTrainedSkillCount}{" "}
-            perícia(s) treinada(s) adicional(is).
+            Esta raça concede {racialSkillCount} perícia(s) treinada(s)
+            adicional(is).
           </SheetHelper>
           <SkillToggleList
             character={character}
@@ -159,7 +164,7 @@ function RaceSection({ character }) {
             }
             selected={draft.racialSkills}
             disabledIds={getUnavailableSkillIds("racialSkills")}
-            maxSelection={selectedRace.traits.bonusTrainedSkillCount}
+            maxSelection={racialSkillCount}
             onToggle={(id) => actions.changeArray("racialSkills", id)}
           />
           <FieldError id="racial-skills-error">

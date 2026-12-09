@@ -131,6 +131,7 @@ export function calculateMovement({
   overloaded = false,
   fanatic = false,
   additionalMovement = 0,
+  additionalFlight = null,
 } = {}) {
   const race = raceId ? races[raceId] : null;
 
@@ -161,10 +162,11 @@ export function calculateMovement({
     result.climbing = landMovement;
   }
 
-  if (traits.flight) {
+  const flight = traits.flight || additionalFlight;
+  if (flight) {
     result.flight = {
-      movement: adjusted(traits.flight.movement),
-      costPerRound: traits.flight.costPerRound,
+      movement: adjusted(flight.movement),
+      costPerRound: flight.costPerRound,
     };
   }
 
@@ -233,6 +235,7 @@ export function calculateDerivedStats({
   armorSavingThrowBonuses = {},
   maxDexterityInHeavyArmor = null,
   additionalMana = 0,
+  additionalFlight = null,
 }) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
@@ -305,6 +308,7 @@ export function calculateDerivedStats({
       overloaded,
       fanatic,
       additionalMovement,
+      additionalFlight,
     }),
     defense:
       10 +

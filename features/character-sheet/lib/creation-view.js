@@ -25,6 +25,7 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
@@ -315,7 +316,15 @@ export function buildCreationView({
   });
 
   const raceChoiceFields = Object.entries(selectedRace?.choices || {}).filter(
-    ([id]) => !["versatile", "deformity", "origin"].includes(id),
+    ([id]) => {
+      const condition = selectedRace?.conditionalChoices?.[id];
+
+      return (
+        !["versatile", "deformity", "origin"].includes(id) &&
+        (!condition ||
+          draft.raceSelections?.[condition.choice] === condition.equals)
+      );
+    },
   );
 
   const summaryAttributes = resolveSummaryAttributes(
@@ -357,6 +366,7 @@ export function buildCreationView({
   const progressionPowerNames = (progressionSummary?.powerChoices || []).map(
     ({ id, classId }) =>
       generalPowers[id]?.name ||
+      racePowers[id]?.name ||
       tormentaPowers[id]?.name ||
       grantedPowers[id]?.name ||
       originPowers[id]?.name ||
