@@ -15,7 +15,7 @@ export const circle3Spells = {
       "conjuration",
       ["Convocação Instantânea", "Enxame Rubro de Ichabod", "Teletransporte"],
     ],
-    ["enchantment", ["Imobilizar", "Selo de Mana", "Marionete"]],
+    ["enchantment", ["Imobilizar", "Selo de Mana"]],
     [
       "evocation",
       ["Erupção Glacial", "Lança Ígnea de Aleph", "Muralha Elemental"],
@@ -344,16 +344,6 @@ export const circle3Spells = {
             "Muda o alcance para curto e o alvo para criaturas escolhidas dentro do alcance. Requer 4º círculo.",
         },
       ],
-    },
-    marionete: {
-      execution: "padrão",
-      range: "médio",
-      summary: "Assume o controle dos movimentos físicos do alvo.",
-      target: "1 criatura",
-      duration: "sustentada",
-      resistance: "Fortitude anula",
-      description:
-        "A magia manipula o sistema nervoso do alvo. No lançamento e no início de cada turno dele, o alvo faz Fortitude; se passar, a magia termina. Se falhar, suas ações físicas ficam sob controle do conjurador naquele turno. A vítima continua consciente, pode perceber os arredores e falar com esforço, mas não consegue lançar magias. O conjurador precisa manter linha de efeito; se perdê-la, não pode controlar o alvo, que permanece paralisado até o contato ser restabelecido ou a magia terminar.",
     },
     "erupcao-glacial": {
       execution: "padrão",
@@ -910,10 +900,10 @@ export const circle3Spells = {
     },
     "sopro-da-salvacao": {
       execution: "padrão",
-      range: "curto",
+      range: "pessoal",
       summary:
         "Um cone de energia positiva cura aliados e remove condições prejudiciais.",
-      area: "cone",
+      area: "cone de 9 m",
       target: null,
       duration: "instantânea",
       resistance: null,

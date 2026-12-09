@@ -120,7 +120,6 @@ export function buildCreationView({
     ...(draft.intelligenceSkills || []),
     ...(draft.originSkills || []),
     ...(draft.versatilitySkills || []),
-    ...(draft.deformitySkills || []),
     draft.originSpecialSelections.gameMasterSkill,
     draft.raceSelections.posthumousMemory?.type === "trained-skill"
       ? draft.raceSelections.posthumousMemory.id
@@ -143,6 +142,7 @@ export function buildCreationView({
     escriba: "craft-scribe",
     armeiro: "craft-armorer",
     cozinheiro: "craft-cook",
+    engenhoqueiro: "craft-engineer",
   })
     .filter(([specialization]) =>
       craftSpecializationValues.some((value) => value.includes(specialization)),

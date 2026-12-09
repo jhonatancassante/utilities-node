@@ -13,7 +13,11 @@ export function getOriginStartingEquipment(originId) {
   return equipment;
 }
 
-export function resolveOriginStartingEquipment({ originId, choices = {} }) {
+export function resolveOriginStartingEquipment({
+  originId,
+  choices = {},
+  trainedSkillIds,
+}) {
   const equipment = getOriginStartingEquipment(originId);
   const errors = [];
   const selected = [];
@@ -95,6 +99,17 @@ export function resolveOriginStartingEquipment({ originId, choices = {} }) {
 
       if (!validSkill) {
         errors.push("Escolha uma perícia válida para o benefício da origem.");
+        return;
+      }
+
+      if (
+        Array.isArray(trainedSkillIds) &&
+        skill.trainedOnly &&
+        !trainedSkillIds.includes(skillId)
+      ) {
+        errors.push(
+          `A perícia ${skill.name} exige treinamento para receber o benefício do item.`,
+        );
         return;
       }
 

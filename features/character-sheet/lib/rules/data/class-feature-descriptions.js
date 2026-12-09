@@ -26,7 +26,7 @@ const classFeatureDefinitions = {
   "arcanist:spellcasting": {
     name: "Magias",
     description:
-      "Você pode lançar magias arcanas. Começa com três magias de 1º círculo e aprende uma nova magia a cada nível; o caminho escolhido determina as escolas disponíveis, o atributo-chave e as regras específicas de preparação.",
+      "Você lança magias arcanas: 1º círculo no início e um círculo maior a cada quatro níveis (2º no 5º nível, 3º no 9º e assim por diante). Começa com três magias de 1º círculo e aprende uma magia de qualquer círculo que possa lançar a cada nível. O atributo-chave vem do Caminho escolhido e é somado ao total de PM.",
   },
   "bard:spellcasting": {
     name: "Magias",
@@ -46,7 +46,7 @@ const classFeatureDefinitions = {
   "cleric:faithful-devotee": {
     name: "Devoto Fiel",
     description:
-      "Escolha uma divindade maior permitida para clérigos e receba dois poderes concedidos dela. Como alternativa, você pode ser devoto do Panteão: não recebe poderes concedidos, mas escolhe canalizar energia positiva ou negativa e segue as restrições dessa devoção.",
+      "Escolha uma divindade maior permitida para clérigos e receba dois poderes concedidos dela. Como alternativa, você pode cultuar o Panteão inteiro: não recebe poderes concedidos, sua única obrigação e restrição é não usar armas cortantes ou perfurantes, sua arma preferida é a maça e você escolhe, em definitivo, canalizar energia positiva ou negativa. Isso conta como sua devoção.",
   },
   "druid:faithful-devotee": {
     name: "Devoto Fiel",
@@ -153,7 +153,7 @@ const classFeatureDefinitions = {
   explorer: {
     name: "Explorador",
     description:
-      "Escolha um tipo de terreno. Nele, você soma Sabedoria à Defesa e aos testes de Acrobacia, Atletismo, Furtividade, Percepção e Sobrevivência. A cada quatro níveis, escolha outro terreno ou aumente em +2 o bônus em um terreno já escolhido; no 11º nível, pode escolher a Tormenta.",
+      "No 3º nível, escolha um tipo de terreno (aquático, ártico, colina, deserto, floresta, montanha, pântano, planície, subterrâneo ou urbano; a partir do 11º nível, também área de Tormenta). Nele, você soma sua Sabedoria (mínimo +1) na Defesa e em Acrobacia, Atletismo, Furtividade, Percepção e Sobrevivência. A cada quatro níveis, escolha outro terreno ou aumente em +2 o bônus de um terreno já escolhido.",
   },
   "explorer-path": {
     name: "Caminho do Explorador",
@@ -192,7 +192,7 @@ const classFeatureDefinitions = {
     (bonus) => `duel-${bonus}`,
     (bonus) => `Duelo +${bonus}`,
     (bonus) =>
-      `Como ação livre, escolha um inimigo em alcance curto e gaste 2 PM. Você recebe +${bonus} em testes de ataque e rolagens de dano contra ele até o fim da cena. Atacar outra criatura encerra o duelo; a cada cinco níveis, você pode gastar +1 PM para aumentar o bônus em +1.`,
+      `Gaste 2 PM para escolher um oponente em alcance curto: você recebe +${bonus} em ataques e rolagens de dano contra ele até o fim da cena. Atacar outro oponente encerra o bônus. A cada cinco níveis, você pode gastar +1 PM para aumentá-lo em +1.`,
   ),
   "knight-path": {
     name: "Caminho do Cavaleiro",
@@ -212,7 +212,7 @@ const classFeatureDefinitions = {
   "divine-hand": {
     name: "Mão da Divindade",
     description:
-      "No 20º nível, gaste uma ação completa e 15 PM para lançar três magias divinas de qualquer círculo, mesmo que não as conheça, como ações livres e sem pagar seus custos em PM. Componentes e outros custos especiais ainda precisam ser pagos.",
+      "No 20º nível, com uma ação completa e 15 PM, você canaliza energia divina e lança três magias divinas à sua escolha (de qualquer círculo, mesmo que não as conheça) como ação livre, sem pagar o custo em PM delas; outros custos continuam valendo e os aprimoramentos escolhidos devem ser pagos. Depois, você fica atordoado por 1d4 rodadas, mesmo que seja imune a essa condição.",
   },
   "wild-empathy": {
     name: "Empatia Selvagem",
@@ -319,7 +319,7 @@ const classFeatureDefinitions = {
   "uncanny-dodge": {
     name: "Esquiva Sobrenatural",
     description:
-      "Você reage ao perigo antes dos demais e não pode ficar desprevenido por surpresa ou por um atacante que não consiga perceber.",
+      "Seus instintos reagem ao perigo antes mesmo dos sentidos: você nunca fica surpreendido.",
   },
   "eyes-in-the-back": {
     name: "Olhos nas Costas",
@@ -335,7 +335,7 @@ const classFeatureDefinitions = {
     (damage) => `brawl-${damage}`,
     (damage) => `Briga (${damage})`,
     (damage) =>
-      `Seus ataques desarmados causam ${damage} pontos de dano. Você pode escolher causar dano não letal sem sofrer penalidade.`,
+      `Seus ataques desarmados causam ${damage} de dano, letal ou não letal à sua escolha, sem penalidade. O valor vale para criaturas Pequenas e Médias: Minúsculas reduzem o dano em um passo, Grandes e Enormes o aumentam em um passo e Colossais em dois.`,
   ),
   "lightning-blow": {
     name: "Golpe Relâmpago",
@@ -387,7 +387,7 @@ const classFeatureDefinitions = {
     (damage) => `sharp-words-${damage}d6`,
     (damage) => `Palavras Afiadas (${damage}d6)`,
     (damage) =>
-      `Como ação padrão, gaste 1 PM e faça um teste de Diplomacia ou Intimidação contra a Vontade de uma criatura inteligente em alcance curto. Se vencer, causa ${damage}d6 pontos de dano psíquico não letal; se perder, causa metade. Se reduzir a criatura a 0 PV, ela se rende ou foge. A cada quatro níveis, você pode gastar +1 PM para aumentar o dano em +2d6.`,
+      `Com uma ação padrão e 1 PM, faça um teste de Diplomacia ou Intimidação oposto à Vontade de uma criatura inteligente (Int –3 ou mais) em alcance curto. Se vencer, causa ${damage}d6 de dano psíquico não letal; se perder, metade. Se a criatura chegar a 0 PV ou menos, ela não desmaia: rende-se (Diplomacia) ou fica apavorada e foge (Intimidação). A cada quatro níveis, você pode gastar +1 PM para aumentar o dano, conforme a tabela da classe.`,
   ),
   wealth: {
     name: "Riqueza",
@@ -402,7 +402,7 @@ const classFeatureDefinitions = {
   "aristocratic-presence": {
     name: "Presença Aristocrática",
     description:
-      "Quando uma criatura inteligente tenta prejudicá-lo, você pode gastar 2 PM para forçá-la a fazer um teste de Vontade. Se falhar, perde a ação; cada criatura só pode ser afetada por essa habilidade uma vez por cena.",
+      "Quando uma criatura inteligente tenta feri-lo (com ataque, magia ou habilidade que cause dano), você pode gastar 2 PM para obrigá-la a passar num teste de Vontade (CD Car). Se falhar, ela não consegue feri-lo e perde a ação. Cada criatura só pode ser afetada uma vez por cena.",
   },
   royalty: {
     name: "Realeza",
@@ -431,7 +431,7 @@ const classFeatureDefinitions = {
     (dice) => `lay-on-hands-${dice}d8-${dice}`,
     (dice) => `Cura pelas Mãos (${dice}d8+${dice} PV)`,
     (dice) =>
-      `Como ação de movimento, gaste 1 PM e toque uma criatura para recuperar ${dice}d8+${dice} PV. A partir do 6º nível, você também pode gastar +1 PM para remover uma das condições permitidas pela habilidade.`,
+      `Com uma ação de movimento e 1 PM, cure ${dice}d8+${dice} PV (energia de luz) de um alvo em alcance corpo a corpo, inclusive você. A cada quatro níveis, você pode gastar +1 PM para aumentar a cura em +1d8+1. Contra mortos-vivos, causa dano de luz (CD Car). A partir do 6º nível, +1 PM também anula uma condição do alvo entre abalado, apavorado, atordoado, cego, doente, exausto, fatigado ou surdo.`,
   ),
   "holy-aura": {
     name: "Aura Sagrada",

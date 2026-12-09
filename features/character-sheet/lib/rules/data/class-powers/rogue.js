@@ -3,52 +3,68 @@ export const roguePowers = [
     id: "underworld-contacts",
     name: "Contatos no Submundo",
     requirements: [],
-    effect: { criminalContactInCommunity: true },
+    effect: {
+      manaCost: 2,
+      test: "Carisma",
+      difficulty: 10,
+      investigationBonus: 5,
+      purchaseDiscount: 0.2,
+      minimumCommunity: "village",
+    },
     effectDescription:
-      "Encontra contatos e informações no submundo quando chega a uma comunidade.",
+      "Ao chegar em uma comunidade do tamanho de uma vila ou maior, você pode gastar 2 PM e fazer um teste de Carisma (CD 10). Se passar, enquanto estiver ali recebe +5 em Investigação para interrogar, compra itens mundanos, poções e pergaminhos com 20% de desconto (não cumulativo com barganha e outros descontos) e, a critério do mestre, tem acesso a itens e serviços proibidos (como armas de pólvora e venenos).",
   },
   {
     id: "ambush",
     name: "Emboscar",
     requirements: ["trained:stealth"],
-    effect: { firstRoundOnly: true, manaCost: 2, extraStandardAction: 1 },
+    effect: { manaCost: 2, extraStandardAction: true, firstRoundOnly: true },
     effectDescription:
-      "Na primeira rodada do combate, gasta 2 PM para realizar uma ação padrão adicional.",
+      "Na primeira rodada de cada combate, você pode gastar 2 PM para executar uma ação padrão adicional no seu turno.",
   },
   {
     id: "assassinate",
     name: "Assassinar",
     requirements: ["class-level:5"],
-    effect: { attackAgainstUnawareTarget: true, extraDamage: true },
+    effect: {
+      actionType: "movement",
+      manaCost: 3,
+      range: "short",
+      doublesSneakAttackDice: true,
+      duration: "until end of your next turn",
+    },
     effectDescription:
-      "Aprimora o ataque furtivo contra um alvo que ainda não percebeu sua presença.",
+      "Com uma ação de movimento e 3 PM, você analisa uma criatura em alcance curto. Até o fim do seu próximo turno, o primeiro Ataque Furtivo que causar dano a ela tem os dados extras de dano dessa habilidade dobrados.",
   },
   {
     id: "escapist",
     name: "Escapista",
     requirements: [],
-    effect: { acrobaticsBonus: 5, escapeManeuversBonus: 5 },
+    effect: {
+      skillBonus: {
+        acrobaticsToEscape: 5,
+        acrobaticsTightSpace: 5,
+        acrobaticsPastEnemy: 5,
+      },
+      resistMovementEffectsBonus: 5,
+    },
     effectDescription:
-      "Recebe +5 em testes para escapar de amarras, agarrões e situações semelhantes.",
+      "Você recebe +5 em testes de Acrobacia para escapar, passar por espaço apertado e passar por inimigo, e em testes para resistir a efeitos de movimento.",
   },
   {
     id: "formidable-escape",
     name: "Fuga Formidável",
     requirements: ["attribute:intelligence:1"],
     effect: {
-      action: "full",
+      actionType: "full",
       manaCost: 1,
-      movementBonus: 3,
-      acrobaticsBonus: 5,
-      athleticsBonus: 5,
-      ignoresDifficultTerrainMovementPenalty: true,
+      movementBonus: "3 m",
+      skillBonus: { acrobatics: 5, athletics: 5 },
+      ignoresDifficultTerrain: true,
       duration: "scene",
-      restrictedToEscapeActions: true,
-      mayAttackOnlyToClearEscapePath: true,
-      mayAidOnlyAlliesEscaping: true,
     },
     effectDescription:
-      "Após analisar o local com uma ação completa e 1 PM, recebe +3m de deslocamento, +5 em Acrobacia e Atletismo e ignora penalidades de terreno difícil até o fim da cena. Os benefícios cessam se fizer ações sem relação direta com fugir; pode atacar apenas quem bloqueia sua fuga e ajudar aliados que também estejam fugindo.",
+      "Com uma ação completa e 1 PM, você analisa o lugar em que está. Até o fim da cena, recebe +3 m de deslocamento e +5 em Acrobacia e Atletismo, e ignora penalidades de terreno difícil. Perde os benefícios se fizer uma ação que não seja diretamente ligada a fugir (só pode atacar um inimigo que bloqueie o caminho, por exemplo) e só pode ajudar aliados que estejam tentando escapar.",
   },
   {
     id: "attribute-increase",
@@ -64,38 +80,50 @@ export const roguePowers = [
     name: "Saqueador de Tumbas",
     requirements: [],
     effect: {
-      investigationAndThieveryBonus: 5,
-      trapAndMechanismResistance: true,
+      skillBonus: { investigationToFindTraps: 5 },
+      trapSaveBonus: 5,
+      disableMechanismAction: "standard",
     },
     effectDescription:
-      "Recebe +5 para localizar e desarmar armadilhas e lidar com mecanismos de tumbas.",
+      "Você recebe +5 em Investigação para encontrar armadilhas e em testes de resistência contra elas. Além disso, desabilita mecanismos com uma ação padrão, em vez de 1d4 rodadas (veja Ladinagem).",
   },
   {
     id: "thief",
     name: "Gatuno",
     requirements: [],
-    effect: { athleticsBonus: 2, climbingMobility: true },
+    effect: {
+      skillBonus: { athletics: 2 },
+      notFlatFootedWhileClimbing: true,
+      climbSpeed: "full",
+    },
     effectDescription:
-      "Recebe +2 em Atletismo e melhora sua mobilidade em escaladas e deslocamentos difíceis.",
+      "Você recebe +2 em Atletismo. Ao escalar, não fica desprevenido e avança seu deslocamento normal, em vez da metade.",
   },
   {
     id: "shadow",
     name: "Sombra",
     requirements: ["trained:stealth"],
-    effect: { stealthBonus: 2, stealthPenaltyForActionsReduced: true },
+    effect: {
+      skillBonus: { stealth: 2 },
+      noStealthPenaltyAtNormalSpeed: true,
+      conspicuousActionPenalty: -10,
+    },
     effectDescription:
-      "Recebe +2 em Furtividade e reduz penalidades por realizar ações chamativas enquanto furtivo.",
+      "Você recebe +2 em Furtividade, não sofre penalidade em Furtividade por se mover no deslocamento normal e reduz para –10 a penalidade por atacar e fazer outras ações chamativas.",
   },
   {
     id: "arcane-thief",
     name: "Ladrão Arcano",
     requirements: ["power:mana-theft", "class-level:13"],
     effect: {
-      stealSpellOnSneakAttack: true,
+      stealSpell: true,
+      manaCostPerCircle: 1,
+      maxCircle: 4,
       spellcastingAttribute: "intelligence",
+      duration: "scene",
     },
     effectDescription:
-      "Ao causar dano com ataque furtivo contra conjurador, rouba uma magia e pode lançá-la até o fim da cena.",
+      "Ao causar dano com ataque furtivo em uma criatura capaz de lançar magias, você pode “roubar” uma magia que já a tenha visto lançar, pagando 1 PM por círculo (até o 4º círculo). Até o fim da cena, pode lançá-la (atributo-chave Inteligência).",
   },
   {
     id: "magic-trick",
@@ -103,93 +131,100 @@ export const roguePowers = [
     requirements: ["attribute:intelligence:1"],
     repeatable: true,
     effect: {
-      learnOneSpell: { circles: [1, 2] },
+      learnOneSpell: { circles: [1], type: "arcane" },
       spellcastingAttribute: "intelligence",
     },
     effectDescription:
-      "Aprende uma magia de 1º ou 2º círculo; pode ser escolhido para magias diferentes.",
+      "Você aprende e pode lançar uma magia arcana de 1º círculo à sua escolha, pagando o custo normal em PM (atributo-chave Inteligência). Pode escolher este poder quantas vezes quiser.",
   },
   {
     id: "rogue-speed",
     name: "Velocidade Ladina",
     requirements: ["attribute:dexterity:2", "trained:initiative"],
-    effect: { oncePerRound: true, manaCost: 2, extraMovementAction: 1 },
+    effect: { manaCost: 2, oncePerRound: true, extraMovementAction: true },
     effectDescription:
-      "Uma vez por rodada, gasta 2 PM para realizar uma ação de movimento adicional.",
+      "Uma vez por rodada, você pode gastar 2 PM para realizar uma ação de movimento adicional no seu turno.",
   },
   {
     id: "hand-over-mouth",
     name: "Mão na Boca",
     requirements: ["trained:fight"],
-    effect: { grappleBonus: 2, sneakAttackCanSilenceTarget: true },
+    effect: {
+      grappleBonus: 2,
+      freeGrappleOnSneakAttackVsFlatFooted: true,
+      silencesGrappledTarget: true,
+    },
     effectDescription:
-      "Recebe +2 em agarrar e pode silenciar uma criatura ao acertá-la com ataque furtivo e agarrá-la.",
+      "Você recebe +2 em testes de agarrar. Ao acertar um ataque furtivo contra criatura desprevenida, pode fazer um teste de agarrar como ação livre; se agarrá-la, ela não pode falar enquanto estiver agarrada.",
   },
   {
     id: "persistent-poison",
     name: "Veneno Persistente",
     requirements: ["power:potent-poison", "class-level:8"],
-    effect: { poisonDurationOrRepeat: true },
+    effect: { poisonLastsAttacks: 3 },
     effectDescription:
-      "Aumenta a persistência dos venenos aplicados aos ataques.",
+      "Ao aplicar uma dose de veneno a uma arma, o veneno dura por três ataques em vez de um.",
   },
   {
     id: "quick-hands",
     name: "Mãos Rápidas",
     requirements: ["attribute:dexterity:2", "trained:thievery"],
     effect: {
-      oncePerRound: true,
       manaCost: 1,
-      thieveryActionAsFree: true,
-      eligibleActions: ["open-lock", "hide-item", "pickpocket", "sabotage"],
+      oncePerRound: true,
+      freeActionSkills: ["lockpicking", "hide-item", "pickpocket", "sabotage"],
     },
     effectDescription:
-      "Uma vez por rodada, ao abrir fechaduras, ocultar item, fazer punga ou sabotar com Ladinagem, pode gastar 1 PM para realizar a ação como livre.",
+      "Uma vez por rodada, ao fazer teste de Ladinagem para abrir fechaduras, ocultar item, punga ou sabotar, você pode pagar 1 PM para fazê-lo como ação livre.",
   },
   {
     id: "potent-poison",
     name: "Veneno Potente",
     requirements: ["trained:craft-alchemist"],
-    effect: { poisonSaveDcBonus: 5 },
-    effectDescription: "Aumenta em +5 a CD dos venenos que utiliza.",
+    effect: { poisonDCBonus: 5 },
+    effectDescription:
+      "A CD para resistir aos venenos que você usa aumenta em +5.",
   },
   {
     id: "criminal-mind",
     name: "Mente Criminosa",
     requirements: ["attribute:intelligence:1"],
-    effect: { intelligenceToSkills: ["thievery", "stealth"] },
-    effectDescription:
-      "Soma Inteligência aos testes de Ladinagem e Furtividade.",
+    effect: {
+      skillBonusAttribute: "intelligence",
+      skills: ["thievery", "stealth"],
+    },
+    effectDescription: "Você soma sua Inteligência em Ladinagem e Furtividade.",
   },
   {
     id: "opportunism",
     name: "Oportunismo",
     requirements: ["class-level:6"],
     effect: {
+      manaCost: 2,
       oncePerRound: true,
-      immediateMeleeAttackAgainstMarkedTarget: true,
+      meleeAttackWhenAllyDamagesAdjacentEnemy: true,
     },
     effectDescription:
-      "Uma vez por rodada, aproveita uma abertura para atacar imediatamente um inimigo vulnerável.",
+      "Uma vez por rodada, quando um inimigo adjacente sofre dano de um aliado seu, você pode gastar 2 PM para fazer um ataque corpo a corpo contra ele.",
   },
   {
     id: "defensive-roll",
     name: "Rolamento Defensivo",
     requirements: ["trained:reflexes"],
-    effect: { reduceDamageWithReflexes: true, avoidsProne: true },
+    effect: { manaCost: 2, damageReduction: "half", becomesProneAfter: true },
     effectDescription:
-      "Usa uma esquiva acrobática para reduzir dano recebido e evitar cair.",
+      "Sempre que sofre dano, você pode gastar 2 PM para reduzi-lo à metade. Depois de usar este poder, você fica caído.",
   },
   {
     id: "mana-theft",
     name: "Roubo de Mana",
-    requirements: [],
+    requirements: ["power:magic-trick", "class-level:7"],
     effect: {
       temporaryManaPerSneakDamageDie: 1,
       targetLosesManaPerDie: 1,
-      oncePerScene: true,
+      oncePerScenePerCreature: true,
     },
     effectDescription:
-      "Uma vez por cena, ao causar dano com ataque furtivo, recebe 1 PM temporário e o alvo perde 1 PM para cada dado de ataque furtivo.",
+      "Ao causar dano com ataque furtivo, para cada 1d6 de dano do ataque furtivo você recebe 1 PM temporário e a criatura perde 1 PM (se tiver). Só pode usar este poder uma vez por cena contra a mesma criatura.",
   },
 ];

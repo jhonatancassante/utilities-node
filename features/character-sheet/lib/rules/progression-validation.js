@@ -31,6 +31,7 @@ import { calculateEquipmentLoad } from "./equipment.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
+  getPaladinVirtueManaBonus,
 } from "./progression.js";
 import {
   getSpellcastingProgress,
@@ -297,7 +298,10 @@ function validatePowerChoice({
     let isValidSpell = Boolean(selectedSpell);
 
     if (choice.id === "magic-trick") {
-      isValidSpell = isValidSpell && selectedSpell.circle <= 2;
+      isValidSpell =
+        isValidSpell &&
+        selectedSpell.type === "arcane" &&
+        selectedSpell.circle === 1;
     } else if (choice.id === "prayer") {
       isValidSpell =
         isValidSpell &&
@@ -317,11 +321,7 @@ function validatePowerChoice({
       isValidSpell =
         isValidSpell &&
         (!allowedSchools[0] || allowedSchools.includes(selectedSpell.school)) &&
-        (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type)) &&
-        (!character.selectedSchoolsByClass?.[classId]?.length ||
-          character.selectedSchoolsByClass[classId].includes(
-            selectedSpell.school,
-          ));
+        (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type));
     }
 
     if (!isValidSpell) {
@@ -983,7 +983,13 @@ export function validateCharacterProgression({
       ],
     ),
   );
+  // Deformidade do Lefou: +2 em cada perícia escolhida (não é treinamento).
   const skillBonuses = {};
+  if (raceId === "lefou") {
+    for (const skillId of raceChoices.deformitySkills || []) {
+      skillBonuses[skillId] = (skillBonuses[skillId] || 0) + 2;
+    }
+  }
 
   if (characterLevel > 0 && characterLevel <= 20) {
     try {
@@ -1083,6 +1089,7 @@ export function validateCharacterProgression({
           selectedSchools: selectedSchoolsByClass[classId] || [],
           additionalKnownSpells,
           additionalAllowedSpellIds,
+          deityId: deity,
         });
         spellcastingResults[classId] = spellcasting;
         errors.push(
@@ -1111,6 +1118,9 @@ export function validateCharacterProgression({
       equipmentLoad = calculateEquipmentLoad({
         attributes: effectiveAttributes,
         equipment,
+        generalPowerIds: selectedPowers.general,
+        classIds: Object.keys(classLevels),
+        hasDeity: Boolean(deity),
       });
       errors.push(...equipmentLoad.errors);
       stats = calculateMulticlassStats({
@@ -1120,6 +1130,20 @@ export function validateCharacterProgression({
         classChoices,
         raceId,
         additionalManaBonusAttributes: [...manaBonusAttributes],
+        additionalMana:
+          equipmentLoad.equipmentManaBonus +
+          getPaladinVirtueManaBonus(
+            new Set(
+              powerChoices
+                .filter(
+                  (choice) =>
+                    choice.type === "class" &&
+                    choice.classId === "paladin" &&
+                    choice.id.startsWith("virtue-"),
+                )
+                .map(({ id }) => id),
+            ).size,
+          ),
         fanatic: selectedPowers.general.includes("fanatico"),
         additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
         generalPowerIds: selectedPowers.general,
@@ -1127,6 +1151,8 @@ export function validateCharacterProgression({
         shieldDefense: equipmentLoad.shieldDefense,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
         overloaded: equipmentLoad.overloaded,
+        armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
+        maxDexterityInHeavyArmor: equipmentLoad.maxDexterityInHeavyArmor,
       });
 
       skillTestOptions = {
@@ -1177,7 +1203,11 @@ export function validateCharacterProgression({
                   trained,
                   armorPenalty: equipmentLoad.armorPenalty,
                   wearingArmor: equipmentLoad.wearingArmor,
-                  otherBonus: powerSkillBonuses[skillId] || 0,
+                  otherBonus:
+                    (powerSkillBonuses[skillId] || 0) +
+                    (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
+                    (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
+                    (equipmentLoad.skillPenalties?.[skillId] || 0),
                   raceId,
                   raceChoices,
                   skillAttributeOverrides: selectedPowers.general.includes(

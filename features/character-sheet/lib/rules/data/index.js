@@ -29,6 +29,7 @@ export {
 export { specialMaterials } from "./special-materials.js";
 export { races } from "./races.js";
 export { skills } from "./skills.js";
+export { bookSources, getSourceName, SOURCE_BASE_BOOK } from "./sources.js";
 export { spells } from "./spells/index.js";
 export { spellManaCosts, spellcastingRules } from "./spellcasting.js";
 export { weapons } from "./weapons.js";

@@ -63,6 +63,15 @@ export function getSkillLevelBonus(level) {
   return Math.floor(level / 2);
 }
 
+// Bônus de PM pela quantidade de Virtudes Paladinescas (Jogo do Ano v1.3).
+const PALADIN_VIRTUE_MANA_BONUS = Object.freeze([0, 1, 3, 6, 10, 15]);
+
+export function getPaladinVirtueManaBonus(virtueCount) {
+  const count = Math.min(Math.max(0, virtueCount || 0), 5);
+
+  return PALADIN_VIRTUE_MANA_BONUS[count];
+}
+
 export function calculateMulticlassStats({
   attributes,
   classLevels,
@@ -70,16 +79,19 @@ export function calculateMulticlassStats({
   classChoices = {},
   raceId,
   additionalManaBonusAttributes = [],
+  additionalMana = 0,
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
   wearingHeavyArmor = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
+  maxDexterityInHeavyArmor = null,
   overloaded = false,
   fanatic = false,
   additionalMovement = 0,
   generalPowerIds = [],
+  armorSavingThrowBonuses = {},
 }) {
   const classEntries = Object.entries(classLevels || {});
 
@@ -138,9 +150,12 @@ export function calculateMulticlassStats({
       ? characterClass.hitPoints.initial +
         constitution +
         (racialHitPoints.initial || 0)
-      : characterClass.hitPoints.perLevel +
-        constitution +
-        (racialHitPoints.perLevel || 0);
+      : Math.max(
+          1,
+          characterClass.hitPoints.perLevel +
+            constitution +
+            (racialHitPoints.perLevel || 0),
+        );
     const additionalLevels = level - 1;
     const hitPointsPerLevel = Math.max(
       1,
@@ -197,7 +212,9 @@ export function calculateMulticlassStats({
     classLevels: { ...classLevels },
     maximumHitPoints: maximumHitPoints + (hasVitality ? characterLevel : 0),
     maximumMana:
-      maximumMana + (hasIronWill ? Math.floor(characterLevel / 2) : 0),
+      maximumMana +
+      additionalMana +
+      (hasIronWill ? Math.floor(characterLevel / 2) : 0),
     size: race?.traits?.size || "medium",
     movement: calculateMovement({
       raceId,
@@ -214,6 +231,7 @@ export function calculateMulticlassStats({
         wearingHeavyArmor,
         immobile,
         allowCharismaInHeavyArmor,
+        maxDexterityInHeavyArmor,
       }) +
       getBuccaneerDefenseBonus(classLevels.buccaneer || 0, {
         wearingHeavyArmor,
@@ -227,9 +245,10 @@ export function calculateMulticlassStats({
       otherDefense +
       (hasDodge ? 2 : 0),
     savingThrowBonuses: {
-      fortitude: hasVitality ? 2 : 0,
-      reflexes: hasDodge ? 2 : 0,
-      will: hasIronWill ? 2 : 0,
+      fortitude:
+        (hasVitality ? 2 : 0) + (armorSavingThrowBonuses.fortitude || 0),
+      reflexes: (hasDodge ? 2 : 0) + (armorSavingThrowBonuses.reflexes || 0),
+      will: (hasIronWill ? 2 : 0) + (armorSavingThrowBonuses.will || 0),
     },
     situationalAbilities: {
       avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,

@@ -2,6 +2,7 @@ import {
   calculateMulticlassStats,
   getCharacterLevel,
   getCharacterClassProgression,
+  getPaladinVirtueManaBonus,
   getSkillLevelBonus,
   getSkillTrainingBonus,
 } from "@/features/character-sheet/lib/rules/progression.js";
@@ -75,6 +76,26 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
       });
 
       expect(withClassPowerBonus.maximumMana).toBe(12);
+    });
+
+    test("Soma o bônus de PM das Virtudes Paladinescas", () => {
+      expect([0, 1, 2, 3, 4, 5, 6].map(getPaladinVirtueManaBonus)).toEqual([
+        0, 1, 3, 6, 10, 15, 15,
+      ]);
+
+      const base = calculateMulticlassStats({
+        attributes: { constitution: 0, charisma: 2 },
+        classLevels: { paladin: 3 },
+        primaryClassId: "paladin",
+      });
+      const withVirtues = calculateMulticlassStats({
+        attributes: { constitution: 0, charisma: 2 },
+        classLevels: { paladin: 3 },
+        primaryClassId: "paladin",
+        additionalMana: getPaladinVirtueManaBonus(2),
+      });
+
+      expect(withVirtues.maximumMana - base.maximumMana).toBe(3);
     });
 
     test("Calcula a Defesa de Nobre e Bucaneiro em multiclasse", () => {

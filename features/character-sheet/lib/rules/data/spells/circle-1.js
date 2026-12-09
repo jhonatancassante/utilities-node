@@ -631,7 +631,7 @@ export const circle1Spells = {
         "Um leque de chamas irrompe de suas mãos, causando 2d6 de dano de fogo às criaturas na área.",
       enhancements: [
         {
-          cost: "Troque",
+          cost: "Truque",
           description:
             "Muda o alcance para curto, a área para alvo de um objeto e a resistência para Reflexos anula. Cria uma pequena explosão sem dano, capaz de acender vela, tocha ou fogueira, ou incendiar um objeto inflamável com RD 0; uma criatura que esteja com o objeto pode fazer o teste de resistência para evitar o efeito.",
         },
@@ -993,17 +993,17 @@ export const circle1Spells = {
       duration: "instantânea",
       resistance: null,
       description:
-        "Você suga energia vital da terra e recebe 2d8 PV temporários. Esses pontos de vida temporários desaparecem ao final da cena.",
+        "Você suga energia vital da terra e recebe 2d10 PV temporários. Esses pontos de vida temporários desaparecem ao final da cena.",
       enhancements: [
         {
           cost: "+2 PM",
           description:
-            "Aumenta em +1d8 os PV temporários recebidos. Caso a magia cause dano, em vez disso, aumenta o dano causado em +1d8.",
+            "Aumenta em +1d10 os PV temporários recebidos. Caso a magia cause dano, em vez disso, aumenta o dano causado em +1d8.",
         },
         {
           cost: "+5 PM",
           description:
-            "Muda o alvo para área: esfera com 6 m de raio centrada em você e a resistência para Fortitude reduz à metade. Em vez do normal, você suga energia das criaturas vivas na área, causando 1d8 pontos de dano de trevas e recebendo PV temporários iguais ao dano total causado. Os PV temporários desaparecem ao final da cena. Requer 2º círculo.",
+            "Muda o alvo para área: esfera com 6 m de raio centrada em você e a resistência para Fortitude reduz à metade. Em vez do normal, você suga energia das criaturas vivas na área, causando 1d10 pontos de dano de trevas e recebendo PV temporários iguais ao dano total causado. Os PV temporários desaparecem ao final da cena. Requer 2º círculo.",
         },
       ],
     },
@@ -1087,6 +1087,10 @@ export const circle1Spells = {
           cost: "+2 PM",
           description:
             "Muda o alvo para até dez criaturas ou objetos adequados.",
+        },
+        {
+          cost: "+2 PM",
+          description: "Aumenta em uma categoria o tamanho máximo do alvo.",
         },
       ],
     },
@@ -1196,12 +1200,7 @@ export const circle1Spells = {
         {
           cost: "+5 PM",
           description:
-            "Torna o alvo imune a condições mentais e de medo. Requer 3º círculo.",
-        },
-        {
-          cost: "+7 PM",
-          description:
-            "Também dissipa magias e efeitos prejudiciais de encantamento, necromancia e transmutação que estejam afetando o alvo. Requer 3º círculo.",
+            "Torna o alvo imune a efeitos mentais e de medo. Requer 3º círculo.",
         },
       ],
     },

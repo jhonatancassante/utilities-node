@@ -1,3 +1,5 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 const originPowerDescriptions = {
   "special-friend":
     "Concede +5 em Adestramento com animais e um animal de estimação que atua como parceiro, fornecendo +2 em uma perícia escolhida (exceto Luta ou Pontaria, conforme aprovação do mestre). Esse parceiro não conta no limite de parceiros.",
@@ -112,6 +114,7 @@ export const originPowers = Object.freeze(
       {
         id,
         name,
+        source: SOURCE_BASE_BOOK,
         category: "origin",
         description: originPowerDescriptions[id],
       },

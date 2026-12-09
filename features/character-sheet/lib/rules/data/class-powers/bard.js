@@ -119,11 +119,11 @@ export const bardPowers = [
     ],
     effect: {
       rollTwoUseBest: ["investigation-interrogate", "deception-intrigue"],
-      socialTimeHours: 1,
+      socialTimeMinutes: 1,
       noCostInSocialEnvironment: true,
     },
     effectDescription:
-      "Rola dois dados e usa o melhor em interrogação por Investigação ou intriga por Enganação; pode fazer isso em ambientes sociais em uma hora, sem custo.",
+      "Ao fazer teste de Investigação para interrogar ou de Enganação para intriga, você rola dois dados e usa o melhor resultado. Também pode fazer esses testes em ambientes sociais (taverna, festival, corte...) sem custo e em apenas um minuto.",
   },
   {
     id: "manipulate",
@@ -171,13 +171,15 @@ export const bardPowers = [
     name: "Música: Balada Fascinante",
     requirements: ["trained:performance", "musical-instrument"],
     effect: {
+      music: true,
       action: "standard",
+      manaCost: 1,
       opposedTest: "performance-vs-will",
       sustainedBy: "standard-action",
       targetCondition: "fascinated",
     },
     effectDescription:
-      "Fascina uma criatura em alcance curto enquanto mantiver concentração; alvos hostis ou em combate recebem +5 no teste e repetem-no ao se concentrar.",
+      "Música (ação padrão, 1 PM, alcance curto; exige Atuação treinada e instrumento). Teste de Atuação oposto ao de Vontade de uma criatura no alcance: se você passar, ela fica fascinada enquanto você se concentrar (uma ação padrão por rodada). Alvo hostil ou em combate recebe +5 na resistência e tem novo teste a cada concentração. Se a criatura passar, fica imune por um dia.",
   },
   {
     id: "prestidigitation",
@@ -196,23 +198,27 @@ export const bardPowers = [
     name: "Música: Canção Assustadora",
     requirements: ["trained:performance", "musical-instrument"],
     effect: {
+      music: true,
       action: "standard",
+      manaCost: 1,
       opposedTest: "single-performance-vs-each-will",
       targetCondition: "shaken",
     },
     effectDescription:
-      "Faz um único teste de Atuação oposto à Vontade de cada criatura escolhida em alcance curto; quem falhar fica abalado até o fim da cena.",
+      "Música (ação padrão, 1 PM, alcance curto; exige Atuação treinada e instrumento). Um único teste de Atuação oposto ao de Vontade de cada criatura escolhida no alcance: quem falhar fica abalado até o fim da cena; quem passar fica imune por um dia.",
   },
   {
     id: "music-healing-melody",
     name: "Música: Melodia Curativa",
     requirements: ["trained:performance", "musical-instrument"],
     effect: {
+      music: true,
       action: "standard",
+      manaCost: 1,
       healing: "1d6",
       scalableByMana: "1d6-per-additional-mana",
     },
     effectDescription:
-      "Recupera 1d6 PV de criaturas escolhidas em alcance curto; cada PM adicional aumenta a cura em +1d6.",
+      "Música (ação padrão, 1 PM, alcance curto; exige Atuação treinada e instrumento). Criaturas à sua escolha no alcance recuperam 1d6 PV; cada PM extra gasto aumenta a cura em +1d6.",
   },
 ];

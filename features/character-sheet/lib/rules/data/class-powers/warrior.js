@@ -3,8 +3,14 @@ export const warriorPowers = [
     id: "ambidexterity",
     name: "Ambidestria",
     requirements: ["attribute:dexterity:2"],
-    effect: { offHandPenaltyReduction: 2 },
-    effectDescription: "Reduz as penalidades por lutar com duas armas.",
+    effect: {
+      twoWeaponAttacks: true,
+      requiresLightWeapon: true,
+      attackPenalty: -2,
+      penaltyDuration: "until your next turn",
+    },
+    effectDescription:
+      "Se estiver empunhando duas armas (ao menos uma leve) e fizer a ação agredir, você pode fazer dois ataques, um com cada arma. Se fizer isso, sofre –2 em todos os testes de ataque até o seu próximo turno.",
   },
   {
     id: "fencer",
@@ -40,18 +46,23 @@ export const warriorPowers = [
     name: "Ataque Reflexo",
     requirements: ["attribute:dexterity:1"],
     effect: {
-      immediateAttackWhenTargetLeavesReach: true,
+      manaCost: 1,
+      triggers: [
+        "target-becomes-flat-footed",
+        "target-leaves-reach-voluntarily",
+      ],
       oncePerTargetPerRound: true,
     },
     effectDescription:
-      "Ataca imediatamente uma criatura em seu alcance que saia voluntariamente dele.",
+      "Se um alvo ao alcance dos seus ataques corpo a corpo ficar desprevenido ou se mover voluntariamente para fora desse alcance, você pode gastar 1 PM para fazer um ataque corpo a corpo contra ele (uma vez por alvo a cada rodada).",
   },
   {
     id: "armor-specialization",
     name: "Especialização em Armadura",
     requirements: ["class-level:12"],
-    effect: { heavyArmorDefenseBonus: 2 },
-    effectDescription: "Aprimora a proteção obtida com armadura pesada.",
+    effect: { damageReduction: 5, requiresHeavyArmor: true },
+    effectDescription:
+      "Você recebe redução de dano 5 se estiver usando armadura pesada.",
   },
   {
     id: "grazing-blow",
@@ -149,7 +160,7 @@ export const warriorPowers = [
   {
     id: "solidity",
     name: "Solidez",
-    requirements: ["shield-proficiency"],
+    requirements: [],
     effect: { shieldDefenseBonusAlsoAppliesToSavingThrows: true },
     effectDescription:
       "Aplica o bônus de Defesa do escudo também aos testes de resistência.",

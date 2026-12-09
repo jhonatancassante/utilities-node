@@ -133,4 +133,27 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
       ).toBe(false);
     });
   });
+
+  describe(".resolveOriginStartingEquipment() com perícias treinadas", () => {
+    test("Recusa perícia exclusiva de treinados sem treinamento", () => {
+      const result = resolveOriginStartingEquipment({
+        originId: "scholar",
+        choices: { 0: "war" },
+        trainedSkillIds: [],
+      });
+
+      expect(result.valid).toBe(false);
+      expect(result.errors[0]).toContain("exige treinamento");
+    });
+
+    test("Aceita a perícia quando o personagem é treinado", () => {
+      const result = resolveOriginStartingEquipment({
+        originId: "scholar",
+        choices: { 0: "war" },
+        trainedSkillIds: ["war"],
+      });
+
+      expect(result.valid).toBe(true);
+    });
+  });
 });

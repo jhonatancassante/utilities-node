@@ -194,7 +194,7 @@ export const circle5Spells = {
       duration: "instantânea ou veja descrição",
       resistance: "Vontade parcial; Matar também permite Fortitude",
       description:
-        "Você pronuncia uma palavra do idioma primordial da Criação e escolhe um efeito. Atordoar: o alvo fica atordoado por 2d4 rodadas. Se passar no teste de resistência, fica desprevenido por 1d4 rodadas e não pode mais ser atordoado por esta magia até o final da cena. Cegar: o alvo fica cego; se passar, fica ofuscado por 1d4 rodadas. Matar: o alvo morre; se tiver mais da metade dos PV, também pode fazer Fortitude. Se passar em qualquer resistência, em vez de morrer perde 10d8 PV e fica sangrando.",
+        "Você pronuncia uma palavra do idioma primordial da Criação e escolhe um efeito. Atordoar: o alvo fica atordoado por 1d4+1 rodadas. Se passar no teste de resistência, fica desprevenido por 1d4 rodadas e não pode mais ser atordoado por esta magia até o final da cena. Cegar: o alvo fica cego; se passar, fica ofuscado por 1d4 rodadas. Matar: o alvo morre; se tiver mais da metade dos PV, também pode fazer Fortitude. Se passar em qualquer resistência, em vez de morrer perde 10d8 PV e fica sangrando.",
     },
     possessao: {
       execution: "padrão",
@@ -271,9 +271,9 @@ export const circle5Spells = {
     },
     "mata-dragao": {
       execution: "duas rodadas",
-      range: "médio",
+      range: "pessoal",
       summary: "Dispara uma carga devastadora de energia em um cone amplo.",
-      area: "cone",
+      area: "cone de 30 m",
       target: null,
       duration: "instantânea",
       resistance: "Reflexos reduz à metade",
@@ -444,14 +444,14 @@ export const circle5Spells = {
     "furia-do-panteao": {
       execution: "completa",
       range: "longo",
+      area: "cubo de 90 m",
       summary:
         "Cria uma nuvem de tempestade que impede ataques à distância e permite desencadear fenômenos devastadores.",
-      effect: "nuvem de tempestade",
       target: null,
       duration: "sustentada",
       resistance: "veja descrição",
       description:
-        "Você cria uma nuvem de tempestade terrível, com trovões e relâmpagos, que cobre os céus ou o teto de um local fechado, tendo você como centro. Inimigos na área têm a visibilidade reduzida como pela magia Névoa, e os ventos tornam ataques à distância impossíveis. Além disso, a área conta como condição terrível para conjuradores lançarem magias. No seu turno, você pode gastar uma ação padrão para fazer um dos seguintes efeitos se manifestarem. Inverno: a área é tomada por uma nevasca que causa 10d6 pontos de dano de frio aos inimigos e os deixa exaustos por uma rodada. Um teste de Fortitude reduz o dano pela metade e evita a condição. Toda a área fica coberta de neve, sendo transformada em terreno difícil até o fim da cena ou até você usar Siroco. Raios: até seis inimigos à sua escolha na área são atingidos por um relâmpago, sofrem 10d8 pontos de dano de eletricidade e ficam cegos por uma rodada. Um teste de Reflexos reduz o dano à metade e evita a condição. Siroco: transforma a chuva em uma tempestade de areia escaldante. Inimigos na área sofrem 10d8 pontos de dano, metade corte e metade fogo, e ficam sangrando. Um teste de Fortitude reduz o dano à metade e evita a condição. Trovões: explosões sonoras ribombam na área. Inimigos sofrem 10d6 pontos de dano de impacto e ficam surdos e desprevenidos por uma rodada. Um teste de Fortitude reduz o dano à metade e evita as condições.",
+        "Você cria uma nuvem de tempestade violenta que cobre a área. Os ventos tornam ataques à distância impossíveis e a área conta como condição terrível para lançar magias. Inimigos na área têm a visibilidade reduzida, como pela magia Névoa. Uma vez por turno, você pode gastar uma ação de movimento para gerar um dos efeitos a seguir. Nevasca: inimigos na área sofrem 10d6 pontos de dano de frio (Fortitude reduz à metade); a área fica coberta de neve, virando terreno difícil até o fim da cena ou até você usar Siroco. Raios: até 6 inimigos à sua escolha na área sofrem 10d8 pontos de dano de eletricidade (Reflexos reduz à metade). Siroco: transforma a chuva em uma tempestade de areia escaldante; inimigos na área sofrem 10d6 pontos de dano (metade corte, metade fogo) e ficam sangrando (Fortitude reduz o dano à metade e evita a condição). Trovões: inimigos na área sofrem 10d6 pontos de dano de impacto e ficam desprevenidos por uma rodada (Fortitude reduz o dano à metade e evita a condição).",
     },
     "segunda-chance": {
       execution: "padrão",

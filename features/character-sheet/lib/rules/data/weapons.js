@@ -1,6 +1,9 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 export const weapons = Object.freeze([
   {
     id: "dagger",
+    source: SOURCE_BASE_BOOK,
     name: "Adaga",
     proficiency: "simple",
     group: "melee",
@@ -18,6 +21,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "short-sword",
+    source: SOURCE_BASE_BOOK,
     name: "Espada curta",
     proficiency: "simple",
     group: "melee",
@@ -31,6 +35,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "sickle",
+    source: SOURCE_BASE_BOOK,
     name: "Foice",
     proficiency: "simple",
     group: "melee",
@@ -44,6 +49,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "club",
+    source: SOURCE_BASE_BOOK,
     name: "Clava",
     proficiency: "simple",
     group: "melee",
@@ -57,6 +63,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "spear",
+    source: SOURCE_BASE_BOOK,
     name: "Lança",
     proficiency: "simple",
     group: "melee",
@@ -72,6 +79,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "mace",
+    source: SOURCE_BASE_BOOK,
     name: "Maça",
     proficiency: "simple",
     group: "melee",
@@ -85,6 +93,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "quarterstaff",
+    source: SOURCE_BASE_BOOK,
     name: "Bordão",
     proficiency: "simple",
     group: "melee",
@@ -99,6 +108,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "pike",
+    source: SOURCE_BASE_BOOK,
     name: "Pique",
     proficiency: "simple",
     group: "melee",
@@ -114,6 +124,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "greatclub",
+    source: SOURCE_BASE_BOOK,
     name: "Tacape",
     proficiency: "simple",
     group: "melee",
@@ -127,6 +138,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "javelin",
+    source: SOURCE_BASE_BOOK,
     name: "Azagaia",
     proficiency: "simple",
     group: "ranged",
@@ -143,6 +155,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "light-crossbow",
+    source: SOURCE_BASE_BOOK,
     name: "Besta leve",
     proficiency: "simple",
     group: "ranged",
@@ -159,6 +172,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "sling",
+    source: SOURCE_BASE_BOOK,
     name: "Funda",
     proficiency: "simple",
     group: "ranged",
@@ -172,10 +186,13 @@ export const weapons = Object.freeze([
     usesStrengthForDamage: true,
     spaces: 1,
     ammunition: "stones",
+    // Sem pedras adequadas, o dano da funda cai um passo.
+    improperAmmunitionDamageSteps: 1,
     reloadAction: "movement",
   },
   {
     id: "shortbow",
+    source: SOURCE_BASE_BOOK,
     name: "Arco curto",
     proficiency: "simple",
     group: "ranged",
@@ -193,6 +210,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "handaxe",
+    source: SOURCE_BASE_BOOK,
     name: "Machadinha",
     proficiency: "martial",
     group: "melee",
@@ -208,6 +226,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "scimitar",
+    source: SOURCE_BASE_BOOK,
     name: "Cimitarra",
     proficiency: "martial",
     group: "melee",
@@ -222,6 +241,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "longsword",
+    source: SOURCE_BASE_BOOK,
     name: "Espada longa",
     proficiency: "martial",
     group: "melee",
@@ -235,6 +255,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "rapier",
+    source: SOURCE_BASE_BOOK,
     name: "Florete",
     proficiency: "martial",
     group: "melee",
@@ -249,6 +270,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "battleaxe",
+    source: SOURCE_BASE_BOOK,
     name: "Machado de batalha",
     proficiency: "martial",
     group: "melee",
@@ -262,6 +284,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "flail",
+    source: SOURCE_BASE_BOOK,
     name: "Mangual",
     proficiency: "martial",
     group: "melee",
@@ -277,6 +300,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "warhammer",
+    source: SOURCE_BASE_BOOK,
     name: "Martelo de guerra",
     proficiency: "martial",
     group: "melee",
@@ -290,6 +314,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "pick",
+    source: SOURCE_BASE_BOOK,
     name: "Picareta",
     proficiency: "martial",
     group: "melee",
@@ -303,6 +328,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "trident",
+    source: SOURCE_BASE_BOOK,
     name: "Tridente",
     proficiency: "martial",
     group: "melee",
@@ -320,6 +346,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "halberd",
+    source: SOURCE_BASE_BOOK,
     name: "Alabarda",
     proficiency: "martial",
     group: "melee",
@@ -335,6 +362,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "falchion",
+    source: SOURCE_BASE_BOOK,
     name: "Alfange",
     proficiency: "martial",
     group: "melee",
@@ -348,6 +376,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "scythe",
+    source: SOURCE_BASE_BOOK,
     name: "Gadanho",
     proficiency: "martial",
     group: "melee",
@@ -361,6 +390,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "lance",
+    source: SOURCE_BASE_BOOK,
     name: "Lança montada",
     proficiency: "martial",
     group: "melee",
@@ -378,6 +408,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "greataxe",
+    source: SOURCE_BASE_BOOK,
     name: "Machado de guerra",
     proficiency: "martial",
     group: "melee",
@@ -391,6 +422,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "maul",
+    source: SOURCE_BASE_BOOK,
     name: "Marreta",
     proficiency: "martial",
     group: "melee",
@@ -404,6 +436,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "greatsword",
+    source: SOURCE_BASE_BOOK,
     name: "Montante",
     proficiency: "martial",
     group: "melee",
@@ -417,6 +450,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "longbow",
+    source: SOURCE_BASE_BOOK,
     name: "Arco longo",
     proficiency: "martial",
     group: "ranged",
@@ -435,6 +469,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "heavy-crossbow",
+    source: SOURCE_BASE_BOOK,
     name: "Besta pesada",
     proficiency: "martial",
     group: "ranged",
@@ -451,6 +486,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "whip",
+    source: SOURCE_BASE_BOOK,
     name: "Chicote",
     proficiency: "exotic",
     group: "melee",
@@ -468,6 +504,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "bastard-sword",
+    source: SOURCE_BASE_BOOK,
     name: "Espada bastarda",
     proficiency: "exotic",
     group: "melee",
@@ -478,10 +515,12 @@ export const weapons = Object.freeze([
     critical: "19",
     damageType: "slashing",
     abilities: ["Adaptável"],
+    alternateUse: { proficiency: "martial", hands: 2, size: "two-handed" },
     spaces: 1,
   },
   {
     id: "katana",
+    source: SOURCE_BASE_BOOK,
     name: "Katana",
     proficiency: "exotic",
     group: "melee",
@@ -492,10 +531,12 @@ export const weapons = Object.freeze([
     critical: "19",
     damageType: "slashing",
     abilities: ["Adaptável", "Ágil"],
+    alternateUse: { proficiency: "martial", hands: 2, size: "two-handed" },
     spaces: 1,
   },
   {
     id: "dwarven-axe",
+    source: SOURCE_BASE_BOOK,
     name: "Machado anão",
     proficiency: "exotic",
     group: "melee",
@@ -510,6 +551,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "spiked-chain",
+    source: SOURCE_BASE_BOOK,
     name: "Corrente de espinhos",
     proficiency: "exotic",
     group: "melee",
@@ -527,6 +569,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "minotaur-axe",
+    source: SOURCE_BASE_BOOK,
     name: "Machado táurico",
     proficiency: "exotic",
     group: "melee",
@@ -541,6 +584,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "net",
+    source: SOURCE_BASE_BOOK,
     name: "Rede",
     proficiency: "exotic",
     group: "ranged",
@@ -576,6 +620,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "pistol",
+    source: SOURCE_BASE_BOOK,
     name: "Pistola",
     proficiency: "firearms",
     group: "ranged",
@@ -592,6 +637,7 @@ export const weapons = Object.freeze([
   },
   {
     id: "musket",
+    source: SOURCE_BASE_BOOK,
     name: "Mosquete",
     proficiency: "firearms",
     group: "ranged",

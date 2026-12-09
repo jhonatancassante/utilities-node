@@ -13,7 +13,6 @@ export function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
     intelligenceSkills: draft.intelligenceSkills || [],
     originSkills: draft.originSkills || [],
     versatilitySkills: draft.versatilitySkills || [],
-    deformitySkills: draft.deformitySkills || [],
     gameMasterSkill: draft.originSpecialSelections?.gameMasterSkill
       ? [draft.originSpecialSelections.gameMasterSkill]
       : [],

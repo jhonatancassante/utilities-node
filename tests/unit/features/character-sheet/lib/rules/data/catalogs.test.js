@@ -357,6 +357,31 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
 
       expect(invalid.map(({ id }) => id)).toEqual([]);
     });
+
+    test("aprimoramentos têm custo em PM e nunca 'Truque' fora do 1º círculo", () => {
+      const invalid = spells.flatMap(({ type, id, enhancements = [] }) =>
+        enhancements
+          .filter(({ cost }) => !/^\+\d+ PM/.test(cost) && cost !== "Truque")
+          .map(({ cost }) => `${type}:${id}:${cost}`),
+      );
+
+      expect(invalid).toEqual([]);
+    });
+
+    test("conferências com o Jogo do Ano v1.3", () => {
+      const find = (type, id) =>
+        spells.find((spell) => spell.type === type && spell.id === id);
+
+      expect(find("arcane", "marionete").circle).toBe(4);
+      expect(find("divine", "muralha-de-ossos")).toBeDefined();
+      expect(find("arcane", "relampago-flamejante-de-reynard")).toMatchObject({
+        execution: "duas rodadas",
+      });
+      expect(find("divine", "furia-do-panteao")).toMatchObject({
+        area: "cubo de 90 m",
+      });
+      expect(find("arcane", "mata-dragao").range).toBe("pessoal");
+    });
   });
 
   describe("Raças", () => {
@@ -433,6 +458,31 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
         "Adaptável",
         "Ágil",
       ]);
+    });
+  });
+
+  describe("Correções do Jogo do Ano v1.3", () => {
+    test("listas de perícias de classe e arma alternativa", () => {
+      const byId = (id) => classes[id];
+
+      expect(byId("inventor").trainedSkills.chooseFrom).not.toContain(
+        "nobility",
+      );
+      expect(byId("fighter").trainedSkills.fixed ?? []).not.toContain(
+        "survival",
+      );
+      expect(JSON.stringify(byId("noble").trainedSkills)).toContain(
+        "intimidation",
+      );
+      expect(
+        weapons.find(({ id }) => id === "katana").alternateUse,
+      ).toMatchObject({ hands: 2 });
+    });
+
+    test("nenhum material usa a grafia 'lefou' em efeitos de lefeu", () => {
+      expect(
+        JSON.stringify(specialMaterials).match(/lefou/gi)?.length ?? 0,
+      ).toBeLessThanOrEqual(1);
     });
   });
 });

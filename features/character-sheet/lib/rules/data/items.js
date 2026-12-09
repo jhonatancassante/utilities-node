@@ -1,3 +1,6 @@
+import { itemEffects } from "./item-effects.js";
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 export const equipmentItems = Object.freeze(
   [
     ["holy-water", "Água benta", "adventure", 10, 0.5],
@@ -142,8 +145,10 @@ export const equipmentItems = Object.freeze(
   ].map(([id, name, category, price, spaces]) => ({
     id,
     name,
+    source: SOURCE_BASE_BOOK,
     category,
     price,
     spaces,
+    ...itemEffects[id],
   })),
 );

@@ -3,12 +3,9 @@ export const paladinPowers = [
     id: "sacred-weapon",
     name: "Arma Sagrada",
     requirements: ["devotee-except:lena,marah"],
-    effect: {
-      divineStrikeDamageDie: "d12",
-      requiresDeityFavoredWeapon: true,
-    },
+    effect: { divineStrikeDie: "d12", requiresDeityFavoredWeapon: true },
     effectDescription:
-      "Quando usa Golpe Divino com a arma preferida da divindade, o dado de dano do Golpe Divino aumenta para d12.",
+      "Ao usar Golpe Divino para atacar com a arma preferida da sua divindade, o dado de dano de Golpe Divino aumenta para d12.",
   },
   {
     id: "attribute-increase",
@@ -23,123 +20,201 @@ export const paladinPowers = [
     id: "anti-magic-aura",
     name: "Aura Antimagia",
     requirements: ["class-level:14"],
-    effect: { auraSuppressesMagic: true },
+    effect: {
+      requiresAura: true,
+      rerollSavesVsMagic: true,
+      affects: "you and allies in aura",
+    },
     effectDescription:
-      "Enquanto a aura estiver ativa, interfere em efeitos mágicos próximos.",
+      "Enquanto sua aura estiver ativa, você e os aliados dentro dela podem rolar novamente qualquer teste de resistência contra magia recém realizado.",
   },
   {
     id: "burning-aura",
     name: "Aura Ardente",
     requirements: ["class-level:10"],
-    effect: { auraDamage: "5 + charisma", damageType: "light" },
-    effectDescription: "A aura causa dano de luz a inimigos próximos.",
+    effect: {
+      requiresAura: true,
+      damageType: "light",
+      damage: "5+charisma",
+      appliesTo: ["spirits", "undead"],
+      timing: "start-of-your-turn",
+    },
+    effectDescription:
+      "Enquanto sua aura estiver ativa, no início de cada turno seu, espíritos e mortos-vivos à sua escolha dentro dela sofrem dano de luz igual a 5 + seu Carisma.",
   },
   {
     id: "healing-aura",
     name: "Aura de Cura",
     requirements: ["class-level:6"],
-    effect: { auraHealing: "charisma" },
-    effectDescription: "A aura restaura PV de aliados próximos.",
+    effect: {
+      requiresAura: true,
+      healing: "5+charisma",
+      timing: "start-of-your-turn",
+      affects: "you and chosen allies",
+    },
+    effectDescription:
+      "Enquanto sua aura estiver ativa, no início dos seus turnos, você e os aliados à sua escolha dentro dela recuperam PV iguais a 5 + seu Carisma.",
   },
   {
     id: "invincibility-aura",
     name: "Aura de Invencibilidade",
     requirements: ["class-level:18"],
-    effect: { auraDamageReduction: true },
-    effectDescription: "A aura protege você e seus aliados contra dano.",
+    effect: {
+      requiresAura: true,
+      ignoreFirstDamageInScene: true,
+      affects: "you and allies in aura",
+    },
+    effectDescription:
+      "Enquanto sua aura estiver ativa, você ignora o primeiro dano que sofrer na cena, e o mesmo vale para os aliados dentro dela.",
   },
   {
     id: "powerful-aura",
     name: "Aura Poderosa",
     requirements: ["class-level:6"],
-    effect: { auraRadius: 30 },
-    effectDescription: "Aumenta o raio da aura para 30 m.",
+    effect: { auraRadius: "30 m" },
+    effectDescription: "O raio da sua aura aumenta para 30 m.",
   },
   {
     id: "judgment-salvation",
     name: "Julgamento Divino: Salvação",
     requirements: [],
-    effect: { manaCost: 2, markEnemy: true, allyProtection: true },
+    effect: {
+      judgment: true,
+      manaCost: 2,
+      range: "short",
+      healOnMeleeHit: 5,
+      duration: "scene",
+    },
     effectDescription:
-      "Marca um inimigo e protege aliados contra seus ataques.",
+      "Julgamento Divino. Você gasta 2 PM e marca um inimigo em alcance curto. Até o fim da cena, quando acerta um ataque corpo a corpo nele, recupera 5 PV.",
   },
   {
     id: "divine-glow",
     name: "Fulgor Divino",
     requirements: [],
-    effect: { divineStrikeAffectsNearbyEnemies: true },
+    effect: {
+      trigger: "divine-strike",
+      condition: "dazzled",
+      range: "short",
+      duration: "until start of your next turn",
+    },
     effectDescription:
-      "Amplia o efeito do Golpe Divino para atingir inimigos próximos.",
+      "Quando usa Golpe Divino, todos os inimigos em alcance curto ficam ofuscados até o início do seu próximo turno.",
   },
   {
     id: "judgment-remorse",
     name: "Julgamento Divino: Arrependimento",
     requirements: [],
-    effect: { markedEnemyNextAttackPenalty: true },
-    effectDescription: "Marca um inimigo e pune sua próxima agressão.",
+    effect: {
+      judgment: true,
+      manaCost: 2,
+      range: "short",
+      resistance: "Vontade (CD Car)",
+      condition: "stunned",
+      oncePerScene: true,
+    },
+    effectDescription:
+      "Julgamento Divino. Você gasta 2 PM e marca um inimigo em alcance curto. Na próxima vez que ele acertar um ataque em você ou em um aliado, faz teste de Vontade (CD Car); se falhar, fica atordoado no próximo turno dele (uma vez por cena).",
   },
   {
     id: "judgment-vindication",
     name: "Julgamento Divino: Vindicação",
     requirements: [],
-    effect: { markedEnemyDamageRetaliation: true },
+    effect: {
+      judgment: true,
+      manaCost: 2,
+      attackBonus: 1,
+      damageBonus: "1d8",
+      otherTargetsAttackPenalty: -5,
+      scalesEvery: 5,
+      extraManaPerStep: 1,
+    },
     effectDescription:
-      "Retalia contra inimigo marcado quando ele causa dano a você ou aliados.",
+      "Julgamento Divino. Você gasta 2 PM e marca um inimigo que tenha causado dano a você ou aos seus aliados na cena: recebe +1 em ataque e +1d8 de dano contra ele, mas –5 em ataques contra outros alvos. No 5º nível e a cada cinco níveis seguintes, pode pagar +1 PM para aumentar o bônus de ataque em +1 e o de dano em +1d8. O efeito termina se o alvo ficar inconsciente.",
   },
   {
     id: "judgment-authority",
     name: "Julgamento Divino: Autoridade",
     requirements: [],
-    effect: { willSaveOrObey: true },
+    effect: {
+      judgment: true,
+      manaCost: 1,
+      range: "short",
+      opposedTest: "Diplomacia x Vontade",
+      oncePerScene: true,
+      mental: true,
+    },
     effectDescription:
-      "Pode compelir um inimigo a obedecer a uma ordem simples após falhar em Vontade.",
+      "Julgamento Divino. Você gasta 1 PM e comanda uma criatura em alcance curto, com teste de Diplomacia oposto ao de Vontade dela. Se vencer, ela obedece a um comando simples, como “pare” ou “largue a arma” (uma vez por cena). Efeito mental.",
   },
   {
     id: "judgment-zeal",
     name: "Julgamento Divino: Zelo",
     requirements: [],
-    effect: { doubleMovementTowardMarkedTarget: true },
+    effect: {
+      judgment: true,
+      manaCost: 1,
+      range: "long",
+      doubleMovementTowardTarget: true,
+      duration: "scene",
+    },
     effectDescription:
-      "Dobra o deslocamento ao se mover na direção do alvo marcado.",
+      "Julgamento Divino. Você gasta 1 PM e marca um alvo em alcance longo. Pelo resto da cena, ao se mover na direção dele, você usa o dobro do seu deslocamento.",
   },
   {
     id: "judgment-courage",
     name: "Julgamento Divino: Coragem",
     requirements: [],
     effect: {
+      judgment: true,
       manaCost: 2,
+      range: "short",
       fearImmunity: true,
-      attackBonusAgainstHighestNdEnemy: 2,
+      attackBonusAgainstHighestCR: 2,
     },
     effectDescription:
-      "Inspira uma criatura, tornando-a imune a medo e concedendo +2 em ataques contra o inimigo de maior ND.",
+      "Julgamento Divino. Você gasta 2 PM para inspirar coragem em uma criatura em alcance curto (você inclusive): ela fica imune a efeitos de medo e recebe +2 em ataques contra o inimigo de maior ND da cena.",
   },
   {
     id: "judgment-illumination",
     name: "Julgamento Divino: Iluminação",
     requirements: [],
-    effect: { temporaryManaOnHitMarkedTarget: 2, oncePerScene: true },
+    effect: {
+      judgment: true,
+      range: "short",
+      temporaryManaOnMeleeHit: 2,
+      oncePerScene: true,
+    },
     effectDescription:
-      "Marca inimigo e concede 2 PM temporários ao acertá-lo em combate corpo a corpo.",
+      "Julgamento Divino. Você marca um inimigo em alcance curto. Ao acertar um ataque corpo a corpo nele, recebe 2 PM temporários. Só pode proferir este julgamento uma vez por cena.",
   },
   {
     id: "judgment-justice",
     name: "Julgamento Divino: Justiça",
     requirements: [],
     effect: {
+      judgment: true,
       manaCost: 2,
-      markedEnemyRetaliationDamage: "half-damage-as-light",
+      range: "short",
+      resistance: "Vontade (CD Car)",
+      damageType: "light",
+      reflectedDamage: "half",
     },
     effectDescription:
-      "Marca inimigo; se ele causar dano a você ou aliado, pode sofrer dano de luz equivalente à metade do dano causado.",
+      "Julgamento Divino. Você gasta 2 PM e marca um inimigo em alcance curto. Na próxima vez que ele causar dano em você ou em um aliado, faz teste de Vontade (CD Car); se falhar, sofre dano de luz igual à metade do dano que causou.",
   },
   {
     id: "judgment-liberation",
     name: "Julgamento Divino: Libertação",
     requirements: [],
-    effect: { manaCost: 5, removeNegativeCondition: true },
+    effect: {
+      judgment: true,
+      manaCost: 5,
+      range: "short",
+      removesNegativeCondition: true,
+    },
     effectDescription:
-      "Remove uma condição negativa de uma criatura em alcance curto.",
+      "Julgamento Divino. Você gasta 5 PM para cancelar uma condição negativa qualquer (como abalado ou paralisado) que esteja afetando uma criatura em alcance curto.",
   },
   {
     id: "prayer",
@@ -154,40 +229,49 @@ export const paladinPowers = [
     id: "virtue-charity",
     name: "Virtude Paladinesca: Caridade",
     requirements: [],
-    effect: { allyTargetedPaladinAbilityCostReduction: 1 },
+    effect: { virtue: true, allyTargetedAbilityCostReduction: 1 },
     effectDescription:
-      "Reduz em 1 PM o custo de habilidades de paladino que tenham um aliado como alvo.",
+      "Virtude Paladinesca. O custo das suas habilidades de paladino que tenham um aliado como alvo é reduzido em 1 PM.",
   },
   {
     id: "virtue-chastity",
     name: "Virtude Paladinesca: Castidade",
     requirements: [],
-    effect: { immunityToEnchantment: true, insightBonusToDetectBluff: 5 },
+    effect: {
+      virtue: true,
+      enchantmentImmunity: true,
+      insightBonusToDetectBluff: 5,
+    },
     effectDescription:
-      "Torna-se imune a encantamento e recebe +5 em Intuição para perceber blefes.",
+      "Virtude Paladinesca. Você fica imune a efeitos de encantamento e recebe +5 em Intuição para perceber blefes.",
   },
   {
     id: "virtue-compassion",
     name: "Virtude Paladinesca: Compaixão",
     requirements: [],
-    effect: { layOnHandsRange: "short", healingPerMana: "2d6+1" },
+    effect: { virtue: true, layOnHandsRange: "short", healingPerMana: "2d6+1" },
     effectDescription:
-      "Permite usar Cura pelas Mãos em alcance curto e cura 2d6+1 por PM.",
+      "Virtude Paladinesca. Você pode usar Cura pelas Mãos em alcance curto e, para cada PM gasto, cura 2d6+1 em vez de 1d8+1.",
   },
   {
     id: "virtue-humility",
     name: "Virtude Paladinesca: Humildade",
     requirements: [],
-    effect: { firstRoundPrayerTemporaryMana: "charisma" },
+    effect: {
+      virtue: true,
+      firstRoundActionType: "full",
+      temporaryManaAttribute: "charisma",
+      duration: "scene",
+    },
     effectDescription:
-      "Na primeira rodada, pode rezar para receber PM temporários iguais ao Carisma até o fim da cena.",
+      "Virtude Paladinesca. Na primeira rodada de um combate, você pode gastar uma ação completa para rezar e pedir orientação, recebendo PM temporários iguais ao seu Carisma até o fim da cena.",
   },
   {
     id: "virtue-temperance",
     name: "Virtude Paladinesca: Temperança",
     requirements: [],
-    effect: { consumableItemsProvideTwoUses: true },
+    effect: { virtue: true, consumableDoses: 2 },
     effectDescription:
-      "Alimentos, itens alquímicos e poções consumidos por você rendem duas doses.",
+      "Virtude Paladinesca. Ao ingerir alimento, item alquímico ou poção, você consome só metade: cada item rende duas doses para você.",
   },
 ];

@@ -1,6 +1,8 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
 export const classes = Object.freeze({
   arcanist: {
     id: "arcanist",
+    source: SOURCE_BASE_BOOK,
     name: "Arcanista",
     hitPoints: { initial: 8, perLevel: 2 },
     mana: { perLevel: 6, attributeChoice: ["intelligence", "charisma"] },
@@ -31,6 +33,7 @@ export const classes = Object.freeze({
   },
   barbarian: {
     id: "barbarian",
+    source: SOURCE_BASE_BOOK,
     name: "Bárbaro",
     hitPoints: { initial: 24, perLevel: 6 },
     mana: { perLevel: 3 },
@@ -55,6 +58,7 @@ export const classes = Object.freeze({
   },
   bard: {
     id: "bard",
+    source: SOURCE_BASE_BOOK,
     name: "Bardo",
     hitPoints: { initial: 12, perLevel: 3 },
     mana: { perLevel: 4, attribute: "charisma" },
@@ -86,6 +90,7 @@ export const classes = Object.freeze({
   },
   buccaneer: {
     id: "buccaneer",
+    source: SOURCE_BASE_BOOK,
     name: "Bucaneiro",
     hitPoints: { initial: 16, perLevel: 4 },
     mana: { perLevel: 3 },
@@ -115,6 +120,7 @@ export const classes = Object.freeze({
   },
   hunter: {
     id: "hunter",
+    source: SOURCE_BASE_BOOK,
     name: "Caçador",
     hitPoints: { initial: 16, perLevel: 4 },
     mana: { perLevel: 4 },
@@ -143,6 +149,7 @@ export const classes = Object.freeze({
   },
   knight: {
     id: "knight",
+    source: SOURCE_BASE_BOOK,
     name: "Cavaleiro",
     hitPoints: { initial: 20, perLevel: 5 },
     mana: { perLevel: 3 },
@@ -167,6 +174,7 @@ export const classes = Object.freeze({
   },
   cleric: {
     id: "cleric",
+    source: SOURCE_BASE_BOOK,
     name: "Clérigo",
     hitPoints: { initial: 16, perLevel: 4 },
     mana: { perLevel: 5, attribute: "wisdom" },
@@ -192,6 +200,7 @@ export const classes = Object.freeze({
   },
   druid: {
     id: "druid",
+    source: SOURCE_BASE_BOOK,
     name: "Druida",
     hitPoints: { initial: 16, perLevel: 4 },
     mana: { perLevel: 4, attribute: "wisdom" },
@@ -219,6 +228,7 @@ export const classes = Object.freeze({
   },
   warrior: {
     id: "warrior",
+    source: SOURCE_BASE_BOOK,
     name: "Guerreiro",
     hitPoints: { initial: 20, perLevel: 5 },
     mana: { perLevel: 3 },
@@ -245,6 +255,7 @@ export const classes = Object.freeze({
   },
   inventor: {
     id: "inventor",
+    source: SOURCE_BASE_BOOK,
     name: "Inventor",
     hitPoints: { initial: 12, perLevel: 3 },
     mana: { perLevel: 4 },
@@ -260,7 +271,6 @@ export const classes = Object.freeze({
         "investigation",
         "fight",
         "mysticism",
-        "nobility",
         "piloting",
         "perception",
         "aim",
@@ -271,6 +281,7 @@ export const classes = Object.freeze({
   },
   rogue: {
     id: "rogue",
+    source: SOURCE_BASE_BOOK,
     name: "Ladino",
     hitPoints: { initial: 12, perLevel: 3 },
     mana: { perLevel: 4 },
@@ -303,6 +314,7 @@ export const classes = Object.freeze({
   },
   fighter: {
     id: "fighter",
+    source: SOURCE_BASE_BOOK,
     name: "Lutador",
     hitPoints: { initial: 20, perLevel: 5 },
     mana: { perLevel: 3 },
@@ -320,7 +332,7 @@ export const classes = Object.freeze({
         "craft",
         "perception",
         "aim",
-        "survival",
+        "reflexes",
       ],
     },
     proficiencies: [],
@@ -328,6 +340,7 @@ export const classes = Object.freeze({
   },
   noble: {
     id: "noble",
+    source: SOURCE_BASE_BOOK,
     name: "Nobre",
     hitPoints: { initial: 16, perLevel: 4 },
     mana: { perLevel: 4 },
@@ -337,6 +350,8 @@ export const classes = Object.freeze({
       chooseGroups: [["diplomacy", "intimidation"]],
       chooseFrom: [
         "animalHandling",
+        "diplomacy",
+        "intimidation",
         "performance",
         "ride",
         "knowledge",
@@ -359,6 +374,7 @@ export const classes = Object.freeze({
   },
   paladin: {
     id: "paladin",
+    source: SOURCE_BASE_BOOK,
     name: "Paladino",
     hitPoints: { initial: 20, perLevel: 5 },
     mana: { perLevel: 3 },

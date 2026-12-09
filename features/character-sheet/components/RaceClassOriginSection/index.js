@@ -1,4 +1,5 @@
 import SelectField from "@/components/SelectField";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ClassSection from "@/features/character-sheet/components/ClassSection";
 import RaceSection from "@/features/character-sheet/components/RaceSection";
 import { sortedOptions } from "@/features/character-sheet/lib/creation-view.js";
@@ -21,49 +22,40 @@ function RaceClassOriginSection({ character }) {
       description="Defina de onde veio e como enfrentará o mundo."
     >
       <SheetFieldGrid>
-        <SelectField
+        <PowerChoiceList
           label="Raça"
+          name="Raça"
+          allowEmpty={false}
           errorId="race-selection-error"
           error={getFieldErrors("escolha uma raça").join(" ")}
-          value={draft.raceId}
-          onChange={(event) => actions.changeRace(event.target.value)}
-        >
-          {Object.values(races)
-            .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-            .map((race) => (
-              <option value={race.id} key={race.id}>
-                {race.name}
-              </option>
-            ))}
-        </SelectField>
-        <SelectField
+          options={Object.values(races).sort((a, b) =>
+            a.name.localeCompare(b.name, "pt-BR"),
+          )}
+          selected={draft.raceId}
+          onChange={actions.changeRace}
+        />
+        <PowerChoiceList
           label="Classe"
-          value={draft.classId}
-          onChange={(event) => actions.changeClass(event.target.value)}
-        >
-          {sortedOptions(classes).map((characterClass) => (
-            <option value={characterClass.id} key={characterClass.id}>
-              {characterClass.name}
-            </option>
-          ))}
-        </SelectField>
+          name="Classe"
+          allowEmpty={false}
+          options={sortedOptions(classes)}
+          selected={draft.classId}
+          onChange={actions.changeClass}
+        />
         {draft.raceId !== "golem" && (
-          <SelectField
+          <PowerChoiceList
             label="Origem"
+            name="Origem"
             errorId="origin-selection-error"
             error={getFieldErrors("escolha uma origem").join(" ")}
-            value={draft.originId}
-            onChange={(event) => actions.changeOrigin(event.target.value)}
-          >
-            <option value="">Selecione uma origem</option>
-            {[...origins]
-              .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-              .map((origin) => (
-                <option value={origin.id} key={origin.id}>
-                  {origin.name}
-                </option>
-              ))}
-          </SelectField>
+            emptyLabel="Selecione uma origem"
+            allowEmpty={false}
+            options={[...origins].sort((a, b) =>
+              a.name.localeCompare(b.name, "pt-BR"),
+            )}
+            selected={draft.originId}
+            onChange={actions.changeOrigin}
+          />
         )}
         {draft.classId === "arcanist" && (
           <SelectField

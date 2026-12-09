@@ -138,7 +138,7 @@ export const raceFeatureDescriptions = Object.freeze({
   thrower: {
     name: "Arremessador",
     description:
-      "Quando faz um ataque à distância com funda ou arma de arremesso, o dano aumenta em uma categoria.",
+      "Quando faz um ataque à distância com funda ou arma de arremesso, o dano aumenta em um passo.",
   },
   "small-and-stout": {
     name: "Pequeno e Rechonchudo",

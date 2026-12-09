@@ -6,7 +6,11 @@ import {
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.js";
 import { barbarianTotems } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import {
+  spellsByName as spells,
+  toSpellChoiceOptions,
+} from "@/features/character-sheet/lib/spell-options.js";
+import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
 import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 import {
@@ -19,17 +23,16 @@ import styles from "./index.module.css";
 
 function LevelPowerFields({ progress, level }) {
   const {
-    selectedSchoolsByClass,
     allSelectedKnownSpellIds,
     handlePowerTypeChange,
     handlePowerChange,
     updatePowerOption,
+    deityId,
   } = progress;
   const {
     entry,
     index,
     context,
-    classId,
     classLevel,
     powerType,
     powerOptions,
@@ -75,17 +78,14 @@ function LevelPowerFields({ progress, level }) {
           )}
           {selectedPower?.effect?.learnSpell &&
             typeof selectedPower.effect.learnSpell === "object" && (
-              <SelectField
+              <PowerChoiceList
                 label="Magia aprendida por este poder"
+                name="Magia aprendida por este poder"
                 compact
-                value={entry.power?.options?.spellId || ""}
-                onChange={(event) =>
-                  updatePowerOption(index, "spellId", event.target.value)
-                }
-              >
-                <option value="">Selecione uma magia</option>
-                {spells
-                  .filter((spell) => {
+                allowEmpty={false}
+                emptyLabel="Selecione uma magia"
+                options={toSpellChoiceOptions(
+                  spells.filter((spell) => {
                     const rule = selectedPower.effect.learnSpell;
                     const schools = Array.isArray(rule.school)
                       ? rule.school
@@ -94,56 +94,44 @@ function LevelPowerFields({ progress, level }) {
                       ? rule.type
                       : [rule.type];
                     return (
+                      isSpellAllowedForDeity(spell.id, deityId) &&
                       (!schools[0] || schools.includes(spell.school)) &&
                       (!types[0] || types.includes(spell.type)) &&
-                      (!selectedSchoolsByClass[classId]?.length ||
-                        selectedSchoolsByClass[classId].includes(
-                          spell.school,
-                        )) &&
                       spell.circle <=
                         (context.character.maximumSpellCircle || 1)
                     );
-                  })
-                  .map((spell) => (
-                    <option key={`${spell.type}-${spell.id}`} value={spell.id}>
-                      {spell.name} ({spell.circle}º círculo)
-                    </option>
-                  ))}
-              </SelectField>
+                  }),
+                )}
+                selected={entry.power?.options?.spellId || ""}
+                onChange={(value) => updatePowerOption(index, "spellId", value)}
+              />
             )}
           {["magic-trick", "prayer"].includes(entry.power?.id) && (
-            <SelectField
+            <PowerChoiceList
               label={
                 entry.power.id === "magic-trick"
                   ? "Magia aprendida pelo Truque Mágico"
                   : "Magia divina aprendida por Orar"
               }
+              name="Magia aprendida"
               compact
-              value={entry.power?.options?.spellId || ""}
-              onChange={(event) =>
-                updatePowerOption(index, "spellId", event.target.value)
-              }
-            >
-              <option value="">Selecione uma magia</option>
-              {spells
-                .filter((spell) =>
-                  entry.power.id === "magic-trick"
-                    ? spell.circle <= 2
-                    : spell.type === "divine" && spell.circle === 1,
-                )
-                .map((spell) => (
-                  <option
-                    key={`${spell.type}-${spell.id}`}
-                    value={spell.id}
-                    disabled={
-                      allSelectedKnownSpellIds.includes(spell.id) &&
-                      entry.power?.options?.spellId !== spell.id
-                    }
-                  >
-                    {spell.name} ({spell.circle}º círculo)
-                  </option>
-                ))}
-            </SelectField>
+              allowEmpty={false}
+              emptyLabel="Selecione uma magia"
+              options={toSpellChoiceOptions(
+                spells.filter(
+                  (spell) =>
+                    isSpellAllowedForDeity(spell.id, deityId) &&
+                    (entry.power.id === "magic-trick"
+                      ? spell.type === "arcane" && spell.circle === 1
+                      : spell.type === "divine" && spell.circle === 1),
+                ),
+                (spell) =>
+                  allSelectedKnownSpellIds.includes(spell.id) &&
+                  entry.power?.options?.spellId !== spell.id,
+              )}
+              selected={entry.power?.options?.spellId || ""}
+              onChange={(value) => updatePowerOption(index, "spellId", value)}
+            />
           )}
           {entry.power?.id === "spirit-totem" &&
             entry.power?.options?.totemId && (

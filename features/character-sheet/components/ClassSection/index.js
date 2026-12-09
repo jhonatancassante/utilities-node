@@ -1,3 +1,4 @@
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import FieldError from "@/components/FieldError";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
@@ -8,7 +9,11 @@ import {
   spellSchoolOptions,
 } from "@/features/character-sheet/lib/creation-view.js";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import {
+  spellsByName as spells,
+  toSpellChoiceOptions,
+} from "@/features/character-sheet/lib/spell-options.js";
+import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
 
 import {
   SheetFieldGrid,
@@ -194,6 +199,7 @@ function ClassSection({ character }) {
                     const selectedSpell = selectedSpells[index] || "";
                     const availableSpells = spells.filter(
                       (spell) =>
+                        isSpellAllowedForDeity(spell.id, draft.deityId) &&
                         spell.type === initialSpellcastingProgress.type &&
                         spell.circle <=
                           initialSpellcastingProgress.maximumCircle &&
@@ -204,39 +210,34 @@ function ClassSection({ character }) {
                     );
 
                     return (
-                      <SelectField
+                      <PowerChoiceList
                         label={<>Magia conhecida {index + 1}</>}
+                        name={`Magia conhecida ${index + 1}`}
                         key={index}
+                        allowEmpty={false}
+                        emptyLabel="Selecione uma magia"
                         errorId={"initial-known-spell-" + index}
                         error={
                           hasStarted && !selectedSpell
                             ? "Escolha uma magia para este espaço."
                             : ""
                         }
-                        value={selectedSpell}
-                        onChange={(event) =>
+                        options={toSpellChoiceOptions(
+                          availableSpells,
+                          (spell) =>
+                            selectedSpells.includes(spell.id) &&
+                            selectedSpell !== spell.id,
+                        )}
+                        selected={selectedSpell}
+                        onChange={(value) =>
                           actions.setSpellSelection(
                             "knownSpellsByClass",
                             draft.classId,
                             index,
-                            event.target.value,
+                            value,
                           )
                         }
-                      >
-                        <option value="">Selecione uma magia</option>
-                        {availableSpells.map((spell) => (
-                          <option
-                            key={`${spell.type}-${spell.id}`}
-                            value={spell.id}
-                            disabled={
-                              selectedSpells.includes(spell.id) &&
-                              selectedSpell !== spell.id
-                            }
-                          >
-                            {spell.name} ({spell.circle}º círculo)
-                          </option>
-                        ))}
-                      </SelectField>
+                      />
                     );
                   },
                 )}

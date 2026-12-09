@@ -1,15 +1,21 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
+
 export const armors = Object.freeze([
   {
     id: "padded-armor",
+    source: SOURCE_BASE_BOOK,
     name: "Armadura acolchoada",
     category: "light",
     price: 5,
     defenseBonus: 1,
     armorPenalty: 0,
     spaces: 2,
+    // A túnica acolchoada protege o corpo todo: +2 em Fortitude enquanto vestida.
+    savingThrowBonuses: { fortitude: 2 },
   },
   {
     id: "leather-armor",
+    source: SOURCE_BASE_BOOK,
     name: "Armadura de couro",
     category: "light",
     price: 20,
@@ -19,6 +25,7 @@ export const armors = Object.freeze([
   },
   {
     id: "studded-leather",
+    source: SOURCE_BASE_BOOK,
     name: "Couro batido",
     category: "light",
     price: 35,
@@ -28,6 +35,7 @@ export const armors = Object.freeze([
   },
   {
     id: "fur-armor",
+    source: SOURCE_BASE_BOOK,
     name: "Gibão de peles",
     category: "light",
     price: 25,
@@ -37,6 +45,7 @@ export const armors = Object.freeze([
   },
   {
     id: "breastplate",
+    source: SOURCE_BASE_BOOK,
     name: "Couraça",
     category: "light",
     price: 500,
@@ -46,6 +55,7 @@ export const armors = Object.freeze([
   },
   {
     id: "scale-mail",
+    source: SOURCE_BASE_BOOK,
     name: "Brunea",
     category: "heavy",
     price: 50,
@@ -55,6 +65,7 @@ export const armors = Object.freeze([
   },
   {
     id: "chainmail",
+    source: SOURCE_BASE_BOOK,
     name: "Cota de malha",
     category: "heavy",
     price: 150,
@@ -64,6 +75,7 @@ export const armors = Object.freeze([
   },
   {
     id: "splint-mail",
+    source: SOURCE_BASE_BOOK,
     name: "Loriga segmentada",
     category: "heavy",
     price: 250,
@@ -73,6 +85,7 @@ export const armors = Object.freeze([
   },
   {
     id: "half-plate",
+    source: SOURCE_BASE_BOOK,
     name: "Meia armadura",
     category: "heavy",
     price: 600,
@@ -82,6 +95,7 @@ export const armors = Object.freeze([
   },
   {
     id: "full-plate",
+    source: SOURCE_BASE_BOOK,
     name: "Armadura completa",
     category: "heavy",
     price: 3000,
@@ -91,6 +105,8 @@ export const armors = Object.freeze([
   },
   {
     id: "light-shield",
+    source: SOURCE_BASE_BOOK,
+    shieldAttack: { damage: "1d4", damageType: "impact", critical: "x2" },
     name: "Escudo leve",
     category: "shield",
     price: 5,
@@ -100,6 +116,8 @@ export const armors = Object.freeze([
   },
   {
     id: "heavy-shield",
+    source: SOURCE_BASE_BOOK,
+    shieldAttack: { damage: "1d6", damageType: "impact", critical: "x2" },
     name: "Escudo pesado",
     category: "shield",
     price: 15,

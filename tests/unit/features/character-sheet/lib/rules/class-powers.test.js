@@ -178,6 +178,48 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
     });
   });
 
+  describe("Pré-requisitos do Jogo do Ano v1.3", () => {
+    const requirementsOf = (classId, powerId) =>
+      getClassPowers(classId).find(({ id }) => id === powerId).requirements;
+
+    test("Poderes do Lutador seguem a cadeia do livro", () => {
+      expect(requirementsOf("fighter", "grapple")).toEqual([
+        "attribute:intelligence:1",
+        "power:ground-fighter",
+        "class-level:4",
+      ]);
+      expect(requirementsOf("fighter", "immobilization")).toEqual([
+        "power:grapple",
+        "class-level:8",
+      ]);
+      expect(requirementsOf("fighter", "devastating-sequence")).toEqual([
+        "power:brawling",
+        "class-level:12",
+      ]);
+    });
+
+    test("Poderes do Inventor, Ladino e Druida seguem o livro", () => {
+      expect(requirementsOf("inventor", "engineer")).toEqual([
+        "attribute:intelligence:3",
+        "trained:craft-engineer",
+      ]);
+      expect(requirementsOf("inventor", "grenadier")).toEqual([
+        "power:battle-alchemist",
+      ]);
+      expect(requirementsOf("inventor", "potent-invention")).toEqual([]);
+      expect(requirementsOf("rogue", "mana-theft")).toEqual([
+        "power:magic-trick",
+        "class-level:7",
+      ]);
+      expect(requirementsOf("druid", "animal-companion")).toEqual([]);
+    });
+
+    test("Solidez não exige proficiência com escudos", () => {
+      expect(requirementsOf("knight", "solidity")).toEqual([]);
+      expect(requirementsOf("warrior", "solidity")).toEqual([]);
+    });
+  });
+
   describe(".validateClassPowerSelection()", () => {
     test("Usa o nível específico da classe para validar requisitos", () => {
       expect(

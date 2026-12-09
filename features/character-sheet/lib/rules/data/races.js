@@ -1,8 +1,10 @@
+import { SOURCE_BASE_BOOK } from "./sources.js";
 import { raceFeatureDescriptions } from "./race-feature-descriptions.js";
 
 export const races = Object.freeze({
   human: {
     id: "human",
+    source: SOURCE_BASE_BOOK,
     name: "Humano",
     attributeModifiers: {},
     flexibleBonuses: {
@@ -27,6 +29,7 @@ export const races = Object.freeze({
   },
   dwarf: {
     id: "dwarf",
+    source: SOURCE_BASE_BOOK,
     name: "Anão",
     attributeModifiers: { constitution: 2, wisdom: 1, dexterity: -1 },
     features: [
@@ -52,6 +55,7 @@ export const races = Object.freeze({
   },
   dahllan: {
     id: "dahllan",
+    source: SOURCE_BASE_BOOK,
     name: "Dahllan",
     attributeModifiers: { wisdom: 2, dexterity: 1, intelligence: -1 },
     features: ["friend-of-plants", "allihanna-armor", "wild-empathy"],
@@ -69,6 +73,7 @@ export const races = Object.freeze({
   },
   elf: {
     id: "elf",
+    source: SOURCE_BASE_BOOK,
     name: "Elfo",
     attributeModifiers: { intelligence: 2, dexterity: 1, constitution: -1 },
     features: ["grace-of-glorienn", "magical-blood", "elven-senses"],
@@ -82,6 +87,7 @@ export const races = Object.freeze({
   },
   goblin: {
     id: "goblin",
+    source: SOURCE_BASE_BOOK,
     name: "Goblin",
     attributeModifiers: { dexterity: 2, intelligence: 1, charisma: -1 },
     features: ["ingenious", "spelunker", "slender-pest", "street-rat"],
@@ -99,6 +105,7 @@ export const races = Object.freeze({
   },
   lefou: {
     id: "lefou",
+    source: SOURCE_BASE_BOOK,
     name: "Lefou",
     attributeModifiers: { charisma: -1 },
     flexibleBonuses: {
@@ -135,6 +142,7 @@ export const races = Object.freeze({
   },
   minotaur: {
     id: "minotaur",
+    source: SOURCE_BASE_BOOK,
     name: "Minotauro",
     attributeModifiers: { strength: 2, constitution: 1, wisdom: -1 },
     features: ["horns", "rigid-hide", "scent", "fear-of-heights"],
@@ -158,6 +166,7 @@ export const races = Object.freeze({
   },
   qareen: {
     id: "qareen",
+    source: SOURCE_BASE_BOOK,
     name: "Qareen",
     attributeModifiers: { charisma: 2, intelligence: 1, wisdom: -1 },
     features: ["wishes", "elemental-resistance", "mystic-tattoo"],
@@ -180,6 +189,7 @@ export const races = Object.freeze({
   },
   golem: {
     id: "golem",
+    source: SOURCE_BASE_BOOK,
     name: "Golem",
     attributeModifiers: { strength: 2, constitution: 1, charisma: -1 },
     features: [
@@ -218,6 +228,7 @@ export const races = Object.freeze({
   },
   hynne: {
     id: "hynne",
+    source: SOURCE_BASE_BOOK,
     name: "Hynne",
     attributeModifiers: { dexterity: 2, charisma: 1, strength: -1 },
     features: ["thrower", "small-and-stout", "saving-luck"],
@@ -233,6 +244,7 @@ export const races = Object.freeze({
   },
   kliren: {
     id: "kliren",
+    source: SOURCE_BASE_BOOK,
     name: "Kliren",
     attributeModifiers: { intelligence: 2, charisma: 1, strength: -1 },
     features: ["hybrid", "ingenuity", "fragile-bones", "vanguard"],
@@ -249,6 +261,7 @@ export const races = Object.freeze({
   },
   medusa: {
     id: "medusa",
+    source: SOURCE_BASE_BOOK,
     name: "Medusa",
     attributeModifiers: { dexterity: 2, charisma: 1 },
     features: ["spawn-of-megalokk", "venomous-nature", "stunning-gaze"],
@@ -271,6 +284,7 @@ export const races = Object.freeze({
   },
   osteon: {
     id: "osteon",
+    source: SOURCE_BASE_BOOK,
     name: "Osteon",
     attributeModifiers: { constitution: -1 },
     flexibleBonuses: {
@@ -318,6 +332,7 @@ export const races = Object.freeze({
   },
   merfolk: {
     id: "merfolk",
+    source: SOURCE_BASE_BOOK,
     name: "Sereia/Tritão",
     attributeModifiers: {},
     flexibleBonuses: {
@@ -358,6 +373,7 @@ export const races = Object.freeze({
   },
   sylph: {
     id: "sylph",
+    source: SOURCE_BASE_BOOK,
     name: "Sílfide",
     attributeModifiers: { charisma: 2, dexterity: 1, strength: -2 },
     features: ["butterfly-wings", "nature-spirit", "faerie-magic"],
@@ -380,6 +396,7 @@ export const races = Object.freeze({
   },
   suraggel: {
     id: "suraggel",
+    source: SOURCE_BASE_BOOK,
     name: "Suraggel",
     attributeModifiers: {},
     alternativeAttributeSets: {
@@ -414,6 +431,7 @@ export const races = Object.freeze({
   },
   trog: {
     id: "trog",
+    source: SOURCE_BASE_BOOK,
     name: "Trog",
     attributeModifiers: { constitution: 2, strength: 1, intelligence: -1 },
     features: ["foul-odor", "bite", "reptilian", "cold-blooded"],

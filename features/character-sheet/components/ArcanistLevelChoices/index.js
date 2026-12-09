@@ -2,8 +2,12 @@ import SelectField from "@/components/SelectField";
 import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import {
+  spellsByName as spells,
+  toSpellChoiceOptions,
+} from "@/features/character-sheet/lib/spell-options.js";
 
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import { ClassChoiceFields } from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
@@ -81,27 +85,24 @@ function ArcanistLevelChoices({ progress, level }) {
               </SelectField>
             )}
             {classChoices.arcanist?.bloodlineId === "fey" && (
-              <SelectField
+              <PowerChoiceList
                 label="Magia da linhagem feérica (magia adicional de 1º círculo)"
+                name="Magia da linhagem feérica"
                 compact
-                value={classChoices.arcanist?.bloodlineChoices?.spellId || ""}
-                onChange={(event) =>
-                  updateBloodlineChoice("spellId", event.target.value)
-                }
-              >
-                <option value="">Selecione uma magia</option>
-                {spells
-                  .filter(
+                allowEmpty={false}
+                emptyLabel="Selecione uma magia"
+                options={toSpellChoiceOptions(
+                  spells.filter(
                     (spell) =>
                       spell.circle === 1 &&
                       ["enchantment", "illusion"].includes(spell.school),
-                  )
-                  .map((spell) => (
-                    <option key={`${spell.type}-${spell.id}`} value={spell.id}>
-                      {spell.name}
-                    </option>
-                  ))}
-              </SelectField>
+                  ),
+                )}
+                selected={
+                  classChoices.arcanist?.bloodlineChoices?.spellId || ""
+                }
+                onChange={(value) => updateBloodlineChoice("spellId", value)}
+              />
             )}
             {classChoices.arcanist?.bloodlineId === "red" &&
               progression.selectedPowers.class.includes("improved-heritage") &&
@@ -120,44 +121,39 @@ function ArcanistLevelChoices({ progress, level }) {
                       length: progression.selectedPowers.tormenta.length,
                     },
                     (_, index) => (
-                      <select
+                      <PowerChoiceList
                         key={index}
-                        value={
+                        name={`Magia da linhagem rubra ${index + 1}`}
+                        allowEmpty={false}
+                        emptyLabel="Selecione uma magia conhecida"
+                        options={toSpellChoiceOptions(
+                          spells.filter((spell) =>
+                            allSelectedKnownSpellIds.includes(spell.id),
+                          ),
+                          (spell) =>
+                            (
+                              classChoices.arcanist?.bloodlineChoices
+                                ?.spellIds || []
+                            ).some(
+                              (selectedId, selectedIndex) =>
+                                selectedIndex !== index &&
+                                selectedId === spell.id,
+                            ),
+                        )}
+                        selected={
                           classChoices.arcanist?.bloodlineChoices?.spellIds?.[
                             index
                           ] || ""
                         }
-                        onChange={(event) => {
+                        onChange={(value) => {
                           const spellIds = [
                             ...(classChoices.arcanist?.bloodlineChoices
                               ?.spellIds || []),
                           ];
-                          spellIds[index] = event.target.value;
+                          spellIds[index] = value;
                           updateBloodlineChoice("spellIds", spellIds);
                         }}
-                      >
-                        <option value="">Selecione uma magia conhecida</option>
-                        {spells
-                          .filter((spell) =>
-                            allSelectedKnownSpellIds.includes(spell.id),
-                          )
-                          .map((spell) => (
-                            <option
-                              key={`${spell.type}-${spell.id}`}
-                              value={spell.id}
-                              disabled={(
-                                classChoices.arcanist?.bloodlineChoices
-                                  ?.spellIds || []
-                              ).some(
-                                (selectedId, selectedIndex) =>
-                                  selectedIndex !== index &&
-                                  selectedId === spell.id,
-                              )}
-                            >
-                              {spell.name} ({spell.circle}º círculo)
-                            </option>
-                          ))}
-                      </select>
+                      />
                     ),
                   )}
                 </div>

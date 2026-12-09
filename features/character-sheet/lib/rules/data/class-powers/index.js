@@ -1,3 +1,4 @@
+import { SOURCE_BASE_BOOK } from "../sources.js";
 import { arcanistPowers } from "./arcanist.js";
 import { barbarianPowers } from "./barbarian.js";
 import { bardPowers } from "./bard.js";
@@ -42,6 +43,7 @@ export const classPowers = Object.freeze(
     Object.entries(classPowerCatalog).map(([classId, powers]) => [
       classId,
       powers.map((power) => ({
+        source: SOURCE_BASE_BOOK,
         ...power,
         description: power.effectDescription,
       })),

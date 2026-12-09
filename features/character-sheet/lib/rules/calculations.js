@@ -171,6 +171,7 @@ export function calculateDefenseAttributeBonus({
   wearingHeavyArmor = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
+  maxDexterityInHeavyArmor = null,
 } = {}) {
   const dexterity = attributes?.dexterity || 0;
   const charisma = attributes?.charisma || 0;
@@ -181,7 +182,12 @@ export function calculateDefenseAttributeBonus({
     return !wearingHeavyArmor || allowCharismaInHeavyArmor ? charisma : 0;
   }
 
-  const dexterityBonus = wearingHeavyArmor ? 0 : dexterity;
+  // Armadura pesada anula a Destreza na Defesa; a de mitral permite até 2.
+  const dexterityBonus = wearingHeavyArmor
+    ? maxDexterityInHeavyArmor === null
+      ? 0
+      : Math.min(dexterity, maxDexterityInHeavyArmor)
+    : dexterity;
   const buccaneerBonus =
     buccaneerLevel > 0 && !wearingHeavyArmor && !immobile
       ? Math.min(charisma, buccaneerLevel)
@@ -217,6 +223,9 @@ export function calculateDerivedStats({
   fanatic = false,
   additionalMovement = 0,
   generalPowerIds = [],
+  armorSavingThrowBonuses = {},
+  maxDexterityInHeavyArmor = null,
+  additionalMana = 0,
 }) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
@@ -271,7 +280,8 @@ export function calculateDerivedStats({
     (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) * level +
     manaAttribute +
     firstLevelManaBonus +
-    (hasIronWill ? Math.floor(level / 2) : 0);
+    (hasIronWill ? Math.floor(level / 2) : 0) +
+    additionalMana;
 
   return {
     level,
@@ -293,6 +303,7 @@ export function calculateDerivedStats({
         wearingHeavyArmor,
         immobile,
         allowCharismaInHeavyArmor,
+        maxDexterityInHeavyArmor,
       }) +
       (classId === "buccaneer"
         ? getBuccaneerDefenseBonus(level, { wearingHeavyArmor, immobile })
@@ -305,9 +316,10 @@ export function calculateDerivedStats({
       otherDefense +
       (hasDodge ? 2 : 0),
     savingThrowBonuses: {
-      fortitude: hasVitality ? 2 : 0,
-      reflexes: hasDodge ? 2 : 0,
-      will: hasIronWill ? 2 : 0,
+      fortitude:
+        (hasVitality ? 2 : 0) + (armorSavingThrowBonuses.fortitude || 0),
+      reflexes: (hasDodge ? 2 : 0) + (armorSavingThrowBonuses.reflexes || 0),
+      will: (hasIronWill ? 2 : 0) + (armorSavingThrowBonuses.will || 0),
     },
     situationalAbilities: {
       avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,
