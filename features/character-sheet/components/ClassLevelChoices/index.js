@@ -5,10 +5,109 @@ import {
   hunterTerrainOptions,
   skillOptions,
 } from "@/features/character-sheet/lib/progression-options.js";
+import TrainerCompanionFields, {
+  TrainerTrickSelect,
+} from "@/features/character-sheet/components/TrainerCompanionFields";
+import {
+  collectTrainerBuild,
+  getTrainerTrickSlots,
+  isTrainerTrickLevel,
+} from "@/features/character-sheet/lib/rules/trainer.js";
+import { trainerTrainingOptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
 import ProgressionNote, {
   ClassChoiceFields,
 } from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
+
+function TrainerLevelChoices({ progress, level }) {
+  const { updateFeatureChoice, levels } = progress;
+  const { entry, index, classLevel } = level;
+  const choices = entry.featureChoices || {};
+  // Amigos e Treino Especializado definidos até o nível anterior.
+  const before = collectTrainerBuild(levels.slice(0, index));
+  const training = classLevel === 5 ? choices.training : before.training;
+  const companionCount = before.companions.length;
+  const expected = [];
+  if (isTrainerTrickLevel(classLevel)) {
+    for (let companion = 0; companion < companionCount; companion += 1) {
+      expected.push(companion);
+    }
+  }
+  if (training === "intensive" && [5, 11].includes(classLevel)) {
+    expected.push(0);
+  }
+  const grants = choices.trainerTricks || [];
+  const setGrant = (position, companion, next) => {
+    const list = expected.map((value, slot) =>
+      slot === position
+        ? { companion, ...next }
+        : grants[slot] || { companion: value },
+    );
+    updateFeatureChoice(index, "trainerTricks", list);
+  };
+
+  return (
+    <ClassChoiceFields>
+      {classLevel === 1 && index > 0 && (
+        <>
+          <strong>Melhor amigo</strong>
+          <TrainerCompanionFields
+            value={choices.companion || {}}
+            trickCount={getTrainerTrickSlots(1)}
+            onChange={(value) => updateFeatureChoice(index, "companion", value)}
+          />
+        </>
+      )}
+      {classLevel === 5 && (
+        <>
+          <strong>Treino Especializado</strong>
+          <SelectField
+            label="Treino Especializado"
+            compact
+            value={choices.training || ""}
+            onChange={(event) =>
+              updateFeatureChoice(index, "training", event.target.value)
+            }
+          >
+            <option value="">Selecione o treino</option>
+            {Object.values(trainerTrainingOptions).map(({ id, name }) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </SelectField>
+          {choices.training && (
+            <ProgressionNote>
+              {trainerTrainingOptions[choices.training].description}
+            </ProgressionNote>
+          )}
+          {choices.training === "numbers" && (
+            <TrainerCompanionFields
+              title="Segundo melhor amigo"
+              value={choices.secondCompanion || {}}
+              trickCount={getTrainerTrickSlots(5)}
+              onChange={(value) =>
+                updateFeatureChoice(index, "secondCompanion", value)
+              }
+            />
+          )}
+        </>
+      )}
+      {expected.map((companion, position) => (
+        <TrainerTrickSelect
+          key={`${companion}-${position}`}
+          label={`Novo truque (melhor amigo ${companion + 1})`}
+          value={
+            grants[position]
+              ? { id: grants[position].id, option: grants[position].option }
+              : {}
+          }
+          onChange={(next) => setGrant(position, companion, next)}
+        />
+      ))}
+    </ClassChoiceFields>
+  );
+}
 
 function ClassLevelChoices({ progress, level }) {
   const {
@@ -225,6 +324,10 @@ function ClassLevelChoices({ progress, level }) {
               ))}
           </SelectField>
         </ClassChoiceFields>
+      )}
+
+      {classId === "trainer" && (
+        <TrainerLevelChoices progress={progress} level={level} />
       )}
 
       {classId === "knight" && classLevel === 5 && (

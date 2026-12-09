@@ -118,6 +118,25 @@ export const classProgressions = Object.freeze({
       20: ["hallowed-ground"],
     },
   },
+  trainer: {
+    classPowerLevels,
+    featuresByLevel: {
+      1: ["trainer-direct", "best-friend-2"],
+      2: ["tame-creature-2d8"],
+      4: ["best-friend-3"],
+      5: ["tame-creature-scene", "specialized-training"],
+      6: ["tame-creature-4d8", "combat-synchrony"],
+      7: ["best-friend-4"],
+      8: ["tame-creature-day"],
+      10: ["tame-creature-6d8", "best-friend-5"],
+      13: ["best-friend-6"],
+      14: ["tame-creature-8d8"],
+      16: ["best-friend-7"],
+      18: ["tame-creature-10d8"],
+      19: ["best-friend-8"],
+      20: ["perfect-synchrony"],
+    },
+  },
   druid: {
     classPowerLevels,
     featuresByLevel: {

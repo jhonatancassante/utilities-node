@@ -1,3 +1,5 @@
+import { heroesOfArtonClassFeatureDescriptions } from "./books/herois-de-arton/class-feature-descriptions.js";
+
 const scaled = (values, idFor, nameFor, descriptionFor) =>
   Object.fromEntries(
     values.map((value) => [
@@ -480,4 +482,7 @@ const classFeatureDefinitions = {
   },
 };
 
-export const classFeatureDescriptions = Object.freeze(classFeatureDefinitions);
+export const classFeatureDescriptions = Object.freeze({
+  ...classFeatureDefinitions,
+  ...heroesOfArtonClassFeatureDescriptions,
+});
