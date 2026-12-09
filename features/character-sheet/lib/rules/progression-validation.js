@@ -1,5 +1,5 @@
 import { resolveSorcererBloodline } from "./bloodlines.js";
-import { normalizeCraftSpecialization } from "./craft.js";
+import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.js";
 import { calculateSkillBonus } from "./calculations.js";
 import {
   canChooseDeity,
@@ -470,6 +470,8 @@ export function validateCharacterProgression({
   const classLevels = {};
   const effectiveAttributes = { ...attributes };
   const effectiveTrainedSkills = [...trainedSkills];
+  // Ofícios específicos (criação e Treinamento em Perícia), para pré-requisitos.
+  const effectiveCraftSkillIds = [...craftSkillIds];
   const effectiveProficiencies = [...proficiencies];
   const selectedPowers = {
     class: [],
@@ -819,7 +821,7 @@ export function validateCharacterProgression({
               ...effectiveTrainedSkills,
               ...(effectiveTrainedSkills.length ? ["chosen-skill"] : []),
             ]),
-        ...craftSkillIds,
+        ...effectiveCraftSkillIds,
       ],
       proficiencies: effectiveProficiencies,
       deity,
@@ -912,8 +914,13 @@ export function validateCharacterProgression({
           errors.push(
             `Nível ${characterLevel}: escolha uma especialização de Ofício diferente das já escolhidas para Treinamento em Perícia.`,
           );
-        } else if (!effectiveTrainedSkills.includes("craft")) {
-          effectiveTrainedSkills.push("craft");
+        } else {
+          if (!effectiveTrainedSkills.includes("craft")) {
+            effectiveTrainedSkills.push("craft");
+          }
+          effectiveCraftSkillIds.push(
+            ...toCraftSkillIds([craftSpecialization]),
+          );
         }
       } else if (!skills[skillId] || effectiveTrainedSkills.includes(skillId)) {
         errors.push(
@@ -1520,6 +1527,7 @@ export function validateCharacterProgression({
     classFeatureChoicesByLevel,
     explorerTerrainBonuses,
     trainedSkills: effectiveTrainedSkills,
+    craftSkillIds: [...new Set(effectiveCraftSkillIds)],
     proficiencies: effectiveProficiencies,
     skillScores,
     skillBonuses,

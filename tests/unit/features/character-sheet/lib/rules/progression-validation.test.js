@@ -435,6 +435,34 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       expect(repeated.valid).toBe(false);
     });
 
+    test("Ofício treinado na subida de nível vira pré-requisito de poderes", () => {
+      const result = validateCharacterProgression({
+        attributes: { dexterity: 1 },
+        trainedSkills: ["acrobatics"],
+        craftSkillIds: ["craft-cook"],
+        levels: [
+          {
+            classId: "rogue",
+            featureChoices: { specialistSkillIds: ["acrobatics"] },
+          },
+          {
+            classId: "rogue",
+            power: {
+              type: "general",
+              id: "treinamento-em-pericia",
+              options: { skillId: "craft", craftSpecialization: "Escriba" },
+            },
+          },
+        ],
+      });
+
+      expect(result.valid).toBe(true);
+      expect(result.craftSkillIds.sort()).toEqual([
+        "craft-cook",
+        "craft-scribe",
+      ]);
+    });
+
     test("Registra a magia concedida pelo Totem Espiritual", () => {
       const levels = [
         { classId: "barbarian" },
