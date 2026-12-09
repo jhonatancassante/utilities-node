@@ -188,6 +188,18 @@ export function listSnapshotSources(snapshot) {
   referenced.materials.forEach((id) => {
     found.add(MATERIAL_SOURCES.get(id) || BASE_BOOK);
   });
+  // Escolhas de suplemento em raças do Livro Base (chassi, tamanho e fonte de
+  // energia do golem desperto).
+  const { draft } = snapshot;
+  const variants = races[draft.raceId]?.variants;
+  const selections = draft.raceSelections || {};
+
+  if (
+    variants &&
+    ["chassis", "golemSize", "energySource"].some((key) => selections[key])
+  ) {
+    found.add(variants.source);
+  }
   found.add(BASE_BOOK);
 
   return [...found].sort().map((id) => ({ id, name: getSourceName(id) }));

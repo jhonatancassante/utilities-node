@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
 import SelectField from "@/components/SelectField";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -25,6 +26,12 @@ import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.j
 import { SheetFieldGrid } from "@/features/character-sheet/components/SheetSection";
 
 // Escolhas opcionais do golem desperto: sem escolher, vale o golem do Livro Base.
+const GOLEM_VARIANT_CHOICES = Object.freeze([
+  "chassis",
+  "golemSize",
+  "energySource",
+]);
+
 const DEFAULT_OPTION_LABELS = Object.freeze({
   chassis: "Padrão (Ferro)",
   golemSize: "Padrão (Médio)",
@@ -33,6 +40,7 @@ const DEFAULT_OPTION_LABELS = Object.freeze({
 
 function RaceChoiceField({ character, choiceId, allowedValues }) {
   const { draft, actions } = character;
+  const { enabledSources } = useSourceFilter();
   const { getUnavailableSkillIds, getPowerOptions } = character.view;
 
   // Poderes de raça escolhidos aqui (maravilha, bênção, talento) podem pedir
@@ -70,6 +78,18 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
 
     return missing.length > 0 ? ` (exige ${missing.join(", ")})` : "";
   };
+  // Com o livro desligado no filtro, as escolhas de golem desperto somem
+  // (a menos que já estejam escolhidas).
+  const variantSource = races[draft.raceId]?.variants?.source;
+  if (
+    GOLEM_VARIANT_CHOICES.includes(choiceId) &&
+    variantSource &&
+    !enabledSources.includes(variantSource) &&
+    !draft.raceSelections[choiceId]
+  ) {
+    return null;
+  }
+
   if (choiceId === "posthumousMemory") {
     const selected = draft.raceSelections.posthumousMemory || {};
     return (
