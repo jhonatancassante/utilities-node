@@ -102,3 +102,8 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - Todo botão que perde o texto visível em telas pequenas precisa de `aria-label` (por exemplo, os passos do assistente).
 - Cores de texto e de fundo usam os tokens de `styles/globals.css`; para botão com texto branco use `--success-solid`, e para texto de sucesso, `--success-fg`.
 - Ao criar um componente com lista de escolhas ou diálogo, rode uma varredura com axe-core (WCAG 2.2 AA) nos temas claro e escuro, em 360 e 1280 px.
+
+### Poderes concedidos e Heróis de Arton
+
+- `lib/rules/data/granted-power-effects.js` liga ao motor os efeitos numéricos e passivos dos poderes concedidos (perícias, Defesa, PM por nível, resistências, redução de dano, imunidades, bônus de armas, visão no escuro, troca de atributo de perícia e de carga). Os efeitos usam o formato de `getOriginEffects` e entram por `getGrantedPowerEffects`/`combineOriginEffects`. Poderes ativos, situacionais ou que pedem escolha seguem só descritos na ficha.
+- `lib/rules/data/books/deuses-de-arton/heroes-devotees.js` reserva os ids das raças (`duende`, `eiradaan`, `galokk`, `naidora`, `satyr`) e da classe (`trainer`) de Heróis de Arton nas listas de devotos. Ao criar a raça ou a classe com o mesmo id, as divindades já a aceitam.

@@ -51,6 +51,8 @@ import {
 import {
   getOriginDynamicBonuses,
   getOriginConditionalDefense,
+  combineOriginEffects,
+  getGrantedPowerEffects,
   getOriginEffects,
   mergeOriginEffects,
 } from "./origin-effects.js";
@@ -1256,10 +1258,16 @@ export function validateCharacterProgression({
           .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
       );
 
-      const originEffects = getOriginEffects(originId, originSelections, {
-        trainedSkills: effectiveTrainedSkills,
-        raceId,
-      });
+      const originEffects = combineOriginEffects(
+        getOriginEffects(originId, originSelections, {
+          trainedSkills: effectiveTrainedSkills,
+          raceId,
+        }),
+        getGrantedPowerEffects(deity ? deityPowers : [], {
+          level: levels.length,
+          attributes: effectiveAttributes,
+        }),
+      );
       const raceEffects = mergeOriginEffects(
         getRacePowerEffects(
           collectOwnedRacePowers(raceId, raceChoices, racePowerChoices),
