@@ -1,0 +1,157 @@
+import { attributes } from "./data/attributes.js";
+import { races } from "./data/races.js";
+
+export function convertRollToAttribute(roll) {
+  if (!Number.isInteger(roll) || roll < 3 || roll > 18) {
+    throw new Error("A rolagem deve ser um número inteiro entre 3 e 18.");
+  }
+
+  const entry = attributes.rollTable.find(
+    ({ minimum, maximum }) => roll >= minimum && roll <= maximum,
+  );
+
+  return entry.value;
+}
+
+export function validatePointBuy(values) {
+  const errors = [];
+  const costs = attributes.pointBuyCosts;
+  const attributeValues = attributes.names.map((name) => values?.[name]);
+
+  if (
+    Object.keys(values || {}).length !== attributes.names.length ||
+    attributes.names.some((name) => !Object.hasOwn(values || {}, name))
+  ) {
+    errors.push("Informe somente os seis atributos.");
+  }
+
+  for (const name of attributes.names) {
+    const value = values?.[name];
+
+    if (!Number.isInteger(value) || !Object.hasOwn(costs, value)) {
+      errors.push(`${name}: valor inválido para compra por pontos.`);
+    }
+  }
+
+  if (errors.length > 0) {
+    return { valid: false, errors, pointsSpent: null };
+  }
+
+  const negativeAttributes = attributeValues.filter((value) => value === -1);
+
+  if (negativeAttributes.length > 1) {
+    errors.push("Apenas um atributo pode ser reduzido para –1.");
+  }
+
+  const pointsSpent = attributeValues.reduce(
+    (total, value) => total + costs[value],
+    0,
+  );
+  const availablePoints = attributes.pointBuyStartingPoints;
+
+  if (pointsSpent > availablePoints) {
+    errors.push("A distribuição ultrapassa os pontos disponíveis.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    pointsSpent,
+    availablePoints,
+    remainingPoints: availablePoints - pointsSpent,
+  };
+}
+
+export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
+  const race = races[raceId];
+
+  if (!race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  const result = { ...baseAttributes };
+
+  for (const [attribute, modifier] of Object.entries(
+    race.attributeModifiers || {},
+  )) {
+    result[attribute] = (result[attribute] || 0) + modifier;
+  }
+
+  if (race.flexibleBonuses) {
+    const selected = choices.flexibleAttributes || [];
+
+    if (selected.length !== race.flexibleBonuses.count) {
+      throw new Error(
+        `Escolha ${race.flexibleBonuses.count} atributos para o bônus racial.`,
+      );
+    }
+
+    if (new Set(selected).size !== selected.length) {
+      throw new Error("Os atributos escolhidos devem ser diferentes.");
+    }
+
+    if (
+      selected.some(
+        (attribute) =>
+          !race.flexibleBonuses.allowedAttributes.includes(attribute),
+      )
+    ) {
+      throw new Error("A raça não permite um dos atributos escolhidos.");
+    }
+
+    for (const attribute of selected) {
+      result[attribute] = (result[attribute] || 0) + 1;
+    }
+  }
+
+  if (race.alternativeAttributeSets) {
+    const selectedSet =
+      race.alternativeAttributeSets[choices.lineage || choices.attributeSet];
+
+    if (!selectedSet) {
+      throw new Error("Escolha uma opção válida de modificadores raciais.");
+    }
+
+    for (const [attribute, modifier] of Object.entries(selectedSet)) {
+      result[attribute] = (result[attribute] || 0) + modifier;
+    }
+  }
+
+  return result;
+}
+
+export function validateRolledAttributes(values) {
+  const errors = [];
+  const attributeValues = attributes.names.map((name) => values?.[name]);
+  const allowedValues = new Set(attributes.rollTable.map(({ value }) => value));
+
+  if (
+    Object.keys(values || {}).length !== attributes.names.length ||
+    attributes.names.some((name) => !Object.hasOwn(values || {}, name))
+  ) {
+    errors.push("Informe os seis atributos.");
+  }
+
+  if (attributeValues.some((value) => !allowedValues.has(value))) {
+    errors.push(
+      "Os atributos devem corresponder aos resultados da tabela de rolagem.",
+    );
+  }
+
+  const total = attributeValues.reduce(
+    (sum, value) => sum + (Number.isInteger(value) ? value : 0),
+    0,
+  );
+
+  if (errors.length === 0 && total < 6) {
+    errors.push(
+      "A soma dos atributos deve ser pelo menos 6. Role novamente o menor resultado.",
+    );
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    total: errors.length === 0 ? total : null,
+  };
+}

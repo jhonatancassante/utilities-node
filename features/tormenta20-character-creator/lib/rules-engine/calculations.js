@@ -1,0 +1,154 @@
+import { classes } from "./data/classes.js";
+import { skills } from "./data/skills.js";
+import { races } from "./data/races.js";
+
+function getClass(classId) {
+  const characterClass = classes[classId];
+
+  if (!characterClass) {
+    throw new Error(`Classe não encontrada: ${classId}.`);
+  }
+
+  return characterClass;
+}
+
+export function calculateSkillBonus({
+  skillId,
+  attributes,
+  level,
+  trained = false,
+  otherBonus = 0,
+  armorPenalty = 0,
+  raceId,
+  raceChoices = {},
+  environment,
+  wearingArmor = false,
+  heavyClothing = false,
+}) {
+  const skill = skills[skillId];
+
+  if (!skill) {
+    throw new Error(`Perícia não encontrada: ${skillId}.`);
+  }
+
+  if (!Number.isInteger(level) || level < 1 || level > 20) {
+    throw new Error("O nível do personagem deve estar entre 1 e 20.");
+  }
+
+  if (skill.trainedOnly && !trained) {
+    throw new Error("Esta perícia exige treinamento.");
+  }
+
+  const trainingBonus = trained ? (level <= 6 ? 2 : level <= 14 ? 4 : 6) : 0;
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  const racialSkillBonus =
+    race?.traits?.skillBonuses?.[skillId] ||
+    race?.traits?.[raceChoices.lineage]?.skillBonuses?.[skillId] ||
+    0;
+  const undergroundBonus =
+    environment === "underground" && raceId === "dwarf"
+      ? skillId === "perception" || skillId === "survival"
+        ? 2
+        : 0
+      : 0;
+  const trogStealthBonus =
+    raceId === "trog" &&
+    skillId === "stealth" &&
+    !wearingArmor &&
+    !heavyClothing
+      ? 5
+      : 0;
+
+  return (
+    Math.floor(level / 2) +
+    (attributes?.[skill.attribute] || 0) +
+    trainingBonus +
+    otherBonus +
+    racialSkillBonus +
+    undergroundBonus +
+    trogStealthBonus +
+    (skill.armorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0)
+  );
+}
+
+export function calculateDerivedStats({
+  attributes,
+  classId,
+  level = 1,
+  classChoices = {},
+  raceId,
+  armorDefense = 0,
+  shieldDefense = 0,
+  otherDefense = 0,
+}) {
+  if (!Number.isInteger(level) || level < 1 || level > 20) {
+    throw new Error("O nível do personagem deve estar entre 1 e 20.");
+  }
+
+  const characterClass = getClass(classId);
+  const race = raceId ? races[raceId] : null;
+
+  if (raceId && !race) {
+    throw new Error(`Raça não encontrada: ${raceId}.`);
+  }
+
+  const constitution = attributes?.constitution || 0;
+  const dexterity = attributes?.dexterity || 0;
+  const racialHitPoints = race?.traits?.hitPoints || {};
+  const firstLevelHitPoints =
+    characterClass.hitPoints.initial +
+    constitution +
+    (racialHitPoints.initial || 0);
+  const hitPointsPerLevel = Math.max(
+    1,
+    characterClass.hitPoints.perLevel +
+      constitution +
+      (racialHitPoints.perLevel || 0),
+  );
+  const maximumHitPoints =
+    firstLevelHitPoints + (level - 1) * hitPointsPerLevel;
+  const manaAttribute = characterClass.mana.attribute
+    ? attributes?.[characterClass.mana.attribute] || 0
+    : characterClass.mana.attributeChoice
+      ? attributes?.[characterClass.magicPaths?.[classChoices.magicPath]] || 0
+      : 0;
+
+  if (
+    characterClass.mana.attributeChoice &&
+    !characterClass.mana.attributeChoice.includes(
+      characterClass.magicPaths?.[classChoices.magicPath],
+    )
+  ) {
+    throw new Error("Escolha um atributo-chave válido para a classe.");
+  }
+
+  const firstLevelManaBonus = characterClass.firstLevelManaBonus
+    ? attributes?.[characterClass.firstLevelManaBonus.attribute] || 0
+    : 0;
+  const maximumMana =
+    (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) * level +
+    manaAttribute +
+    firstLevelManaBonus;
+
+  return {
+    level,
+    maximumHitPoints,
+    maximumMana,
+    defense:
+      10 +
+      dexterity +
+      (typeof race?.traits?.defenseBonus === "number"
+        ? race.traits.defenseBonus
+        : 0) +
+      armorDefense +
+      shieldDefense +
+      otherDefense,
+    skillTrainingBonus: level <= 6 ? 2 : level <= 14 ? 4 : 6,
+    halfLevel: Math.floor(level / 2),
+  };
+}

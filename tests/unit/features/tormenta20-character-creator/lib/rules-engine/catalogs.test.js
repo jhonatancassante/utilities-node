@@ -1,0 +1,85 @@
+import { attributes } from "@/features/tormenta20-character-creator/lib/rules-engine/data/attributes.js";
+import { deities } from "@/features/tormenta20-character-creator/lib/rules-engine/data/deities.js";
+import { classes } from "@/features/tormenta20-character-creator/lib/rules-engine/data/classes.js";
+import { origins } from "@/features/tormenta20-character-creator/lib/rules-engine/data/origins.js";
+import { races } from "@/features/tormenta20-character-creator/lib/rules-engine/data/races.js";
+import { skills } from "@/features/tormenta20-character-creator/lib/rules-engine/data/skills.js";
+import { spells } from "@/features/tormenta20-character-creator/lib/rules-engine/data/spells.js";
+import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
+import { grantedPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/granted-powers.js";
+import { tormentaPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/tormenta-powers.js";
+import { originPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/origin-powers.js";
+import { originStartingEquipment } from "@/features/tormenta20-character-creator/lib/rules-engine/data/origin-equipment.js";
+import { weapons } from "@/features/tormenta20-character-creator/lib/rules-engine/data/weapons.js";
+import { armors } from "@/features/tormenta20-character-creator/lib/rules-engine/data/armors.js";
+import { equipmentItems } from "@/features/tormenta20-character-creator/lib/rules-engine/data/items.js";
+import { ammunition } from "@/features/tormenta20-character-creator/lib/rules-engine/data/ammunition.js";
+import { itemImprovements } from "@/features/tormenta20-character-creator/lib/rules-engine/data/item-improvements.js";
+import { specialMaterials } from "@/features/tormenta20-character-creator/lib/rules-engine/data/special-materials.js";
+import { classProgressions } from "@/features/tormenta20-character-creator/lib/rules-engine/data/class-progressions.js";
+import { classPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/class-powers.js";
+
+describe("catálogos de Tormenta20", () => {
+  test("disponibiliza os seis atributos", () => {
+    expect(attributes.names).toHaveLength(6);
+  });
+
+  test("disponibiliza as 17 raças e as 14 classes básicas", () => {
+    expect(Object.keys(races)).toHaveLength(17);
+    expect(Object.keys(classes)).toHaveLength(14);
+  });
+
+  test("disponibiliza as perícias e origens do catálogo inicial", () => {
+    expect(Object.keys(skills)).toHaveLength(29);
+    expect(origins).toHaveLength(35);
+    expect(Object.keys(deities)).toHaveLength(20);
+  });
+  test("confere os catálogos de poderes e progressões da edição v1.2", () => {
+    expect(Object.keys(generalPowers)).toHaveLength(68);
+    expect(Object.keys(grantedPowers)).toHaveLength(72);
+    expect(Object.keys(tormentaPowers)).toHaveLength(22);
+    expect(Object.keys(originPowers)).toHaveLength(35);
+    expect(Object.keys(classProgressions)).toHaveLength(14);
+    expect(Object.keys(classPowers)).toHaveLength(14);
+  });
+
+  test("confere os catálogos de equipamentos e melhorias", () => {
+    expect(Object.keys(originStartingEquipment)).toHaveLength(35);
+    expect(weapons).toHaveLength(40);
+    expect(armors).toHaveLength(12);
+    expect(equipmentItems).toHaveLength(121);
+    expect(ammunition).toHaveLength(4);
+    expect(itemImprovements).toHaveLength(29);
+    expect(specialMaterials).toHaveLength(6);
+  });
+
+  test("confere o catálogo completo de magias arcanas e divinas", () => {
+    expect(spells.filter(({ type }) => type === "arcane")).toHaveLength(124);
+    expect(spells.filter(({ type }) => type === "divine")).toHaveLength(100);
+    expect(spells).toHaveLength(224);
+  });
+
+  test("todas as magias raciais apontam para magias catalogadas", () => {
+    const spellIds = new Set(spells.map(({ id }) => id));
+
+    expect(
+      races.merfolk.choices.songOfTheSeas.every((id) => spellIds.has(id)),
+    ).toBe(true);
+
+    expect(
+      races.sylph.choices.faerieMagic.every((id) => spellIds.has(id)),
+    ).toBe(true);
+
+    expect(
+      races.dahllan.traits.grantedSpells.every(({ id }) => spellIds.has(id)),
+    ).toBe(true);
+
+    expect(spellIds.has(races.suraggel.traits.aggelus.grantedSpell.id)).toBe(
+      true,
+    );
+
+    expect(spellIds.has(races.suraggel.traits.sulfure.grantedSpell.id)).toBe(
+      true,
+    );
+  });
+});

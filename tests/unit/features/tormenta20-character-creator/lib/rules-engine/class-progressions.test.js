@@ -1,0 +1,39 @@
+import {
+  classProgressions,
+  getClassLevelFeatures,
+} from "@/features/tormenta20-character-creator/lib/rules-engine/data/class-progressions.js";
+
+describe("progressão das classes de Tormenta20", () => {
+  test("disponibiliza progressões para as 14 classes", () => {
+    expect(Object.keys(classProgressions)).toHaveLength(14);
+  });
+
+  test("concede a escolha de poder de classe a partir do 2º nível", () => {
+    expect(getClassLevelFeatures("barbarian", 1).classPowerChoice).toBe(false);
+    expect(getClassLevelFeatures("barbarian", 2).classPowerChoice).toBe(true);
+    expect(getClassLevelFeatures("barbarian", 20).classPowerChoice).toBe(true);
+  });
+
+  test("retorna características especiais no nível correto", () => {
+    expect(getClassLevelFeatures("warrior", 1).features).toContain(
+      "special-attack-4",
+    );
+    expect(getClassLevelFeatures("warrior", 20).features).toContain("champion");
+    expect(getClassLevelFeatures("arcanist", 17).features).toContain(
+      "spells-circle-5",
+    );
+    expect(getClassLevelFeatures("hunter", 5).features).toContain(
+      "prey-mark-1d8",
+    );
+    expect(getClassLevelFeatures("knight", 12).features).toContain("duel-4");
+    expect(getClassLevelFeatures("knight", 13).features).toContain("bulwark-8");
+    expect(getClassLevelFeatures("paladin", 20).features).toContain(
+      "holy-avenger",
+    );
+  });
+
+  test("rejeita classe ou nível inválido", () => {
+    expect(() => getClassLevelFeatures("unknown", 1)).toThrow();
+    expect(() => getClassLevelFeatures("warrior", 21)).toThrow();
+  });
+});

@@ -1,0 +1,377 @@
+import {
+  evaluateRequirements,
+  getAvailableOptions,
+  resolveChoice,
+  resolveHumanVersatility,
+  resolveOriginBenefits,
+  resolveRaceChoices,
+  resolveLefouDeformity,
+  resolveClassSkillSelection,
+  canChooseDeity,
+} from "@/features/tormenta20-character-creator/lib/rules-engine/choices.js";
+import { generalPowers } from "@/features/tormenta20-character-creator/lib/rules-engine/data/general-powers.js";
+
+describe("motor de regras de Tormenta20 — requisitos e escolhas", () => {
+  test("bloqueia Inexpugnável sem Encouraçado", () => {
+    const result = evaluateRequirements(
+      generalPowers.inexpugnavel.requirements,
+      {
+        level: 6,
+        powers: [],
+      },
+    );
+
+    expect(result.eligible).toBe(false);
+    expect(result.missing).toContain("poder encouracado");
+  });
+
+  test("libera Inexpugnável quando todos os requisitos são atendidos", () => {
+    const result = evaluateRequirements(
+      generalPowers.inexpugnavel.requirements,
+      {
+        level: 6,
+        powers: ["encouracado"],
+      },
+    );
+
+    expect(result.eligible).toBe(true);
+    expect(result.missing).toEqual([]);
+  });
+
+  test("exige o nível mínimo mesmo que o poder anterior esteja escolhido", () => {
+    const result = evaluateRequirements(
+      generalPowers.inexpugnavel.requirements,
+      {
+        level: 5,
+        powers: ["encouracado"],
+      },
+    );
+
+    expect(result.eligible).toBe(false);
+  });
+
+  test("filtra escolhas indisponíveis por requisito e escolhas anteriores", () => {
+    const options = [
+      { id: "encouracado", requirements: { proficiency: "heavy-armor" } },
+      { id: "inexpugnavel", requirements: { power: "encouracado" } },
+      { id: "free", requirements: {} },
+    ];
+
+    expect(
+      getAvailableOptions(options, {
+        level: 1,
+        proficiencies: ["heavy-armor"],
+        powers: [],
+        selections: ["free"],
+      }).map(({ id }) => id),
+    ).toEqual(["encouracado"]);
+  });
+
+  test("valida quantidade e duplicidade das escolhas", () => {
+    const options = [{ id: "one" }, { id: "two" }];
+
+    expect(
+      resolveChoice({
+        options,
+        selectedIds: ["one", "two"],
+        character: {},
+        minimum: 1,
+        maximum: 2,
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveChoice({
+        options,
+        selectedIds: ["one", "one"],
+        character: {},
+        minimum: 1,
+        maximum: 2,
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("permite ao humano trocar uma perícia por um poder geral", () => {
+    expect(
+      resolveHumanVersatility({
+        selectedSkills: ["stealth"],
+        selectedGeneralPower: "combate-defensivo",
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("exige duas perícias quando não escolhe poder geral", () => {
+    expect(resolveHumanVersatility({ selectedSkills: ["stealth"] }).valid).toBe(
+      false,
+    );
+  });
+});
+
+describe("motor de regras de Tormenta20 — origens", () => {
+  test("permite escolher dois benefícios da lista da origem", () => {
+    expect(
+      resolveOriginBenefits({
+        originId: "acolyte",
+        selectedSkills: ["medicine"],
+        selectedPowers: ["vontade-de-ferro"],
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("impede escolher um benefício que não pertence à origem", () => {
+    expect(
+      resolveOriginBenefits({
+        originId: "acolyte",
+        selectedSkills: ["fight"],
+        selectedPowers: ["vontade-de-ferro"],
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("valida os benefícios especiais do amnésico", () => {
+    const result = resolveOriginBenefits({
+      originId: "amnesiac",
+      selectedPowers: ["gradual-memories"],
+      specialSelections: {
+        gameMasterSkill: "perception",
+        gameMasterPower: "sortudo",
+      },
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.selected.skills).toEqual(["perception"]);
+    expect(result.selected.powers).toEqual(["sortudo", "gradual-memories"]);
+  });
+
+  test("permite a escolha de poder de combate quando a origem oferece essa opção", () => {
+    expect(
+      resolveOriginBenefits({
+        originId: "henchman",
+        selectedSkills: ["fight"],
+        selectedPowers: ["ataque-poderoso"],
+        specialSelections: { combatPower: "ataque-poderoso" },
+      }).valid,
+    ).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — escolhas raciais", () => {
+  test("valida a linhagem escolhida pelo suraggel", () => {
+    expect(
+      resolveRaceChoices({
+        raceId: "suraggel",
+        selections: { lineage: "aggelus" },
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("exige duas magias distintas para a Canção dos Mares", () => {
+    expect(
+      resolveRaceChoices({
+        raceId: "merfolk",
+        selections: { songOfTheSeas: ["sono", "enfeiticar"] },
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveRaceChoices({
+        raceId: "merfolk",
+        selections: { songOfTheSeas: ["sono", "sono"] },
+      }).valid,
+    ).toBe(false);
+  });
+
+  test("valida a escolha do elemento do golem", () => {
+    expect(
+      resolveRaceChoices({
+        raceId: "golem",
+        selections: {
+          elementalSource: "fire",
+          generalPower: "combate-defensivo",
+        },
+      }).valid,
+    ).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — deformidade do lefou", () => {
+  test("permite escolher duas perícias", () => {
+    expect(
+      resolveLefouDeformity({
+        selectedSkills: ["stealth", "intimidation"],
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("permite trocar um bônus de perícia por poder da Tormenta", () => {
+    expect(
+      resolveLefouDeformity({
+        selectedSkills: ["stealth"],
+        selectedTormentaPower: "antenas",
+      }).valid,
+    ).toBe(true);
+  });
+
+  test("rejeita a escolha de uma única perícia sem poder da Tormenta", () => {
+    expect(resolveLefouDeformity({ selectedSkills: ["stealth"] }).valid).toBe(
+      false,
+    );
+  });
+});
+
+describe("motor de regras de Tormenta20 — perícias iniciais de classe", () => {
+  test("aplica perícias fixas, escolhas da classe e bônus de Inteligência", () => {
+    const result = resolveClassSkillSelection({
+      classId: "barbarian",
+      selectedSkills: ["animalHandling", "athletics", "ride", "perception"],
+      intelligence: 2,
+      intelligenceSkills: ["mysticism", "knowledge"],
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.selected).toHaveLength(8);
+    expect(result.selected).toContain("fortitude");
+    expect(result.selected).toContain("fight");
+  });
+
+  test("exige uma perícia de um grupo alternativo", () => {
+    const result = resolveClassSkillSelection({
+      classId: "buccaneer",
+      selectedSkills: [
+        "athletics",
+        "performance",
+        "deception",
+        "stealth",
+        "perception",
+      ],
+      intelligence: 0,
+      intelligenceSkills: [],
+    });
+
+    expect(result.valid).toBe(false);
+  });
+
+  test("permite uma escolha válida no grupo alternativo de guerreiro", () => {
+    const result = resolveClassSkillSelection({
+      classId: "warrior",
+      selectedSkills: ["fight", "animalHandling", "athletics"],
+      intelligence: 0,
+      intelligenceSkills: [],
+    });
+
+    expect(result.valid).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — devoções", () => {
+  test("permite que humanos escolham qualquer divindade", () => {
+    expect(canChooseDeity({ deityId: "wynna", raceId: "human" }).eligible).toBe(
+      true,
+    );
+  });
+
+  test("permite que clérigos escolham qualquer divindade", () => {
+    expect(
+      canChooseDeity({
+        deityId: "wynna",
+        raceId: "goblin",
+        classIds: ["cleric"],
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("valida a linhagem aggelus do suraggel", () => {
+    expect(
+      canChooseDeity({
+        deityId: "arsenal",
+        raceId: "suraggel",
+        lineage: "aggelus",
+      }).eligible,
+    ).toBe(true);
+  });
+
+  test("impede devoção incompatível com raça e classe", () => {
+    expect(
+      canChooseDeity({
+        deityId: "allihanna",
+        raceId: "goblin",
+        classIds: ["rogue"],
+      }).eligible,
+    ).toBe(false);
+  });
+
+  test("respeita a restrição de gênero de Lena e a exceção para paladinos", () => {
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        gender: "male",
+        classIds: ["warrior"],
+      }).eligible,
+    ).toBe(false);
+
+    expect(
+      canChooseDeity({
+        deityId: "lena",
+        raceId: "human",
+        gender: "male",
+        classIds: ["paladin"],
+      }).eligible,
+    ).toBe(true);
+  });
+});
+
+describe("motor de regras de Tormenta20 — magias raciais", () => {
+  test("exige magia de 1º círculo para a Tatuagem Mística do qareen", () => {
+    expect(
+      resolveRaceChoices({
+        raceId: "qareen",
+        selections: { elementalResistance: "fire", mysticTattoo: "luz" },
+      }).valid,
+    ).toBe(true);
+
+    expect(
+      resolveRaceChoices({
+        raceId: "qareen",
+        selections: { mysticTattoo: "desejo" },
+      }).valid,
+    ).toBe(false);
+  });
+});
+
+describe("motor de regras de Tormenta20 — requisitos avançados", () => {
+  test("valida classe, habilidade de classe e círculo de magia", () => {
+    expect(
+      evaluateRequirements(
+        {
+          all: [
+            { classId: "arcanist" },
+            { classFeature: "spellcasting" },
+            { spellCircle: 2 },
+          ],
+        },
+        {
+          classIds: ["arcanist"],
+          classFeatures: ["spellcasting"],
+          maximumSpellCircle: 2,
+        },
+      ).eligible,
+    ).toBe(true);
+  });
+
+  test("conta poderes da Tormenta para requisitos encadeados", () => {
+    expect(
+      evaluateRequirements(
+        { minPowers: 2 },
+        { powers: ["antenas", "carapaca"] },
+      ).eligible,
+    ).toBe(true);
+
+    expect(
+      evaluateRequirements(
+        { minPowers: 3 },
+        { powers: ["antenas", "carapaca"] },
+      ).eligible,
+    ).toBe(false);
+  });
+});

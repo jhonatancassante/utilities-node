@@ -1,0 +1,36 @@
+export const attributes = Object.freeze({
+  names: [
+    "strength",
+    "dexterity",
+    "constitution",
+    "intelligence",
+    "wisdom",
+    "charisma",
+  ],
+  labels: {
+    strength: "Força",
+    dexterity: "Destreza",
+    constitution: "Constituição",
+    intelligence: "Inteligência",
+    wisdom: "Sabedoria",
+    charisma: "Carisma",
+  },
+  pointBuyCosts: {
+    "-1": -1,
+    0: 0,
+    1: 1,
+    2: 2,
+    3: 4,
+    4: 7,
+  },
+  pointBuyStartingPoints: 10,
+  rollTable: [
+    { minimum: 3, maximum: 7, value: -2 },
+    { minimum: 8, maximum: 9, value: -1 },
+    { minimum: 10, maximum: 11, value: 0 },
+    { minimum: 12, maximum: 13, value: 1 },
+    { minimum: 14, maximum: 15, value: 2 },
+    { minimum: 16, maximum: 17, value: 3 },
+    { minimum: 18, maximum: 18, value: 4 },
+  ],
+});
