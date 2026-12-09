@@ -11,6 +11,14 @@ const entertainmentAppsList = [
     requiredFeature: "read:pocket_collection",
   },
   {
+    slug: "tormenta20-character-creator",
+    title: "Criador de Personagens de Tormenta20",
+    description:
+      "Monte uma ficha de personagem de Tormenta20 com escolhas e cálculos validados pelas regras da edição Jogo do Ano.",
+    icon: "fa-dragon",
+    href: "/entertainment/tormenta20-character-creator",
+  },
+  {
     slug: "mtg-adventure-creator",
     title: "Criador de Aventuras de Magic",
     description:
