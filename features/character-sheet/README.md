@@ -37,6 +37,24 @@ Os catálogos de raças, classes e equipamentos não recebem descrições própr
 
 As descrições são paráfrases para consulta no site e devem preservar efeitos, requisitos, condições, números e aprimoramentos, sem reproduzir literalmente o texto editorial. Os testes automatizados verificam a presença e a estrutura dos dados descritivos e dos aprimoramentos.
 
+## Livros e suplementos
+
+Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suplementos. Todo item de catálogo (raça, arma, armadura, item, material, magia…) leva `source` e `sourcePage`; entrada sem `source` conta como Livro Base.
+
+- Dados de suplemento ficam em `lib/rules/data/books/<id-do-livro>/` e são mesclados aos catálogos base (`races.js`, `items.js`, `armors.js`, `special-materials.js`, `item-improvements.js`, `spells/index.js`), sem alterar as entradas do Livro Base.
+- Livros incluídos: **Ameaças de Arton** (`ameacas-de-arton`): 27 raças, 4 armaduras, 44 itens, 8 materiais especiais, 2 melhorias e 7 magias.
+- Para adicionar um livro: registre a fonte em `bookSources`, crie a pasta `books/<id>/`, mescle os catálogos e escreva testes cujo _fixture_ seja o texto do livro (um por categoria).
+- O filtro de livros da criação (`hooks/use-source-filter.js` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.js` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
+- O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`).
+
+### Limitações conhecidas (Ameaças de Arton)
+
+- Fora do escopo: itens mágicos e artefatos, parceiros (Tabela A-2), chassis e fontes de energia do Mashin, novos aprimoramentos de Conjurar Mortos-vivos e recursos naturais.
+- Moreau: bônus de perícia por herança são calculados; deslocamento, Defesa e tamanho de cada herança (e o Urso Grande) ficam apenas no texto da habilidade.
+- Kaijin: o poder da Tormenta de Terror Vivo ainda não é selecionável. Yidishan: Natureza Orgânica aplica uma perícia treinada (a opção de poder geral ou de raça humanoide fica no texto).
+- Materiais raros têm preço adicional 0 (o mestre define); comidas têm espaços nulos no livro e por isso não entram no seletor de inventário.
+- Divindade Hippion (devota dos centauros) não existe no catálogo base.
+
 ## Fonte e licença
 
 Fonte normativa desta atualização: livro básico oficial **Tormenta20 — Edição Jogo do Ano, versão 1.3**, disponibilizado pela Jambô Editora em [PDF oficial](https://jamboeditora.com.br/wp-content/uploads/2024/12/Tormenta20-Edicao-Jogo-do-Ano-v1.3.pdf).
