@@ -34,7 +34,7 @@ Verificado na revisão final:
 - **Leitor de tela**: os passos do assistente têm nome ("Etapa 3: Origem (concluída)"), inclusive no celular, onde o rótulo some da tela; a revisão é uma região rolável com foco; as pendências aparecem no topo da revisão.
 - **Contraste**: o botão verde e os textos de sucesso foram escurecidos para atingir 4,5:1 nos temas claro e escuro.
 - **Alvos de toque**: os botões de seta do menu do cabeçalho passaram a ter ao menos 24 px.
-- **Responsivo**: sem rolagem horizontal em 320, 360, 768 e 1280 px.
+- **Responsivo**: sem rolagem horizontal em 320, 360, 768 e 1280 px. Abaixo de 1100 px (celulares e tablets) a barra de ações da ficha vira o botão "Salvar" e o menu "Ações" (as demais ações); abaixo de 600 px, "Subir de nível" e as abas Defesa, Poderes, Magias e Equipamento mostram só o ícone, e o nome continua disponível para o leitor de tela. O menu abre por clique ou Enter, fecha com `Esc`, clique fora ou ao escolher um item, e devolve o foco ao botão.
 - Uma varredura com o axe-core (WCAG 2.2 AA) das telas vazia, assistente, ficha (todas as abas), "Meus personagens", evolução e modais, nos dois temas, não encontrou violações.
 
 O que uma varredura automática não cobre e continua sendo conferido à mão: ordem de leitura com NVDA/VoiceOver e uso real em celular.
