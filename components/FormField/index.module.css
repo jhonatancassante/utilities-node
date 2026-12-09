@@ -1,0 +1,52 @@
+/* Variáveis opcionais, definidas por quem usa o campo para ajustar a medida
+   sem criar outro componente: --field-gap, --field-label-size,
+   --field-label-weight, --field-control-padding, --field-control-min-height */
+.field {
+  display: grid;
+  align-content: start;
+  gap: var(--field-gap, 7px);
+  min-width: 0;
+  margin: 0 0 14px;
+}
+
+.field > span {
+  font-size: var(--field-label-size, 0.85rem);
+  font-weight: var(--field-label-weight, 650);
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--field-control-min-height, 42px);
+  padding: var(--field-control-padding, 9px 11px);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.field input:focus,
+.field select:focus {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  outline-offset: 1px;
+}
+
+.compact {
+  align-content: normal;
+  gap: var(--field-gap, 6px);
+  margin: 0;
+}
+
+.compact > span {
+  font-size: var(--field-label-size, 0.82rem);
+}
+
+.compact input,
+.compact select {
+  min-height: var(--field-control-min-height, 40px);
+  padding: var(--field-control-padding, 8px 10px);
+  background: var(--bg-card);
+}

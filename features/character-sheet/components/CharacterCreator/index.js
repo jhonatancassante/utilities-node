@@ -1,6 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 
+import Button from "@/components/Button";
+import CheckboxField from "@/components/CheckboxField";
 import FieldError from "@/components/FieldError";
+import FieldGroup from "@/components/FieldGroup";
+import HelpToggle from "@/components/HelpToggle";
+import NumberField from "@/components/NumberField";
+import SelectField from "@/components/SelectField";
+import TextField from "@/components/TextField";
 import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
 import EquipmentInventory from "@/features/character-sheet/components/EquipmentInventory";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -196,25 +203,15 @@ function ToggleList({
         }
 
         return (
-          <label
-            className={
-              styles.switchOption +
-              (isSelected ? " " + styles.switchSelected : "") +
-              (disabled ? " " + styles.disabled : "")
-            }
+          <CheckboxField
             key={option.id}
+            checked={isSelected}
+            disabled={disabled}
+            onChange={() => onToggle(option.id)}
+            aria-label={option.name}
           >
-            <input
-              type="checkbox"
-              role="switch"
-              checked={isSelected}
-              disabled={disabled}
-              onChange={() => onToggle(option.id)}
-              aria-label={option.name}
-            />
-            <span className={styles.switchTrack} aria-hidden="true" />
-            <span>{option.name}</span>
-          </label>
+            {option.name}
+          </CheckboxField>
         );
       })}
       {options.length === 0 && (
@@ -609,47 +606,41 @@ function CharacterCreator() {
 
     if (allowedOptions.length > 0) {
       return (
-        <label className={styles.field}>
-          <span>Especialização de Ofício</span>
-          <select
-            value={draft.originSpecialSelections.craftSpecialization || ""}
-            onChange={(event) =>
-              updateNested(
-                "originSpecialSelections",
-                "craftSpecialization",
-                event.target.value,
-              )
-            }
-          >
-            <option value="">Selecione</option>
-            {allowedOptions.map((specialization) => (
-              <option value={specialization} key={specialization}>
-                {getCraftSpecializationLabel(specialization)}
-              </option>
-            ))}
-          </select>
-          <FieldError id="origin-craft-error">
-            {getFieldErrors("treinamento em ofício")[0]}
-          </FieldError>
-        </label>
+        <SelectField
+          label="Especialização de Ofício"
+          errorId="origin-craft-error"
+          error={getFieldErrors("treinamento em ofício")[0]}
+          value={draft.originSpecialSelections.craftSpecialization || ""}
+          onChange={(event) =>
+            updateNested(
+              "originSpecialSelections",
+              "craftSpecialization",
+              event.target.value,
+            )
+          }
+        >
+          <option value="">Selecione</option>
+          {allowedOptions.map((specialization) => (
+            <option value={specialization} key={specialization}>
+              {getCraftSpecializationLabel(specialization)}
+            </option>
+          ))}
+        </SelectField>
       );
     }
 
     return (
-      <label className={styles.field}>
-        <span>Especialização de Ofício</span>
-        <input
-          value={draft.skillSpecializations[source] || ""}
-          onChange={(event) =>
-            updateNested("skillSpecializations", source, event.target.value)
-          }
-          placeholder="Ex.: Armeiro, alquimista, mineiro..."
-          maxLength={60}
-        />
-        <FieldError id={"craft-" + source + "-error"}>
-          {getFieldErrors("treinamento em ofício")[0]}
-        </FieldError>
-      </label>
+      <TextField
+        label="Especialização de Ofício"
+        errorId={"craft-" + source + "-error"}
+        error={getFieldErrors("treinamento em ofício")[0]}
+        value={draft.skillSpecializations[source] || ""}
+        onChange={(event) =>
+          updateNested("skillSpecializations", source, event.target.value)
+        }
+        placeholder="Ex.: Armeiro, alquimista, mineiro..."
+        maxLength={60}
+      />
     );
   }
 
@@ -956,51 +947,47 @@ function CharacterCreator() {
       const selected = draft.raceSelections.posthumousMemory || {};
       return (
         <div className={styles.fieldGrid} key={choiceId}>
-          <label className={styles.field}>
-            <span>Memória Póstuma</span>
-            <select
-              value={selected.type || ""}
-              onChange={(event) =>
-                updateNested("raceSelections", choiceId, {
-                  type: event.target.value,
-                })
-              }
-            >
-              <option value="">Selecione o benefício</option>
-              <option value="trained-skill">Perícia treinada</option>
-              <option value="general-power">Poder geral</option>
-              <option value="humanoid-race-feature">
-                Habilidade de raça humanoide
-              </option>
-            </select>
-          </label>
+          <SelectField
+            label="Memória Póstuma"
+            value={selected.type || ""}
+            onChange={(event) =>
+              updateNested("raceSelections", choiceId, {
+                type: event.target.value,
+              })
+            }
+          >
+            <option value="">Selecione o benefício</option>
+            <option value="trained-skill">Perícia treinada</option>
+            <option value="general-power">Poder geral</option>
+            <option value="humanoid-race-feature">
+              Habilidade de raça humanoide
+            </option>
+          </SelectField>
           {selected.type === "trained-skill" && (
             <>
-              <label className={styles.field}>
-                <span>Perícia</span>
-                <select
-                  value={selected.id || ""}
-                  onChange={(event) =>
-                    updateNested("raceSelections", choiceId, {
-                      ...selected,
-                      id: event.target.value,
-                    })
-                  }
-                >
-                  <option value="">Selecione</option>
-                  {skillOptions.map((skill) => (
-                    <option
-                      value={skill.id}
-                      key={skill.id}
-                      disabled={getUnavailableSkillIds(
-                        "posthumousMemory",
-                      ).includes(skill.id)}
-                    >
-                      {skill.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label="Perícia"
+                value={selected.id || ""}
+                onChange={(event) =>
+                  updateNested("raceSelections", choiceId, {
+                    ...selected,
+                    id: event.target.value,
+                  })
+                }
+              >
+                <option value="">Selecione</option>
+                {skillOptions.map((skill) => (
+                  <option
+                    value={skill.id}
+                    key={skill.id}
+                    disabled={getUnavailableSkillIds(
+                      "posthumousMemory",
+                    ).includes(skill.id)}
+                  >
+                    {skill.name}
+                  </option>
+                ))}
+              </SelectField>
               {renderSkillSpecializations(
                 "posthumousMemory",
                 selected.type === "trained-skill" ? [selected.id] : [],
@@ -1025,27 +1012,25 @@ function CharacterCreator() {
             </div>
           )}
           {selected.type === "humanoid-race-feature" && (
-            <label className={styles.field}>
-              <span>Raça humanoide</span>
-              <select
-                value={selected.raceId || ""}
-                onChange={(event) =>
-                  updateNested("raceSelections", choiceId, {
-                    ...selected,
-                    raceId: event.target.value,
-                  })
-                }
-              >
-                <option value="">Selecione</option>
-                {Object.values(races)
-                  .filter((race) => race.id !== "golem" && race.id !== "osteon")
-                  .map((race) => (
-                    <option value={race.id} key={race.id}>
-                      {race.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
+            <SelectField
+              label="Raça humanoide"
+              value={selected.raceId || ""}
+              onChange={(event) =>
+                updateNested("raceSelections", choiceId, {
+                  ...selected,
+                  raceId: event.target.value,
+                })
+              }
+            >
+              <option value="">Selecione</option>
+              {Object.values(races)
+                .filter((race) => race.id !== "golem" && race.id !== "osteon")
+                .map((race) => (
+                  <option value={race.id} key={race.id}>
+                    {race.name}
+                  </option>
+                ))}
+            </SelectField>
           )}
         </div>
       );
@@ -1053,25 +1038,24 @@ function CharacterCreator() {
 
     if (choiceId === "mysticTattoo") {
       return (
-        <label className={styles.field} key={choiceId}>
-          <span>Tatuagem Mística — magia de 1º círculo</span>
-          <select
-            value={draft.raceSelections[choiceId] || ""}
-            onChange={(event) =>
-              updateNested("raceSelections", choiceId, event.target.value)
-            }
-          >
-            <option value="">Selecione uma magia</option>
-            {spells
-              .filter((spell) => spell.circle === 1)
-              .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-              .map((spell) => (
-                <option value={spell.id} key={spell.id}>
-                  {spell.name}
-                </option>
-              ))}
-          </select>
-        </label>
+        <SelectField
+          label="Tatuagem Mística — magia de 1º círculo"
+          key={choiceId}
+          value={draft.raceSelections[choiceId] || ""}
+          onChange={(event) =>
+            updateNested("raceSelections", choiceId, event.target.value)
+          }
+        >
+          <option value="">Selecione uma magia</option>
+          {spells
+            .filter((spell) => spell.circle === 1)
+            .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+            .map((spell) => (
+              <option value={spell.id} key={spell.id}>
+                {spell.name}
+              </option>
+            ))}
+        </SelectField>
       );
     }
 
@@ -1096,48 +1080,48 @@ function CharacterCreator() {
         return (
           <div className={styles.fieldGrid} key={choiceId}>
             {[0, 1].map((index) => (
-              <label className={styles.field} key={index}>
-                <span>
-                  {getRaceChoiceLabel(choiceId)} — magia {index + 1}
-                </span>
-                <select
-                  value={(draft.raceSelections[choiceId] || [])[index] || ""}
-                  onChange={(event) => {
-                    const current = [...(draft.raceSelections[choiceId] || [])];
-                    current[index] = event.target.value;
-                    updateNested("raceSelections", choiceId, current);
-                  }}
-                >
-                  <option value="">Selecione</option>
-                  {allowedValues.map((value) => (
-                    <option value={value} key={value}>
-                      {getRaceChoiceValueLabel(value)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={
+                  <>
+                    {getRaceChoiceLabel(choiceId)} — magia {index + 1}
+                  </>
+                }
+                key={index}
+                value={(draft.raceSelections[choiceId] || [])[index] || ""}
+                onChange={(event) => {
+                  const current = [...(draft.raceSelections[choiceId] || [])];
+                  current[index] = event.target.value;
+                  updateNested("raceSelections", choiceId, current);
+                }}
+              >
+                <option value="">Selecione</option>
+                {allowedValues.map((value) => (
+                  <option value={value} key={value}>
+                    {getRaceChoiceValueLabel(value)}
+                  </option>
+                ))}
+              </SelectField>
             ))}
           </div>
         );
       }
 
       return (
-        <label className={styles.field} key={choiceId}>
-          <span>{getRaceChoiceLabel(choiceId)}</span>
-          <select
-            value={draft.raceSelections[choiceId] || ""}
-            onChange={(event) =>
-              updateNested("raceSelections", choiceId, event.target.value)
-            }
-          >
-            <option value="">Selecione</option>
-            {allowedValues.map((value) => (
-              <option value={value} key={value}>
-                {getRaceChoiceValueLabel(value)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label={getRaceChoiceLabel(choiceId)}
+          key={choiceId}
+          value={draft.raceSelections[choiceId] || ""}
+          onChange={(event) =>
+            updateNested("raceSelections", choiceId, event.target.value)
+          }
+        >
+          <option value="">Selecione</option>
+          {allowedValues.map((value) => (
+            <option value={value} key={value}>
+              {getRaceChoiceValueLabel(value)}
+            </option>
+          ))}
+        </SelectField>
       );
     }
 
@@ -1240,33 +1224,26 @@ function CharacterCreator() {
               </div>
             </div>
             <div className={styles.fieldGrid}>
-              <label className={styles.field}>
-                <span>Nome do personagem</span>
-                <input
-                  value={draft.name}
-                  onChange={(event) => updateDraft("name", event.target.value)}
-                  placeholder="Como será conhecido em Arton?"
-                  maxLength={80}
-                  aria-invalid={getFieldErrors("nome do personagem").length > 0}
-                />
-                <FieldError id="character-name-error">
-                  {getFieldErrors("nome do personagem")[0]}
-                </FieldError>
-              </label>
-              <label className={styles.field}>
-                <span>Gênero (para restrições de devoção)</span>
-                <select
-                  value={draft.gender}
-                  onChange={(event) =>
-                    updateDraft("gender", event.target.value)
-                  }
-                >
-                  <option value="">Não informado</option>
-                  <option value="male">Masculino</option>
-                  <option value="female">Feminino</option>
-                  <option value="other">Outro / não binário</option>
-                </select>
-              </label>
+              <TextField
+                label="Nome do personagem"
+                errorId="character-name-error"
+                error={getFieldErrors("nome do personagem")[0]}
+                value={draft.name}
+                onChange={(event) => updateDraft("name", event.target.value)}
+                placeholder="Como será conhecido em Arton?"
+                maxLength={80}
+                aria-invalid={getFieldErrors("nome do personagem").length > 0}
+              />
+              <SelectField
+                label="Gênero (para restrições de devoção)"
+                value={draft.gender}
+                onChange={(event) => updateDraft("gender", event.target.value)}
+              >
+                <option value="">Não informado</option>
+                <option value="male">Masculino</option>
+                <option value="female">Feminino</option>
+                <option value="other">Outro / não binário</option>
+              </SelectField>
             </div>
           </section>
 
@@ -1279,82 +1256,71 @@ function CharacterCreator() {
               </div>
             </div>
             <div className={styles.fieldGrid}>
-              <label className={styles.field}>
-                <span>Raça</span>
-                <select
-                  value={draft.raceId}
-                  onChange={(event) => handleRaceChange(event.target.value)}
-                >
-                  {Object.values(races)
-                    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-                    .map((race) => (
-                      <option value={race.id} key={race.id}>
-                        {race.name}
-                      </option>
-                    ))}
-                </select>
-                <FieldError id="race-selection-error">
-                  {getFieldErrors("escolha uma raça").join(" ")}
-                </FieldError>
-              </label>
-              <label className={styles.field}>
-                <span>Classe</span>
-                <select
-                  value={draft.classId}
-                  onChange={(event) => handleClassChange(event.target.value)}
-                >
-                  {sortedOptions(classes).map((characterClass) => (
-                    <option value={characterClass.id} key={characterClass.id}>
-                      {characterClass.name}
+              <SelectField
+                label="Raça"
+                errorId="race-selection-error"
+                error={getFieldErrors("escolha uma raça").join(" ")}
+                value={draft.raceId}
+                onChange={(event) => handleRaceChange(event.target.value)}
+              >
+                {Object.values(races)
+                  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+                  .map((race) => (
+                    <option value={race.id} key={race.id}>
+                      {race.name}
                     </option>
                   ))}
-                </select>
-              </label>
+              </SelectField>
+              <SelectField
+                label="Classe"
+                value={draft.classId}
+                onChange={(event) => handleClassChange(event.target.value)}
+              >
+                {sortedOptions(classes).map((characterClass) => (
+                  <option value={characterClass.id} key={characterClass.id}>
+                    {characterClass.name}
+                  </option>
+                ))}
+              </SelectField>
               {draft.raceId !== "golem" && (
-                <label className={styles.field}>
-                  <span>Origem</span>
-                  <select
-                    value={draft.originId}
-                    onChange={(event) => handleOriginChange(event.target.value)}
-                  >
-                    <option value="">Selecione uma origem</option>
-                    {[...origins]
-                      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-                      .map((origin) => (
-                        <option value={origin.id} key={origin.id}>
-                          {origin.name}
-                        </option>
-                      ))}
-                  </select>
-                  <FieldError id="origin-selection-error">
-                    {getFieldErrors("escolha uma origem").join(" ")}
-                  </FieldError>
-                </label>
-              )}
-              {draft.classId === "arcanist" && (
-                <label className={styles.field}>
-                  <span>Caminho do Arcanista</span>
-                  <select
-                    value={draft.classChoices.magicPath || ""}
-                    onChange={(event) =>
-                      updateNested(
-                        "classChoices",
-                        "magicPath",
-                        event.target.value,
-                      )
-                    }
-                  >
-                    <option value="">Selecione o caminho</option>
-                    {Object.entries(ARCANIST_PATH_LABELS).map(([id, label]) => (
-                      <option key={id} value={id}>
-                        {label}
+                <SelectField
+                  label="Origem"
+                  errorId="origin-selection-error"
+                  error={getFieldErrors("escolha uma origem").join(" ")}
+                  value={draft.originId}
+                  onChange={(event) => handleOriginChange(event.target.value)}
+                >
+                  <option value="">Selecione uma origem</option>
+                  {[...origins]
+                    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+                    .map((origin) => (
+                      <option value={origin.id} key={origin.id}>
+                        {origin.name}
                       </option>
                     ))}
-                  </select>
-                  <FieldError id="arcanist-path-error">
-                    {getFieldErrors("caminho").join(" ")}
-                  </FieldError>
-                </label>
+                </SelectField>
+              )}
+              {draft.classId === "arcanist" && (
+                <SelectField
+                  label="Caminho do Arcanista"
+                  errorId="arcanist-path-error"
+                  error={getFieldErrors("caminho").join(" ")}
+                  value={draft.classChoices.magicPath || ""}
+                  onChange={(event) =>
+                    updateNested(
+                      "classChoices",
+                      "magicPath",
+                      event.target.value,
+                    )
+                  }
+                >
+                  <option value="">Selecione o caminho</option>
+                  {Object.entries(ARCANIST_PATH_LABELS).map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </SelectField>
               )}
             </div>
 
@@ -1391,55 +1357,51 @@ function CharacterCreator() {
             {draft.classId === "inventor" && (
               <div className={styles.subsection}>
                 <h3>Protótipo inicial</h3>
-                <label className={styles.field}>
-                  <span>Tipo de protótipo</span>
-                  <select
-                    value={draft.classFeatureChoices?.prototype?.type || ""}
-                    onChange={(event) => {
-                      const type = event.target.value;
-                      updateClassFeatureChoice("prototype", {
-                        type,
-                        description: "",
-                        items:
-                          type === "alchemical-items"
-                            ? Array.from({ length: 10 }, () => ({
-                                name: "",
-                                price: "",
-                              }))
-                            : [],
-                      });
-                    }}
-                  >
-                    <option value="">Selecione o protótipo</option>
-                    <option value="superior-item">Um item superior</option>
-                    <option value="alchemical-items">
-                      Dez itens alquímicos (até T$ 500)
-                    </option>
-                  </select>
-                  <FieldError id="initial-prototype-type-error">
-                    {getFieldErrors("escolha o tipo de protótipo").join(" ")}
-                  </FieldError>
-                </label>
+                <SelectField
+                  label="Tipo de protótipo"
+                  errorId="initial-prototype-type-error"
+                  error={getFieldErrors("escolha o tipo de protótipo").join(
+                    " ",
+                  )}
+                  value={draft.classFeatureChoices?.prototype?.type || ""}
+                  onChange={(event) => {
+                    const type = event.target.value;
+                    updateClassFeatureChoice("prototype", {
+                      type,
+                      description: "",
+                      items:
+                        type === "alchemical-items"
+                          ? Array.from({ length: 10 }, () => ({
+                              name: "",
+                              price: "",
+                            }))
+                          : [],
+                    });
+                  }}
+                >
+                  <option value="">Selecione o protótipo</option>
+                  <option value="superior-item">Um item superior</option>
+                  <option value="alchemical-items">
+                    Dez itens alquímicos (até T$ 500)
+                  </option>
+                </SelectField>
                 {draft.classFeatureChoices?.prototype?.type ===
                   "superior-item" && (
-                  <label className={styles.field}>
-                    <span>Item superior escolhido</span>
-                    <input
-                      value={
-                        draft.classFeatureChoices.prototype.description || ""
-                      }
-                      onChange={(event) =>
-                        updateClassFeatureChoice("prototype", {
-                          ...draft.classFeatureChoices.prototype,
-                          description: event.target.value,
-                        })
-                      }
-                      placeholder="Descreva o item superior"
-                    />
-                    <FieldError id="initial-prototype-description-error">
-                      {getFieldErrors("item superior").join(" ")}
-                    </FieldError>
-                  </label>
+                  <TextField
+                    label="Item superior escolhido"
+                    errorId="initial-prototype-description-error"
+                    error={getFieldErrors("item superior").join(" ")}
+                    value={
+                      draft.classFeatureChoices.prototype.description || ""
+                    }
+                    onChange={(event) =>
+                      updateClassFeatureChoice("prototype", {
+                        ...draft.classFeatureChoices.prototype,
+                        description: event.target.value,
+                      })
+                    }
+                    placeholder="Descreva o item superior"
+                  />
                 )}
                 {draft.classFeatureChoices?.prototype?.type ===
                   "alchemical-items" && (
@@ -1452,37 +1414,32 @@ function CharacterCreator() {
                         ] || {};
                       return (
                         <div className={styles.fieldGrid} key={itemIndex}>
-                          <label className={styles.field}>
-                            <span>Item {itemIndex + 1}</span>
-                            <input
-                              value={item.name || ""}
-                              onChange={(event) =>
-                                updatePrototypeItem(
-                                  itemIndex,
-                                  "name",
-                                  event.target.value,
-                                )
-                              }
-                              placeholder="Nome do item"
-                            />
-                          </label>
-                          <label className={styles.field}>
-                            <span>Preço em T$</span>
-                            <input
-                              type="number"
-                              min="0"
-                              step="1"
-                              value={item.price || ""}
-                              onChange={(event) =>
-                                updatePrototypeItem(
-                                  itemIndex,
-                                  "price",
-                                  event.target.value,
-                                )
-                              }
-                              placeholder="Preço"
-                            />
-                          </label>
+                          <TextField
+                            label={<>Item {itemIndex + 1}</>}
+                            value={item.name || ""}
+                            onChange={(event) =>
+                              updatePrototypeItem(
+                                itemIndex,
+                                "name",
+                                event.target.value,
+                              )
+                            }
+                            placeholder="Nome do item"
+                          />
+                          <NumberField
+                            label="Preço em T$"
+                            min="0"
+                            step="1"
+                            value={item.price || ""}
+                            onChange={(event) =>
+                              updatePrototypeItem(
+                                itemIndex,
+                                "price",
+                                event.target.value,
+                              )
+                            }
+                            placeholder="Preço"
+                          />
                         </div>
                       );
                     })}
@@ -1563,39 +1520,39 @@ function CharacterCreator() {
                           );
 
                           return (
-                            <label className={styles.field} key={index}>
-                              <span>Magia conhecida {index + 1}</span>
-                              <select
-                                value={selectedSpell}
-                                onChange={(event) =>
-                                  updateSpellSelection(
-                                    "knownSpellsByClass",
-                                    draft.classId,
-                                    index,
-                                    event.target.value,
-                                  )
-                                }
-                              >
-                                <option value="">Selecione uma magia</option>
-                                {availableSpells.map((spell) => (
-                                  <option
-                                    key={spell.id}
-                                    value={spell.id}
-                                    disabled={
-                                      selectedSpells.includes(spell.id) &&
-                                      selectedSpell !== spell.id
-                                    }
-                                  >
-                                    {spell.name} ({spell.circle}º círculo)
-                                  </option>
-                                ))}
-                              </select>
-                              <FieldError id={"initial-known-spell-" + index}>
-                                {hasStarted && !selectedSpell
+                            <SelectField
+                              label={<>Magia conhecida {index + 1}</>}
+                              key={index}
+                              errorId={"initial-known-spell-" + index}
+                              error={
+                                hasStarted && !selectedSpell
                                   ? "Escolha uma magia para este espaço."
-                                  : ""}
-                              </FieldError>
-                            </label>
+                                  : ""
+                              }
+                              value={selectedSpell}
+                              onChange={(event) =>
+                                updateSpellSelection(
+                                  "knownSpellsByClass",
+                                  draft.classId,
+                                  index,
+                                  event.target.value,
+                                )
+                              }
+                            >
+                              <option value="">Selecione uma magia</option>
+                              {availableSpells.map((spell) => (
+                                <option
+                                  key={spell.id}
+                                  value={spell.id}
+                                  disabled={
+                                    selectedSpells.includes(spell.id) &&
+                                    selectedSpell !== spell.id
+                                  }
+                                >
+                                  {spell.name} ({spell.circle}º círculo)
+                                </option>
+                              ))}
+                            </SelectField>
                           );
                         },
                       )}
@@ -1702,23 +1659,19 @@ function CharacterCreator() {
                   Escolha uma especialização de Ofício para receber +2 nos
                   testes dessa especialidade.
                 </p>
-                <label className={styles.field}>
-                  <span>Especialização de Ofício</span>
-                  <input
-                    value={
-                      draft.raceSelections.vanguardCraftSpecialization || ""
-                    }
-                    onChange={(event) =>
-                      updateNested(
-                        "raceSelections",
-                        "vanguardCraftSpecialization",
-                        event.target.value,
-                      )
-                    }
-                    placeholder="Ex.: Armeiro, Alquimista, Mineiro..."
-                    maxLength={60}
-                  />
-                </label>
+                <TextField
+                  label="Especialização de Ofício"
+                  value={draft.raceSelections.vanguardCraftSpecialization || ""}
+                  onChange={(event) =>
+                    updateNested(
+                      "raceSelections",
+                      "vanguardCraftSpecialization",
+                      event.target.value,
+                    )
+                  }
+                  placeholder="Ex.: Armeiro, Alquimista, Mineiro..."
+                  maxLength={60}
+                />
                 <FieldError id="kliren-craft-specialization-error">
                   {getFieldErrors(
                     "especialização de ofício para vanguardista",
@@ -1788,18 +1741,16 @@ function CharacterCreator() {
                 </p>
               </div>
             </div>
-            <label className={styles.field}>
-              <span>Método de distribuição</span>
-              <select
-                value={draft.attributeMethod}
-                onChange={(event) =>
-                  handleAttributeMethodChange(event.target.value)
-                }
-              >
-                <option value="point-buy">Compra de pontos</option>
-                <option value="roll">Rolagem de atributos</option>
-              </select>
-            </label>
+            <SelectField
+              label="Método de distribuição"
+              value={draft.attributeMethod}
+              onChange={(event) =>
+                handleAttributeMethodChange(event.target.value)
+              }
+            >
+              <option value="point-buy">Compra de pontos</option>
+              <option value="roll">Rolagem de atributos</option>
+            </SelectField>
             {draft.attributeMethod === "point-buy" ? (
               <div className={styles.pointBuy}>
                 <div>
@@ -1818,14 +1769,9 @@ function CharacterCreator() {
             ) : (
               <>
                 <div className={styles.rollControls}>
-                  <button
-                    type="button"
-                    className={styles.rollButton}
-                    onClick={handleRollAttributes}
-                  >
-                    <i className="fa-solid fa-dice" aria-hidden="true" />
+                  <Button icon="fa-dice" onClick={handleRollAttributes}>
                     Fazer rolagens
-                  </button>
+                  </Button>
                   {sortedRollResults.length > 0 && (
                     <div className={styles.rolledResults}>
                       <strong>Resultados — maior para menor</strong>
@@ -1854,11 +1800,13 @@ function CharacterCreator() {
                     </div>
                   )}
                 </div>
-                <p className={styles.helper}>
-                  Role 4d6, descarte o menor dado e some os três restantes. O
-                  sistema repete a menor rolagem até a soma dos modificadores
-                  atingir pelo menos 6.
-                </p>
+                <HelpToggle label="Como funciona a rolagem?">
+                  <p>
+                    Role 4d6, descarte o menor dado e some os três restantes. O
+                    sistema repete a menor rolagem até a soma dos modificadores
+                    atingir pelo menos 6.
+                  </p>
+                </HelpToggle>
               </>
             )}
             <div className={styles.attributeGrid}>
@@ -1982,10 +1930,12 @@ function CharacterCreator() {
                 );
 
                 return (
-                  <fieldset className={styles.skillChoiceGroup} key={index}>
-                    <legend>
-                      Perícia obrigatória {index + 1} — escolha uma opção
-                    </legend>
+                  <FieldGroup
+                    key={index}
+                    legend={
+                      <>Perícia obrigatória {index + 1} — escolha uma opção</>
+                    }
+                  >
                     <div className={styles.radioGroup}>
                       {group.map((id) => (
                         <label key={id}>
@@ -2009,7 +1959,7 @@ function CharacterCreator() {
                         </label>
                       ))}
                     </div>
-                  </fieldset>
+                  </FieldGroup>
                 );
               })}
               <FieldError id="class-skill-groups-error">
@@ -2105,34 +2055,30 @@ function CharacterCreator() {
               </div>
               {draft.originId === "amnesiac" ? (
                 <div className={styles.fieldGrid}>
-                  <label className={styles.field}>
-                    <span>Perícia definida pelo mestre</span>
-                    <select
-                      value={
-                        draft.originSpecialSelections.gameMasterSkill || ""
-                      }
-                      onChange={(event) =>
-                        updateNested(
-                          "originSpecialSelections",
+                  <SelectField
+                    label="Perícia definida pelo mestre"
+                    value={draft.originSpecialSelections.gameMasterSkill || ""}
+                    onChange={(event) =>
+                      updateNested(
+                        "originSpecialSelections",
+                        "gameMasterSkill",
+                        event.target.value,
+                      )
+                    }
+                  >
+                    <option value="">Selecione</option>
+                    {skillOptions.map((skill) => (
+                      <option
+                        value={skill.id}
+                        key={skill.id}
+                        disabled={getUnavailableSkillIds(
                           "gameMasterSkill",
-                          event.target.value,
-                        )
-                      }
-                    >
-                      <option value="">Selecione</option>
-                      {skillOptions.map((skill) => (
-                        <option
-                          value={skill.id}
-                          key={skill.id}
-                          disabled={getUnavailableSkillIds(
-                            "gameMasterSkill",
-                          ).includes(skill.id)}
-                        >
-                          {skill.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                        ).includes(skill.id)}
+                      >
+                        {skill.name}
+                      </option>
+                    ))}
+                  </SelectField>
                   {renderSkillSpecializations(
                     "gameMasterSkill",
                     draft.originSpecialSelections.gameMasterSkill === "craft"
@@ -2312,81 +2258,60 @@ function CharacterCreator() {
                 <p>Uma divindade pode conceder poderes e impor obrigações.</p>
               </div>
             </div>
-            <label className={styles.field}>
-              <span>Divindade</span>
-              <select
-                id="deity-select"
-                value={draft.deityId}
-                onChange={(event) => handleDeityChange(event.target.value)}
-                aria-invalid={
-                  getFieldErrors("divindade", "devoção", "paladino deve")
-                    .length > 0
-                }
-              >
-                <option value="">Sem devoção</option>
-                {Object.values(deities)
-                  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
-                  .map((deity) => (
-                    <option value={deity.id} key={deity.id}>
-                      {deity.name}
-                    </option>
-                  ))}
-              </select>
-              <FieldError id="deity-error">
-                {getFieldErrors("divindade", "devoção", "paladino deve").join(
-                  " ",
-                )}
-              </FieldError>
-            </label>
+            <SelectField
+              label="Divindade"
+              errorId="deity-error"
+              error={getFieldErrors(
+                "divindade",
+                "devoção",
+                "paladino deve",
+              ).join(" ")}
+              id="deity-select"
+              value={draft.deityId}
+              onChange={(event) => handleDeityChange(event.target.value)}
+              aria-invalid={
+                getFieldErrors("divindade", "devoção", "paladino deve").length >
+                0
+              }
+            >
+              <option value="">Sem devoção</option>
+              {Object.values(deities)
+                .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+                .map((deity) => (
+                  <option value={deity.id} key={deity.id}>
+                    {deity.name}
+                  </option>
+                ))}
+            </SelectField>
             {draft.classId === "paladin" && (
-              <label
-                className={
-                  styles.switchOption +
-                  (draft.worshipGood ? " " + styles.switchSelected : "")
-                }
+              <CheckboxField
+                checked={draft.worshipGood}
+                onChange={(event) => {
+                  updateDraft("worshipGood", event.target.checked);
+                  if (event.target.checked) {
+                    updateDraft("deityId", "");
+                    updateDraft("deityPowers", []);
+                  }
+                }}
               >
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={draft.worshipGood}
-                  onChange={(event) => {
-                    updateDraft("worshipGood", event.target.checked);
-                    if (event.target.checked) {
-                      updateDraft("deityId", "");
-                      updateDraft("deityPowers", []);
-                    }
-                  }}
-                />
-                <span className={styles.switchTrack} aria-hidden="true" />
-                <span>
-                  Paladino do bem — cultuar a bondade e a justiça como um todo
-                </span>
-              </label>
+                Paladino do bem — cultuar a bondade e a justiça como um todo
+              </CheckboxField>
             )}
             {draft.classId === "cleric" && (
-              <label
-                className={
-                  styles.switchOption +
-                  (draft.worshipPantheon ? " " + styles.switchSelected : "")
-                }
+              <CheckboxField
+                checked={draft.worshipPantheon}
+                onChange={(event) => {
+                  updateDraft("worshipPantheon", event.target.checked);
+                  if (event.target.checked) {
+                    updateDraft("deityId", "");
+                    updateDraft("deityPowers", []);
+                  } else {
+                    updateDraft("pantheonEnergy", "");
+                  }
+                }}
               >
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={draft.worshipPantheon}
-                  onChange={(event) => {
-                    updateDraft("worshipPantheon", event.target.checked);
-                    if (event.target.checked) {
-                      updateDraft("deityId", "");
-                      updateDraft("deityPowers", []);
-                    } else {
-                      updateDraft("pantheonEnergy", "");
-                    }
-                  }}
-                />
-                <span className={styles.switchTrack} aria-hidden="true" />
-                <span>Clérigo do Panteão — não recebe poderes concedidos</span>
-              </label>
+                Clérigo do Panteão — não recebe poderes concedidos
+              </CheckboxField>
             )}
             {draft.classId === "cleric" && draft.worshipPantheon && (
               <>
@@ -2395,69 +2320,42 @@ function CharacterCreator() {
                   como arma preferida e não pode usar armas cortantes ou
                   perfurantes.
                 </p>
-                <label className={styles.field}>
-                  <span>Energia canalizada</span>
-                  <select
-                    value={draft.pantheonEnergy}
-                    onChange={(event) =>
-                      updateDraft("pantheonEnergy", event.target.value)
-                    }
-                  >
-                    <option value="">Selecione a energia</option>
-                    <option value="positive">Positiva</option>
-                    <option value="negative">Negativa</option>
-                  </select>
-                </label>
+                <SelectField
+                  label="Energia canalizada"
+                  value={draft.pantheonEnergy}
+                  onChange={(event) =>
+                    updateDraft("pantheonEnergy", event.target.value)
+                  }
+                >
+                  <option value="">Selecione a energia</option>
+                  <option value="positive">Positiva</option>
+                  <option value="negative">Negativa</option>
+                </SelectField>
               </>
             )}
             {selectedDeity?.specialDevoteeGroup === "duyshidakk" && (
-              <label
-                className={
-                  styles.switchOption +
-                  (draft.specialDevoteeGroup === "duyshidakk"
-                    ? " " + styles.switchSelected
-                    : "")
+              <CheckboxField
+                checked={draft.specialDevoteeGroup === "duyshidakk"}
+                onChange={(event) =>
+                  updateDraft(
+                    "specialDevoteeGroup",
+                    event.target.checked ? "duyshidakk" : "",
+                  )
                 }
               >
-                <input
-                  type="checkbox"
-                  role="switch"
-                  checked={draft.specialDevoteeGroup === "duyshidakk"}
-                  onChange={(event) =>
-                    updateDraft(
-                      "specialDevoteeGroup",
-                      event.target.checked ? "duyshidakk" : "",
-                    )
-                  }
-                />
-                <span className={styles.switchTrack} aria-hidden="true" />
-                <span>Sou reconhecido como membro do povo Duyshidakk</span>
-              </label>
+                Sou reconhecido como membro do povo Duyshidakk
+              </CheckboxField>
             )}
             {selectedDeity?.restrictions?.clericMustHaveGivenBirth &&
               draft.classId === "cleric" && (
-                <label
-                  className={
-                    styles.switchOption +
-                    (draft.lenaClericHasGivenBirth
-                      ? " " + styles.switchSelected
-                      : "")
+                <CheckboxField
+                  checked={Boolean(draft.lenaClericHasGivenBirth)}
+                  onChange={(event) =>
+                    updateDraft("lenaClericHasGivenBirth", event.target.checked)
                   }
                 >
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={Boolean(draft.lenaClericHasGivenBirth)}
-                    onChange={(event) =>
-                      updateDraft(
-                        "lenaClericHasGivenBirth",
-                        event.target.checked,
-                      )
-                    }
-                  />
-                  <span className={styles.switchTrack} aria-hidden="true" />
-                  <span>A clériga já deu à luz ao menos uma vez</span>
-                </label>
+                  A clériga já deu à luz ao menos uma vez
+                </CheckboxField>
               )}
             {selectedDeity && (
               <div className={styles.subsection}>
@@ -2519,8 +2417,7 @@ function CharacterCreator() {
               </p>
               {progressionSummary?.characterLevel === 1 ? (
                 <div className={styles.actions}>
-                  <button
-                    type="button"
+                  <Button
                     onClick={() =>
                       setInitialMoneyState({
                         level: 1,
@@ -2529,7 +2426,7 @@ function CharacterCreator() {
                     }
                   >
                     Rolar 4d6 T$
-                  </button>
+                  </Button>
                   {initialMoney !== null && (
                     <strong>
                       Saldo inicial: T$ {initialMoney + originMoneyBonus}
@@ -2540,27 +2437,27 @@ function CharacterCreator() {
                   )}
                 </div>
               ) : (
-                <label className={styles.field}>
-                  <span>
-                    Saldo inicial (T$ {(initialMoney ?? 0) + originMoneyBonus})
-                  </span>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1"
-                    value={
-                      initialMoney ??
-                      initialMoneyByLevel[progressionSummary?.characterLevel] ??
-                      ""
-                    }
-                    onChange={(event) =>
-                      setInitialMoneyState({
-                        level: currentCharacterLevel,
-                        value: Math.max(0, Number(event.target.value) || 0),
-                      })
-                    }
-                  />
-                </label>
+                <NumberField
+                  label={
+                    <>
+                      Saldo inicial (T$ {(initialMoney ?? 0) + originMoneyBonus}
+                      )
+                    </>
+                  }
+                  min="0"
+                  step="1"
+                  value={
+                    initialMoney ??
+                    initialMoneyByLevel[progressionSummary?.characterLevel] ??
+                    ""
+                  }
+                  onChange={(event) =>
+                    setInitialMoneyState({
+                      level: currentCharacterLevel,
+                      value: Math.max(0, Number(event.target.value) || 0),
+                    })
+                  }
+                />
               )}
               {progressionSummary?.characterLevel === 1 &&
                 initialMoney === null && (
@@ -2573,12 +2470,9 @@ function CharacterCreator() {
           </section>
 
           <div className={styles.actions}>
-            <button className={styles.submit} type="submit">
-              Validar personagem
-            </button>
-            <button
-              className={styles.reset}
-              type="button"
+            <Button type="submit">Validar personagem</Button>
+            <Button
+              variant="outline"
               onClick={() => {
                 setDraft(initialDraft);
                 setSubmitted(false);
@@ -2589,7 +2483,7 @@ function CharacterCreator() {
               }}
             >
               Limpar ficha
-            </button>
+            </Button>
           </div>
         </div>
 
