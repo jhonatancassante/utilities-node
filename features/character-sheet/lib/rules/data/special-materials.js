@@ -1,6 +1,7 @@
+import { threatsOfArtonSpecialMaterials } from "./books/ameacas-de-arton/special-materials.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
-export const specialMaterials = Object.freeze([
+const baseSpecialMaterials = [
   {
     id: "ruby-steel",
     source: SOURCE_BASE_BOOK,
@@ -127,4 +128,9 @@ export const specialMaterials = Object.freeze([
       esoteric: "Ao pagar +2 PM em uma magia, aumenta sua CD em +2.",
     },
   },
+];
+
+export const specialMaterials = Object.freeze([
+  ...baseSpecialMaterials,
+  ...threatsOfArtonSpecialMaterials,
 ]);

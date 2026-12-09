@@ -196,7 +196,12 @@ export function validateCharacterCreation(draft) {
     draft.raceSelections?.posthumousMemory?.type === "trained-skill"
       ? [draft.raceSelections.posthumousMemory.id]
       : [];
-  const raceGrantedSkills = [...racialSkills, ...raceMemorySkill];
+  const raceFixedSkills = race?.traits?.fixedTrainedSkills || [];
+  const raceGrantedSkills = [
+    ...raceFixedSkills,
+    ...racialSkills,
+    ...raceMemorySkill,
+  ];
   const requiredRacialSkillCount = race?.traits?.bonusTrainedSkillCount || 0;
   if (racialSkills.length !== requiredRacialSkillCount) {
     if (requiredRacialSkillCount > 0) {
@@ -213,6 +218,16 @@ export function validateCharacterCreation(draft) {
     racialSkills.some((skillId) => !Object.hasOwn(skills, skillId))
   ) {
     errors.push("Escolha perícias raciais válidas e diferentes.");
+  }
+
+  const allowedRacialSkills = race?.traits?.bonusTrainedSkillOptions;
+  if (
+    allowedRacialSkills &&
+    racialSkills.some((skillId) => !allowedRacialSkills.includes(skillId))
+  ) {
+    errors.push(
+      "Escolha perícias raciais entre as opções permitidas pela raça.",
+    );
   }
 
   let classSkillResult = { valid: true, errors: [], selected: [] };
@@ -289,6 +304,7 @@ export function validateCharacterCreation(draft) {
       id,
       source: "fixedClassSkills",
     })),
+    ...raceFixedSkills.map((id) => ({ id, source: "fixedRaceSkills" })),
     ...(draft.racialSkills || []).map((id) => ({ id, source: "racialSkills" })),
     ...raceMemorySkill.map((id) => ({ id, source: "posthumousMemory" })),
     ...Object.values(draft.classSkillGroupSelections || {})
@@ -484,6 +500,7 @@ export function validateCharacterCreation(draft) {
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+        armorIgnoresMovementPenalty: equipmentLoad.armorIgnoresMovementPenalty,
         overloaded: equipmentLoad.overloaded,
         armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
         maxDexterityInHeavyArmor: equipmentLoad.maxDexterityInHeavyArmor,

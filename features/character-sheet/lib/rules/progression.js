@@ -84,6 +84,7 @@ export function calculateMulticlassStats({
   shieldDefense = 0,
   otherDefense = 0,
   wearingHeavyArmor = false,
+  armorIgnoresMovementPenalty = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
   maxDexterityInHeavyArmor = null,
@@ -210,7 +211,12 @@ export function calculateMulticlassStats({
   return {
     characterLevel,
     classLevels: { ...classLevels },
-    maximumHitPoints: maximumHitPoints + (hasVitality ? characterLevel : 0),
+    maximumHitPoints:
+      maximumHitPoints +
+      (hasVitality ? characterLevel : 0) +
+      (race?.traits?.addAttributeToHitPoints
+        ? attributes?.[race.traits.addAttributeToHitPoints] || 0
+        : 0),
     maximumMana:
       maximumMana +
       additionalMana +
@@ -219,6 +225,7 @@ export function calculateMulticlassStats({
     movement: calculateMovement({
       raceId,
       wearingHeavyArmor,
+      armorIgnoresMovementPenalty,
       overloaded,
       fanatic,
       additionalMovement,

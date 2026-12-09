@@ -127,6 +127,7 @@ export function getCombatManeuverSizeModifier({ raceId } = {}) {
 export function calculateMovement({
   raceId,
   wearingHeavyArmor = false,
+  armorIgnoresMovementPenalty = false,
   overloaded = false,
   fanatic = false,
   additionalMovement = 0,
@@ -140,7 +141,12 @@ export function calculateMovement({
   const traits = race?.traits || {};
   const ignoresArmorAndLoad = traits.ignoresArmorAndLoadMovementPenalty;
   const armorPenalty =
-    wearingHeavyArmor && !ignoresArmorAndLoad && !fanatic ? 3 : 0;
+    wearingHeavyArmor &&
+    !armorIgnoresMovementPenalty &&
+    !ignoresArmorAndLoad &&
+    !fanatic
+      ? 3
+      : 0;
   const loadPenalty = overloaded && !ignoresArmorAndLoad ? 3 : 0;
   const adjustment = additionalMovement - armorPenalty - loadPenalty;
   const adjusted = (movement) => Math.max(0, movement + adjustment);
@@ -217,6 +223,7 @@ export function calculateDerivedStats({
   shieldDefense = 0,
   otherDefense = 0,
   wearingHeavyArmor = false,
+  armorIgnoresMovementPenalty = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
   overloaded = false,
@@ -257,7 +264,10 @@ export function calculateDerivedStats({
   const maximumHitPoints =
     firstLevelHitPoints +
     (level - 1) * hitPointsPerLevel +
-    (hasVitality ? level : 0);
+    (hasVitality ? level : 0) +
+    (race?.traits?.addAttributeToHitPoints
+      ? attributes?.[race.traits.addAttributeToHitPoints] || 0
+      : 0);
   const manaAttribute = characterClass.mana.attribute
     ? attributes?.[characterClass.mana.attribute] || 0
     : characterClass.mana.attributeChoice
@@ -291,6 +301,7 @@ export function calculateDerivedStats({
     movement: calculateMovement({
       raceId,
       wearingHeavyArmor,
+      armorIgnoresMovementPenalty,
       overloaded,
       fanatic,
       additionalMovement,

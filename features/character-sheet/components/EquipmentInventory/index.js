@@ -17,6 +17,7 @@ import {
   getItemUseSlot,
 } from "@/features/character-sheet/lib/rules/equipment-use.js";
 import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { resolveOriginStartingEquipment } from "@/features/character-sheet/lib/rules/origin-equipment.js";
 import {
@@ -68,8 +69,12 @@ function getMaterialEffectText(entry) {
 }
 
 function getEntryEffectText(entry) {
-  return entry.type === "item"
-    ? equipmentItems.find(({ id }) => id === entry.id)?.effect
+  if (entry.type === "item") {
+    return equipmentItems.find(({ id }) => id === entry.id)?.effect;
+  }
+
+  return entry.type === "armor"
+    ? armors.find(({ id }) => id === entry.id)?.effect
     : undefined;
 }
 

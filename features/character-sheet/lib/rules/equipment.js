@@ -134,6 +134,14 @@ export function validateItemImprovements({
     errors.push(`Material especial não encontrado: ${materialId}.`);
   }
 
+  if (
+    materialId &&
+    ["armor", "shield"].includes(itemCategory) &&
+    armors.find((entry) => entry.id === itemId)?.cannotHaveSpecialMaterial
+  ) {
+    errors.push("Este item não pode receber a melhoria material especial.");
+  }
+
   if (materialId && materialById[materialId]) {
     const material = materialById[materialId];
     const priceKey = getMaterialPriceKey(itemCategory, armorCategory);
@@ -463,6 +471,7 @@ export function calculateEquipmentLoad({
     shieldDefense: shield?.defenseBonus || 0,
     wearingArmor: Boolean(armor),
     wearingHeavyArmor: armor?.category === "heavy",
+    armorIgnoresMovementPenalty: Boolean(armor?.ignoresMovementPenalty),
     armorPenalty,
     overloaded,
     carriedSpaces,
