@@ -68,7 +68,10 @@ export function buildCreationView({
 }) {
   const classSkillRules = selectedClass?.trainedSkills;
   const expectedClassSkills = classSkillRules?.choose || 0;
-  const fixedSkills = classSkillRules?.fixed || [];
+  const fixedSkills = [
+    ...(classSkillRules?.fixed || []),
+    ...(selectedRace?.traits?.fixedTrainedSkills || []),
+  ];
   const getUnavailableSkillIds = (source) =>
     getSelectedSkillIds(draft, source, fixedSkills);
   const selectedPowerSources = {

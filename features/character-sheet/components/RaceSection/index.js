@@ -36,8 +36,9 @@ function RaceSection({ character }) {
         <SheetSubSection>
           <h3>Bônus flexíveis de atributo</h3>
           <SheetHelper>
-            Escolha {selectedRace.flexibleBonuses.count} atributos diferentes
-            para receber +1.
+            {selectedRace.flexibleBonuses.allowSingleDouble
+              ? `Escolha ${selectedRace.flexibleBonuses.count} atributos diferentes para receber +1 ou 1 atributo para receber +2.`
+              : `Escolha ${selectedRace.flexibleBonuses.count} atributos diferentes para receber +1.`}
           </SheetHelper>
           <ToggleList
             name="Atributos flexíveis"
@@ -149,7 +150,13 @@ function RaceSection({ character }) {
             source="racialSkills"
 
             name="Perícias adicionais da raça"
-            options={skillOptions}
+            options={
+              selectedRace.traits.bonusTrainedSkillOptions
+                ? skillOptions.filter(({ id }) =>
+                    selectedRace.traits.bonusTrainedSkillOptions.includes(id),
+                  )
+                : skillOptions
+            }
             selected={draft.racialSkills}
             disabledIds={getUnavailableSkillIds("racialSkills")}
             maxSelection={selectedRace.traits.bonusTrainedSkillCount}
