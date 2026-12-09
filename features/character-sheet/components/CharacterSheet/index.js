@@ -92,7 +92,7 @@ function SpellsTab({ sheet }) {
       empty="Este personagem não conhece magias."
       groups={sheet.spells.map((group) => ({
         id: group.classId,
-        label: `Magias de ${group.className}`,
+        label: group.label || `Magias de ${group.className}`,
         entries: group.spells.map((spell) => ({
           id: spell.id,
           name: spell.name,

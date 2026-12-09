@@ -26,6 +26,10 @@ import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  getGrantedSpellDifficulty,
+  getGrantedSpells,
+} from "@/features/character-sheet/lib/rules/granted-spells.js";
 import { describeOriginChoices } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
 
@@ -291,7 +295,52 @@ export function buildDefenseBreakdown({ defense, equipmentLoad }) {
   };
 }
 
-export function buildKnownSpells(knownSpellsByClass = {}) {
+// Magias concedidas pela raça e pela origem, em grupos próprios (não contam no
+// limite de magias da classe). Mostram o atributo-chave e a CD quando definidos.
+function buildGrantedSpellGroups(granted = [], { attributes, level } = {}) {
+  const groups = new Map();
+
+  for (const entry of granted) {
+    const key = `granted-${entry.source}-${entry.sourceName}`;
+    const attribute = entry.attribute;
+    const difficulty = getGrantedSpellDifficulty(attribute, attributes, level);
+    const details = [
+      attribute
+        ? `Atributo-chave: ${ATTRIBUTE_LABELS[attribute] || attribute}${difficulty === null ? "" : ` (CD ${difficulty})`}.`
+        : "Atributo-chave não definido pelo livro; use o da sua conjuração.",
+      ...entry.notes,
+    ].join(" ");
+    const group = groups.get(key) || {
+      classId: key,
+      className: entry.sourceName,
+      label: `Magias concedidas (${entry.sourceName})`,
+      spells: [],
+    };
+
+    group.spells.push({
+      id: entry.spellId,
+      name: entry.name,
+      circle: entry.circle,
+      description: [details, entry.description].filter(Boolean).join(" "),
+    });
+    groups.set(key, group);
+  }
+
+  return [...groups.values()];
+}
+
+export function buildKnownSpells(knownSpellsByClass = {}, grantedContext) {
+  const classGroups = buildClassSpellGroups(knownSpellsByClass);
+
+  return grantedContext
+    ? [
+        ...classGroups,
+        ...buildGrantedSpellGroups(grantedContext.granted, grantedContext),
+      ]
+    : classGroups;
+}
+
+function buildClassSpellGroups(knownSpellsByClass = {}) {
   return Object.entries(knownSpellsByClass).flatMap(([classId, ids]) => {
     const spells = (ids || [])
       .map((id) => SPELLS_BY_ID.get(id))
@@ -510,7 +559,17 @@ export function buildSheetView(character) {
       originId: draft.originId,
       originSelections: draft.originSpecialSelections,
     }),
-    spells: buildKnownSpells(draft.knownSpellsByClass),
+    spells: buildKnownSpells(draft.knownSpellsByClass, {
+      granted: getGrantedSpells({
+        raceId: draft.raceId,
+        raceChoices: draft.raceSelections,
+        originId: draft.originId,
+        originSelections: draft.originSpecialSelections,
+      }),
+      attributes:
+        progressionSummary?.effectiveAttributes ?? validation.attributes,
+      level: view.summaryLevel,
+    }),
     equipment: buildEquipmentList(draft.equipment, equipmentLoad),
   };
 }
