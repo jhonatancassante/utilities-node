@@ -1,3 +1,4 @@
+import { arcanistFamiliarOptions } from "../../class-powers/arcanist.js";
 import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
 
 // Poderes de raça escolhidos por opção (maravilhas mecânicas do mashin,
@@ -206,6 +207,15 @@ export const threatsOfArtonRacePowers = Object.freeze(
       "diferentao",
       "Diferentão",
       "Escolham um poder de outra classe cujos requisitos cumpram (como um poder de bardo). Vocês recebem o poder; para efeitos de nível na classe desse poder, considerem seu nível de personagem –4.",
+      {
+        options: [
+          {
+            key: "powerRef",
+            kind: "classPower",
+            label: "Poder de outra classe",
+          },
+        ],
+      },
     ),
     entry(
       "kobold",
@@ -213,7 +223,23 @@ export const threatsOfArtonRacePowers = Object.freeze(
       "ex-familiar",
       "Ex-Familiar",
       "Vocês recebem +2 PM e os benefícios de um tipo de familiar, à escolha entre os familiares básicos de arcanista. Se não tiverem atributo-chave de conjuração, usam Carisma para esta habilidade.",
-      { effect: { additionalMana: 2 } },
+      {
+        options: [
+          {
+            key: "familiarId",
+            kind: "choice",
+            label: "Tipo de familiar",
+            values: Object.keys(arcanistFamiliarOptions),
+            labels: Object.fromEntries(
+              Object.entries(arcanistFamiliarOptions).map(([id, { name }]) => [
+                id,
+                name,
+              ]),
+            ),
+          },
+        ],
+        effect: { additionalMana: 2, familiar: { option: "familiarId" } },
+      },
     ),
     entry(
       "kobold",

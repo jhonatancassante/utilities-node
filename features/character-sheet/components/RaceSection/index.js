@@ -9,6 +9,7 @@ import {
   skillOptions,
   tormentaPowerOptions,
 } from "@/features/character-sheet/lib/creation-view.js";
+import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
 import { getRaceBonusSkillCount } from "@/features/character-sheet/lib/rules/choices.js";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 
@@ -22,6 +23,10 @@ function RaceSection({ character }) {
   const { draft, actions, view, validation, getFieldErrors, selectedRace } =
     character;
   const { getUnavailableSkillIds, getPowerOptions, raceChoiceFields } = view;
+  // Chassi de bronze (golem) dá +1 em dois atributos à escolha.
+  const flexibleRace = draft.raceId
+    ? resolveRaceVariant(draft.raceId, draft.raceSelections)
+    : null;
   const trainedSkillIds = new Set(validation.trainedSkills || []);
   const racialSkillCount = getRaceBonusSkillCount(
     draft.raceId,
@@ -37,21 +42,21 @@ function RaceSection({ character }) {
 
   return (
     <>
-      {selectedRace?.flexibleBonuses && (
+      {flexibleRace?.flexibleBonuses && (
         <SheetSubSection>
           <h3>Bônus flexíveis de atributo</h3>
           <SheetHelper>
-            {selectedRace.flexibleBonuses.allowSingleDouble
-              ? `Escolha ${selectedRace.flexibleBonuses.count} atributos diferentes para receber +1 ou 1 atributo para receber +2.`
-              : `Escolha ${selectedRace.flexibleBonuses.count} atributos diferentes para receber +1.`}
+            {flexibleRace.flexibleBonuses.allowSingleDouble
+              ? `Escolha ${flexibleRace.flexibleBonuses.count} atributos diferentes para receber +1 ou 1 atributo para receber +2.`
+              : `Escolha ${flexibleRace.flexibleBonuses.count} atributos diferentes para receber +1.`}
           </SheetHelper>
           <ToggleList
             name="Atributos flexíveis"
-            options={selectedRace.flexibleBonuses.allowedAttributes.map(
+            options={flexibleRace.flexibleBonuses.allowedAttributes.map(
               (id) => ({ id, name: ATTRIBUTE_LABELS[id] }),
             )}
             selected={draft.flexibleAttributes}
-            maxSelection={selectedRace.flexibleBonuses.count}
+            maxSelection={flexibleRace.flexibleBonuses.count}
             onToggle={(id) => actions.changeArray("flexibleAttributes", id)}
           />
           <FieldError id="flexible-attributes-error">

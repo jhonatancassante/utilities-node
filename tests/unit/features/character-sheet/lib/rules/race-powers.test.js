@@ -209,3 +209,151 @@ describe("poderes de raça na progressão", () => {
     expect(result.errors.join(" ")).toMatch(/já foi escolhido/);
   });
 });
+
+describe("Ex-Familiar e Diferentão (Ameaças de Arton, p. 183)", () => {
+  const kobold = (powerOptions) =>
+    resolveRaceChoices({
+      raceId: "kobold",
+      selections: {
+        flockTalents: ["amontoados", "ex-familiar"],
+        powerOptions,
+      },
+    });
+
+  test("Ex-Familiar exige um dos familiares básicos do arcanista", () => {
+    expect(kobold({}).valid).toBe(false);
+    expect(kobold({ "ex-familiar": { familiarId: "dragon" } }).valid).toBe(
+      false,
+    );
+    for (const familiarId of ["cat", "toad", "rat", "owl"]) {
+      expect(kobold({ "ex-familiar": { familiarId } }).valid).toBe(true);
+    }
+  });
+
+  test("efeitos aplicados: Gato (Furtividade), Sapo (PV) e Rato (Fortitude)", () => {
+    const effects = (familiarId) =>
+      getRacePowerEffects([{ id: "ex-familiar", options: { familiarId } }]);
+
+    expect(effects("cat").skillBonuses).toEqual({ stealth: 2 });
+    expect(effects("toad").hitPointsFromKeyAttribute).toBe(true);
+    expect(effects("rat").fortitudeUsesKeyAttribute).toBe(true);
+    expect(effects("owl").skillBonuses).toEqual({});
+    expect(effects("owl").hitPointsFromKeyAttribute).toBe(false);
+    // O +2 PM vale para qualquer familiar.
+    expect(effects("owl").additionalMana).toBe(2);
+  });
+
+  test("na ficha: Gato soma +2 em Furtividade, Sapo soma Carisma aos PV e Rato usa Carisma em Fortitude", () => {
+    const run = (familiarId) =>
+      validateCharacterProgression({
+        levels: [{ classId: "warrior" }],
+        attributes: { constitution: 0, dexterity: 0, charisma: 3 },
+        raceId: "kobold",
+        raceChoices: {
+          flockTalents: ["amontoados", "ex-familiar"],
+          powerOptions: { "ex-familiar": { familiarId } },
+        },
+      });
+    const owl = run("owl");
+    const cat = run("cat");
+    const toad = run("toad");
+    const rat = run("rat");
+
+    expect(cat.skillScores.stealth - owl.skillScores.stealth).toBe(2);
+    expect(toad.stats.maximumHitPoints - owl.stats.maximumHitPoints).toBe(3);
+    // Sem classe conjuradora, o atributo-chave é Carisma (3) no lugar de Constituição (0).
+    expect(rat.skillScores.fortitude - owl.skillScores.fortitude).toBe(3);
+  });
+
+  test("Diferentão: o poder precisa existir e ser de outra classe", () => {
+    const power = racePowers.diferentao;
+
+    expect(validateRacePowerOptions(power, { powerRef: "x:y" })).toMatch(
+      /poder de classe válido/,
+    );
+    expect(
+      validateRacePowerOptions(
+        power,
+        { powerRef: "barbarian:frightening-shout" },
+        { classIds: ["barbarian"] },
+      ),
+    ).toMatch(/outra classe/);
+    expect(
+      validateRacePowerOptions(
+        power,
+        { powerRef: "barbarian:frightening-shout" },
+        { classIds: ["warrior"] },
+      ),
+    ).toBeNull();
+  });
+
+  test("Diferentão: poderes que pedem escolhas extras ou concedem magia/atributo não valem", () => {
+    const power = racePowers.diferentao;
+
+    for (const powerRef of [
+      "arcanist:familiar",
+      "arcanist:attribute-increase",
+    ]) {
+      expect(
+        validateRacePowerOptions(
+          power,
+          { powerRef },
+          { classIds: ["warrior"] },
+        ),
+      ).toMatch(/escolhas extras/);
+    }
+  });
+
+  test("Diferentão: requisitos usam o nível de personagem –4 como nível na classe", () => {
+    const power = racePowers.diferentao;
+    const check = (powerRef, characterLevel, trainedSkills = []) =>
+      validateRacePowerOptions(
+        power,
+        { powerRef },
+        {
+          classIds: ["warrior"],
+          characterLevel,
+          character: {
+            attributes: {},
+            trainedSkills,
+            classLevels: { warrior: characterLevel },
+          },
+        },
+      );
+
+    expect(check("barbarian:frightening-shout", 1)).toMatch(/Pré-requisitos/);
+    expect(
+      check("barbarian:frightening-shout", 1, ["intimidation"]),
+    ).toBeNull();
+    // Crítico Brutal exige nível 6 na classe: só a partir do nível 10 de personagem.
+    expect(check("barbarian:brutal-critical", 9)).toMatch(/Pré-requisitos/);
+    expect(check("barbarian:brutal-critical", 10)).toBeNull();
+  });
+
+  test("Diferentão no nível: aceito com requisitos cumpridos e recusado sem eles", () => {
+    const run = (powerRef, trainedSkills) =>
+      validateCharacterProgression({
+        levels: [
+          { classId: "warrior" },
+          {
+            classId: "warrior",
+            power: { type: "race", id: "diferentao", options: { powerRef } },
+          },
+        ],
+        attributes: { constitution: 1, dexterity: 1 },
+        raceId: "kobold",
+        raceChoices: { flockTalents: ["amontoados", "ex-familiar"] },
+        trainedSkills,
+      });
+
+    expect(
+      run("barbarian:frightening-shout", ["intimidation"]).errors,
+    ).not.toEqual(expect.arrayContaining([expect.stringMatching(/Diferent/)]));
+    expect(run("barbarian:frightening-shout", []).errors.join(" ")).toMatch(
+      /Pré-requisitos não atendidos/,
+    );
+    expect(run("warrior:inexistente", []).errors.join(" ")).toMatch(
+      /poder de classe válido/,
+    );
+  });
+});

@@ -84,6 +84,7 @@ function LevelPowerFields({ progress, level }) {
               power={selectedPower}
               options={entry.power?.options || {}}
               trainedSkillIds={context.character.trainedSkills}
+              classIds={context.character.classIds}
               onChange={(key, value) => updatePowerOption(index, key, value)}
             />
           )}

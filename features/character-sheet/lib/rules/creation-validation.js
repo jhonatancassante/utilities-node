@@ -30,7 +30,13 @@ import {
   validateRolledAttributes,
 } from "./index.js";
 import { getRaceBonusSkillCount, raceAllowsOrigin } from "./choices.js";
-import { collectOwnedRacePowers, getRacePowerEffects } from "./race-powers.js";
+import {
+  collectOwnedRacePowers,
+  getArmorWornItemAdjustment,
+  getRacePowerEffects,
+  getSpellcastingKeyAttribute,
+  validateRacePowerOptions,
+} from "./race-powers.js";
 import { normalizeCraftSpecialization, toCraftList } from "./craft.js";
 
 export { normalizeCraftSpecialization };
@@ -490,6 +496,11 @@ export function validateCharacterCreation(draft) {
         collectOwnedRacePowers(draft.raceId, draft.raceSelections),
       );
 
+      const keyAttribute = getSpellcastingKeyAttribute(
+        { [draft.classId]: 1 },
+        draft.classChoices || {},
+      );
+
       equipmentLoad = calculateEquipmentLoad({
         attributes,
         equipment: draft.equipment,
@@ -497,7 +508,13 @@ export function validateCharacterCreation(draft) {
         classIds: [draft.classId],
         hasDeity: Boolean(draft.deityId),
         loadAttribute: raceEffects.loadAttribute || "strength",
-        extraWornItems: raceEffects.extraWornItem,
+        extraWornItems:
+          raceEffects.extraWornItem +
+          getArmorWornItemAdjustment(
+            draft.raceId,
+            draft.raceSelections,
+            draft.equipment,
+          ),
       });
       errors.push(...equipmentLoad.errors);
       derivedStats = calculateDerivedStats({
@@ -506,6 +523,7 @@ export function validateCharacterCreation(draft) {
         level: 1,
         classChoices: draft.classChoices || {},
         raceId: draft.raceId,
+        raceChoices: draft.raceSelections || {},
         fanatic: selectedPowerEntries.includes("fanatico"),
         additionalMovement: selectedPowerEntries.includes("atletico") ? 3 : 0,
         generalPowerIds: selectedPowerEntries,
@@ -520,6 +538,9 @@ export function validateCharacterCreation(draft) {
           equipmentLoad.equipmentManaBonus + raceEffects.additionalMana,
         otherDefense: raceEffects.defenseBonus,
         additionalFlight: raceEffects.flight,
+        additionalHitPoints: raceEffects.hitPointsFromKeyAttribute
+          ? attributes[keyAttribute] || 0
+          : 0,
       });
 
       const trainedSkills = new Set([
@@ -537,6 +558,29 @@ export function validateCharacterCreation(draft) {
           errors.push(
             `Escolha uma perícia em que o personagem seja treinado para ${racePowers[id].name}.`,
           );
+        }
+
+        if (options?.powerRef) {
+          const borrowedError = validateRacePowerOptions(
+            racePowers[id],
+            options,
+            {
+              classIds: [draft.classId],
+              characterLevel: 1,
+              character: {
+                attributes,
+                trainedSkills: [...trainedSkills],
+                classLevels: { [draft.classId]: 1 },
+                powers: selectedPowerEntries,
+                classPowerIds: [],
+                proficiencies: [],
+              },
+            },
+          );
+
+          if (borrowedError) {
+            errors.push(borrowedError);
+          }
         }
       }
 
@@ -653,11 +697,14 @@ export function validateCharacterCreation(draft) {
                       : 0),
                   raceId: draft.raceId,
                   raceChoices: draft.raceSelections || {},
-                  skillAttributeOverrides: selectedPowerEntries.includes(
-                    "acrobatico",
-                  )
-                    ? { athletics: "dexterity" }
-                    : {},
+                  skillAttributeOverrides: {
+                    ...(selectedPowerEntries.includes("acrobatico")
+                      ? { athletics: "dexterity" }
+                      : {}),
+                    ...(raceEffects.fortitudeUsesKeyAttribute
+                      ? { fortitude: keyAttribute }
+                      : {}),
+                  },
                 }),
           ];
         }),

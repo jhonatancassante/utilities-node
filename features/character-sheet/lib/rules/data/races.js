@@ -1,6 +1,7 @@
 import { SOURCE_BASE_BOOK } from "./sources.js";
 import { raceFeatureDescriptions } from "./race-feature-descriptions.js";
 import { createThreatsOfArtonRaces } from "./books/ameacas-de-arton/races.js";
+import { extendGolemRace } from "./books/ameacas-de-arton/golem-variants.js";
 
 const baseRaces = Object.freeze({
   human: {
@@ -469,8 +470,81 @@ const baseRaces = Object.freeze({
 
 export const races = Object.freeze({
   ...baseRaces,
+  golem: extendGolemRace(baseRaces.golem),
   ...createThreatsOfArtonRaces(baseRaces),
 });
+
+function sumModifiers(...sets) {
+  const result = {};
+
+  for (const set of sets) {
+    for (const [attribute, value] of Object.entries(set || {})) {
+      result[attribute] = (result[attribute] || 0) + value;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Raça com as variantes escolhidas aplicadas (hoje, chassi e tamanho do
+ * golem desperto, Ameaças de Arton p. 134). Sem escolhas, devolve a raça
+ * como está: o golem do Livro Base é o golem de ferro médio.
+ */
+export function resolveRaceVariant(raceId, choices = {}) {
+  const race = races[raceId];
+  const variants = race?.variants;
+
+  if (!variants) {
+    return race;
+  }
+
+  const chassis = variants.chassis[choices?.chassis] || variants.chassis.ferro;
+  const size = variants.size[choices?.golemSize];
+
+  if (!choices?.chassis && !size) {
+    return race;
+  }
+
+  const traits = { ...race.traits };
+  for (const key of variants.chassisTraitKeys) {
+    delete traits[key];
+  }
+  if (!chassis.traits.normalArmorDonning) {
+    traits.armorDonningTimeHours = 24;
+  }
+  Object.assign(traits, chassis.traits);
+  if (size) {
+    traits.size = size.id === "medium" ? undefined : size.id;
+  }
+
+  const resolved = {
+    ...race,
+    attributeModifiers: sumModifiers(
+      variants.baseAttributeModifiers,
+      chassis.attributeModifiers,
+      size?.attributeModifiers,
+    ),
+    traits,
+  };
+
+  delete resolved.flexibleBonuses;
+  if (chassis.flexibleBonuses) {
+    resolved.flexibleBonuses = {
+      count: chassis.flexibleBonuses.count,
+      allowedAttributes: [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma",
+      ],
+    };
+  }
+
+  return resolved;
+}
 
 export function getRaceFeatureDetails(raceId, choices = null) {
   const race = races[raceId];
@@ -492,8 +566,29 @@ export function getRaceFeatureDetails(raceId, choices = null) {
         ]
       : race.features;
 
+  const variants = race.variants;
+  const chassis = variants?.chassis[choices?.chassis];
+  const energySource = choices?.energySource;
+
   return featureIds.map((featureId) => {
-    const definition = raceFeatureDescriptions[featureId];
+    if (featureId === "chassis" && chassis) {
+      return {
+        id: `chassis-${chassis.id}`,
+        name: `Chassi de ${chassis.name}`,
+        description: `${chassis.description}${
+          chassis.traits.normalArmorDonning
+            ? ""
+            : " Vestir ou remover uma armadura leva um dia; por ser acoplada, ela não conta no limite de itens que você pode usar, mas você só pode usar uma armadura."
+        }`,
+      };
+    }
+
+    const usesEnergySource =
+      featureId === "elemental-source" &&
+      energySource &&
+      energySource !== "elemental";
+    const resolvedId = usesEnergySource ? "energy-source" : featureId;
+    const definition = raceFeatureDescriptions[resolvedId];
 
     if (!definition) {
       throw new Error(
@@ -501,7 +596,7 @@ export function getRaceFeatureDetails(raceId, choices = null) {
       );
     }
 
-    return { id: featureId, ...definition };
+    return { id: resolvedId, ...definition };
   });
 }
 

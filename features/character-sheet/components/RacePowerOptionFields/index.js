@@ -1,6 +1,9 @@
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import { getRaceChoiceValueLabel } from "@/features/character-sheet/lib/labels.js";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { canBorrowClassPower } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import {
   spellsByName,
@@ -14,6 +17,7 @@ function RacePowerOptionFields({
   options = {},
   trainedSkillIds = [],
   usedSpellIds = [],
+  classIds = [],
   onChange,
 }) {
   return (power.options || []).map((spec) => {
@@ -48,10 +52,19 @@ function RacePowerOptionFields({
         ? Object.values(skills)
             .filter(({ id }) => trainedSkillIds.includes(id))
             .map(({ id, name }) => ({ id, name }))
-        : spec.values.map((id) => ({
-            id,
-            name: getRaceChoiceValueLabel(id),
-          }));
+        : spec.kind === "classPower"
+          ? Object.entries(classPowers)
+              .filter(([classId]) => !classIds.includes(classId))
+              .flatMap(([classId, list]) =>
+                list.filter(canBorrowClassPower).map(({ id, name }) => ({
+                  id: `${classId}:${id}`,
+                  name: `${classes[classId].name}: ${name}`,
+                })),
+              )
+          : spec.values.map((id) => ({
+              id,
+              name: spec.labels?.[id] ?? getRaceChoiceValueLabel(id),
+            }));
 
     return (
       <SelectField

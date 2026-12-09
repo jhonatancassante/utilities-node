@@ -322,7 +322,8 @@ export function buildCreationView({
       return (
         !["versatile", "deformity", "origin"].includes(id) &&
         (!condition ||
-          draft.raceSelections?.[condition.choice] === condition.equals)
+          draft.raceSelections?.[condition.choice] === condition.equals ||
+          (condition.orUnset && !draft.raceSelections?.[condition.choice]))
       );
     },
   );

@@ -491,7 +491,43 @@ const RACE_CHOICE_ERROR_NAMES = Object.freeze({
   dragonHeritage: "a herança dracônica",
   elementalResistance: "a resistência elemental",
   elementalSource: "a fonte elemental",
+  chassis: "o chassi",
+  golemSize: "o tamanho do golem",
+  energySource: "a fonte de energia",
 });
+
+const ENERGY_SOURCE_ERROR_NAMES = Object.freeze({
+  alchemical: "alquímica",
+  elemental: "elemental",
+  sacred: "sagrada",
+  steam: "vapor",
+});
+
+// Alguns chassis de golem desperto não aceitam certas fontes de energia
+// (Ameaças de Arton, p. 134).
+function validateChassisEnergySource(race, selections) {
+  const chassis = race.variants?.chassis?.[selections.chassis];
+
+  if (!chassis?.forbidden) {
+    return null;
+  }
+
+  const source = selections.energySource || "elemental";
+  const forbidden = chassis.forbidden;
+
+  if (forbidden.energySources?.includes(source)) {
+    return `O chassi de ${chassis.name} não permite a fonte de energia ${ENERGY_SOURCE_ERROR_NAMES[source]}.`;
+  }
+
+  if (
+    source === "elemental" &&
+    forbidden.elementalSources?.includes(selections.elementalSource)
+  ) {
+    return `O chassi de ${chassis.name} não permite a fonte elemental escolhida.`;
+  }
+
+  return null;
+}
 
 // Raças como o golem não escolhem origem (`choices.origin.allowed: false`).
 export function raceAllowsOrigin(raceId) {
@@ -555,7 +591,11 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     // Escolhas que dependem de outra (a fonte elemental só vale se a fonte
     // de energia for elemental).
     const condition = race.conditionalChoices?.[choiceId];
-    if (condition && selections[condition.choice] !== condition.equals) {
+    if (
+      condition &&
+      selections[condition.choice] !== condition.equals &&
+      !(condition.orUnset && !selections[condition.choice])
+    ) {
       continue;
     }
 
@@ -724,6 +764,14 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       selected[choiceId] = selections.generalPower;
       continue;
+    }
+  }
+
+  if (race.variants && errors.length === 0) {
+    const chassisError = validateChassisEnergySource(race, selections);
+
+    if (chassisError) {
+      errors.push(chassisError);
     }
   }
 

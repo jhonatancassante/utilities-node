@@ -77,6 +77,9 @@ export const CREATION_STEPS = Object.freeze([
       "perícia válida para",
       "pré-requisitos não atendidos para",
       "seja treinado para",
+      "o chassi de",
+      "poder de classe válido para",
+      "poder de outra classe",
     ],
   },
   {
