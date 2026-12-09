@@ -2,6 +2,9 @@ import { atlasOrigins } from "@/features/character-sheet/lib/rules/data/books/at
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { draftReducer } from "@/features/character-sheet/lib/rules/creation-draft.js";
+import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
+import { validateOriginChoices } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import { getOriginStartingItems } from "@/features/character-sheet/lib/rules/starting-items.js";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
 import {
   getOriginConditionalDefense,
@@ -383,6 +386,73 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
           expect(ids.has(id)).toBe(true);
         }
       }
+    });
+  });
+
+  describe("Cosmopolita: poder de classe", () => {
+    const own = { classId: "warrior" };
+
+    test("Aceita um poder da própria classe no lugar do poder geral", () => {
+      expect(
+        validateOriginChoices(
+          "cosmopolita",
+          { classPower: "warrior:grazing-blow" },
+          own,
+        ),
+      ).toEqual([]);
+      expect(
+        getOriginEffects("cosmopolita", { classPower: "warrior:grazing-blow" })
+          .borrowedClassPowers,
+      ).toHaveLength(1);
+    });
+
+    test("Recusa poder de outra classe e a escolha dos dois tipos ao mesmo tempo", () => {
+      expect(
+        validateOriginChoices(
+          "cosmopolita",
+          { classPower: "rogue:ambush" },
+          own,
+        ),
+      ).not.toEqual([]);
+      expect(
+        validateOriginChoices(
+          "cosmopolita",
+          { classPower: "warrior:grazing-blow", generalPower: "esquiva" },
+          own,
+        ),
+      ).not.toEqual([]);
+    });
+
+    test("Na progressão exige 2 níveis na classe", () => {
+      const run = (count) =>
+        validateCharacterProgression({
+          levels: Array.from({ length: count }, () => ({
+            classId: "warrior",
+          })),
+          attributes: { constitution: 1, dexterity: 1, strength: 1 },
+          originId: "cosmopolita",
+          originSelections: { classPower: "warrior:grazing-blow" },
+        });
+
+      expect(run(1).errors.join(" ")).toMatch(/pelo menos 2 níveis/);
+      expect(run(2).errors.join(" ")).not.toMatch(/Cosmopolita/);
+    });
+  });
+
+  describe("Itens de origem com valor e espaços", () => {
+    test("Itens com valor em T$ e espaços do livro chegam ao inventário", () => {
+      const fisherman = getOriginStartingItems("pescador-parrudo", {});
+      const baron = getOriginStartingItems("barao-arruinado", {});
+
+      expect(
+        fisherman.find(({ name }) => /Peixes raros/.test(name)),
+      ).toMatchObject({ value: 50, spaces: 1 });
+      expect(baron.find(({ name }) => /Anel/.test(name))).toMatchObject({
+        value: 200,
+      });
+      expect(
+        getOriginStartingItems("receptador-das-nuvens", {})[0],
+      ).toMatchObject({ value: 300, spaces: 2 });
     });
   });
 });

@@ -10,6 +10,11 @@ import { materialEffects } from "./data/material-effects.js";
 import { specialMaterials } from "./data/special-materials.js";
 import { weapons } from "./data/weapons.js";
 import { COINS_PER_SPACE, calculateEquipmentEffects } from "./equipment-use.js";
+import {
+  WEAPON_PROFICIENCY_PENALTY,
+  isArmorProficient,
+  isWeaponProficient,
+} from "./proficiency.js";
 
 const improvementById = Object.fromEntries(
   itemImprovements.map((improvement) => [improvement.id, improvement]),
@@ -303,6 +308,7 @@ export function calculateEquipmentLoad({
   hasDeity = false,
   loadAttribute = "strength",
   extraWornItems = 0,
+  proficiencies = null,
 } = {}) {
   const errors = [];
   const armor = armors.find(
@@ -437,6 +443,34 @@ export function calculateEquipmentLoad({
               : "light"
         ]?.armorPenaltyReduction || 0),
     );
+  // Sem proficiência, a penalidade da peça passa a valer também para as outras
+  // perícias de Força e Destreza (`nonProficientArmorPenalty`).
+  const useWarnings = [...effects.warnings];
+  let nonProficientArmorPenalty = 0;
+  for (const [piece, materialId] of [
+    [armor, equipment.armorMaterialId],
+    [shield, equipment.shieldMaterialId],
+  ]) {
+    if (piece && !isArmorProficient(piece, proficiencies)) {
+      nonProficientArmorPenalty += reducedPenalty(piece, materialId);
+      useWarnings.push(
+        `Sem proficiência com ${piece.name}: a penalidade de armadura vale para todas as perícias de Força e Destreza.`,
+      );
+    }
+  }
+  const unproficientWeaponIds = [];
+  for (const entry of inventoryItems) {
+    const weapon =
+      entry?.type === "weapon"
+        ? weapons.find(({ id }) => id === entry.id)
+        : null;
+    if (weapon && !isWeaponProficient(weapon, proficiencies)) {
+      unproficientWeaponIds.push(weapon.id);
+      useWarnings.push(
+        `Sem proficiência com ${weapon.name}: ${WEAPON_PROFICIENCY_PENALTY} nos testes de ataque.`,
+      );
+    }
+  }
   const armorPenalty =
     reducedPenalty(armor, equipment.armorMaterialId) +
     reducedPenalty(shield, equipment.shieldMaterialId) +
@@ -466,7 +500,9 @@ export function calculateEquipmentLoad({
     equipmentManaBonus: effects.manaBonus,
     combatEffects: effects.combat,
     maxDexterityInHeavyArmor: effects.combat.maxDexterityInDefense,
-    useWarnings: effects.warnings,
+    useWarnings,
+    nonProficientArmorPenalty,
+    unproficientWeaponIds,
     useNotes: effects.notes,
     wornItemCount: effects.wornCount,
     wornItemLimit: effects.wornLimit,

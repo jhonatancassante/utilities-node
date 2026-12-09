@@ -6,7 +6,10 @@ import {
   evaluateRequirements,
   hasMutuallyExclusiveSelections,
 } from "./choices.js";
-import { getAvailableClassPowers } from "./class-powers.js";
+import {
+  evaluateClassPowerRequirements,
+  getAvailableClassPowers,
+} from "./class-powers.js";
 import {
   ATTRIBUTE_IDS,
   CHARACTER_TIERS,
@@ -45,6 +48,10 @@ import {
   getOriginEffects,
   mergeOriginEffects,
 } from "./origin-effects.js";
+import {
+  collectProficiencies,
+  getChoosableProficiencies,
+} from "./proficiency.js";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
@@ -909,15 +916,11 @@ export function validateCharacterProgression({
 
     if (entry.power.id === "proficiencia") {
       const proficiencyId = entry.power.options?.proficiencyId;
-      const validProficiencies = [
-        ...new Set(
-          Object.values(classes).flatMap(({ proficiencies }) => proficiencies),
-        ),
-      ];
       if (
         typeof proficiencyId !== "string" ||
-        !validProficiencies.includes(proficiencyId) ||
-        effectiveProficiencies.includes(proficiencyId)
+        !getChoosableProficiencies(effectiveProficiencies).includes(
+          proficiencyId,
+        )
       ) {
         errors.push(
           `Nível ${characterLevel}: escolha uma proficiência válida que o personagem ainda não possua.`,
@@ -1243,6 +1246,14 @@ export function validateCharacterProgression({
       }
 
       equipmentLoad = calculateEquipmentLoad({
+        proficiencies: collectProficiencies({
+          base: [...effectiveProficiencies, ...originEffects.proficiencies],
+          raceId,
+          raceChoices,
+          originEffects,
+          selectedClassPowersByClass,
+          deityId: deity,
+        }),
         attributes: effectiveAttributes,
         equipment,
         generalPowerIds: selectedPowers.general,
@@ -1359,6 +1370,8 @@ export function validateCharacterProgression({
                   canUseUntrained:
                     raceEffects.untrainedSkills.includes(skillId),
                   armorPenalty: equipmentLoad.armorPenalty,
+                  nonProficiencyPenalty:
+                    equipmentLoad.nonProficientArmorPenalty,
                   wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus:
                     (powerSkillBonuses[skillId] || 0) +
@@ -1392,6 +1405,35 @@ export function validateCharacterProgression({
       );
     } catch (error) {
       errors.push(error.message);
+    }
+  }
+
+  // Cosmopolita: o poder de classe só vale com pelo menos 2 níveis nela e
+  // com os pré-requisitos cumpridos no nível atual.
+  if (originId === "cosmopolita" && originClassPower) {
+    const classLevel = classLevels[originClassPower.classId] || 0;
+
+    if (classLevel < 2) {
+      errors.push(
+        `Cosmopolita: o poder de ${classes[originClassPower.classId]?.name || "classe"} exige pelo menos 2 níveis nessa classe. Escolha um poder geral ou suba de nível.`,
+      );
+    } else if (
+      !evaluateClassPowerRequirements(
+        originClassPower.classId,
+        originClassPower.power,
+        {
+          attributes: effectiveAttributes,
+          trainedSkills: effectiveTrainedSkills,
+          classLevels,
+          proficiencies: effectiveProficiencies,
+          powers: [...selectedPowers.general, ...selectedPowers.class],
+          classPowerIds: [...selectedPowers.class],
+        },
+      ).eligible
+    ) {
+      errors.push(
+        `Cosmopolita: pré-requisitos não atendidos para ${originClassPower.power.name} no nível atual.`,
+      );
     }
   }
 
