@@ -18,7 +18,13 @@ function SkillUsesModal({ skillId, onClose }) {
             <li className={styles.use} key={use.name}>
               <div className={styles.useHeader}>
                 <strong>{use.name}</strong>
-                <span className={styles.chip}>CD {use.cd}</span>
+                {use.cd && (
+                  <span className={styles.chip}>
+                    {/^\d/.test(use.cd)
+                      ? `CD ${use.cd}`
+                      : use.cd.charAt(0).toUpperCase() + use.cd.slice(1)}
+                  </span>
+                )}
                 {use.trainedOnly && (
                   <span className={styles.chip}>Apenas treinado</span>
                 )}
@@ -29,7 +35,8 @@ function SkillUsesModal({ skillId, onClose }) {
         </ul>
       )}
       <p className={styles.note}>
-        Resumo para consulta rápida. As regras completas estão no livro.
+        Resumo para consulta rápida, conferido com o Capítulo 2 do livro. As
+        regras completas estão lá.
       </p>
     </Modal>
   );
