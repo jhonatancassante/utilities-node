@@ -28,6 +28,12 @@ import { classes } from "./data/classes.js";
 import { deities } from "./data/deities.js";
 import { generalPowers } from "./data/general-powers.js";
 import { grantedPowers } from "./data/granted-powers.js";
+import {
+  BROAD_DEVOTION_CLASS_IDS,
+  getBroadDevotion,
+  getBroadDevotionMana,
+  validateDevotionExtras,
+} from "./devotion.js";
 import { skills } from "./data/skills.js";
 import { spells } from "./data/spells/index.js";
 import { racePowers } from "./data/race-powers.js";
@@ -445,6 +451,10 @@ export function validateCharacterProgression({
   deityPowers = [],
   worshipGood = false,
   worshipPantheon = false,
+  worshipArton = false,
+  fundamentalist = false,
+  fundamentalistDogmaKind = "",
+  fundamentalistPowerId = "",
   pantheonEnergy,
   knownSpellIds = [],
   knownSpellsByClass = {},
@@ -729,9 +739,9 @@ export function validateCharacterProgression({
           "O primeiro nível de clérigo exige devoção a uma divindade ou ao Panteão.",
         );
       }
-      if (entry.classId === "druid" && !deity) {
+      if (entry.classId === "druid" && !deity && !worshipArton) {
         errors.push(
-          "O primeiro nível de druida exige devoção a uma divindade.",
+          "O primeiro nível de druida exige devoção a uma divindade ou a Arton.",
         );
       }
       if (entry.classId === "cleric" && deity && worshipPantheon) {
@@ -971,7 +981,10 @@ export function validateCharacterProgression({
   if (worshipGood && !classLevels.paladin) {
     errors.push("Cultuar o bem é uma opção exclusiva do Paladino.");
   }
-  if (worshipPantheon && !classLevels.cleric) {
+  if (
+    worshipPantheon &&
+    !BROAD_DEVOTION_CLASS_IDS.pantheon.some((id) => classLevels[id])
+  ) {
     errors.push("Cultuar o Panteão é uma opção exclusiva do Clérigo.");
   }
   if (worshipPantheon && !["positive", "negative"].includes(pantheonEnergy)) {
@@ -984,6 +997,21 @@ export function validateCharacterProgression({
   }
   if (deity && (worshipGood || worshipPantheon)) {
     errors.push("Escolha uma divindade ou uma forma de culto, não ambos.");
+  }
+  errors.push(
+    ...validateDevotionExtras({
+      classIds: Object.keys(classLevels),
+      deityId: deity || "",
+      worshipPantheon,
+      worshipGood,
+      worshipArton,
+      fundamentalist,
+      fundamentalistDogmaKind,
+      fundamentalistPowerId,
+    }),
+  );
+  if (fundamentalistPowerId) {
+    selectedPowers.general.push(fundamentalistPowerId);
   }
   if (!deity && deityPowers.length > 0) {
     errors.push(
@@ -999,9 +1027,12 @@ export function validateCharacterProgression({
         ({ features }) => features.includes("blessed"),
       );
       const requiredDeityPowerCount =
-        classLevels.cleric || classLevels.druid || hasSecondGrantedPowerFeature
+        (classLevels.cleric ||
+        classLevels.friar ||
+        classLevels.druid ||
+        hasSecondGrantedPowerFeature
           ? 2
-          : 1;
+          : 1) + (fundamentalist ? 1 : 0);
       if (deityPowers.length !== requiredDeityPowerCount) {
         errors.push(
           `Escolha exatamente ${requiredDeityPowerCount} poder(es) concedido(s) pela divindade.`,
@@ -1253,6 +1284,11 @@ export function validateCharacterProgression({
           originEffects,
           selectedClassPowersByClass,
           deityId: deity,
+          broadDevotion: getBroadDevotion({
+            worshipPantheon,
+            worshipGood,
+            worshipArton,
+          }),
         }),
         attributes: effectiveAttributes,
         equipment,
@@ -1282,6 +1318,10 @@ export function validateCharacterProgression({
           raceEffects.additionalMana +
           originDynamic.additionalMana +
           equipmentLoad.equipmentManaBonus +
+          getBroadDevotionMana(
+            getBroadDevotion({ worshipPantheon, worshipGood, worshipArton }),
+            characterLevel,
+          ) +
           getPaladinVirtueManaBonus(
             new Set(
               powerChoices

@@ -669,7 +669,7 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       });
 
       expect(result.errors).toContain(
-        "O primeiro nível de druida exige devoção a uma divindade.",
+        "O primeiro nível de druida exige devoção a uma divindade ou a Arton.",
       );
     });
 

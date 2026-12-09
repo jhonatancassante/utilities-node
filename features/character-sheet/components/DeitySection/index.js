@@ -3,6 +3,17 @@ import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import {
+  DOGMA_KINDS,
+  getFundamentalistDogma,
+  getFundamentalistDogmaKinds,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
+import {
+  BROAD_DEVOTION_NAMES,
+  getBroadDevotion,
+  getFundamentalistReward,
+} from "@/features/character-sheet/lib/rules/devotion.js";
 
 import SheetSection, {
   SheetHelper,
@@ -59,6 +70,27 @@ function DeitySection({ character }) {
           Paladino do bem — cultuar a bondade e a justiça como um todo
         </CheckboxField>
       )}
+      {draft.classId === "druid" && (
+        <CheckboxField
+          checked={Boolean(draft.worshipArton)}
+          onChange={(event) => {
+            actions.set("worshipArton", event.target.checked);
+            if (event.target.checked) {
+              actions.set("deityId", "");
+              actions.set("deityPowers", []);
+            }
+          }}
+        >
+          Druida de Arton — respeita toda forma de vida, sem poderes concedidos
+        </CheckboxField>
+      )}
+      {draft.classId === "druid" && draft.worshipArton && (
+        <SheetHelper>
+          O Druida de Arton não é devoto de um único deus nem recebe poderes
+          concedidos: usa a foice como arma preferida, nunca mata o que não
+          ameaça sua sobrevivência e recebe +2 PM por patamar.
+        </SheetHelper>
+      )}
       {draft.classId === "cleric" && (
         <CheckboxField
           checked={draft.worshipPantheon}
@@ -94,6 +126,15 @@ function DeitySection({ character }) {
           </SelectField>
         </>
       )}
+      {(draft.worshipPantheon || draft.worshipGood || draft.worshipArton) && (
+        <SheetHelper>
+          Devoção ampla: sem poderes concedidos, em troca de +2 PM por patamar.
+        </SheetHelper>
+      )}
+      {(selectedDeity ||
+        draft.worshipPantheon ||
+        draft.worshipGood ||
+        draft.worshipArton) && <FundamentalistFields character={character} />}
       {selectedDeity?.specialDevoteeGroup === "duyshidakk" && (
         <CheckboxField
           checked={draft.specialDevoteeGroup === "duyshidakk"}
@@ -145,6 +186,105 @@ function DeitySection({ character }) {
         </SheetSubSection>
       )}
     </SheetSection>
+  );
+}
+
+const OWN_DOGMA_KIND = {
+  paladin: "paladin",
+  druid: "druid",
+  cleric: "priest",
+  friar: "priest",
+};
+
+function FundamentalistFields({ character }) {
+  const { draft, actions } = character;
+  const broad = getBroadDevotion(draft);
+  const reward = getFundamentalistReward({
+    deityId: draft.deityId,
+    broadDevotion: broad,
+  });
+  const ownKind = OWN_DOGMA_KIND[draft.classId] || null;
+  const dogmaKinds = draft.deityId
+    ? getFundamentalistDogmaKinds(draft.deityId)
+    : [];
+  const dogmaKind = ownKind || draft.fundamentalistDogmaKind;
+  const dogma = getFundamentalistDogma({
+    deityId: draft.deityId,
+    kind: dogmaKind,
+    broad,
+  });
+  const powerOptions = Object.values(generalPowers)
+    .filter(
+      (power) =>
+        !reward?.categories || reward.categories.includes(power.category),
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+
+  return (
+    <>
+      <CheckboxField
+        checked={Boolean(draft.fundamentalist)}
+        onChange={(event) => {
+          actions.set("fundamentalist", event.target.checked);
+          if (!event.target.checked) {
+            actions.set("fundamentalistDogmaKind", "");
+            actions.set("fundamentalistPowerId", "");
+          }
+        }}
+      >
+        Fundamentalista — segue dogmas rígidos em troca de um poder extra
+      </CheckboxField>
+      {draft.fundamentalist && (
+        <>
+          <SheetHelper>
+            {reward?.type === "granted"
+              ? "Recebe um poder concedido adicional. Violar um dogma tem as mesmas consequências de violar as Obrigações & Restrições, e só a arma preferida da divindade pode ser usada."
+              : `Em vez de poder concedido, recebe um ${
+                  reward?.categories
+                    ? "poder de combate ou de destino"
+                    : "poder geral"
+                } à escolha (devoção ${BROAD_DEVOTION_NAMES[broad] || ""}).`}
+          </SheetHelper>
+          {reward?.type === "granted" && !ownKind && (
+            <SelectField
+              label="Dogma"
+              value={draft.fundamentalistDogmaKind}
+              onChange={(event) =>
+                actions.set("fundamentalistDogmaKind", event.target.value)
+              }
+            >
+              <option value="">Selecione o dogma</option>
+              {dogmaKinds.map((kind) => (
+                <option value={kind} key={kind}>
+                  {DOGMA_KINDS[kind]}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          {reward?.type === "power" && (
+            <SelectField
+              label="Poder extra"
+              value={draft.fundamentalistPowerId}
+              onChange={(event) =>
+                actions.set("fundamentalistPowerId", event.target.value)
+              }
+            >
+              <option value="">Selecione o poder</option>
+              {powerOptions.map((power) => (
+                <option value={power.id} key={power.id}>
+                  {power.name}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          {dogma && (
+            <SheetHelper>
+              <strong>Dogma:</strong> {dogma}
+            </SheetHelper>
+          )}
+        </>
+      )}
+    </>
   );
 }
 
