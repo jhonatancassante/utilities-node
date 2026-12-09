@@ -17,7 +17,7 @@ import SourceFilter from "@/features/character-sheet/components/SourceFilter";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
 import {
-  CREATION_STEPS,
+  getCreationSteps,
   canAdvanceFrom,
   groupErrorsByStep,
 } from "@/features/character-sheet/lib/creation-steps.js";
@@ -143,8 +143,12 @@ function CreationWizard({
     () => groupErrorsByStep(errors, forced),
     [errors, forced],
   );
-  const step = CREATION_STEPS[stepIndex];
-  const isLast = stepIndex === CREATION_STEPS.length - 1;
+  const steps = useMemo(
+    () => getCreationSteps(character.draft.raceId),
+    [character.draft.raceId],
+  );
+  const step = steps[Math.min(stepIndex, steps.length - 1)];
+  const isLast = step.id === "review";
   const stepErrors = isLast
     ? [...Object.values(groups).flat(), ...progressionErrors]
     : groups[step.id];
@@ -153,6 +157,7 @@ function CreationWizard({
     errors,
     progressionErrors,
     forced,
+    steps,
   );
 
   // Uma etapa à frente só é acessível se todas as anteriores estão liberadas.
@@ -161,9 +166,11 @@ function CreationWizard({
       return true;
     }
 
-    return CREATION_STEPS.slice(0, index).every((_, previous) =>
-      canAdvanceFrom(previous, errors, [], forced),
-    );
+    return steps
+      .slice(0, index)
+      .every((_, previous) =>
+        canAdvanceFrom(previous, errors, [], forced, steps),
+      );
   }
 
   function goTo(index) {
@@ -186,10 +193,11 @@ function CreationWizard({
             {editing ? "Editar personagem" : "Criação de personagem"}
           </h2>
           <ol className={styles.stepper} ref={stepperRef}>
-            {CREATION_STEPS.map((candidate, index) => {
+            {steps.map((candidate, index) => {
               const reachable = isReachable(index);
               const done =
-                index < stepIndex && canAdvanceFrom(index, errors, [], forced);
+                index < stepIndex &&
+                canAdvanceFrom(index, errors, [], forced, steps);
               const classNames = [styles.stepButton];
 
               if (index === stepIndex) {
