@@ -47,6 +47,7 @@ function PowerChoiceList({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef(null);
+  const triggerRef = useRef(null);
   const searchable = allowCustom || options.length >= SEARCH_THRESHOLD;
   const visibleOptions = searchable ? filterOptions(options, query) : options;
   const selectedOption =
@@ -60,9 +61,28 @@ function PowerChoiceList({
       (option) => normalizeSearch(option.name) === normalizeSearch(customName),
     );
 
+  // Fecha a lista e devolve o foco ao botão, para o foco não se perder
+  // quando as opções saem da tela.
   function close() {
     setOpen(false);
     setQuery("");
+    triggerRef.current?.focus();
+  }
+
+  // Setas percorrem as opções (o campo de busca vem primeiro, se houver).
+  function handleMenuKeyDown(event) {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
+      return;
+    }
+
+    const items = [
+      ...event.currentTarget.querySelectorAll("input, button:not([disabled])"),
+    ];
+    const index = items.indexOf(document.activeElement);
+    const next = event.key === "ArrowDown" ? index + 1 : index - 1;
+
+    event.preventDefault();
+    items[(next + items.length) % items.length]?.focus();
   }
 
   useEffect(() => {
@@ -79,8 +99,8 @@ function PowerChoiceList({
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
-        setOpen(false);
-        setQuery("");
+        event.preventDefault();
+        close();
       }
     }
 
@@ -95,6 +115,7 @@ function PowerChoiceList({
   const dropdown = (
     <div className={styles.powerChoiceDropdown} ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className={styles.powerChoiceTrigger}
         aria-haspopup="listbox"
@@ -114,6 +135,7 @@ function PowerChoiceList({
           className={styles.powerChoiceMenu}
           role="listbox"
           aria-label={name}
+          onKeyDown={handleMenuKeyDown}
         >
           {searchable && (
             <input
@@ -130,6 +152,8 @@ function PowerChoiceList({
             <button
               type="button"
               className={styles.powerChoiceOption}
+              role="option"
+              aria-selected={!selected}
               onClick={() => {
                 onChange("");
                 close();
@@ -181,6 +205,8 @@ function PowerChoiceList({
             <button
               type="button"
               className={styles.powerChoiceOption}
+              role="option"
+              aria-selected="false"
               onClick={() => {
                 onChange(customName);
                 close();

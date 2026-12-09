@@ -206,6 +206,6 @@
 
 .saveMessage {
   margin: 12px 0 0;
-  color: var(--success);
+  color: var(--success-fg);
   font-size: 0.9rem;
 }

@@ -35,7 +35,7 @@
 
 .message {
   margin: 0 0 10px;
-  color: var(--success);
+  color: var(--success-fg);
   font-size: 0.9rem;
 }
 

@@ -150,7 +150,7 @@
 }
 
 .trained i {
-  color: var(--success);
+  color: var(--success-fg);
 }
 
 .tabs {

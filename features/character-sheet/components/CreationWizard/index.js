@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import WarningList from "@/components/WarningList";
+import useDialogFocus from "@/hooks/use-dialog-focus.js";
 import AttributeSection from "@/features/character-sheet/components/AttributeSection";
 import CharacterSummary from "@/features/character-sheet/components/CharacterSummary";
 import DeitySection from "@/features/character-sheet/components/DeitySection";
@@ -97,6 +98,10 @@ function CreationWizard({
   const [stepIndex, setStepIndex] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const stepperRef = useRef(null);
+  const dialogRef = useRef(null);
+
+  // Escape pede a confirmação de descarte, como o botão "Cancelar".
+  useDialogFocus(dialogRef, { onEscape: () => setConfirmingCancel(true) });
 
   // Mantém a etapa atual visível no stepper rolável (celular).
   useEffect(() => {
@@ -168,6 +173,8 @@ function CreationWizard({
     <div className={styles.overlay}>
       <section
         className={styles.wizard}
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="creation-wizard-title"
@@ -196,6 +203,7 @@ function CreationWizard({
                     className={classNames.join(" ")}
                     disabled={!reachable}
                     aria-current={index === stepIndex ? "step" : undefined}
+                    aria-label={`Etapa ${index + 1}: ${candidate.label}${done ? " (concluída)" : ""}`}
                     onClick={() => goTo(index)}
                   >
                     <span className={styles.stepNumber}>
@@ -213,7 +221,14 @@ function CreationWizard({
           </ol>
         </header>
 
-        <div className={styles.body}>
+        {/* Na revisão não há campos; sem um foco, quem usa o teclado não
+            consegue rolar o resumo. */}
+        <div
+          className={styles.body}
+          {...(isLast
+            ? { tabIndex: 0, role: "region", "aria-label": "Revisão da ficha" }
+            : {})}
+        >
           {/* Na revisão, as pendências vêm antes do resumo: depois dos cards
               ficariam fora da vista. */}
           {!canAdvance && isLast && (

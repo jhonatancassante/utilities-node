@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Button from "@/components/Button";
 import WarningList from "@/components/WarningList";
+import useDialogFocus from "@/hooks/use-dialog-focus.js";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";
@@ -59,6 +60,9 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const dialogRef = useRef(null);
+
+  useDialogFocus(dialogRef, { onEscape: () => setConfirmingCancel(true) });
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -119,6 +123,8 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
     <div className={styles.overlay}>
       <section
         className={styles.wizard}
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="level-up-title"
