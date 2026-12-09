@@ -24,7 +24,7 @@ import SheetSection, {
   SheetHelper,
 } from "@/features/character-sheet/components/SheetSection";
 
-function OriginSection({ character }) {
+function OriginSection({ character, startLevel = 1 }) {
   const { draft, actions, view, getFieldErrors, selectedOrigin } = character;
   const { getUnavailableSkillIds, getUnavailablePowerIds, getPowerOptions } =
     view;
@@ -35,7 +35,9 @@ function OriginSection({ character }) {
     Number(Boolean(draft.originSpecialSelections.tormentaPower));
 
   if (selectedOrigin?.regional && raceAllowsOrigin(draft.raceId)) {
-    return <RegionalOriginSection character={character} />;
+    return (
+      <RegionalOriginSection character={character} startLevel={startLevel} />
+    );
   }
 
   return (

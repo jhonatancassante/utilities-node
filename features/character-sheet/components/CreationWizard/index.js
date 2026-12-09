@@ -71,7 +71,7 @@ function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
     case "skills":
       return <SkillPicker character={character} />;
     case "origin":
-      return <OriginSection character={character} />;
+      return <OriginSection character={character} startLevel={startLevel} />;
     case "deity":
       return <DeitySection character={character} />;
     case "equipment":
