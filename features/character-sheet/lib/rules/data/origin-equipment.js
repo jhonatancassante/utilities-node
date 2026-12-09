@@ -1,4 +1,6 @@
-export const originStartingEquipment = Object.freeze({
+import { atlasOrigins } from "./books/atlas-de-arton/origins.js";
+
+const baseStartingEquipment = {
   acolyte: [{ item: "Símbolo sagrado" }, { item: "Traje de sacerdote" }],
   "animal-friend": [{ chooseOne: ["Cão de caça", "Cavalo", "Pônei", "Trobo"] }],
   amnesiac: [
@@ -162,4 +164,9 @@ export const originStartingEquipment = Object.freeze({
       ],
     },
   ],
+};
+
+export const originStartingEquipment = Object.freeze({
+  ...baseStartingEquipment,
+  ...Object.fromEntries(atlasOrigins.map(({ id, items }) => [id, items])),
 });
