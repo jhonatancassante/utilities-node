@@ -224,6 +224,7 @@ Todos os endpoints usam o prefixo `/api/v1`.
 | `GET`, `POST`, `PATCH`, `DELETE` | `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Administração de cadastros; cada método exige a feature correspondente   |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/certificates`, `/certificates/{id}`, `/certificates/calculate`, `/certificates/bulk`           | Certidões de valor venal                                                 |
 | `GET`, `PATCH`                   | `/entertainment/pokemon-pocket/*`                                                                | Coleção do Pokémon TCG Pocket                                            |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/characters`, `/characters/{id}`                                                                | Personagens salvos de Tormenta20 (só do dono; até 10 por conta)          |
 | `GET`                            | `/entertainment/mtg-adventure`                                                                   | Cartas do Criador de Aventuras de Magic                                  |
 
 A API usa autorização por _features_, não uma regra única de “estar logado”. Algumas operações são públicas, outras exigem sessão válida e outras exigem permissões específicas. Consulte o [guia da API](docs/api/README.md) e a [especificação OpenAPI](docs/api/openapi.yaml).

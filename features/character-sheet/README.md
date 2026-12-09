@@ -13,6 +13,14 @@ O motor utiliza como referência o livro básico Tormenta20 — Edição Jogo do
 
 Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de arquivos da própria pasta.
 
+## Exportar, importar, PDF e personagens salvos
+
+- `lib/character-file.js`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida e id inexistente. É o mesmo conteúdo guardado no banco.
+- `lib/character-pdf-model.js` e `lib/character-pdf.js`: PDF no navegador com pdf-lib, nas versões resumida (só nomes) e completa (com descrições).
+- Personagens salvos (só logados): `models/character.js` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.js` e `components/SavedCharacters` formam a lista "Meus personagens".
+- `hooks/use-local-draft.js`: rascunho da ficha pronta em `localStorage`, para não perder o trabalho de visitantes ao recarregar ou ao entrar na conta.
+- Ao mudar o formato de forma incompatível, aumente `SCHEMA_VERSION` e escreva a conversão das versões antigas antes de recusá-las.
+
 ## Escopo
 
 Esta camada concentra os dados e regras de domínio necessários para criação e evolução de personagens: atributos, raças, classes, origens, divindades, perícias, habilidades e progressões, poderes, magias, equipamentos, proficiências, requisitos, escolhas condicionais e cálculos derivados.
