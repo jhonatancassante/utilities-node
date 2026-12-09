@@ -2,12 +2,36 @@ import {
   CREATION_STEPS,
   canAdvanceFrom,
   firstBlockedStepIndex,
+  getCreationSteps,
   groupErrorsByStep,
 } from "@/features/character-sheet/lib/creation-steps.js";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
 
 describe("creation-steps", () => {
+  test("raças que não escolhem origem (golem) não têm a etapa de origem", () => {
+    const withOrigin = getCreationSteps("human").map(({ id }) => id);
+    const golem = getCreationSteps("golem").map(({ id }) => id);
+
+    expect(withOrigin).toContain("origin");
+    expect(golem).not.toContain("origin");
+    expect(golem).toHaveLength(withOrigin.length - 1);
+    expect(golem.at(-1)).toBe("review");
+  });
+
+  test("sem a etapa de origem, os erros dela vão para a revisão", () => {
+    const steps = getCreationSteps("golem");
+    const groups = groupErrorsByStep(
+      ["Escolha exatamente dois benefícios da origem."],
+      {},
+      steps,
+    );
+
+    expect(groups.origin).toBeUndefined();
+    expect(groups.review).toHaveLength(1);
+    expect(canAdvanceFrom(1, [], [], {}, steps)).toBe(true);
+  });
+
   test("a revisão é a última etapa", () => {
     expect(CREATION_STEPS.at(-1).id).toBe("review");
   });
