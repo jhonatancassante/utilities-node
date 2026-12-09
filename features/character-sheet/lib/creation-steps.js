@@ -3,7 +3,10 @@
 // ordem, que casar fica com o erro). Erros que nenhuma etapa reconhece caem na
 // revisão final, então nada passa sem ser notado.
 
-import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
+import {
+  raceAllowsOrigin,
+  raceHasCreationChoices,
+} from "@/features/character-sheet/lib/rules/choices.js";
 
 export const CREATION_STEPS = Object.freeze([
   {
@@ -105,11 +108,15 @@ export const CREATION_STEPS = Object.freeze([
 ]);
 
 // Raças que não escolhem origem (como o golem) não passam pela etapa de
-// origem: ela some do passo a passo e os erros dela caem na revisão.
+// origem, e raças sem escolhas próprias (como o anão) não passam pela etapa
+// de escolhas da raça: elas somem do passo a passo e os erros delas caem na
+// revisão.
 export function getCreationSteps(raceId) {
-  return raceAllowsOrigin(raceId)
-    ? CREATION_STEPS
-    : CREATION_STEPS.filter(({ id }) => id !== "origin");
+  return CREATION_STEPS.filter(
+    ({ id }) =>
+      (id !== "origin" || raceAllowsOrigin(raceId)) &&
+      (id !== "race" || raceHasCreationChoices(raceId)),
+  );
 }
 
 function findStepId(error, steps) {

@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 
 import CheckboxField from "@/components/CheckboxField";
+import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import PowerInfoModal from "@/features/character-sheet/components/PowerInfoModal";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
@@ -136,6 +137,7 @@ function ToggleList({
             aria-label={option.name}
           >
             {option.name}
+            {powerInfo && <SourceBadge source={option.source} />}
             {blocked && <small> — {option.disabledReason}</small>}
           </CheckboxField>
         );
