@@ -2,6 +2,16 @@ import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data
 
 describe("features/character-sheet/lib/rules/data/races.js", () => {
   describe(".getRaceFeatureDetails()", () => {
+    test("Cria da Tormenta cita os lefeu (e não os lefou), como no livro", () => {
+      const feature = getRaceFeatureDetails("lefou").find(
+        ({ id }) => id === "spawn-of-tormenta",
+      );
+
+      expect(feature.description).toContain(
+        "causados por lefeu e pela Tormenta",
+      );
+    });
+
     test("Suraggel sem linhagem recebe só a herança divina", () => {
       expect(getRaceFeatureDetails("suraggel", {}).map(({ id }) => id)).toEqual(
         ["divine-heritage"],
