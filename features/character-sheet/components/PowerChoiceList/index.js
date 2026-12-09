@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import FieldError from "@/components/FieldError";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 import styles from "./index.module.css";
 
@@ -32,7 +34,7 @@ function PowerChoiceList({
   label,
   compact = false,
   name,
-  options,
+  options: allOptions,
   selected,
   onChange,
   disabled = false,
@@ -44,6 +46,12 @@ function PowerChoiceList({
   allowCustom = false,
   searchPlaceholder = "Buscar...",
 }) {
+  const { enabledSources } = useSourceFilter();
+  // Livros desligados saem da lista, mas a opção já escolhida permanece.
+  const options = useMemo(
+    () => filterBySource(allOptions, enabledSources, [selected]),
+    [allOptions, enabledSources, selected],
+  );
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef(null);
