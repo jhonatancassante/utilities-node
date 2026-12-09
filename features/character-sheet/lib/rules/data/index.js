@@ -28,6 +28,7 @@ export {
 } from "./item-improvements.js";
 export { specialMaterials } from "./special-materials.js";
 export { races } from "./races.js";
+export { racePowers } from "./race-powers.js";
 export { skills } from "./skills.js";
 export {
   allSourceIds,

@@ -38,6 +38,7 @@ const race = (id, name, sourcePage, definition) => [
 export function createThreatsOfArtonRaces(baseRaces) {
   const osteon = baseRaces.osteon;
   const trog = baseRaces.trog;
+  const golem = baseRaces.golem;
   const moreauHeritages = {
     owl: {
       attribute: "wisdom",
@@ -250,6 +251,7 @@ export function createThreatsOfArtonRaces(baseRaces) {
           allowedAttributes: ALL_ATTRIBUTES,
         },
         features: ["kallyanach-draconic-heritage", "kallyanach-blessings"],
+        tierPowerChoice: "dragonBlessings",
         choices: {
           dragonHeritage: [
             "acid",
@@ -310,6 +312,7 @@ export function createThreatsOfArtonRaces(baseRaces) {
           "kobold-light-sensitivity",
           "kobold-flock-talents",
         ],
+        tierPowerChoice: "flockTalents",
         choices: {
           flockTalents: [
             "amontoados",
@@ -351,6 +354,57 @@ export function createThreatsOfArtonRaces(baseRaces) {
           darkvision: true,
           skillBonuses: { intimidation: 2 },
           bonusTrainedSkillCount: 1,
+        },
+        devotees: "any",
+      }),
+      race("mashin", "Mashin", 160, {
+        attributeModifiers: { strength: 1, charisma: -1 },
+        flexibleBonuses: { count: 2, allowedAttributes: ALL_ATTRIBUTES },
+        features: [
+          "mashin-chassis",
+          "artificial-creature",
+          "created-purpose",
+          "energy-source",
+          "mashin-mechanical-wonder",
+        ],
+        optionalChoices: ["mechanicalWonder"],
+        tierPowerChoice: "mechanicalWonder",
+        conditionalChoices: {
+          elementalSource: { choice: "energySource", equals: "elemental" },
+          sacredSpell: { choice: "energySource", equals: "sacred" },
+        },
+        choices: {
+          energySource: ["alchemical", "elemental", "sacred", "steam"],
+          elementalSource: golem.choices.elementalSource,
+          sacredSpell: { circle: 1, type: "divine", attribute: "wisdom" },
+          mechanicalWonder: [
+            "elemental-adaptation",
+            "integrated-weapon",
+            "elemental-weapon",
+            "aiming-aid",
+            "path-of-perfection",
+            "repair-channeling",
+            "energy-cannon",
+            "mana-dynamo",
+            "improved-legs",
+            "alchemical-reservoir",
+          ],
+          origin: { allowed: false },
+          generalPower: { count: 1 },
+        },
+        traits: {
+          armorDonningTimeHours: 24,
+          creatureType: "construct",
+          darkvision: true,
+          immunities: ["fatigue", "metabolic-effects", "poison"],
+          doesNotNeed: ["breathing", "food", "sleep"],
+          noBenefitFromMundaneHealing: true,
+          noBenefitFromFoodItems: true,
+          restRequirement: golem.traits.restRequirement,
+          craftCanReplaceMedicine: true,
+          bonusTrainedSkillCount: 2,
+          bonusTrainedSkillCountReducedBy: "mechanicalWonder",
+          longevity: "indefinite",
         },
         devotees: "any",
       }),

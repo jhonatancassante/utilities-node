@@ -13,6 +13,7 @@ import {
   getPowerName,
   getSkillName,
 } from "@/features/character-sheet/lib/labels.js";
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
 import { isPowerRepeatable } from "@/features/character-sheet/lib/rules/creation-selections.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
@@ -34,7 +35,7 @@ function OriginSection({ character }) {
 
   return (
     selectedOrigin &&
-    draft.raceId !== "golem" && (
+    raceAllowsOrigin(draft.raceId) && (
       <SheetSection
         title="Benefícios da origem"
         description="Escolha dois benefícios entre as opções concedidas pela origem."

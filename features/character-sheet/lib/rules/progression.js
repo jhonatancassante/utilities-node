@@ -93,6 +93,7 @@ export function calculateMulticlassStats({
   additionalMovement = 0,
   generalPowerIds = [],
   armorSavingThrowBonuses = {},
+  additionalFlight = null,
 }) {
   const classEntries = Object.entries(classLevels || {});
 
@@ -229,6 +230,7 @@ export function calculateMulticlassStats({
       overloaded,
       fanatic,
       additionalMovement,
+      additionalFlight,
     }),
     defense:
       10 +

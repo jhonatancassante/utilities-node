@@ -452,6 +452,23 @@ export const threatsOfArtonRaceFeatureDescriptions = Object.freeze({
       "As partes mecânicas do corpo fornecem +2 na Defesa, mas impõem penalidade de armadura de –2.",
   },
 
+  // Mashin (chassi de golem)
+  "mashin-chassis": {
+    name: "Chassi Mashin",
+    description:
+      "Você leva um dia para vestir ou remover uma armadura (as peças são acopladas ao chassi), mas, por ser acoplada, ela não conta no limite de itens vestidos (você só pode usar uma armadura). Você recebe +1 em dois atributos à sua escolha, é treinado em duas perícias à sua escolha (podendo trocar uma delas por uma maravilha mecânica) e é sempre Médio.",
+  },
+  "energy-source": {
+    name: "Fonte de Energia",
+    description:
+      "Escolha uma fonte. Alquímica: com uma ação padrão você ingere um item alquímico qualquer e recupera 1 PM. Elemental: um espírito elemental preso no corpo (água/frio, ar/eletricidade, fogo/fogo ou terra/ácido) o torna imune a esse dano, e dano mágico desse tipo cura metade do valor em PV. Sagrada: você lança uma magia divina de 1º círculo à escolha (atributo-chave Sabedoria; se a aprender de novo, o custo cai em –1 PM). Vapor: você é imune a fogo (dano de fogo aumenta seu deslocamento em 4,5 m por 1 rodada), dano de frio o deixa lento por 1 rodada e, com uma ação padrão e PM, sopra um cone de 4,5 m de vapor que causa 1d6 de fogo por PM gasto (Reflexos, CD Constituição, reduz à metade e evita a condição em chamas).",
+  },
+  "mashin-mechanical-wonder": {
+    name: "Maravilha Mecânica",
+    description:
+      "Se trocar uma das duas perícias por uma maravilha mecânica, você recebe um destes poderes: Adaptação Elemental, Arma Acoplada, Arma Elemental, Auxílio de Mira, Caminho da Perfeição, Canalizar Reparos, Canhão Energético, Dínamo de Mana, Pernas Aprimoradas ou Reservatório Alquímico (veja cada um na lista de poderes de raça). Uma vez por patamar, você pode escolher uma maravilha mecânica no lugar de um poder de classe.",
+  },
+
   // Moreau: herança (comum) e habilidades de cada herança
   "moreau-heritage": {
     name: "Herança",

@@ -301,6 +301,8 @@ export function calculateEquipmentLoad({
   generalPowerIds = [],
   classIds = [],
   hasDeity = false,
+  loadAttribute = "strength",
+  extraWornItems = 0,
 } = {}) {
   const errors = [];
   const armor = armors.find(
@@ -398,7 +400,7 @@ export function calculateEquipmentLoad({
       entry.quantity;
   }
 
-  const strength = attributes.strength || 0;
+  const strength = attributes[loadAttribute] || 0;
   const capacityBonus =
     (generalPowerIds.includes("costas-largas") ? 5 : 0) +
     (organized ? Math.max(0, attributes.intelligence || 0) : 0);
@@ -418,6 +420,7 @@ export function calculateEquipmentLoad({
     shield,
     classIds,
     hasDeity,
+    extraWornItems,
     generalPowerIds,
   });
   errors.push(...effects.errors);
