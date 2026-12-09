@@ -174,3 +174,19 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - O aumento de passo de dano da arma natural (Amigo Feroz, Amigão) é mostrado como "+N passo(s)" sobre o 1d8 base, porque Heróis de Arton não repete a tabela de passos.
 - O limite de parceiros e os bônus de parceiro veterano e mestre (Amigo Veterano e Amigo Mestre) não são calculados. Cada melhor amigo recebe o número completo de truques da classe; o livro não diz se o segundo melhor amigo divide os truques.
 - Domar Criatura não controla criaturas na ficha; Convocar Enxame só registra a magia aprendida.
+
+### Classes variantes (cap. 1, pp. 22–45)
+
+- **Estrutura** (`data/books/herois-de-arton/class-variants.js`, `data/class-variants.js`): as 14 variantes (Alquimista, Atleta, Burguês, Duelista, Ermitão, Inovador, Machado de Pedra, Mago Marcial, Necromante, Santo, Seteiro, Usurpador, Vassalo e Ventanista) são classes próprias (`classes[id].baseClassId`), geradas por `createClassVariants`. Cada uma traz PV, PM, perícias, proficiências e tabela de habilidades do livro; os textos ficam em `class-variant-descriptions.js`. Na seleção de classe aparecem como "Nome (variante de Classe)".
+- **Poderes**: usam a lista da classe básica, menos o que o livro exclui (por exemplo, Forma Selvagem e dependentes no Ermitão; Conhecimento Mágico no Usurpador). O Vassalo recebe poderes de cavaleiro só nos níveis 2, 4, 6, 7, 12, 14, 16 e 18. O Necromante ganha o poder Ritual do Lich.
+- **Magias**: Necromante (arcana, Inteligência, maioria de necromancia, sem encantamento), Mago Marcial (como o bardo), Ermitão (como o druida), Usurpador (divina, Carisma, nenhuma magia inicial) e Ventanista (arcana, escolas de encantamento e ilusão) têm regras próprias em `data/spellcasting.js` e validação em `lib/rules/spellcasting.js`. As magias simuladas do Atleta e do Burguês aparecem na ficha como magias concedidas.
+- **Devoção**: o Ermitão segue as regras do druida, o Santo as do paladino e o Usurpador não admite divindade nem culto. Não é possível combinar uma variante com a classe básica dela.
+- **Escolhas de classe**: Escola de Duelo (Duelista, 2º nível), Terreno Associado (Ermitão, 3º) e Caminho do Vassalo (9º) são obrigatórios e validados.
+
+#### Limitações conhecidas (classes variantes)
+
+- Os efeitos das habilidades das variantes ficam descritivos; o motor não rola testes nem gasta PM.
+- Laboratório inicial, Ofício e poderes concedidos do Alquimista (Iniciado e Mestre) são só descritivos.
+- O poder grátis do Vassalo no 9º nível (soldado ou governante), as alternativas de poder geral e o orçamento do feudo não são escolhas modeladas; o caminho fica registrado, mas o poder correspondente é escolhido à mão.
+- Terrenos adicionais do Ermitão (7º nível em diante), a rolagem de Usurpar, o Poder Capturado e as etapas do Ritual do Lich são descritivos.
+- A regra de escolas do Necromante é verificada apenas na validação das magias conhecidas.

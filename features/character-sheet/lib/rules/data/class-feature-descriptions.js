@@ -1,3 +1,4 @@
+import { classVariantFeatureDescriptions } from "./books/herois-de-arton/class-variant-descriptions.js";
 import { heroesOfArtonClassFeatureDescriptions } from "./books/herois-de-arton/class-feature-descriptions.js";
 
 const scaled = (values, idFor, nameFor, descriptionFor) =>
@@ -485,4 +486,20 @@ const classFeatureDefinitions = {
 export const classFeatureDescriptions = Object.freeze({
   ...classFeatureDefinitions,
   ...heroesOfArtonClassFeatureDescriptions,
+  ...classVariantFeatureDescriptions,
+  "necromancer:spellcasting": {
+    name: "Magias",
+    description:
+      "Você lança magias arcanas: 1º círculo no início e um círculo maior a cada quatro níveis (2º no 5º nível, 3º no 9º e assim por diante). Começa com três magias de 1º círculo e aprende uma nova magia por nível. Veja o Caminho do Necromante. Atributo-chave: Inteligência.",
+  },
+  "usurper:spellcasting": {
+    name: "Magias",
+    description:
+      "Você pode lançar magias divinas de 1º círculo e, a cada quatro níveis, de um círculo maior (2º no 5º nível, 3º no 9º e assim por diante). Não começa com magias nem as aprende automaticamente (veja Usurpar). Atributo-chave: Carisma, somado ao total de PM.",
+  },
+  "ventanista:spellcasting": {
+    name: "Magias",
+    description:
+      "Veja Truques do Ofício: magias arcanas de encantamento e ilusão, com duas magias iniciais e uma nova a cada nível par.",
+  },
 });

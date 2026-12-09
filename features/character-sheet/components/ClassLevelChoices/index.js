@@ -1,5 +1,6 @@
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 
 import {
   hunterTerrainOptions,
@@ -328,6 +329,30 @@ function ClassLevelChoices({ progress, level }) {
 
       {classId === "trainer" && (
         <TrainerLevelChoices progress={progress} level={level} />
+      )}
+
+      {classes[classId]?.featureChoice?.level === classLevel && (
+        <SelectField
+          label={classes[classId].featureChoice.label}
+          compact
+          value={
+            entry.featureChoices?.[classes[classId].featureChoice.id] || ""
+          }
+          onChange={(event) =>
+            updateFeatureChoice(
+              index,
+              classes[classId].featureChoice.id,
+              event.target.value,
+            )
+          }
+        >
+          <option value="">Selecione</option>
+          {classes[classId].featureChoice.options.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </SelectField>
       )}
 
       {classId === "knight" && classLevel === 5 && (

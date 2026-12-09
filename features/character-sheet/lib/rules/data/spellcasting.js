@@ -1,3 +1,5 @@
+import { classVariantDefinitions } from "./books/herois-de-arton/class-variants.js";
+
 export const spellManaCosts = Object.freeze({
   1: 1,
   2: 3,
@@ -6,7 +8,7 @@ export const spellManaCosts = Object.freeze({
   5: 15,
 });
 
-export const spellcastingRules = Object.freeze({
+const baseSpellcastingRules = {
   general: {
     requiresFreeHand: true,
     requiresVerbalComponent: true,
@@ -92,4 +94,21 @@ export const spellcastingRules = Object.freeze({
     learning: "even-levels",
     allowedSchools: 3,
   },
+};
+
+// Variantes conjuram como a classe indicada ou com regras próprias.
+export const spellcastingRules = Object.freeze({
+  ...baseSpellcastingRules,
+  ...Object.fromEntries(
+    classVariantDefinitions
+      .filter(
+        ({ spellcasting, spellcastingFrom }) =>
+          spellcasting || spellcastingFrom,
+      )
+      .map((definition) => [
+        definition.id,
+        definition.spellcasting ||
+          baseSpellcastingRules[definition.spellcastingFrom],
+      ]),
+  ),
 });
