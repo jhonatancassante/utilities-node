@@ -71,6 +71,9 @@ export const RACE_CHOICE_LABELS = Object.freeze({
   attributeSet: "Gênero",
   mechanicalWonder: "Maravilha Mecânica (no lugar de uma perícia)",
   energySource: "Fonte de Energia",
+  chassis: "Chassi (Golens Despertos)",
+  golemSize: "Tamanho (Golens Despertos)",
+  familiarId: "Tipo de familiar",
   sacredSpell: "Magia da Fonte Sagrada",
 });
 
@@ -114,6 +117,17 @@ export const RACE_CHOICE_VALUE_LABELS = Object.freeze({
   "dragon-breath": "Sopro de Dragão",
   // Mashin (fonte de energia)
   alchemical: "Alquímica",
+  barro: "Barro",
+  bronze: "Bronze",
+  carne: "Carne",
+  espelhos: "Espelhos",
+  ferro: "Ferro",
+  "gelo-eterno": "Gelo Eterno",
+  pedra: "Pedra",
+  sucata: "Sucata",
+  small: "Pequeno",
+  medium: "Médio",
+  large: "Grande",
   elemental: "Elemental",
   sacred: "Sagrada",
   steam: "Vapor",

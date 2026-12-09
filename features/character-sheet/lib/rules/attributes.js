@@ -1,5 +1,5 @@
 import { attributes } from "./data/attributes.js";
-import { races } from "./data/races.js";
+import { races, resolveRaceVariant } from "./data/races.js";
 
 export function convertRollToAttribute(roll) {
   if (!Number.isInteger(roll) || roll < 3 || roll > 18) {
@@ -63,7 +63,7 @@ export function validatePointBuy(values) {
 }
 
 export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
-  const race = races[raceId];
+  const race = races[raceId] ? resolveRaceVariant(raceId, choices) : undefined;
 
   if (!race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);

@@ -32,7 +32,9 @@ import { tormentaPowers } from "./data/tormenta-powers.js";
 import { calculateEquipmentLoad } from "./equipment.js";
 import {
   collectOwnedRacePowers,
+  getArmorWornItemAdjustment,
   getRacePowerEffects,
+  getSpellcastingKeyAttribute,
   getRacePowerTier,
   validateLevelRacePower,
 } from "./race-powers.js";
@@ -223,7 +225,12 @@ function validatePowerChoice({
 
   // Poder de raça: pré-requisitos, patamar e informações extras próprios.
   if (choice.type === "race") {
-    const raceError = validateLevelRacePower({ ...racePowerContext, choice });
+    const raceError = validateLevelRacePower({
+      ...racePowerContext,
+      choice,
+      classIds: character.classIds,
+      character,
+    });
 
     if (raceError) {
       return raceError;
@@ -1197,6 +1204,15 @@ export function validateCharacterProgression({
       const raceEffects = getRacePowerEffects(
         collectOwnedRacePowers(raceId, raceChoices, racePowerChoices),
       );
+      const keyAttribute = getSpellcastingKeyAttribute(
+        classLevels,
+        classChoices,
+      );
+      for (const { power } of raceEffects.borrowedClassPowers) {
+        if (ATTRIBUTE_IDS.includes(power.effect?.manaBonus)) {
+          manaBonusAttributes.add(power.effect.manaBonus);
+        }
+      }
 
       equipmentLoad = calculateEquipmentLoad({
         attributes: effectiveAttributes,
@@ -1205,7 +1221,9 @@ export function validateCharacterProgression({
         classIds: Object.keys(classLevels),
         hasDeity: Boolean(deity),
         loadAttribute: raceEffects.loadAttribute || "strength",
-        extraWornItems: raceEffects.extraWornItem,
+        extraWornItems:
+          raceEffects.extraWornItem +
+          getArmorWornItemAdjustment(raceId, raceChoices, equipment),
       });
       errors.push(...equipmentLoad.errors);
       stats = calculateMulticlassStats({
@@ -1214,6 +1232,7 @@ export function validateCharacterProgression({
         primaryClassId: effectivePrimaryClassId,
         classChoices,
         raceId,
+        raceChoices,
         additionalManaBonusAttributes: [...manaBonusAttributes],
         additionalMana:
           raceEffects.additionalMana +
@@ -1234,6 +1253,9 @@ export function validateCharacterProgression({
         additionalMovement: selectedPowers.general.includes("atletico") ? 3 : 0,
         generalPowerIds: selectedPowers.general,
         otherDefense: raceEffects.defenseBonus,
+        additionalHitPoints: raceEffects.hitPointsFromKeyAttribute
+          ? effectiveAttributes[keyAttribute] || 0
+          : 0,
         additionalFlight: raceEffects.flight,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
@@ -1300,11 +1322,14 @@ export function validateCharacterProgression({
                     (equipmentLoad.skillPenalties?.[skillId] || 0),
                   raceId,
                   raceChoices,
-                  skillAttributeOverrides: selectedPowers.general.includes(
-                    "acrobatico",
-                  )
-                    ? { athletics: "dexterity" }
-                    : {},
+                  skillAttributeOverrides: {
+                    ...(selectedPowers.general.includes("acrobatico")
+                      ? { athletics: "dexterity" }
+                      : {}),
+                    ...(raceEffects.fortitudeUsesKeyAttribute
+                      ? { fortitude: keyAttribute }
+                      : {}),
+                  },
                   skillSpecialization:
                     skillId === "craft"
                       ? raceChoices.vanguardCraftSpecialization

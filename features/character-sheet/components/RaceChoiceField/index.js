@@ -24,6 +24,13 @@ import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.j
 
 import { SheetFieldGrid } from "@/features/character-sheet/components/SheetSection";
 
+// Escolhas opcionais do golem desperto: sem escolher, vale o golem do Livro Base.
+const DEFAULT_OPTION_LABELS = Object.freeze({
+  chassis: "Padrão (Ferro)",
+  golemSize: "Padrão (Médio)",
+  energySource: "Padrão (Elemental)",
+});
+
 function RaceChoiceField({ character, choiceId, allowedValues }) {
   const { draft, actions } = character;
   const { getUnavailableSkillIds, getPowerOptions } = character.view;
@@ -43,6 +50,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
       power={power}
       options={draft.raceSelections.powerOptions?.[power.id]}
       trainedSkillIds={character.validation?.trainedSkills || []}
+      classIds={[draft.classId]}
       onChange={(key, value) => {
         const current = draft.raceSelections.powerOptions || {};
         actions.setNested("raceSelections", "powerOptions", {
@@ -276,7 +284,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
         >
           <option value="">
             {races[draft.raceId]?.optionalChoices?.includes(choiceId)
-              ? "Nenhuma"
+              ? DEFAULT_OPTION_LABELS[choiceId] || "Nenhuma"
               : "Selecione"}
           </option>
           {allowedValues.map((value) => (

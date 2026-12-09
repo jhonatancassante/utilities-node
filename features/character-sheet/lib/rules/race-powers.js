@@ -1,5 +1,11 @@
 import { racePowers } from "./data/race-powers.js";
-import { races } from "./data/races.js";
+import {
+  arcanistFamiliarOptions,
+  classPowers,
+} from "./data/class-powers/index.js";
+import { classes } from "./data/classes.js";
+import { races, resolveRaceVariant } from "./data/races.js";
+import { evaluateClassPowerRequirements } from "./class-powers.js";
 import { skills } from "./data/skills.js";
 import { spells } from "./data/spells/index.js";
 
@@ -74,8 +80,83 @@ const ENERGY_SOURCE_NAMES = Object.freeze({
   steam: "vapor",
 });
 
+// Diferentão: poder de outra classe, com o nível na classe do poder igual ao
+// nível de personagem –4. `value` tem o formato `classId:powerId`.
+export function parseClassPowerRef(value) {
+  const [classId, powerId] = String(value || "").split(":");
+  const power = (classPowers[classId] || []).find(({ id }) => id === powerId);
+
+  return power ? { classId, powerId, power } : null;
+}
+
+// Poderes de classe que dependem de escolhas extras (magia, atributo, escola,
+// arma, familiar etc.) ou que concedem magias/atributos não podem ser
+// emprestados pelo Diferentão: o motor não saberia aplicá-los.
+const BORROW_BLOCKING_EFFECTS = Object.freeze([
+  "attributeBonus",
+  "learnSpell",
+  "learnOneSpell",
+  "learnOneDivineSpell",
+  "additionalKnownSpells",
+]);
+const BORROW_BLOCKING_POWER_IDS = Object.freeze([
+  "school-specialist",
+  "familiar",
+  "spirit-totem",
+  "animal-companion",
+  "wild-shape",
+  "favored-enemy",
+  "weapon-specialization",
+  "foco-em-arma",
+  "foco-em-magia",
+  "foco-em-pericia",
+  "magic-trick",
+  "prayer",
+]);
+
+export function canBorrowClassPower(power) {
+  return (
+    !BORROW_BLOCKING_POWER_IDS.includes(power.id) &&
+    !BORROW_BLOCKING_EFFECTS.some((key) => power.effect?.[key])
+  );
+}
+
+function validateBorrowedClassPower(value, racePower, context) {
+  const ref = parseClassPowerRef(value);
+
+  if (!ref) {
+    return `Escolha um poder de classe válido para ${racePower.name}.`;
+  }
+
+  if (!canBorrowClassPower(ref.power)) {
+    return `${ref.power.name} exige escolhas extras e não pode ser escolhido com ${racePower.name}.`;
+  }
+
+  if ((context.classIds || []).includes(ref.classId)) {
+    return `${racePower.name} exige um poder de outra classe.`;
+  }
+
+  if (context.character) {
+    const level = Math.max(0, (context.characterLevel || 1) - 4);
+    const { eligible, missing } = evaluateClassPowerRequirements(
+      ref.classId,
+      ref.power,
+      {
+        ...context.character,
+        classLevels: { ...context.character.classLevels, [ref.classId]: level },
+      },
+    );
+
+    if (!eligible) {
+      return `Pré-requisitos não atendidos para ${ref.power.name} (${racePower.name}): ${missing.join(", ")}.`;
+    }
+  }
+
+  return null;
+}
+
 // Confere as informações extras de um poder (perícia, magia, opção fixa).
-export function validateRacePowerOptions(power, options = {}) {
+export function validateRacePowerOptions(power, options = {}, context = {}) {
   for (const spec of power.options || []) {
     const value = options?.[spec.key];
 
@@ -89,6 +170,14 @@ export function validateRacePowerOptions(power, options = {}) {
 
     if (spec.kind === "choice" && !spec.values.includes(value)) {
       return `Escolha uma opção válida para ${power.name}.`;
+    }
+
+    if (spec.kind === "classPower") {
+      const error = validateBorrowedClassPower(value, power, context);
+
+      if (error) {
+        return error;
+      }
     }
 
     if (spec.kind === "spell") {
@@ -119,6 +208,8 @@ export function validateLevelRacePower({
   choice,
   previousChoices = [],
   characterLevel,
+  classIds = [],
+  character = null,
 }) {
   const choiceId = getRaceTierChoiceId(raceId);
   const power = racePowers[choice?.id];
@@ -153,7 +244,11 @@ export function validateLevelRacePower({
     return `Pré-requisitos não atendidos para ${power.name}: ${missing.join(", ")}.`;
   }
 
-  return validateRacePowerOptions(power, choice.options);
+  return validateRacePowerOptions(power, choice.options, {
+    classIds,
+    character,
+    characterLevel,
+  });
 }
 
 /**
@@ -169,10 +264,23 @@ export function getRacePowerEffects(owned = []) {
     skillBonuses: {},
     loadAttribute: null,
     extraWornItem: 0,
+    hitPointsFromKeyAttribute: false,
+    fortitudeUsesKeyAttribute: false,
+    borrowedClassPowers: [],
   };
 
   for (const { id, options } of owned) {
     const effect = racePowers[id]?.effect;
+
+    // Diferentão: o poder de outra classe passa a valer como poder do
+    // personagem (requisitos para encadear poderes e bônus de PM).
+    if (id === "diferentao") {
+      const ref = parseClassPowerRef(options?.powerRef);
+
+      if (ref) {
+        result.borrowedClassPowers.push(ref);
+      }
+    }
 
     if (!effect) {
       continue;
@@ -183,6 +291,23 @@ export function getRacePowerEffects(owned = []) {
     result.extraWornItem += effect.extraWornItem || 0;
     result.flight ||= effect.flight || null;
     result.loadAttribute ||= effect.loadAttribute || null;
+
+    // Ex-Familiar: o motor aplica o que depende só de números (Gato, Sapo e
+    // Rato); os demais benefícios ficam descritos na ficha.
+    const familiar = effect.familiar
+      ? arcanistFamiliarOptions[options?.[effect.familiar.option]]?.effect
+      : null;
+
+    if (familiar) {
+      if (familiar.stealthBonus) {
+        result.skillBonuses.stealth =
+          (result.skillBonuses.stealth || 0) + familiar.stealthBonus;
+      }
+      result.hitPointsFromKeyAttribute ||=
+        familiar.keyAttributeAddsToMaximumHitPoints || false;
+      result.fortitudeUsesKeyAttribute ||=
+        familiar.keyAttributeReplacesConstitutionForFortitude || false;
+    }
 
     if (effect.skillBonus && options?.[effect.skillBonus.option]) {
       const skillId = options[effect.skillBonus.option];
@@ -208,4 +333,62 @@ export function collectOwnedRacePowers(
     })),
     ...levelChoices.map(({ id, options }) => ({ id, options: options || {} })),
   ];
+}
+
+// Chassi de bronze: a armadura não é acoplada e conta no limite de itens
+// vestidos (-1 se houver armadura equipada).
+export function getArmorWornItemAdjustment(raceId, raceChoices, equipment) {
+  const traits = resolveRaceVariant(raceId, raceChoices)?.traits;
+
+  return traits?.armorCountsAsWornItem && equipment?.armorId ? -1 : 0;
+}
+
+// Atributo-chave de conjuração do personagem (primeira classe conjuradora);
+// sem classe conjuradora, Carisma (Ex-Familiar, Ameaças de Arton p. 183).
+export function getSpellcastingKeyAttribute(
+  classLevels = {},
+  classChoices = {},
+) {
+  for (const [classId, level] of Object.entries(classLevels)) {
+    const mana = classes[classId]?.mana;
+
+    if (!level || !mana) {
+      continue;
+    }
+
+    const attribute =
+      mana.attribute ||
+      (mana.attributeChoice
+        ? classes[classId].magicPaths?.[classChoices[classId]?.magicPath]
+        : null);
+
+    if (attribute) {
+      return attribute;
+    }
+  }
+
+  return "charisma";
+}
+
+// Texto do que o motor aplica do familiar escolhido no Ex-Familiar; os demais
+// benefícios seguem o familiar básico do arcanista (Tormenta20, p. 38).
+export function describeFamiliarEffect(familiarId) {
+  const familiar = arcanistFamiliarOptions[familiarId];
+  const effect = familiar?.effect;
+
+  if (!familiar) {
+    return "";
+  }
+
+  const applied = [
+    effect.stealthBonus && `+${effect.stealthBonus} em Furtividade`,
+    effect.keyAttributeAddsToMaximumHitPoints &&
+      "soma o atributo-chave de conjuração (ou Carisma) aos PV",
+    effect.keyAttributeReplacesConstitutionForFortitude &&
+      "usa o atributo-chave de conjuração (ou Carisma) em Fortitude no lugar de Constituição",
+  ].filter(Boolean);
+
+  return applied.length > 0
+    ? `Familiar ${familiar.name}: ${applied.join("; ")} (aplicado na ficha).`
+    : `Familiar ${familiar.name}: benefício conforme o familiar básico do arcanista (Tormenta20, p. 38).`;
 }

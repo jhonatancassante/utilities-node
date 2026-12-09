@@ -15,7 +15,11 @@ import { generalPowers } from "@/features/character-sheet/lib/rules/data/general
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
 import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
-import { getCreationRacePowerIds } from "@/features/character-sheet/lib/rules/race-powers.js";
+import {
+  describeFamiliarEffect,
+  getCreationRacePowerIds,
+  parseClassPowerRef,
+} from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
@@ -64,22 +68,53 @@ export function getClassFeatureDescription(classId, featureId) {
 function formatRacePowerName(id, options = {}) {
   const power = racePowers[id];
   const details = (power?.options || [])
-    .map(({ key, kind }) => {
+    .map(({ key, kind, labels }) => {
       const value = options?.[key];
 
       if (!value) {
         return "";
       }
 
-      return kind === "skill"
-        ? getSkillName(value)
-        : getRaceChoiceValueLabel(value);
+      if (kind === "classPower") {
+        const ref = parseClassPowerRef(value);
+
+        return ref ? `${classes[ref.classId].name}: ${ref.power.name}` : "";
+      }
+
+      if (kind === "skill") {
+        return getSkillName(value);
+      }
+
+      return labels?.[value] ?? getRaceChoiceValueLabel(value);
     })
     .filter(Boolean);
 
   return details.length > 0
     ? `${power?.name || id} (${details.join(", ")})`
     : power?.name || id;
+}
+
+// Descrição de um poder de raça, com o poder emprestado (Diferentão) ou o
+// que o motor aplica do familiar (Ex-Familiar).
+function describeRacePower(id, options = {}) {
+  const power = racePowers[id];
+  const extra = [];
+
+  if (id === "diferentao") {
+    const ref = parseClassPowerRef(options?.powerRef);
+
+    if (ref) {
+      extra.push(
+        `Poder escolhido: ${ref.power.name}. ${ref.power.effectDescription || ref.power.description || ""}`.trim(),
+      );
+    }
+  }
+
+  if (id === "ex-familiar" && options?.familiarId) {
+    extra.push(describeFamiliarEffect(options.familiarId));
+  }
+
+  return [power?.description || "", ...extra].filter(Boolean).join(" ");
 }
 
 // Poderes e habilidades da ficha, agrupados em racial, classe e "poderes e
@@ -112,7 +147,7 @@ export function buildPowerGroups({
   ].map(({ id, options }, index) => ({
     id: `race-power-${id}-${index}`,
     name: formatRacePowerName(id, options),
-    description: racePowers[id]?.description || "",
+    description: describeRacePower(id, options),
   }));
 
   const seenFeatures = new Set();
