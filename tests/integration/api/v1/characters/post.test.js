@@ -21,21 +21,18 @@ async function createLoggedUser() {
 function post(cookie, body) {
   return fetch(url(), {
     method: "POST",
-    headers: { "Content-Type": "application/json", Cookie: cookie },
+    headers: {
+      "Content-Type": "application/json",
+      ...(cookie ? { Cookie: cookie } : {}),
+    },
     body: JSON.stringify(body),
   });
 }
 
-describe("/api/v1/characters", () => {
+describe("POST /api/v1/characters", () => {
   describe("Usuário anônimo", () => {
-    test.each(["GET", "POST"])("%s é recusado", async (method) => {
-      const response = await fetch(url(), {
-        method,
-        headers: { "Content-Type": "application/json" },
-        ...(method === "POST"
-          ? { body: JSON.stringify({ content: makeCharacterContent() }) }
-          : {}),
-      });
+    test("Salvando um personagem", async () => {
+      const response = await post(null, { content: makeCharacterContent() });
 
       expect(response.status).toBe(403);
     });
@@ -58,14 +55,14 @@ describe("/api/v1/characters", () => {
       );
     });
 
-    test("Salva um personagem e lista sem o JSON completo", async () => {
+    test("Salvando um personagem válido", async () => {
       const { user: logged, cookie } = await createLoggedUser();
 
-      const created = await post(cookie, {
+      const response = await post(cookie, {
         content: makeCharacterContent({ name: "  Aelindra  " }),
       });
-      expect(created.status).toBe(201);
-      const body = await created.json();
+      expect(response.status).toBe(201);
+      const body = await response.json();
 
       expect(body).toMatchObject({
         name: "Aelindra",
@@ -81,14 +78,6 @@ describe("/api/v1/characters", () => {
         values: [body.id],
       });
       expect(row.rows[0]).toEqual({ user_id: logged.id, deleted_at: null });
-
-      const list = await fetch(url(), { headers: { Cookie: cookie } });
-      expect(list.status).toBe(200);
-      const listBody = await list.json();
-      expect(listBody.limit).toBe(10);
-      expect(listBody.characters).toHaveLength(1);
-      expect(listBody.characters[0]).not.toHaveProperty("content");
-      expect(listBody.characters[0].id).toBe(body.id);
     });
 
     test("Ignora `sources` e `summary` enviados pelo cliente", async () => {
@@ -189,28 +178,10 @@ describe("/api/v1/characters", () => {
       const again = await post(cookie, { content: makeCharacterContent() });
       expect(again.status).toBe(201);
     });
-
-    test("A lista traz só os personagens da própria conta", async () => {
-      const first = await createLoggedUser();
-      const second = await createLoggedUser();
-
-      await post(first.cookie, {
-        content: makeCharacterContent({ name: "Da primeira" }),
-      });
-      await post(second.cookie, {
-        content: makeCharacterContent({ name: "Da segunda" }),
-      });
-
-      const list = await (
-        await fetch(url(), { headers: { Cookie: second.cookie } })
-      ).json();
-
-      expect(list.characters.map(({ name }) => name)).toEqual(["Da segunda"]);
-    });
   });
 
   describe("Usuário sem as features de personagens", () => {
-    test("Não lista nem salva", async () => {
+    test("Salvando um personagem", async () => {
       const { user: logged, cookie } = await createLoggedUser();
       await user.setFeatures(logged.id, [
         "create:session",
@@ -218,11 +189,9 @@ describe("/api/v1/characters", () => {
         "update:user",
       ]);
 
-      const list = await fetch(url(), { headers: { Cookie: cookie } });
-      expect(list.status).toBe(403);
+      const response = await post(cookie, { content: makeCharacterContent() });
 
-      const created = await post(cookie, { content: makeCharacterContent() });
-      expect(created.status).toBe(403);
+      expect(response.status).toBe(403);
     });
   });
 });
