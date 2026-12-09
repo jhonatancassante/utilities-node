@@ -9,6 +9,10 @@ import {
   getRaceChoiceLabel,
   getRaceChoiceValueLabel,
 } from "@/features/character-sheet/lib/labels.js";
+import {
+  PAIR_RACE_CHOICES,
+  SPELL_PAIR_RACE_CHOICES,
+} from "@/features/character-sheet/lib/rules/choices.js";
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
@@ -140,8 +144,8 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
     return (
       <PowerChoiceList
         key={choiceId}
-        label="Propósito de Criação — poder geral"
-        name="Poder geral de Propósito de Criação"
+        label={`${races[character.draft.raceId]?.choices?.generalPower?.label || "Propósito de Criação"} — poder geral`}
+        name={`Poder geral de ${races[character.draft.raceId]?.choices?.generalPower?.label || "Propósito de Criação"}`}
         options={getPowerOptions(powerOptions, "generalPower")}
         selected={draft.raceSelections[choiceId] || ""}
         onChange={(id) => actions.setNested("raceSelections", choiceId, id)}
@@ -151,7 +155,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
   }
 
   if (Array.isArray(allowedValues)) {
-    const isPair = ["songOfTheSeas", "faerieMagic"].includes(choiceId);
+    const isPair = PAIR_RACE_CHOICES.includes(choiceId);
     if (isPair) {
       return (
         <SheetFieldGrid key={choiceId}>
@@ -159,7 +163,11 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
             <SelectField
               label={
                 <>
-                  {getRaceChoiceLabel(choiceId)} — magia {index + 1}
+                  {getRaceChoiceLabel(choiceId)} —{" "}
+                  {SPELL_PAIR_RACE_CHOICES.includes(choiceId)
+                    ? "magia"
+                    : "opção"}{" "}
+                  {index + 1}
                 </>
               }
               key={index}

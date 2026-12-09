@@ -468,6 +468,32 @@ export function resolveOriginBenefits({
   };
 }
 
+// Escolhas raciais em que se escolhem exatamente duas opções.
+export const SPELL_PAIR_RACE_CHOICES = Object.freeze([
+  "songOfTheSeas",
+  "faerieMagic",
+]);
+export const PAIR_RACE_CHOICES = Object.freeze([
+  ...SPELL_PAIR_RACE_CHOICES,
+  "dragonBlessings",
+  "flockTalents",
+]);
+
+// Nome da escolha nas mensagens de erro (o padrão é o próprio id).
+const RACE_CHOICE_ERROR_NAMES = Object.freeze({
+  lineage: "a linhagem",
+  attributeSet: "o gênero",
+  dragonHeritage: "a herança dracônica",
+  elementalResistance: "a resistência elemental",
+  elementalSource: "a fonte elemental",
+});
+
+// Talentos do Bando dos kobolds que exigem outro talento.
+const FLOCK_TALENT_PREREQUISITES = Object.freeze({
+  "os-do-fundo": "organizadinhos",
+  "tatica-de-enxame": "amontoados",
+});
+
 export function resolveRaceChoices({ raceId, selections = {} }) {
   const race = racesById[raceId];
 
@@ -526,21 +552,49 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     if (Array.isArray(allowedValues)) {
       const value = selections[choiceId];
 
-      if (choiceId === "songOfTheSeas" || choiceId === "faerieMagic") {
+      if (PAIR_RACE_CHOICES.includes(choiceId)) {
+        const noun = SPELL_PAIR_RACE_CHOICES.includes(choiceId)
+          ? "magias"
+          : "opções";
+
         if (!Array.isArray(value) || value.length !== 2) {
           errors.push(
-            "Escolha exatamente duas magias para a habilidade racial.",
+            `Escolha exatamente duas ${noun} para a habilidade racial.`,
           );
           continue;
         }
 
         if (new Set(value).size !== value.length) {
-          errors.push("As magias escolhidas devem ser diferentes.");
+          errors.push(
+            noun === "magias"
+              ? "As magias escolhidas devem ser diferentes."
+              : "As opções escolhidas devem ser diferentes.",
+          );
           continue;
         }
 
-        if (value.some((spell) => !allowedValues.includes(spell))) {
-          errors.push("Uma das magias não está disponível para esta raça.");
+        if (value.some((option) => !allowedValues.includes(option))) {
+          errors.push(
+            noun === "magias"
+              ? "Uma das magias não está disponível para esta raça."
+              : "Uma das opções não está disponível para esta raça.",
+          );
+          continue;
+        }
+
+        const missingPrerequisite = Object.entries(
+          FLOCK_TALENT_PREREQUISITES,
+        ).find(
+          ([talent, required]) =>
+            choiceId === "flockTalents" &&
+            value.includes(talent) &&
+            !value.includes(required),
+        );
+
+        if (missingPrerequisite) {
+          errors.push(
+            "Os do Fundo exige Organizadinhos e Tática de Enxame exige Amontoados.",
+          );
           continue;
         }
 
@@ -549,7 +603,11 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
       }
 
       if (!allowedValues.includes(value)) {
-        errors.push(`Escolha uma opção válida para ${choiceId}.`);
+        errors.push(
+          `Escolha uma opção válida para ${
+            RACE_CHOICE_ERROR_NAMES[choiceId] || choiceId
+          }.`,
+        );
         continue;
       }
 
@@ -576,7 +634,9 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     if (choiceId === "generalPower") {
       if (!generalPowersById[selections.generalPower]) {
         errors.push(
-          "Escolha um poder geral válido para o Propósito de Criação.",
+          `Escolha um poder geral válido para ${
+            race.choices.generalPower?.label || "o Propósito de Criação"
+          }.`,
         );
         continue;
       }
@@ -806,14 +866,22 @@ export function canChooseDeity({
     return { eligible: true, reason: null };
   }
 
+  // Raças de suplementos trazem a própria lista de devotos (`devotees`: "any"
+  // ou ids de divindades) ou herdam a de outra raça (`devoteesLikeRace`).
+  const race = racesById[raceId];
+  const raceDevotees = race?.devotees;
+  const listedRaceId = race?.devoteesLikeRace || raceId;
   const isSuraggel = raceId === "suraggel";
   const lineageAllowed =
     isSuraggel &&
     (!deity.allowedRaceLineages || deity.allowedRaceLineages.includes(lineage));
   const raceAllowed =
-    deity.allowedRaces === "any" ||
-    (deity.allowedRaces.includes(raceId) &&
-      (!isSuraggel || !deity.allowedRaceLineages || lineageAllowed));
+    raceDevotees === "any" ||
+    (Array.isArray(raceDevotees)
+      ? raceDevotees.includes(deityId)
+      : deity.allowedRaces === "any" ||
+        (deity.allowedRaces.includes(listedRaceId) &&
+          (!isSuraggel || !deity.allowedRaceLineages || lineageAllowed)));
 
   if (raceAllowed) {
     return { eligible: true, reason: null };
