@@ -68,7 +68,7 @@ function SpellField({ label, circleChoice, selections, onSelect }) {
 
 // Origens regionais (Atlas de Arton): o benefício é fixo, então a seção mostra
 // o que a origem concede e pede apenas as escolhas extras.
-function RegionalOriginSection({ character }) {
+function RegionalOriginSection({ character, startLevel = 1 }) {
   const { draft, actions, view, getFieldErrors, selectedOrigin } = character;
   const selections = draft.originSpecialSelections;
   const benefit = originPowers[selectedOrigin.id];
@@ -87,6 +87,14 @@ function RegionalOriginSection({ character }) {
       name,
       requirements,
     }));
+  // Cosmopolita: o poder de classe exige 2 níveis na classe, então só é
+  // oferecido quando a ficha começa (ou já está) em nível 2 ou maior.
+  const canPickClassPower = startLevel > 1 || (view.summaryLevel || 1) > 1;
+  const cosmopolitaKind =
+    canPickClassPower &&
+    (selections.powerKind === "class" || selections.classPower)
+      ? "class"
+      : "general";
   const featureClassId = selections.featureClassId || "";
   const features = featureClassId ? getFirstLevelFeatures(featureClassId) : [];
   const copiesSpellcasting = String(selections.featureId || "").endsWith(
@@ -160,14 +168,48 @@ function RegionalOriginSection({ character }) {
         )}
 
         {selectedOrigin.choice === "generalPower" && (
-          <PowerChoiceList
-            label="Poder geral"
-            name="Poder geral do Cosmopolita"
-            options={view.getPowerOptions(powerOptions, "originPowers")}
-            selected={selections.generalPower || ""}
-            onChange={(id) => set({ generalPower: id })}
-            emptyLabel="Selecione um poder"
-          />
+          <>
+            {canPickClassPower && (
+              <Select
+                label="Tipo de poder"
+                value={cosmopolitaKind}
+                placeholder="Selecione o tipo"
+                options={[
+                  { id: "general", name: "Poder geral" },
+                  {
+                    id: "class",
+                    name: `Poder de ${classes[draft.classId]?.name || "classe"}`,
+                  },
+                ]}
+                onChange={(kind) =>
+                  set({
+                    powerKind: kind === "class" ? "class" : "",
+                    generalPower: "",
+                    classPower: "",
+                  })
+                }
+              />
+            )}
+            {cosmopolitaKind === "class" ? (
+              <PowerChoiceList
+                label={`Poder de ${classes[draft.classId]?.name || "classe"}`}
+                name="Poder de classe do Cosmopolita"
+                options={classPowerChoices}
+                selected={selections.classPower || ""}
+                onChange={(id) => set({ classPower: id, generalPower: "" })}
+                emptyLabel="Selecione um poder"
+              />
+            ) : (
+              <PowerChoiceList
+                label="Poder geral"
+                name="Poder geral do Cosmopolita"
+                options={view.getPowerOptions(powerOptions, "originPowers")}
+                selected={selections.generalPower || ""}
+                onChange={(id) => set({ generalPower: id, classPower: "" })}
+                emptyLabel="Selecione um poder"
+              />
+            )}
+          </>
         )}
 
         {selectedOrigin.choice === "combatOrTormentaPower" && (
