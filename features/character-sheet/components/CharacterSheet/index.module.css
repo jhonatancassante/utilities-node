@@ -98,7 +98,7 @@
 /* No celular as abas vêm antes da lista longa de perícias. */
 .columns {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 14px;
   min-width: 0;
 }
@@ -325,7 +325,7 @@
 @media (min-width: 1024px) {
   .columns {
     display: grid;
-    grid-template-columns: minmax(280px, 0.8fr) minmax(0, 1.2fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
     align-items: start;
   }
 }

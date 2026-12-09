@@ -1,11 +1,11 @@
 import { useState } from "react";
 
-import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
 import FieldGroup from "@/components/FieldGroup";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
+import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
-import ToggleList from "@/features/character-sheet/components/ToggleList";
+import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import { getSkillName } from "@/features/character-sheet/lib/labels.js";
 
 import SheetSection, {
@@ -32,25 +32,17 @@ function SkillPicker({ character }) {
       description="Treinamentos da classe e perícias adicionais por Inteligência."
     >
       <SheetSubSection>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => setUsesSkillId("acrobatics")}
-        >
-          Consultar usos das perícias
-        </Button>
         <h3>Perícias fixas da classe</h3>
         <div className={styles.pillList}>
           {fixedSkills.map((id) => (
-            <button
-              type="button"
-              className={styles.pill}
-              key={id}
-              onClick={() => setUsesSkillId(id)}
-              aria-label={`Ver usos de ${getSkillName(id)}`}
-            >
+            <span className={styles.pill} key={id}>
               {getSkillName(id)}
-            </button>
+              <SkillInfoButton
+                inline
+                label={getSkillName(id)}
+                onClick={() => setUsesSkillId(id)}
+              />
+            </span>
           ))}
         </div>
         {
@@ -92,6 +84,11 @@ function SkillPicker({ character }) {
                       }
                     />
                     {getSkillName(id)}
+                    <SkillInfoButton
+                      inline
+                      label={getSkillName(id)}
+                      onClick={() => setUsesSkillId(id)}
+                    />
                   </label>
                 ))}
               </div>
@@ -105,7 +102,10 @@ function SkillPicker({ character }) {
           Perícias adicionais da classe ({draft.classSkills.length}/
           {expectedClassSkills})
         </h3>
-        <ToggleList
+        <SkillToggleList
+          character={character}
+          source="classSkills"
+
           name="Perícias da classe"
           options={(classSkillRules?.chooseFrom || []).map((id) => ({
             id,
@@ -132,14 +132,8 @@ function SkillPicker({ character }) {
           ]}
           maxSelection={expectedClassSkills}
           onToggle={(id) => actions.changeArray("classSkills", id)}
+          skillInfo
         />
-        {
-          <CraftSpecializationField
-            character={character}
-            source={"classSkills"}
-            selected={draft.classSkills}
-          />
-        }
         <FieldError id="class-skills-error">
           {getFieldErrors(
             "perícia(s) entre as opções da classe",
@@ -153,21 +147,18 @@ function SkillPicker({ character }) {
         </h3>
         {intelligenceCount > 0 ? (
           <>
-            <ToggleList
+            <SkillToggleList
+              character={character}
+              source="intelligenceSkills"
+
               name="Perícias de Inteligência"
               options={intelligenceOptions}
               selected={draft.intelligenceSkills}
               disabledIds={getUnavailableSkillIds("intelligenceSkills")}
               maxSelection={intelligenceCount}
               onToggle={(id) => actions.changeArray("intelligenceSkills", id)}
+              skillInfo
             />
-            {
-              <CraftSpecializationField
-                character={character}
-                source={"intelligenceSkills"}
-                selected={draft.intelligenceSkills}
-              />
-            }
             <FieldError id="intelligence-skills-error">
               {getFieldErrors("inteligência concede").join(" ")}
             </FieldError>
@@ -180,7 +171,7 @@ function SkillPicker({ character }) {
       </SheetSubSection>
       {usesSkillId && (
         <SkillUsesModal
-          initialSkillId={usesSkillId}
+          skillId={usesSkillId}
           onClose={() => setUsesSkillId(null)}
         />
       )}

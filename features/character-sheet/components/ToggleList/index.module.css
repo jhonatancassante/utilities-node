@@ -12,6 +12,29 @@
   margin: 10px 0 16px;
 }
 
+.craftBlock {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+
+.craftEntry {
+  display: grid;
+  gap: 8px;
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+}
+
+.withInfo {
+  position: relative;
+  min-width: 0;
+}
+
+.withInfo > label {
+  height: 100%;
+  padding-right: 42px;
+}
+
 .switchSelected {
   border-color: var(--accent);
 }

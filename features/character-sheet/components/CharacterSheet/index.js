@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import Button from "@/components/Button";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
+import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import { canLevelUp } from "@/features/character-sheet/lib/level-up.js";
 import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
@@ -27,23 +28,6 @@ function Stat({ label, value }) {
     <div className={styles.stat}>
       <span>{label}</span>
       <strong>{value ?? "—"}</strong>
-    </div>
-  );
-}
-
-function NameList({ title, names, empty }) {
-  return (
-    <div className={styles.block}>
-      <h4>{title}</h4>
-      {names.length > 0 ? (
-        <ul className={styles.chips}>
-          {names.map((name, index) => (
-            <li key={`${name}-${index}`}>{name}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className={styles.muted}>{empty}</p>
-      )}
     </div>
   );
 }
@@ -83,28 +67,40 @@ function DefenseTab({ sheet }) {
   );
 }
 
-function SpellsTab({ sheet }) {
-  if (sheet.spells.length === 0) {
-    return <p className={styles.muted}>Este personagem não conhece magias.</p>;
-  }
+function PowersTab({ sheet }) {
+  const { racial, classFeatures, powers } = sheet.powerGroups;
 
   return (
-    <div className={styles.spellGroups}>
-      {sheet.spells.map((group) => (
-        <div className={styles.block} key={group.classId}>
-          <h4>{group.className}</h4>
-          <ul className={styles.spellList}>
-            {group.spells.map((spell) => (
-              <li key={spell.id}>
-                <strong>{spell.name}</strong>
-                <span className={styles.badge}>{spell.circle}º círculo</span>
-                {spell.description && <p>{spell.description}</p>}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-    </div>
+    <CollapsibleList
+      empty="Nenhum poder ou habilidade."
+      groups={[
+        { id: "racial", label: "Habilidades raciais", entries: racial },
+        {
+          id: "class",
+          label: "Habilidades e poderes de classe",
+          entries: classFeatures,
+        },
+        { id: "powers", label: "Poderes e benefícios", entries: powers },
+      ]}
+    />
+  );
+}
+
+function SpellsTab({ sheet }) {
+  return (
+    <CollapsibleList
+      empty="Este personagem não conhece magias."
+      groups={sheet.spells.map((group) => ({
+        id: group.classId,
+        label: `Magias de ${group.className}`,
+        entries: group.spells.map((spell) => ({
+          id: spell.id,
+          name: spell.name,
+          badge: `${spell.circle}º círculo`,
+          description: spell.description,
+        })),
+      }))}
+    />
   );
 }
 
@@ -112,29 +108,33 @@ function EquipmentTab({ sheet }) {
   const { equipment } = sheet;
 
   return (
-    <div className={styles.block}>
-      <ul className={styles.equipmentList}>
-        {equipment.armorName && <li>Armadura: {equipment.armorName}</li>}
-        {equipment.shieldName && <li>Escudo: {equipment.shieldName}</li>}
-        {equipment.items.map((item, index) => (
-          <li key={`${item.name}-${index}`}>
-            {item.name}
-            {item.quantity > 1 && ` ×${item.quantity}`}
-          </li>
-        ))}
-      </ul>
-      {!equipment.armorName &&
-        !equipment.shieldName &&
-        equipment.items.length === 0 && (
-          <p className={styles.muted}>Nenhum item.</p>
-        )}
+    <>
+      <CollapsibleList
+        empty="Nenhum item."
+        groups={equipment.groups.map((group) => ({
+          id: group.id,
+          label: group.label,
+          entries: group.entries.map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            badge:
+              entry.quantity > 1
+                ? `×${entry.quantity}`
+                : entry.worn
+                  ? "Em uso"
+                  : undefined,
+            details: entry.details,
+            description: entry.description,
+          })),
+        }))}
+      />
       {equipment.carriedSpaces !== null && (
         <p className={equipment.overloaded ? styles.alert : styles.muted}>
           Carga: {equipment.carriedSpaces}/{equipment.carryingCapacity} espaços
           {equipment.overloaded && " — sobrecarregado"}
         </p>
       )}
-    </div>
+    </>
   );
 }
 
@@ -205,6 +205,34 @@ function CharacterSheet({ character, onLevelUp }) {
       </section>
 
       <div className={styles.columns}>
+        <section className={styles.panel} aria-label="Detalhes da ficha">
+          <div className={styles.tabs} role="tablist" aria-label="Seções">
+            {TABS.map((item) => (
+              <button
+                type="button"
+                role="tab"
+                key={item.id}
+                aria-selected={tab === item.id}
+                className={
+                  tab === item.id
+                    ? `${styles.tab} ${styles.tabActive}`
+                    : styles.tab
+                }
+                onClick={() => setTab(item.id)}
+              >
+                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel">
+            {tab === "defense" && <DefenseTab sheet={sheet} />}
+            {tab === "powers" && <PowersTab sheet={sheet} />}
+            {tab === "spells" && <SpellsTab sheet={sheet} />}
+            {tab === "equipment" && <EquipmentTab sheet={sheet} />}
+          </div>
+        </section>
+
         <section className={styles.panel} aria-label="Perícias">
           <h3>Perícias</h3>
           <ul className={styles.skills}>
@@ -237,57 +265,11 @@ function CharacterSheet({ character, onLevelUp }) {
             ))}
           </ul>
         </section>
-
-        <section className={styles.panel} aria-label="Detalhes da ficha">
-          <div className={styles.tabs} role="tablist" aria-label="Seções">
-            {TABS.map((item) => (
-              <button
-                type="button"
-                role="tab"
-                key={item.id}
-                aria-selected={tab === item.id}
-                className={
-                  tab === item.id
-                    ? `${styles.tab} ${styles.tabActive}`
-                    : styles.tab
-                }
-                onClick={() => setTab(item.id)}
-              >
-                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </div>
-          <div role="tabpanel">
-            {tab === "defense" && <DefenseTab sheet={sheet} />}
-            {tab === "powers" && (
-              <>
-                <NameList
-                  title="Habilidades raciais"
-                  names={view.raceFeatureNames}
-                  empty="Nenhuma."
-                />
-                <NameList
-                  title="Habilidades de classe"
-                  names={view.summaryClassFeatureNames}
-                  empty="Nenhuma."
-                />
-                <NameList
-                  title="Poderes e benefícios"
-                  names={view.summaryPowerNames}
-                  empty="Nenhum poder escolhido."
-                />
-              </>
-            )}
-            {tab === "spells" && <SpellsTab sheet={sheet} />}
-            {tab === "equipment" && <EquipmentTab sheet={sheet} />}
-          </div>
-        </section>
       </div>
 
       {usesSkillId && (
         <SkillUsesModal
-          initialSkillId={usesSkillId}
+          skillId={usesSkillId}
           onClose={() => setUsesSkillId(null)}
         />
       )}
