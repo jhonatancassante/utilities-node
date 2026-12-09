@@ -68,6 +68,7 @@
 
 .powerChoiceMenu {
   position: absolute;
+  scroll-margin-bottom: 16px;
   z-index: 5;
   top: calc(100% + 4px);
   right: 0;

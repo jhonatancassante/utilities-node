@@ -35,6 +35,24 @@ export const CREATION_STEPS = Object.freeze([
     ],
   },
   {
+    id: "origin",
+    label: "Origem",
+    terms: ["origem", "benefício"],
+  },
+  {
+    id: "deity",
+    label: "Divindade",
+    terms: [
+      "divindade",
+      "cultuar",
+      "devoção",
+      "poder(es) concedido",
+      "poderes concedidos",
+      "canalizar",
+      "culto",
+    ],
+  },
+  {
     id: "race",
     label: "Escolhas da raça",
     terms: [
@@ -63,24 +81,6 @@ export const CREATION_STEPS = Object.freeze([
       "grupo obrigatório",
       "perícia(s) selecionada(s) mais de uma vez",
       "especialista",
-    ],
-  },
-  {
-    id: "origin",
-    label: "Origem",
-    terms: ["origem", "benefício"],
-  },
-  {
-    id: "deity",
-    label: "Divindade",
-    terms: [
-      "divindade",
-      "cultuar",
-      "devoção",
-      "poder(es) concedido",
-      "poderes concedidos",
-      "canalizar",
-      "culto",
     ],
   },
   {

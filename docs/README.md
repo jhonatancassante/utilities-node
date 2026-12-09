@@ -2,15 +2,16 @@
 
 Índice da documentação técnica do **utilities-node**. Para conhecer o projeto e iniciar o ambiente local, comece pelo [README principal](../README.md).
 
-| Documento                                                   | Conteúdo                                                                                 |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [Guia de desenvolvimento](desenvolvimento.md)               | Ambiente local, variáveis, scripts, migrations, testes, hooks, CI e solução de problemas |
-| [Arquitetura](arquitetura.md)                               | Organização do código, camadas, banco de dados, migrations, autorização e erros          |
-| [Autenticação, sessões e autorização](autenticacao.md)      | Senhas, ativação de cadastro, cookies, ciclo de vida das sessões e _features_            |
-| [Guia da API](api/README.md)                                | Endpoints, regras de acesso, payloads, códigos HTTP e limitações conhecidas              |
-| [Especificação OpenAPI](api/openapi.yaml)                   | Contrato formal da API no padrão OpenAPI 3.1                                             |
-| [Adicionando ferramentas](adicionando-ferramentas.md)       | Estrutura, registro, rotas, componentes e testes das ferramentas da interface            |
-| [Adicionando entretenimento](adicionando-entretenimento.md) | Registro, rotas e acesso das aplicações de entretenimento (Magic e Pokémon TCG Pocket)   |
+| Documento                                                   | Conteúdo                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [Guia de desenvolvimento](desenvolvimento.md)               | Ambiente local, variáveis, scripts, migrations, testes, hooks, CI e solução de problemas           |
+| [Arquitetura](arquitetura.md)                               | Organização do código, camadas, banco de dados, migrations, autorização e erros                    |
+| [Autenticação, sessões e autorização](autenticacao.md)      | Senhas, ativação de cadastro, cookies, ciclo de vida das sessões e _features_                      |
+| [Guia da API](api/README.md)                                | Endpoints, regras de acesso, payloads, códigos HTTP e limitações conhecidas                        |
+| [Especificação OpenAPI](api/openapi.yaml)                   | Contrato formal da API no padrão OpenAPI 3.1                                                       |
+| [Adicionando ferramentas](adicionando-ferramentas.md)       | Estrutura, registro, rotas, componentes e testes das ferramentas da interface                      |
+| [Adicionando entretenimento](adicionando-entretenimento.md) | Registro, rotas e acesso das aplicações de entretenimento (Magic e Pokémon TCG Pocket)             |
+| [Criador de personagens](criador-de-personagens.md)         | Uso, regras de uso, acessibilidade, verificação final e situação de licença da ficha de Tormenta20 |
 
 ## Como manter esta documentação
 

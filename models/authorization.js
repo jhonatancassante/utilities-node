@@ -1,6 +1,13 @@
 import { InternalServerError } from "@/infra/errors.js";
 import { adminSections } from "@/configs/admin.js";
 
+const CHARACTER_FEATURES = [
+  "create:character",
+  "read:character",
+  "update:character",
+  "delete:character",
+];
+
 function can(user, feature, resource) {
   validateUser(user);
   validateFeature(feature);
@@ -20,6 +27,15 @@ function can(user, feature, resource) {
       user.features.includes("update:certificate:others") ||
       (user.features.includes("update:certificate") &&
         user.id === resource.user_id);
+  }
+
+  // Personagens são sempre do dono: sem `resource` vale só a feature (rota);
+  // com `resource`, o personagem também precisa ser do usuário.
+  if (CHARACTER_FEATURES.includes(feature) && resource) {
+    authorized =
+      user.features.includes(feature) &&
+      Boolean(user.id) &&
+      user.id === resource.user_id;
   }
 
   return authorized;
@@ -351,6 +367,22 @@ function filterOutput(user, feature, resource) {
     }
 
     return resource.map(filterSet);
+  }
+
+  if (feature === "read:character") {
+    const filterCharacter = (item) => ({
+      id: item.id,
+      name: item.name,
+      schema_version: item.schema_version,
+      summary: item.summary ?? item.content?.summary ?? null,
+      ...(item.content ? { content: item.content } : {}),
+      created_at: item.created_at,
+      updated_at: item.updated_at,
+    });
+
+    return Array.isArray(resource)
+      ? resource.map(filterCharacter)
+      : filterCharacter(resource);
   }
 
   if (feature === "update:pocket_collection") {

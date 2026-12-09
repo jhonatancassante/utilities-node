@@ -2,6 +2,7 @@ import webserver from "@/infra/webserver";
 import activation from "@/models/activation";
 import user from "@/models/user";
 import orchestrator from "@/tests/orchestrator.js";
+import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -82,11 +83,7 @@ describe("POST /api/v1/users", () => {
       const activatedUser = await user.findOneByUsername(
         createUserRespondseBody.username,
       );
-      expect(activatedUser.features).toEqual([
-        "create:session",
-        "read:session",
-        "update:user",
-      ]);
+      expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
     });
 
     test("Faz login", async () => {
