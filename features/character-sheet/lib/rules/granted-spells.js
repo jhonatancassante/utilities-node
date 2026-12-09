@@ -7,6 +7,7 @@ import {
   getClassFeatureName,
 } from "./origin-effects.js";
 import { classes } from "./data/classes.js";
+import { grantedPowers } from "./data/granted-powers.js";
 
 // Magias que a raça ou a origem concedem. Não entram no limite de magias
 // conhecidas da classe: a ficha as lista à parte, com o atributo-chave e a CD
@@ -83,6 +84,7 @@ export function getGrantedSpells({
   raceChoices = {},
   originId,
   originSelections = {},
+  deityPowerIds = [],
 } = {}) {
   const granted = [];
   const add = (entry, source, sourceName) => {
@@ -136,6 +138,22 @@ export function getGrantedSpells({
 
     if (chosen) {
       add(chosen, "origin", origin.name);
+    }
+  }
+
+  for (const powerId of deityPowerIds) {
+    const power = grantedPowers[powerId];
+
+    for (const spellId of power?.grantedSpells || []) {
+      add(
+        {
+          spellId,
+          attribute: power.spellAttribute || "wisdom",
+          notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
+        },
+        "power",
+        power.name,
+      );
     }
   }
 

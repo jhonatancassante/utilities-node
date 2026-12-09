@@ -1,4 +1,15 @@
-export const deities = Object.freeze({
+import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-powers.js";
+
+// Poderes concedidos de Deuses de Arton, agrupados por divindade.
+const godsOfArtonPowersByDeity = {};
+
+for (const [powerId, , deityIds] of godsOfArtonGrantedPowerEntries) {
+  for (const deityId of deityIds) {
+    (godsOfArtonPowersByDeity[deityId] ||= []).push(powerId);
+  }
+}
+
+const baseDeities = {
   aharadak: {
     id: "aharadak",
     name: "Aharadak",
@@ -296,7 +307,7 @@ export const deities = Object.freeze({
     favoredWeapon: "dagger",
     allowedRaces: ["dwarf", "medusa", "qareen", "osteon", "suraggel", "trog"],
     allowedRaceLineages: ["sulfure"],
-    allowedClasses: ["arcanist", "bard", "rogue"],
+    allowedClasses: ["arcanist", "bard", "druid", "rogue"],
     grantedPowers: [
       "caricia-sombria",
       "manto-da-penumbra",
@@ -314,6 +325,7 @@ export const deities = Object.freeze({
     favoredWeapon: "greataxe",
     allowedRaces: "any",
     allowedClasses: "any",
+    excludedClasses: ["druid", "paladin"],
     specialDevoteeGroup: "duyshidakk",
     grantedPowers: [
       "almejar-o-impossivel",
@@ -350,6 +362,7 @@ export const deities = Object.freeze({
     favoredWeapon: "flail",
     allowedRaces: "any",
     allowedClasses: "any",
+    excludedClasses: ["druid"],
     grantedPowers: [
       "almejar-o-impossivel",
       "armas-da-ambicao",
@@ -377,4 +390,19 @@ export const deities = Object.freeze({
       "Deve praticar a bondade e a generosidade, sem recusar pedidos de ajuda de inocentes. Não pode matar seres mágicos — como elfos, qareen e sílfides, além de outros definidos pelo mestre — nem conjuradores arcanos.",
     sourcePage: 104,
   },
-});
+};
+
+export const deities = Object.freeze(
+  Object.fromEntries(
+    Object.entries(baseDeities).map(([id, deity]) => [
+      id,
+      {
+        ...deity,
+        grantedPowers: [
+          ...deity.grantedPowers,
+          ...(godsOfArtonPowersByDeity[id] || []),
+        ],
+      },
+    ]),
+  ),
+);
