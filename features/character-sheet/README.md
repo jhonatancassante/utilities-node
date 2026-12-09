@@ -42,15 +42,17 @@ As descrições são paráfrases para consulta no site e devem preservar efeitos
 Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suplementos. Todo item de catálogo (raça, arma, armadura, item, material, magia…) leva `source` e `sourcePage`; entrada sem `source` conta como Livro Base.
 
 - Dados de suplemento ficam em `lib/rules/data/books/<id-do-livro>/` e são mesclados aos catálogos base (`races.js`, `items.js`, `armors.js`, `special-materials.js`, `item-improvements.js`, `spells/index.js`), sem alterar as entradas do Livro Base.
-- Livros incluídos: **Ameaças de Arton** (`ameacas-de-arton`): 27 raças, 4 armaduras, 44 itens, 8 materiais especiais, 2 melhorias e 7 magias.
+- Livros incluídos: **Ameaças de Arton** (`ameacas-de-arton`): 28 raças, 4 armaduras, 44 itens, 8 materiais especiais, 2 melhorias e 7 magias.
 - Para adicionar um livro: registre a fonte em `bookSources`, crie a pasta `books/<id>/`, mescle os catálogos e escreva testes cujo _fixture_ seja o texto do livro (um por categoria).
 - O filtro de livros da criação (`hooks/use-source-filter.js` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.js` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
 - O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`).
 
 ### Limitações conhecidas (Ameaças de Arton)
 
-- Fora do escopo: itens mágicos e artefatos, parceiros (Tabela A-2), chassis e fontes de energia do Mashin, novos aprimoramentos de Conjurar Mortos-vivos e recursos naturais.
+- Fora do escopo: itens mágicos e artefatos (o criador ainda não tem sistema de itens mágicos, nem para o Livro Base), novos aprimoramentos de Conjurar Mortos-vivos e recursos naturais. Parceiros não serão incluídos.
 - Moreau: bônus de perícia por herança são calculados; deslocamento, Defesa e tamanho de cada herança (e o Urso Grande) ficam apenas no texto da habilidade.
+- Mashin: fonte de energia (alquímica, elemental, sagrada ou vapor) e maravilhas mecânicas completas. Canhão Energético exige Arma Acoplada (já possuída) e Reservatório Alquímico exige fonte alquímica; como a criação dá só uma maravilha, o Canhão entra pelo "Poder de raça" dos níveis seguintes. As variantes de chassi do golem (Barro, Bronze, Carne, Espelhos, Gelo Eterno, Pedra, Sucata) e a escolha de tamanho do golem base não estão implementadas.
+- Poderes de raça (maravilhas mecânicas, bênçãos de Kallyadranoch e talentos do bando; `data/race-powers.js` e `lib/rules/race-powers.js`) são escolhidos na criação ou, uma vez por patamar, no lugar de um poder de classe. O motor aplica: Defesa (Escamas Elementais), PM (Ex-Familiar), voo (Asas Dracônicas), +2 em perícia treinada (Caminho da Perfeição), carga por Destreza e item vestido extra (Organizadinhos). Poderes ativados ou situacionais ficam só no texto da habilidade.
 - Kaijin: o poder da Tormenta de Terror Vivo ainda não é selecionável. Yidishan: Natureza Orgânica aplica uma perícia treinada (a opção de poder geral ou de raça humanoide fica no texto).
 - Materiais raros têm preço adicional 0 (o mestre define); comidas têm espaços nulos no livro e por isso não entram no seletor de inventário.
 - Divindade Hippion (devota dos centauros) não existe no catálogo base.
