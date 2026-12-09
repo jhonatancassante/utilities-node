@@ -1,0 +1,66 @@
+# Criador de personagens de Tormenta20
+
+Guia de uso, regras de uso, acessibilidade, verificação final e situação de licença do criador de personagens (`/entertainment/character-sheet`). Para a organização do código, consulte o [README da feature](../features/character-sheet/README.md); para os endpoints, o [guia da API](api/README.md).
+
+## Como usar
+
+1. **Criar ficha**: o passo a passo tem as etapas Identidade e raça, Atributos, Origem, Divindade, Escolhas da raça, Perícias, Equipamento e Revisão. A etapa só avança quando não há pendências nela; é possível voltar e refazer qualquer etapa liberada. Dá para começar em um nível maior que 1.
+2. **Ficha pronta**: abas Defesa, Poderes, Magias e Equipamento, perícias, o nível com a experiência necessária e a carga com o dinheiro.
+3. **Evoluir**: "Subir de nível" ou "Ver e editar todos os níveis", inclusive multiclasse.
+4. **Levar a ficha**: "Exportar JSON", "Baixar ficha" (PDF resumido, só nomes) e "Baixar ficha completa" (PDF com descrições).
+5. **Importar**: "Importar ficha" aceita só o JSON exportado pela própria ferramenta.
+6. **Salvar** (só com conta): "Salvar ficha" e "Salvar alterações"; "Meus personagens" abre ou exclui os salvos.
+
+## Regras de uso
+
+| Regra                          | Valor                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| Conta necessária               | Só para salvar. Criar, exportar, importar e baixar o PDF funcionam sem conta.                          |
+| Personagens salvos por conta   | 10. Excluir um libera uma vaga.                                                                        |
+| Tamanho de uma ficha           | Até 1 MB de JSON (arquivo importado ou salvo).                                                         |
+| Quem vê os personagens salvos  | Só o dono. Outra conta recebe 404, igual a um personagem que não existe.                               |
+| Exclusão                       | Lógica (`deleted_at`): a ficha some da conta e deixa de contar no limite.                              |
+| Rascunho de quem não tem conta | A ficha pronta fica no `localStorage` do navegador e pode ser retomada ou descartada.                  |
+| Formato do arquivo             | `format: "tormenta20-character"` com `schemaVersion`; versão desconhecida é recusada.                  |
+| Permissões                     | Toda conta ativada recebe `create/read/update/delete:character` (ver [autenticação](autenticacao.md)). |
+
+O servidor revalida toda ficha com o mesmo schema da importação e recalcula `sources` e `summary`; campos enviados a mais são ignorados.
+
+## Acessibilidade e responsividade
+
+Verificado na revisão final:
+
+- **Teclado**: os assistentes (criação e evolução) e os modais recebem o foco ao abrir, mantêm o Tab dentro deles e devolvem o foco a quem os abriu. `Esc` pede a confirmação de descarte nos assistentes e fecha uma lista aberta antes de qualquer outra coisa. As listas de escolha abrem pelo teclado, as setas percorrem as opções e o foco volta ao botão ao escolher.
+- **Leitor de tela**: os passos do assistente têm nome ("Etapa 3: Origem (concluída)"), inclusive no celular, onde o rótulo some da tela; a revisão é uma região rolável com foco; as pendências aparecem no topo da revisão.
+- **Contraste**: o botão verde e os textos de sucesso foram escurecidos para atingir 4,5:1 nos temas claro e escuro.
+- **Alvos de toque**: os botões de seta do menu do cabeçalho passaram a ter ao menos 24 px.
+- **Responsivo**: sem rolagem horizontal em 320, 360, 768 e 1280 px.
+- Uma varredura com o axe-core (WCAG 2.2 AA) das telas vazia, assistente, ficha (todas as abas), "Meus personagens", evolução e modais, nos dois temas, não encontrou violações.
+
+O que uma varredura automática não cobre e continua sendo conferido à mão: ordem de leitura com NVDA/VoiceOver e uso real em celular.
+
+## Roteiro de verificação de ponta a ponta
+
+Visitante:
+
+1. Abrir `/entertainment/character-sheet`, importar um JSON e conferir o nível com a experiência, as abas e o rodapé do equipamento (carga à esquerda, dinheiro à direita).
+2. Baixar o JSON, o PDF resumido e o PDF completo.
+3. Clicar em "Salvar ficha": deve aparecer o convite para entrar ou cadastrar, e a ficha fica guardada como rascunho; recarregar mostra "Retomar" e "Descartar".
+4. "Nova ficha" limpa o rascunho.
+
+Logado:
+
+1. Salvar, alterar e usar "Salvar alterações" (atualiza o mesmo personagem, sem duplicar).
+2. "Meus personagens": abrir restaura a ficha; excluir pede confirmação.
+3. Chegar a 10 personagens: o 11º é recusado com a mensagem do limite.
+4. Trocar a classe de uma ficha aberta e concluir a revisão sem pendências.
+
+Os testes automatizados ficam em `tests/unit/features/character-sheet` e `tests/integration/api/v1/characters`.
+
+## Licença e uso das marcas
+
+**Situação a resolver antes de divulgar o site.** A Jambô passou a licenciar Tormenta20 pela [Licença Aberta da Jambô](https://jamboeditora.com.br/licenca-aberta/) (versão 1.0, atualizada em 24/06/2026), que substitui o uso da OGL do d20. Pelo texto da licença (cláusula 2.2.1), ela "não permite publicações em aplicativos, sites e plataformas de jogo virtuais (VTTs)"; as exceções da cláusula 5 são trechos em redes sociais e vídeos, e fichas de personagem com campos preenchíveis em mídias virtuais, sem reproduzir trechos do material oficial. Como o criador é um site que aplica as regras e exibe descrições de poderes e magias, ele não parece coberto por essa licença. A licença também exige o aviso "publicado sob a Licença Aberta da Jambô" e o selo, o que só pode ser usado por quem está de fato licenciado.
+
+Por isso, o texto atual da ferramenta **não afirma** que ela é publicada sob a Licença Aberta nem que usa as marcas com permissão. Ele diz apenas que é uma ferramenta gratuita e não oficial, que Tormenta20 e Jambô Editora são marcas da Jambô Editora Ltda. e que não há afiliação ou endosso. O PDF traz o mesmo aviso no rodapé.
+
+Caminhos possíveis: pedir à Jambô uma autorização específica para esta ferramenta; ou reduzir o escopo ao que a licença permite (ficha com campos preenchíveis, sem as descrições do livro). Esta seção descreve o que o texto da licença diz e não é parecer jurídico.
