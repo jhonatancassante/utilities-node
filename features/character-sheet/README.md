@@ -43,6 +43,7 @@ Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suple
 
 - Dados de suplemento ficam em `lib/rules/data/books/<id-do-livro>/` e são mesclados aos catálogos base (`races.js`, `items.js`, `armors.js`, `special-materials.js`, `item-improvements.js`, `spells/index.js`), sem alterar as entradas do Livro Base.
 - Livros incluídos: **Ameaças de Arton** (`ameacas-de-arton`): 28 raças, 4 armaduras, 44 itens, 8 materiais especiais, 2 melhorias e 7 magias.
+- **Atlas de Arton** (`atlas-de-arton`): as 66 origens regionais do apêndice (pp. 470–479). O livro não traz outras regras de jogo.
 - Para adicionar um livro: registre a fonte em `bookSources`, crie a pasta `books/<id>/`, mescle os catálogos e escreva testes cujo _fixture_ seja o texto do livro (um por categoria).
 - O filtro de livros da criação (`hooks/use-source-filter.js` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.js` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
 - O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`).
@@ -58,6 +59,15 @@ Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suple
 - Kaijin: o poder da Tormenta de Terror Vivo ainda não é selecionável. Yidishan: Natureza Orgânica aplica uma perícia treinada (a opção de poder geral ou de raça humanoide fica no texto).
 - Materiais raros têm preço adicional 0 (o mestre define); comidas têm espaços nulos no livro e por isso não entram no seletor de inventário.
 - Divindade Hippion (devota dos centauros) não existe no catálogo base.
+
+### Origens regionais (Atlas de Arton)
+
+- Dados em `lib/rules/data/books/atlas-de-arton/origins.js`; cada origem entra em `origins.js` (com `regional: true` e `regions`), em `origin-powers.js` (o benefício, como poder de origem de mesmo id) e em `origin-equipment.js` (itens iniciais). Diferente das origens do Livro Base, a origem regional tem um benefício único e fixo (não há "escolha dois"); o criador preenche perícias, poderes e Ofício e só pede as escolhas extras.
+- `lib/rules/origin-effects.js` aplica no motor, na criação e na progressão (`creation-validation.js` e `progression-validation.js`): +1 em atributo (fixo, ou escolhido no Aspirante a Herói), bônus fixo em perícias, bônus em perícia só quando treinada (Estudante da Academia), atributo-chave diferente em perícias (Emissário Ubaneri, Um com os Kami, Liricista, Duyshidakk, Trapaceiro Ahleniense, Svalano), uso de perícia exclusiva de treinados sem treinamento (Misticismo, Conhecimento, Nobreza), Defesa, PM fixo e Carisma nos PM (Amazona de Hippion, limitado ao nível e sem armadura pesada), PV fixos e por nível, deslocamento +3 m, proficiência com escudos e armas de fogo (para pré-requisitos) e o poder Torcida (Competidor do Circuito).
+- Escolhas extras validadas: atributo (Aspirante a Herói), poder geral com pré-requisitos (Cosmopolita), poder de combate ou da Tormenta (Estandarte Vivo), poder da própria classe (Futura Lenda, sem repetir no nível), habilidade de 1º nível de outra classe (Duplo Feérico), magia arcana de 1º círculo (Estudante da Academia), magia, atributo-chave, habilidade ou tecnologia e efeito mágico ou mundano (De Outro Mundo) e tatuagem mística (Tamalu).
+- Troca de perícia: se o benefício treina uma perícia que o personagem já tem por outra fonte, o jogador escolhe outra perícia de classe (`originSpecialSelections.skillReplacements`), como o livro permite.
+- Só no texto do benefício (a ficha mostra, o motor não calcula): efeitos situacionais ou ativados (dano extra, resistências, redução de dano, rerrolagens, +PM por patamar, descontos), proficiência em armas específicas (e os +2 de dano com elas), parceiros (alikunhá, tumarkhân, irmão cavalo, kami, aliados do Rebelde Agitador; parceiros não serão incluídos), aparatos e pergaminhos, e as magias das origens (registradas e exibidas, sem consumo por um motor de magias, como o resto dos itens e habilidades que concedem magia).
+- Cosmopolita escolhe, na criação, um poder geral (poderes de classe exigem dois níveis na classe); a troca por aventura é manual.
 
 ## Fonte e licença
 
