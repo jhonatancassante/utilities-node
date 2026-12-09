@@ -1,0 +1,135 @@
+.attribute > span {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.attribute select {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.attribute select:focus {
+  border-color: var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  outline-offset: 1px;
+}
+
+.pointBuy {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 13px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.pointBuy div {
+  display: grid;
+  gap: 3px;
+}
+
+.pointBuy span {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.pointBuy strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.negative {
+  color: var(--danger);
+}
+
+.attributeGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.attribute {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.attribute small {
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+}
+
+@media (max-width: 600px) {
+  .attributeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.rollControls {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 14px;
+}
+
+.rolledResults {
+  display: grid;
+  flex: 1;
+  gap: 9px;
+  min-width: 250px;
+  padding: 13px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.rolledResults > strong {
+  font-size: 0.84rem;
+}
+
+.rolledValues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rolledValue {
+  display: grid;
+  min-width: 58px;
+  justify-items: center;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.rolledValue > strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rolledValue small {
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+}
+
+.rolledResults p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}

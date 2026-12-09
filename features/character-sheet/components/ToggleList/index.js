@@ -1,0 +1,100 @@
+import CheckboxField from "@/components/CheckboxField";
+
+import styles from "./index.module.css";
+
+function ToggleList({
+  options,
+  selected,
+  onToggle,
+  name,
+  disabledIds = [],
+  maxSelection = Infinity,
+}) {
+  const selectedCounts = selected.reduce((counts, id) => {
+    counts.set(id, (counts.get(id) || 0) + 1);
+    return counts;
+  }, new Map());
+
+  return (
+    <div className={styles.optionGrid}>
+      {options.map((option) => {
+        const selectedCount = selectedCounts.get(option.id) || 0;
+        const isSelected = selectedCount > 0;
+        const unavailable = disabledIds.includes(option.id) && !isSelected;
+        const limitReached = selected.length >= maxSelection;
+        const hasMissingRequirements =
+          (option.missingRequirements || []).length > 0;
+        const cannotAdd =
+          option.disabled ||
+          unavailable ||
+          hasMissingRequirements ||
+          limitReached;
+        const disabled =
+          (option.disabled && !isSelected) ||
+          unavailable ||
+          (!isSelected && (limitReached || hasMissingRequirements));
+
+        if (option.repeatable) {
+          return (
+            <div
+              className={
+                styles.repeatableOption +
+                (isSelected ? " " + styles.switchSelected : "") +
+                (disabled ? " " + styles.disabled : "")
+              }
+              key={option.id}
+            >
+              <span className={styles.optionDetails}>
+                <span>{option.name}</span>
+                {hasMissingRequirements && (
+                  <small className={styles.missingRequirements}>
+                    Pré-requisitos: {option.missingRequirements.join(", ")}.
+                  </small>
+                )}
+              </span>
+              <div className={styles.repeatableControls}>
+                <button
+                  type="button"
+                  className={styles.repeatableButton}
+                  disabled={!isSelected}
+                  onClick={() => onToggle(option.id, "remove")}
+                  aria-label={"Remover uma escolha de " + option.name}
+                >
+                  −
+                </button>
+                <strong aria-live="polite">{selectedCount}</strong>
+                <button
+                  type="button"
+                  className={styles.repeatableButton}
+                  disabled={cannotAdd}
+                  onClick={() => onToggle(option.id, "add")}
+                  aria-label={"Adicionar uma escolha de " + option.name}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          );
+        }
+
+        return (
+          <CheckboxField
+            key={option.id}
+            checked={isSelected}
+            disabled={disabled}
+            onChange={() => onToggle(option.id)}
+            aria-label={option.name}
+          >
+            {option.name}
+          </CheckboxField>
+        );
+      })}
+      {options.length === 0 && (
+        <p className={styles.muted}>Não há opções disponíveis.</p>
+      )}
+      <span className={styles.srOnly}>{name}</span>
+    </div>
+  );
+}
+
+export default ToggleList;

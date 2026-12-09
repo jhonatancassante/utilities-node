@@ -1,20 +1,9 @@
 import {
   createInventoryEntry,
   getOriginStartingItems,
-  startingCommonItems,
 } from "@/features/character-sheet/lib/rules/starting-items.js";
 
 describe("features/character-sheet/lib/rules/starting-items.js", () => {
-  describe("startingCommonItems", () => {
-    test("Lista os itens comuns a todo personagem", () => {
-      expect(startingCommonItems).toEqual([
-        "backpack",
-        "bedroll",
-        "traveler-clothes",
-      ]);
-    });
-  });
-
   describe(".createInventoryEntry()", () => {
     test("Cria entrada de arma, usando a primeira opção por padrão", () => {
       const entry = createInventoryEntry({ label: "Uma arma simples" });

@@ -1,0 +1,36 @@
+.spellSection {
+  display: grid;
+  gap: 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color);
+}
+
+.spellSection h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.spellClass {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.spellClass h4 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.spellGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 600px) {
+  .spellGrid {
+    grid-template-columns: 1fr;
+  }
+}

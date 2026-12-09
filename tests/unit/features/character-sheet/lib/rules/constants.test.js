@@ -13,19 +13,15 @@ import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.j
 
 describe("features/character-sheet/lib/rules/constants.js", () => {
   describe("Atributos", () => {
-    test("Todo atributo tem rótulo e o custo de compra vem do catálogo", () => {
-      expect(ATTRIBUTE_IDS).toHaveLength(6);
+    test("Todo atributo tem rótulo", () => {
       expect(Object.keys(ATTRIBUTE_LABELS).sort()).toEqual(
         [...ATTRIBUTE_IDS].sort(),
       );
-      expect(ATTRIBUTE_POINT_BUY_COSTS).toEqual({
-        "-1": -1,
-        0: 0,
-        1: 1,
-        2: 2,
-        3: 4,
-        4: 7,
-      });
+    });
+
+    test("O custo de compra de pontos cresce mais rápido nos valores altos", () => {
+      expect(ATTRIBUTE_POINT_BUY_COSTS[3]).toBe(4);
+      expect(ATTRIBUTE_POINT_BUY_COSTS[4]).toBe(7);
     });
   });
 

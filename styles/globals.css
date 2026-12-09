@@ -28,6 +28,7 @@
   --warning-bg: #fef3d6;
   --warning-fg: #9a5b00;
   --danger: #d93b3f;
+  --danger-soft: rgba(217, 59, 63, 0.2);
   --danger-bg: #fce8e6;
   --danger-fg: #c5221f;
   --danger-box-bg: #fff5f5;
@@ -80,6 +81,7 @@
   --warning-bg: rgba(245, 183, 64, 0.14);
   --warning-fg: #f5c04d;
   --danger: #f0787b;
+  --danger-soft: rgba(240, 120, 123, 0.2);
   --danger-bg: rgba(240, 120, 123, 0.14);
   --danger-fg: #f48f92;
   --danger-box-bg: rgba(240, 120, 123, 0.08);

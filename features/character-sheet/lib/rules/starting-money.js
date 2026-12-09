@@ -24,5 +24,11 @@ export const initialMoneyByLevel = Object.freeze({
 });
 
 export function rollInitialMoney(random = Math.random) {
-  return sumDice(rollDice(4, 6, random));
+  return rollInitialMoneyDetailed(random).total;
+}
+
+// Igual a `rollInitialMoney`, mas devolve também os dados rolados.
+export function rollInitialMoneyDetailed(random = Math.random) {
+  const dice = rollDice(4, 6, random);
+  return { dice, total: sumDice(dice) };
 }

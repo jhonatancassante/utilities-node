@@ -36,27 +36,35 @@ describe("features/character-sheet/lib/power-options.js", () => {
       );
     });
 
-    test("Lista os poderes gerais e da Tormenta", () => {
-      const general = getPowerOptions({
+    test("Lista os poderes gerais indicando o requisito de atributo que falta", () => {
+      const options = getPowerOptions({
         type: "general",
         classId: "warrior",
         character: {},
         selectedPowers: emptySelection,
       });
-      const tormenta = getPowerOptions({
+
+      expect(
+        options.find(({ id }) => id === "acrobatico").missingRequirements,
+      ).toEqual(["Destreza 2"]);
+      expect(
+        options.find(({ id }) => id === "lobo-solitario").missingRequirements,
+      ).toEqual([]);
+    });
+
+    test("Lista os poderes da Tormenta", () => {
+      const options = getPowerOptions({
         type: "tormenta",
         classId: "warrior",
         character: {},
         selectedPowers: emptySelection,
       });
+      const ids = options.map(({ id }) => id);
 
-      expect(general.length).toBeGreaterThan(10);
-      expect(tormenta.length).toBeGreaterThan(5);
+      expect(ids).toContain("anatomia-insana");
       expect(
-        general.every(({ missingRequirements }) =>
-          Array.isArray(missingRequirements),
-        ),
-      ).toBe(true);
+        options.find(({ id }) => id === "anatomia-insana").missingRequirements,
+      ).toEqual([]);
     });
 
     test("Devolve lista vazia para tipo desconhecido", () => {

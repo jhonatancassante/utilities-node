@@ -1,0 +1,202 @@
+import FieldError from "@/components/FieldError";
+import TextField from "@/components/TextField";
+import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
+import RaceChoiceField from "@/features/character-sheet/components/RaceChoiceField";
+import ToggleList from "@/features/character-sheet/components/ToggleList";
+import {
+  powerOptions,
+  skillOptions,
+  tormentaPowerOptions,
+} from "@/features/character-sheet/lib/creation-view.js";
+import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+
+import {
+  SheetFieldGrid,
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
+
+function RaceSection({ character }) {
+  const { draft, actions, view, getFieldErrors, selectedRace } = character;
+  const { getUnavailableSkillIds, getPowerOptions, raceChoiceFields } = view;
+
+  return (
+    <>
+      {selectedRace?.flexibleBonuses && (
+        <SheetSubSection>
+          <h3>Bônus flexíveis de atributo</h3>
+          <SheetHelper>
+            Escolha {selectedRace.flexibleBonuses.count} atributos diferentes
+            para receber +1.
+          </SheetHelper>
+          <ToggleList
+            name="Atributos flexíveis"
+            options={selectedRace.flexibleBonuses.allowedAttributes.map(
+              (id) => ({ id, name: ATTRIBUTE_LABELS[id] }),
+            )}
+            selected={draft.flexibleAttributes}
+            maxSelection={selectedRace.flexibleBonuses.count}
+            onToggle={(id) => actions.changeArray("flexibleAttributes", id)}
+          />
+          <FieldError id="flexible-attributes-error">
+            {getFieldErrors("bônus racial", "atributos escolhidos").join(" ")}
+          </FieldError>
+        </SheetSubSection>
+      )}
+
+      {draft.raceId === "human" && (
+        <SheetSubSection>
+          <h3>Versátil</h3>
+          <SheetHelper>
+            Escolha duas perícias ou uma perícia e um poder geral.
+          </SheetHelper>
+          <ToggleList
+            name="Perícias de Versátil"
+            options={skillOptions}
+            selected={draft.versatilitySkills}
+            disabledIds={getUnavailableSkillIds("versatilitySkills")}
+            maxSelection={draft.versatilityPower ? 1 : 2}
+            onToggle={(id) => actions.changeArray("versatilitySkills", id)}
+          />
+          {
+            <CraftSpecializationField
+              character={character}
+              source={"versatilitySkills"}
+              selected={draft.versatilitySkills}
+            />
+          }
+          <PowerChoiceList
+            label="Trocar uma perícia por poder geral (opcional)"
+            name="Poder geral de Versátil"
+            options={getPowerOptions(powerOptions, "versatilityPower")}
+            selected={draft.versatilityPower}
+            onChange={(id) => actions.set("versatilityPower", id)}
+            disabled={draft.versatilitySkills.length >= 2}
+          />
+        </SheetSubSection>
+      )}
+
+      {draft.raceId === "lefou" && (
+        <SheetSubSection>
+          <h3>Deformidade</h3>
+          <SheetHelper>
+            Escolha duas perícias ou troque um bônus por um poder da Tormenta.
+          </SheetHelper>
+          <ToggleList
+            name="Perícias da Deformidade"
+            options={skillOptions}
+            selected={draft.deformitySkills}
+            disabledIds={getUnavailableSkillIds("deformitySkills")}
+            maxSelection={draft.deformityPower ? 1 : 2}
+            onToggle={(id) => actions.changeArray("deformitySkills", id)}
+          />
+          {
+            <CraftSpecializationField
+              character={character}
+              source={"deformitySkills"}
+              selected={draft.deformitySkills}
+            />
+          }
+          <PowerChoiceList
+            label="Trocar um bônus por poder da Tormenta (opcional)"
+            name="Poder da Tormenta de Deformidade"
+            options={getPowerOptions(tormentaPowerOptions, "deformityPower")}
+            selected={draft.deformityPower}
+            onChange={(id) => actions.set("deformityPower", id)}
+            disabled={draft.deformitySkills.length >= 2}
+          />
+        </SheetSubSection>
+      )}
+
+      {draft.raceId === "kliren" && (
+        <SheetSubSection>
+          <h3>Vanguardista</h3>
+          <SheetHelper>
+            Escolha uma especialização de Ofício para receber +2 nos testes
+            dessa especialidade.
+          </SheetHelper>
+          <TextField
+            label="Especialização de Ofício"
+            value={draft.raceSelections.vanguardCraftSpecialization || ""}
+            onChange={(event) =>
+              actions.setNested(
+                "raceSelections",
+                "vanguardCraftSpecialization",
+                event.target.value,
+              )
+            }
+            placeholder="Ex.: Armeiro, Alquimista, Mineiro..."
+            maxLength={60}
+          />
+          <FieldError id="kliren-craft-specialization-error">
+            {getFieldErrors("especialização de ofício para vanguardista").join(
+              " ",
+            )}
+          </FieldError>
+        </SheetSubSection>
+      )}
+
+      {(selectedRace?.traits?.bonusTrainedSkillCount || 0) > 0 && (
+        <SheetSubSection>
+          <h3>Perícia adicional da raça</h3>
+          <SheetHelper>
+            Esta raça concede {selectedRace.traits.bonusTrainedSkillCount}{" "}
+            perícia(s) treinada(s) adicional(is).
+          </SheetHelper>
+          <ToggleList
+            name="Perícias adicionais da raça"
+            options={skillOptions}
+            selected={draft.racialSkills}
+            disabledIds={getUnavailableSkillIds("racialSkills")}
+            maxSelection={selectedRace.traits.bonusTrainedSkillCount}
+            onToggle={(id) => actions.changeArray("racialSkills", id)}
+          />
+          {
+            <CraftSpecializationField
+              character={character}
+              source={"racialSkills"}
+              selected={draft.racialSkills}
+            />
+          }
+          <FieldError id="racial-skills-error">
+            {getFieldErrors(
+              "perícia(s) adicional(is) concedida(s)",
+              "perícias raciais",
+            ).join(" ")}
+          </FieldError>
+        </SheetSubSection>
+      )}
+
+      {raceChoiceFields.length > 0 && (
+        <SheetSubSection>
+          <h3>Escolhas raciais</h3>
+          <SheetFieldGrid>
+            {raceChoiceFields.map(([choiceId, values]) => (
+              <RaceChoiceField
+                key={choiceId}
+                character={character}
+                choiceId={choiceId}
+                allowedValues={values}
+              />
+            ))}
+          </SheetFieldGrid>
+        </SheetSubSection>
+      )}
+      <FieldError id="race-choices-error">
+        {getFieldErrors(
+          "memória póstuma",
+          "tatuagem mística",
+          "poder geral válido",
+          "habilidade racial",
+          "perícias escolhidas",
+          "magias escolhidas",
+          "ao trocar uma perícia",
+          "poder(es) selecionado(s) mais de uma vez",
+        ).join(" ")}
+      </FieldError>
+    </>
+  );
+}
+
+export default RaceSection;

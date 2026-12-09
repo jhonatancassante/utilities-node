@@ -1,0 +1,15 @@
+.moneyResult {
+  display: grid;
+  gap: 2px;
+}
+
+.moneyResult small {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

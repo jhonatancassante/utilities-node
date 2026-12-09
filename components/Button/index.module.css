@@ -70,6 +70,18 @@
   color: var(--accent);
 }
 
+.delete {
+  border: 2px solid var(--danger);
+  background: transparent;
+  color: var(--danger);
+}
+
+.delete:hover {
+  border-color: #b92e32;
+  background: var(--danger-soft);
+  color: #b92e32;
+}
+
 /* No tema escuro o acento é claro: texto escuro mantém o contraste. */
 :global([data-theme="dark"]) .primary {
   color: #0b1526;

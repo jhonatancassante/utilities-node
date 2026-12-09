@@ -1,0 +1,505 @@
+import { useEffect, useMemo, useState } from "react";
+
+import {
+  canChooseDeity,
+  evaluateRequirements,
+} from "@/features/character-sheet/lib/rules/choices.js";
+import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import {
+  getClassLevels,
+  getSelectedKnownSpellIds,
+  getSelectedPowers,
+} from "@/features/character-sheet/lib/rules/progression-selections.js";
+import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
+import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
+
+function useCharacterProgression({
+  draft,
+  creationValidation,
+  onSpellSelectionChange,
+  onSchoolSelectionChange,
+  onDeityPowersChange,
+  onDevotionRestrictionChange,
+  onInitialFeatureChoiceChange,
+  onProgressionSummaryChange,
+}) {
+  const [levels, setLevels] = useState([
+    {
+      classId: draft.classId,
+      featureChoices: draft.classFeatureChoices || {},
+    },
+  ]);
+  const [localClassChoices, setClassChoices] = useState(
+    () => draft.classChoices || {},
+  );
+  // O caminho do Arcanista é escolhido na criação e pode mudar depois que a
+  // evolução já foi montada; a criação é a fonte da verdade desse campo.
+  const creationMagicPath = draft.classChoices?.magicPath;
+  const classChoices = useMemo(
+    () =>
+      draft.classId === "arcanist" && creationMagicPath
+        ? {
+            ...localClassChoices,
+            arcanist: {
+              ...localClassChoices.arcanist,
+              magicPath: creationMagicPath,
+            },
+          }
+        : localClassChoices,
+    [draft.classId, creationMagicPath, localClassChoices],
+  );
+  const deityId = draft.deityId || "";
+  const deityPowers = useMemo(
+    () => draft.deityPowers || [],
+    [draft.deityPowers],
+  );
+  const worshipGood = Boolean(draft.worshipGood);
+  const worshipPantheon = Boolean(draft.worshipPantheon);
+  const pantheonEnergy = draft.pantheonEnergy || "";
+  const knownSpellsByClass = useMemo(
+    () => draft.knownSpellsByClass || {},
+    [draft.knownSpellsByClass],
+  );
+  const selectedSchoolsByClass = useMemo(
+    () => draft.selectedSchoolsByClass || {},
+    [draft.selectedSchoolsByClass],
+  );
+  const [showProgression, setShowProgression] = useState(false);
+
+  const allSelectedKnownSpellIds = getSelectedKnownSpellIds(
+    knownSpellsByClass,
+    levels,
+    classChoices,
+  );
+
+  const trainedSkills = useMemo(
+    () => creationValidation.trainedSkills || [],
+    [creationValidation.trainedSkills],
+  );
+  const proficiencies = useMemo(
+    () => classes[draft.classId]?.proficiencies || [],
+    [draft.classId],
+  );
+  const deity = deityId || null;
+
+  const progression = useMemo(
+    () =>
+      validateCharacterProgression({
+        levels,
+        attributes: creationValidation.attributes,
+        raceId: draft.raceId,
+        raceChoices: draft.raceSelections || {},
+        gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+        classChoices,
+        primaryClassId: draft.classId,
+        trainedSkills,
+        proficiencies,
+        deity,
+        deityPowers,
+        worshipGood,
+        worshipPantheon,
+        pantheonEnergy,
+        knownSpellIds: draft.knownSpellIds || [],
+        knownSpellsByClass,
+        selectedSchoolsByClass,
+        equipment: draft.equipment,
+      }),
+    [
+      levels,
+      creationValidation.attributes,
+      draft.knownSpellIds,
+      draft.raceId,
+      draft.raceSelections,
+      draft.gender,
+      draft.specialDevoteeGroup,
+      draft.lenaClericHasGivenBirth,
+      draft.classId,
+      classChoices,
+      trainedSkills,
+      proficiencies,
+      deity,
+      deityPowers,
+      worshipGood,
+      worshipPantheon,
+      pantheonEnergy,
+      knownSpellsByClass,
+      selectedSchoolsByClass,
+      draft.equipment,
+    ],
+  );
+
+  useEffect(() => {
+    onProgressionSummaryChange({
+      valid: progression.valid,
+      errors: progression.errors,
+      characterLevel: progression.characterLevel,
+      classLevels: progression.classLevels,
+      stats: progression.stats,
+      equipmentLoad: progression.equipmentLoad,
+      effectiveAttributes: progression.effectiveAttributes,
+      trainedSkills: progression.trainedSkills,
+      skillScores: progression.skillScores,
+      classFeaturesByLevel: progression.classFeaturesByLevel,
+      selectedPowers: progression.selectedPowers,
+      powerChoices: progression.powerChoices,
+    });
+  }, [progression, onProgressionSummaryChange]);
+
+  const classLevels = progression.classLevels;
+  const selectedPowers = progression.selectedPowers;
+  const currentAttributes = progression.effectiveAttributes;
+
+  function updateLevel(index, changes) {
+    setLevels((current) =>
+      current.map((entry, entryIndex) =>
+        entryIndex === index ? { ...entry, ...changes } : entry,
+      ),
+    );
+  }
+
+  function updateClassChoice(classId, key, value) {
+    setClassChoices((current) => ({
+      ...current,
+      [classId]: { ...current[classId], [key]: value },
+    }));
+  }
+
+  function updateBloodlineChoice(key, value) {
+    setClassChoices((current) => ({
+      ...current,
+      arcanist: {
+        ...current.arcanist,
+        bloodlineChoices: {
+          ...current.arcanist?.bloodlineChoices,
+          [key]: value,
+        },
+      },
+    }));
+  }
+
+  function getLevelContext(index) {
+    const previousLevels = levels.slice(0, index + 1);
+    const currentClassLevels = getClassLevels(previousLevels);
+    const currentSelectedPowers = getSelectedPowers(levels.slice(0, index));
+    const currentClassId = levels[index].classId;
+    const classLevel = currentClassLevels[currentClassId] || 0;
+    const prefixLevels = previousLevels.map((entry, entryIndex) =>
+      entryIndex === index
+        ? { ...entry, power: undefined, featureChoices: undefined }
+        : entry,
+    );
+    const prefixValidation = validateCharacterProgression({
+      levels: prefixLevels,
+      attributes: creationValidation.attributes,
+      raceId: draft.raceId,
+      raceChoices: draft.raceSelections || {},
+      gender: draft.gender,
+      specialDevoteeGroup: draft.specialDevoteeGroup,
+      lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+      classChoices,
+      primaryClassId: draft.classId,
+      trainedSkills,
+      proficiencies,
+      deity,
+      deityPowers,
+      worshipGood,
+      worshipPantheon,
+      pantheonEnergy,
+    });
+    const classProgression = (() => {
+      try {
+        return getCharacterClassProgression(currentClassLevels);
+      } catch {
+        return null;
+      }
+    })();
+
+    const classFeatureChoices = previousLevels.reduce((choices, entry) => {
+      const selected = entry.featureChoices || {};
+      if (selected.knightPath) {
+        choices[entry.classId] = {
+          ...(choices[entry.classId] || {}),
+          knightPath: selected.knightPath,
+        };
+      }
+      if (selected.paladinBlessing) {
+        choices[entry.classId] = {
+          ...(choices[entry.classId] || {}),
+          paladinBlessing: selected.paladinBlessing,
+        };
+      }
+      return choices;
+    }, {});
+
+    return {
+      classId: currentClassId,
+      classLevel,
+      classLevels: currentClassLevels,
+      selectedPowers: currentSelectedPowers,
+      previousExplorerTerrainBonuses:
+        prefixValidation.explorerTerrainBonuses || {},
+      character: {
+        level: index + 1,
+        classLevels: currentClassLevels,
+        classIds: Object.keys(currentClassLevels),
+        classPaths: Object.fromEntries(
+          Object.entries(classChoices).map(([id, choices]) => [
+            id,
+            choices?.path || choices?.magicPath,
+          ]),
+        ),
+        classFeatures: classProgression?.classFeatures || [],
+        classFeatureChoices,
+        maximumSpellCircle: classProgression?.maximumSpellCircle || 0,
+        attributes: prefixValidation.effectiveAttributes,
+        attributeIncreaseSelections:
+          prefixValidation.attributeIncreaseSelections,
+        trainedSkills: prefixValidation.trainedSkills,
+        proficiencies: prefixValidation.proficiencies,
+        deity,
+        grantedPowers: deityPowers,
+        knownSpellIds: prefixValidation.knownSpellIds,
+        powers: [
+          ...currentSelectedPowers.general,
+          ...currentSelectedPowers.class,
+        ],
+        tormentaPowers: currentSelectedPowers.tormenta,
+        classPowerIds: currentSelectedPowers.class,
+      },
+    };
+  }
+
+  function handleClassChange(index, classId) {
+    updateLevel(index, { classId, power: undefined });
+  }
+
+  function handlePowerTypeChange(index, type) {
+    updateLevel(index, {
+      power: type ? { type, id: "", options: {} } : undefined,
+    });
+  }
+
+  function handlePowerChange(index, powerId) {
+    const entry = levels[index];
+    updateLevel(index, {
+      power: powerId
+        ? { ...entry.power, id: powerId, options: {} }
+        : { ...entry.power, id: "", options: {} },
+    });
+  }
+
+  function updatePowerOption(index, key, value) {
+    const entry = levels[index];
+    updateLevel(index, {
+      power: {
+        ...entry.power,
+        options: { ...(entry.power?.options || {}), [key]: value },
+      },
+    });
+  }
+
+  function updateFeatureChoice(index, key, value) {
+    const entry = levels[index];
+    const nextFeatureChoices = {
+      ...(entry.featureChoices || {}),
+      [key]: value,
+    };
+    updateLevel(index, { featureChoices: nextFeatureChoices });
+    if (index === 0) {
+      onInitialFeatureChoiceChange(key, value);
+    }
+  }
+
+  function updateNestedFeatureChoice(index, parentKey, key, value) {
+    const entry = levels[index];
+    const nextParent = {
+      ...(entry.featureChoices?.[parentKey] || {}),
+      [key]: value,
+    };
+    updateLevel(index, {
+      featureChoices: {
+        ...(entry.featureChoices || {}),
+        [parentKey]: nextParent,
+      },
+    });
+    if (index === 0) {
+      onInitialFeatureChoiceChange(parentKey, nextParent);
+    }
+  }
+
+  function updatePrototypeItem(index, itemIndex, key, value) {
+    const entry = levels[index];
+    const items = [...(entry.featureChoices?.prototype?.items || [])];
+    while (items.length < 10) {
+      items.push({ name: "", price: "" });
+    }
+    items[itemIndex] = { ...items[itemIndex], [key]: value };
+    updateNestedFeatureChoice(index, "prototype", "items", items);
+  }
+
+  function toggleSpecialistSkill(index, skillId) {
+    const selected = levels[index].featureChoices?.specialistSkillIds || [];
+    const next = selected.includes(skillId)
+      ? selected.filter((id) => id !== skillId)
+      : [...selected, skillId];
+    updateFeatureChoice(index, "specialistSkillIds", next);
+  }
+
+  function updateSpellSelection(key, classId, index, value) {
+    onSpellSelectionChange(key, classId, index, value);
+  }
+
+  function focusDeityField() {
+    const field = document.getElementById("deity-select");
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.focus({ preventScroll: true });
+  }
+
+  function updateSelectedSchools(classId, schoolId, checked) {
+    onSchoolSelectionChange(classId, schoolId, checked);
+  }
+
+  const spellcastingClasses = Object.entries(classLevels).filter(
+    ([classId, level]) =>
+      level > 0 &&
+      SPELLCASTING_CLASS_IDS.includes(classId) &&
+      (level > 1 || levels.findIndex((entry) => entry.classId === classId) > 0),
+  );
+
+  const devotionClasses = Object.keys(classLevels).filter((classId) =>
+    ["paladin", "cleric", "druid"].includes(classId),
+  );
+  const missingDevotionClasses = devotionClasses.filter((classId) => {
+    if (classId === "paladin") {
+      return !deity && !worshipGood;
+    }
+    if (classId === "cleric") {
+      return !deity && !worshipPantheon;
+    }
+    return !deity;
+  });
+  const deityEligibility = deity
+    ? canChooseDeity({
+        deityId: deity,
+        raceId: draft.raceId,
+        lineage: draft.raceSelections?.lineage,
+        classIds: Object.keys(classLevels),
+        gender: draft.gender,
+        specialDevoteeGroup: draft.specialDevoteeGroup,
+        lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+      })
+    : { eligible: true, reason: null, restrictiveClassIds: [] };
+  const incompatibleDeityClasses = deityEligibility.restrictiveClassIds || [];
+  const additionalDeityPowerRequired =
+    Boolean(deity) &&
+    Boolean(classLevels.paladin || classLevels.cleric || classLevels.druid) &&
+    deityPowers.length < 2 &&
+    ["paladin", "cleric", "druid"].some(
+      (classId) => levels.findIndex((entry) => entry.classId === classId) > 0,
+    );
+  const selectedDeity = deity ? deities[deity] : null;
+  const deityPowerCount =
+    classLevels.paladin || classLevels.cleric || classLevels.druid
+      ? 2
+      : deity
+        ? 1
+        : 0;
+  const deityPowerContext = {
+    level: progression.characterLevel,
+    classLevels,
+    classIds: Object.keys(classLevels),
+    classPaths: Object.fromEntries(
+      Object.entries(classChoices).map(([id, choices]) => [
+        id,
+        choices?.path || choices?.magicPath,
+      ]),
+    ),
+    classFeatures: progression.progression?.classFeatures || [],
+    maximumSpellCircle: progression.progression?.maximumSpellCircle || 0,
+    attributes: progression.effectiveAttributes,
+    trainedSkills: progression.trainedSkills,
+    proficiencies: progression.proficiencies,
+    deity,
+    grantedPowers: deityPowers,
+    powers: [...selectedPowers.general, ...selectedPowers.class],
+    tormentaPowers: selectedPowers.tormenta,
+    knownSpellIds: progression.knownSpellIds || allSelectedKnownSpellIds,
+  };
+  const deityPowerOptions = (selectedDeity?.grantedPowers || []).map(
+    (powerId) => {
+      const power = grantedPowers[powerId];
+      const requirements = power
+        ? evaluateRequirements(power.requirements, deityPowerContext)
+        : { eligible: false, missing: ["Poder concedido inválido"] };
+      return {
+        id: powerId,
+        name: power?.name || powerId,
+        eligible: requirements.eligible,
+        missing: requirements.missing,
+      };
+    },
+  );
+
+  return {
+    draft,
+    creationValidation,
+    onSpellSelectionChange,
+    onSchoolSelectionChange,
+    onDeityPowersChange,
+    onDevotionRestrictionChange,
+    onInitialFeatureChoiceChange,
+    deityId,
+    deityPowers,
+    worshipGood,
+    worshipPantheon,
+    pantheonEnergy,
+    knownSpellsByClass,
+    selectedSchoolsByClass,
+    allSelectedKnownSpellIds,
+    trainedSkills,
+    proficiencies,
+    deity,
+    progression,
+    classLevels,
+    selectedPowers,
+    currentAttributes,
+    updateLevel,
+    updateClassChoice,
+    updateBloodlineChoice,
+    getLevelContext,
+    handleClassChange,
+    handlePowerTypeChange,
+    handlePowerChange,
+    updatePowerOption,
+    updateFeatureChoice,
+    updateNestedFeatureChoice,
+    updatePrototypeItem,
+    toggleSpecialistSkill,
+    updateSpellSelection,
+    focusDeityField,
+    updateSelectedSchools,
+    spellcastingClasses,
+    devotionClasses,
+    missingDevotionClasses,
+    deityEligibility,
+    incompatibleDeityClasses,
+    additionalDeityPowerRequired,
+    selectedDeity,
+    deityPowerCount,
+    deityPowerContext,
+    deityPowerOptions,
+    levels,
+    setLevels,
+    classChoices,
+    setClassChoices,
+    showProgression,
+    setShowProgression,
+  };
+}
+
+export default useCharacterProgression;

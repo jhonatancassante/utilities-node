@@ -1,8 +1,10 @@
 import { useState } from "react";
 
-import styles from "./PowerChoiceList.module.css";
+import styles from "./index.module.css";
 
 function PowerChoiceList({
+  label,
+  compact = false,
   name,
   options,
   selected,
@@ -13,7 +15,7 @@ function PowerChoiceList({
   const [open, setOpen] = useState(false);
   const selectedOption = options.find((option) => option.id === selected);
 
-  return (
+  const dropdown = (
     <div className={styles.powerChoiceDropdown}>
       <button
         type="button"
@@ -76,6 +78,19 @@ function PowerChoiceList({
           })}
         </div>
       )}
+    </div>
+  );
+
+  if (!label) {
+    return dropdown;
+  }
+
+  return (
+    <div
+      className={compact ? `${styles.field} ${styles.compact}` : styles.field}
+    >
+      <span>{label}</span>
+      {dropdown}
     </div>
   );
 }
