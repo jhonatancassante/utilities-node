@@ -18,6 +18,7 @@ export function buildLevelModel(progress, entry, index) {
         classId,
         character: context.character,
         selectedPowers: context.selectedPowers,
+        racePowerContext: context.racePowerContext,
       })
     : [];
   const selectedPower =

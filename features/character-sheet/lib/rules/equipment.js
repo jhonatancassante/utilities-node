@@ -134,6 +134,14 @@ export function validateItemImprovements({
     errors.push(`Material especial não encontrado: ${materialId}.`);
   }
 
+  if (
+    materialId &&
+    ["armor", "shield"].includes(itemCategory) &&
+    armors.find((entry) => entry.id === itemId)?.cannotHaveSpecialMaterial
+  ) {
+    errors.push("Este item não pode receber a melhoria material especial.");
+  }
+
   if (materialId && materialById[materialId]) {
     const material = materialById[materialId];
     const priceKey = getMaterialPriceKey(itemCategory, armorCategory);
@@ -293,6 +301,8 @@ export function calculateEquipmentLoad({
   generalPowerIds = [],
   classIds = [],
   hasDeity = false,
+  loadAttribute = "strength",
+  extraWornItems = 0,
 } = {}) {
   const errors = [];
   const armor = armors.find(
@@ -390,7 +400,7 @@ export function calculateEquipmentLoad({
       entry.quantity;
   }
 
-  const strength = attributes.strength || 0;
+  const strength = attributes[loadAttribute] || 0;
   const capacityBonus =
     (generalPowerIds.includes("costas-largas") ? 5 : 0) +
     (organized ? Math.max(0, attributes.intelligence || 0) : 0);
@@ -410,6 +420,7 @@ export function calculateEquipmentLoad({
     shield,
     classIds,
     hasDeity,
+    extraWornItems,
     generalPowerIds,
   });
   errors.push(...effects.errors);
@@ -463,6 +474,7 @@ export function calculateEquipmentLoad({
     shieldDefense: shield?.defenseBonus || 0,
     wearingArmor: Boolean(armor),
     wearingHeavyArmor: armor?.category === "heavy",
+    armorIgnoresMovementPenalty: Boolean(armor?.ignoresMovementPenalty),
     armorPenalty,
     overloaded,
     carriedSpaces,

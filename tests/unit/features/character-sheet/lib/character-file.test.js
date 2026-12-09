@@ -69,6 +69,34 @@ describe("character-file", () => {
     });
   });
 
+  test("lista Ameaças de Arton quando a ficha usa itens e materiais do livro", () => {
+    const state = makeState();
+    state.draft = {
+      ...state.draft,
+      equipment: {
+        ...state.draft.equipment,
+        armorId: "spider-silk-vest",
+        items: [
+          ...state.draft.equipment.items,
+          { type: "item", id: "smoke-bomb", quantity: 1 },
+          {
+            type: "weapon",
+            id: "dagger",
+            quantity: 1,
+            materialId: "silver",
+          },
+        ],
+      },
+    };
+    const snapshot = buildCharacterSnapshot(state);
+
+    expect(snapshot.sources.map(({ id }) => id)).toEqual([
+      "ameacas-de-arton",
+      "livro-base",
+    ]);
+    expect(validateSnapshot(snapshot).ok).toBe(true);
+  });
+
   test("ida e volta preserva o estado e a validação recalculada", () => {
     const state = makeState();
     const result = parseCharacterFile(serializeCharacter(state));
@@ -168,5 +196,22 @@ describe("character-file", () => {
       "ficha-jhow-da-silva.json",
     );
     expect(getCharacterFileName("")).toBe("ficha-personagem.json");
+  });
+});
+
+describe("fontes de golem desperto", () => {
+  test("chassi do golem lista Ameaças de Arton nas fontes da ficha", () => {
+    const base = { ...initialDraft, raceId: "golem" };
+    const sources = (raceSelections) =>
+      buildCharacterSnapshot({
+        draft: { ...base, raceSelections },
+      }).sources.map(({ id }) => id);
+
+    expect(sources({ elementalSource: "fire" })).not.toContain(
+      "ameacas-de-arton",
+    );
+    expect(sources({ elementalSource: "fire", chassis: "barro" })).toContain(
+      "ameacas-de-arton",
+    );
   });
 });

@@ -1,14 +1,44 @@
-// Origem do conteúdo de cada catálogo. Hoje tudo vem do Livro Base; o campo
-// existe para identificar conteúdo de suplementos quando eles forem incluídos.
+// Origem do conteúdo de cada catálogo. Cada livro é uma fonte: o Livro Base e
+// os suplementos. Entradas sem `source` são tratadas como do Livro Base.
 export const SOURCE_BASE_BOOK = "livro-base";
+export const SOURCE_THREATS_OF_ARTON = "ameacas-de-arton";
 
 export const bookSources = Object.freeze({
   [SOURCE_BASE_BOOK]: Object.freeze({
     id: SOURCE_BASE_BOOK,
     name: "Livro Base",
   }),
+  [SOURCE_THREATS_OF_ARTON]: Object.freeze({
+    id: SOURCE_THREATS_OF_ARTON,
+    name: "Ameaças de Arton",
+  }),
 });
+
+export const allSourceIds = Object.freeze(Object.keys(bookSources));
 
 export function getSourceName(sourceId) {
   return bookSources[sourceId]?.name || "";
+}
+
+// Filtro por livro: `enabledSources` é a lista de fontes liberadas. Sem lista
+// (ou com entrada sem fonte), tudo é liberado, e o que já foi escolhido nunca
+// some das opções (`keepId`).
+export function isSourceEnabled(sourceId, enabledSources) {
+  if (!Array.isArray(enabledSources)) {
+    return true;
+  }
+
+  return enabledSources.includes(sourceId ?? SOURCE_BASE_BOOK);
+}
+
+export function filterBySource(entries, enabledSources, keepIds = []) {
+  if (!Array.isArray(enabledSources)) {
+    return entries;
+  }
+
+  return entries.filter(
+    (entry) =>
+      keepIds.includes(entry.id) ||
+      isSourceEnabled(entry.source, enabledSources),
+  );
 }

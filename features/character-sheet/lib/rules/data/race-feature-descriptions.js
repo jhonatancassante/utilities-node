@@ -1,4 +1,6 @@
-export const raceFeatureDescriptions = Object.freeze({
+import { threatsOfArtonRaceFeatureDescriptions } from "./books/ameacas-de-arton/race-feature-descriptions.js";
+
+const baseRaceFeatureDescriptions = Object.freeze({
   versatile: {
     name: "Versátil",
     description:
@@ -270,4 +272,9 @@ export const raceFeatureDescriptions = Object.freeze({
     description:
       "Você sofre 1 ponto de dano adicional por dado de dano de frio.",
   },
+});
+
+export const raceFeatureDescriptions = Object.freeze({
+  ...baseRaceFeatureDescriptions,
+  ...threatsOfArtonRaceFeatureDescriptions,
 });

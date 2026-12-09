@@ -94,6 +94,7 @@ export function calculateEquipmentEffects({
   classIds = [],
   hasDeity = false,
   generalPowerIds = [],
+  extraWornItems = 0,
 } = {}) {
   const items = Array.isArray(equipment.items) ? equipment.items : [];
   const errors = [];
@@ -115,10 +116,19 @@ export function calculateEquipmentEffects({
   let wornCount = 0;
   let handsUsed = shield ? 1 : 0;
   const wornLimit =
-    WORN_ITEM_LIMIT + (generalPowerIds.includes("costas-largas") ? 1 : 0);
+    WORN_ITEM_LIMIT +
+    (generalPowerIds.includes("costas-largas") ? 1 : 0) +
+    extraWornItems;
 
   if (shield) {
     notes.push(`${shield.name} ocupa uma das mãos.`);
+  }
+
+  // Armadura e escudo equipados também podem conceder bônus de perícia.
+  for (const piece of [armor, shield]) {
+    for (const [skillId, amount] of Object.entries(piece?.skillBonuses || {})) {
+      addTo(skillBonuses, skillId, amount);
+    }
   }
 
   function applyItemBenefits(item) {

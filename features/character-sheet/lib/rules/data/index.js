@@ -28,8 +28,17 @@ export {
 } from "./item-improvements.js";
 export { specialMaterials } from "./special-materials.js";
 export { races } from "./races.js";
+export { racePowers } from "./race-powers.js";
 export { skills } from "./skills.js";
-export { bookSources, getSourceName, SOURCE_BASE_BOOK } from "./sources.js";
+export {
+  allSourceIds,
+  bookSources,
+  filterBySource,
+  getSourceName,
+  isSourceEnabled,
+  SOURCE_BASE_BOOK,
+  SOURCE_THREATS_OF_ARTON,
+} from "./sources.js";
 export { spells } from "./spells/index.js";
 export { spellManaCosts, spellcastingRules } from "./spellcasting.js";
 export { weapons } from "./weapons.js";

@@ -6,12 +6,20 @@ import {
 import {
   getFeatureLabel,
   getPowerName,
+  getRaceChoiceValueLabel,
+  getSkillName,
 } from "@/features/character-sheet/lib/labels.js";
 import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+import {
+  describeFamiliarEffect,
+  getCreationRacePowerIds,
+  parseClassPowerRef,
+} from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
@@ -56,6 +64,59 @@ export function getClassFeatureDescription(classId, featureId) {
   );
 }
 
+// Nome de um poder de raça com as escolhas extras (perícia, magia, opção).
+function formatRacePowerName(id, options = {}) {
+  const power = racePowers[id];
+  const details = (power?.options || [])
+    .map(({ key, kind, labels }) => {
+      const value = options?.[key];
+
+      if (!value) {
+        return "";
+      }
+
+      if (kind === "classPower") {
+        const ref = parseClassPowerRef(value);
+
+        return ref ? `${classes[ref.classId].name}: ${ref.power.name}` : "";
+      }
+
+      if (kind === "skill") {
+        return getSkillName(value);
+      }
+
+      return labels?.[value] ?? getRaceChoiceValueLabel(value);
+    })
+    .filter(Boolean);
+
+  return details.length > 0
+    ? `${power?.name || id} (${details.join(", ")})`
+    : power?.name || id;
+}
+
+// Descrição de um poder de raça, com o poder emprestado (Diferentão) ou o
+// que o motor aplica do familiar (Ex-Familiar).
+function describeRacePower(id, options = {}) {
+  const power = racePowers[id];
+  const extra = [];
+
+  if (id === "diferentao") {
+    const ref = parseClassPowerRef(options?.powerRef);
+
+    if (ref) {
+      extra.push(
+        `Poder escolhido: ${ref.power.name}. ${ref.power.effectDescription || ref.power.description || ""}`.trim(),
+      );
+    }
+  }
+
+  if (id === "ex-familiar" && options?.familiarId) {
+    extra.push(describeFamiliarEffect(options.familiarId));
+  }
+
+  return [power?.description || "", ...extra].filter(Boolean).join(" ");
+}
+
 // Poderes e habilidades da ficha, agrupados em racial, classe e "poderes e
 // benefícios" (gerais, da Tormenta, de origem, divindade e concedidos).
 export function buildPowerGroups({
@@ -75,6 +136,19 @@ export function buildPowerGroups({
         }),
       )
     : [];
+
+  // Poderes de raça (criação e níveis), com as informações extras escolhidas.
+  const racePowerEntries = [
+    ...getCreationRacePowerIds(raceId, raceSelections || {}).map((id) => ({
+      id,
+      options: raceSelections?.powerOptions?.[id],
+    })),
+    ...powerChoices.filter(({ type }) => type === "race"),
+  ].map(({ id, options }, index) => ({
+    id: `race-power-${id}-${index}`,
+    name: formatRacePowerName(id, options),
+    description: describeRacePower(id, options),
+  }));
 
   const seenFeatures = new Set();
   const classEntries = [];
@@ -102,7 +176,7 @@ export function buildPowerGroups({
     counts.set(id, (counts.get(id) || 0) + 1);
   }
 
-  for (const choice of powerChoices) {
+  for (const choice of powerChoices.filter(({ type }) => type !== "race")) {
     counts.set(choice.id, (counts.get(choice.id) || 0) + 1);
     classOf.set(choice.id, choice.classId);
   }
@@ -123,7 +197,11 @@ export function buildPowerGroups({
     (isClassPower ? classEntries : powers).push(entry);
   }
 
-  return { racial, classFeatures: classEntries, powers };
+  return {
+    racial: [...racial, ...racePowerEntries],
+    classFeatures: classEntries,
+    powers,
+  };
 }
 
 // Magias arcanas e divinas compartilham o id: vale a primeira da lista.

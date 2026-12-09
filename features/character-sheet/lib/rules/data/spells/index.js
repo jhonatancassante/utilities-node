@@ -1,3 +1,4 @@
+import { threatsOfArtonSpells } from "../books/ameacas-de-arton/spells.js";
 import { SOURCE_BASE_BOOK } from "../sources.js";
 import { circle1Spells } from "./circle-1.js";
 import { circle2Spells } from "./circle-2.js";
@@ -73,6 +74,7 @@ if (missingSpellDetailIds.length > 0 || orphanSpellDetailIds.length > 0) {
 export const spells = Object.freeze([
   ...createSpellEntries("arcane"),
   ...createSpellEntries("divine"),
+  ...threatsOfArtonSpells,
 ]);
 
 export function getAvailableSpells({ type, maximumCircle, schools = [] }) {

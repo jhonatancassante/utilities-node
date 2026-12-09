@@ -12,6 +12,8 @@ import {
   toSpellChoiceOptions,
 } from "@/features/character-sheet/lib/spell-options.js";
 import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
+import RacePowerOptionFields from "@/features/character-sheet/components/RacePowerOptionFields";
+import { getRaceTierChoiceId } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 import {
@@ -62,6 +64,9 @@ function LevelPowerFields({ progress, level }) {
             <option value="class">Poder de classe</option>
             <option value="general">Poder geral</option>
             <option value="tormenta">Poder da Tormenta</option>
+            {getRaceTierChoiceId(context.racePowerContext.raceId) && (
+              <option value="race">Poder de raça</option>
+            )}
           </SelectField>
           {powerType && (
             <PowerChoiceList
@@ -72,6 +77,15 @@ function LevelPowerFields({ progress, level }) {
               selected={entry.power?.id || ""}
               onChange={(value) => handlePowerChange(index, value)}
               emptyLabel="Selecione um poder"
+            />
+          )}
+          {powerType === "race" && selectedPower && (
+            <RacePowerOptionFields
+              power={selectedPower}
+              options={entry.power?.options || {}}
+              trainedSkillIds={context.character.trainedSkills}
+              classIds={context.character.classIds}
+              onChange={(key, value) => updatePowerOption(index, key, value)}
             />
           )}
           {selectedPower?.effectDescription && (
