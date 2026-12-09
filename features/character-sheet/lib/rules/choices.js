@@ -16,6 +16,14 @@ import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js"
 import { distinctionPowers as distinctionPowersById } from "./data/books/deuses-de-arton/distinctions/index.js";
 
 function describeMissingRequirement(requirement) {
+  if (requirement.divineStatus) {
+    return `status divino ${requirement.divineStatus}`;
+  }
+
+  if (requirement.divineNature) {
+    return `natureza divina ${requirement.divineNature.join(" ou ")}`;
+  }
+
   if (requirement.distinction) {
     return `distinção ${requirement.distinction}`;
   }
@@ -131,6 +139,17 @@ function evaluateSingleRequirement(requirement, character) {
   if (
     requirement.distinction &&
     !(character.distinctionIds || []).includes(requirement.distinction)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if ((character.divineStatus || 0) < (requirement.divineStatus || 0)) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.divineNature &&
+    !requirement.divineNature.includes(character.divineNature)
   ) {
     return [describeMissingRequirement(requirement)];
   }

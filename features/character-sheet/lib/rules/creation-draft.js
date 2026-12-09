@@ -35,6 +35,7 @@ export const initialDraft = {
   fundamentalistPowerId: "",
   pantheonEnergy: "",
   distinctionIds: [],
+  divineStatus: 0,
   baseAttributes: emptyAttributes(),
   flexibleAttributes: [],
   racialSkills: [],
@@ -337,6 +338,7 @@ function reduceDraft(draft, action) {
         ...draft,
         deityId: action.deityId,
         deityPowers: [],
+        ...(action.deityId ? { divineStatus: 0 } : {}),
         ...resetDevotion,
       };
 

@@ -124,7 +124,7 @@ export function resolveSorcererBloodline({
           spell.id === id && spell.type === "divine" && spell.circle === circle,
       );
 
-    if (!deity) {
+    if (!deity || deity.minor) {
       errors.push("Escolha um deus maior para a linhagem abençoada.");
     }
     if (!divineSpell(characterChoices.spellId, 1)) {

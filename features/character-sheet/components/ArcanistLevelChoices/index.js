@@ -134,11 +134,13 @@ function ArcanistLevelChoices({ progress, level }) {
                       }}
                     >
                       <option value="">Selecione o deus</option>
-                      {Object.values(deities).map((entry) => (
-                        <option key={entry.id} value={entry.id}>
-                          {entry.name}
-                        </option>
-                      ))}
+                      {Object.values(deities)
+                        .filter((entry) => !entry.minor)
+                        .map((entry) => (
+                          <option key={entry.id} value={entry.id}>
+                            {entry.name}
+                          </option>
+                        ))}
                     </SelectField>
                     <PowerChoiceList
                       label="Magia divina de 1º círculo da linhagem abençoada"

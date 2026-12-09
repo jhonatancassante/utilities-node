@@ -45,6 +45,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
         tormenta: ["x"],
         race: [],
         distinction: [],
+        gift: [],
       });
     });
   });

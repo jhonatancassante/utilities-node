@@ -128,3 +128,17 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - Requisitos novos em `choices.js`: `distinction`, `distinctionPowers` (+ `distinctionId`), `minGrantedPowers`, `hasDeity`, `powerCategory` (+ `minimum`) e `spell`.
 - `lib/rules/distinctions.js` calcula os efeitos passivos (`getDistinctionEffects`): bônus fixos de perícia da Marca, atributo somado a perícias (Cavaleiro da Luz, Dançarino de Marah, Detectar Anticriação) e PV/PM por poder da distinção (Evolução Espiritual). `validateDistinctionPowerOptions` valida os conceitos do Exegeta do Akzath (até 3 externos adjacentes, até 2 internos, cada um com o externo correspondente).
 - Habilidades ativas, companheiros e demais efeitos de jogo ficam descritivos, como nas demais regras.
+
+### Perfis, deuses menores e dádivas (Deuses de Arton, cap. 3)
+
+- **Perfis dos vinte deuses** (`deity-profiles.js`): outros nomes, áreas de influência, símbolo sagrado, cores e lema, exibidos sob o seletor de divindade. São descritivos.
+- **Deuses menores** (`minor-deities.js`): Gwendolynn, Mauziell e Tibar entram em `deities` com `minor: true`. Cada um tem um único poder concedido (ids `minorDeity` em `granted-powers.js`) e, no lugar do segundo poder, a classe ganha PM igual a 1 + status divino do deus, limitado ao nível (`getMinorDeityMana`). Paladino só pode ser o "paladino único" listado. Linhagem Abençoada e a escolha arcana de devoção rejeitam deuses menores.
+- **Jogar como deus menor** (`divine-gifts.js`, `lib/rules/divine-gifts.js`): `divineStatus` de 1 a 5 no rascunho, até 2 × status dádivas divinas (poder do tipo `gift`), com requisitos `divineStatus` e `divineNature`. Calculam-se Defesa, PV, PM, resistências, perícias, atributo (Aprimoramento Divino) e círculo máximo (Milagre). Um deus menor não pode ter devoção. Os desafios divinos (1d10 + status) ficam em texto e em `getDivineChallenge`.
+- **Antigos Deuses** (`ancient-gods.js`): Glórienn, Keenn, Ragnar, Tauron e Tilliann, só consulta. O livro não traz regras de devoção para eles, então não entram em `deities`.
+- **Artefatos Divinos** (`artifacts.js`): seis itens únicos (categoria `artifact`, sem preço). Só o que vale sempre é calculado (+5 nas resistências da Holy Avenger); o resto depende de condição, ação ou cena e fica no texto.
+
+#### Limitações conhecidas (capítulo 3)
+
+- Os avatares dos deuses são fichas de criatura. O criador não tem bestiário, então não são modelados, e o capítulo 4 (Ameaças Divinas) está fora do escopo.
+- A natureza do deus jogável é fixa em "mortal ascendido". O teto de círculo de magia por status não aparece no capítulo, e só Milagre o amplia.
+- A unicidade do paladino único e a condição "digno" de Rhumnam, da Toga e da Coroa ficam a critério da mesa.

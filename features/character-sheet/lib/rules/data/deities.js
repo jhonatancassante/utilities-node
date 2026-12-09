@@ -1,4 +1,5 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
+import { minorDeities } from "./books/deuses-de-arton/minor-deities.js";
 import {
   heroesClassDevotees,
   heroesRaceDevotees,
@@ -413,10 +414,10 @@ const baseDeities = {
 
 export const deities = Object.freeze(
   Object.fromEntries(
-    Object.entries(baseDeities).map(([id, deity]) => [
+    Object.entries({ ...baseDeities, ...minorDeities }).map(([id, deity]) => [
       id,
       {
-        source: SOURCE_BASE_BOOK,
+        source: deity.minor ? SOURCE_GODS_OF_ARTON : SOURCE_BASE_BOOK,
         ...deity,
         allowedRaces: withHeroes(deity.allowedRaces, id, heroesRaceDevotees),
         allowedClasses: withHeroes(

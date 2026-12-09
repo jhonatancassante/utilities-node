@@ -171,3 +171,30 @@ export function validateDevotionExtras({
 
   return errors;
 }
+
+/**
+ * Deuses menores (Deuses de Arton, p. 231) oferecem um único poder concedido.
+ * Quem pertence a uma classe que normalmente teria dois recebe, no lugar do
+ * segundo, PM adicionais iguais a 1 + o status divino do deus, limitados ao
+ * nível de personagem.
+ */
+export function getMinorDeityMana(deity, characterLevel = 1, hasTwoPowers) {
+  if (!deity?.minor || !hasTwoPowers) {
+    return 0;
+  }
+
+  return Math.max(0, Math.min(characterLevel, 1 + (deity.divineStatus || 0)));
+}
+
+// Quantidade de poderes concedidos exigida pela divindade e pelas classes.
+export function getRequiredGrantedPowerCount({
+  deity,
+  hasTwoPowers,
+  fundamentalist = false,
+}) {
+  if (deity?.minor) {
+    return 1;
+  }
+
+  return (hasTwoPowers ? 2 : 1) + (fundamentalist ? 1 : 0);
+}

@@ -19,6 +19,7 @@ import {
   normalizeCraftSpecialization,
   toCraftList,
 } from "@/features/character-sheet/lib/rules/craft.js";
+import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -113,9 +114,13 @@ export function buildCreationView({
   const intelligenceOptions = skillOptions.filter(
     ({ id }) => !getUnavailableSkillIds("intelligenceSkills").includes(id),
   );
-  const deityPowerCount =
-    (["paladin", "cleric", "druid", "friar"].includes(draft.classId) ? 2 : 1) +
-    (draft.fundamentalist ? 1 : 0);
+  const deityPowerCount = getRequiredGrantedPowerCount({
+    deity: selectedDeity,
+    hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
+      draft.classId,
+    ),
+    fundamentalist: draft.fundamentalist,
+  });
   const deityPowers = selectedDeity
     ? selectedDeity.grantedPowers
         .map((id) => grantedPowers[id])

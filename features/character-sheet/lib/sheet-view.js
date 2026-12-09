@@ -27,6 +27,11 @@ import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data
 import { getSuraggelHeritageEffects } from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import {
+  divineGifts,
+  divineStatusDescriptions,
+  maxDivineGifts,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+import {
   distinctionPowers,
   distinctions,
 } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
@@ -75,6 +80,7 @@ export function getPowerDescription(id, classId) {
     generalPowers[id]?.description ||
     tormentaPowers[id]?.description ||
     distinctionPowers[id]?.description ||
+    divineGifts[id]?.description ||
     grantedPowers[id]?.description ||
     originPowers[id]?.description ||
     (classId &&
@@ -205,6 +211,7 @@ export function buildPowerGroups({
   originSelections = {},
   devotion = null,
   distinctionIds = [],
+  divineStatus = 0,
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -319,6 +326,14 @@ export function buildPowerGroups({
   }
 
   powers.push(...distinctionEntries);
+
+  if (divineStatus > 0) {
+    powers.push({
+      id: "divine-status",
+      name: `Deus menor (status divino ${divineStatus})`,
+      description: `${divineStatusDescriptions[divineStatus]} É devoto de si mesmo e pode ter até ${maxDivineGifts(divineStatus)} dádivas. Benefícios de dádivas contam como bônus de estruturas e não se acumulam com bases, domínios ou negócios.`,
+    });
+  }
 
   if (devotion) {
     powers.push(...describeDevotion(devotion));
@@ -858,6 +873,7 @@ export function buildSheetView(character) {
       ],
       powerChoices: progressionSummary?.powerChoices,
       distinctionIds: draft.distinctionIds || [],
+      divineStatus: draft.divineStatus || 0,
       originId: draft.originId,
       originSelections: draft.originSpecialSelections,
       devotion: {
