@@ -248,7 +248,7 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
     expect(mago.errors).toContain("O caminho Mago exige um grimório.");
   });
 
-  test("valida a quantidade de magias conhecidas e preparadas pelo Mago", () => {
+  test("valida a quantidade de magias conhecidas sem registrar preparação diária", () => {
     const knownSpellIds = ["alarme", "armadura-arcana", "aviso", "compreensao"];
 
     expect(
@@ -257,7 +257,6 @@ describe("motor de regras de Tormenta20 — progressão de magias", () => {
         classLevel: 1,
         classPath: "mago",
         knownSpellIds,
-        preparedSpellIds: knownSpellIds.slice(0, 2),
       }).valid,
     ).toBe(true);
   });

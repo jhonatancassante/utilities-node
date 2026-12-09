@@ -92,6 +92,14 @@ function hasRequirement(requirement, classId, character) {
   return false;
 }
 
+export function evaluateClassPowerRequirements(classId, power, character = {}) {
+  const missing = (power.requirements || []).filter(
+    (requirement) => !hasRequirement(requirement, classId, character),
+  );
+
+  return { eligible: missing.length === 0, missing };
+}
+
 export function getAvailableClassPowers(classId, character = {}) {
   const classLevel = getClassLevel(classId, character);
 
@@ -105,10 +113,12 @@ export function getAvailableClassPowers(classId, character = {}) {
   ]);
 
   return getClassPowers(classId).filter((power) => {
-    const requirementsMet = power.requirements.every((requirement) =>
-      hasRequirement(requirement, classId, character),
+    const { eligible } = evaluateClassPowerRequirements(
+      classId,
+      power,
+      character,
     );
-    return requirementsMet && (power.repeatable || !selectedIds.has(power.id));
+    return eligible && (power.repeatable || !selectedIds.has(power.id));
   });
 }
 

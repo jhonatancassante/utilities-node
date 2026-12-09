@@ -296,11 +296,11 @@ export function resolveSpellcastingLoadout({
   classLevel,
   classPath,
   knownSpellIds = [],
-  preparedSpellIds = [],
   selectedSchools = [],
   additionalKnownSpells = 0,
   hasRequiredFocus = true,
   hasGrimoire = true,
+  additionalAllowedSpellIds = [],
 }) {
   const progress = getSpellcastingProgress({
     classId,
@@ -329,9 +329,10 @@ export function resolveSpellcastingLoadout({
     errors.push("O caminho Mago exige um grimório.");
   }
 
+  const additionalAllowedIds = new Set(additionalAllowedSpellIds);
   const available = spells.filter(
     (spell) =>
-      spell.type === progress.type &&
+      (spell.type === progress.type || additionalAllowedIds.has(spell.id)) &&
       spell.circle <= progress.maximumCircle &&
       (!selectedSchools.length || selectedSchools.includes(spell.school)),
   );
@@ -351,30 +352,11 @@ export function resolveSpellcastingLoadout({
     );
   }
 
-  if (classId === "arcanist" && classPath === "mago") {
-    if (preparedSpellIds.length !== progress.preparedSpells) {
-      errors.push(
-        `O Mago deve memorizar exatamente ${progress.preparedSpells} magias.`,
-      );
-    }
-    if (new Set(preparedSpellIds).size !== preparedSpellIds.length) {
-      errors.push("Não memorize a mesma magia mais de uma vez.");
-    }
-    if (preparedSpellIds.some((id) => !knownSpellIds.includes(id))) {
-      errors.push("Só é possível memorizar magias que o Mago conhece.");
-    }
-  } else if (preparedSpellIds.length > 0) {
-    errors.push(
-      "A preparação diária de magias é uma particularidade do caminho Mago.",
-    );
-  }
-
   return {
     valid: errors.length === 0,
     errors,
     progress,
     knownSpellIds: errors.length === 0 ? knownSpellIds : [],
-    preparedSpellIds: errors.length === 0 ? preparedSpellIds : [],
     requiresFocus: Boolean(classRules.paths?.[classPath]?.requiresFocus),
     requiresGrimoire: Boolean(classRules.paths?.[classPath]?.requiresGrimoire),
     requiresBloodline: Boolean(
