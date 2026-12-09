@@ -270,6 +270,7 @@ export const classes = Object.freeze({
         "initiative",
         "investigation",
         "fight",
+        "craft",
         "mysticism",
         "piloting",
         "perception",

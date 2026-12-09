@@ -610,6 +610,18 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
   });
 
   describe(".resolveClassSkillSelection()", () => {
+    test("Inventor pode treinar um segundo Ofício além do fixo (livro lista Ofício entre as opções)", () => {
+      const result = resolveClassSkillSelection({
+        classId: "inventor",
+        selectedSkills: ["craft", "knowledge", "fight", "perception"],
+        intelligenceSkills: ["craft"],
+        intelligence: 1,
+      });
+
+      expect(result.errors).toEqual([]);
+      expect(result.valid).toBe(true);
+    });
+
     test("Aplica perícias fixas, escolhas da classe e bônus de Inteligência", () => {
       const result = resolveClassSkillSelection({
         classId: "barbarian",

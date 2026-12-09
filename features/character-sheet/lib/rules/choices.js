@@ -694,7 +694,8 @@ export function resolveClassSkillSelection({
     );
   }
 
-  if (selectedSkills.some((id) => fixedSkills.includes(id))) {
+  // Ofício pode ser treinado de novo (outra especialização, validada à parte).
+  if (selectedSkills.some((id) => id !== "craft" && fixedSkills.includes(id))) {
     errors.push("Uma perícia fixa da classe não pode ser escolhida novamente.");
   }
 
@@ -714,9 +715,10 @@ export function resolveClassSkillSelection({
     intelligenceSkills.some(
       (id) =>
         !Object.hasOwn(skillsById, id) ||
-        fixedSkills.includes(id) ||
-        selectedSkills.includes(id) ||
-        selectedGroupSkills.includes(id),
+        (id !== "craft" &&
+          (fixedSkills.includes(id) ||
+            selectedSkills.includes(id) ||
+            selectedGroupSkills.includes(id))),
     )
   ) {
     errors.push(
