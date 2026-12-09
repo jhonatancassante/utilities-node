@@ -132,6 +132,12 @@ export function calculateEquipmentEffects({
   }
 
   function applyItemBenefits(item) {
+    if (
+      item.requiresClassIds &&
+      !item.requiresClassIds.some((id) => classIds.includes(id))
+    ) {
+      return;
+    }
     for (const [skillId, amount] of Object.entries(item.skillBonuses || {})) {
       if (item.requiresDeity && !hasDeity) {
         continue;

@@ -1,3 +1,4 @@
+import { godsOfArtonItemImprovements } from "./books/deuses-de-arton/item-improvements.js";
 import { threatsOfArtonItemImprovements } from "./books/ameacas-de-arton/item-improvements.js";
 
 export const superiorItemPriceIncreases = Object.freeze({
@@ -259,4 +260,5 @@ const baseItemImprovements = [
 export const itemImprovements = Object.freeze([
   ...baseItemImprovements,
   ...threatsOfArtonItemImprovements,
+  ...godsOfArtonItemImprovements,
 ]);
