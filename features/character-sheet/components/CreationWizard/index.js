@@ -13,6 +13,7 @@ import OriginSection from "@/features/character-sheet/components/OriginSection";
 import RaceClassOriginSection from "@/features/character-sheet/components/RaceClassOriginSection";
 import SheetSection from "@/features/character-sheet/components/SheetSection";
 import RaceSection from "@/features/character-sheet/components/RaceSection";
+import SourceFilter from "@/features/character-sheet/components/SourceFilter";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
 import {
@@ -52,6 +53,7 @@ function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
               </SelectField>
             </SheetSection>
           )}
+          <SourceFilter />
           <RaceClassOriginSection character={character} />
         </>
       );
