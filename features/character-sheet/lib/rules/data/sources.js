@@ -2,6 +2,7 @@
 // os suplementos. Entradas sem `source` são tratadas como do Livro Base.
 export const SOURCE_BASE_BOOK = "livro-base";
 export const SOURCE_THREATS_OF_ARTON = "ameacas-de-arton";
+export const SOURCE_ATLAS_OF_ARTON = "atlas-de-arton";
 
 export const bookSources = Object.freeze({
   [SOURCE_BASE_BOOK]: Object.freeze({
@@ -11,6 +12,10 @@ export const bookSources = Object.freeze({
   [SOURCE_THREATS_OF_ARTON]: Object.freeze({
     id: SOURCE_THREATS_OF_ARTON,
     name: "Ameaças de Arton",
+  }),
+  [SOURCE_ATLAS_OF_ARTON]: Object.freeze({
+    id: SOURCE_ATLAS_OF_ARTON,
+    name: "Atlas de Arton",
   }),
 });
 
