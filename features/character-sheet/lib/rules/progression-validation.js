@@ -448,6 +448,7 @@ export function validateCharacterProgression({
   classChoices = {},
   primaryClassId,
   trainedSkills = [],
+  craftSkillIds = [],
   proficiencies = [],
   deity = null,
   deityPowers = [],
@@ -741,6 +742,16 @@ export function validateCharacterProgression({
           "O primeiro nível de clérigo exige devoção a uma divindade ou ao Panteão.",
         );
       }
+      if (entry.classId === "friar" && !deity && !worshipPantheon) {
+        errors.push(
+          "O primeiro nível de frade exige devoção a uma divindade ou ao Panteão.",
+        );
+      }
+      if (entry.classId === "friar" && deity && worshipPantheon) {
+        errors.push(
+          "O Frade deve escolher uma divindade ou cultuar o Panteão, não ambos.",
+        );
+      }
       if (entry.classId === "druid" && !deity && !worshipArton) {
         errors.push(
           "O primeiro nível de druida exige devoção a uma divindade ou a Arton.",
@@ -801,12 +812,15 @@ export function validateCharacterProgression({
       classFeatureChoices,
       maximumSpellCircle: currentProgression.maximumSpellCircle,
       attributes: { ...effectiveAttributes },
-      trainedSkills: effectiveTrainedSkills.includes("chosen-skill")
-        ? effectiveTrainedSkills
-        : [
-            ...effectiveTrainedSkills,
-            ...(effectiveTrainedSkills.length ? ["chosen-skill"] : []),
-          ],
+      trainedSkills: [
+        ...(effectiveTrainedSkills.includes("chosen-skill")
+          ? effectiveTrainedSkills
+          : [
+              ...effectiveTrainedSkills,
+              ...(effectiveTrainedSkills.length ? ["chosen-skill"] : []),
+            ]),
+        ...craftSkillIds,
+      ],
       proficiencies: effectiveProficiencies,
       deity,
       grantedPowers: deityPowers,
@@ -987,10 +1001,14 @@ export function validateCharacterProgression({
     worshipPantheon &&
     !BROAD_DEVOTION_CLASS_IDS.pantheon.some((id) => classLevels[id])
   ) {
-    errors.push("Cultuar o Panteão é uma opção exclusiva do Clérigo.");
+    errors.push(
+      "Cultuar o Panteão é uma opção exclusiva do Clérigo e do Frade.",
+    );
   }
   if (worshipPantheon && !["positive", "negative"].includes(pantheonEnergy)) {
-    errors.push("Escolha a energia que o Clérigo do Panteão irá canalizar.");
+    errors.push(
+      `Escolha a energia que o ${!classLevels.cleric && classLevels.friar ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
+    );
   }
   if (!worshipPantheon && pantheonEnergy) {
     errors.push(

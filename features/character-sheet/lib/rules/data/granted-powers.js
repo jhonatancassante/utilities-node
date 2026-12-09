@@ -40,7 +40,7 @@ const entries = [
     "dom-da-ressurreicao",
     "Dom da Ressurreição",
     ["thyatis"],
-    { classId: "cleric" },
+    { any: [{ classId: "cleric" }, { classId: "friar" }] },
   ],
   ["dom-da-verdade", "Dom da Verdade", ["khalmyr"]],
   ["escamas-draconicas", "Escamas Dracônicas", ["kallyadranoch"]],
@@ -146,7 +146,7 @@ const grantedPowerDescriptions = {
   "dom-da-profecia":
     "Você aprende e pode lançar Augúrio; se aprender a magia novamente, seu custo diminui em 1 PM. Também pode gastar 2 PM para receber +2 em um teste.",
   "dom-da-ressurreicao":
-    "Uma vez por criatura, permite gastar uma ação completa e todos os PM disponíveis (mínimo 1) para tocar alguém morto há menos de um ano e trazê-lo de volta com 1 PV e 0 PM, reduzindo permanentemente sua Constituição em 1. Não pode ser combinado com Dom da Imortalidade e só clérigos podem escolhê-lo.",
+    "Uma vez por criatura, permite gastar uma ação completa e todos os PM disponíveis (mínimo 1) para tocar alguém morto há menos de um ano e trazê-lo de volta com 1 PV e 0 PM, reduzindo permanentemente sua Constituição em 1. Não pode ser combinado com Dom da Imortalidade e só clérigos e frades podem escolhê-lo.",
   "dom-da-verdade":
     "Ao gastar 2 PM, concede +5 em Intuição e em Percepção para perceber Enganação ou Furtividade até o fim da cena.",
   "escamas-draconicas": "Concede +2 na Defesa e nos testes de Fortitude.",

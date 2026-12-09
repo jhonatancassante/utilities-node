@@ -5,6 +5,10 @@ import {
   evaluateRequirements,
 } from "@/features/character-sheet/lib/rules/choices.js";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  toCraftList,
+  toCraftSkillIds,
+} from "@/features/character-sheet/lib/rules/craft.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
@@ -68,6 +72,10 @@ function useCharacterProgression({
   const worshipGood = Boolean(draft.worshipGood);
   const worshipPantheon = Boolean(draft.worshipPantheon);
   const worshipArton = Boolean(draft.worshipArton);
+  const craftSkillIds = toCraftSkillIds([
+    ...Object.values(draft.skillSpecializations || {}).flatMap(toCraftList),
+    draft.originSpecialSelections?.craftSpecialization,
+  ]);
   const fundamentalist = Boolean(draft.fundamentalist);
   const fundamentalistDogmaKind = draft.fundamentalistDogmaKind || "";
   const fundamentalistPowerId = draft.fundamentalistPowerId || "";
@@ -124,6 +132,7 @@ function useCharacterProgression({
         worshipGood,
         worshipPantheon,
         worshipArton,
+        craftSkillIds,
         fundamentalist,
         fundamentalistDogmaKind,
         fundamentalistPowerId,
@@ -156,6 +165,7 @@ function useCharacterProgression({
       worshipGood,
       worshipPantheon,
       worshipArton,
+      craftSkillIds,
       fundamentalist,
       fundamentalistDogmaKind,
       fundamentalistPowerId,
@@ -248,6 +258,7 @@ function useCharacterProgression({
       worshipGood,
       worshipPantheon,
       worshipArton,
+      craftSkillIds,
       fundamentalist,
       fundamentalistDogmaKind,
       fundamentalistPowerId,
@@ -320,7 +331,7 @@ function useCharacterProgression({
         attributes: prefixValidation.effectiveAttributes,
         attributeIncreaseSelections:
           prefixValidation.attributeIncreaseSelections,
-        trainedSkills: prefixValidation.trainedSkills,
+        trainedSkills: [...prefixValidation.trainedSkills, ...craftSkillIds],
         proficiencies: prefixValidation.proficiencies,
         deity,
         grantedPowers: deityPowers,
