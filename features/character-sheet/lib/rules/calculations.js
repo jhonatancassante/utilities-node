@@ -30,6 +30,7 @@ export function calculateSkillBonus({
   trained = false,
   otherBonus = 0,
   armorPenalty = 0,
+  nonProficiencyPenalty = 0,
   raceId,
   raceChoices = {},
   skillAttributeOverrides = {},
@@ -111,7 +112,12 @@ export function calculateSkillBonus({
     undergroundBonus +
     trogStealthBonus +
     sizeStealthBonus +
-    (hasArmorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0)
+    (hasArmorPenalty ? armorPenalty + (race?.traits?.armorPenalty || 0) : 0) +
+    // Armadura ou escudo sem proficiência: a penalidade vale para as demais
+    // perícias de Força e Destreza (as marcadas já a recebem por inteiro).
+    (!hasArmorPenalty && ["strength", "dexterity"].includes(keyAttribute)
+      ? nonProficiencyPenalty
+      : 0)
   );
 }
 

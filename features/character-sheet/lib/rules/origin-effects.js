@@ -4,6 +4,7 @@ import { classProgressions } from "./data/class-progressions.js";
 import { classes } from "./data/classes.js";
 import { generalPowers } from "./data/general-powers.js";
 import { races } from "./data/races.js";
+import { isWeaponProficient } from "./proficiency.js";
 import { skills } from "./data/skills.js";
 import { spells } from "./data/spells/index.js";
 import { ATTRIBUTE_IDS } from "./constants.js";
@@ -222,7 +223,11 @@ export function getOriginEffects(
     result.resistances.magic = (result.resistances.magic || 0) + 2;
   }
 
-  if (origin.choice === "classPower") {
+  // Futura Lenda e Cosmopolita (poder de classe no lugar do poder geral).
+  if (
+    origin.choice === "classPower" ||
+    (origin.choice === "generalPower" && selections.classPower)
+  ) {
     const ref = parseClassPowerRef(selections.classPower);
 
     if (ref) {
@@ -355,6 +360,32 @@ export function validateOriginChoices(
     }
   }
 
+  const validateBorrowedClassPower = (
+    value,
+    missingMessage = "Escolha um poder da sua classe.",
+  ) => {
+    const ref = parseClassPowerRef(value);
+
+    if (!ref || ref.classId !== classId) {
+      return [missingMessage];
+    }
+    if (!canBorrowClassPower(ref.power)) {
+      return [
+        `${ref.power.name} exige escolhas extras e não pode ser escolhido aqui.`,
+      ];
+    }
+    if (
+      !evaluateClassPowerRequirements(ref.classId, ref.power, {
+        ...character,
+        classLevels: { ...character.classLevels, [ref.classId]: 20 },
+      }).eligible
+    ) {
+      return [`Pré-requisitos não atendidos para ${ref.power.name}.`];
+    }
+
+    return [];
+  };
+
   switch (origin.choice) {
     case "attribute":
       if (!ATTRIBUTE_IDS.includes(selections.attribute)) {
@@ -363,6 +394,22 @@ export function validateOriginChoices(
       break;
 
     case "generalPower": {
+      // Cosmopolita: um poder geral ou um poder de uma classe em que o
+      // personagem tenha pelo menos 2 níveis (conferido na progressão).
+      if (selections.classPower) {
+        if (selections.generalPower) {
+          errors.push("Escolha apenas um poder: geral ou de classe.");
+        } else {
+          errors.push(...validateBorrowedClassPower(selections.classPower));
+        }
+        break;
+      }
+
+      if (selections.powerKind === "class") {
+        errors.push("Escolha o poder de classe do Cosmopolita.");
+        break;
+      }
+
       const power = generalPowers[selections.generalPower];
 
       if (!power) {
@@ -381,25 +428,14 @@ export function validateOriginChoices(
       }
       break;
 
-    case "classPower": {
-      const ref = parseClassPowerRef(selections.classPower);
-
-      if (!ref || ref.classId !== classId) {
-        errors.push("Escolha um poder da sua classe para Futura Lenda.");
-      } else if (!canBorrowClassPower(ref.power)) {
-        errors.push(
-          `${ref.power.name} exige escolhas extras e não pode ser escolhido aqui.`,
-        );
-      } else if (
-        !evaluateClassPowerRequirements(ref.classId, ref.power, {
-          ...character,
-          classLevels: { ...character.classLevels, [ref.classId]: 20 },
-        }).eligible
-      ) {
-        errors.push(`Pré-requisitos não atendidos para ${ref.power.name}.`);
-      }
+    case "classPower":
+      errors.push(
+        ...validateBorrowedClassPower(
+          selections.classPower,
+          "Escolha um poder da sua classe para Futura Lenda.",
+        ),
+      );
       break;
-    }
 
     case "classFeature": {
       const features = getFirstLevelFeatures(selections.featureClassId);
@@ -480,11 +516,18 @@ export function describeOriginChoices(originId, selections = {}, labels = {}) {
         `+1 em ${labels.attributes?.[selections.attribute] || selections.attribute}`,
       );
       break;
-    case "generalPower":
+    case "generalPower": {
+      const ref = selections.classPower
+        ? parseClassPowerRef(selections.classPower)
+        : null;
+
       lines.push(
-        `Poder: ${generalPowers[selections.generalPower]?.name || selections.generalPower}`,
+        ref
+          ? `Poder de classe: ${ref.power.name}`
+          : `Poder: ${generalPowers[selections.generalPower]?.name || selections.generalPower}`,
       );
       break;
+    }
     case "classPower": {
       const ref = parseClassPowerRef(selections.classPower);
       lines.push(`Poder de classe: ${ref?.power.name || "—"}`);
@@ -602,7 +645,14 @@ export function getOriginDefenseTraits(
 export function getOriginWeaponBonuses(
   originEffects,
   weapon,
-  { equipment = {}, classProficiencies = [], wearingHeavyArmor = false } = {},
+  {
+    equipment = {},
+    classProficiencies = [],
+    // Proficiências que o personagem já tinha sem a origem (de
+    // `collectProficiencies`); quando ausentes, vale só a categoria da classe.
+    alreadyProficient = null,
+    wearingHeavyArmor = false,
+  } = {},
 ) {
   const result = { damage: 0, attack: 0, threat: 0, lines: [] };
 
@@ -620,7 +670,9 @@ export function getOriginWeaponBonuses(
     }
     if (
       rule.onlyIfProficient &&
-      !hasClassWeaponProficiency(weapon, classProficiencies)
+      !(alreadyProficient
+        ? isWeaponProficient(weapon, alreadyProficient)
+        : hasClassWeaponProficiency(weapon, classProficiencies))
     ) {
       continue;
     }

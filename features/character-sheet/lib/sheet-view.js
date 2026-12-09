@@ -36,6 +36,10 @@ import {
   getOriginEffects,
   getOriginWeaponBonuses,
 } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import {
+  WEAPON_PROFICIENCY_PENALTY,
+  collectProficiencies,
+} from "@/features/character-sheet/lib/rules/proficiency.js";
 import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
 
 // Dados prontos para a ficha final (abas Defesa, Poderes, Magias e
@@ -408,7 +412,7 @@ function armorDetails(armor) {
 function entryDescription(entry) {
   if (entry.type === "custom") {
     return {
-      details: [],
+      details: Number.isFinite(entry.value) ? [`Valor T$ ${entry.value}`] : [],
       description: entry.description || "",
       spaces: Number.isFinite(entry.spaces) ? entry.spaces : null,
     };
@@ -455,18 +459,23 @@ const GROUP_LABELS = Object.freeze({
 
 // Bônus de arma vindos da origem (proficiência, dano, ataque, ameaça).
 function annotateWeaponWithOrigin(description, entry, context) {
-  if (entry.type !== "weapon" || !context.originEffects) {
+  if (entry.type !== "weapon") {
     return description;
   }
 
   const weapon = inventoryOptions.find(
     (item) => item.type === "weapon" && item.id === entry.id,
   );
-  const { lines } = getOriginWeaponBonuses(
-    context.originEffects,
-    weapon,
-    context,
-  );
+  const lines = [
+    ...(context.unproficientWeaponIds?.includes(entry.id)
+      ? [
+          `Sem proficiência: ${WEAPON_PROFICIENCY_PENALTY} nos testes de ataque.`,
+        ]
+      : []),
+    ...(context.originEffects
+      ? getOriginWeaponBonuses(context.originEffects, weapon, context).lines
+      : []),
+  ];
 
   return lines.length === 0
     ? description
@@ -481,7 +490,11 @@ function annotateWeaponWithOrigin(description, entry, context) {
 export function buildEquipmentList(
   equipment,
   equipmentLoad,
-  { originEffects = null, classProficiencies = [] } = {},
+  {
+    originEffects = null,
+    classProficiencies = [],
+    alreadyProficient = null,
+  } = {},
 ) {
   const armor = ARMORS_BY_ID.get(equipment?.armorId);
   const shield = ARMORS_BY_ID.get(equipment?.shieldId);
@@ -524,6 +537,8 @@ export function buildEquipmentList(
         originEffects,
         equipment,
         classProficiencies,
+        alreadyProficient,
+        unproficientWeaponIds: equipmentLoad?.unproficientWeaponIds || [],
         wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
       }),
     });
@@ -601,6 +616,13 @@ export function buildDefenseTraits({ equipmentLoad, originEffects }) {
     lines.push(`Redução de ${REDUCTION_LABELS[type] || type} ${amount}.`);
   }
 
+  // Armadura ou escudo sem proficiência.
+  lines.push(
+    ...(equipmentLoad?.useWarnings || []).filter((line) =>
+      line.includes("penalidade de armadura"),
+    ),
+  );
+
   if (originEffects?.grantsDarkvision) {
     lines.push("Visão no escuro (origem).");
   }
@@ -660,6 +682,14 @@ export function buildSheetView(character) {
     ),
   ];
 
+  const alreadyProficient = collectProficiencies({
+    base: progressionSummary?.proficiencies?.length
+      ? progressionSummary.proficiencies
+      : classProficiencies,
+    raceId: draft.raceId,
+    raceChoices: draft.raceSelections,
+  });
+
   return {
     name: draft.name.trim() || "Personagem sem nome",
     imageUrl: draft.imageUrl,
@@ -706,6 +736,7 @@ export function buildSheetView(character) {
     equipment: buildEquipmentList(draft.equipment, equipmentLoad, {
       originEffects,
       classProficiencies,
+      alreadyProficient,
     }),
   };
 }

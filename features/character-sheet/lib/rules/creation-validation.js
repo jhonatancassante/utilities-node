@@ -42,6 +42,7 @@ import {
   mergeOriginEffects,
   validateOriginChoices,
 } from "./origin-effects.js";
+import { collectProficiencies } from "./proficiency.js";
 import {
   collectOwnedRacePowers,
   getArmorWornItemAdjustment,
@@ -568,7 +569,19 @@ export function validateCharacterCreation(draft) {
         draft.classChoices || {},
       );
 
+      const proficiencies = collectProficiencies({
+        base: [
+          ...(characterClass?.proficiencies || []),
+          ...originEffects.proficiencies,
+        ],
+        raceId: draft.raceId,
+        raceChoices: draft.raceSelections,
+        originEffects,
+        deityId: draft.deityId || null,
+      });
+
       equipmentLoad = calculateEquipmentLoad({
+        proficiencies,
         attributes,
         equipment: draft.equipment,
         generalPowerIds: selectedPowerEntries,
@@ -755,6 +768,8 @@ export function validateCharacterCreation(draft) {
                   canUseUntrained:
                     raceEffects.untrainedSkills.includes(skillId),
                   armorPenalty: equipmentLoad.armorPenalty,
+                  nonProficiencyPenalty:
+                    equipmentLoad.nonProficientArmorPenalty,
                   wearingArmor: equipmentLoad.wearingArmor,
                   otherBonus:
                     (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
