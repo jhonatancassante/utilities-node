@@ -403,3 +403,43 @@
   background: var(--bg-primary);
   font-size: 0.78rem;
 }
+
+.viewTabs {
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+}
+
+.viewTab {
+  flex: 1;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.viewTabActive {
+  background: var(--bg-elevated);
+  box-shadow: inset 0 -3px 0 var(--accent);
+  color: var(--accent);
+}
+
+/* Abaixo de 1024px só o painel da aba escolhida ocupa espaço. */
+@media (max-width: 1023px) {
+  .hiddenOnSmall {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  .viewTabs {
+    display: none;
+  }
+}
