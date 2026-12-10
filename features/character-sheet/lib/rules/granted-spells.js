@@ -1,4 +1,4 @@
-import { atlasOrigins } from "./data/books/atlas-de-arton/origins.js";
+import { specialOrigins } from "./data/special-origins.js";
 import { races, resolveRaceVariant } from "./data/races.js";
 import { spells } from "./data/spells/index.js";
 import {
@@ -17,7 +17,7 @@ import { ELEMENTAL_AFFINITIES } from "./data/books/herois-de-arton/race-powers.j
 // quando o texto define o atributo.
 
 const originsById = Object.fromEntries(
-  atlasOrigins.map((origin) => [origin.id, origin]),
+  specialOrigins.map((origin) => [origin.id, origin]),
 );
 
 const findSpell = (spellId) => spells.find(({ id }) => id === spellId) || null;

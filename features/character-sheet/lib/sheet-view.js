@@ -696,6 +696,8 @@ export function buildEquipmentList(
 }
 
 const RESISTANCE_LABELS = Object.freeze({
+  all: "todos os testes de resistência",
+  mental: "efeitos mentais",
   fear: "medo",
   spirits: "espíritos",
   magic: "magia",
@@ -711,6 +713,7 @@ const REDUCTION_LABELS = Object.freeze({
   darkness: "trevas",
   fire: "fogo",
   acid: "ácido",
+  cut: "corte",
 });
 
 // Resistências e reduções de dano (equipamento e origem) para a aba Defesa.

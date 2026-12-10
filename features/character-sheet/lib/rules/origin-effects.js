@@ -1,4 +1,4 @@
-import { atlasOrigins } from "./data/books/atlas-de-arton/origins.js";
+import { specialOrigins } from "./data/special-origins.js";
 import { classFeatureDescriptions } from "./data/class-feature-descriptions.js";
 import { classProgressions } from "./data/class-progressions.js";
 import { classes } from "./data/classes.js";
@@ -9,6 +9,7 @@ import { grantedPowerEffects } from "./data/granted-power-effects.js";
 import { skills } from "./data/skills.js";
 import { spells } from "./data/spells/index.js";
 import { ATTRIBUTE_IDS } from "./constants.js";
+import { MUSIC_POWER_OPTIONS } from "./data/books/herois-de-arton/origins.js";
 import { canBorrowClassPower, parseClassPowerRef } from "./race-powers.js";
 import { evaluateClassPowerRequirements } from "./class-powers.js";
 
@@ -17,7 +18,7 @@ import { evaluateClassPowerRequirements } from "./class-powers.js";
 // benefício fica descrito na ficha.
 
 const regionalOriginsById = Object.freeze(
-  Object.fromEntries(atlasOrigins.map((entry) => [entry.id, entry])),
+  Object.fromEntries(specialOrigins.map((entry) => [entry.id, entry])),
 );
 
 export const TATTOO_OPTIONS = Object.freeze([
@@ -153,6 +154,7 @@ export function getOriginEffects(
     weaponAttackBonuses: [],
     loadAttribute: null,
     darkvisionFromPower: false,
+    loadCapacityBonus: 0,
   };
   const origin = regionalOriginsById[originId];
 
@@ -167,6 +169,7 @@ export function getOriginEffects(
   result.defenseBonus += effects.defenseBonus || 0;
   result.additionalMana += effects.additionalMana || 0;
   result.movement += effects.movement || 0;
+  result.loadCapacityBonus += effects.loadCapacityBonus || 0;
   result.hitPoints += effects.hitPoints || 0;
   result.hitPointsPerLevel += effects.hitPointsPerLevel || 0;
   result.manaFromCharisma = Boolean(effects.manaFromCharisma);
@@ -218,6 +221,11 @@ export function getOriginEffects(
     String(selections.featureId || "").endsWith("spellcasting")
   ) {
     result.additionalMana += 1;
+  }
+
+  // Espião: usa Carisma como atributo-chave da perícia escolhida.
+  if (origin.choice === "skillAttribute" && selections.skill) {
+    result.skillAttributes[selections.skill] = "charisma";
   }
 
   if (origin.choice === "tattoo" && selections.tattoo === "defense") {
@@ -291,7 +299,9 @@ export function mergeOriginEffects(raceEffects, originEffects) {
     skillBonuses,
     loadAttribute: raceEffects.loadAttribute || originEffects.loadAttribute,
     originMovement: originEffects.movement,
-    loadCapacityBonus: originEffects.loadCapacityBonus || 0,
+    loadCapacityBonus:
+      (raceEffects.loadCapacityBonus || 0) +
+      (originEffects.loadCapacityBonus || 0),
     originSkillAttributes: originEffects.skillAttributes,
     untrainedSkills: originEffects.untrainedSkills,
     originProficiencies: originEffects.proficiencies,
@@ -600,6 +610,23 @@ export function validateOriginChoices(
       }
       break;
 
+    case "skillAttribute":
+      if (
+        !skills[selections.skill] ||
+        ["fight", "aim"].includes(selections.skill)
+      ) {
+        errors.push(
+          "Escolha a perícia (exceto Luta ou Pontaria) que usará Carisma.",
+        );
+      }
+      break;
+
+    case "musicPower":
+      if (!MUSIC_POWER_OPTIONS.some(({ id }) => id === selections.musicPower)) {
+        errors.push("Escolha o poder de Música do Menestrel.");
+      }
+      break;
+
     case "tattoo":
       if (!TATTOO_OPTIONS.some(({ id }) => id === selections.tattoo)) {
         errors.push("Escolha o benefício da tatuagem mística.");
@@ -664,6 +691,16 @@ export function describeOriginChoices(originId, selections = {}, labels = {}) {
       lines.push(
         `Magia: ${spellName(selections.spellId)} (${labels.attributes?.[selections.attribute] || selections.attribute})`,
         `${OUTSIDER_MODES.find(({ id }) => id === selections.mode)?.name || ""}; ${OUTSIDER_NATURES.find(({ id }) => id === selections.nature)?.name || ""}`,
+      );
+      break;
+    case "skillAttribute":
+      lines.push(
+        `Carisma como atributo-chave de ${skills[selections.skill]?.name || "—"}`,
+      );
+      break;
+    case "musicPower":
+      lines.push(
+        `Poder de Música: ${MUSIC_POWER_OPTIONS.find(({ id }) => id === selections.musicPower)?.name || "—"}`,
       );
       break;
     case "tattoo":
@@ -785,6 +822,9 @@ export function getOriginWeaponBonuses(
 
   for (const rule of originEffects.weaponDamageBonuses) {
     if (rule.weapons && !rule.weapons.includes(weapon.id)) {
+      continue;
+    }
+    if (rule.damageTypes && !rule.damageTypes.includes(weapon.damageType)) {
       continue;
     }
     if (
