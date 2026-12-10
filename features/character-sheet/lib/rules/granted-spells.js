@@ -9,6 +9,7 @@ import {
 import { classes } from "./data/classes.js";
 import { getSuraggelHeritage } from "./suraggel-heritage.js";
 import { grantedPowers } from "./data/granted-powers.js";
+import { distinctionPowers } from "./data/books/deuses-de-arton/distinctions/index.js";
 import { racePowers } from "./data/race-powers.js";
 import { ELEMENTAL_AFFINITIES } from "./data/books/herois-de-arton/race-powers.js";
 
@@ -90,6 +91,7 @@ export function getGrantedSpells({
   deityPowerIds = [],
   racePowerChoices = [],
   classLevels = {},
+  distinctionPowerIds = [],
 } = {}) {
   const granted = [];
   const add = (entry, source, sourceName) => {
@@ -170,6 +172,23 @@ export function getGrantedSpells({
       if (level >= (entry.minLevel || 1)) {
         add({ ...entry, notes: [entry.note] }, "class", characterClass.name);
       }
+    }
+  }
+
+  // Poderes de distinção que ensinam magias (ex.: Criar Armadilha Mágica).
+  for (const powerId of new Set(distinctionPowerIds)) {
+    const power = distinctionPowers[powerId];
+
+    for (const spellId of power?.grantedSpells || []) {
+      add(
+        {
+          spellId,
+          attribute: null,
+          notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
+        },
+        "power",
+        power.name,
+      );
     }
   }
 

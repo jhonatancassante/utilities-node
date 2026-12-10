@@ -9,6 +9,7 @@ import { classProgressions } from "@/features/character-sheet/lib/rules/data/cla
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
+import { getGrantedSpells } from "@/features/character-sheet/lib/rules/granted-spells.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import {
   SOURCE_GODS_OF_ARTON,
@@ -277,5 +278,22 @@ describe("features/character-sheet/lib/rules (Heróis de Arton: distinções)", 
         powers: ["lobo-solitario"],
       }).eligible,
     ).toBe(false);
+  });
+});
+
+describe("magias concedidas por poderes de distinção", () => {
+  it("Criar Armadilha Mágica concede Conjurar Armadilha", () => {
+    const trap = spells.find(({ id }) => id === "conjurar-armadilha");
+
+    expect(trap).toMatchObject({ type: "arcane", circle: 2, sourcePage: 252 });
+
+    const granted = getGrantedSpells({
+      distinctionPowerIds: ["infiltrador-criar-armadilha-magica"],
+    });
+
+    expect(granted.map(({ spellId }) => spellId)).toEqual([
+      "conjurar-armadilha",
+    ]);
+    expect(getGrantedSpells({ distinctionPowerIds: [] })).toEqual([]);
   });
 });
