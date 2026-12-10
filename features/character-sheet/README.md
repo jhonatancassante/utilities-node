@@ -201,3 +201,16 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - A maioria dos efeitos dos poderes é descritiva; o motor não rola testes, não gasta PM e não monta o Golpe Pessoal. Escolhas internas de poderes (elemento da Fúria Elemental, melhoria da Arma Juramentada, magias do Truque de Palco etc.) não são modeladas.
 - Pré-requisitos que o motor não confere ficam no texto como "Pré-requisito (conferir)": escola de necromancia (Réquiem Sombrio), Canalizar Energia Positiva/Negativa, a condição de divindade do Cavaleiro Sagrado, Código de Honra e Duelo do Bandido, Encontrar Fraqueza, Égide Sagrada e Montaria Sagrada.
 - Lendas e Histórias (Escriba), o poder de música do Menestrel e o poder temporário do Citadino são só registrados ou descritivos. Os números de página das origens são aproximados.
+
+### Poderes gerais, da Tormenta, de raça e de grupo (cap. 1, pp. 78–95)
+
+- **Catálogo** (`data/books/herois-de-arton/general-powers/*.js`): 25 poderes de combate, 13 de destino, 14 de magia (incluindo os aprimoramentos Explosão Fulgente, Gênese Elemental, Magia Dividida, Miasma Tóxico, Prisão Gélida e Trovão Retumbante), 77 de raça e 20 de grupo entram em `generalPowers`, junto com os do Livro Base. Os 6 poderes da Tormenta (Bolsões Insanos a Tempo Místico) entram em `tormentaPowers`. As categorias novas são `race` e `group`.
+- **Pré-requisitos** (`lib/rules/choices.js`): além dos já existentes, o motor confere `races` (raça), `notRaces` (Tradição Perdida: não humano), `raceChoice` (linhagem do suraggel e elemento do qareen, para Criança da Luz/Trevas e Familiares) e `attributeMaximum` (Repulsivo: Carisma –1 ou menor). A raça e as escolhas dela entram no contexto da criação e dos níveis.
+- **Poderes de grupo**: o livro exige outro personagem jogador com o mesmo poder na cena. O motor não confere isso; o texto de cada poder traz o aviso. Espírito de União exige Exército de Um Grupo Só e outro poder de grupo.
+
+#### Limitações conhecidas (poderes gerais)
+
+- Os efeitos são descritivos: o motor não aplica bônus de Defesa, dano, perícia ou PM desses poderes. Escolhas internas (habilidade do Foco em Habilidade, arma da Arma Amada, magia da Especialização em Magia, magias do Glamour, classe da Alma Livre, atributo da Tradição Perdida) não são modeladas.
+- Poderes que o livro lista para “Várias” raças (Arma Natural Aprimorada e Hábil, Fúria Natural, Devoção Iluminada, Tradição Perdida) não são restritos por raça. Exigências de classe como Fúria, de sexo (Estirpe Arcana do nagah) e de linhagem do moreau ficam no texto como “Pré-requisito (conferir)”.
+- “Briga” não existe no catálogo; Briga de Rua e Chuva de Golpes conferem só Estilo Desarmado. “Naidora” (Vigilância Élfica) ainda não é uma raça do catálogo.
+- As tabelas de inspiração (pp. 96–101: nomes, aparência, trejeitos, objetivos, nomes de montarias e de guildas) não foram incluídas, pois não são regras.

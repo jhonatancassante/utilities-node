@@ -171,6 +171,8 @@ export function buildCreationView({
   const selectedPowerIdsForRequirements =
     Object.values(selectedPowerSources).flat();
   const powerCharacter = {
+    raceId: draft.raceId,
+    raceChoices: draft.raceSelections,
     level: 1,
     classIds: [draft.classId],
     classLevels: { [draft.classId]: 1 },
