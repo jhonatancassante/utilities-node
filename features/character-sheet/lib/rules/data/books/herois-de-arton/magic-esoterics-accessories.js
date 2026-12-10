@@ -830,7 +830,8 @@ export const heroesMagicEsotericsAccessories = Object.freeze(
       sourcePage,
       category,
       price,
-      spaces,
+      // O livro não indica espaços; acessórios e esotéricos ocupam 1 (p. 334).
+      spaces: spaces ?? 1,
       ...heroesMagicEsotericsAccessoriesEffects[id],
     }),
   ),

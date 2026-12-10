@@ -282,3 +282,152 @@ export const heroesMagicWeaponsArmors = Object.freeze(
     }),
   ),
 );
+
+// Base de cada peça no catálogo e números que o nome do item já embute
+// (encantos e melhorias): [id, item base, ataque, dano, Defesa total, penalidade
+// total, extras]. Só entra o que vale sempre; o restante fica no texto.
+const heroesMagicGearStats = {
+  "adaga-da-bruma": ["dagger", 2, 2],
+  "arco-das-sombras": ["shortbow", 0, 0],
+  "arco-do-crepusculo": ["longbow", 2, 2],
+  "azagaia-fantasma": ["javelin", 0, 0],
+  "besta-estelar": ["light-crossbow", 2, 2],
+  "clava-de-lava": ["club", 2, 2],
+  "espada-da-tempestade": ["longsword", 2, 2],
+  "espada-do-guardiao": ["longsword", 2, 2, { defenseBonus: 2 }],
+  "espada-solar": ["bastard-sword", 4, 4],
+  "florete-do-vendaval": ["rapier", 2, 2],
+  "lanca-da-fenix": ["spear", 4, 4],
+  "machado-da-natureza": ["battleaxe", 2, 2],
+  "machado-do-abismo": [
+    "battleaxe",
+    2,
+    2,
+    { skillBonuses: { intimidation: 2, diplomacy: -2 } },
+  ],
+  "machado-do-vulcao": ["greataxe", 2, 2],
+  "martelo-da-terra": ["warhammer", 2, 2],
+  "martelo-do-tita": ["warhammer", 2, 2],
+  "punhal-das-profundezas": ["dagger", 2, 2],
+  "armadura-das-sombras-profundas": [
+    "chainmail",
+    8,
+    0,
+    { skillBonuses: { stealth: 5 } },
+  ],
+  "armadura-do-dragao-anciao": [
+    "full-plate",
+    14,
+    -5,
+    {
+      damageReduction: 5,
+      damageReductionByType: { electricity: 10, fire: 10, cold: 10 },
+    },
+  ],
+  "armadura-do-inverno-perene": [
+    "breastplate",
+    7,
+    -4,
+    { damageReductionByType: { cold: 10, fire: 5 } },
+  ],
+  "cota-da-serpente-marinha": ["chainmail", 10, -1],
+  "couraca-do-guardiao-celeste": [
+    "breastplate",
+    7,
+    -4,
+    {
+      skillBonuses: { diplomacy: 2, fortitude: 2, reflexes: 2, will: 2 },
+      attributeBonuses: { charisma: 1 },
+    },
+  ],
+  "escudo-da-luz-estelar": [
+    "light-shield",
+    3,
+    -1,
+    { skillBonuses: { perception: 5 } },
+  ],
+  "escudo-da-ira-vulcanica": [
+    "heavy-shield",
+    6,
+    -2,
+    { damageReductionByType: { fire: 10 } },
+  ],
+  "escudo-da-natureza-viva": [
+    "light-shield",
+    3,
+    -1,
+    { skillBonuses: { fortitude: 2 } },
+  ],
+  "escudo-do-grifo": ["heavy-shield", 4, -2],
+  "escudo-do-trovao": ["heavy-shield", 6, 0, { spaces: 1 }],
+};
+
+// Campos do item geral que não valem para armas e armaduras do catálogo.
+function gearFields(row) {
+  return Object.fromEntries(
+    Object.entries(row).filter(
+      ([key]) => !["category", "spaces"].includes(key),
+    ),
+  );
+}
+
+export function buildHeroesMagicWeapons(baseWeapons) {
+  const byId = new Map(baseWeapons.map((weapon) => [weapon.id, weapon]));
+
+  return heroesMagicWeaponsArmors
+    .filter(({ category }) => category === "magic-weapon")
+    .map((row) => {
+      const [baseId, attack, damage, extra = {}] = heroesMagicGearStats[row.id];
+      const base = byId.get(baseId);
+
+      if (!base) {
+        throw new Error(`Arma base não encontrada: ${baseId}.`);
+      }
+      return {
+        ...base,
+        ...gearFields(row),
+        baseId,
+        grade: row.grade,
+        magic: true,
+        specific: true,
+        attackBonus: attack || undefined,
+        damageBonus: damage || undefined,
+        ...extra,
+        sourcePage: row.sourcePage,
+        spaces: base.spaces,
+      };
+    });
+}
+
+export function buildHeroesMagicArmors(baseArmors) {
+  const byId = new Map(baseArmors.map((armor) => [armor.id, armor]));
+
+  return heroesMagicWeaponsArmors
+    .filter(({ category }) => category !== "magic-weapon")
+    .map((row) => {
+      const [baseId, defense, penalty, extra = {}] =
+        heroesMagicGearStats[row.id];
+      const base = byId.get(baseId);
+
+      if (!base) {
+        throw new Error(`Armadura base não encontrada: ${baseId}.`);
+      }
+      const { savingThrowBonuses, ...baseFields } = base;
+
+      return {
+        ...baseFields,
+        ...(savingThrowBonuses ? { savingThrowBonuses } : {}),
+        ...gearFields(row),
+        baseId,
+        category: base.category,
+        grade: row.grade,
+        magic: true,
+        specific: true,
+        defenseBonus: defense,
+        armorPenalty: penalty,
+        spaces: base.spaces,
+        ...extra,
+        sourcePage: row.sourcePage,
+      };
+    });
+}

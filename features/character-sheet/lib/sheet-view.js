@@ -66,6 +66,7 @@ import {
 } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/exegete-of-akzath.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { getEnchantment } from "@/features/character-sheet/lib/rules/enchantments.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 import {
@@ -589,7 +590,9 @@ const spacesLabel = (spaces) =>
 
 function weaponDetails(weapon) {
   return [
+    weapon.attackBonus && `Ataque +${weapon.attackBonus}`,
     weapon.damage && `Dano ${weapon.damage}`,
+    weapon.damageBonus && `Dano +${weapon.damageBonus}`,
     weapon.critical && `Crítico ${weapon.critical}`,
     weapon.range && `Alcance ${RANGE_LABELS[weapon.range] || weapon.range}`,
     DAMAGE_TYPE_LABELS[weapon.damageType],
@@ -629,13 +632,17 @@ function entryDescription(entry) {
   if (entry.type === "weapon") {
     return {
       details: weaponDetails(catalogItem),
-      description: catalogItem.description || "",
+      description: catalogItem.effect || catalogItem.description || "",
       spaces,
     };
   }
 
   if (entry.type === "armor") {
-    return { details: armorDetails(catalogItem), description: "", spaces };
+    return {
+      details: armorDetails(catalogItem),
+      description: catalogItem.effect || "",
+      spaces,
+    };
   }
 
   return {
@@ -652,6 +659,28 @@ const GROUP_LABELS = Object.freeze({
   ammunition: "Munição",
   custom: "Outros itens",
 });
+
+// Encantos da peça: nome e texto de cada um (os efeitos de ficha já entram
+// nos cálculos; o restante é só consulta).
+function describeEnchantments(ids) {
+  const lines = (ids || [])
+    .map((id) => getEnchantment(id))
+    .filter(Boolean)
+    .map(({ name, description }) => `${name}: ${description}`);
+
+  return lines.length ? `Encantos — ${lines.join(" ")}` : "";
+}
+
+function withEnchantments(description, ids) {
+  const text = describeEnchantments(ids);
+
+  return text
+    ? {
+        ...description,
+        description: [description.description, text].filter(Boolean).join(" "),
+      }
+    : description;
+}
 
 // Bônus de arma vindos da origem (proficiência, dano, ataque, ameaça).
 function annotateWeaponWithOrigin(description, entry, context) {
@@ -717,7 +746,16 @@ export function buildEquipmentList(
         quantity: 1,
         worn: true,
         details: armorDetails(worn),
-        description: "",
+        description: [
+          worn.effect,
+          describeEnchantments(
+            worn === armor
+              ? equipment?.armorEnchantmentIds
+              : equipment?.shieldEnchantmentIds,
+          ),
+        ]
+          .filter(Boolean)
+          .join(" "),
         spaces: Number.isFinite(worn.spaces) ? worn.spaces : null,
       });
     }
@@ -729,14 +767,25 @@ export function buildEquipmentList(
       name: getInventoryItemName(entry),
       quantity: entry.quantity ?? 1,
       worn: entry.type === "armor" && wornIds.includes(entry.id),
-      ...annotateWeaponWithOrigin(entryDescription(entry), entry, {
-        originEffects,
-        equipment,
-        classProficiencies,
-        alreadyProficient,
-        unproficientWeaponIds: equipmentLoad?.unproficientWeaponIds || [],
-        wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
-      }),
+      ...withEnchantments(
+        annotateWeaponWithOrigin(entryDescription(entry), entry, {
+          originEffects,
+          equipment,
+          classProficiencies,
+          alreadyProficient,
+          unproficientWeaponIds: equipmentLoad?.unproficientWeaponIds || [],
+          wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
+        }),
+        [
+          ...(entry.enchantmentIds || []),
+          ...(entry.type === "armor" && entry.id === armor?.id
+            ? equipment?.armorEnchantmentIds || []
+            : []),
+          ...(entry.type === "armor" && entry.id === shield?.id
+            ? equipment?.shieldEnchantmentIds || []
+            : []),
+        ],
+      ),
     });
   });
 
@@ -779,6 +828,7 @@ const REDUCTION_LABELS = Object.freeze({
   fire: "fogo",
   acid: "ácido",
   cut: "corte",
+  electricity: "eletricidade",
 });
 
 // Resistências e reduções de dano (equipamento e origem) para a aba Defesa.

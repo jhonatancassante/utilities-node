@@ -80,7 +80,12 @@ const BOOK_MATERIAL_PRICES = {
 };
 
 const fromBook = (entries) =>
-  entries.filter(({ source }) => source === SOURCE_THREATS_OF_ARTON);
+  entries.filter(
+    ({ source, magic, category }) =>
+      source === SOURCE_THREATS_OF_ARTON &&
+      !magic &&
+      !String(category).startsWith("magic-"),
+  );
 
 describe("Ameaças de Arton: armaduras e escudos (Tabela 3-2)", () => {
   const catalog = fromBook(armors);

@@ -17,6 +17,7 @@ import {
   getItemUseSlot,
 } from "@/features/character-sheet/lib/rules/equipment-use.js";
 import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
+import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { resolveOriginStartingEquipment } from "@/features/character-sheet/lib/rules/origin-equipment.js";
@@ -45,6 +46,13 @@ const catalogOptions = inventoryOptions.map((item) => ({
 
 // Material especial aplicável a uma entrada do inventário (armas e esotéricos).
 function getEntryMaterials(entry) {
+  const catalogWeapon =
+    entry.type === "weapon" && weapons.find(({ id }) => id === entry.id);
+
+  // Armas mágicas específicas já vêm prontas: não recebem material especial.
+  if (catalogWeapon?.specific) {
+    return [];
+  }
   const category =
     entry.type === "weapon"
       ? "weapon"
@@ -72,10 +80,29 @@ function getEntryEffectText(entry) {
   if (entry.type === "item") {
     return equipmentItems.find(({ id }) => id === entry.id)?.effect;
   }
+  if (entry.type === "weapon") {
+    return weapons.find(({ id }) => id === entry.id)?.effect;
+  }
 
   return entry.type === "armor"
     ? armors.find(({ id }) => id === entry.id)?.effect
     : undefined;
+}
+
+// Tipo de encanto aceito pela entrada (nenhum para itens mágicos específicos
+// e para peças de armadura/escudo, que são encantadas na seção de equipados).
+function getEntryEnchantmentKind(entry) {
+  if (entry.type === "armor") {
+    return null;
+  }
+  const catalog =
+    entry.type === "weapon"
+      ? weapons.find(({ id }) => id === entry.id)
+      : entry.type === "item"
+        ? equipmentItems.find(({ id }) => id === entry.id)
+        : null;
+
+  return getEnchantableKind(entry.type, catalog);
 }
 
 const emptyOriginChoices = Object.freeze({});
@@ -422,6 +449,10 @@ function EquipmentInventory({
               materialEffectText={getMaterialEffectText(item)}
               onMaterialChange={(materialId) =>
                 updateItemAt(index, { materialId })
+              }
+              enchantmentKind={getEntryEnchantmentKind(item)}
+              onEnchantmentsChange={(enchantmentIds) =>
+                updateItemAt(index, { enchantmentIds })
               }
               onQuantityChange={(quantity) =>
                 updateEquipment({

@@ -1,4 +1,6 @@
+import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
+import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.js";
 import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 
@@ -9,7 +11,7 @@ function describe(armor) {
 }
 
 function toMaterialOptions(piece) {
-  if (!piece) {
+  if (!piece || piece.specific) {
     return [];
   }
 
@@ -56,6 +58,14 @@ function EquippedGear({ equipment, onChange }) {
       ({ id, category }) => category === "shield" && id === equipment.shieldId,
     ),
   );
+  const armorPiece = armors.find(
+    ({ id, category }) => category !== "shield" && id === equipment.armorId,
+  );
+  const shieldPiece = armors.find(
+    ({ id, category }) => category === "shield" && id === equipment.shieldId,
+  );
+  const armorEnchantKind = getEnchantableKind("armor", armorPiece);
+  const shieldEnchantKind = getEnchantableKind("armor", shieldPiece);
 
   return (
     <InventoryGrid>
@@ -66,7 +76,13 @@ function EquippedGear({ equipment, onChange }) {
         emptyLabel="Nenhuma"
         options={toGearOptions(available(false, equipment.armorId))}
         selected={equipment.armorId}
-        onChange={(value) => onChange({ armorId: value, armorMaterialId: "" })}
+        onChange={(value) =>
+          onChange({
+            armorId: value,
+            armorMaterialId: "",
+            armorEnchantmentIds: [],
+          })
+        }
       />
       {armorMaterials.length > 0 && (
         <PowerChoiceList
@@ -79,6 +95,14 @@ function EquippedGear({ equipment, onChange }) {
           onChange={(value) => onChange({ armorMaterialId: value })}
         />
       )}
+      {armorEnchantKind && (
+        <EnchantmentPicker
+          kind={armorEnchantKind}
+          itemName={armorPiece.name}
+          selectedIds={equipment.armorEnchantmentIds || []}
+          onChange={(ids) => onChange({ armorEnchantmentIds: ids })}
+        />
+      )}
       <PowerChoiceList
         label="Escudo equipado"
         name="Escudo equipado"
@@ -87,7 +111,11 @@ function EquippedGear({ equipment, onChange }) {
         options={toGearOptions(available(true, equipment.shieldId))}
         selected={equipment.shieldId}
         onChange={(value) =>
-          onChange({ shieldId: value, shieldMaterialId: "" })
+          onChange({
+            shieldId: value,
+            shieldMaterialId: "",
+            shieldEnchantmentIds: [],
+          })
         }
       />
       {shieldMaterials.length > 0 && (
@@ -99,6 +127,14 @@ function EquippedGear({ equipment, onChange }) {
           options={shieldMaterials}
           selected={equipment.shieldMaterialId || ""}
           onChange={(value) => onChange({ shieldMaterialId: value })}
+        />
+      )}
+      {shieldEnchantKind && (
+        <EnchantmentPicker
+          kind={shieldEnchantKind}
+          itemName={shieldPiece.name}
+          selectedIds={equipment.shieldEnchantmentIds || []}
+          onChange={(ids) => onChange({ shieldEnchantmentIds: ids })}
         />
       )}
     </InventoryGrid>
