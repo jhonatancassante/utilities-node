@@ -382,3 +382,24 @@
 .addPartner {
   margin-top: 10px;
 }
+
+.proficienciesTitle {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.proficiencies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proficiencies li {
+  padding: 6px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  font-size: 0.78rem;
+}
