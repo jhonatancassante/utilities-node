@@ -182,4 +182,59 @@ describe("character-pdf", () => {
     expect(getCharacterPdfFileName("")).toBe("ficha-personagem-completa.pdf");
     expect(getCharacterPdfFileName("Ana", "compact")).toBe("ficha-ana.pdf");
   });
+
+  describe("experiência, parceiros e montarias", () => {
+    const withPartners = () => ({
+      ...makeCharacter(),
+      progressionSummary: {
+        classLevels: { arcanist: 1 },
+        partnerEntries: [
+          { id: "adepto", level: "veteran", skills: [] },
+          { id: "cavalo", level: "beginner", mounted: true },
+        ],
+      },
+    });
+
+    test("o modelo traz a experiência e separa parceiros de montarias", () => {
+      const model = buildCharacterPdfModel(withPartners());
+
+      expect(model.experience).toBe(0);
+      expect(model.partners.map(({ kind }) => kind)).toEqual([
+        "partner",
+        "mount",
+      ]);
+      expect(model.partners[0]).toMatchObject({
+        name: expect.any(String),
+        badge: "Veterano",
+      });
+      expect(model.partners[0].description).toMatch(/Iniciante:/);
+      expect(model.partners[0].description).toMatch(/Veterano:/);
+      expect(model.partners[0].description).not.toMatch(/Mestre:/);
+    });
+
+    test("os PDFs completo e resumido saem com parceiros e montarias", async () => {
+      const model = buildCharacterPdfModel(withPartners());
+      const full = await PDFDocument.load(await generateCharacterPdf(model));
+      const compact = await PDFDocument.load(
+        await generateCharacterPdf(model, { mode: "compact" }),
+      );
+
+      expect(full.getPageCount()).toBeGreaterThanOrEqual(2);
+      expect(compact.getPageCount()).toBeGreaterThanOrEqual(1);
+    });
+
+    test("com muitos parceiros, o excedente continua nas páginas seguintes", async () => {
+      const character = withPartners();
+      character.progressionSummary.partnerEntries = Array.from(
+        { length: 9 },
+        () => ({ id: "adepto", level: "beginner" }),
+      );
+      const bytes = await generateCharacterPdf(
+        buildCharacterPdfModel(character),
+        { mode: "compact" },
+      );
+
+      expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(1);
+    });
+  });
 });

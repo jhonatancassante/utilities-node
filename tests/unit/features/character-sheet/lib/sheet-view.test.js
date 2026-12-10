@@ -1,3 +1,4 @@
+import { buildPartnerGroups } from "@/features/character-sheet/lib/sheet-view.js";
 import { validateImageUrl } from "@/features/character-sheet/lib/rules/character-image.js";
 import {
   buildDefenseBreakdown,
@@ -176,5 +177,27 @@ describe("validateImageUrl", () => {
     "isso não é url",
   ])("recusa %s", (url) => {
     expect(validateImageUrl(url).valid).toBe(false);
+  });
+});
+
+describe("parceiros e montarias na ficha", () => {
+  test("separa parceiros de montarias e resume os níveis alcançados", () => {
+    const groups = buildPartnerGroups([
+      { id: "adepto", level: "veteran", skills: [] },
+      { id: "cavalo", level: "beginner", mounted: false },
+      { id: "inexistente", level: "beginner" },
+      { id: "adepto", level: "mestre-invalido" },
+    ]);
+
+    expect(groups.partners).toHaveLength(1);
+    expect(groups.mounts).toHaveLength(1);
+    expect(groups.partners[0].badge).toBe("Veterano");
+    expect(groups.partners[0].description).toMatch(/Veterano:/);
+    expect(groups.partners[0].description).not.toMatch(/Mestre:/);
+    expect(groups.mounts[0].details.join(" ")).toMatch(/Desmontado/);
+    expect(buildPartnerGroups(undefined)).toEqual({
+      partners: [],
+      mounts: [],
+    });
   });
 });

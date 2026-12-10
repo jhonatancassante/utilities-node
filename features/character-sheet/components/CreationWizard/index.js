@@ -143,6 +143,12 @@ function CreationWizard({
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const stepperRef = useRef(null);
   const dialogRef = useRef(null);
+  const bodyRef = useRef(null);
+
+  // Ao trocar de etapa, o conteúdo volta ao topo em vez de manter a rolagem.
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [stepIndex]);
 
   // Escape pede a confirmação de descarte, como o botão "Cancelar".
   useDialogFocus(dialogRef, { onEscape: () => setConfirmingCancel(true) });
@@ -287,6 +293,7 @@ function CreationWizard({
         {/* Na revisão não há campos; sem um foco, quem usa o teclado não
             consegue rolar o resumo. */}
         <div
+          ref={bodyRef}
           className={styles.body}
           {...(isLast
             ? { tabIndex: 0, role: "region", "aria-label": "Revisão da ficha" }
