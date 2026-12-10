@@ -1,6 +1,11 @@
 import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-powers.js";
 import { minorGrantedPowerEntries } from "./books/deuses-de-arton/minor-deities.js";
-import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
+import { minorGodsGrantedPowerEntries } from "./books/deuses-menores/minor-deities.js";
+import {
+  SOURCE_BASE_BOOK,
+  SOURCE_GODS_OF_ARTON,
+  SOURCE_MINOR_GODS,
+} from "./sources.js";
 
 const entries = [
   ["afinidade-com-a-tormenta", "Afinidade com a Tormenta", ["aharadak"]],
@@ -308,6 +313,32 @@ const godsOfArtonGrantedPowers = [
   },
 ]);
 
+const minorGodsGrantedPowers = minorGodsGrantedPowerEntries.map(
+  ([id, name, deities, description, extras, sourcePage]) => [
+    id,
+    {
+      id,
+      name,
+      source: SOURCE_MINOR_GODS,
+      sourcePage,
+      category: "granted",
+      minorDeity: true,
+      keyAttribute: "wisdom",
+      description,
+      deities,
+      additionalRequirement: null,
+      ...(extras.grantedSpells
+        ? {
+            grantedSpells: extras.grantedSpells,
+            ...(extras.spellAttribute
+              ? { spellAttribute: extras.spellAttribute }
+              : {}),
+          }
+        : {}),
+    },
+  ],
+);
+
 function buildRequirements({ deities, additionalRequirement }) {
   const deityRequirement = { any: deities.map((deity) => ({ deity })) };
 
@@ -318,17 +349,19 @@ function buildRequirements({ deities, additionalRequirement }) {
 
 export const grantedPowers = Object.freeze(
   Object.fromEntries(
-    [...baseGrantedPowers, ...godsOfArtonGrantedPowers].map(
-      ([id, { deities, additionalRequirement, ...power }]) => [
-        id,
-        {
-          ...power,
-          requirements: buildRequirements({ deities, additionalRequirement }),
-          ...(mutuallyExclusivePowerIds[id]
-            ? { mutuallyExclusiveWith: mutuallyExclusivePowerIds[id] }
-            : {}),
-        },
-      ],
-    ),
+    [
+      ...baseGrantedPowers,
+      ...godsOfArtonGrantedPowers,
+      ...minorGodsGrantedPowers,
+    ].map(([id, { deities, additionalRequirement, ...power }]) => [
+      id,
+      {
+        ...power,
+        requirements: buildRequirements({ deities, additionalRequirement }),
+        ...(mutuallyExclusivePowerIds[id]
+          ? { mutuallyExclusiveWith: mutuallyExclusivePowerIds[id] }
+          : {}),
+      },
+    ]),
   ),
 );

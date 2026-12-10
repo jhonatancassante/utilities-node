@@ -1,6 +1,10 @@
 import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
 import { minorDeities } from "./books/deuses-de-arton/minor-deities.js";
 import {
+  minorGodsDeities,
+  minorGodsGrantedPowerEntries,
+} from "./books/deuses-menores/minor-deities.js";
+import {
   heroesClassDevotees,
   heroesRaceDevotees,
 } from "./books/deuses-de-arton/heroes-devotees.js";
@@ -9,7 +13,10 @@ import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-
 // Poderes concedidos de Deuses de Arton, agrupados por divindade.
 const godsOfArtonPowersByDeity = {};
 
-for (const [powerId, , deityIds] of godsOfArtonGrantedPowerEntries) {
+for (const [powerId, , deityIds] of [
+  ...godsOfArtonGrantedPowerEntries,
+  ...minorGodsGrantedPowerEntries,
+]) {
   for (const deityId of deityIds) {
     (godsOfArtonPowersByDeity[deityId] ||= []).push(powerId);
   }
@@ -414,7 +421,11 @@ const baseDeities = {
 
 export const deities = Object.freeze(
   Object.fromEntries(
-    Object.entries({ ...baseDeities, ...minorDeities }).map(([id, deity]) => [
+    Object.entries({
+      ...baseDeities,
+      ...minorDeities,
+      ...minorGodsDeities,
+    }).map(([id, deity]) => [
       id,
       {
         source: deity.minor ? SOURCE_GODS_OF_ARTON : SOURCE_BASE_BOOK,
@@ -426,8 +437,10 @@ export const deities = Object.freeze(
           heroesClassDevotees,
         ),
         grantedPowers: [
-          ...deity.grantedPowers,
-          ...(godsOfArtonPowersByDeity[id] || []),
+          ...new Set([
+            ...deity.grantedPowers,
+            ...(godsOfArtonPowersByDeity[id] || []),
+          ]),
         ],
       },
     ]),
