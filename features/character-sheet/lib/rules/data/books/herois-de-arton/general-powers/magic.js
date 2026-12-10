@@ -1,0 +1,132 @@
+import { entry } from "./helper.js";
+
+// Poderes de magia (Heróis de Arton, pp. 82–83). Os que são aprimoramentos
+// têm o custo no texto; o motor não aplica o aprimoramento a magias.
+export const heroesMagicPowers = [
+  entry(
+    "barreira-mistica",
+    "Barreira Mística",
+    "magic",
+    {},
+    "Você usa a energia residual da conjuração de feitiços para materializar escudos capazes de protegê-lo de ataques físicos. Quando lança uma magia, você pode gastar 1 PM. Se fizer isso, você recebe +4 na Defesa até o início do seu próximo turno.",
+    82,
+  ),
+  entry(
+    "esoterismo",
+    "Esoterismo",
+    "magic",
+    { spellCircle: 2 },
+    "Quando lança uma magia, você pode pagar 2 PM para canalizá-la através de dois itens esotéricos diferentes simultaneamente, recebendo os benefícios de ambos.",
+    82,
+  ),
+  entry(
+    "estilo-esoterico",
+    "Estilo Esotérico",
+    "magic",
+    {
+      all: [
+        { trainedSkill: "fight" },
+        { trainedSkill: "mysticism" },
+        { minLevel: 5 },
+      ],
+    },
+    "Uma vez por rodada, quando faz a ação agredir em corpo a corpo enquanto empunha um item esotérico, você pode gastar 2 PM para lançar uma magia como uma ação livre. A magia precisa ter execução original de movimento, padrão ou completa.",
+    82,
+  ),
+  entry(
+    "encantar-itens-menores",
+    "Encantar Itens Menores",
+    "magic",
+    {
+      all: [
+        { spellCircle: 3 },
+        {
+          any: [{ trainedSkill: "mysticism" }, { trainedSkill: "religion" }],
+        },
+      ],
+    },
+    "Você pode encantar itens mágicos menores permanentes. Fazer isso segue as mesmas regras para fabricar esses itens, mas você usa Misticismo (se lança magias arcanas) ou Religião (se lança magias divinas) no lugar de Ofício e precisa já possuir o item base (você não fabrica o item, apenas adiciona os efeitos mágicos a ele).",
+    82,
+  ),
+  entry(
+    "encantar-itens-medios",
+    "Encantar Itens Médios",
+    "magic",
+    { all: [{ spellCircle: 4 }, { power: "encantar-itens-menores" }] },
+    "Como Encantar Itens Menores, mas você pode encantar itens médios.",
+    83,
+  ),
+  entry(
+    "encantar-itens-maiores",
+    "Encantar Itens Maiores",
+    "magic",
+    { all: [{ spellCircle: 5 }, { power: "encantar-itens-medios" }] },
+    "Como Encantar Itens Menores, mas você pode encantar itens maiores.",
+    83,
+  ),
+  entry(
+    "especializacao-em-magia",
+    "Especialização em Magia",
+    "magic",
+    { power: "foco-em-magia" },
+    "Escolha uma magia que possa lançar. A CD para resistir a essa magia aumenta em +2. Pré-requisito (conferir): Foco em Magia com a magia escolhida. A magia escolhida não é modelada pelo motor; anote-a à mão.",
+    83,
+    { repeatable: true },
+  ),
+  entry(
+    "explosao-fulgente",
+    "Explosão Fulgente",
+    "magic",
+    { classFeature: "spellcasting" },
+    "Aprimoramento. Suas chamas mágicas emitem um brilho intenso. Um alvo que falhe no teste de resistência fica cego por 1 rodada (ou ofuscado, se já ficou cego por este aprimoramento nessa cena). Este aprimoramento só pode ser aplicado em magias que causam dano de fogo e permitem testes de resistência. Custo: +1 PM.",
+    83,
+  ),
+  entry(
+    "genese-elemental",
+    "Gênese Elemental",
+    "magic",
+    { spellCircle: 2 },
+    "Aprimoramento. Além do normal, a magia cria 1d4 (+1 por círculo) capangas elementais Pequenos em espaços desocupados adjacentes ao alvo ou dentro da área de efeito da magia (deslocamento 9m, Defesa 15, dano 1d6+1 do tipo da magia, imunidade a atordoamento, cansaço, dano do seu elemento, dano não letal, efeitos de metabolismo e paralisia). Eles desaparecem quando são reduzidos a 0 PV ou no fim da cena. Custo: +3 PM.",
+    83,
+  ),
+  entry(
+    "magia-dividida",
+    "Magia Dividida",
+    "magic",
+    { spellCircle: 2 },
+    "Aprimoramento. A área da magia é dividida em duas, cada uma com metade do tamanho da original, que não podem se sobrepor. Por exemplo, uma Bola de Fogo (raio de 6m) pode ser dividida em duas áreas com 3m de raio. Custo: +2 PM.",
+    83,
+  ),
+  entry(
+    "magia-suspensa",
+    "Magia Suspensa",
+    "magic",
+    { spellCircle: 2 },
+    "Quando lança uma magia com execução de ação de movimento ou padrão, você pode aumentar sua execução para uma ação completa ou para 2 ou 3 rodadas. Se fizer isso, a CD para resistir à magia aumenta respectivamente em +1, +2 ou +5.",
+    83,
+  ),
+  entry(
+    "miasma-toxico",
+    "Miasma Tóxico",
+    "magic",
+    { classFeature: "spellcasting" },
+    "Aprimoramento. A magia exala vapores nocivos. Um alvo que falhe no teste de resistência fica enjoado por 1 rodada. Este aprimoramento só pode ser aplicado em magias que causam dano de ácido e permitem testes de resistência. Custo: +1 PM.",
+    83,
+  ),
+  entry(
+    "prisao-gelida",
+    "Prisão Gélida",
+    "magic",
+    { classFeature: "spellcasting" },
+    "Aprimoramento. A magia cobre os alvos com cristais de gelo. Um alvo que falhe no teste de resistência fica enredado por 1 rodada. Este aprimoramento só pode ser aplicado em magias que causam dano de frio e permitem testes de resistência. Custo: +1 PM.",
+    83,
+  ),
+  entry(
+    "trovao-retumbante",
+    "Trovão Retumbante",
+    "magic",
+    { classFeature: "spellcasting" },
+    "Aprimoramento. A magia emite um estrondo poderoso. Um alvo que falhe no teste de resistência fica caído (apenas uma vez por cena) e surdo. Este aprimoramento só pode ser aplicado em magias que causam dano de eletricidade e permitem testes de resistência. Custo: +1 PM.",
+    83,
+  ),
+];

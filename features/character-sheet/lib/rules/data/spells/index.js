@@ -1,4 +1,5 @@
 import { godsOfArtonSpells } from "../books/deuses-de-arton/spells.js";
+import { heroesOfArtonSpells } from "../books/herois-de-arton/spells.js";
 import { threatsOfArtonSpells } from "../books/ameacas-de-arton/spells.js";
 import { SOURCE_BASE_BOOK } from "../sources.js";
 import { circle1Spells } from "./circle-1.js";
@@ -77,6 +78,7 @@ export const spells = Object.freeze([
   ...createSpellEntries("divine"),
   ...threatsOfArtonSpells,
   ...godsOfArtonSpells,
+  ...heroesOfArtonSpells,
 ]);
 
 export function getAvailableSpells({ type, maximumCircle, schools = [] }) {

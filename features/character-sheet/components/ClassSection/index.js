@@ -3,6 +3,7 @@ import FieldError from "@/components/FieldError";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
+import TrainerCompanionFields from "@/features/character-sheet/components/TrainerCompanionFields";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import {
   skillOptions,
@@ -53,6 +54,25 @@ function ClassSection({ character }) {
           />
           <FieldError id="initial-specialist-error">
             {getFieldErrors("especialista").join(" ")}
+          </FieldError>
+        </SheetSubSection>
+      )}
+
+      {draft.classId === "trainer" && (
+        <SheetSubSection>
+          <h3>Melhor amigo</h3>
+          <SheetHelper>
+            Seu melhor amigo é um parceiro iniciante com ficha completa. Defina
+            o tipo, o tamanho, a arma natural, três perícias e dois truques.
+          </SheetHelper>
+          <TrainerCompanionFields
+            value={draft.classFeatureChoices?.companion || {}}
+            onChange={(value) =>
+              actions.setClassFeatureChoice("companion", value)
+            }
+          />
+          <FieldError id="initial-trainer-error">
+            {getFieldErrors("melhor amigo").join(" ")}
           </FieldError>
         </SheetSubSection>
       )}

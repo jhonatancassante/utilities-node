@@ -60,6 +60,9 @@ function ProgressionOverview({ progress }) {
                   ([id]) => id === choice.explorer.terrainId,
                 )?.[1] || choice.explorer.terrainId;
               description = `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"}; bônus atual +${progression.explorerTerrainBonuses?.[choice.explorer.terrainId] || 0})`;
+            } else if (choice.variantChoice) {
+              const variantChoice = classes[choice.classId]?.featureChoice;
+              description = `${variantChoice?.label || "Escolha"}: ${variantChoice?.options.find(({ id }) => id === choice.variantChoice.value)?.name || choice.variantChoice.value}`;
             } else if (choice.knightPath) {
               description = `Caminho do Cavaleiro: ${choice.knightPath === "bastion" ? "Bastião" : "Montaria"}`;
             } else if (choice.paladinBlessing) {

@@ -1,4 +1,5 @@
 import { SOURCE_BASE_BOOK } from "./sources.js";
+import { heroesTormentaPowers } from "./books/herois-de-arton/general-powers/index.js";
 
 const tormentaPowerDescriptions = {
   "anatomia-insana":
@@ -72,8 +73,8 @@ const entries = [
   ["visco-rubro", "Visco Rubro", 0],
 ];
 
-export const tormentaPowers = Object.freeze(
-  Object.fromEntries(
+export const tormentaPowers = Object.freeze({
+  ...Object.fromEntries(
     entries.map(([id, name, minimumPowers, additionalRequirement]) => [
       id,
       {
@@ -95,4 +96,5 @@ export const tormentaPowers = Object.freeze(
       },
     ]),
   ),
-);
+  ...heroesTormentaPowers,
+});

@@ -1,10 +1,14 @@
 import { classFeatureDescriptions } from "./class-feature-descriptions.js";
+import {
+  classVariantDefinitions,
+  DEFAULT_VARIANT_POWER_LEVELS,
+} from "./books/herois-de-arton/class-variants.js";
 
 const classPowerLevels = Object.freeze(
   Array.from({ length: 19 }, (_, index) => index + 2),
 );
 
-export const classProgressions = Object.freeze({
+const baseProgressions = {
   arcanist: {
     classPowerLevels,
     featuresByLevel: {
@@ -116,6 +120,25 @@ export const classProgressions = Object.freeze({
       13: ["spells-circle-4"],
       17: ["spells-circle-5"],
       20: ["hallowed-ground"],
+    },
+  },
+  trainer: {
+    classPowerLevels,
+    featuresByLevel: {
+      1: ["trainer-direct", "best-friend-2"],
+      2: ["tame-creature-2d8"],
+      4: ["best-friend-3"],
+      5: ["tame-creature-scene", "specialized-training"],
+      6: ["tame-creature-4d8", "combat-synchrony"],
+      7: ["best-friend-4"],
+      8: ["tame-creature-day"],
+      10: ["tame-creature-6d8", "best-friend-5"],
+      13: ["best-friend-6"],
+      14: ["tame-creature-8d8"],
+      16: ["best-friend-7"],
+      18: ["tame-creature-10d8"],
+      19: ["best-friend-8"],
+      20: ["perfect-synchrony"],
     },
   },
   druid: {
@@ -232,6 +255,23 @@ export const classProgressions = Object.freeze({
       20: ["holy-avenger"],
     },
   },
+};
+
+export const classProgressions = Object.freeze({
+  ...baseProgressions,
+  ...Object.fromEntries(
+    classVariantDefinitions.map((definition) => [
+      definition.id,
+      {
+        classPowerLevels:
+          definition.classPowerLevels || DEFAULT_VARIANT_POWER_LEVELS,
+        featuresByLevel: definition.featuresByLevel,
+        canCastInLightArmorWithoutCheck:
+          baseProgressions[definition.baseClassId]
+            ?.canCastInLightArmorWithoutCheck,
+      },
+    ]),
+  ),
 });
 
 export function getClassLevelFeatures(classId, level) {
@@ -249,6 +289,9 @@ export function getClassLevelFeatures(classId, level) {
   const featureDetails = features.map((featureId) => {
     const definition =
       classFeatureDescriptions[`${classId}:${featureId}`] ??
+      classFeatureDescriptions[
+        `${classVariantDefinitions.find(({ id }) => id === classId)?.baseClassId}:${featureId}`
+      ] ??
       classFeatureDescriptions[featureId];
 
     if (!definition) {

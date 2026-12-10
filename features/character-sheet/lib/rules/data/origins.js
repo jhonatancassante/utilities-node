@@ -1,4 +1,4 @@
-import { atlasOrigins } from "./books/atlas-de-arton/origins.js";
+import { specialOrigins } from "./special-origins.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
 const baseOrigins = [
@@ -296,7 +296,7 @@ const baseOrigins = [
 
 // Origens regionais: um único benefício fixo (registrado como poder de origem
 // de mesmo id) mais os poderes que a origem concede.
-const regionalOrigins = atlasOrigins.map((origin) => ({
+const regionalOrigins = specialOrigins.map((origin) => ({
   ...origin,
   powers: [origin.id, ...(origin.effects.grantedPowers || [])],
 }));

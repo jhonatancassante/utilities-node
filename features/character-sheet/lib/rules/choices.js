@@ -16,6 +16,30 @@ import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js"
 import { distinctionPowers as distinctionPowersById } from "./data/books/deuses-de-arton/distinctions/index.js";
 
 function describeMissingRequirement(requirement) {
+  if (requirement.specialGroup) {
+    return `povo ${requirement.specialGroup}`;
+  }
+
+  if (requirement.classPath) {
+    return `caminho ${requirement.classPath.classId}: ${requirement.classPath.paths.join(" ou ")}`;
+  }
+
+  if (requirement.races) {
+    return `raça ${requirement.races.join(" ou ")}`;
+  }
+
+  if (requirement.notRaces) {
+    return `raça diferente de ${requirement.notRaces.join(" ou ")}`;
+  }
+
+  if (requirement.raceChoice) {
+    return `${requirement.raceChoice.key} ${requirement.raceChoice.values.join(" ou ")}`;
+  }
+
+  if (requirement.attributeMaximum) {
+    return `${requirement.attributeMaximum} ${requirement.maximum} ou menor`;
+  }
+
   if (requirement.divineStatus) {
     return `status divino ${requirement.divineStatus}`;
   }
@@ -115,6 +139,47 @@ function evaluateSingleRequirement(requirement, character) {
       : [
           `um dos seguintes requisitos: ${alternatives.map((items) => items.join(", ")).join(" ou ")}`,
         ];
+  }
+
+  if (
+    requirement.specialGroup &&
+    character.specialDevoteeGroup !== requirement.specialGroup
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.classPath &&
+    !requirement.classPath.paths.includes(
+      character.classPaths?.[requirement.classPath.classId],
+    )
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.races && !requirement.races.includes(character.raceId)) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.notRaces && requirement.notRaces.includes(character.raceId)) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.raceChoice &&
+    !requirement.raceChoice.values.includes(
+      character.raceChoices?.[requirement.raceChoice.key],
+    )
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.attributeMaximum &&
+    (character.attributes?.[requirement.attributeMaximum] ?? 0) >
+      requirement.maximum
+  ) {
+    return [describeMissingRequirement(requirement)];
   }
 
   if (requirement.minLevel && (character.level || 1) < requirement.minLevel) {
@@ -469,6 +534,7 @@ export function resolveOriginBenefits({
   selectedSkills = [],
   selectedPowers = [],
   specialSelections = {},
+  benefitCount = 2,
 }) {
   const origin = origins.find(({ id }) => id === originId);
 
@@ -511,8 +577,12 @@ export function resolveOriginBenefits({
       );
     }
   } else {
-    if (selectedSkills.length + selectedPowers.length !== 2) {
-      errors.push("Escolha exatamente dois benefícios da origem.");
+    if (selectedSkills.length + selectedPowers.length !== benefitCount) {
+      errors.push(
+        benefitCount === 1
+          ? "Escolha exatamente um benefício da origem (adolescente)."
+          : "Escolha exatamente dois benefícios da origem.",
+      );
     }
 
     if (hasRepeatedSkills(selectedSkills)) {
@@ -636,6 +706,15 @@ export const PAIR_RACE_CHOICES = Object.freeze([
   "dragonBlessings",
   "flockTalents",
 ]);
+// Escolhas de três opções diferentes (presentes de magia e de caos do duende).
+export const TRIPLE_RACE_CHOICES = Object.freeze(["fairyGifts"]);
+
+export const getRaceChoiceCount = (choiceId) =>
+  TRIPLE_RACE_CHOICES.includes(choiceId)
+    ? 3
+    : PAIR_RACE_CHOICES.includes(choiceId)
+      ? 2
+      : 1;
 
 // Nome da escolha nas mensagens de erro (o padrão é o próprio id).
 const RACE_CHOICE_ERROR_NAMES = Object.freeze({
@@ -648,6 +727,9 @@ const RACE_CHOICE_ERROR_NAMES = Object.freeze({
   golemSize: "o tamanho do golem",
   energySource: "a fonte de energia",
   heritage: "a herança planar",
+  duendeNature: "a natureza do duende",
+  duendeSize: "o tamanho do duende",
+  animalAttribute: "o atributo da natureza animal",
 });
 
 const ENERGY_SOURCE_ERROR_NAMES = Object.freeze({
@@ -826,6 +908,36 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       // Escolha opcional (maravilha mecânica): vazio significa "nenhuma".
       if (race.optionalChoices?.includes(choiceId) && !value) {
+        continue;
+      }
+
+      if (TRIPLE_RACE_CHOICES.includes(choiceId)) {
+        if (
+          !Array.isArray(value) ||
+          value.length !== 3 ||
+          new Set(value).size !== 3
+        ) {
+          errors.push("Escolha exatamente três presentes diferentes.");
+          continue;
+        }
+
+        if (value.some((option) => !allowedValues.includes(option))) {
+          errors.push("Um dos presentes não está disponível para o duende.");
+          continue;
+        }
+
+        const powerError = validateTierPowers(
+          race,
+          choiceId,
+          value,
+          selections,
+        );
+        if (powerError) {
+          errors.push(powerError);
+          continue;
+        }
+
+        selected[choiceId] = value;
         continue;
       }
 
@@ -1124,6 +1236,7 @@ export function canChooseDeity({
   gender,
   specialDevoteeGroup,
   lenaClericHasGivenBirth = false,
+  openDevotions = false,
 }) {
   const deity = deitiesById[deityId];
 
@@ -1172,6 +1285,13 @@ export function canChooseDeity({
           "Uma clériga de Lena precisa ter dado à luz ao menos uma vez antes de receber poderes divinos.",
       };
     }
+  }
+
+  // Devoções abertas (Heróis de Arton, p. 281): qualquer divindade aceita
+  // qualquer devoto, independente de raça ou classe. As exigências de gênero
+  // e de povo da própria divindade continuam valendo.
+  if (openDevotions) {
+    return { eligible: true, reason: null };
   }
 
   // Druidas e paladinos só podem ser devotos de certos deuses, qualquer que

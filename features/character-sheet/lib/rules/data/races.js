@@ -6,6 +6,12 @@ import {
 import { raceFeatureDescriptions } from "./race-feature-descriptions.js";
 import { createThreatsOfArtonRaces } from "./books/ameacas-de-arton/races.js";
 import { extendGolemRace } from "./books/ameacas-de-arton/golem-variants.js";
+import {
+  createHeroesOfArtonRaces,
+  duendeNatures,
+  duendeSizes,
+  resolveDuende,
+} from "./books/herois-de-arton/races.js";
 
 const baseRaces = Object.freeze({
   human: {
@@ -479,6 +485,7 @@ export const races = Object.freeze({
   ...baseRaces,
   golem: extendGolemRace(baseRaces.golem),
   ...createThreatsOfArtonRaces(baseRaces),
+  ...createHeroesOfArtonRaces(),
 });
 
 function sumModifiers(...sets) {
@@ -498,8 +505,34 @@ function sumModifiers(...sets) {
  * golem desperto, Ameaças de Arton p. 134). Sem escolhas, devolve a raça
  * como está: o golem do Livro Base é o golem de ferro médio.
  */
+const SIZE_STEPS = ["tiny", "small", "medium", "large", "huge", "colossal"];
+
+// Criança (idades variadas, Heróis de Arton p. 288): uma categoria de tamanho
+// menor que o padrão da raça. Raças Minúsculas não mudam.
+function applySmallerSize(race, choices) {
+  if (!race || !choices?.ageSmaller) {
+    return race;
+  }
+
+  const size = race.traits?.size || "medium";
+  const smaller = SIZE_STEPS[Math.max(0, SIZE_STEPS.indexOf(size) - 1)];
+
+  return smaller === size
+    ? race
+    : { ...race, traits: { ...race.traits, size: smaller } };
+}
+
 export function resolveRaceVariant(raceId, choices = {}) {
+  return applySmallerSize(resolveRaceVariantBase(raceId, choices), choices);
+}
+
+function resolveRaceVariantBase(raceId, choices = {}) {
   const race = races[raceId];
+
+  if (raceId === "duende") {
+    return resolveDuende(race, choices);
+  }
+
   const variants = race?.variants;
 
   if (!variants) {
@@ -607,6 +640,33 @@ export function getRaceFeatureDetails(raceId, choices = null) {
 
     return { id: resolvedId, ...definition };
   });
+
+  if (raceId === "duende") {
+    const nature = duendeNatures[choices?.duendeNature];
+    const size = duendeSizes[choices?.duendeSize];
+
+    return [
+      ...details,
+      ...(nature
+        ? [
+            {
+              id: `duende-nature-${nature.id}`,
+              name: `Natureza: ${nature.name}`,
+              description: nature.description,
+            },
+          ]
+        : []),
+      ...(size
+        ? [
+            {
+              id: `duende-size-${size.id}`,
+              name: `Tamanho: ${size.name}`,
+              description: size.description,
+            },
+          ]
+        : []),
+    ];
+  }
 
   if (!heritage) {
     return details;

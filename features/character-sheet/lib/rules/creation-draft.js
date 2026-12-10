@@ -1,4 +1,8 @@
 import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  assignKhalmyrValue,
+  KHALMYR_DEFAULT_ASSIGNMENT,
+} from "@/features/character-sheet/lib/rules/attributes.js";
 import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
 import {
   getExpectedOriginPowers,
@@ -25,6 +29,12 @@ export const initialDraft = {
   classId: "warrior",
   originId: "acolyte",
   deityId: "",
+  openDevotions: false,
+  openRaces: false,
+  openRaceAttributes: [],
+  ageBracket: "young",
+  ageComplications: [],
+  agePower: "",
   specialDevoteeGroup: "",
   lenaClericHasGivenBirth: false,
   worshipGood: false,
@@ -87,6 +97,9 @@ const ATTRIBUTE_DEPENDENT_KEYS = [
   "baseAttributes",
   "raceSelections",
   "raceId",
+  "openRaces",
+  "openRaceAttributes",
+  "ageBracket",
 ];
 
 // Perícias extras de Inteligência dependem do modificador do atributo. Se
@@ -211,8 +224,33 @@ function reduceDraft(draft, action) {
       return {
         ...draft,
         attributeMethod: action.attributeMethod,
+        // Khalmyr parte de uma distribuição válida; os demais métodos mantêm
+        // os valores atuais.
+        baseAttributes:
+          action.attributeMethod === "khalmyr"
+            ? { ...KHALMYR_DEFAULT_ASSIGNMENT }
+            : draft.baseAttributes,
         rolledAttributeResults: [],
         ...resetRolls(),
+      };
+
+    case "setAgeBracket":
+      // Trocar de faixa etária refaz as escolhas que dependem dela.
+      return {
+        ...draft,
+        ageBracket: action.ageBracket,
+        ageComplications: [],
+        agePower: "",
+      };
+
+    case "assignKhalmyr":
+      return {
+        ...draft,
+        baseAttributes: assignKhalmyrValue(
+          draft.baseAttributes,
+          action.attribute,
+          action.value,
+        ),
       };
 
     case "setRolledResults":
@@ -275,6 +313,9 @@ function reduceDraft(draft, action) {
         imageUrl: draft.imageUrl,
         classId: draft.classId,
         originId: raceAllowsOrigin(action.raceId) ? draft.originId : "",
+        openDevotions: draft.openDevotions,
+        openRaces: draft.openRaces,
+        ageBracket: draft.ageBracket,
         attributeMethod: draft.attributeMethod,
         attributeRolls: draft.attributeRolls,
         rolledAttributeResults: draft.rolledAttributeResults,

@@ -45,9 +45,10 @@ Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suple
 - Livros incluídos: **Ameaças de Arton** (`ameacas-de-arton`): 28 raças, 4 armaduras, 44 itens, 8 materiais especiais, 2 melhorias e 7 magias.
 - **Atlas de Arton** (`atlas-de-arton`): as 66 origens regionais do apêndice (pp. 470–479). O livro não traz outras regras de jogo.
 - **Deuses de Arton** (`deuses-de-arton`): devoção, poderes concedidos e demais regras divinas (veja "Deuses de Arton" abaixo).
+- **Heróis de Arton** (`herois-de-arton`): raças, classes, distinções, equipamentos e regras opcionais (veja "Heróis de Arton" abaixo).
 - Para adicionar um livro: registre a fonte em `bookSources`, crie a pasta `books/<id>/`, mescle os catálogos e escreva testes cujo _fixture_ seja o texto do livro (um por categoria).
 - O filtro de livros da criação (`hooks/use-source-filter.js` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.js` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
-- O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`).
+- O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`) ou em trio (`fairyGifts`).
 
 ### Limitações conhecidas (Ameaças de Arton)
 
@@ -143,3 +144,105 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - A natureza do deus jogável é fixa em "mortal ascendido". Um deus menor mantém os círculos que já lança; só a dádiva Milagre os amplia.
 - Devotos de deus menor em classes divinas só lançam até o círculo máximo que o deus oferece (p. 231). Esse círculo é por deus e não está listado neste livro, então o limite não é aplicado e `maxSpellCircle` fica reservado em `minor-deities.js`.
 - A unicidade do paladino único e a condição "digno" de Rhumnam, da Toga e da Coroa ficam a critério da mesa.
+
+## Heróis de Arton
+
+### Raças (cap. 1, pp. 8–15)
+
+- **Duende, eiradaan, galokk, meio-elfo e sátiro** (`data/books/herois-de-arton/races.js`). Os ids `duende`, `eiradaan`, `galokk` e `satyr` já estavam reservados nas listas de devotos de Deuses de Arton, então as divindades passam a aceitá-los. O meio-elfo (`half-elf`) aceita qualquer devoção.
+- **Duende**: natureza (animal, vegetal ou mineral), tamanho (Minúsculo a Grande, que define deslocamento, tamanho e o –1 em Força ou Destreza), dois dons de atributo, +1 em um atributo se for animal e três presentes de magia e de caos. Os 12 presentes são poderes de raça (`race-powers.js`) e, nos níveis, entram no lugar de um poder de classe, um por patamar. O motor calcula bônus de perícia (Língua da Natureza), deslocamento de voo (Voo: base +6 m) e magias concedidas (Enfeitiçar, Invisibilidade e as da Afinidade Elemental). O resto é texto.
+- **Eiradaan**: Misticismo usa Sabedoria (`traits.skillAttributes`). **Galokk**: Grande, Intimidação com Força, +1 em um atributo e uma perícia treinada. **Meio-elfo**: +1 em perícias de Carisma e +1 PM a cada nível ímpar (`traits.manaPerOddLevel`). **Sátiro**: deslocamento 12 m, Atuação e Fortitude +2 e as magias do Instrumentista Mágico na lista de magias concedidas.
+
+#### Limitações conhecidas (raças)
+
+- Duende: a criação aleatória ("Sonhos Malucos", +2 PM) não é modelada, e a aversão a ferro e a sinos, o tabu e a natureza vegetal ou mineral ficam descritivos.
+- Eiradaan: a Magia Instintiva (Sabedoria como atributo-chave de magias arcanas) só vale para Misticismo; o +1 PM nos aprimoramentos e a Canção da Melancolia ficam descritivos.
+- Meio-elfo: a Ambição Herdada escolhe só um poder geral (não um poder único de origem).
+
+### Classe Treinador (cap. 1, pp. 16–21)
+
+- **Classe e progressão** (`data/classes.js`, `data/class-progressions.js`, `data/books/herois-de-arton/class-feature-descriptions.js`): PV 12 + 3 por nível, 4 PM por nível, Adestramento e Vontade fixos e 4 perícias a escolher. Poder de treinador a partir do 2º nível. O id `trainer` já estava reservado nas listas de devotos de Deuses de Arton, então Allihanna, Megalokk, Nimb, Oceano, Tenebra e Wynna passam a aceitá-lo.
+- **Poderes** (`data/books/herois-de-arton/class-powers/trainer.js`): os 21 poderes de treinador, com pré-requisitos de nível, de poder (Domador Lendário), do Treino Especializado (Líder da Matilha) e de melhor amigo montaria (Investida Conjunta). Aumento de Atributo funciona como nas outras classes (um por patamar para cada atributo). Convocar Enxame ensina Enxame de Pestes.
+- **Melhor amigo** (`data/books/herois-de-arton/trainer.js`, `lib/rules/trainer.js`): tipo (animal, construto, espírito, monstro ou morto-vivo), tamanho, tipo de dano da arma natural, três perícias, energia do espírito e os 22 truques, com pré-requisitos de tipo, nível, tamanho, outros truques e número de armas naturais, além das escolhas de cada truque (manobra, magia de 1º círculo, tipo de sopro, deslocamento, atributos do Condicionamento Especial). Os truques entram na criação (2), nos níveis 4, 7, 10, 13, 16 e 19, pelo Treino Intensivo (níveis 5 e 11) e pelo poder Ensinar Truque. Condicionamento Especial e Deslocamento Especial respeitam os limites do livro.
+- **Treino Especializado** (5º nível): Conquistar pelos Números cria o segundo melhor amigo; Treino Intensivo dá +4 PV por nível, RD e truques extras.
+- **Ficha do melhor amigo** (aba "Melhor amigo"): atributos (base For 1, Des 1, Con 1, Int –4, Sab 1, Car 0, mais tipo, Amigão e Condicionamento), PV, Defesa (com o Carisma do treinador), RD, deslocamentos, perícias treinadas, ataque natural, truques e mascotes. Treinador Eclético usa o nível de personagem.
+- **Mascotes**: poder Mascote, com os 8 mascotes do livro, sem repetir o mesmo.
+
+#### Limitações conhecidas (Treinador)
+
+- Os efeitos de combate dos truques, dos mascotes e das habilidades de classe (Direcionar, Domar Criatura, Sincronia) ficam descritivos; o motor não rola testes nem gasta PM.
+- O aumento de passo de dano da arma natural (Amigo Feroz, Amigão) é mostrado como "+N passo(s)" sobre o 1d8 base, porque Heróis de Arton não repete a tabela de passos.
+- O limite de parceiros e os bônus de parceiro veterano e mestre (Amigo Veterano e Amigo Mestre) não são calculados. Cada melhor amigo recebe o número completo de truques da classe; o livro não diz se o segundo melhor amigo divide os truques.
+- Domar Criatura não controla criaturas na ficha; Convocar Enxame só registra a magia aprendida.
+
+### Classes variantes (cap. 1, pp. 22–45)
+
+- **Estrutura** (`data/books/herois-de-arton/class-variants.js`, `data/class-variants.js`): as 14 variantes (Alquimista, Atleta, Burguês, Duelista, Ermitão, Inovador, Machado de Pedra, Mago Marcial, Necromante, Santo, Seteiro, Usurpador, Vassalo e Ventanista) são classes próprias (`classes[id].baseClassId`), geradas por `createClassVariants`. Cada uma traz PV, PM, perícias, proficiências e tabela de habilidades do livro; os textos ficam em `class-variant-descriptions.js`. Na seleção de classe aparecem como "Nome (variante de Classe)".
+- **Poderes**: usam a lista da classe básica, menos o que o livro exclui (por exemplo, Forma Selvagem e dependentes no Ermitão; Conhecimento Mágico no Usurpador). O Vassalo recebe poderes de cavaleiro só nos níveis 2, 4, 6, 7, 12, 14, 16 e 18. O Necromante ganha o poder Ritual do Lich.
+- **Magias**: Necromante (arcana, Inteligência, maioria de necromancia, sem encantamento), Mago Marcial (como o bardo), Ermitão (como o druida), Usurpador (divina, Carisma, nenhuma magia inicial) e Ventanista (arcana, escolas de encantamento e ilusão) têm regras próprias em `data/spellcasting.js` e validação em `lib/rules/spellcasting.js`. As magias simuladas do Atleta e do Burguês aparecem na ficha como magias concedidas.
+- **Devoção**: o Ermitão segue as regras do druida, o Santo as do paladino e o Usurpador não admite divindade nem culto. Não é possível combinar uma variante com a classe básica dela.
+- **Escolhas de classe**: Escola de Duelo (Duelista, 2º nível), Terreno Associado (Ermitão, 3º) e Caminho do Vassalo (9º) são obrigatórios e validados.
+
+#### Limitações conhecidas (classes variantes)
+
+- Os efeitos das habilidades das variantes ficam descritivos; o motor não rola testes nem gasta PM.
+- Laboratório inicial, Ofício e poderes concedidos do Alquimista (Iniciado e Mestre) são só descritivos.
+- O poder grátis do Vassalo no 9º nível (soldado ou governante), as alternativas de poder geral e o orçamento do feudo não são escolhas modeladas; o caminho fica registrado, mas o poder correspondente é escolhido à mão.
+- Terrenos adicionais do Ermitão (7º nível em diante), a rolagem de Usurpar, o Poder Capturado e as etapas do Ritual do Lich são descritivos.
+- A regra de escolas do Necromante é verificada apenas na validação das magias conhecidas.
+
+### Origens e novos poderes de classe (cap. 1, pp. 46–77)
+
+- **Origens** (`data/books/herois-de-arton/origins.js`, `data/special-origins.js`): as 30 novas origens (Bacharel a Suporte de Tropas) são origens especiais, com um benefício único mais itens, como as do Atlas. O motor calcula bônus de perícia, resistências, redução de dano (incluindo corte), deslocamento, PV e PM, bônus de carga (`loadCapacityBonus`, somado ao da raça), bônus de dano com armas ou por tipo de dano e atributo-chave de perícia (Espião). Espião e Menestrel têm escolhas validadas (`skillAttribute`, `musicPower`). Novos ofícios: barbeiro, coureiro e serviçal.
+- **Poderes de classe** (`data/books/herois-de-arton/class-powers/*.js`): os novos poderes das 14 classes do Livro Base (Arcanista, Bárbaro, Bardo, Bucaneiro, Caçador, Cavaleiro, Clérigo, Druida, Guerreiro, Inventor, Ladino, Lutador, Nobre e Paladino) entram na lista de cada classe, também nas variantes que a usam. Pré-requisitos de poder, nível, perícia treinada, atributo, magia conhecida, devoção e escudo são conferidos. Novos pré-requisitos no motor: `bloodline:<id>` (herança do feiticeiro), `prefix:<prefixo>:<n>` (Combinações, Posturas), `druid-of:<arton|divindade>` e `not-power:<id>`. Os efeitos adicionais de Golpe Pessoal aparecem na descrição do poder. Manto de Batalha ensina Vestimenta da Fé.
+
+#### Limitações conhecidas (origens e poderes de classe)
+
+- A maioria dos efeitos dos poderes é descritiva; o motor não rola testes, não gasta PM e não monta o Golpe Pessoal. Escolhas internas de poderes (elemento da Fúria Elemental, melhoria da Arma Juramentada, magias do Truque de Palco etc.) não são modeladas.
+- Pré-requisitos que o motor não confere ficam no texto como "Pré-requisito (conferir)": escola de necromancia (Réquiem Sombrio), Canalizar Energia Positiva/Negativa, a condição de divindade do Cavaleiro Sagrado, Código de Honra e Duelo do Bandido, Encontrar Fraqueza, Égide Sagrada e Montaria Sagrada.
+- Lendas e Histórias (Escriba), o poder de música do Menestrel e o poder temporário do Citadino são só registrados ou descritivos. Os números de página das origens são aproximados.
+
+### Poderes gerais, da Tormenta, de raça e de grupo (cap. 1, pp. 78–95)
+
+- **Catálogo** (`data/books/herois-de-arton/general-powers/*.js`): 25 poderes de combate, 13 de destino, 14 de magia (incluindo os aprimoramentos Explosão Fulgente, Gênese Elemental, Magia Dividida, Miasma Tóxico, Prisão Gélida e Trovão Retumbante), 77 de raça e 20 de grupo entram em `generalPowers`, junto com os do Livro Base. Os 6 poderes da Tormenta (Bolsões Insanos a Tempo Místico) entram em `tormentaPowers`. As categorias novas são `race` e `group`.
+- **Pré-requisitos** (`lib/rules/choices.js`): além dos já existentes, o motor confere `races` (raça), `notRaces` (Tradição Perdida: não humano), `raceChoice` (linhagem do suraggel e elemento do qareen, para Criança da Luz/Trevas e Familiares) e `attributeMaximum` (Repulsivo: Carisma –1 ou menor). A raça e as escolhas dela entram no contexto da criação e dos níveis.
+- **Poderes de grupo**: o livro exige outro personagem jogador com o mesmo poder na cena. O motor não confere isso; o texto de cada poder traz o aviso. Espírito de União exige Exército de Um Grupo Só e outro poder de grupo.
+
+#### Limitações conhecidas (poderes gerais)
+
+- Os efeitos são descritivos: o motor não aplica bônus de Defesa, dano, perícia ou PM desses poderes. Escolhas internas (habilidade do Foco em Habilidade, arma da Arma Amada, magia da Especialização em Magia, magias do Glamour, classe da Alma Livre, atributo da Tradição Perdida) não são modeladas.
+- Poderes que o livro lista para “Várias” raças (Arma Natural Aprimorada e Hábil, Fúria Natural, Devoção Iluminada, Tradição Perdida) não são restritos por raça. Exigências de classe como Fúria, de sexo (Estirpe Arcana do nagah) e de linhagem do moreau ficam no texto como “Pré-requisito (conferir)”.
+- Briga de Rua e Chuva de Golpes aceitam Briga (poder de lutador) ou Estilo Desarmado. Vigilância Élfica já lista o id `naidora`, mas essa raça não consta em nenhum livro do catálogo, então o poder só fica disponível para elfo e meio-elfo até a raça existir.
+- As tabelas de inspiração (pp. 96–101: nomes, aparência, trejeitos, objetivos, nomes de montarias e de guildas) não foram incluídas, pois não são regras.
+
+### Distinções (cap. 2, pp. 106–213)
+
+- `lib/rules/data/books/herois-de-arton/distinctions/` traz as 36 distinções do capítulo, um arquivo por distinção (admissão parafraseada, Marca da Distinção e 191 poderes no total). O `index.js` do livro as marca com `SOURCE_HEROES_OF_ARTON` e o de Deuses de Arton as une em `distinctionList`/`distinctionPowers`, com Deuses primeiro e Heróis depois, cada um por página. Toda a interface (seletor de distinções, escolha de poder no nível, ficha, arquivo salvo) usa esse catálogo e já mostra o selo do livro de cada distinção.
+- As regras são as mesmas de Deuses de Arton: a admissão é narrativa (a ficha só registra a distinção conquistada, a partir do 5º nível), a Marca vale de imediato e os poderes exigem a distinção, o 5º nível e seus próprios pré-requisitos, com `{distinctionPowers: N}` para “outros poderes da distinção”.
+- Requisitos novos em `choices.js`: `classPath` (Caminho do arcanista: Mago ou Bruxo, do Bruxo da Tormenta) e `specialGroup` (povo Duyshidakk, do Caçador de Cabeças e da Predador Alfa). O contexto dos níveis passou a levar `specialDevoteeGroup`. Os bônus fixos e incondicionais de perícia (Terror de Lamnor, Membro do Conclave, Retórica Impecável, Caminhar do Dragão etc.) entram na ficha; os condicionais ou que crescem com os poderes ficam só no texto; PM por poder (Conexão Feérica, Saúde Perfeita) também.
+
+#### Limitações conhecidas (distinções)
+
+- Os efeitos de jogo são descritivos, como em Deuses de Arton: o motor não aplica dados de dano, PM temporários, parceiros, montarias ou condições das habilidades ativas.
+- Escolhas internas não são modeladas: Dragão-Real do Dracomante Real, bebidas e goles do Mestre Bêbado, ingredientes monstruosos do Mestre Cozinheiro, mutagênicos (biochoque, exaurir, sobrecarga), implantes da Cobaia dos Médicos Monstros, pontos de insanidade do Bruxo da Tormenta e missões do Cavaleiro do Corvo. As regras desses sistemas ficam no texto da Marca ou do poder.
+- Pré-requisitos narrativos (feitos como derrotar cinco aeronaves, acertos críticos em cada tipo de criatura, liderar combates, ser procurado pela lei, dez vitórias com item esotérico) ficam no texto, marcados como não verificados pelo sistema, porque o motor não guarda histórico de jogo.
+- Poderes de distinção que ensinam uma magia (`grantedSpells` no terceiro elemento do poder) entram na lista de magias concedidas da ficha, fora do limite da classe: Criar Armadilha Mágica (Conjurar Armadilha, nova magia arcana de 2º círculo em `data/books/herois-de-arton/spells.js`), Arco Arcano (Arma Mágica) e Sempre Disponível (Salto Dimensional). As demais magias novas do capítulo de arsenal entram na etapa 5.
+- Os poderes Tormenta do Algoz contam como poder da Tormenta apenas no texto; o motor não os soma ao total de poderes da Tormenta.
+
+### Arsenal dos Heróis (cap. 3, pp. 214–277)
+
+- **Armas e munições (Tabela 3-1 e 3-2, pp. 216–224):** 39 armas em `data/books/herois-de-arton/weapons.js` (habilidades novas Ocultável e Surpreendente descritas no texto; usos alternativos como arma marcial em `alternateUse`) e as munições novas (bola de ferro, flechas assobiadoras/de caça/pesadas, virotes pesados) em `data/ammunition.js`.
+- **Armaduras e escudos (Tabela 3-3, pp. 224–226):** 14 peças em `data/books/herois-de-arton/armors.js`. A ficha aplica bônus de perícia (cota de moedas, engenhoqueiro goblin), redução de dano (armadura de pedra), resistência a magia (armadura de chumbo) e as mãos ocupadas (escudo de vime usa as duas). Efeitos condicionais (perfuração, disparo, montaria, deslocamento, PM da armadura de folhas) ficam no texto da peça; o broquel não dá bônus na Defesa.
+- **Itens gerais (Tabela 3-4, pp. 227–238):** 149 itens em `data/books/herois-de-arton/items.js` e `item-effects.js` (equipamento de aventura, ferramentas e instrumentos, vestuário, esotéricos, alquímicos, aparatos de engenhoca, alimentação e bebidas, equipamento de montaria, veículos com estatísticas no texto, serviços e mercenários). Itens vestidos ou empunhados entram nos limites de uso; bônus fixos (Óculos de aeronauta, Apito de caça, penalidade da Casaca de apetrechos) são aplicados, o restante fica no texto. Os mercenários trazem o tipo e o nível, e os capangas (Bando de Aldeões, Arqueiros, Irregulares) as estatísticas do grupo.
+- **Melhorias (Tabela 3-5, pp. 239–240):** 12 melhorias novas em `data/books/herois-de-arton/item-improvements.js`, com os requisitos validados (`requiresAnyOf` é novo: Deslumbrante exige Banhado a Ouro ou Cravejado de Gemas).
+- **Fora desta etapa:** as regras de Bases (pp. 244–251), de capangas em combate e de veículos em cena são regras de mesa e de grupo, sem ficha individual; ficam como referência no livro.
+- **Magias (pp. 252–255):** 22 magias novas em `data/books/herois-de-arton/spells.js` (as universais entram nas listas arcana e divina), incluindo Conjurar Armadilha, que Criar Armadilha Mágica concede.
+- **Itens mágicos (pp. 256–268):** 76 encantos (`data/enchantments.js`, a partir de `data/books/herois-de-arton/enchantments.js`, com categoria, pré-requisito e texto) e 93 itens específicos: 17 armas, 5 armaduras, 5 escudos, 4 esotéricos e 64 acessórios (`magic-weapons-armors.js` e `magic-esoterics-accessories.js`), com classe (menor, média ou maior) e preço da tabela. Bônus fixos entram nos cálculos (Cinto da Leveza Graciosa, Colar da Perseverança); o restante, que depende de PM, ação ou cena, fica no texto. A ficha não aplica encantos a uma arma ou armadura do inventário (o Livro Base também não traz esse catálogo): eles ficam como referência.
+- **Itens inteligentes, amaldiçoados e artefatos (pp. 269–277):** as tabelas 3-13 a 3-15 viram dados (`data/intelligent-items.js`: nível e ego por categoria, capacidades por d%, poderes menores e maiores) com `calculateIntelligentItemEgo` e `calculateIntelligentItemMana`; as 31 maldições ficam em `itemCurses` (referência, até 3 por item) e os 8 artefatos entram como itens únicos sem preço (`books/herois-de-arton/artifacts.js`), com os bônus fixos calculados (Escudo Impérvio, Monóculo da Verdade) e o restante no texto. A ficha não rola nem armazena o estado de um item inteligente.
+
+### Regras opcionais dos Heróis (cap. 4, pp. 278–331)
+
+- **Atributos variados — Khalmyr (p. 281):** quarto método na aba de atributos ("Khalmyr"). Distribui os valores fixos 3, 3, 2, 1, 0 e –1, um por atributo, sem rolagem. O rascunho começa numa distribuição válida e, ao escolher um valor já usado, a tela troca os dois atributos. A validação (`validateKhalmyrAttributes`) exige exatamente esses valores. Os outros métodos novos (Clássica, Épica, Valkaria, Nimb e Pontos Variados) ficaram de fora.
+- **Devoções abertas (p. 281):** switch "Devoções abertas" na etapa de divindade (`openDevotions` no rascunho, preservado ao trocar de raça). Com ele ligado, `canChooseDeity` libera qualquer divindade, sem as listas de raça e de classe (inclui druida e paladino). As exigências da própria divindade continuam: gênero (Lena, Tenebra...), povo Duyshidakk e clériga de Lena. A validação da criação e a da evolução usam o mesmo parâmetro.
+- **Raças abertas (p. 281):** switch "Raças abertas" na etapa de identidade e raça (`openRaces` no rascunho). Ligado, cada modificador fixo da raça (e do conjunto escolhido, como na linhagem do suraggel) vira uma "vaga" (`getRaceModifierSlots`) que o jogador aplica no atributo que quiser, no máximo um por atributo, na etapa de escolhas da raça (que passa a aparecer nas raças que têm modificadores fixos). `applyRaceModifiers` valida a distribuição. Bônus flexíveis (humano, golem de bronze), duende animal e herança de Al-Gazara continuam como eram.
+- **Idades variadas (pp. 288–291):** seção "Idade" na etapa de identidade (`ageBracket`, `ageComplications` e `agePower` no rascunho; `lib/rules/age.js` e `data/books/herois-de-arton/ages.js`). As sete faixas (criança a ancião) mostram os anos escalados pela raça (`getAgeRanges`). São aplicados: modificadores de atributo da Tabela 4-2, níveis extras (maduro +1, idoso +2, ancião +3, criados em `handleFinish`), +2 Defesa e +5 em resistências da criança, +3 PM do adolescente, tamanho uma categoria menor para a criança, criança sem origem (etapa oculta), adolescente com um único benefício de origem, poder "Já Vi Coisas" do adulto, complicações obrigatórias (maduro 2, idoso 3, ancião 4) e o bloqueio de Aumento de Atributo em Força, Destreza e Constituição. Das 19 complicações só os efeitos numéricos entram nas contas (–2 PV/nível, –1 PM/nível, –3 m de deslocamento, penalidades de perícia); as demais aparecem como texto na ficha. Não modelados: regional/"benefício único perde perícia de classe" do adolescente, envelhecimento durante a campanha e Fonte da Juventude.

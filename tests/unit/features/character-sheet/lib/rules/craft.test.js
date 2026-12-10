@@ -7,9 +7,9 @@ import {
 } from "@/features/character-sheet/lib/rules/craft.js";
 
 describe("features/character-sheet/lib/rules/craft.js", () => {
-  test("Oferece os 17 ofícios da lista com ids únicos", () => {
-    expect(CRAFT_OPTIONS).toHaveLength(17);
-    expect(new Set(CRAFT_OPTIONS.map(({ id }) => id)).size).toBe(17);
+  test("Oferece os 20 ofícios da lista com ids únicos", () => {
+    expect(CRAFT_OPTIONS).toHaveLength(20);
+    expect(new Set(CRAFT_OPTIONS.map(({ id }) => id)).size).toBe(20);
   });
 
   describe(".normalizeCraftSpecialization()", () => {
