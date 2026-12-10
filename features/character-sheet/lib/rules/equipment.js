@@ -99,6 +99,17 @@ export function validateItemImprovements({
       }
     }
 
+    if (
+      improvement.requiresAnyOf &&
+      !improvement.requiresAnyOf.some((id) => selected.has(id))
+    ) {
+      errors.push(
+        `${improvement.name} exige ${improvement.requiresAnyOf
+          .map((id) => improvementById[id].name)
+          .join(" ou ")}.`,
+      );
+    }
+
     for (const incompatible of improvement.incompatible || []) {
       if (selected.has(incompatible)) {
         errors.push(

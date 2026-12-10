@@ -1,3 +1,5 @@
+import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
+import { validateItemImprovements } from "@/features/character-sheet/lib/rules/equipment.js";
 import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
@@ -57,5 +59,49 @@ describe("Heróis de Arton: arsenal", () => {
     const shield = armors.find(({ id }) => id === "wicker-shield");
 
     expect(calculateEquipmentEffects({ shield }).handsUsed).toBe(2);
+  });
+});
+
+describe("Heróis de Arton: itens gerais e melhorias", () => {
+  const heroesItems = equipmentItems.filter(
+    ({ source }) => source === SOURCE_HEROES_OF_ARTON,
+  );
+
+  it("cadastra os itens com preço, espaços e texto", () => {
+    expect(heroesItems).toHaveLength(149);
+
+    const incomplete = heroesItems
+      .filter(({ effect }) => !effect)
+      .map(({ id }) => id);
+
+    expect(incomplete).toEqual([]);
+  });
+
+  it("aplica bônus fixos de itens vestidos", () => {
+    const goggles = equipmentItems.find(({ id }) => id === "aeronaut-goggles");
+    const effects = calculateEquipmentEffects({
+      equipment: { items: [{ type: "item", id: goggles.id, inUse: true }] },
+    });
+
+    expect(effects.skillBonuses.piloting).toBe(1);
+  });
+
+  it("valida requisitos das melhorias novas", () => {
+    const base = { itemCategory: "weapon", itemId: "long-sword" };
+
+    expect(
+      validateItemImprovements({ ...base, improvementIds: ["barbed"] }).errors,
+    ).toHaveLength(1);
+    expect(
+      validateItemImprovements({ ...base, improvementIds: ["cruel", "barbed"] })
+        .valid,
+    ).toBe(true);
+    expect(
+      validateItemImprovements({
+        itemCategory: "clothing",
+        itemId: "plumed-hat",
+        improvementIds: ["dazzling"],
+      }).valid,
+    ).toBe(false);
   });
 });
