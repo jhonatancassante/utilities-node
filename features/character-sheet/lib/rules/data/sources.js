@@ -5,6 +5,7 @@ export const SOURCE_THREATS_OF_ARTON = "ameacas-de-arton";
 export const SOURCE_ATLAS_OF_ARTON = "atlas-de-arton";
 export const SOURCE_GODS_OF_ARTON = "deuses-de-arton";
 export const SOURCE_HEROES_OF_ARTON = "herois-de-arton";
+export const SOURCE_MINOR_GODS = "deuses-menores";
 
 export const bookSources = Object.freeze({
   [SOURCE_BASE_BOOK]: Object.freeze({
@@ -26,6 +27,10 @@ export const bookSources = Object.freeze({
   [SOURCE_HEROES_OF_ARTON]: Object.freeze({
     id: SOURCE_HEROES_OF_ARTON,
     name: "Heróis de Arton",
+  }),
+  [SOURCE_MINOR_GODS]: Object.freeze({
+    id: SOURCE_MINOR_GODS,
+    name: "Deuses Menores",
   }),
 });
 

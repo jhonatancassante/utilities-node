@@ -40,7 +40,9 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: deuses)", () => {
   });
 
   describe("deuses menores", () => {
-    const minors = Object.values(deities).filter(({ minor }) => minor);
+    const minors = Object.values(deities).filter(
+      ({ minor, source }) => minor && source === SOURCE_GODS_OF_ARTON,
+    );
 
     test("Gwendolynn, Mauziell e Tibar estão no catálogo, do livro", () => {
       expect(minors.map(({ id }) => id).sort()).toEqual([
