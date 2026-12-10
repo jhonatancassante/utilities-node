@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import Button from "@/components/Button";
 import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
+import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
@@ -83,6 +84,7 @@ function PartnerPicker({
   onGrantedChange,
 }) {
   const { enabledSources } = useSourceFilter();
+  const [adding, setAdding] = useState(false);
   const isMount = kind === "mount";
   const entries = useMemo(() => draft.partners || [], [draft.partners]);
   const originPartners = useMemo(
@@ -188,7 +190,9 @@ function PartnerPicker({
         update(index, next);
       }
     };
-    const skillsChosen = entry.skills || [];
+    // Sobras de um nível maior (parceiro que voltou a exigir menos perícias)
+    // não aparecem nem voltam a ser gravadas.
+    const skillsChosen = (entry.skills || []).slice(0, choice?.count ?? 0);
 
     return (
       <div
@@ -385,18 +389,22 @@ function PartnerPicker({
       </div>
 
       {options.length > 0 && (
-        <SelectField
-          label={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
-          value=""
-          onChange={(event) => add(event.target.value)}
-        >
-          <option value="">Selecione</option>
-          {options.map((partner) => (
-            <option key={partner.id} value={partner.id}>
-              {partner.name} ({PARTNER_KIND_LABELS[partner.kind]})
-            </option>
-          ))}
-        </SelectField>
+        <Button
+          className={styles.addButton}
+          variant="outline"
+          icon="fa-plus"
+          onClick={() => setAdding(true)}
+          aria-label={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
+          title={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
+        />
+      )}
+      {adding && (
+        <PartnerAddModal
+          title={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
+          options={options}
+          onSelect={add}
+          onClose={() => setAdding(false)}
+        />
       )}
     </div>
   );
