@@ -188,6 +188,43 @@ export function getClassPartnerLevel(classLevel = 1) {
   return getAutomaticPartnerLevel(classLevel);
 }
 
+// Poderes concedidos de Deuses de Arton que dão um parceiro iniciante. Com
+// Ameaças de Arton há uma alternativa (`alternatives`), escolhida pelo jogador.
+export const DEITY_POWER_PARTNERS = Object.freeze({
+  "companheiro-celeste": { partnerId: "luminar" },
+  "companheiro-silvestre": {
+    partnerId: "perseguidor",
+    alternatives: ["perseguidor", "bogum"],
+  },
+  "egide-dos-mares": {
+    partnerId: "guardiao",
+    alternatives: ["guardiao", "escudeiro"],
+  },
+});
+
+// Dádivas de deus menor que dão parceiros. O poder do parceiro segue o status
+// divino: `veteran` e `master` trazem o status mínimo de cada patamar.
+export const GIFT_PARTNERS = Object.freeze({
+  "dadiva-clero": {
+    partnerId: "adepto",
+    alternatives: ["adepto", "magivocador", "medico"],
+    veteran: 3,
+    master: 5,
+    extraEffects: { skills: { religion: 2 } },
+    skillChoice: { count: 1, bonus: 2, excludedSkills: ["fight", "aim"] },
+  },
+  "dadiva-paladino-unico": {
+    partnerId: "paladino-unico",
+    veteran: 4,
+    master: 5,
+  },
+  "dadiva-paroquia": {
+    partnerId: "devotos-fervorosos",
+    veteran: 2,
+    master: 3,
+  },
+});
+
 // Monta as entradas de parceiros dados por poderes. `granted` guarda o que o
 // jogador definiu para cada uma: { skills, mounted }.
 export function getGrantedPartnerEntries({
@@ -196,6 +233,9 @@ export function getGrantedPartnerEntries({
   classLevels = {},
   characterLevel = 1,
   granted = {},
+  deityPowers = [],
+  giftIds = [],
+  divineStatus = 0,
 } = {}) {
   const entries = [];
   const counters = {};
@@ -259,6 +299,53 @@ export function getGrantedPartnerEntries({
       outsideLimit: false,
       fromGrant: grant.key,
     });
+  }
+
+  const pick = (key, definition) => {
+    const chosen = granted[key]?.partnerId;
+
+    return definition.alternatives?.includes(chosen)
+      ? chosen
+      : definition.partnerId;
+  };
+
+  for (const powerId of deityPowers) {
+    const definition = DEITY_POWER_PARTNERS[powerId];
+
+    if (definition) {
+      entries.push({
+        id: pick(powerId, definition),
+        level: getAutomaticPartnerLevel(characterLevel),
+        skills: granted[powerId]?.skills || [],
+        mounted: Boolean(granted[powerId]?.mounted),
+        outsideLimit: false,
+        fromGrant: powerId,
+        alternatives: definition.alternatives,
+      });
+    }
+  }
+
+  for (const giftId of giftIds) {
+    const definition = GIFT_PARTNERS[giftId];
+
+    if (definition) {
+      entries.push({
+        id: pick(giftId, definition),
+        level:
+          divineStatus >= definition.master
+            ? "master"
+            : divineStatus >= definition.veteran
+              ? "veteran"
+              : "beginner",
+        skills: granted[giftId]?.skills || [],
+        mounted: false,
+        outsideLimit: false,
+        fromGrant: giftId,
+        alternatives: definition.alternatives,
+        extraEffects: definition.extraEffects,
+        skillChoice: definition.skillChoice,
+      });
+    }
   }
 
   return entries;
@@ -358,6 +445,17 @@ export function getPartnerSkillChoice(partnerId, level) {
     : null;
 }
 
+// Escolha de perícias da entrada: a do parceiro no catálogo ou uma própria da
+// habilidade que o concede (`entry.skillChoice`).
+export function getEntrySkillChoice(entry) {
+  return entry?.skillChoice
+    ? {
+        excludedSkills: [],
+        ...entry.skillChoice,
+      }
+    : getPartnerSkillChoice(entry?.id, entry?.level);
+}
+
 function getSinglePartnerEffects(entry) {
   const partner = partnerCatalog[entry?.id];
 
@@ -370,8 +468,14 @@ function getSinglePartnerEffects(entry) {
   }
 
   const effect = partner.effects?.[entry.level];
-  const choice = getPartnerSkillChoice(entry.id, entry.level);
+  const choice = getEntrySkillChoice(entry);
   const skillBonuses = { ...(effect?.skills || {}) };
+
+  for (const [skillId, bonus] of Object.entries(
+    entry.extraEffects?.skills || {},
+  )) {
+    skillBonuses[skillId] = Math.max(skillBonuses[skillId] || 0, bonus);
+  }
 
   for (const skillId of choice ? entry.skills || [] : []) {
     skillBonuses[skillId] = (skillBonuses[skillId] || 0) + choice.bonus;
@@ -486,7 +590,7 @@ export function validatePartners({
       errors.push(`O parceiro ${label} exige: ${partner.requirementText}`);
     }
 
-    const choice = getPartnerSkillChoice(entry.id, entry.level);
+    const choice = getEntrySkillChoice(entry);
     const chosen = Array.isArray(entry.skills) ? entry.skills : [];
 
     if (choice) {

@@ -7,6 +7,7 @@ import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
 export const godsPartners = [
   {
     id: "paladino-unico",
+    originOnly: true,
     name: "Paladino único",
     kind: "special",
     requirement: {
@@ -34,6 +35,7 @@ export const godsPartners = [
   },
   {
     id: "devotos-fervorosos",
+    originOnly: true,
     name: "Devotos fervorosos",
     kind: "group",
     requirement: {
