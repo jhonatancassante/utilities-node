@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import Button from "@/components/Button";
 import ActionsMenu from "@/features/character-sheet/components/ActionsMenu";
@@ -303,7 +303,7 @@ function CharacterCreator() {
       ? "Salvando..."
       : savedId
         ? "Salvar alterações"
-        : "Salvar ficha";
+        : "Salvar";
   const pdfBusy = pdfStatus === "compact" || pdfStatus === "full";
 
   function handleImportClick() {
@@ -311,55 +311,12 @@ function CharacterCreator() {
   }
 
   // As mesmas ações servem à barra (telas largas) e ao menu (telas estreitas).
+  // `group` separa os blocos da barra: fichas, edição, PDF e JSON.
   const actionItems = [
     {
-      id: "edit",
-      label: "Editar ficha",
-      icon: "fa-pen",
-      variant: "primary",
-      onClick: () => setWizardOpen(true),
-    },
-    {
-      id: "save",
-      label: saveLabel,
-      icon: "fa-save",
-      variant: "success",
-      onClick: handleSave,
-      disabled: saveState.status === "saving",
-    },
-    {
-      id: "pdf",
-      label: pdfStatus === "compact" ? "Gerando PDF..." : "Baixar ficha",
-      icon: "fa-file-pdf",
-      variant: "primary",
-      onClick: () => handleDownloadPdf("compact"),
-      disabled: pdfBusy,
-    },
-    {
-      id: "pdf-full",
-      label: pdfStatus === "full" ? "Gerando PDF..." : "Baixar ficha completa",
-      icon: "fa-file-alt",
-      variant: "outline",
-      onClick: () => handleDownloadPdf("full"),
-      disabled: pdfBusy,
-    },
-    {
-      id: "export",
-      label: "Exportar JSON",
-      icon: "fa-file-export",
-      variant: "outline",
-      onClick: handleExport,
-    },
-    {
-      id: "import",
-      label: "Importar ficha",
-      icon: "fa-file-import",
-      variant: "outline",
-      onClick: handleImportClick,
-    },
-    {
       id: "saved",
-      label: "Meus personagens",
+      group: "sheets",
+      label: "Meus Personagens",
       icon: "fa-folder-open",
       variant: "outline",
       onClick: () => setSavedPanelOpen((open) => !open),
@@ -367,10 +324,62 @@ function CharacterCreator() {
     },
     {
       id: "new",
-      label: "Nova ficha",
+      group: "sheets",
+      label: "Nova",
       icon: "fa-plus",
       variant: "outline",
       onClick: handleNewSheet,
+    },
+    {
+      id: "save",
+      group: "edit",
+      label: saveLabel,
+      icon: "fa-save",
+      variant: "success",
+      onClick: handleSave,
+      disabled: saveState.status === "saving",
+    },
+    {
+      id: "edit",
+      group: "edit",
+      label: "Editar",
+      icon: "fa-pen",
+      variant: "primary",
+      onClick: () => setWizardOpen(true),
+    },
+    {
+      id: "pdf",
+      group: "pdf",
+      label: pdfStatus === "compact" ? "Gerando PDF..." : "Baixar PDF",
+      icon: "fa-file-pdf",
+      variant: "outline",
+      onClick: () => handleDownloadPdf("compact"),
+      disabled: pdfBusy,
+    },
+    {
+      id: "pdf-full",
+      group: "pdf",
+      label: pdfStatus === "full" ? "Gerando PDF..." : "Baixar PDF Completo",
+      icon: "fa-file-alt",
+      variant: "outline",
+      onClick: () => handleDownloadPdf("full"),
+      disabled: pdfBusy,
+    },
+    {
+      id: "export",
+      group: "json",
+      label: "Exportar JSON",
+      icon: "fa-file-export",
+      variant: "outline",
+      onClick: handleExport,
+    },
+    {
+      id: "import",
+      group: "json",
+      label: "Importar JSON",
+      icon: "fa-file-import",
+      variant: "outline",
+      onClick: handleImportClick,
     },
   ];
 
@@ -456,17 +465,26 @@ function CharacterCreator() {
 
       {completed && (
         <section className={styles.sheet}>
-          <div className={styles.toolbar}>
-            {actionItems.map((item) => (
-              <Button
-                key={item.id}
-                variant={item.variant}
-                onClick={item.onClick}
-                disabled={item.disabled}
-                aria-expanded={item.expanded}
-              >
-                {item.label}
-              </Button>
+          <div
+            className={styles.toolbar}
+            role="toolbar"
+            aria-label="Ações da ficha"
+          >
+            {actionItems.map((item, index) => (
+              <Fragment key={item.id}>
+                {index > 0 && actionItems[index - 1].group !== item.group && (
+                  <span className={styles.toolbarDivider} aria-hidden="true" />
+                )}
+                <Button
+                  variant={item.variant}
+                  icon={item.icon}
+                  onClick={item.onClick}
+                  disabled={item.disabled}
+                  aria-expanded={item.expanded}
+                >
+                  {item.label}
+                </Button>
+              </Fragment>
             ))}
           </div>
           {/* Em telas estreitas (e tablets), só o botão de salvar fica à
