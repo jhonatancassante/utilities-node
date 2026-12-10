@@ -1,4 +1,5 @@
 import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
+import { collectEnchantmentEffects } from "@/features/character-sheet/lib/rules/enchantments.js";
 import {
   getProficiencyLabel,
   getSkillName,
@@ -77,11 +78,25 @@ function buildAttacks({ equipmentItems, skillRows }) {
       }
 
       const ranged = weapon.group === "ranged";
+      // Bônus fixos de ataque e dano da arma mágica e dos encantos (os
+      // encantos não se acumulam: vale o maior de cada).
+      const enchant = collectEnchantmentEffects(
+        entry.enchantmentIds || [],
+        "weapon",
+      );
+      const attackBonus = (weapon.attackBonus || 0) + enchant.attackBonus;
+      const damageBonus = (weapon.damageBonus || 0) + enchant.damageBonus;
+      const baseScore = score(ranged ? "aim" : "fight");
 
       return {
         name: entry.displayName || weapon.name,
-        bonus: score(ranged ? "aim" : "fight"),
-        damage: weapon.damage || "—",
+        bonus: baseScore === null ? null : baseScore + attackBonus,
+        damage: weapon.damage
+          ? weapon.damage
+              .split("/")
+              .map((part) => (damageBonus ? `${part}+${damageBonus}` : part))
+              .join("/")
+          : "—",
         critical: weapon.critical || "—",
         type: DAMAGE_TYPE_LABELS[weapon.damageType] || "—",
         range: RANGE_LABELS[weapon.range] || "—",

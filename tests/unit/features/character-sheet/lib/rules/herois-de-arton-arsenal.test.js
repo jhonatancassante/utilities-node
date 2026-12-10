@@ -20,10 +20,10 @@ import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { calculateEquipmentEffects } from "@/features/character-sheet/lib/rules/equipment-use.js";
 
 const heroesWeapons = weapons.filter(
-  ({ source }) => source === SOURCE_HEROES_OF_ARTON,
+  ({ source, magic }) => source === SOURCE_HEROES_OF_ARTON && !magic,
 );
 const heroesArmors = armors.filter(
-  ({ source }) => source === SOURCE_HEROES_OF_ARTON,
+  ({ source, magic }) => source === SOURCE_HEROES_OF_ARTON && !magic,
 );
 
 describe("Heróis de Arton: arsenal", () => {
@@ -149,9 +149,19 @@ describe("Heróis de Arton: magias novas", () => {
 });
 
 describe("Heróis de Arton: itens mágicos", () => {
-  const magic = equipmentItems.filter(
-    ({ source, grade }) => source === SOURCE_HEROES_OF_ARTON && grade,
+  const magicWeapons = weapons.filter(
+    ({ source, magic }) => source === SOURCE_HEROES_OF_ARTON && magic,
   );
+  const magicArmors = armors.filter(
+    ({ source, magic }) => source === SOURCE_HEROES_OF_ARTON && magic,
+  );
+  const magic = [
+    ...equipmentItems.filter(
+      ({ source, grade }) => source === SOURCE_HEROES_OF_ARTON && grade,
+    ),
+    ...magicWeapons,
+    ...magicArmors,
+  ];
   const heroesEnchantments = itemEnchantments.filter(
     ({ source }) => source === SOURCE_HEROES_OF_ARTON,
   );
@@ -160,9 +170,13 @@ describe("Heróis de Arton: itens mágicos", () => {
     const count = (category) =>
       magic.filter((item) => item.category === category).length;
 
-    expect(count("magic-weapon")).toBe(17);
-    expect(count("magic-armor")).toBe(5);
-    expect(count("magic-shield")).toBe(5);
+    expect(magicWeapons).toHaveLength(17);
+    expect(
+      magicArmors.filter(({ category }) => category !== "shield"),
+    ).toHaveLength(5);
+    expect(
+      magicArmors.filter(({ category }) => category === "shield"),
+    ).toHaveLength(5);
     expect(count("magic-esoteric")).toBe(4);
     expect(count("magic-accessory")).toBe(64);
   });

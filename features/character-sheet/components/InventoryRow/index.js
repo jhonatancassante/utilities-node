@@ -1,4 +1,5 @@
 import Button from "@/components/Button";
+import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 
 import styles from "./index.module.css";
@@ -13,6 +14,8 @@ function InventoryRow({
   materialOptions = [],
   materialEffectText,
   onMaterialChange,
+  enchantmentKind = null,
+  onEnchantmentsChange,
   onQuantityChange,
   onRemove,
 }) {
@@ -54,6 +57,22 @@ function InventoryRow({
           />
         )}
         {materialEffectText && <small>{materialEffectText}</small>}
+        {enchantmentKind && (
+          <details className={styles.enchantments}>
+            <summary>
+              Encantos
+              {item.enchantmentIds?.length
+                ? ` (${item.enchantmentIds.length})`
+                : ""}
+            </summary>
+            <EnchantmentPicker
+              kind={enchantmentKind}
+              itemName={name}
+              selectedIds={item.enchantmentIds || []}
+              onChange={onEnchantmentsChange}
+            />
+          </details>
+        )}
       </div>
       <label>
         <span className={styles.srOnly}>Quantidade de {name}</span>

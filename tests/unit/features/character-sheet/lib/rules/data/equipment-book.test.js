@@ -197,7 +197,9 @@ describe("armas conforme a Tabela 3-3", () => {
   test("todas as armas do livro existem e nenhuma sobra", () => {
     expect(
       weapons
-        .filter(({ source }) => source === SOURCE_BASE_BOOK)
+        .filter(
+          ({ source, specific }) => source === SOURCE_BASE_BOOK && !specific,
+        )
         .map((weapon) => weapon.name)
         .sort(),
     ).toEqual(BOOK_WEAPONS.map(([name]) => name).sort());
@@ -233,7 +235,9 @@ describe("armaduras e escudos conforme a Tabela 3-5", () => {
 
   test("não há armaduras fora da tabela", () => {
     expect(
-      armors.filter(({ source }) => source === SOURCE_BASE_BOOK),
+      armors.filter(
+        ({ source, specific }) => source === SOURCE_BASE_BOOK && !specific,
+      ),
     ).toHaveLength(BOOK_ARMORS.length);
   });
 });

@@ -61,7 +61,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
   describe("Armas do Ameaças de Arton", () => {
     test("A Tabela 3-1 está no catálogo, com fonte e página", () => {
       const fromThreats = weapons.filter(
-        ({ source }) => source === SOURCE_THREATS_OF_ARTON,
+        ({ source, magic }) => source === SOURCE_THREATS_OF_ARTON && !magic,
       );
 
       expect(fromThreats.map(({ name }) => name).sort()).toEqual(
