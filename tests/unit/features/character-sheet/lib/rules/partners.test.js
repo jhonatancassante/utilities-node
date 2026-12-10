@@ -318,6 +318,17 @@ describe("parceiros na progressão", () => {
       ...extra,
     });
 
+  it("descarta perícias de sobra quando o parceiro volta a exigir menos", () => {
+    // 3 perícias escolhidas no nível veterano; no 1º nível o Ajudante é
+    // iniciante e escolhe só 2.
+    const result = run([
+      { id: "ajudante", skills: ["medicine", "deception", "performance"] },
+    ]);
+
+    expect(result.errors).toEqual([]);
+    expect(result.partnerEntries[0].skills).toEqual(["medicine", "deception"]);
+  });
+
   it("aplica Defesa e resistência do guardião na ficha conforme o nível", () => {
     const without = run([]);
     const withPartner = run([{ id: "guardiao", skills: [] }]);
