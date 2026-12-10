@@ -228,3 +228,8 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - Pré-requisitos narrativos (feitos como derrotar cinco aeronaves, acertos críticos em cada tipo de criatura, liderar combates, ser procurado pela lei, dez vitórias com item esotérico) ficam no texto, marcados como não verificados pelo sistema, porque o motor não guarda histórico de jogo.
 - Poderes de distinção que ensinam uma magia (`grantedSpells` no terceiro elemento do poder) entram na lista de magias concedidas da ficha, fora do limite da classe: Criar Armadilha Mágica (Conjurar Armadilha, nova magia arcana de 2º círculo em `data/books/herois-de-arton/spells.js`), Arco Arcano (Arma Mágica) e Sempre Disponível (Salto Dimensional). As demais magias novas do capítulo de arsenal entram na etapa 5.
 - Os poderes Tormenta do Algoz contam como poder da Tormenta apenas no texto; o motor não os soma ao total de poderes da Tormenta.
+
+### Arsenal dos Heróis (cap. 3, pp. 214–277)
+
+- **Armas e munições (Tabela 3-1 e 3-2, pp. 216–224):** 39 armas em `data/books/herois-de-arton/weapons.js` (habilidades novas Ocultável e Surpreendente descritas no texto; usos alternativos como arma marcial em `alternateUse`) e as munições novas (bola de ferro, flechas assobiadoras/de caça/pesadas, virotes pesados) em `data/ammunition.js`.
+- **Armaduras e escudos (Tabela 3-3, pp. 224–226):** 14 peças em `data/books/herois-de-arton/armors.js`. A ficha aplica bônus de perícia (cota de moedas, engenhoqueiro goblin), redução de dano (armadura de pedra), resistência a magia (armadura de chumbo) e as mãos ocupadas (escudo de vime usa as duas). Efeitos condicionais (perfuração, disparo, montaria, deslocamento, PM da armadura de folhas) ficam no texto da peça; o broquel não dá bônus na Defesa.

@@ -1,4 +1,8 @@
-import { SOURCE_BASE_BOOK, SOURCE_THREATS_OF_ARTON } from "./sources.js";
+import {
+  SOURCE_BASE_BOOK,
+  SOURCE_HEROES_OF_ARTON,
+  SOURCE_THREATS_OF_ARTON,
+} from "./sources.js";
 
 const baseAmmunition = [
   {
@@ -41,4 +45,25 @@ export const ammunition = Object.freeze([
     price: 2,
     spaces: 0.5,
   },
+  {
+    id: "iron-ball",
+    source: SOURCE_HEROES_OF_ARTON,
+    sourcePage: 218,
+    name: "Bola de ferro (1)",
+    price: 5,
+    spaces: 0.5,
+  },
+  ...[
+    ["whistling-arrows", "Flechas assobiadoras (20)", 20],
+    ["hunting-arrows", "Flechas de caça (20)", 10],
+    ["heavy-arrows", "Flechas pesadas (20)", 10],
+    ["heavy-bolts", "Virotes pesados (20)", 20],
+  ].map(([id, name, price]) => ({
+    id,
+    source: SOURCE_HEROES_OF_ARTON,
+    sourcePage: 224,
+    name,
+    price,
+    spaces: 1,
+  })),
 ]);

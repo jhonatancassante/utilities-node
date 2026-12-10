@@ -294,8 +294,12 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
 
     test("armors: bônus de Defesa positivo e penalidade não positiva", () => {
       const invalid = armors.filter(
-        ({ defenseBonus, armorPenalty }) =>
-          !(defenseBonus > 0) || !(armorPenalty <= 0),
+        ({ category, defenseBonus, armorPenalty }) =>
+          // O broquel não dá bônus na Defesa (Heróis de Arton, p. 225).
+          !(
+            defenseBonus > 0 ||
+            (category === "shield" && defenseBonus === 0)
+          ) || !(armorPenalty <= 0),
       );
 
       expect(invalid.map(({ id }) => id)).toEqual([]);
