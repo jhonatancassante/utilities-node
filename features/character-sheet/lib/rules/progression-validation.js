@@ -948,6 +948,8 @@ export function validateCharacterProgression({
       classFeatureChoices,
       bloodlineId: classChoices.arcanist?.bloodlineId,
       worshipArton,
+      raceId,
+      raceChoices,
       maximumSpellCircle: Math.max(
         currentProgression.maximumSpellCircle,
         getMiracleCircle(

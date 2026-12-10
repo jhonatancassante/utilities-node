@@ -16,6 +16,22 @@ import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js"
 import { distinctionPowers as distinctionPowersById } from "./data/books/deuses-de-arton/distinctions/index.js";
 
 function describeMissingRequirement(requirement) {
+  if (requirement.races) {
+    return `raça ${requirement.races.join(" ou ")}`;
+  }
+
+  if (requirement.notRaces) {
+    return `raça diferente de ${requirement.notRaces.join(" ou ")}`;
+  }
+
+  if (requirement.raceChoice) {
+    return `${requirement.raceChoice.key} ${requirement.raceChoice.values.join(" ou ")}`;
+  }
+
+  if (requirement.attributeMaximum) {
+    return `${requirement.attributeMaximum} ${requirement.maximum} ou menor`;
+  }
+
   if (requirement.divineStatus) {
     return `status divino ${requirement.divineStatus}`;
   }
@@ -115,6 +131,31 @@ function evaluateSingleRequirement(requirement, character) {
       : [
           `um dos seguintes requisitos: ${alternatives.map((items) => items.join(", ")).join(" ou ")}`,
         ];
+  }
+
+  if (requirement.races && !requirement.races.includes(character.raceId)) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.notRaces && requirement.notRaces.includes(character.raceId)) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.raceChoice &&
+    !requirement.raceChoice.values.includes(
+      character.raceChoices?.[requirement.raceChoice.key],
+    )
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.attributeMaximum &&
+    (character.attributes?.[requirement.attributeMaximum] ?? 0) >
+      requirement.maximum
+  ) {
+    return [describeMissingRequirement(requirement)];
   }
 
   if (requirement.minLevel && (character.level || 1) < requirement.minLevel) {

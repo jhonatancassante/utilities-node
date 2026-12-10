@@ -491,6 +491,8 @@ export function validateCharacterCreation(draft) {
           attributes,
           trainedSkills: selectedSkillEntries.map(({ id }) => id),
           powers: selectedPowerEntries,
+          raceId: draft.raceId,
+          raceChoices: draft.raceSelections,
           classLevels: { [draft.classId]: 1 },
           classIds: [devotionClassId].filter(Boolean),
           proficiencies: [
@@ -503,6 +505,8 @@ export function validateCharacterCreation(draft) {
             attributes,
             trainedSkills: selectedSkillEntries.map(({ id }) => id),
             powers: selectedPowerEntries.filter((id) => id !== power.id),
+            raceId: draft.raceId,
+            raceChoices: draft.raceSelections,
             classLevels: { [draft.classId]: 1 },
             proficiencies: [
               "simple-weapons",
