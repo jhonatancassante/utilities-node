@@ -1,0 +1,84 @@
+import { getFeatureLabel } from "@/features/character-sheet/lib/labels.js";
+import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+
+import styles from "./index.module.css";
+
+function describeChoice(choice, progression) {
+  if (choice.specialistSkillIds) {
+    return `Especialista: ${choice.specialistSkillIds
+      .map((id) => skills[id]?.name || id)
+      .join(", ")}`;
+  }
+  if (choice.prototype) {
+    if (choice.prototype.type === "superior-item") {
+      return `Protótipo: ${choice.prototype.description}`;
+    }
+    const items = choice.prototype.items || [];
+    const total = items.reduce((sum, item) => sum + Number(item.price || 0), 0);
+
+    return `Protótipo alquímico (${total} T$): ${items
+      .map((item) => item.name)
+      .filter(Boolean)
+      .join(", ")}`;
+  }
+  if (choice.explorer) {
+    const terrain =
+      hunterTerrainOptions.find(
+        ([id]) => id === choice.explorer.terrainId,
+      )?.[1] || choice.explorer.terrainId;
+
+    return `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"}; bônus atual +${progression.explorerTerrainBonuses?.[choice.explorer.terrainId] || 0})`;
+  }
+  if (choice.variantChoice) {
+    const variantChoice = classes[choice.classId]?.featureChoice;
+    const optionName = variantChoice?.options.find(
+      ({ id }) => id === choice.variantChoice.value,
+    )?.name;
+
+    return `${variantChoice?.label || "Escolha"}: ${optionName || choice.variantChoice.value}`;
+  }
+  if (choice.knightPath) {
+    return `Caminho do Cavaleiro: ${choice.knightPath === "bastion" ? "Bastião" : "Montaria"}`;
+  }
+  if (choice.paladinBlessing) {
+    return `Bênção da Justiça: ${choice.paladinBlessing === "sacred-aegis" ? "Égide Sagrada" : "Montaria Sagrada"}`;
+  }
+
+  return "";
+}
+
+// Habilidades de classe recebidas em um nível, mostradas no próprio card do
+// nível (logo após a classe escolhida).
+function LevelFeatures({ progression, characterLevel }) {
+  const entry = (progression.classFeaturesByLevel || []).find(
+    (item) => item.characterLevel === characterLevel,
+  );
+  const choices = (progression.classFeatureChoicesByLevel || [])
+    .filter((choice) => choice.characterLevel === characterLevel)
+    .map((choice) => describeChoice(choice, progression))
+    .filter(Boolean);
+
+  if (!entry) {
+    return null;
+  }
+
+  return (
+    <div className={styles.features}>
+      <strong>Habilidades de classe adquiridas</strong>
+      <span>
+        {entry.features.length
+          ? entry.features
+              .map((feature) => getFeatureLabel(feature))
+              .join(" · ")
+          : "Nenhuma habilidade nova neste nível"}
+      </span>
+      {choices.map((description) => (
+        <span key={description}>{description}</span>
+      ))}
+    </div>
+  );
+}
+
+export default LevelFeatures;

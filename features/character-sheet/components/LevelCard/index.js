@@ -7,6 +7,7 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
+import LevelFeatures from "@/features/character-sheet/components/LevelFeatures";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";
 import { classOptions } from "@/features/character-sheet/lib/progression-options.js";
 import styles from "./index.module.css";
@@ -53,6 +54,11 @@ function LevelCard({ progress, entry, index, defaultOpen = false }) {
             options={classOptions}
             selected={entry.classId}
             onChange={(value) => handleClassChange(index, value)}
+          />
+
+          <LevelFeatures
+            progression={progress.progression}
+            characterLevel={index + 1}
           />
 
           <LevelPowerFields progress={progress} level={level} />

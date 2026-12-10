@@ -1103,6 +1103,9 @@ export function buildSheetView(character) {
   return {
     trainer: buildTrainerCompanions({ draft, progressionSummary, validation }),
     partnerGroups: buildPartnerGroups(progressionSummary?.partnerEntries),
+    proficiencies: progressionSummary?.proficiencies?.length
+      ? progressionSummary.proficiencies
+      : classProficiencies,
     name: draft.name.trim() || "Personagem sem nome",
     imageUrl: draft.imageUrl,
     subtitle: `${selectedRace?.name || "Raça"} · ${view.summaryClassLabel}`,

@@ -76,23 +76,3 @@
   justify-content: space-between;
   gap: 8px;
 }
-
-.helpButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--accent);
-  font-size: 1.15rem;
-  cursor: pointer;
-}
-
-.helpButton:hover,
-.helpButton[aria-expanded="true"] {
-  background: var(--bg-elevated);
-}

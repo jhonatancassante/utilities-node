@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 
 import Button from "@/components/Button";
+import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
 import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
@@ -318,21 +319,12 @@ function PartnerPicker({
     <div className={styles.picker}>
       <div className={styles.pickerHeading}>
         <strong>{isMount ? "Montarias" : "Parceiros"}</strong>
-        <button
-          type="button"
-          className={styles.helpButton}
-          aria-expanded={showHelp}
-          aria-controls={helpId}
-          aria-label={
-            showHelp
-              ? `Ocultar explicação sobre ${isMount ? "montarias" : "parceiros"}`
-              : `Mostrar explicação sobre ${isMount ? "montarias" : "parceiros"}`
-          }
-          title="Como funciona?"
+        <HelpIconButton
+          expanded={showHelp}
+          controls={helpId}
+          subject={isMount ? "montarias" : "parceiros"}
           onClick={() => setShowHelp((current) => !current)}
-        >
-          <i className="fas fa-question-circle" aria-hidden="true"></i>
-        </button>
+        />
       </div>
 
       {showHelp && (

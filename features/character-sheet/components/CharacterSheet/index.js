@@ -10,6 +10,7 @@ import {
   getAddablePartners,
   newPartnerEntry,
 } from "@/features/character-sheet/lib/partner-options.js";
+import { getProficiencyLabel } from "@/features/character-sheet/lib/labels.js";
 import { canLevelUp } from "@/features/character-sheet/lib/level-up.js";
 import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
 import {
@@ -371,6 +372,17 @@ function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
           ))}
         </div>
       </section>
+
+      {sheet.proficiencies.length > 0 && (
+        <section className={styles.panel} aria-label="Proficiências">
+          <h2 className={styles.proficienciesTitle}>Proficiências</h2>
+          <ul className={styles.proficiencies}>
+            {sheet.proficiencies.map((proficiency) => (
+              <li key={proficiency}>{getProficiencyLabel(proficiency)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className={styles.columns}>
         <div className={styles.mainColumn}>
