@@ -8,7 +8,7 @@ import {
 
 import styles from "./index.module.css";
 
-// Distinções conquistadas pelo personagem (Deuses de Arton). A admissão é
+// Distinções conquistadas pelo personagem (Deuses e Heróis de Arton). A admissão é
 // narrativa e decidida em jogo; aqui só se registra o resultado. Os poderes de
 // cada distinção são escolhidos nos níveis, na categoria "Poder de distinção".
 function DistinctionPicker({ progress }) {

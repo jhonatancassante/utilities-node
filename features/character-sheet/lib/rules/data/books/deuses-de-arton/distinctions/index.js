@@ -1,4 +1,5 @@
 import { SOURCE_GODS_OF_ARTON } from "../../../sources.js";
+import { heroesDistinctions } from "../../herois-de-arton/distinctions/index.js";
 import { armoryMaster } from "./armory-master.js";
 import { dancerOfMarah } from "./dancer-of-marah.js";
 import { detectiveOfTannaToh } from "./detective-of-tanna-toh.js";
@@ -51,16 +52,22 @@ const sources = [
   thaumaturgist,
   tibarite,
   tyrantOfTheThird,
+  ...heroesDistinctions,
 ];
 
 export const distinctionList = Object.freeze(
   sources
     .map((distinction) => ({
       ...distinction,
-      source: SOURCE_GODS_OF_ARTON,
+      source: distinction.source || SOURCE_GODS_OF_ARTON,
       mark: { ...distinction.mark, effects: distinction.mark.effects || {} },
     }))
-    .sort((a, b) => a.sourcePage - b.sourcePage),
+    .sort(
+      (a, b) =>
+        Number(a.source !== SOURCE_GODS_OF_ARTON) -
+          Number(b.source !== SOURCE_GODS_OF_ARTON) ||
+        a.sourcePage - b.sourcePage,
+    ),
 );
 
 export const distinctions = Object.freeze(
@@ -88,7 +95,7 @@ export const distinctionPowers = Object.freeze(
           {
             id,
             name,
-            source: SOURCE_GODS_OF_ARTON,
+            source: distinction.source,
             sourcePage: distinction.sourcePage,
             category: "distinction",
             distinctionId: distinction.id,

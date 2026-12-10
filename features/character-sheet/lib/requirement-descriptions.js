@@ -161,6 +161,25 @@ export function formatGeneralPowerRequirement(requirement) {
     return `${key === "lineage" ? "Linhagem" : "Elemento"}: ${values.split(" ou ").join(" ou ")}`;
   }
 
+  const pathMatch = requirement.match(/^caminho (\w+): (.+)$/);
+  if (pathMatch) {
+    const pathNames = {
+      wizard: "Mago",
+      witch: "Bruxo",
+      sorcerer: "Feiticeiro",
+    };
+
+    return `Caminho do ${getClassName(pathMatch[1])}: ${pathMatch[2]
+      .split(" ou ")
+      .map((path) => pathNames[path] || path)
+      .join(" ou ")}`;
+  }
+
+  const groupMatch = requirement.match(/^povo (.+)$/);
+  if (groupMatch) {
+    return `Povo ${groupMatch[1].charAt(0).toUpperCase()}${groupMatch[1].slice(1)}`;
+  }
+
   const maximumMatch = requirement.match(/^(\w+) (-?\d+) ou menor$/);
   if (maximumMatch) {
     return `${ATTRIBUTE_LABELS[maximumMatch[1]] || maximumMatch[1]} ${maximumMatch[2]} ou menor`;
