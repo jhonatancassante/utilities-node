@@ -490,21 +490,18 @@ function CharacterCreator() {
               </Fragment>
             ))}
           </div>
-          {/* Em telas estreitas (e tablets), só o botão de salvar fica à
-              mostra; o resto vai para o menu. */}
-          <div className={styles.compactActions}>
-            {saved.isLoggedIn && (
-              <Button
-                variant="success"
-                icon="fa-save"
-                onClick={handleSave}
-                disabled={saveState.status === "saving"}
-              >
-                {saveLabel}
-              </Button>
-            )}
+          {/* Em telas estreitas a barra vira "Nova" à esquerda e o menu (com
+              Salvar e as demais ações) à direita. */}
+          <div
+            className={styles.compactActions}
+            role="toolbar"
+            aria-label="Ações da ficha"
+          >
+            <Button variant="outline" icon="fa-plus" onClick={handleNewSheet}>
+              Nova
+            </Button>
             <ActionsMenu
-              items={actionItems.filter((item) => item.id !== "save")}
+              items={actionItems.filter((item) => item.id !== "new")}
             />
           </div>
           {saveState.status === "saved" && (

@@ -193,7 +193,7 @@
   display: none;
 }
 
-/* Abaixo de 1280 px os oito botões não cabem numa linha: ficam só "Salvar" e o
+/* Abaixo de 1280 px os oito botões não cabem numa linha: ficam "Nova" e o
    menu com as demais ações. */
 @media (max-width: 1279px) {
   .toolbar {
@@ -202,10 +202,14 @@
 
   .compactActions {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
   }
 }
 
