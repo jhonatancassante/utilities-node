@@ -429,7 +429,19 @@ export function resolvePartnerEntries({
     }
   }
 
-  return [...resolved, ...grantedEntries];
+  return [...resolved, ...grantedEntries].map(trimExcessSkills);
+}
+
+// Ao voltar a um nível menor (remover o nível ou desfazer a subida), o parceiro
+// volta a exigir menos perícias: as escolhas além do limite são descartadas.
+function trimExcessSkills(entry) {
+  const choice = getEntrySkillChoice(entry);
+
+  return choice &&
+    Array.isArray(entry.skills) &&
+    entry.skills.length > choice.count
+    ? { ...entry, skills: entry.skills.slice(0, choice.count) }
+    : entry;
 }
 
 export function isMountPartner(partnerId) {

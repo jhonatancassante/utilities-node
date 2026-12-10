@@ -148,6 +148,7 @@ export function buildCharacterPdfModel(character) {
     hitPoints: view.summaryHitPoints ?? null,
     mana: view.summaryMana ?? null,
     defense: sheet.defense,
+    experience: sheet.experience,
     size: sheet.size,
     movement: sheet.movement,
     attacks: buildAttacks({
@@ -173,6 +174,16 @@ export function buildCharacterPdfModel(character) {
       })),
     })),
     equipment: sheet.equipment,
+    partners: [
+      ...sheet.partnerGroups.partners.map((entry) => ({
+        ...entry,
+        kind: "partner",
+      })),
+      ...sheet.partnerGroups.mounts.map((entry) => ({
+        ...entry,
+        kind: "mount",
+      })),
+    ],
     money: sheet.money,
   };
 }

@@ -6,6 +6,7 @@ import useDialogFocus from "@/hooks/use-dialog-focus.js";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";
+import PartnersSection from "@/features/character-sheet/components/PartnersSection";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
@@ -15,6 +16,7 @@ import {
   canAdvanceLevelUp,
   describeClassGains,
   featuresGainedAt,
+  partnersChangeAtLevel,
   previousClassIds,
 } from "@/features/character-sheet/lib/level-up.js";
 import { classOptions } from "@/features/character-sheet/lib/progression-options.js";
@@ -61,6 +63,12 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
   const [done, setDone] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const dialogRef = useRef(null);
+  const bodyRef = useRef(null);
+
+  // Ao trocar de etapa ou de nível, o conteúdo volta ao topo.
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [step, done]);
 
   useDialogFocus(dialogRef, { onEscape: () => setConfirmingCancel(true) });
 
@@ -154,7 +162,7 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
           </ol>
         </header>
 
-        <div className={styles.body}>
+        <div className={styles.body} ref={bodyRef}>
           {step === 0 && (
             <>
               <h3>Escolha a classe para este nível</h3>
@@ -239,6 +247,12 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
               <ArcanistLevelChoices progress={progress} level={level} />
               <ClassLevelChoices progress={progress} level={level} />
               <SpellPicker progress={progress} />
+              {partnersChangeAtLevel({
+                characterLevel,
+                classId: level.classId,
+                classLevel: level.classLevel,
+                errors: progression.errors,
+              }) && <PartnersSection progress={progress} />}
             </>
           )}
 

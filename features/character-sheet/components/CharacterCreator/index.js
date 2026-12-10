@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import Button from "@/components/Button";
 import ActionsMenu from "@/features/character-sheet/components/ActionsMenu";
@@ -22,10 +22,6 @@ import {
 import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.js";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
 import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
-import {
-  generateCharacterPdf,
-  getCharacterPdfFileName,
-} from "@/features/character-sheet/lib/character-pdf.js";
 import { downloadBlob } from "@/lib/client/files.js";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
 import useLocalDraft from "@/features/character-sheet/hooks/use-local-draft.js";
@@ -144,6 +140,9 @@ function CharacterCreator() {
     setPdfStatus(mode);
 
     try {
+      // O pdf-lib é pesado: só é baixado quando o PDF é pedido.
+      const { generateCharacterPdf, getCharacterPdfFileName } =
+        await import("@/features/character-sheet/lib/character-pdf.js");
       const bytes = await generateCharacterPdf(
         buildCharacterPdfModel(character),
         { mode },
@@ -210,9 +209,8 @@ function CharacterCreator() {
   }
 
   async function handleSave() {
-    // Visitante: o painel mostra o convite para entrar ou criar conta.
+    // Visitantes não veem o botão de salvar; a checagem protege o atalho.
     if (!saved.isLoggedIn) {
-      setSavedPanelOpen(true);
       return;
     }
 
@@ -304,7 +302,7 @@ function CharacterCreator() {
       ? "Salvando..."
       : savedId
         ? "Salvar alterações"
-        : "Salvar ficha";
+        : "Salvar";
   const pdfBusy = pdfStatus === "compact" || pdfStatus === "full";
 
   function handleImportClick() {
@@ -312,55 +310,13 @@ function CharacterCreator() {
   }
 
   // As mesmas ações servem à barra (telas largas) e ao menu (telas estreitas).
+  // `group` separa os blocos da barra: fichas, edição, PDF e JSON.
   const actionItems = [
     {
-      id: "edit",
-      label: "Editar ficha",
-      icon: "fa-pen",
-      variant: "primary",
-      onClick: () => setWizardOpen(true),
-    },
-    {
-      id: "save",
-      label: saveLabel,
-      icon: "fa-save",
-      variant: "success",
-      onClick: handleSave,
-      disabled: saveState.status === "saving",
-    },
-    {
-      id: "pdf",
-      label: pdfStatus === "compact" ? "Gerando PDF..." : "Baixar ficha",
-      icon: "fa-file-pdf",
-      variant: "primary",
-      onClick: () => handleDownloadPdf("compact"),
-      disabled: pdfBusy,
-    },
-    {
-      id: "pdf-full",
-      label: pdfStatus === "full" ? "Gerando PDF..." : "Baixar ficha completa",
-      icon: "fa-file-alt",
-      variant: "outline",
-      onClick: () => handleDownloadPdf("full"),
-      disabled: pdfBusy,
-    },
-    {
-      id: "export",
-      label: "Exportar JSON",
-      icon: "fa-file-export",
-      variant: "outline",
-      onClick: handleExport,
-    },
-    {
-      id: "import",
-      label: "Importar ficha",
-      icon: "fa-file-import",
-      variant: "outline",
-      onClick: handleImportClick,
-    },
-    {
       id: "saved",
-      label: "Meus personagens",
+      onlyLoggedIn: true,
+      group: "sheets",
+      label: "Meus Personagens",
       icon: "fa-folder-open",
       variant: "outline",
       onClick: () => setSavedPanelOpen((open) => !open),
@@ -368,12 +324,65 @@ function CharacterCreator() {
     },
     {
       id: "new",
-      label: "Nova ficha",
+      group: "sheets",
+      label: "Nova",
       icon: "fa-plus",
       variant: "outline",
       onClick: handleNewSheet,
     },
-  ];
+    {
+      id: "save",
+      onlyLoggedIn: true,
+      group: "edit",
+      label: saveLabel,
+      icon: "fa-save",
+      variant: "success",
+      onClick: handleSave,
+      disabled: saveState.status === "saving",
+    },
+    {
+      id: "edit",
+      group: "edit",
+      label: "Editar",
+      icon: "fa-pen",
+      variant: "primary",
+      onClick: () => setWizardOpen(true),
+    },
+    {
+      id: "pdf",
+      group: "pdf",
+      label: pdfStatus === "compact" ? "Gerando PDF..." : "Baixar PDF",
+      icon: "fa-file-pdf",
+      variant: "outline",
+      onClick: () => handleDownloadPdf("compact"),
+      disabled: pdfBusy,
+    },
+    {
+      id: "pdf-full",
+      group: "pdf",
+      label: pdfStatus === "full" ? "Gerando PDF..." : "Baixar PDF Completo",
+      icon: "fa-file-alt",
+      variant: "outline",
+      onClick: () => handleDownloadPdf("full"),
+      disabled: pdfBusy,
+    },
+    {
+      id: "export",
+      group: "json",
+      label: "Exportar JSON",
+      icon: "fa-file-export",
+      variant: "outline",
+      onClick: handleExport,
+    },
+    {
+      id: "import",
+      group: "json",
+      label: "Importar JSON",
+      icon: "fa-file-import",
+      variant: "outline",
+      onClick: handleImportClick,
+    },
+  ].filter((item) => !item.onlyLoggedIn || saved.isLoggedIn);
 
   return (
     <main className={styles.main}>
@@ -399,13 +408,15 @@ function CharacterCreator() {
           >
             Importar ficha
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => setSavedPanelOpen((open) => !open)}
-            aria-expanded={savedPanelOpen}
-          >
-            Meus personagens
-          </Button>
+          {saved.isLoggedIn && (
+            <Button
+              variant="outline"
+              onClick={() => setSavedPanelOpen((open) => !open)}
+              aria-expanded={savedPanelOpen}
+            >
+              Meus personagens
+            </Button>
+          )}
         </section>
       )}
 
@@ -424,7 +435,7 @@ function CharacterCreator() {
         </section>
       )}
 
-      {savedPanelOpen && (
+      {savedPanelOpen && saved.isLoggedIn && (
         <SavedCharacters
           saved={saved}
           currentId={savedId}
@@ -457,32 +468,40 @@ function CharacterCreator() {
 
       {completed && (
         <section className={styles.sheet}>
-          <div className={styles.toolbar}>
-            {actionItems.map((item) => (
-              <Button
-                key={item.id}
-                variant={item.variant}
-                onClick={item.onClick}
-                disabled={item.disabled}
-                aria-expanded={item.expanded}
-              >
-                {item.label}
-              </Button>
+          <div
+            className={styles.toolbar}
+            role="toolbar"
+            aria-label="Ações da ficha"
+          >
+            {actionItems.map((item, index) => (
+              <Fragment key={item.id}>
+                {index > 0 && actionItems[index - 1].group !== item.group && (
+                  <span className={styles.toolbarDivider} aria-hidden="true" />
+                )}
+                <Button
+                  variant={item.variant}
+                  icon={item.icon}
+                  onClick={item.onClick}
+                  disabled={item.disabled}
+                  aria-expanded={item.expanded}
+                >
+                  {item.label}
+                </Button>
+              </Fragment>
             ))}
           </div>
-          {/* Em telas estreitas (e tablets), só o botão de salvar fica à
-              mostra; o resto vai para o menu. */}
-          <div className={styles.compactActions}>
-            <Button
-              variant="success"
-              icon="fa-save"
-              onClick={handleSave}
-              disabled={saveState.status === "saving"}
-            >
-              {saveLabel}
+          {/* Em telas estreitas a barra vira "Nova" à esquerda e o menu (com
+              Salvar e as demais ações) à direita. */}
+          <div
+            className={styles.compactActions}
+            role="toolbar"
+            aria-label="Ações da ficha"
+          >
+            <Button variant="outline" icon="fa-plus" onClick={handleNewSheet}>
+              Nova
             </Button>
             <ActionsMenu
-              items={actionItems.filter((item) => item.id !== "save")}
+              items={actionItems.filter((item) => item.id !== "new")}
             />
           </div>
           {saveState.status === "saved" && (
@@ -503,6 +522,7 @@ function CharacterCreator() {
           <CharacterSheet
             character={character}
             onLevelUp={() => requestLevelUp(1)}
+            onPartnersChange={(next) => actions.set("partners", next)}
           />
           <section
             className={characterValid ? styles.success : styles.errors}

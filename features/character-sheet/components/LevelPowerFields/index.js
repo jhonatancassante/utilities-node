@@ -28,6 +28,7 @@ import {
   buildTeachedTrickValue,
   collectTrainerBuild,
 } from "@/features/character-sheet/lib/rules/trainer.js";
+import DistinctionPicker from "@/features/character-sheet/components/DistinctionPicker";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
@@ -95,6 +96,7 @@ function LevelPowerFields({ progress, level }) {
 
   return (
     <>
+      <DistinctionPicker progress={progress} index={index} />
       {classLevel === 1 ? (
         <ProgressionNote>
           Primeiro nível nesta classe: recebe as habilidades de 1º nível, mas

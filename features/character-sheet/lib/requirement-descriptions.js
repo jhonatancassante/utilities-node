@@ -16,6 +16,7 @@ import { classPowers } from "@/features/character-sheet/lib/rules/data/class-pow
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
@@ -212,6 +213,7 @@ export function formatGeneralPowerRequirement(requirement) {
       generalPowers[powerId]?.name ||
       tormentaPowers[powerId]?.name ||
       grantedPowers[powerId]?.name ||
+      distinctionPowers[powerId]?.name ||
       classPower?.name ||
       spells.find((spell) => spell.id === powerId)?.name;
     return powerName || powerId;

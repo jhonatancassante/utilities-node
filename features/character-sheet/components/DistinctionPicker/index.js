@@ -1,73 +1,79 @@
-import CheckboxField from "@/components/CheckboxField";
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
-import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import {
   DISTINCTION_MINIMUM_LEVEL,
   distinctionList,
 } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+import {
+  getDistinctionChoiceIndex,
+  getLevelDistinctionId,
+} from "@/features/character-sheet/lib/rules/distinctions.js";
 
 import styles from "./index.module.css";
 
-// Distinções conquistadas pelo personagem (Deuses e Heróis de Arton). A admissão é
-// narrativa e decidida em jogo; aqui só se registra o resultado. Os poderes de
-// cada distinção são escolhidos nos níveis, na categoria "Poder de distinção".
-function DistinctionPicker({ progress }) {
-  const { draft, progression, onDevotionRestrictionChange } = progress;
-  const selected = draft.distinctionIds || [];
-  const level = progression.characterLevel || 1;
-  const canEarn = level >= DISTINCTION_MINIMUM_LEVEL;
+const options = distinctionList.map(({ id, name, source }) => ({
+  id,
+  name,
+  source,
+}));
 
-  function toggle(distinctionId) {
-    onDevotionRestrictionChange?.(
-      "distinctionIds",
-      selected.includes(distinctionId)
-        ? selected.filter((id) => id !== distinctionId)
-        : [...selected, distinctionId],
-    );
+// Distinção do personagem, escolhida a partir do 5º nível (Deuses e Heróis de
+// Arton). A admissão é narrativa e decidida em jogo; aqui só se registra o
+// resultado. O nível da escolha mostra a lista; os níveis seguintes mostram a
+// distinção já escolhida, bloqueada. Escolher num nível anterior troca a
+// distinção de todos os seguintes. Os poderes dela saem da categoria "Poder de
+// distinção" do nível.
+function DistinctionPicker({ progress, index }) {
+  const { levels, handleDistinctionChange } = progress;
+
+  if (index + 1 < DISTINCTION_MINIMUM_LEVEL) {
+    return null;
   }
+
+  const chosenAt = getDistinctionChoiceIndex(levels);
+  const locked = chosenAt >= 0 && chosenAt < index;
+  const distinctionId = getLevelDistinctionId(levels, index);
+  const distinction = distinctionList.find(({ id }) => id === distinctionId);
 
   return (
     <div className={styles.section}>
-      <h3>Distinções</h3>
-      <ProgressionNote>
-        Distinções são poderes exclusivos de personagens veteranos (a partir do{" "}
-        {DISTINCTION_MINIMUM_LEVEL}º nível). A admissão acontece na história e o
-        mestre tem a palavra final; marque aqui as que o personagem conquistou.
-        A Marca da Distinção vale de imediato, e os poderes são escolhidos nos
-        níveis como “Poder de distinção”.
-      </ProgressionNote>
-      <div className={styles.list}>
-        {distinctionList.map((distinction) => {
-          const isSelected = selected.includes(distinction.id);
-
-          return (
-            <div key={distinction.id} className={styles.item}>
-              <div className={styles.header}>
-                <CheckboxField
-                  variant="inline"
-                  checked={isSelected}
-                  disabled={!canEarn && !isSelected}
-                  onChange={() => toggle(distinction.id)}
-                >
-                  {distinction.name}
-                </CheckboxField>
-                <SourceBadge source={distinction.source} />
-              </div>
-              <details>
-                <summary>Admissão e Marca da Distinção</summary>
-                <p>{distinction.summary}</p>
-                <p>
-                  <strong>Admissão.</strong> {distinction.admission}
-                </p>
-                <p>
-                  <strong>{distinction.mark.name}.</strong>{" "}
-                  {distinction.mark.description}
-                </p>
-              </details>
-            </div>
-          );
-        })}
-      </div>
+      <PowerChoiceList
+        label="Distinção"
+        name="Distinção"
+        compact
+        options={options}
+        selected={distinctionId}
+        readOnly={locked}
+        emptyLabel="Nenhuma distinção"
+        searchPlaceholder="Buscar distinção..."
+        onChange={(value) => handleDistinctionChange(index, value)}
+      />
+      {locked && distinction && (
+        <ProgressionNote>
+          Distinção escolhida no {chosenAt + 1}º nível. Para trocá-la, altere a
+          escolha naquele nível.
+        </ProgressionNote>
+      )}
+      {!locked && distinction && (
+        <details className={styles.details}>
+          <summary>Admissão e Marca da Distinção</summary>
+          <p>{distinction.summary}</p>
+          <p>
+            <strong>Admissão.</strong> {distinction.admission}
+          </p>
+          <p>
+            <strong>{distinction.mark.name}.</strong>{" "}
+            {distinction.mark.description}
+          </p>
+        </details>
+      )}
+      {!distinction && (
+        <ProgressionNote>
+          A admissão acontece na história e o mestre tem a palavra final.
+          Escolha aqui a distinção conquistada: a Marca vale de imediato e os
+          poderes dela ficam disponíveis em “Poder de distinção”.
+        </ProgressionNote>
+      )}
     </div>
   );
 }
