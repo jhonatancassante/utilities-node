@@ -1,6 +1,9 @@
 import {
   assignKhalmyrValue,
+  getKhalmyrAvailableValues,
+  getKhalmyrRemainingValues,
   KHALMYR_DEFAULT_ASSIGNMENT,
+  KHALMYR_EXAMPLE_ASSIGNMENT,
   validateKhalmyrAttributes,
 } from "@/features/character-sheet/lib/rules/attributes.js";
 import {
@@ -14,45 +17,87 @@ const sum = (values) => Object.values(values).reduce((a, b) => a + b, 0);
 
 describe("Heróis de Arton: atributos variados (Khalmyr)", () => {
   it("aceita só a distribuição 3, 3, 2, 1, 0 e –1", () => {
-    expect(validateKhalmyrAttributes(KHALMYR_DEFAULT_ASSIGNMENT).valid).toBe(
+    expect(validateKhalmyrAttributes(KHALMYR_EXAMPLE_ASSIGNMENT).valid).toBe(
       true,
     );
-    expect(sum(KHALMYR_DEFAULT_ASSIGNMENT)).toBe(8);
+    expect(sum(KHALMYR_EXAMPLE_ASSIGNMENT)).toBe(8);
     expect(
-      validateKhalmyrAttributes({ ...KHALMYR_DEFAULT_ASSIGNMENT, charisma: 3 })
+      validateKhalmyrAttributes({ ...KHALMYR_EXAMPLE_ASSIGNMENT, charisma: 3 })
         .valid,
     ).toBe(false);
-  });
-
-  it("troca valores entre atributos mantendo a distribuição válida", () => {
-    const swapped = assignKhalmyrValue(
-      KHALMYR_DEFAULT_ASSIGNMENT,
-      "strength",
-      -1,
-    );
-
-    expect(swapped.strength).toBe(-1);
-    expect(swapped.charisma).toBe(3);
-    expect(validateKhalmyrAttributes(swapped).valid).toBe(true);
-    expect(assignKhalmyrValue(KHALMYR_DEFAULT_ASSIGNMENT, "strength", 4)).toBe(
-      KHALMYR_DEFAULT_ASSIGNMENT,
+    expect(validateKhalmyrAttributes(KHALMYR_DEFAULT_ASSIGNMENT).valid).toBe(
+      false,
     );
   });
 
-  it("o rascunho começa válido ao escolher Khalmyr", () => {
+  it("começa com todos os atributos em 0", () => {
     const draft = draftReducer(initialDraft, {
       type: "setAttributeMethod",
       attributeMethod: "khalmyr",
     });
-    const changed = draftReducer(draft, {
-      type: "assignKhalmyr",
-      attribute: "dexterity",
-      value: 0,
+
+    expect(Object.values(draft.baseAttributes)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it("atribui qualquer valor disponível, sem trocar com outro atributo", () => {
+    let current = { ...KHALMYR_DEFAULT_ASSIGNMENT };
+
+    current = assignKhalmyrValue(current, "strength", 3);
+    current = assignKhalmyrValue(current, "dexterity", 3);
+
+    expect(current.strength).toBe(3);
+    expect(current.dexterity).toBe(3);
+    expect(current.charisma).toBe(0);
+    // Só existem dois +3: o terceiro pedido é ignorado.
+    expect(assignKhalmyrValue(current, "charisma", 3)).toBe(current);
+    // Valores fora do método também.
+    expect(assignKhalmyrValue(current, "charisma", 4)).toBe(current);
+  });
+
+  it("os valores usados somem das outras opções e voltam ao liberar", () => {
+    let current = assignKhalmyrValue(
+      assignKhalmyrValue(KHALMYR_DEFAULT_ASSIGNMENT, "strength", 2),
+      "wisdom",
+      -1,
+    );
+
+    expect(getKhalmyrAvailableValues(current, "charisma")).toEqual([3, 1, 0]);
+    expect(getKhalmyrAvailableValues(current, "strength")).toEqual([
+      3, 2, 1, 0,
+    ]);
+    expect(getKhalmyrRemainingValues(current)).toEqual([3, 3, 1]);
+
+    current = assignKhalmyrValue(current, "strength", 0);
+
+    expect(getKhalmyrAvailableValues(current, "charisma")).toEqual([
+      3, 2, 1, 0,
+    ]);
+    expect(getKhalmyrRemainingValues(current)).toEqual([3, 3, 2, 1]);
+  });
+
+  it("zera tudo para redistribuir e fecha numa distribuição válida", () => {
+    let draft = draftReducer(initialDraft, {
+      type: "setAttributeMethod",
+      attributeMethod: "khalmyr",
+    });
+    const names = Object.keys(draft.baseAttributes);
+    const values = [3, 3, 2, 1, -1];
+
+    values.forEach((value, index) => {
+      draft = draftReducer(draft, {
+        type: "assignKhalmyr",
+        attribute: names[index],
+        value,
+      });
     });
 
     expect(validateKhalmyrAttributes(draft.baseAttributes).valid).toBe(true);
-    expect(validateKhalmyrAttributes(changed.baseAttributes).valid).toBe(true);
-    expect(changed.baseAttributes.dexterity).toBe(0);
+    expect(getKhalmyrRemainingValues(draft.baseAttributes)).toEqual([]);
+
+    draft = draftReducer(draft, { type: "resetKhalmyr" });
+
+    expect(Object.values(draft.baseAttributes)).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(validateKhalmyrAttributes(draft.baseAttributes).valid).toBe(false);
   });
 
   it("valida a criação e manda o erro para a etapa de atributos", () => {
@@ -63,12 +108,12 @@ describe("Heróis de Arton: atributos variados (Khalmyr)", () => {
       classId: "warrior",
       originId: "acolyte",
       attributeMethod: "khalmyr",
-      baseAttributes: { ...KHALMYR_DEFAULT_ASSIGNMENT },
+      baseAttributes: { ...KHALMYR_EXAMPLE_ASSIGNMENT },
     };
     const ok = validateCharacterCreation(base);
     const bad = validateCharacterCreation({
       ...base,
-      baseAttributes: { ...KHALMYR_DEFAULT_ASSIGNMENT, wisdom: 3 },
+      baseAttributes: { ...KHALMYR_EXAMPLE_ASSIGNMENT, wisdom: 3 },
     });
 
     expect(ok.errors.filter((error) => /khalmyr/i.test(error))).toEqual([]);

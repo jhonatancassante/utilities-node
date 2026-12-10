@@ -224,7 +224,7 @@ function reduceDraft(draft, action) {
       return {
         ...draft,
         attributeMethod: action.attributeMethod,
-        // Khalmyr parte de uma distribuição válida; os demais métodos mantêm
+        // Khalmyr parte com todos os atributos em 0; os demais métodos mantêm
         // os valores atuais.
         baseAttributes:
           action.attributeMethod === "khalmyr"
@@ -252,6 +252,9 @@ function reduceDraft(draft, action) {
           action.value,
         ),
       };
+
+    case "resetKhalmyr":
+      return { ...draft, baseAttributes: { ...KHALMYR_DEFAULT_ASSIGNMENT } };
 
     case "setRolledResults":
       return {

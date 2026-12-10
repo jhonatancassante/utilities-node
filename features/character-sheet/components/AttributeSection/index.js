@@ -6,7 +6,6 @@ import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
   ATTRIBUTE_POINT_BUY_COSTS,
-  KHALMYR_ATTRIBUTE_VALUES,
   FREE_ATTRIBUTE_MAX,
   FREE_ATTRIBUTE_MIN,
 } from "@/features/character-sheet/lib/rules/constants.js";
@@ -14,6 +13,10 @@ import {
 import SheetSection, {
   SheetHelper,
 } from "@/features/character-sheet/components/SheetSection";
+import {
+  getKhalmyrAvailableValues,
+  getKhalmyrRemainingValues,
+} from "@/features/character-sheet/lib/rules/attributes.js";
 import styles from "./index.module.css";
 
 const METHOD_TABS = [
@@ -27,14 +30,9 @@ const METHOD_DESCRIPTIONS = {
   "point-buy": "Distribua os 10 pontos da compra de atributos.",
   roll: "Distribua os modificadores obtidos nas rolagens.",
   khalmyr:
-    "Distribua os valores fixos 3, 3, 2, 1, 0 e –1, um em cada atributo (Heróis de Arton, p. 281).",
+    "Distribua os valores fixos 3, 3, 2, 1, 0 e –1 entre os atributos, como preferir (Heróis de Arton, p. 281).",
   free: "Defina cada atributo com o valor que a mesa combinou.",
 };
-
-// Valores distintos do método Khalmyr; escolher um já usado troca os atributos.
-const khalmyrOptions = [...new Set(KHALMYR_ATTRIBUTE_VALUES)].sort(
-  (first, second) => second - first,
-);
 
 const freeValues = Array.from(
   { length: FREE_ATTRIBUTE_MAX - FREE_ATTRIBUTE_MIN + 1 },
@@ -136,6 +134,22 @@ function AttributeSection({ character }) {
           </HelpToggle>
         </>
       )}
+      {method === "khalmyr" && (
+        <div className={styles.rollControls}>
+          <Button icon="fa-rotate-left" onClick={actions.resetKhalmyr}>
+            Zerar atributos
+          </Button>
+          <p role="status">
+            {getKhalmyrRemainingValues(draft.baseAttributes).length > 0
+              ? `Falta distribuir: ${getKhalmyrRemainingValues(
+                  draft.baseAttributes,
+                )
+                  .map((value) => (value > 0 ? `+${value}` : `${value}`))
+                  .join(", ")}.`
+              : "Todos os valores foram distribuídos; o 0 fica no atributo restante."}
+          </p>
+        </div>
+      )}
       <div className={styles.attributeGrid}>
         {ATTRIBUTE_IDS.map((attribute) => {
           const assignedId =
@@ -175,7 +189,10 @@ function AttributeSection({ character }) {
                     actions.assignKhalmyr(attribute, Number(event.target.value))
                   }
                 >
-                  {khalmyrOptions.map((value) => (
+                  {getKhalmyrAvailableValues(
+                    draft.baseAttributes,
+                    attribute,
+                  ).map((value) => (
                     <option value={value} key={value}>
                       {value > 0 ? "+" : ""}
                       {value}
