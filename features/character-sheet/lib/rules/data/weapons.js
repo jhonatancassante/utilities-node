@@ -1,3 +1,4 @@
+import { heroesOfArtonWeapons } from "./books/herois-de-arton/weapons.js";
 import { threatsOfArtonWeapons } from "./books/ameacas-de-arton/weapons.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
@@ -658,4 +659,5 @@ const baseWeapons = [
 export const weapons = Object.freeze([
   ...baseWeapons,
   ...threatsOfArtonWeapons,
+  ...heroesOfArtonWeapons,
 ]);

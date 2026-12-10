@@ -513,6 +513,8 @@ const DAMAGE_TYPE_LABELS = Object.freeze({
   piercing: "perfuração",
   bludgeoning: "impacto",
   "slashing/piercing": "corte/perfuração",
+  "bludgeoning/piercing": "impacto/perfuração",
+  acid: "ácido",
 });
 
 const plural = (count, one, many) => (count === 1 ? one : many);
