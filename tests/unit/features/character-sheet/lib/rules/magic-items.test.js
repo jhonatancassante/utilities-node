@@ -410,3 +410,30 @@ describe("acessórios e itens específicos", () => {
     ).toBe(50);
   });
 });
+
+describe("encantos que ignoram a penalidade de armadura", () => {
+  test("Acrobático devolve a penalidade da peça só em Acrobacia", () => {
+    const plain = load({ armorId: "full-plate" });
+    const enchanted = load({
+      armorId: "full-plate",
+      armorEnchantmentIds: ["acrobatico"],
+    });
+
+    expect(plain.armorPenalty).toBe(-5);
+    expect(enchanted.armorPenalty).toBe(-5);
+    expect(enchanted.skillPenalties.acrobatics).toBe(5);
+    expect(enchanted.skillPenalties.stealth).toBeUndefined();
+    expect(enchanted.itemSkillBonuses).toEqual({ acrobatics: 5 });
+  });
+
+  test("Sombrio no escudo ignora só a penalidade do escudo", () => {
+    const result = load({
+      armorId: "full-plate",
+      shieldId: "heavy-shield",
+      shieldEnchantmentIds: ["sombrio"],
+    });
+    const shield = armors.find(({ id }) => id === "heavy-shield");
+
+    expect(result.skillPenalties.stealth).toBe(-shield.armorPenalty);
+  });
+});

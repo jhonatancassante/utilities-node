@@ -9,6 +9,7 @@ import { equipmentItems } from "./data/items.js";
 import { materialEffects } from "./data/material-effects.js";
 import { specialMaterials } from "./data/special-materials.js";
 import { weapons } from "./data/weapons.js";
+import { getEnchantment } from "./enchantments.js";
 import { COINS_PER_SPACE, calculateEquipmentEffects } from "./equipment-use.js";
 import {
   WEAPON_PROFICIENCY_PENALTY,
@@ -496,6 +497,29 @@ export function calculateEquipmentLoad({
     reducedPenalty(shield, equipment.shieldMaterialId) +
     effects.armorPenalty +
     (overloaded ? -5 : 0);
+  // Acrobático e Sombrio (e o Manto da Noite) ignoram a penalidade de armadura
+  // da própria peça na perícia indicada: devolve-se o valor como bônus.
+  const skillPenalties = { ...effects.skillPenalties };
+  const ignoreSources = [
+    [armor, equipment.armorMaterialId, equipment.armorEnchantmentIds],
+    [shield, equipment.shieldMaterialId, equipment.shieldEnchantmentIds],
+  ];
+  for (const [piece, materialId, enchantmentIds] of ignoreSources) {
+    if (!piece) {
+      continue;
+    }
+    const ignored = new Set(piece.ignoreArmorPenalty || []);
+    for (const id of Array.isArray(enchantmentIds) ? enchantmentIds : []) {
+      for (const skillId of getEnchantment(id)?.effects?.ignoreArmorPenalty ||
+        []) {
+        ignored.add(skillId);
+      }
+    }
+    const penalty = reducedPenalty(piece, materialId);
+    for (const skillId of ignored) {
+      skillPenalties[skillId] = (skillPenalties[skillId] || 0) - penalty;
+    }
+  }
   const { savingThrowBonuses: itemSavingThrowBonuses, skillBonuses } = effects;
   const itemSkillBonuses = Object.fromEntries(
     Object.entries(skillBonuses).filter(
@@ -521,7 +545,7 @@ export function calculateEquipmentLoad({
     // Bônus de resistência da armadura e dos itens em uso.
     armorSavingThrowBonuses: equipmentSavingThrowBonuses,
     itemSkillBonuses,
-    skillPenalties: effects.skillPenalties,
+    skillPenalties,
     equipmentManaBonus: effects.manaBonus + effects.flatMana,
     itemHitPoints: effects.hitPoints,
     itemAttributeBonuses: effects.attributeBonuses,
