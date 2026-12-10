@@ -15,7 +15,7 @@ import SheetSection, {
 // Origens regionais mostram a região no nome (também vale para a busca).
 const originOptions = origins
   .map((origin) =>
-    origin.regional
+    origin.regional && origin.regions.length
       ? { ...origin, name: `${origin.name} (${origin.regions.join(", ")})` }
       : origin,
   )

@@ -1,5 +1,5 @@
-import { atlasOrigins } from "./books/atlas-de-arton/origins.js";
-import { SOURCE_ATLAS_OF_ARTON, SOURCE_BASE_BOOK } from "./sources.js";
+import { specialOrigins } from "./special-origins.js";
+import { SOURCE_BASE_BOOK } from "./sources.js";
 
 const originPowerDescriptions = {
   "special-friend":
@@ -123,12 +123,12 @@ const baseOriginPowers = Object.fromEntries(
 
 // Benefício de cada origem regional (Atlas de Arton), como poder de origem.
 const regionalOriginPowers = Object.fromEntries(
-  atlasOrigins.map(({ id, name, benefit }) => [
+  specialOrigins.map(({ id, name, benefit, source }) => [
     id,
     {
       id,
       name,
-      source: SOURCE_ATLAS_OF_ARTON,
+      source,
       category: "origin",
       description: benefit,
     },

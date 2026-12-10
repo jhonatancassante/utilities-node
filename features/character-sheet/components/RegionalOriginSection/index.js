@@ -14,6 +14,7 @@ import { getSkillName } from "@/features/character-sheet/lib/labels.js";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { getSourceName } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
 import {
   OUTSIDER_MODES,
@@ -22,6 +23,7 @@ import {
   getFirstLevelFeatures,
   getOriginSpellOptions,
 } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import { MUSIC_POWER_OPTIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/origins.js";
 import { canBorrowClassPower } from "@/features/character-sheet/lib/rules/race-powers.js";
 
 const attributeOptions = Object.entries(ATTRIBUTE_LABELS).map(([id, name]) => ({
@@ -104,7 +106,7 @@ function RegionalOriginSection({ character, startLevel = 1 }) {
   return (
     <SheetSection
       title="Benefício da origem regional"
-      description={`${selectedOrigin.regions.join(", ")} · Atlas de Arton, p. ${selectedOrigin.sourcePage}`}
+      description={`${selectedOrigin.regions.length ? `${selectedOrigin.regions.join(", ")} · ` : ""}${getSourceName(selectedOrigin.source)}, p. ${selectedOrigin.sourcePage}`}
     >
       <SheetHelper>{benefit?.description}</SheetHelper>
 
@@ -324,6 +326,28 @@ function RegionalOriginSection({ character, startLevel = 1 }) {
           </>
         )}
 
+        {selectedOrigin.choice === "skillAttribute" && (
+          <Select
+            label="Perícia que usa Carisma"
+            value={selections.skill}
+            placeholder="Selecione a perícia"
+            options={skillOptions
+              .filter(({ id }) => !["fight", "aim"].includes(id))
+              .map(({ id, name }) => ({ id, name }))}
+            onChange={(id) => set({ skill: id })}
+          />
+        )}
+
+        {selectedOrigin.choice === "musicPower" && (
+          <Select
+            label="Poder de Música"
+            value={selections.musicPower}
+            placeholder="Selecione o poder"
+            options={MUSIC_POWER_OPTIONS}
+            onChange={(id) => set({ musicPower: id })}
+          />
+        )}
+
         {selectedOrigin.choice === "tattoo" && (
           <>
             <Select
@@ -360,6 +384,8 @@ function RegionalOriginSection({ character, startLevel = 1 }) {
           "magia de 1º círculo",
           "magia arcana",
           "tatuagem",
+          "perícia (exceto Luta ou Pontaria)",
+          "poder de Música",
           "atributo-chave",
           "habilidade ou uma tecnologia",
           "mágico ou mundano",

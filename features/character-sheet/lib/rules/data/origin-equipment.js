@@ -1,4 +1,4 @@
-import { atlasOrigins } from "./books/atlas-de-arton/origins.js";
+import { specialOrigins } from "./special-origins.js";
 
 const baseStartingEquipment = {
   acolyte: [{ item: "Símbolo sagrado" }, { item: "Traje de sacerdote" }],
@@ -168,5 +168,5 @@ const baseStartingEquipment = {
 
 export const originStartingEquipment = Object.freeze({
   ...baseStartingEquipment,
-  ...Object.fromEntries(atlasOrigins.map(({ id, items }) => [id, items])),
+  ...Object.fromEntries(specialOrigins.map(({ id, items }) => [id, items])),
 });

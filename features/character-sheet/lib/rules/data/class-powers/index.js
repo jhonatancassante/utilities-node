@@ -15,6 +15,8 @@ import { noblePowers } from "./noble.js";
 import { paladinPowers } from "./paladin.js";
 import { roguePowers } from "./rogue.js";
 import { warriorPowers } from "./warrior.js";
+import { PERSONAL_BLOW_NEW_EFFECTS } from "../books/herois-de-arton/class-powers/warrior.js";
+import { heroesClassPowers } from "../books/herois-de-arton/class-powers/index.js";
 import { trainerPowers } from "../books/herois-de-arton/class-powers/trainer.js";
 
 // Tabelas auxiliares de cada classe ficam no arquivo da própria classe.
@@ -44,14 +46,30 @@ const classPowerCatalog = {
   trainer: trainerPowers,
 };
 
+// Heróis de Arton (p. 68) acrescenta efeitos ao Golpe Pessoal do Livro Base.
+function withNewPersonalBlowEffects(power) {
+  const list = PERSONAL_BLOW_NEW_EFFECTS.map(
+    ({ name, cost, description }) =>
+      `${name} (${cost > 0 ? "+" : ""}${cost} PM): ${description}`,
+  ).join(" ");
+  return `${power.effectDescription} Efeitos adicionais de Heróis de Arton — ${list}`;
+}
+
 const baseClassPowers = Object.fromEntries(
   Object.entries(classPowerCatalog).map(([classId, powers]) => [
     classId,
-    powers.map((power) => ({
-      source: SOURCE_BASE_BOOK,
-      ...power,
-      description: power.effectDescription,
-    })),
+    [...powers, ...(heroesClassPowers[classId] || [])].map((power) => {
+      const effectDescription =
+        power.id === "personal-blow"
+          ? withNewPersonalBlowEffects(power)
+          : power.effectDescription;
+      return {
+        source: SOURCE_BASE_BOOK,
+        ...power,
+        effectDescription,
+        description: effectDescription,
+      };
+    }),
   ]),
 );
 

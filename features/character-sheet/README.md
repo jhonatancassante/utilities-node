@@ -190,3 +190,14 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - O poder grátis do Vassalo no 9º nível (soldado ou governante), as alternativas de poder geral e o orçamento do feudo não são escolhas modeladas; o caminho fica registrado, mas o poder correspondente é escolhido à mão.
 - Terrenos adicionais do Ermitão (7º nível em diante), a rolagem de Usurpar, o Poder Capturado e as etapas do Ritual do Lich são descritivos.
 - A regra de escolas do Necromante é verificada apenas na validação das magias conhecidas.
+
+### Origens e novos poderes de classe (cap. 1, pp. 46–77)
+
+- **Origens** (`data/books/herois-de-arton/origins.js`, `data/special-origins.js`): as 30 novas origens (Bacharel a Suporte de Tropas) são origens especiais, com um benefício único mais itens, como as do Atlas. O motor calcula bônus de perícia, resistências, redução de dano (incluindo corte), deslocamento, PV e PM, bônus de carga (`loadCapacityBonus`, somado ao da raça), bônus de dano com armas ou por tipo de dano e atributo-chave de perícia (Espião). Espião e Menestrel têm escolhas validadas (`skillAttribute`, `musicPower`). Novos ofícios: barbeiro, coureiro e serviçal.
+- **Poderes de classe** (`data/books/herois-de-arton/class-powers/*.js`): os novos poderes das 14 classes do Livro Base (Arcanista, Bárbaro, Bardo, Bucaneiro, Caçador, Cavaleiro, Clérigo, Druida, Guerreiro, Inventor, Ladino, Lutador, Nobre e Paladino) entram na lista de cada classe, também nas variantes que a usam. Pré-requisitos de poder, nível, perícia treinada, atributo, magia conhecida, devoção e escudo são conferidos. Novos pré-requisitos no motor: `bloodline:<id>` (herança do feiticeiro), `prefix:<prefixo>:<n>` (Combinações, Posturas), `druid-of:<arton|divindade>` e `not-power:<id>`. Os efeitos adicionais de Golpe Pessoal aparecem na descrição do poder. Manto de Batalha ensina Vestimenta da Fé.
+
+#### Limitações conhecidas (origens e poderes de classe)
+
+- A maioria dos efeitos dos poderes é descritiva; o motor não rola testes, não gasta PM e não monta o Golpe Pessoal. Escolhas internas de poderes (elemento da Fúria Elemental, melhoria da Arma Juramentada, magias do Truque de Palco etc.) não são modeladas.
+- Pré-requisitos que o motor não confere ficam no texto como "Pré-requisito (conferir)": escola de necromancia (Réquiem Sombrio), Canalizar Energia Positiva/Negativa, a condição de divindade do Cavaleiro Sagrado, Código de Honra e Duelo do Bandido, Encontrar Fraqueza, Égide Sagrada e Montaria Sagrada.
+- Lendas e Histórias (Escriba), o poder de música do Menestrel e o poder temporário do Citadino são só registrados ou descritivos. Os números de página das origens são aproximados.

@@ -946,6 +946,8 @@ export function validateCharacterProgression({
       ),
       classFeatures: currentProgression.classFeatures,
       classFeatureChoices,
+      bloodlineId: classChoices.arcanist?.bloodlineId,
+      worshipArton,
       maximumSpellCircle: Math.max(
         currentProgression.maximumSpellCircle,
         getMiracleCircle(
@@ -1316,6 +1318,8 @@ export function validateCharacterProgression({
         deity,
         grantedPowers: deityPowers,
         classFeatures: classFeaturesByLevel.flatMap(({ features }) => features),
+        bloodlineId: classChoices.arcanist?.bloodlineId,
+        worshipArton,
         classPaths: Object.fromEntries(
           Object.entries(classChoices).map(([id, choices]) => [
             id,
