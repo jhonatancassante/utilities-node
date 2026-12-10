@@ -133,6 +133,13 @@ function CharacterProgression({ levelUpRequest, ...props }) {
               onOriginChange={(next) =>
                 onDevotionRestrictionChange?.("originPartners", next)
               }
+              grantedEntries={(progression.partnerEntries || []).filter(
+                (entry) => entry.fromGrant,
+              )}
+              grantedPartners={draft.grantedPartners || {}}
+              onGrantedChange={(next) =>
+                onDevotionRestrictionChange?.("grantedPartners", next)
+              }
             />
             <PartnerPicker
               draft={draft}
@@ -144,6 +151,13 @@ function CharacterProgression({ levelUpRequest, ...props }) {
               }
               onOriginChange={(next) =>
                 onDevotionRestrictionChange?.("originPartners", next)
+              }
+              grantedEntries={(progression.partnerEntries || []).filter(
+                (entry) => entry.fromGrant,
+              )}
+              grantedPartners={draft.grantedPartners || {}}
+              onGrantedChange={(next) =>
+                onDevotionRestrictionChange?.("grantedPartners", next)
               }
             />
           </div>

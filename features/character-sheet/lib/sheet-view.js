@@ -8,7 +8,6 @@ import {
   trainerMovementModes,
   trainerNaturalWeaponTypes,
 } from "./rules/data/books/herois-de-arton/trainer.js";
-import { resolvePartnerEntries } from "@/features/character-sheet/lib/rules/partners.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import {
   PARTNER_LEVEL_LABELS,
@@ -251,11 +250,12 @@ function buildPartnerEntries(partners) {
           ? `Perícias: ${entry.skills.map((id) => skills[id]?.name || id).join(", ")}.`
           : "",
         entry.fromOrigin ? "Concedido pela origem; não evolui." : "",
+        entry.fromGrant ? "Concedido por um poder ou habilidade." : "",
         entry.outsideLimit ? "Não conta no limite de parceiros." : "",
       ].filter(Boolean);
 
       return {
-        id: `partner-${partner.id}`,
+        id: `partner-${entry.fromGrant || entry.fromOrigin || "escolha"}-${partner.id}`,
         name: `${partner.kind === "mount" ? "Montaria" : "Parceiro"}: ${partner.name} (${PARTNER_LEVEL_LABELS[entry.level]})`,
         description: [
           partner.description,
@@ -284,10 +284,7 @@ export function buildPowerGroups({
   devotion = null,
   distinctionIds = [],
   divineStatus = 0,
-  partners = [],
-  originPartners = {},
-  characterLevel = 1,
-  classLevels = {},
+  partnerEntries = [],
   ageEntries = [],
 }) {
   const racial = raceId
@@ -413,17 +410,7 @@ export function buildPowerGroups({
     });
   }
 
-  powers.push(
-    ...buildPartnerEntries(
-      resolvePartnerEntries({
-        partners,
-        originId,
-        originPartners,
-        characterLevel,
-        classLevels,
-      }),
-    ),
-  );
+  powers.push(...buildPartnerEntries(partnerEntries));
 
   if (devotion) {
     powers.push(...describeDevotion(devotion));
@@ -1094,10 +1081,7 @@ export function buildSheetView(character) {
       powerChoices: progressionSummary?.powerChoices,
       distinctionIds: draft.distinctionIds || [],
       divineStatus: draft.divineStatus || 0,
-      partners: draft.partners || [],
-      originPartners: draft.originPartners || {},
-      characterLevel: progressionSummary?.characterLevel || 1,
-      classLevels: progressionSummary?.classLevels || {},
+      partnerEntries: progressionSummary?.partnerEntries || [],
       originId: ageAllowsOrigin(draft.ageBracket) ? draft.originId : null,
       originSelections: draft.originSpecialSelections,
       ageEntries: getAgeFeatureEntries(draft),
