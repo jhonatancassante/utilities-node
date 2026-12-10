@@ -30,6 +30,8 @@ export const initialDraft = {
   originId: "acolyte",
   deityId: "",
   openDevotions: false,
+  openRaces: false,
+  openRaceAttributes: [],
   specialDevoteeGroup: "",
   lenaClericHasGivenBirth: false,
   worshipGood: false,
@@ -92,6 +94,8 @@ const ATTRIBUTE_DEPENDENT_KEYS = [
   "baseAttributes",
   "raceSelections",
   "raceId",
+  "openRaces",
+  "openRaceAttributes",
 ];
 
 // Perícias extras de Inteligência dependem do modificador do atributo. Se
@@ -297,6 +301,7 @@ function reduceDraft(draft, action) {
         classId: draft.classId,
         originId: raceAllowsOrigin(action.raceId) ? draft.originId : "",
         openDevotions: draft.openDevotions,
+        openRaces: draft.openRaces,
         attributeMethod: draft.attributeMethod,
         attributeRolls: draft.attributeRolls,
         rolledAttributeResults: draft.rolledAttributeResults,

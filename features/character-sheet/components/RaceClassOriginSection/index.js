@@ -1,3 +1,4 @@
+import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ClassSection from "@/features/character-sheet/components/ClassSection";
@@ -29,6 +30,13 @@ function RaceClassOriginSection({ character }) {
       title="Raça, classe e origem"
       description="Defina de onde veio e como enfrentará o mundo."
     >
+      <CheckboxField
+        checked={Boolean(draft.openRaces)}
+        onChange={(event) => actions.set("openRaces", event.target.checked)}
+      >
+        Raças abertas (regra opcional): aplique os modificadores de atributo da
+        raça onde quiser
+      </CheckboxField>
       <SheetFieldGrid>
         <PowerChoiceList
           label="Raça"

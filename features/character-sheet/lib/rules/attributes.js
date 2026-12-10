@@ -62,6 +62,55 @@ export function validatePointBuy(values) {
   };
 }
 
+// Valores dos modificadores fixos da raça (e do conjunto escolhido, quando há),
+// na ordem em que o catálogo os lista. Servem de "vagas" na regra de raças
+// abertas (Heróis de Arton, p. 281).
+export function getRaceModifierSlots(raceId, choices = {}) {
+  const race = races[raceId] ? resolveRaceVariant(raceId, choices) : undefined;
+
+  if (!race) {
+    return [];
+  }
+
+  const slots = Object.values(race.attributeModifiers || {});
+  const selectedSet =
+    race.alternativeAttributeSets?.[choices.lineage || choices.attributeSet];
+
+  return [...slots, ...Object.values(selectedSet || {})];
+}
+
+// Raças abertas: cada modificador racial vai para o atributo que o jogador
+// escolher, no máximo um por atributo.
+function applyOpenRaceModifiers(result, slots, assignedAttributes = []) {
+  if (assignedAttributes.length !== slots.length) {
+    throw new Error(
+      "Distribua os modificadores raciais abertos: um atributo para cada modificador.",
+    );
+  }
+
+  if (
+    assignedAttributes.some(
+      (attribute) => !attributes.names.includes(attribute),
+    )
+  ) {
+    throw new Error(
+      "Distribua os modificadores raciais abertos: escolha um atributo para cada modificador.",
+    );
+  }
+
+  if (new Set(assignedAttributes).size !== assignedAttributes.length) {
+    throw new Error(
+      "Distribua os modificadores raciais abertos: não aplique dois modificadores no mesmo atributo.",
+    );
+  }
+
+  slots.forEach((modifier, index) => {
+    const attribute = assignedAttributes[index];
+
+    result[attribute] = (result[attribute] || 0) + modifier;
+  });
+}
+
 export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   const race = races[raceId] ? resolveRaceVariant(raceId, choices) : undefined;
 
@@ -70,11 +119,27 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   }
 
   const result = { ...baseAttributes };
+  const openSlots = choices.openRaces
+    ? getRaceModifierSlots(raceId, choices)
+    : null;
 
-  for (const [attribute, modifier] of Object.entries(
-    race.attributeModifiers || {},
-  )) {
-    result[attribute] = (result[attribute] || 0) + modifier;
+  if (openSlots) {
+    if (
+      race.alternativeAttributeSets &&
+      !race.alternativeAttributeSets[choices.lineage || choices.attributeSet]
+    ) {
+      throw new Error("Escolha uma opção válida de modificadores raciais.");
+    }
+
+    if (openSlots.length > 0) {
+      applyOpenRaceModifiers(result, openSlots, choices.openAttributes);
+    }
+  } else {
+    for (const [attribute, modifier] of Object.entries(
+      race.attributeModifiers || {},
+    )) {
+      result[attribute] = (result[attribute] || 0) + modifier;
+    }
   }
 
   if (race.flexibleBonuses) {
@@ -114,7 +179,7 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
     }
   }
 
-  if (race.alternativeAttributeSets) {
+  if (race.alternativeAttributeSets && !openSlots) {
     const selectedSet =
       race.alternativeAttributeSets[choices.lineage || choices.attributeSet];
 
