@@ -561,6 +561,7 @@ export function validateCharacterCreation(draft) {
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+        openDevotions: Boolean(draft.openDevotions),
       });
 
       if (!eligibility.eligible) {

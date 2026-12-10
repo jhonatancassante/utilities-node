@@ -46,6 +46,7 @@ function DeitySection({ character }) {
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+        openDevotions: Boolean(draft.openDevotions),
       });
 
       return {
@@ -62,6 +63,13 @@ function DeitySection({ character }) {
       title="Devoção"
       description="Uma divindade pode conceder poderes e impor obrigações."
     >
+      <CheckboxField
+        checked={Boolean(draft.openDevotions)}
+        onChange={(event) => actions.set("openDevotions", event.target.checked)}
+      >
+        Devoções abertas (regra opcional): qualquer divindade, independente de
+        raça ou classe
+      </CheckboxField>
       <PowerChoiceList
         label="Divindade"
         name="Divindade"
