@@ -55,6 +55,7 @@ export const wishMaster = {
       "Sempre Disponível",
       { power: "mestre-desejos-genio-da-lampada" },
       "Você aprende e pode lançar Salto Dimensional. Se aprender novamente essa magia, seu custo diminui em –1 PM. Se um aliado empunhando sua lâmpada gastar uma ação livre para esfregá-la, até o fim do seu próximo turno você pode lançar essa magia sem pagar seu custo básico, com destino a um espaço adjacente à lâmpada.",
+      { grantedSpells: ["salto-dimensional"] },
     ],
   ],
 };

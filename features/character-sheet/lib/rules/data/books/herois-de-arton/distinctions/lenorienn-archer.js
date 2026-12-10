@@ -27,6 +27,7 @@ export const lenoriennArcher = {
         ],
       },
       "Você aprende a magia Arma Mágica e pode lançá-la em seu arco arcano como uma ação de movimento (em vez de uma ação padrão). Se aprender novamente essa magia, seu custo diminui em –1 PM. Pré-requisito não verificado pelo sistema: Foco em Arma com um arco.",
+      { grantedSpells: ["arma-magica"] },
     ],
     [
       "arqueiro-chuva-de-flechas",

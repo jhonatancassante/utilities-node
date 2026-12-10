@@ -35,6 +35,7 @@ export const wynllaInfiltrator = {
       "Criar Armadilha Mágica",
       { power: "infiltrador-trapaca-arcana" },
       "Você aprende a magia Conjurar Armadilha como uma de suas magias arcanas. Se aprender essa magia novamente, seu custo diminui em –1 PM.",
+      { grantedSpells: ["conjurar-armadilha"] },
     ],
     [
       "infiltrador-disfarce-mental",

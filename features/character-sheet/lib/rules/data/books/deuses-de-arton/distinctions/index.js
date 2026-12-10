@@ -103,6 +103,7 @@ export const distinctionPowers = Object.freeze(
             repeatable: Boolean(extras.repeatable),
             optionRule: extras.optionRule || null,
             effects: extras.effects || {},
+            grantedSpells: extras.grantedSpells || [],
             description,
           },
         ],

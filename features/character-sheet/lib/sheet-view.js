@@ -1028,6 +1028,9 @@ export function buildSheetView(character) {
         originId: draft.originId,
         originSelections: draft.originSpecialSelections,
         deityPowerIds: draft.deityPowers,
+        distinctionPowerIds: (progressionSummary?.powerChoices || [])
+          .filter(({ type }) => type === "distinction")
+          .map(({ id }) => id),
         classLevels: progressionSummary?.classLevels || {
           [draft.classId]: 1,
         },
