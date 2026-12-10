@@ -1,3 +1,4 @@
+import { partnersChangeAtLevel } from "@/features/character-sheet/lib/level-up.js";
 import {
   LEVEL_UP_STEPS,
   canAdvanceLevelUp,
@@ -65,6 +66,37 @@ describe("level-up", () => {
   test("só avança sem pendências na progressão", () => {
     expect(canAdvanceLevelUp([])).toBe(true);
     expect(canAdvanceLevelUp(["Escolha um poder para o 2º nível."])).toBe(
+      false,
+    );
+  });
+});
+
+describe("partnersChangeAtLevel", () => {
+  const at = (characterLevel, extra = {}) =>
+    partnersChangeAtLevel({
+      characterLevel,
+      classId: "warrior",
+      classLevel: characterLevel,
+      ...extra,
+    });
+
+  test("só nos níveis em que o limite ou o parceiro mudam", () => {
+    const levels = Array.from({ length: 20 }, (_, index) => index + 1);
+
+    expect(levels.filter((level) => at(level))).toEqual([5, 7, 15, 17]);
+  });
+
+  test("montaria sagrada: 5º e 11º nível de paladino", () => {
+    expect(at(9, { classId: "paladin", classLevel: 5 })).toBe(true);
+    expect(at(12, { classId: "paladin", classLevel: 11 })).toBe(true);
+    expect(at(12, { classId: "paladin", classLevel: 10 })).toBe(false);
+  });
+
+  test("com pendência de parceiro, aparece em qualquer nível", () => {
+    expect(
+      at(9, { errors: ["Escolha 2 perícia(s) para o parceiro Ajudante."] }),
+    ).toBe(true);
+    expect(at(9, { errors: ["Escolha um poder para o 9º nível."] })).toBe(
       false,
     );
   });

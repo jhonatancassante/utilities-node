@@ -16,6 +16,7 @@ import {
   canAdvanceLevelUp,
   describeClassGains,
   featuresGainedAt,
+  partnersChangeAtLevel,
   previousClassIds,
 } from "@/features/character-sheet/lib/level-up.js";
 import { classOptions } from "@/features/character-sheet/lib/progression-options.js";
@@ -246,7 +247,12 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
               <ArcanistLevelChoices progress={progress} level={level} />
               <ClassLevelChoices progress={progress} level={level} />
               <SpellPicker progress={progress} />
-              <PartnersSection progress={progress} />
+              {partnersChangeAtLevel({
+                characterLevel,
+                classId: level.classId,
+                classLevel: level.classLevel,
+                errors: progression.errors,
+              }) && <PartnersSection progress={progress} />}
             </>
           )}
 
