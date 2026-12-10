@@ -24,6 +24,26 @@ export const PARTNER_KIND_LABELS = Object.freeze({
 
 const basePartners = [
   {
+    id: "animal-de-estimacao",
+    name: "Animal de estimação",
+    kind: "special",
+    originOnly: true,
+    description:
+      "Animal de estimação do poder Amigo Especial (origem Amigo dos Animais).",
+    sourcePage: 85,
+    levels: {
+      beginner: "+2 em uma perícia escolhida (exceto Luta ou Pontaria).",
+      veteran: "Como o iniciante.",
+      master: "Como o iniciante.",
+    },
+    skillChoices: {
+      beginner: { count: 1, bonus: 2 },
+      veteran: { count: 1, bonus: 2 },
+      master: { count: 1, bonus: 2 },
+      excludedSkills: ["fight", "aim"],
+    },
+  },
+  {
     id: "adepto",
     name: "Adepto",
     kind: "type",

@@ -65,6 +65,13 @@ export const ORIGIN_PARTNER_GRANTS = Object.freeze({
   "ginete-de-tumarkhan": { slot: "mount", partnerId: "tumarkhan" },
   "irmao-sem-esporas": { slot: "mount", partnerId: "cavalo" },
   "um-com-os-kami": { slot: "kami", partnerId: "kami", outsideLimit: true },
+  // Origem do Livro Base: só vale se o poder Amigo Especial foi escolhido.
+  "animal-friend": {
+    slot: "pet",
+    partnerId: "animal-de-estimacao",
+    outsideLimit: true,
+    requiresPower: "special-friend",
+  },
 });
 
 export function getOriginPartnerGrant(originId) {
@@ -79,6 +86,220 @@ export function parseAlikunhaChoice(choice) {
   return options?.types.includes(typeId) ? { element, typeId } : null;
 }
 
+// Parceiros dados por poderes e habilidades de classe. O tipo vem da opção do
+// poder (`typeOption`) ou é fixo (`partnerId`). O poder do parceiro evolui no
+// 7º e no 15º nível da classe que o concede (regra do companheiro animal do
+// druida), a menos que o texto diga outra coisa (`fixedLevel`, `startLevel`).
+// Tipos "montaria" usam o cavalo, a montaria comum do Livro Base.
+const COMPANION_TYPES = Object.freeze({
+  helper: "ajudante",
+  assassin: "assassino",
+  shooter: "atirador",
+  combatant: "combatente",
+  strong: "fortao",
+  guardian: "guardiao",
+  tracker: "perseguidor",
+  mount: "cavalo",
+});
+
+export const AUTOMATON_TYPES = Object.freeze({
+  helper: "ajudante",
+  assassin: "assassino",
+  shooter: "atirador",
+  combatant: "combatente",
+  guardian: "guardiao",
+  mount: "cavalo",
+  watcher: "vigilante",
+});
+
+export const GENERAL_PARTNER_TYPES = Object.freeze({
+  helper: "ajudante",
+  adept: "adepto",
+  assassin: "assassino",
+  shooter: "atirador",
+  combatant: "combatente",
+  destroyer: "destruidor",
+  strong: "fortao",
+  guardian: "guardiao",
+  summoner: "magivocador",
+  medic: "medico",
+  tracker: "perseguidor",
+  watcher: "vigilante",
+});
+
+export const POWER_PARTNER_GRANTS = Object.freeze([
+  {
+    key: "druid-companion",
+    match: { type: "class", classId: "druid", id: "animal-companion" },
+    typeOption: "companionType",
+    typeMap: COMPANION_TYPES,
+    levelClassId: "druid",
+  },
+  {
+    key: "hunter-companion",
+    match: { type: "class", classId: "hunter", id: "animal-companion" },
+    typeOption: "companionType",
+    typeMap: COMPANION_TYPES,
+    levelClassId: "hunter",
+  },
+  {
+    key: "automaton",
+    match: { type: "class", classId: "inventor", id: "automaton" },
+    typeOption: "automatonType",
+    typeMap: AUTOMATON_TYPES,
+    levelClassId: "inventor",
+  },
+  {
+    key: "homunculus",
+    match: { type: "class", classId: "inventor", id: "homunculus" },
+    partnerId: "ajudante",
+    fixedLevel: "beginner",
+  },
+  {
+    key: "partner-power",
+    match: { type: "general", id: "parceiro" },
+    typeOption: "partnerType",
+    typeMap: GENERAL_PARTNER_TYPES,
+  },
+]);
+
+// Montarias dadas por escolhas da classe: cavaleiro (Caminho da Montaria, 5º
+// nível) e paladino (Montaria Sagrada, 5º nível). Ambos recebem um cavalo de
+// guerra veterano que vira mestre no 11º nível da classe. O cavaleiro ainda
+// recebe +5 em Adestramento e Cavalgar.
+export const FEATURE_PARTNER_GRANTS = Object.freeze([
+  {
+    key: "knight-mount",
+    classId: "knight",
+    choiceKey: "knightPath",
+    choiceValue: "mount",
+    partnerId: "cavalo",
+  },
+  {
+    key: "paladin-sacred-mount",
+    classId: "paladin",
+    choiceKey: "paladinBlessing",
+    choiceValue: "sacred-mount",
+    partnerId: "cavalo",
+  },
+]);
+
+export function getClassPartnerLevel(classLevel = 1) {
+  return getAutomaticPartnerLevel(classLevel);
+}
+
+// Monta as entradas de parceiros dados por poderes. `granted` guarda o que o
+// jogador definiu para cada uma: { skills, mounted }.
+export function getGrantedPartnerEntries({
+  powerChoices = [],
+  classFeatureChoices = [],
+  classLevels = {},
+  characterLevel = 1,
+  granted = {},
+} = {}) {
+  const entries = [];
+  const counters = {};
+
+  for (const choice of powerChoices) {
+    const grant = POWER_PARTNER_GRANTS.find(
+      ({ match }) =>
+        match.type === choice.type &&
+        match.id === choice.id &&
+        (!match.classId || match.classId === choice.classId),
+    );
+
+    if (!grant) {
+      continue;
+    }
+
+    const partnerId =
+      grant.partnerId || grant.typeMap?.[choice.options?.[grant.typeOption]];
+
+    if (!partnerId) {
+      continue;
+    }
+
+    counters[grant.key] = (counters[grant.key] || 0) + 1;
+
+    const key = `${grant.key}:${counters[grant.key]}`;
+    const level = grant.fixedLevel
+      ? grant.fixedLevel
+      : grant.levelClassId
+        ? getClassPartnerLevel(classLevels[grant.levelClassId] || 1)
+        : getAutomaticPartnerLevel(characterLevel);
+
+    entries.push({
+      id: partnerId,
+      level,
+      skills: granted[key]?.skills || [],
+      mounted: Boolean(granted[key]?.mounted),
+      outsideLimit: false,
+      fromGrant: key,
+    });
+  }
+
+  for (const grant of FEATURE_PARTNER_GRANTS) {
+    const chosen = classFeatureChoices.some(
+      (choice) =>
+        choice.classId === grant.classId &&
+        choice[grant.choiceKey] === grant.choiceValue,
+    );
+
+    if (!chosen) {
+      continue;
+    }
+
+    const classLevel = classLevels[grant.classId] || 0;
+
+    entries.push({
+      id: grant.partnerId,
+      level: classLevel >= SACRED_MOUNT_MASTER_LEVEL ? "master" : "veteran",
+      skills: [],
+      mounted: Boolean(granted[grant.key]?.mounted),
+      outsideLimit: false,
+      fromGrant: grant.key,
+    });
+  }
+
+  return entries;
+}
+
+// Bônus numéricos de habilidades que trazem parceiros, separados do bônus do
+// parceiro em si (acumulam com ele): escudeiro (+1 na Defesa com armadura),
+// pajem (+2 em Diplomacia) e a montaria do cavaleiro (+5 em Adestramento e
+// Cavalgar).
+export function getPowerPartnerBonuses({
+  powerChoices = [],
+  classFeatureChoices = [],
+  wearingArmor = false,
+} = {}) {
+  const bonuses = { defense: 0, skillBonuses: {} };
+  const has = (classId, id) =>
+    powerChoices.some(
+      (choice) =>
+        choice.type === "class" &&
+        choice.classId === classId &&
+        choice.id === id,
+    );
+
+  if (has("knight", "squire") && wearingArmor) {
+    bonuses.defense += 1;
+  }
+  if (has("knight", "page")) {
+    bonuses.skillBonuses.diplomacy = 2;
+  }
+  if (
+    classFeatureChoices.some(
+      (choice) => choice.classId === "knight" && choice.knightPath === "mount",
+    )
+  ) {
+    bonuses.skillBonuses.animalHandling = 5;
+    bonuses.skillBonuses.ride = 5;
+  }
+
+  return bonuses;
+}
+
 // Junta os parceiros escolhidos com os das origens e calcula o poder de cada
 // um. `originPartners` guarda o que o jogador definiu sobre o parceiro da
 // origem: { choice (alikunhá), skills, mounted }.
@@ -86,8 +307,10 @@ export function resolvePartnerEntries({
   partners: entries = [],
   originId = null,
   originPartners = {},
+  originPowers = [],
   characterLevel = 1,
   classLevels = {},
+  grantedEntries = [],
 } = {}) {
   const automatic = getAutomaticPartnerLevel(characterLevel);
   const resolved = (Array.isArray(entries) ? entries : []).map((entry) => ({
@@ -99,7 +322,10 @@ export function resolvePartnerEntries({
   }));
   const grant = getOriginPartnerGrant(originId);
 
-  if (grant) {
+  if (
+    grant &&
+    (!grant.requiresPower || originPowers.includes(grant.requiresPower))
+  ) {
     const extra = originPartners?.[grant.slot] || {};
     const alikunha = grant.alikunha ? parseAlikunhaChoice(extra.choice) : null;
     const partnerId = grant.alikunha ? alikunha?.typeId : grant.partnerId;
@@ -116,7 +342,7 @@ export function resolvePartnerEntries({
     }
   }
 
-  return resolved;
+  return [...resolved, ...grantedEntries];
 }
 
 export function isMountPartner(partnerId) {
@@ -233,7 +459,7 @@ export function validatePartners({
       errors.push(`Escolha um parceiro válido (${label}).`);
       return;
     }
-    if (seen.has(entry.id) && !entry.fromOrigin) {
+    if (seen.has(entry.id) && !entry.fromOrigin && !entry.fromGrant) {
       errors.push(`O parceiro ${label} foi escolhido mais de uma vez.`);
     }
     seen.add(entry.id);

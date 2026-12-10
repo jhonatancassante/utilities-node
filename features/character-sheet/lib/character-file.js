@@ -363,14 +363,16 @@ function validateDraft(draft, errors) {
       );
     }
   }
-  if (
-    draft.originPartners !== undefined &&
-    (draft.originPartners === null ||
-      typeof draft.originPartners !== "object" ||
-      Array.isArray(draft.originPartners))
-  ) {
-    errors.push("Parceiros da origem: formato inválido.");
-  }
+  ["originPartners", "grantedPartners"].forEach((key) => {
+    if (
+      draft[key] !== undefined &&
+      (draft[key] === null ||
+        typeof draft[key] !== "object" ||
+        Array.isArray(draft[key]))
+    ) {
+      errors.push(`Parceiros (${key}): formato inválido.`);
+    }
+  });
   if (draft.distinctionIds !== undefined) {
     checkIdList(errors, distinctionIds, draft.distinctionIds, "Distinção");
   }

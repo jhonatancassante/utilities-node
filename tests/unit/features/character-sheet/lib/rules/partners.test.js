@@ -5,6 +5,8 @@ import {
 } from "@/features/character-sheet/lib/rules/data/partners.js";
 import {
   getAutomaticPartnerLevel,
+  getGrantedPartnerEntries,
+  getPowerPartnerBonuses,
   getPartnerEffects,
   getPartnerLimit,
   getSacredMountLevel,
@@ -47,7 +49,7 @@ describe("catálogo de parceiros", () => {
     }
 
     expect(
-      partnerList.filter((p) => p.source === SOURCE_BASE_BOOK),
+      partnerList.filter((p) => p.source === SOURCE_BASE_BOOK && !p.originOnly),
     ).toHaveLength(18);
   });
 
@@ -368,5 +370,139 @@ describe("bônus numéricos das origens com parceiro (Atlas)", () => {
     expect(getOriginEffects("irmao-sem-esporas").skillBonuses).toMatchObject({
       reflexes: 1,
     });
+  });
+});
+
+const druidPower = (type) => ({
+  type: "class",
+  id: "animal-companion",
+  options: { companionType: type },
+});
+
+describe("parceiros dados por poderes e habilidades de classe", () => {
+  const druidChoice = (type) => ({
+    type: "class",
+    classId: "druid",
+    id: "animal-companion",
+    options: { companionType: type },
+  });
+
+  it("companheiro animal do druida: tipo da opção e nível da classe", () => {
+    const at = (druidLevel) =>
+      getGrantedPartnerEntries({
+        powerChoices: [druidChoice("guardian"), druidChoice("tracker")],
+        classLevels: { druid: druidLevel },
+        characterLevel: druidLevel,
+      });
+
+    expect(at(3).map(({ id, level }) => [id, level])).toEqual([
+      ["guardiao", "beginner"],
+      ["perseguidor", "beginner"],
+    ]);
+    expect(at(7)[0].level).toBe("veteran");
+    expect(at(15)[0].level).toBe("master");
+    expect(at(3)[0].fromGrant).toBe("druid-companion:1");
+    expect(at(3)[1].fromGrant).toBe("druid-companion:2");
+  });
+
+  it("autômato evolui com o inventor; homúnculo é sempre ajudante iniciante", () => {
+    const entries = getGrantedPartnerEntries({
+      powerChoices: [
+        {
+          type: "class",
+          classId: "inventor",
+          id: "automaton",
+          options: { automatonType: "combatant" },
+        },
+        { type: "class", classId: "inventor", id: "homunculus", options: {} },
+      ],
+      classLevels: { inventor: 15 },
+      characterLevel: 15,
+    });
+
+    expect(entries.map(({ id, level }) => [id, level])).toEqual([
+      ["combatente", "master"],
+      ["ajudante", "beginner"],
+    ]);
+  });
+
+  it("poder geral Parceiro usa o nível do personagem", () => {
+    const [entry] = getGrantedPartnerEntries({
+      powerChoices: [
+        {
+          type: "general",
+          id: "parceiro",
+          options: { partnerType: "guardian" },
+        },
+      ],
+      classLevels: { warrior: 9 },
+      characterLevel: 9,
+    });
+
+    expect(entry).toMatchObject({ id: "guardiao", level: "veteran" });
+  });
+
+  it("montaria do cavaleiro e do paladino: veterano, mestre no 11º nível", () => {
+    const run = (classId, choiceKey, choiceValue, level) =>
+      getGrantedPartnerEntries({
+        classFeatureChoices: [{ classId, [choiceKey]: choiceValue }],
+        classLevels: { [classId]: level },
+        characterLevel: level,
+      });
+
+    expect(run("knight", "knightPath", "mount", 5)[0]).toMatchObject({
+      id: "cavalo",
+      level: "veteran",
+    });
+    expect(run("paladin", "paladinBlessing", "sacred-mount", 11)[0].level).toBe(
+      "master",
+    );
+    expect(run("knight", "knightPath", "bastion", 5)).toEqual([]);
+  });
+
+  it("bônus numéricos: escudeiro, pajem e montaria do cavaleiro", () => {
+    const knight = (id) => ({ type: "class", classId: "knight", id });
+
+    expect(
+      getPowerPartnerBonuses({
+        powerChoices: [knight("squire"), knight("page")],
+        wearingArmor: true,
+      }),
+    ).toEqual({ defense: 1, skillBonuses: { diplomacy: 2 } });
+    expect(
+      getPowerPartnerBonuses({
+        powerChoices: [knight("squire")],
+        wearingArmor: false,
+      }).defense,
+    ).toBe(0);
+    expect(
+      getPowerPartnerBonuses({
+        classFeatureChoices: [{ classId: "knight", knightPath: "mount" }],
+      }).skillBonuses,
+    ).toEqual({ animalHandling: 5, ride: 5 });
+  });
+
+  it("na progressão, o companheiro do druida entra na ficha e conta no limite", () => {
+    const run = (grantedPartners = {}) =>
+      validateCharacterProgression({
+        levels: [
+          { classId: "druid" },
+          { classId: "druid", power: druidPower("guardian") },
+        ],
+        attributes: { wisdom: 3, constitution: 2, dexterity: 1, charisma: 1 },
+        trainedSkills: [],
+        grantedPartners,
+      });
+    const plain = validateCharacterProgression({
+      levels: [{ classId: "druid" }, { classId: "druid" }],
+      attributes: { wisdom: 3, constitution: 2, dexterity: 1, charisma: 1 },
+      trainedSkills: [],
+    });
+    const result = run();
+
+    expect(result.partnerEntries).toHaveLength(1);
+    expect(result.partnerEntries[0]).toMatchObject({ id: "guardiao" });
+    expect(result.stats.defense - plain.stats.defense).toBe(2);
+    expect(result.errors.join(" ")).not.toMatch(/Parceiros/);
   });
 });

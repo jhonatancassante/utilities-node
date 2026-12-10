@@ -48,6 +48,7 @@ export const initialDraft = {
   divineStatus: 0,
   partners: [],
   originPartners: {},
+  grantedPartners: {},
   baseAttributes: emptyAttributes(),
   flexibleAttributes: [],
   racialSkills: [],

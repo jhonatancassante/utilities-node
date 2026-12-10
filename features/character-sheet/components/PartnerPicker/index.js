@@ -78,6 +78,9 @@ function PartnerPicker({
   kind,
   onChange,
   onOriginChange,
+  grantedEntries = [],
+  grantedPartners = {},
+  onGrantedChange,
 }) {
   const { enabledSources } = useSourceFilter();
   const isMount = kind === "mount";
@@ -106,6 +109,7 @@ function PartnerPicker({
       index,
     }))
     .filter(({ entry }) => isShown(entry.id));
+  const grantedShown = grantedEntries.filter((entry) => isShown(entry.id));
   const originEntry = resolved.find((entry) => entry.fromOrigin);
   const showOriginEntry = Boolean(originEntry) && isShown(originEntry.id);
 
@@ -161,17 +165,36 @@ function PartnerPicker({
     });
   }
 
+  function updateGranted(key, patch) {
+    onGrantedChange?.({
+      ...grantedPartners,
+      [key]: { ...grantedPartners[key], ...patch },
+    });
+  }
+
   function renderCard({ entry, index }) {
     const partner = partnerCatalog[entry.id];
     const fromOrigin = Boolean(entry.fromOrigin);
+    const fromGrant = Boolean(entry.fromGrant);
+    const fixed = fromOrigin || fromGrant;
     const choice = getPartnerSkillChoice(entry.id, entry.level);
     const applied = describeEffect(partner.effects?.[entry.level]);
-    const patch = (next) =>
-      fromOrigin ? updateOrigin(next) : update(index, next);
+    const patch = (next) => {
+      if (fromGrant) {
+        updateGranted(entry.fromGrant, next);
+      } else if (fromOrigin) {
+        updateOrigin(next);
+      } else {
+        update(index, next);
+      }
+    };
     const skillsChosen = entry.skills || [];
 
     return (
-      <div key={`${entry.id}-${fromOrigin}`} className={styles.item}>
+      <div
+        key={`${entry.id}-${entry.fromGrant || entry.fromOrigin || "escolha"}`}
+        className={styles.item}
+      >
         <div className={styles.header}>
           <strong>{partner.name}</strong>
           <span className={styles.kind}>
@@ -179,9 +202,10 @@ function PartnerPicker({
             {partner.size ? ` · ${partner.size}` : ""} ·{" "}
             {PARTNER_LEVEL_LABELS[entry.level]}
             {fromOrigin ? " · concedido pela origem" : ""}
+            {fromGrant ? " · concedido por um poder" : ""}
           </span>
           <SourceBadge source={partner.source} />
-          {!fromOrigin && (
+          {!fixed && (
             <Button
               variant="outline"
               onClick={() => remove(index)}
@@ -254,7 +278,7 @@ function PartnerPicker({
           </CheckboxField>
         )}
         {partner.kind === "mount" &&
-          !fromOrigin &&
+          !fixed &&
           paladinLevel >= SACRED_MOUNT_MINIMUM_LEVEL && (
             <CheckboxField
               variant="inline"
@@ -264,7 +288,7 @@ function PartnerPicker({
               É a montaria sagrada do paladino (veterano; mestre no 11º nível)
             </CheckboxField>
           )}
-        {!fromOrigin && (
+        {!fixed && (
           <CheckboxField
             variant="inline"
             checked={Boolean(entry.outsideLimit)}
@@ -295,9 +319,10 @@ function PartnerPicker({
         druida (iniciante, veterano a partir do {PARTNER_VETERAN_LEVEL}º nível e
         mestre a partir do {PARTNER_MASTER_LEVEL}º); o Livro Base deixa isso a
         cargo do mestre, que pode decidir diferente na mesa. Parceiros dados por
-        origens ficam sempre iniciantes. Só Defesa, resistências e perícias
-        entram na ficha, e parceiros não acumulam bônus entre si (vale o maior
-        de cada um).
+        origens ficam sempre iniciantes; os dados por poderes de classe seguem a
+        classe que os concede. Só Defesa, resistências e perícias entram na
+        ficha, e parceiros não acumulam bônus entre si (vale o maior de cada
+        um).
       </ProgressionNote>
 
       {grant?.alikunha && !isMount && (
@@ -327,7 +352,7 @@ function PartnerPicker({
         </SelectField>
       )}
 
-      {shown.length === 0 && !showOriginEntry && (
+      {shown.length === 0 && !showOriginEntry && grantedShown.length === 0 && (
         <p className={styles.empty}>
           {isMount
             ? "Nenhuma montaria escolhida."
@@ -337,6 +362,7 @@ function PartnerPicker({
 
       <div className={styles.list}>
         {showOriginEntry && renderCard({ entry: originEntry, index: -1 })}
+        {grantedShown.map((entry) => renderCard({ entry, index: -1 }))}
         {shown.map(renderCard)}
       </div>
 
