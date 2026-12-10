@@ -132,6 +132,7 @@ function useCharacterProgression({
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+        openDevotions: Boolean(draft.openDevotions),
         classChoices,
         primaryClassId: draft.classId,
         trainedSkills,
@@ -169,6 +170,7 @@ function useCharacterProgression({
       draft.gender,
       draft.specialDevoteeGroup,
       draft.lenaClericHasGivenBirth,
+      draft.openDevotions,
       draft.classId,
       classChoices,
       trainedSkills,
@@ -262,6 +264,7 @@ function useCharacterProgression({
       gender: draft.gender,
       specialDevoteeGroup: draft.specialDevoteeGroup,
       lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+      openDevotions: Boolean(draft.openDevotions),
       classChoices,
       primaryClassId: draft.classId,
       trainedSkills,
@@ -506,6 +509,7 @@ function useCharacterProgression({
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+        openDevotions: Boolean(draft.openDevotions),
       })
     : { eligible: true, reason: null, restrictiveClassIds: [] };
   const incompatibleDeityClasses = deityEligibility.restrictiveClassIds || [];

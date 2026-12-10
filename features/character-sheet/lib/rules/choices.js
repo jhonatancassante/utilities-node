@@ -1231,6 +1231,7 @@ export function canChooseDeity({
   gender,
   specialDevoteeGroup,
   lenaClericHasGivenBirth = false,
+  openDevotions = false,
 }) {
   const deity = deitiesById[deityId];
 
@@ -1279,6 +1280,13 @@ export function canChooseDeity({
           "Uma clériga de Lena precisa ter dado à luz ao menos uma vez antes de receber poderes divinos.",
       };
     }
+  }
+
+  // Devoções abertas (Heróis de Arton, p. 281): qualquer divindade aceita
+  // qualquer devoto, independente de raça ou classe. As exigências de gênero
+  // e de povo da própria divindade continuam valendo.
+  if (openDevotions) {
+    return { eligible: true, reason: null };
   }
 
   // Druidas e paladinos só podem ser devotos de certos deuses, qualquer que

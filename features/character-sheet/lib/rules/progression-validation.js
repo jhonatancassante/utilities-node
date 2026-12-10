@@ -522,6 +522,7 @@ export function validateCharacterProgression({
   gender,
   specialDevoteeGroup,
   lenaClericHasGivenBirth = false,
+  openDevotions = false,
   classChoices = {},
   primaryClassId,
   trainedSkills = [],
@@ -1306,6 +1307,7 @@ export function validateCharacterProgression({
         gender,
         specialDevoteeGroup,
         lenaClericHasGivenBirth,
+        openDevotions,
       });
       if (!eligibility.eligible) {
         errors.push(eligibility.reason);
