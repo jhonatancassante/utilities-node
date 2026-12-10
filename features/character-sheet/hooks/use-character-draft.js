@@ -157,6 +157,8 @@ function useCharacterDraft() {
       toggleSchool: (schoolId) => edit({ type: "toggleSchool", schoolId }),
       setAttributeMethod: (attributeMethod) =>
         edit({ type: "setAttributeMethod", attributeMethod }),
+      assignKhalmyr: (attribute, value) =>
+        edit({ type: "assignKhalmyr", attribute, value }),
       rollAttributes: () =>
         edit({ type: "setRolledResults", results: rollAttributeSet().results }),
       assignRolledAttribute: (attribute, resultId) =>
