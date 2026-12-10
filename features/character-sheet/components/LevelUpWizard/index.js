@@ -6,6 +6,7 @@ import useDialogFocus from "@/hooks/use-dialog-focus.js";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";
+import PartnersSection from "@/features/character-sheet/components/PartnersSection";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
@@ -245,6 +246,7 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
               <ArcanistLevelChoices progress={progress} level={level} />
               <ClassLevelChoices progress={progress} level={level} />
               <SpellPicker progress={progress} />
+              <PartnersSection progress={progress} />
             </>
           )}
 

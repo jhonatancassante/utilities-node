@@ -7,7 +7,7 @@ import {
   ATTRIBUTE_LABELS,
   MAX_CHARACTER_LEVEL,
 } from "@/features/character-sheet/lib/rules/constants.js";
-import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";
+import PartnersSection from "@/features/character-sheet/components/PartnersSection";
 import DevotionNotices from "@/features/character-sheet/components/DevotionNotices";
 import LevelCard from "@/features/character-sheet/components/LevelCard";
 import LevelUpWizard from "@/features/character-sheet/components/LevelUpWizard";
@@ -24,7 +24,6 @@ function CharacterProgression({ levelUpRequest, ...props }) {
   const {
     draft,
     progression,
-    onDevotionRestrictionChange,
     currentAttributes,
     levels,
     setLevels,
@@ -118,47 +117,7 @@ function CharacterProgression({ levelUpRequest, ...props }) {
           </Button>
 
           <DevotionNotices progress={progress} />
-          <div className={styles.partners}>
-            <h3>Parceiros e montaria</h3>
-            <PartnerPicker
-              draft={draft}
-              level={progression.characterLevel || 1}
-              kind="partner"
-              classLevels={progression.classLevels || {}}
-              onChange={(next) =>
-                onDevotionRestrictionChange?.("partners", next)
-              }
-              onOriginChange={(next) =>
-                onDevotionRestrictionChange?.("originPartners", next)
-              }
-              grantedEntries={(progression.partnerEntries || []).filter(
-                (entry) => entry.fromGrant,
-              )}
-              grantedPartners={draft.grantedPartners || {}}
-              onGrantedChange={(next) =>
-                onDevotionRestrictionChange?.("grantedPartners", next)
-              }
-            />
-            <PartnerPicker
-              draft={draft}
-              level={progression.characterLevel || 1}
-              kind="mount"
-              classLevels={progression.classLevels || {}}
-              onChange={(next) =>
-                onDevotionRestrictionChange?.("partners", next)
-              }
-              onOriginChange={(next) =>
-                onDevotionRestrictionChange?.("originPartners", next)
-              }
-              grantedEntries={(progression.partnerEntries || []).filter(
-                (entry) => entry.fromGrant,
-              )}
-              grantedPartners={draft.grantedPartners || {}}
-              onGrantedChange={(next) =>
-                onDevotionRestrictionChange?.("grantedPartners", next)
-              }
-            />
-          </div>
+          <PartnersSection progress={progress} className={styles.partners} />
           <SpellPicker progress={progress} />
           <ProgressionOverview progress={progress} />
 
