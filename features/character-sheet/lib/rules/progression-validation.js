@@ -6,7 +6,11 @@ import {
 } from "./bloodlines.js";
 import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.js";
 import { calculateSkillBonus } from "./calculations.js";
-import { getPartnerEffects, validatePartners } from "./partners.js";
+import {
+  getPartnerEffects,
+  resolvePartnerEntries,
+  validatePartners,
+} from "./partners.js";
 import {
   canChooseDeity,
   evaluateRequirements,
@@ -555,6 +559,7 @@ export function validateCharacterProgression({
   distinctionIds = [],
   divineStatus = 0,
   partners = [],
+  originPartners = {},
 } = {}) {
   const errors = [];
 
@@ -1203,6 +1208,14 @@ export function validateCharacterProgression({
     0,
   );
 
+  const partnerEntries = resolvePartnerEntries({
+    partners,
+    originId,
+    originPartners,
+    characterLevel,
+    classLevels,
+  });
+
   // Variantes seguem a devoção da classe básica (Ermitão como Druida, Santo
   // como Paladino); o Usurpador não admite devoção.
   const devotionLevels = {};
@@ -1595,7 +1608,7 @@ export function validateCharacterProgression({
         divineStatus,
         selectedPowers.options.filter(({ id }) => Boolean(divineGifts[id])),
       );
-      const partnerEffects = getPartnerEffects(partners);
+      const partnerEffects = getPartnerEffects(partnerEntries);
       const distinctionEffects = getDistinctionEffects({
         distinctionIds,
         distinctionPowerIds: selectedPowers.distinction,
@@ -1806,11 +1819,13 @@ export function validateCharacterProgression({
 
   errors.push(
     ...validatePartners({
-      partners,
+      entries: partnerEntries,
       characterLevel,
       divineStatus,
       deityId: deity,
-      classIds: Object.keys(classLevels),
+      classLevels,
+      originId,
+      originPartners,
     }),
   );
 

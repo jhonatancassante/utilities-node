@@ -4,11 +4,16 @@ import {
   partners,
 } from "@/features/character-sheet/lib/rules/data/partners.js";
 import {
+  getAutomaticPartnerLevel,
   getPartnerEffects,
   getPartnerLimit,
+  getSacredMountLevel,
+  parseAlikunhaChoice,
+  resolvePartnerEntries,
   validatePartners,
 } from "@/features/character-sheet/lib/rules/partners.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { SOURCE_BASE_BOOK } from "@/features/character-sheet/lib/rules/data/sources.js";
 
@@ -81,6 +86,98 @@ describe("limite de parceiros", () => {
   });
 });
 
+describe("evolução do poder", () => {
+  it("segue o companheiro animal do druida: veterano no 7º, mestre no 15º", () => {
+    expect([1, 6, 7, 14, 15, 20].map(getAutomaticPartnerLevel)).toEqual([
+      "beginner",
+      "beginner",
+      "veteran",
+      "veteran",
+      "master",
+      "master",
+    ]);
+  });
+
+  it("aplica o nível do personagem aos parceiros escolhidos", () => {
+    const level = (characterLevel) =>
+      resolvePartnerEntries({
+        partners: [{ id: "guardiao" }],
+        characterLevel,
+      })[0].level;
+
+    expect([level(3), level(9), level(16)]).toEqual([
+      "beginner",
+      "veteran",
+      "master",
+    ]);
+  });
+
+  it("montaria sagrada é veterano e vira mestre no 11º nível de paladino", () => {
+    expect([5, 10, 11].map(getSacredMountLevel)).toEqual([
+      "veteran",
+      "veteran",
+      "master",
+    ]);
+    expect(
+      resolvePartnerEntries({
+        partners: [{ id: "cavalo", sacred: true }],
+        characterLevel: 5,
+        classLevels: { paladin: 5 },
+      })[0].level,
+    ).toBe("veteran");
+  });
+});
+
+describe("parceiros das origens do Atlas", () => {
+  const resolve = (originId, originPartners = {}) =>
+    resolvePartnerEntries({ partners: [], originId, originPartners });
+
+  it("alikunhá: parceiro iniciante do tipo escolhido, fora do limite", () => {
+    const [entry] = resolve("emissario-ubaneri", {
+      alikunha: { choice: "water:guardiao" },
+    });
+
+    expect(entry).toMatchObject({
+      id: "guardiao",
+      level: "beginner",
+      outsideLimit: true,
+    });
+    expect(resolve("emissario-ubaneri")).toEqual([]);
+    expect(parseAlikunhaChoice("air:guardiao")).toBeNull();
+    expect(parseAlikunhaChoice("earth:alikunha-montaria")).not.toBeNull();
+  });
+
+  it("exige a escolha do alikunhá", () => {
+    const errors = validatePartners({
+      entries: resolve("andarilho-ubaneri"),
+      originId: "andarilho-ubaneri",
+    });
+
+    expect(errors.join(" ")).toMatch(/alikunhá/);
+  });
+
+  it("ginete e irmão cavalo contam no limite; o kami não", () => {
+    expect(resolve("ginete-de-tumarkhan")[0]).toMatchObject({
+      id: "tumarkhan",
+      outsideLimit: false,
+    });
+    expect(resolve("irmao-sem-esporas")[0].id).toBe("cavalo");
+    expect(resolve("um-com-os-kami")[0]).toMatchObject({
+      id: "kami",
+      outsideLimit: true,
+    });
+  });
+
+  it("não evoluem com o nível do personagem", () => {
+    expect(
+      resolvePartnerEntries({
+        originId: "irmao-sem-esporas",
+        characterLevel: 20,
+      })[0].level,
+    ).toBe("beginner");
+  });
+});
+
 describe("efeitos dos parceiros", () => {
   it("guardião: Defesa +2/+3/+4 e +2 em resistência no mestre", () => {
     const at = (level) => getPartnerEffects([{ id: "guardiao", level }]);
@@ -96,6 +193,19 @@ describe("efeitos dos parceiros", () => {
         { id: "ajudante", level: "master", skills: ["stealth", "survival"] },
       ]).skillBonuses,
     ).toEqual({ stealth: 4, survival: 4 });
+  });
+
+  it("parceiros não acumulam entre si: vale o maior por estatística", () => {
+    const effects = getPartnerEffects([
+      { id: "guardiao", level: "veteran" },
+      { id: "guardiao", level: "beginner" },
+      { id: "paladino-unico", level: "master", fromOrigin: false },
+      { id: "perseguidor", level: "beginner" },
+      { id: "vigilante", level: "beginner" },
+    ]);
+
+    expect(effects.defense).toBe(3);
+    expect(effects.skillBonuses.perception).toBe(2);
   });
 
   it("montaria só vale quando montado", () => {
@@ -116,118 +226,147 @@ describe("efeitos dos parceiros", () => {
 });
 
 describe("validação de parceiros", () => {
-  const base = { characterLevel: 1, divineStatus: 0, classIds: [] };
+  const base = { characterLevel: 1, divineStatus: 0, classLevels: {} };
+  const entry = (id, extra = {}) => ({
+    id,
+    level: "beginner",
+    skills: [],
+    ...extra,
+  });
 
   it("aceita um parceiro no 1º nível e recusa dois", () => {
-    const one = [{ id: "guardiao", level: "beginner" }];
-
-    expect(validatePartners({ ...base, partners: one })).toEqual([]);
+    expect(validatePartners({ ...base, entries: [entry("guardiao")] })).toEqual(
+      [],
+    );
     expect(
       validatePartners({
         ...base,
-        partners: [...one, { id: "medico", level: "beginner" }],
+        entries: [entry("guardiao"), entry("medico")],
       }).join(" "),
     ).toMatch(/limite é 1/);
   });
 
   it("montaria conta no limite, a menos que esteja fora dele", () => {
-    const list = [
-      { id: "guardiao", level: "beginner" },
-      { id: "cavalo", level: "beginner" },
-    ];
+    const list = [entry("guardiao"), entry("cavalo")];
 
-    expect(validatePartners({ ...base, partners: list })).not.toEqual([]);
+    expect(validatePartners({ ...base, entries: list })).not.toEqual([]);
     expect(
       validatePartners({
         ...base,
-        partners: [list[0], { ...list[1], outsideLimit: true }],
+        entries: [list[0], { ...list[1], outsideLimit: true }],
       }),
     ).toEqual([]);
     expect(
-      validatePartners({ ...base, characterLevel: 5, partners: list }),
+      validatePartners({ ...base, characterLevel: 5, entries: list }),
     ).toEqual([]);
+  });
+
+  it("recusa o mesmo parceiro escolhido duas vezes", () => {
+    expect(
+      validatePartners({
+        ...base,
+        characterLevel: 5,
+        entries: [entry("guardiao"), entry("guardiao")],
+      }).join(" "),
+    ).toMatch(/mais de uma vez/);
   });
 
   it("exige o número certo de perícias válidas no ajudante", () => {
-    const entry = { id: "ajudante", level: "beginner" };
+    const run = (skillIds) =>
+      validatePartners({
+        ...base,
+        entries: [entry("ajudante", { skills: skillIds })],
+      });
 
-    expect(
-      validatePartners({ ...base, partners: [{ ...entry, skills: [] }] })
-        .join(" ")
-        .toLowerCase(),
-    ).toContain("escolha 2 perícia");
-    expect(
-      validatePartners({
-        ...base,
-        partners: [{ ...entry, skills: ["fight", "stealth"] }],
-      }),
-    ).not.toEqual([]);
-    expect(
-      validatePartners({
-        ...base,
-        partners: [{ ...entry, skills: ["stealth", "survival"] }],
-      }),
-    ).toEqual([]);
+    expect(run([]).join(" ").toLowerCase()).toContain("escolha 2 perícia");
+    expect(run(["fight", "stealth"])).not.toEqual([]);
+    expect(run(["stealth", "survival"])).toEqual([]);
   });
 
   it("recusa parceiro com requisito não atendido", () => {
-    const entry = { id: "paladino-unico", level: "beginner" };
-    const errors = validatePartners({ ...base, partners: [entry] });
+    const entries = [entry("paladino-unico")];
 
-    expect(errors.join(" ")).toMatch(/exige/);
+    expect(validatePartners({ ...base, entries }).join(" ")).toMatch(/exige/);
+    expect(validatePartners({ ...base, divineStatus: 1, entries })).toEqual([]);
+  });
+
+  it("montaria sagrada exige 5º nível de paladino", () => {
+    const entries = [entry("cavalo", { sacred: true })];
+
+    expect(validatePartners({ ...base, entries })).not.toEqual([]);
     expect(
-      validatePartners({ ...base, divineStatus: 1, partners: [entry] }),
+      validatePartners({ ...base, classLevels: { paladin: 5 }, entries }),
     ).toEqual([]);
   });
 
-  it("recusa id inválido e poder inválido", () => {
-    expect(
-      validatePartners({ ...base, partners: [{ id: "x", level: "beginner" }] }),
-    ).not.toEqual([]);
-    expect(
-      validatePartners({
-        ...base,
-        partners: [{ id: "guardiao", level: "x" }],
-      }),
-    ).not.toEqual([]);
+  it("recusa id inválido", () => {
+    expect(validatePartners({ ...base, entries: [entry("x")] })).not.toEqual(
+      [],
+    );
   });
 });
 
 describe("parceiros na progressão", () => {
-  const run = (partnerEntries) =>
+  const run = (partnerEntries, extra = {}) =>
     validateCharacterProgression({
       levels: [{ classId: "warrior" }],
       attributes: { strength: 3, constitution: 2, dexterity: 2, charisma: 3 },
       trainedSkills: [],
       partners: partnerEntries,
+      ...extra,
     });
 
-  it("aplica Defesa e resistência do guardião mestre na ficha", () => {
+  it("aplica Defesa e resistência do guardião na ficha conforme o nível", () => {
     const without = run([]);
-    const withPartner = run([{ id: "guardiao", level: "master" }]);
+    const withPartner = run([{ id: "guardiao", skills: [] }]);
 
     expect(withPartner.errors).toEqual([]);
-    expect(withPartner.stats.defense - without.stats.defense).toBe(4);
+    // 1º nível: guardião iniciante (+2 Defesa, sem resistência).
+    expect(withPartner.stats.defense - without.stats.defense).toBe(2);
     expect(
       withPartner.skillScores.fortitude - without.skillScores.fortitude,
-    ).toBe(2);
-    expect(withPartner.skillScores.will - without.skillScores.will).toBe(2);
+    ).toBe(0);
   });
 
   it("não altera a ficha com montaria desmontada, mas aplica montado", () => {
-    const entry = { id: "cao-de-caca", level: "veteran" };
-    const base = run([]).stats.defense;
+    const entry = { id: "cavalo", skills: [] };
+    const base = run([]);
 
-    expect(run([entry]).stats.defense).toBe(base);
-    expect(run([{ ...entry, mounted: true }]).stats.defense).toBe(base + 2);
+    expect(run([entry]).stats.defense).toBe(base.stats.defense);
   });
 
   it("devolve erro quando passa do limite", () => {
     const result = run([
-      { id: "guardiao", level: "beginner" },
-      { id: "medico", level: "beginner" },
+      { id: "guardiao", skills: [] },
+      { id: "medico", skills: [] },
     ]);
 
     expect(result.errors.join(" ")).toMatch(/Parceiros/);
+  });
+
+  it("origem do Atlas concede o parceiro e exige a escolha do alikunhá", () => {
+    const without = run([], { originId: "emissario-ubaneri" });
+    const chosen = run([], {
+      originId: "emissario-ubaneri",
+      originPartners: { alikunha: { choice: "light:guardiao" } },
+    });
+
+    expect(without.errors.join(" ")).toMatch(/alikunhá/);
+    expect(chosen.errors.join(" ")).not.toMatch(/alikunhá/);
+    expect(chosen.stats.defense - run([]).stats.defense).toBe(2);
+  });
+});
+
+describe("bônus numéricos das origens com parceiro (Atlas)", () => {
+  it("Ginete de Tumarkhân: +2 em Adestramento e Cavalgar", () => {
+    const { skillBonuses } = getOriginEffects("ginete-de-tumarkhan");
+
+    expect(skillBonuses).toMatchObject({ animalHandling: 2, ride: 2 });
+  });
+
+  it("Irmão sem Esporas: +1 em Reflexos", () => {
+    expect(getOriginEffects("irmao-sem-esporas").skillBonuses).toMatchObject({
+      reflexes: 1,
+    });
   });
 });

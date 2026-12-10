@@ -8,6 +8,7 @@ import {
   trainerMovementModes,
   trainerNaturalWeaponTypes,
 } from "./rules/data/books/herois-de-arton/trainer.js";
+import { resolvePartnerEntries } from "@/features/character-sheet/lib/rules/partners.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import {
   PARTNER_LEVEL_LABELS,
@@ -249,6 +250,7 @@ function buildPartnerEntries(partners) {
         entry.skills?.length
           ? `Perícias: ${entry.skills.map((id) => skills[id]?.name || id).join(", ")}.`
           : "",
+        entry.fromOrigin ? "Concedido pela origem; não evolui." : "",
         entry.outsideLimit ? "Não conta no limite de parceiros." : "",
       ].filter(Boolean);
 
@@ -283,6 +285,9 @@ export function buildPowerGroups({
   distinctionIds = [],
   divineStatus = 0,
   partners = [],
+  originPartners = {},
+  characterLevel = 1,
+  classLevels = {},
   ageEntries = [],
 }) {
   const racial = raceId
@@ -408,7 +413,17 @@ export function buildPowerGroups({
     });
   }
 
-  powers.push(...buildPartnerEntries(partners));
+  powers.push(
+    ...buildPartnerEntries(
+      resolvePartnerEntries({
+        partners,
+        originId,
+        originPartners,
+        characterLevel,
+        classLevels,
+      }),
+    ),
+  );
 
   if (devotion) {
     powers.push(...describeDevotion(devotion));
@@ -1080,6 +1095,9 @@ export function buildSheetView(character) {
       distinctionIds: draft.distinctionIds || [],
       divineStatus: draft.divineStatus || 0,
       partners: draft.partners || [],
+      originPartners: draft.originPartners || {},
+      characterLevel: progressionSummary?.characterLevel || 1,
+      classLevels: progressionSummary?.classLevels || {},
       originId: ageAllowsOrigin(draft.ageBracket) ? draft.originId : null,
       originSelections: draft.originSpecialSelections,
       ageEntries: getAgeFeatureEntries(draft),

@@ -3,6 +3,7 @@
 // ajudam, conforme o tipo e o poder (iniciante, veterano ou mestre).
 import { SOURCE_BASE_BOOK } from "./sources.js";
 import { threatsPartners } from "./books/ameacas-de-arton/partners.js";
+import { atlasPartners } from "./books/atlas-de-arton/partners.js";
 import { godsPartners } from "./books/deuses-de-arton/partners.js";
 import { heroesPartners } from "./books/herois-de-arton/partners.js";
 
@@ -358,6 +359,7 @@ const basePartners = [
 
 export const partnerList = Object.freeze([
   ...basePartners,
+  ...atlasPartners,
   ...threatsPartners,
   ...godsPartners,
   ...heroesPartners,

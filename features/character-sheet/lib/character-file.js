@@ -363,6 +363,14 @@ function validateDraft(draft, errors) {
       );
     }
   }
+  if (
+    draft.originPartners !== undefined &&
+    (draft.originPartners === null ||
+      typeof draft.originPartners !== "object" ||
+      Array.isArray(draft.originPartners))
+  ) {
+    errors.push("Parceiros da origem: formato inválido.");
+  }
   if (draft.distinctionIds !== undefined) {
     checkIdList(errors, distinctionIds, draft.distinctionIds, "Distinção");
   }

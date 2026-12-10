@@ -126,18 +126,24 @@ function CharacterProgression({ levelUpRequest, ...props }) {
               draft={draft}
               level={progression.characterLevel || 1}
               kind="partner"
-              classIds={Object.keys(progression.classLevels || {})}
+              classLevels={progression.classLevels || {}}
               onChange={(next) =>
                 onDevotionRestrictionChange?.("partners", next)
+              }
+              onOriginChange={(next) =>
+                onDevotionRestrictionChange?.("originPartners", next)
               }
             />
             <PartnerPicker
               draft={draft}
               level={progression.characterLevel || 1}
               kind="mount"
-              classIds={Object.keys(progression.classLevels || {})}
+              classLevels={progression.classLevels || {}}
               onChange={(next) =>
                 onDevotionRestrictionChange?.("partners", next)
+              }
+              onOriginChange={(next) =>
+                onDevotionRestrictionChange?.("originPartners", next)
               }
             />
           </div>
