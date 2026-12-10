@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 
 import Button from "@/components/Button";
 import CheckboxField from "@/components/CheckboxField";
@@ -74,6 +74,8 @@ function PartnerPicker({
 }) {
   const { enabledSources } = useSourceFilter();
   const [adding, setAdding] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+  const helpId = useId();
   const isMount = kind === "mount";
   const entries = useMemo(() => draft.partners || [], [draft.partners]);
   const originPartners = useMemo(
@@ -314,20 +316,44 @@ function PartnerPicker({
 
   return (
     <div className={styles.picker}>
-      <ProgressionNote>
-        {isMount
-          ? "Montarias são parceiros: a inicial comprada é iniciante e conta no limite de parceiros. "
-          : "Parceiros não têm turno nem ficha própria: cada um auxilia o personagem com bônus conforme o poder. "}
-        Limite no {level}º nível: {limit} (em uso: {counted}). Aviso: o poder
-        evolui sozinho com o nível do personagem, como o companheiro animal do
-        druida (iniciante, veterano a partir do {PARTNER_VETERAN_LEVEL}º nível e
-        mestre a partir do {PARTNER_MASTER_LEVEL}º); o Livro Base deixa isso a
-        cargo do mestre, que pode decidir diferente na mesa. Parceiros dados por
-        origens ficam sempre iniciantes; os dados por poderes de classe seguem a
-        classe que os concede. Só Defesa, resistências e perícias entram na
-        ficha, e parceiros não acumulam bônus entre si (vale o maior de cada
-        um).
-      </ProgressionNote>
+      <div className={styles.pickerHeading}>
+        <strong>{isMount ? "Montarias" : "Parceiros"}</strong>
+        <button
+          type="button"
+          className={styles.helpButton}
+          aria-expanded={showHelp}
+          aria-controls={helpId}
+          aria-label={
+            showHelp
+              ? `Ocultar explicação sobre ${isMount ? "montarias" : "parceiros"}`
+              : `Mostrar explicação sobre ${isMount ? "montarias" : "parceiros"}`
+          }
+          title="Como funciona?"
+          onClick={() => setShowHelp((current) => !current)}
+        >
+          <i className="fas fa-question-circle" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      {showHelp && (
+        <div id={helpId}>
+          <ProgressionNote>
+            {isMount
+              ? "Montarias são parceiros: a inicial comprada é iniciante e conta no limite de parceiros. "
+              : "Parceiros não têm turno nem ficha própria: cada um auxilia o personagem com bônus conforme o poder. "}
+            Limite no {level}º nível: {limit} (em uso: {counted}). Aviso: o
+            poder evolui sozinho com o nível do personagem, como o companheiro
+            animal do druida (iniciante, veterano a partir do{" "}
+            {PARTNER_VETERAN_LEVEL}º nível e mestre a partir do{" "}
+            {PARTNER_MASTER_LEVEL}º); o Livro Base deixa isso a cargo do mestre,
+            que pode decidir diferente na mesa. Parceiros dados por origens
+            ficam sempre iniciantes; os dados por poderes de classe seguem a
+            classe que os concede. Só Defesa, resistências e perícias entram na
+            ficha, e parceiros não acumulam bônus entre si (vale o maior de cada
+            um).
+          </ProgressionNote>
+        </div>
+      )}
 
       {grant?.alikunha && !isMount && (
         <SelectField

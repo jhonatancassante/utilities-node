@@ -20,6 +20,7 @@ import styles from "./index.module.css";
 function CharacterProgression({ levelUpRequest, ...props }) {
   const progress = useCharacterProgression(props);
   const [levelUp, setLevelUp] = useState(null);
+  const [lastAddedLevel, setLastAddedLevel] = useState(null);
   const [handledRequestId, setHandledRequestId] = useState(null);
   const {
     draft,
@@ -97,27 +98,29 @@ function CharacterProgression({ levelUpRequest, ...props }) {
                 progress={progress}
                 entry={entry}
                 index={visibleIndex + 1}
+                defaultOpen={visibleIndex + 1 === lastAddedLevel}
               />
             ))}
           </div>
           <Button
             className={styles.alignStart}
             disabled={levels.length >= 20}
-            onClick={() =>
+            onClick={() => {
+              setLastAddedLevel(levels.length);
               setLevels((current) => [
                 ...current,
                 {
                   classId:
                     current[current.length - 1]?.classId || draft.classId,
                 },
-              ])
-            }
+              ]);
+            }}
           >
             + Adicionar próximo nível
           </Button>
 
           <DevotionNotices progress={progress} />
-          <PartnersSection progress={progress} className={styles.partners} />
+          <PartnersSection progress={progress} defaultOpen={false} />
           <SpellPicker progress={progress} />
           <ProgressionOverview progress={progress} />
 

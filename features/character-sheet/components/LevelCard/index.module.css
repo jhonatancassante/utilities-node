@@ -7,22 +7,48 @@
   background: var(--bg-primary);
 }
 
-.levelHeading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.levelHeading h3 {
+.levelTitle {
   margin: 0;
   font-size: 0.98rem;
 }
 
-.levelHeading span {
+.levelHeading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.levelName {
+  font-weight: 700;
+}
+
+.levelClass {
+  margin-left: auto;
   color: var(--text-secondary);
   font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.levelHeading i {
+  color: var(--text-secondary);
+}
+
+.levelClass + i {
+  margin-left: 4px;
+}
+
+.levelBody {
+  display: grid;
+  gap: 12px;
 }
 
 .alignStart {
