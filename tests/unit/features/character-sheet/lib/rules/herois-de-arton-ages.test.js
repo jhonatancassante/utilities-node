@@ -13,6 +13,11 @@ import { AGE_COMPLICATIONS } from "@/features/character-sheet/lib/rules/data/boo
 import { getCreationSteps } from "@/features/character-sheet/lib/creation-steps.js";
 import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
+import {
+  parseCharacterFile,
+  serializeCharacter,
+} from "@/features/character-sheet/lib/character-file.js";
+import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
 
 const zero = {
@@ -229,5 +234,29 @@ describe("Heróis de Arton: idades variadas", () => {
 
     expect(entries).toHaveLength(3);
     expect(entries[0].description).toContain("200 a 299 anos");
+  });
+
+  it("exporta, importa e recusa ids de idade desconhecidos", () => {
+    const progression = { levels: [{ classId: "warrior" }] };
+    const draft = {
+      ...initialDraft,
+      name: "Veterana",
+      ageBracket: "mature",
+      ageComplications: ["gout", "cough"],
+      openRaces: true,
+      openRaceAttributes: ["strength", "", "wisdom"],
+      openDevotions: true,
+      attributeMethod: "khalmyr",
+    };
+    const parse = (overrides) =>
+      parseCharacterFile(
+        serializeCharacter({ draft: { ...draft, ...overrides }, progression }),
+      );
+
+    expect(parse({}).ok).toBe(true);
+    expect(parse({ ageBracket: "zzz" }).ok).toBe(false);
+    expect(parse({ ageComplications: ["nope"] }).ok).toBe(false);
+    expect(parse({ agePower: "nope" }).ok).toBe(false);
+    expect(parse({ openRaceAttributes: ["x"] }).ok).toBe(false);
   });
 });

@@ -1,4 +1,8 @@
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
+import {
+  AGE_BRACKETS,
+  AGE_COMPLICATIONS,
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.js";
 import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
 import {
   distinctionPowers,
@@ -67,6 +71,17 @@ const raceIds = idSet(races);
 const classIds = idSet(classes);
 const originIds = idSet(origins);
 const deityIds = idSet(deities);
+const ageBracketIds = new Set(AGE_BRACKETS.map(({ id }) => id));
+const ageComplicationIds = new Set(AGE_COMPLICATIONS.map(({ id }) => id));
+const attributeIds = new Set([
+  "",
+  "strength",
+  "dexterity",
+  "constitution",
+  "intelligence",
+  "wisdom",
+  "charisma",
+]);
 const spellIds = idSet(spells);
 const skillIds = new Set([...idSet(skills), "craft"]);
 
@@ -317,6 +332,19 @@ function validateDraft(draft, errors) {
   checkId(errors, classIds, draft.classId, "Classe");
   checkId(errors, originIds, draft.originId, "Origem");
   checkId(errors, deityIds, draft.deityId, "Divindade", { allowEmpty: true });
+  checkId(errors, ageBracketIds, draft.ageBracket, "Faixa etária");
+  checkIdList(
+    errors,
+    ageComplicationIds,
+    draft.ageComplications,
+    "Complicação de idade",
+  );
+  checkIdList(
+    errors,
+    attributeIds,
+    draft.openRaceAttributes,
+    "Atributo dos modificadores raciais abertos",
+  );
   if (draft.distinctionIds !== undefined) {
     checkIdList(errors, distinctionIds, draft.distinctionIds, "Distinção");
   }
