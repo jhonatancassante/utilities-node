@@ -89,9 +89,3 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-
-.link {
-  color: var(--accent);
-  font-weight: 600;
-  text-decoration: underline;
-}

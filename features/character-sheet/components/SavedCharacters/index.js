@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Link from "next/link";
 
 import Button from "@/components/Button";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -26,8 +25,7 @@ function describe(summary) {
     .join(" · ");
 }
 
-// "Meus personagens": lista dos personagens salvos na conta. Visitantes veem
-// o convite para entrar.
+// "Meus personagens": lista dos personagens salvos na conta.
 function SavedCharacters({ saved, currentId, openingId, onOpen, onDelete }) {
   const [confirmingId, setConfirmingId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
@@ -47,25 +45,9 @@ function SavedCharacters({ saved, currentId, openingId, onOpen, onDelete }) {
     return null;
   }
 
+  // Visitantes não veem o botão que abre este painel.
   if (!saved.isLoggedIn) {
-    return (
-      <section className={styles.panel} aria-label="Meus personagens">
-        <h2>Meus personagens</h2>
-        <p className={styles.muted}>
-          Entre na sua conta para salvar seus personagens e abri-los depois, em
-          qualquer dispositivo. Enquanto isso, a ficha continua guardada neste
-          navegador e você pode exportá-la em JSON ou PDF.
-        </p>
-        <div className={styles.actions}>
-          <Link href="/login" className={styles.link}>
-            Entrar
-          </Link>
-          <Link href="/cadastro" className={styles.link}>
-            Criar conta
-          </Link>
-        </div>
-      </section>
-    );
+    return null;
   }
 
   return (
