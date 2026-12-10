@@ -59,6 +59,12 @@ export function getPowerOptions({
 
   const catalog = powerCatalogs[type] || {};
   return Object.values(catalog)
+    .filter(
+      (power) =>
+        // Poderes de distinção: só os da distinção escolhida.
+        type !== "distinction" ||
+        (character.distinctionIds || []).includes(power.distinctionId),
+    )
     .map((power) => {
       const requirements = evaluateRequirements(power.requirements, {
         ...character,

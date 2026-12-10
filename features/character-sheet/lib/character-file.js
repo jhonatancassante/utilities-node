@@ -491,6 +491,14 @@ function validateProgression(progression, errors) {
     ) {
       errors.push(`${label}: escolhas inválidas.`);
     }
+    if (level.distinctionId) {
+      checkId(
+        errors,
+        distinctionIds,
+        level.distinctionId,
+        `${label}: distinção`,
+      );
+    }
     if (level.power && level.power.id) {
       const catalog = POWER_CATALOGS[level.power.type];
       if (!catalog) {

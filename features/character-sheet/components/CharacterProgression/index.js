@@ -8,7 +8,6 @@ import {
   MAX_CHARACTER_LEVEL,
 } from "@/features/character-sheet/lib/rules/constants.js";
 import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";
-import DistinctionPicker from "@/features/character-sheet/components/DistinctionPicker";
 import DevotionNotices from "@/features/character-sheet/components/DevotionNotices";
 import LevelCard from "@/features/character-sheet/components/LevelCard";
 import LevelUpWizard from "@/features/character-sheet/components/LevelUpWizard";
@@ -119,7 +118,6 @@ function CharacterProgression({ levelUpRequest, ...props }) {
           </Button>
 
           <DevotionNotices progress={progress} />
-          <DistinctionPicker progress={progress} />
           <div className={styles.partners}>
             <h3>Parceiros e montaria</h3>
             <PartnerPicker
