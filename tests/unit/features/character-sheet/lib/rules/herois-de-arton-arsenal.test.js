@@ -1,3 +1,4 @@
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { validateItemImprovements } from "@/features/character-sheet/lib/rules/equipment.js";
 import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
@@ -103,5 +104,33 @@ describe("Heróis de Arton: itens gerais e melhorias", () => {
         improvementIds: ["dazzling"],
       }).valid,
     ).toBe(false);
+  });
+});
+
+describe("Heróis de Arton: magias novas", () => {
+  const heroesSpells = spells.filter(
+    ({ source }) => source === SOURCE_HEROES_OF_ARTON,
+  );
+
+  it("cadastra as 22 magias, com universais nas duas listas", () => {
+    expect(new Set(heroesSpells.map(({ id }) => id)).size).toBe(22);
+
+    const universal = heroesSpells.filter(({ id }) => id === "discricao");
+
+    expect(universal.map(({ type }) => type).sort()).toEqual([
+      "arcane",
+      "divine",
+    ]);
+  });
+
+  it("mantém círculo e escola das magias", () => {
+    const find = (id) => heroesSpells.find((spell) => spell.id === id);
+
+    expect(find("coracao-imortal")).toMatchObject({ circle: 3 });
+    expect(find("transposicao")).toMatchObject({
+      circle: 2,
+      school: "conjuration",
+    });
+    expect(find("assobio-perigoso").enhancements).toEqual([]);
   });
 });
