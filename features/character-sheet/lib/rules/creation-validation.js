@@ -65,11 +65,25 @@ import {
   validateRacePowerOptions,
 } from "./race-powers.js";
 import { normalizeCraftSpecialization, toCraftList } from "./craft.js";
+import {
+  ageAllowsOrigin,
+  applyAgeAttributeModifiers,
+  getAgeEffects,
+  getAgeOriginBenefitCount,
+  isAgeSmaller,
+  validateAge,
+} from "./age.js";
 
 export { normalizeCraftSpecialization };
 
 export function validateCharacterCreation(draft) {
   const errors = [];
+  // Criança não recebe origem (idades variadas); raças como o golem também não.
+  const allowsOrigin = (raceId) =>
+    raceAllowsOrigin(raceId) && ageAllowsOrigin(draft.ageBracket);
+  const raceSelectionsForStats = isAgeSmaller(draft.ageBracket)
+    ? { ...draft.raceSelections, ageSmaller: true }
+    : draft.raceSelections || {};
   const characterClass = classes[draft.classId];
   const race = races[draft.raceId];
   const origin = origins.find(({ id }) => id === draft.originId);
@@ -92,7 +106,11 @@ export function validateCharacterCreation(draft) {
     errors.push("Escolha uma classe válida.");
   }
 
-  if (!draft.originId && race?.choices?.origin?.allowed !== false) {
+  if (
+    !draft.originId &&
+    race?.choices?.origin?.allowed !== false &&
+    ageAllowsOrigin(draft.ageBracket)
+  ) {
     errors.push("Escolha uma origem.");
   }
 
@@ -204,13 +222,15 @@ export function validateCharacterCreation(draft) {
         openAttributes: draft.openRaceAttributes || [],
       });
 
-      if (origin && raceAllowsOrigin(draft.raceId)) {
+      if (origin && allowsOrigin(draft.raceId)) {
         attributes = applyOriginAttributeBonus(
           attributes,
           draft.originId,
           draft.originSpecialSelections,
         );
       }
+
+      attributes = applyAgeAttributeModifiers(attributes, draft.ageBracket);
     } catch (error) {
       errors.push(error.message);
     }
@@ -296,7 +316,7 @@ export function validateCharacterCreation(draft) {
   }
 
   let originResult = { valid: true, errors: [], selected: null };
-  if (origin && raceAllowsOrigin(draft.raceId)) {
+  if (origin && allowsOrigin(draft.raceId)) {
     const specialSelections = { ...(draft.originSpecialSelections || {}) };
     const selectedPowers =
       draft.originId === "amnesiac"
@@ -315,6 +335,7 @@ export function validateCharacterCreation(draft) {
       selectedSkills: draft.originSkills || [],
       selectedPowers,
       specialSelections,
+      benefitCount: getAgeOriginBenefitCount(draft.ageBracket),
     });
     errors.push(...originResult.errors);
   }
@@ -449,6 +470,7 @@ export function validateCharacterCreation(draft) {
     draft.fundamentalistPowerId,
     draft.versatilityPower,
     draft.deformityPower,
+    draft.agePower,
     draft.raceSelections?.generalPower,
     draft.raceSelections?.posthumousMemory?.type === "general-power"
       ? draft.raceSelections.posthumousMemory.id
@@ -487,7 +509,32 @@ export function validateCharacterCreation(draft) {
     );
   }
 
-  if (origin?.regional && raceAllowsOrigin(draft.raceId)) {
+  errors.push(
+    ...validateAge(
+      {
+        ageBracket: draft.ageBracket,
+        ageComplications: draft.ageComplications || [],
+        agePower: draft.agePower || "",
+      },
+      {
+        isPowerEligible: (power) =>
+          evaluateRequirements(power.requirements, {
+            attributes,
+            trainedSkills: selectedSkillEntries.map(({ id }) => id),
+            powers: selectedPowerEntries.filter((id) => id !== power.id),
+            raceId: draft.raceId,
+            raceChoices: draft.raceSelections,
+            classLevels: { [draft.classId]: 1 },
+            proficiencies: [
+              "simple-weapons",
+              ...(characterClass?.proficiencies || []),
+            ],
+          }).eligible,
+      },
+    ),
+  );
+
+  if (origin?.regional && allowsOrigin(draft.raceId)) {
     errors.push(
       ...validateOriginChoices(draft.originId, draft.originSpecialSelections, {
         classId: draft.classId,
@@ -618,19 +665,22 @@ export function validateCharacterCreation(draft) {
       ];
       const originEffects = combineOriginEffects(
         combineOriginEffects(
-          getOriginEffects(
-            origin && raceAllowsOrigin(draft.raceId) ? draft.originId : null,
-            draft.originSpecialSelections,
-            { trainedSkills: originTrainedSkills, raceId: draft.raceId },
+          combineOriginEffects(
+            getOriginEffects(
+              origin && allowsOrigin(draft.raceId) ? draft.originId : null,
+              draft.originSpecialSelections,
+              { trainedSkills: originTrainedSkills, raceId: draft.raceId },
+            ),
+            getGrantedPowerEffects(
+              draft.deityId ? draft.deityPowers || [] : [],
+              { level: 1, attributes },
+            ),
           ),
-          getGrantedPowerEffects(draft.deityId ? draft.deityPowers || [] : [], {
+          getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
             level: 1,
-            attributes,
           }),
         ),
-        getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
-          level: 1,
-        }),
+        getAgeEffects(draft, { level: 1 }),
       );
       const raceEffects = mergeOriginEffects(
         getRacePowerEffects(
@@ -693,7 +743,7 @@ export function validateCharacterCreation(draft) {
         level: 1,
         classChoices: draft.classChoices || {},
         raceId: draft.raceId,
-        raceChoices: draft.raceSelections || {},
+        raceChoices: raceSelectionsForStats,
         fanatic: selectedPowerEntries.includes("fanatico"),
         additionalMovement:
           (selectedPowerEntries.includes("atletico") ? 3 : 0) +
@@ -899,7 +949,7 @@ export function validateCharacterCreation(draft) {
                       ? 2
                       : 0),
                   raceId: draft.raceId,
-                  raceChoices: draft.raceSelections || {},
+                  raceChoices: raceSelectionsForStats,
                   skillAttributeOverrides: {
                     ...raceEffects.originSkillAttributes,
                     ...(selectedPowerEntries.includes("acrobatico")

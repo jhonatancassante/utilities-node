@@ -154,6 +154,7 @@ function collectReferencedIds(snapshot) {
     ...(draft.deityPowers || []),
     draft.versatilityPower,
     draft.deformityPower,
+    draft.agePower,
     ...progression.levels.map((level) => level.power?.id),
   ].filter(Boolean);
 
@@ -335,7 +336,7 @@ function validateDraft(draft, errors) {
   ["originPowers", "deityPowers"].forEach((key) =>
     checkIdList(errors, allPowerIds, draft[key], "Poder"),
   );
-  ["versatilityPower", "deformityPower"].forEach((key) =>
+  ["versatilityPower", "deformityPower", "agePower"].forEach((key) =>
     checkId(errors, allPowerIds, draft[key], "Poder", { allowEmpty: true }),
   );
 
