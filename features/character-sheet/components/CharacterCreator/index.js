@@ -22,10 +22,6 @@ import {
 import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.js";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
 import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
-import {
-  generateCharacterPdf,
-  getCharacterPdfFileName,
-} from "@/features/character-sheet/lib/character-pdf.js";
 import { downloadBlob } from "@/lib/client/files.js";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
 import useLocalDraft from "@/features/character-sheet/hooks/use-local-draft.js";
@@ -144,6 +140,9 @@ function CharacterCreator() {
     setPdfStatus(mode);
 
     try {
+      // O pdf-lib é pesado: só é baixado quando o PDF é pedido.
+      const { generateCharacterPdf, getCharacterPdfFileName } =
+        await import("@/features/character-sheet/lib/character-pdf.js");
       const bytes = await generateCharacterPdf(
         buildCharacterPdfModel(character),
         { mode },
