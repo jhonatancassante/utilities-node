@@ -209,9 +209,8 @@ function CharacterCreator() {
   }
 
   async function handleSave() {
-    // Visitante: o painel mostra o convite para entrar ou criar conta.
+    // Visitantes não veem o botão de salvar; a checagem protege o atalho.
     if (!saved.isLoggedIn) {
-      setSavedPanelOpen(true);
       return;
     }
 
@@ -315,6 +314,7 @@ function CharacterCreator() {
   const actionItems = [
     {
       id: "saved",
+      onlyLoggedIn: true,
       group: "sheets",
       label: "Meus Personagens",
       icon: "fa-folder-open",
@@ -332,6 +332,7 @@ function CharacterCreator() {
     },
     {
       id: "save",
+      onlyLoggedIn: true,
       group: "edit",
       label: saveLabel,
       icon: "fa-save",
@@ -381,7 +382,7 @@ function CharacterCreator() {
       variant: "outline",
       onClick: handleImportClick,
     },
-  ];
+  ].filter((item) => !item.onlyLoggedIn || saved.isLoggedIn);
 
   return (
     <main className={styles.main}>
@@ -407,13 +408,15 @@ function CharacterCreator() {
           >
             Importar ficha
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => setSavedPanelOpen((open) => !open)}
-            aria-expanded={savedPanelOpen}
-          >
-            Meus personagens
-          </Button>
+          {saved.isLoggedIn && (
+            <Button
+              variant="outline"
+              onClick={() => setSavedPanelOpen((open) => !open)}
+              aria-expanded={savedPanelOpen}
+            >
+              Meus personagens
+            </Button>
+          )}
         </section>
       )}
 
@@ -432,7 +435,7 @@ function CharacterCreator() {
         </section>
       )}
 
-      {savedPanelOpen && (
+      {savedPanelOpen && saved.isLoggedIn && (
         <SavedCharacters
           saved={saved}
           currentId={savedId}
@@ -490,14 +493,16 @@ function CharacterCreator() {
           {/* Em telas estreitas (e tablets), só o botão de salvar fica à
               mostra; o resto vai para o menu. */}
           <div className={styles.compactActions}>
-            <Button
-              variant="success"
-              icon="fa-save"
-              onClick={handleSave}
-              disabled={saveState.status === "saving"}
-            >
-              {saveLabel}
-            </Button>
+            {saved.isLoggedIn && (
+              <Button
+                variant="success"
+                icon="fa-save"
+                onClick={handleSave}
+                disabled={saveState.status === "saving"}
+              >
+                {saveLabel}
+              </Button>
+            )}
             <ActionsMenu
               items={actionItems.filter((item) => item.id !== "save")}
             />
