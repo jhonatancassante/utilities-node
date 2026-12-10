@@ -212,5 +212,5 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 
 - Os efeitos são descritivos: o motor não aplica bônus de Defesa, dano, perícia ou PM desses poderes. Escolhas internas (habilidade do Foco em Habilidade, arma da Arma Amada, magia da Especialização em Magia, magias do Glamour, classe da Alma Livre, atributo da Tradição Perdida) não são modeladas.
 - Poderes que o livro lista para “Várias” raças (Arma Natural Aprimorada e Hábil, Fúria Natural, Devoção Iluminada, Tradição Perdida) não são restritos por raça. Exigências de classe como Fúria, de sexo (Estirpe Arcana do nagah) e de linhagem do moreau ficam no texto como “Pré-requisito (conferir)”.
-- “Briga” não existe no catálogo; Briga de Rua e Chuva de Golpes conferem só Estilo Desarmado. “Naidora” (Vigilância Élfica) ainda não é uma raça do catálogo.
+- Briga de Rua e Chuva de Golpes aceitam Briga (poder de lutador) ou Estilo Desarmado. Vigilância Élfica já lista o id `naidora`, mas essa raça não consta em nenhum livro do catálogo, então o poder só fica disponível para elfo e meio-elfo até a raça existir.
 - As tabelas de inspiração (pp. 96–101: nomes, aparência, trejeitos, objetivos, nomes de montarias e de guildas) não foram incluídas, pois não são regras.

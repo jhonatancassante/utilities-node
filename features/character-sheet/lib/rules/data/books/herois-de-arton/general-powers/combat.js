@@ -38,8 +38,8 @@ export const heroesCombatPowers = [
     "briga-de-rua",
     "Briga de Rua",
     "combat",
-    { power: "estilo-desarmado" },
-    "Você sabe chutar áreas sensíveis dos inimigos e usar outros truques sujos. Uma vez por rodada, quando faz uma finta, você pode gastar 1 PM. Se fizer isso e vencer o teste oposto da finta, além dos efeitos de fintar, você pode fazer um ataque desarmado contra o alvo como uma ação livre. Se acertar esse ataque, causa +2d6 pontos de dano. Pré-requisito (conferir): Briga ou Estilo Desarmado (o motor confere apenas Estilo Desarmado).",
+    { any: [{ power: "estilo-desarmado" }, { power: "brawling" }] },
+    "Você sabe chutar áreas sensíveis dos inimigos e usar outros truques sujos. Uma vez por rodada, quando faz uma finta, você pode gastar 1 PM. Se fizer isso e vencer o teste oposto da finta, além dos efeitos de fintar, você pode fazer um ataque desarmado contra o alvo como uma ação livre. Se acertar esse ataque, causa +2d6 pontos de dano. Pré-requisito: Briga (poder de lutador) ou Estilo Desarmado.",
     78,
   ),
   entry(
@@ -47,9 +47,12 @@ export const heroesCombatPowers = [
     "Chuva de Golpes",
     "combat",
     {
-      all: [{ power: "estilo-desarmado" }, { power: "estilo-de-duas-armas" }],
+      all: [
+        { any: [{ power: "estilo-desarmado" }, { power: "brawling" }] },
+        { power: "estilo-de-duas-armas" },
+      ],
     },
-    "Quando ataca com duas armas empunhadas usando o poder Estilo de Duas Armas, você pode fazer um ataque desarmado adicional. Pré-requisito (conferir): Briga ou Estilo Desarmado (o motor confere apenas Estilo Desarmado).",
+    "Quando ataca com duas armas empunhadas usando o poder Estilo de Duas Armas, você pode fazer um ataque desarmado adicional. Pré-requisito: Briga (poder de lutador) ou Estilo Desarmado.",
     79,
   ),
   entry(

@@ -1,4 +1,5 @@
 import { generalPowers } from "features/character-sheet/lib/rules/data/general-powers.js";
+import { classPowers } from "features/character-sheet/lib/rules/data/class-powers/index.js";
 import { tormentaPowers } from "features/character-sheet/lib/rules/data/tormenta-powers.js";
 import { races } from "features/character-sheet/lib/rules/data/races.js";
 import { evaluateRequirements } from "features/character-sheet/lib/rules/choices.js";
@@ -48,7 +49,8 @@ describe("poderes gerais de Heróis de Arton", () => {
         if (
           requirement.power &&
           !generalPowers[requirement.power] &&
-          !tormentaPowers[requirement.power]
+          !tormentaPowers[requirement.power] &&
+          !classPowers.fighter.some(({ id }) => id === requirement.power)
         ) {
           missing.push(`${power.id} -> ${requirement.power}`);
         }
@@ -99,6 +101,18 @@ describe("poderes gerais de Heróis de Arton", () => {
         raceChoices: { elementalResistance: "fire" },
       }).eligible,
     ).toBe(true);
+  });
+
+  it("Briga de Rua aceita Briga (lutador) ou Estilo Desarmado", () => {
+    const { requirements } = generalPowers["briga-de-rua"];
+    expect(evaluateRequirements(requirements, { powers: [] }).eligible).toBe(
+      false,
+    );
+    for (const power of ["brawling", "estilo-desarmado"]) {
+      expect(
+        evaluateRequirements(requirements, { powers: [power] }).eligible,
+      ).toBe(true);
+    }
   });
 
   it("Tradição Perdida exige não humano e magias", () => {
