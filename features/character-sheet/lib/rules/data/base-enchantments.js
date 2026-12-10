@@ -214,7 +214,7 @@ const armorEnchantments = [
     "Acrobático",
     "armor-shield",
     "+5 em Acrobacia e ignora a penalidade de armadura do item nessa perícia.",
-    { skillBonuses: { acrobatics: 5 } },
+    { skillBonuses: { acrobatics: 5 }, ignoreArmorPenalty: ["acrobatics"] },
   ],
   [
     "alado",
@@ -366,7 +366,7 @@ const armorEnchantments = [
     "Sombrio",
     "armor-shield",
     "+5 em Furtividade e ignora a penalidade de armadura do item nessa perícia.",
-    { skillBonuses: { stealth: 5 } },
+    { skillBonuses: { stealth: 5 }, ignoreArmorPenalty: ["stealth"] },
   ],
   [
     "zeloso",
