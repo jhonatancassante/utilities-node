@@ -18,7 +18,7 @@ import {
   ALIKUNHA_ELEMENTS,
   getOriginPartnerGrant,
   getPartnerLimit,
-  getPartnerSkillChoice,
+  getEntrySkillChoice,
   PARTNER_MASTER_LEVEL,
   PARTNER_VETERAN_LEVEL,
   resolvePartnerEntries,
@@ -177,7 +177,7 @@ function PartnerPicker({
     const fromOrigin = Boolean(entry.fromOrigin);
     const fromGrant = Boolean(entry.fromGrant);
     const fixed = fromOrigin || fromGrant;
-    const choice = getPartnerSkillChoice(entry.id, entry.level);
+    const choice = getEntrySkillChoice(entry);
     const applied = describeEffect(partner.effects?.[entry.level]);
     const patch = (next) => {
       if (fromGrant) {
@@ -215,6 +215,24 @@ function PartnerPicker({
             </Button>
           )}
         </div>
+        {entry.alternatives && (
+          <SelectField
+            label={`Tipo de parceiro (${partner.name})`}
+            value={entry.id}
+            onChange={(event) =>
+              updateGranted(entry.fromGrant, {
+                partnerId: event.target.value,
+                skills: [],
+              })
+            }
+          >
+            {entry.alternatives.map((alternative) => (
+              <option key={alternative} value={alternative}>
+                {partnerCatalog[alternative]?.name}
+              </option>
+            ))}
+          </SelectField>
+        )}
         {partner.description && (
           <p className={styles.description}>{partner.description}</p>
         )}

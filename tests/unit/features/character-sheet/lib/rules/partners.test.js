@@ -506,3 +506,78 @@ describe("parceiros dados por poderes e habilidades de classe", () => {
     expect(result.errors.join(" ")).not.toMatch(/Parceiros/);
   });
 });
+
+describe("parceiros de Deuses de Arton (poderes concedidos e dádivas)", () => {
+  it("poderes concedidos dão um parceiro, com alternativa de Ameaças de Arton", () => {
+    const entries = getGrantedPartnerEntries({
+      deityPowers: ["companheiro-celeste", "companheiro-silvestre"],
+      granted: { "companheiro-silvestre": { partnerId: "bogum" } },
+      characterLevel: 3,
+    });
+
+    expect(entries.map(({ id }) => id)).toEqual(["luminar", "bogum"]);
+    expect(entries[0].level).toBe("beginner");
+  });
+
+  it("ignora alternativa inválida e usa o parceiro padrão", () => {
+    const [entry] = getGrantedPartnerEntries({
+      deityPowers: ["egide-dos-mares"],
+      granted: { "egide-dos-mares": { partnerId: "cavalo" } },
+    });
+
+    expect(entry.id).toBe("guardiao");
+  });
+
+  it("dádiva Paladino Único: veterano no status 4 e mestre no 5", () => {
+    const at = (divineStatus) =>
+      getGrantedPartnerEntries({
+        giftIds: ["dadiva-paladino-unico"],
+        divineStatus,
+      })[0];
+
+    expect(at(3).level).toBe("beginner");
+    expect(at(4).level).toBe("veteran");
+    expect(at(5).level).toBe("master");
+    expect(getPartnerEffects([at(5)]).defense).toBe(3);
+  });
+
+  it("dádiva Paróquia: veteranos no status 2 e mestres no 3", () => {
+    const at = (divineStatus) =>
+      getGrantedPartnerEntries({
+        giftIds: ["dadiva-paroquia"],
+        divineStatus,
+      })[0].level;
+
+    expect([1, 2, 3].map(at)).toEqual(["beginner", "veteran", "master"]);
+  });
+
+  it("dádiva Clero: +2 em Religião e em uma segunda perícia à escolha", () => {
+    const [entry] = getGrantedPartnerEntries({
+      giftIds: ["dadiva-clero"],
+      divineStatus: 1,
+      granted: {
+        "dadiva-clero": { partnerId: "medico", skills: ["medicine"] },
+      },
+    });
+
+    expect(entry).toMatchObject({ id: "medico", level: "beginner" });
+    expect(getPartnerEffects([entry]).skillBonuses).toEqual({
+      religion: 2,
+      medicine: 2,
+    });
+    expect(
+      validatePartners({
+        entries: [entry],
+        characterLevel: 1,
+        divineStatus: 1,
+      }),
+    ).toEqual([]);
+    expect(
+      validatePartners({
+        entries: [{ ...entry, skills: [] }],
+        characterLevel: 1,
+        divineStatus: 1,
+      }).join(" "),
+    ).toMatch(/Escolha 1 perícia/);
+  });
+});

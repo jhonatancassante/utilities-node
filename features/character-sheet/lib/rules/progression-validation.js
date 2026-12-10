@@ -1231,6 +1231,9 @@ export function validateCharacterProgression({
       classLevels,
       characterLevel,
       granted: grantedPartners,
+      deityPowers,
+      giftIds: selectedPowers.gift,
+      divineStatus,
     }),
   });
 
