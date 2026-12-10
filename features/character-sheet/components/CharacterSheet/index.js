@@ -309,6 +309,8 @@ function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
   const sheet = buildSheetView(character);
   const [tab, setTab] = useState("defense");
   const [usesSkillId, setUsesSkillId] = useState(null);
+  // Em telas menores, informações e perícias viram duas abas.
+  const [mobileView, setMobileView] = useState("info");
 
   return (
     <article className={styles.sheet}>
@@ -356,36 +358,66 @@ function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
         </ul>
       </section>
 
-      <section className={styles.panel} aria-label="Tamanho e deslocamento">
-        <div className={styles.movement}>
-          <div>
-            <span>Tamanho</span>
-            <strong>{sheet.size}</strong>
-          </div>
-          {sheet.movement.map((row) => (
-            <div key={row.label}>
-              <span>{row.label}</span>
-              <strong>
-                {row.meters} m ({row.squares} q)
-              </strong>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {sheet.proficiencies.length > 0 && (
-        <section className={styles.panel} aria-label="Proficiências">
-          <h2 className={styles.proficienciesTitle}>Proficiências</h2>
-          <ul className={styles.proficiencies}>
-            {sheet.proficiencies.map((proficiency) => (
-              <li key={proficiency}>{getProficiencyLabel(proficiency)}</li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <div
+        className={styles.viewTabs}
+        role="tablist"
+        aria-label="Informações ou perícias"
+      >
+        {[
+          ["info", "Informações"],
+          ["skills", "Perícias"],
+        ].map(([id, label]) => (
+          <button
+            type="button"
+            role="tab"
+            key={id}
+            aria-selected={mobileView === id}
+            className={
+              mobileView === id
+                ? `${styles.viewTab} ${styles.viewTabActive}`
+                : styles.viewTab
+            }
+            onClick={() => setMobileView(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div className={styles.columns}>
-        <div className={styles.mainColumn}>
+        <div
+          className={`${styles.mainColumn} ${
+            mobileView === "info" ? "" : styles.hiddenOnSmall
+          }`}
+        >
+          <section className={styles.panel} aria-label="Tamanho e deslocamento">
+            <div className={styles.movement}>
+              <div>
+                <span>Tamanho</span>
+                <strong>{sheet.size}</strong>
+              </div>
+              {sheet.movement.map((row) => (
+                <div key={row.label}>
+                  <span>{row.label}</span>
+                  <strong>
+                    {row.meters} m ({row.squares} q)
+                  </strong>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {sheet.proficiencies.length > 0 && (
+            <section className={styles.panel} aria-label="Proficiências">
+              <h2 className={styles.proficienciesTitle}>Proficiências</h2>
+              <ul className={styles.proficiencies}>
+                {sheet.proficiencies.map((proficiency) => (
+                  <li key={proficiency}>{getProficiencyLabel(proficiency)}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section className={styles.panel} aria-label="Detalhes da ficha">
             <div className={styles.tabs} role="tablist" aria-label="Seções">
               {TABS.filter(
@@ -426,7 +458,12 @@ function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
           />
         </div>
 
-        <section className={styles.panel} aria-label="Perícias">
+        <section
+          className={`${styles.panel} ${
+            mobileView === "skills" ? "" : styles.hiddenOnSmall
+          }`}
+          aria-label="Perícias"
+        >
           <h3>Perícias</h3>
           <ul className={styles.skills}>
             {view.summarySkillRows.map((skill) => (
