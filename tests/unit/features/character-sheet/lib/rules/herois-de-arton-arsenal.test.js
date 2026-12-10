@@ -1,4 +1,15 @@
-import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
+import {
+  calculateIntelligentItemEgo,
+  calculateIntelligentItemMana,
+  findIntelligentItemPower,
+  intelligentItemCapabilities,
+  intelligentItemMajorPowers,
+  intelligentItemMinorPowers,
+} from "@/features/character-sheet/lib/rules/data/intelligent-items.js";
+import {
+  itemCurses,
+  itemEnchantments,
+} from "@/features/character-sheet/lib/rules/data/enchantments.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { validateItemImprovements } from "@/features/character-sheet/lib/rules/equipment.js";
@@ -66,7 +77,8 @@ describe("Heróis de Arton: arsenal", () => {
 
 describe("Heróis de Arton: itens gerais e melhorias", () => {
   const heroesItems = equipmentItems.filter(
-    ({ source, grade }) => source === SOURCE_HEROES_OF_ARTON && !grade,
+    ({ source, grade, category }) =>
+      source === SOURCE_HEROES_OF_ARTON && !grade && category !== "artifact",
   );
 
   it("cadastra os itens com preço, espaços e texto", () => {
@@ -201,5 +213,62 @@ describe("Heróis de Arton: itens mágicos", () => {
       "formidável",
       "tumular",
     ]);
+  });
+  it("cadastra os 8 artefatos e aplica os bônus fixos", () => {
+    const artifacts = equipmentItems.filter(
+      ({ source, category }) =>
+        source === SOURCE_HEROES_OF_ARTON && category === "artifact",
+    );
+    expect(artifacts).toHaveLength(8);
+
+    const effects = calculateEquipmentEffects({
+      equipment: {
+        items: [{ type: "item", id: "monocle-of-truth", inUse: true }],
+      },
+    });
+    expect(effects.skillBonuses.perception).toBe(10);
+  });
+
+  it("cadastra as 31 maldições, no máximo 3 por item", () => {
+    expect(itemCurses).toHaveLength(31);
+    expect(new Set(itemCurses.map(({ id }) => id)).size).toBe(31);
+    expect(
+      itemCurses.filter(({ appliesTo }) => appliesTo === "weapon"),
+    ).toHaveLength(14);
+  });
+
+  it("calcula ego e PM de itens inteligentes", () => {
+    // Exemplo do livro: maior, 3 menores, 1 maior, Int 3/Sab 4/Car 0, fala.
+    expect(
+      calculateIntelligentItemEgo({
+        category: "major",
+        attributes: { intelligence: 3, wisdom: 4, charisma: 0 },
+        minorPowers: 3,
+        majorPowers: 1,
+        communication: "speech",
+      }),
+    ).toBe(28);
+    expect(
+      calculateIntelligentItemMana({
+        category: "artifact",
+        attributes: { intelligence: 5, wisdom: 2, charisma: 4 },
+      }),
+    ).toBe(31);
+  });
+
+  it("cobre toda a faixa d% das tabelas de itens inteligentes", () => {
+    for (let roll = 1; roll <= 100; roll += 1) {
+      expect(
+        intelligentItemCapabilities.some(
+          ({ min, max }) => roll >= min && roll <= max,
+        ),
+      ).toBe(true);
+      expect(
+        findIntelligentItemPower(intelligentItemMajorPowers, roll),
+      ).not.toBeNull();
+      expect(
+        findIntelligentItemPower(intelligentItemMinorPowers, roll),
+      ).not.toBeNull();
+    }
   });
 });

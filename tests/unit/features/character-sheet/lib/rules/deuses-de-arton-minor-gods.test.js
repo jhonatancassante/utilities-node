@@ -310,7 +310,10 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: antigos e artefat
       await import("@/features/character-sheet/lib/rules/data/items.js");
     const { calculateEquipmentEffects } =
       await import("@/features/character-sheet/lib/rules/equipment-use.js");
-    const artifacts = items.filter(({ category }) => category === "artifact");
+    const artifacts = items.filter(
+      ({ category, source }) =>
+        category === "artifact" && source === SOURCE_GODS_OF_ARTON,
+    );
 
     expect(artifacts.map(({ id }) => id).sort()).toEqual([
       "chalice-of-the-gods",
