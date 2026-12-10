@@ -1,4 +1,5 @@
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
+import { partnerList } from "@/features/character-sheet/lib/rules/data/partners.js";
 import {
   AGE_BRACKETS,
   AGE_COMPLICATIONS,
@@ -96,6 +97,7 @@ const POWER_CATALOGS = {
   class: classPowerIds,
 };
 const distinctionIds = idSet(Object.values(distinctions));
+const partnerIds = idSet(partnerList);
 const allPowerIds = new Set([
   ...POWER_CATALOGS.general,
   ...POWER_CATALOGS.tormenta,
@@ -143,6 +145,7 @@ const SOURCE_LOOKUPS = [
   ["deity", sourceMap(deities)],
   ["power", powerSources],
   ["spell", sourceMap(spells)],
+  ["partner", sourceMap(partnerList)],
 ];
 
 const EMPTY_PROGRESSION = Object.freeze({ levels: [], classChoices: {} });
@@ -179,6 +182,9 @@ function collectReferencedIds(snapshot) {
     origin: [draft.originId],
     deity: [draft.deityId].filter(Boolean),
     power: powers,
+    partner: (Array.isArray(draft.partners) ? draft.partners : [])
+      .map((entry) => entry?.id)
+      .filter(Boolean),
     spell: Object.values(draft.knownSpellsByClass || {})
       .flat()
       .filter((id) => typeof id === "string"),
@@ -345,6 +351,18 @@ function validateDraft(draft, errors) {
     draft.openRaceAttributes,
     "Atributo dos modificadores raciais abertos",
   );
+  if (draft.partners !== undefined) {
+    if (!Array.isArray(draft.partners)) {
+      errors.push("Parceiros: lista inválida.");
+    } else {
+      checkIdList(
+        errors,
+        partnerIds,
+        draft.partners.map((entry) => entry?.id),
+        "Parceiro",
+      );
+    }
+  }
   if (draft.distinctionIds !== undefined) {
     checkIdList(errors, distinctionIds, draft.distinctionIds, "Distinção");
   }

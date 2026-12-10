@@ -261,3 +261,16 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - O id de raça `naidora` segue reservado (a raça não existe em nenhum livro do catálogo); Toris não lista raças devotas no livro.
 - "Deuses Mortos e Renascidos" (pp. 52–53) é orientação de mesa, sem regra de ficha; o estado dos deuses por era não é modelado.
 - Os efeitos dos poderes são descritivos. Variações "como magia divina" (Conjurar Armadilha de Canastra, magias de medo do Deus do Medo, Sabedoria como atributo de bardos de Marina e Canora) ficam só no texto.
+
+## Parceiros e montarias
+
+- **Catálogo** (`lib/rules/data/partners.js`, mesclando `data/books/*/partners.js`): 95 entradas, cada uma com os três poderes (iniciante, veterano, mestre) em paráfrase com os números do livro. Livro Base (pp. 260–263): 12 tipos de parceiro e 6 montarias. Ameaças de Arton: montarias, parceiros especiais e a besta de carga. Deuses de Arton: parceiros de divindade/paladino e montarias (pégaso, gamo). Heróis de Arton (p. 241): grupos de capangas, que contam como um parceiro. Cada entrada tem `kind` (`type`, `special`, `mount`, `group`), `source`, `sourcePage` e, quando há, `requirement` (divindade, classe, status divino).
+- **Efeitos na ficha** (`lib/rules/partners.js`): só o que muda números entra, e de forma cumulativa por nível: Defesa, testes de resistência e perícias (`effects`). O ajudante escolhe as perícias (`skillChoices`, sem Luta e Pontaria). O restante (ataques, deslocamento, habilidades) fica descritivo. Montarias só aplicam bônus com a opção "Montado".
+- **Limite**: 1 parceiro até o 4º nível, 2 do 5º ao 16º, 3 a partir do 17º (`getPartnerLimit`). Montarias e capangas contam; "Não conta no limite" (`outsideLimit`) serve para parceiros que uma habilidade diga que não contam.
+- **Rascunho e tela**: `draft.partners` (`{ id, level, skills, outsideLimit, mounted }`), etapa "Parceiros e montaria" do assistente (parceiros e montaria em seções separadas), o mesmo seletor na progressão e os escolhidos na lista de poderes da ficha.
+
+### Limitações conhecidas (parceiros)
+
+- O poder (iniciante/veterano/mestre) é escolhido livremente; quem decide a evolução é o mestre.
+- Bônus de vários parceiros são somados sem checar acúmulo.
+- Parceiros concedidos por origens do Atlas de Arton continuam só como texto; use "Não conta no limite" se precisar registrá-los.

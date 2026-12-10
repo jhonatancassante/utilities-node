@@ -46,6 +46,7 @@ export const initialDraft = {
   pantheonEnergy: "",
   distinctionIds: [],
   divineStatus: 0,
+  partners: [],
   baseAttributes: emptyAttributes(),
   flexibleAttributes: [],
   racialSkills: [],

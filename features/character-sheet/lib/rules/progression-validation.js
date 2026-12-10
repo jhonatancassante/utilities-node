@@ -6,6 +6,7 @@ import {
 } from "./bloodlines.js";
 import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.js";
 import { calculateSkillBonus } from "./calculations.js";
+import { getPartnerEffects, validatePartners } from "./partners.js";
 import {
   canChooseDeity,
   evaluateRequirements,
@@ -553,6 +554,7 @@ export function validateCharacterProgression({
   originSelections = {},
   distinctionIds = [],
   divineStatus = 0,
+  partners = [],
 } = {}) {
   const errors = [];
 
@@ -1593,6 +1595,7 @@ export function validateCharacterProgression({
         divineStatus,
         selectedPowers.options.filter(({ id }) => Boolean(divineGifts[id])),
       );
+      const partnerEffects = getPartnerEffects(partners);
       const distinctionEffects = getDistinctionEffects({
         distinctionIds,
         distinctionPowerIds: selectedPowers.distinction,
@@ -1653,6 +1656,7 @@ export function validateCharacterProgression({
         otherDefense:
           raceEffects.defenseBonus +
           giftEffects.defense +
+          partnerEffects.defense +
           equipmentLoad.itemDefenseBonus +
           getOriginConditionalDefense(originEffects, {
             equipment,
@@ -1736,8 +1740,9 @@ export function validateCharacterProgression({
                     (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
                     (distinctionEffects.skillBonuses[skillId] || 0) +
                     (giftEffects.skillBonuses[skillId] || 0) +
+                    (partnerEffects.skillBonuses[skillId] || 0) +
                     (["fortitude", "reflexes", "will"].includes(skillId)
-                      ? giftEffects.savingThrows
+                      ? giftEffects.savingThrows + partnerEffects.savingThrows
                       : 0) +
                     (distinctionEffects.skillAttributeBonuses[skillId] || 0) +
                     (equipmentLoad.skillPenalties?.[skillId] || 0),
@@ -1798,6 +1803,16 @@ export function validateCharacterProgression({
       );
     }
   }
+
+  errors.push(
+    ...validatePartners({
+      partners,
+      characterLevel,
+      divineStatus,
+      deityId: deity,
+      classIds: Object.keys(classLevels),
+    }),
+  );
 
   const trainerBuild = classLevels.trainer
     ? collectTrainerBuild(levels.slice(0, 20))
