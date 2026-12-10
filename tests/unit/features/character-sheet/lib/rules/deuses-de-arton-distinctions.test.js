@@ -20,6 +20,12 @@ import {
 } from "@/features/character-sheet/lib/rules/distinctions.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
+const godsDistinctions = distinctionList.filter(
+  ({ source }) => source === SOURCE_GODS_OF_ARTON,
+);
+const godsPowers = Object.values(distinctionPowers).filter(
+  ({ source }) => source === SOURCE_GODS_OF_ARTON,
+);
 const allClassPowerIds = new Set(
   Object.values(classPowers)
     .flat()
@@ -43,14 +49,14 @@ function collectRequirementReferences(requirement, found = []) {
 describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", () => {
   describe("catálogo", () => {
     test("traz as 23 distinções do livro e 115 poderes", () => {
-      expect(distinctionList).toHaveLength(23);
-      for (const distinction of distinctionList) {
+      expect(godsDistinctions).toHaveLength(23);
+      for (const distinction of godsDistinctions) {
         expect(distinction.powers.length).toBeGreaterThanOrEqual(2);
         expect(distinction.source).toBe(SOURCE_GODS_OF_ARTON);
         expect(distinction.admission.length).toBeGreaterThan(80);
         expect(distinction.mark.description.length).toBeGreaterThan(20);
       }
-      expect(Object.keys(distinctionPowers)).toHaveLength(115);
+      expect(godsPowers).toHaveLength(115);
     });
 
     test("ids são únicos e não colidem com outros catálogos de poderes", () => {
@@ -98,7 +104,7 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", (
       ]);
       const invalid = [];
 
-      for (const power of Object.values(distinctionPowers)) {
+      for (const power of godsPowers) {
         for (const reference of collectRequirementReferences(
           power.requirements,
         )) {

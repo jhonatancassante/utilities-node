@@ -214,3 +214,17 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 - Poderes que o livro lista para “Várias” raças (Arma Natural Aprimorada e Hábil, Fúria Natural, Devoção Iluminada, Tradição Perdida) não são restritos por raça. Exigências de classe como Fúria, de sexo (Estirpe Arcana do nagah) e de linhagem do moreau ficam no texto como “Pré-requisito (conferir)”.
 - Briga de Rua e Chuva de Golpes aceitam Briga (poder de lutador) ou Estilo Desarmado. Vigilância Élfica já lista o id `naidora`, mas essa raça não consta em nenhum livro do catálogo, então o poder só fica disponível para elfo e meio-elfo até a raça existir.
 - As tabelas de inspiração (pp. 96–101: nomes, aparência, trejeitos, objetivos, nomes de montarias e de guildas) não foram incluídas, pois não são regras.
+
+### Distinções (cap. 2, pp. 106–213)
+
+- `lib/rules/data/books/herois-de-arton/distinctions/` traz as 36 distinções do capítulo, um arquivo por distinção (admissão parafraseada, Marca da Distinção e 191 poderes no total). O `index.js` do livro as marca com `SOURCE_HEROES_OF_ARTON` e o de Deuses de Arton as une em `distinctionList`/`distinctionPowers`, com Deuses primeiro e Heróis depois, cada um por página. Toda a interface (seletor de distinções, escolha de poder no nível, ficha, arquivo salvo) usa esse catálogo e já mostra o selo do livro de cada distinção.
+- As regras são as mesmas de Deuses de Arton: a admissão é narrativa (a ficha só registra a distinção conquistada, a partir do 5º nível), a Marca vale de imediato e os poderes exigem a distinção, o 5º nível e seus próprios pré-requisitos, com `{distinctionPowers: N}` para “outros poderes da distinção”.
+- Requisitos novos em `choices.js`: `classPath` (Caminho do arcanista: Mago ou Bruxo, do Bruxo da Tormenta) e `specialGroup` (povo Duyshidakk, do Caçador de Cabeças e da Predador Alfa). O contexto dos níveis passou a levar `specialDevoteeGroup`. Os bônus fixos e incondicionais de perícia (Terror de Lamnor, Membro do Conclave, Retórica Impecável, Caminhar do Dragão etc.) entram na ficha; os condicionais ou que crescem com os poderes ficam só no texto; PM por poder (Conexão Feérica, Saúde Perfeita) também.
+
+#### Limitações conhecidas (distinções)
+
+- Os efeitos de jogo são descritivos, como em Deuses de Arton: o motor não aplica dados de dano, PM temporários, parceiros, montarias ou condições das habilidades ativas.
+- Escolhas internas não são modeladas: Dragão-Real do Dracomante Real, bebidas e goles do Mestre Bêbado, ingredientes monstruosos do Mestre Cozinheiro, mutagênicos (biochoque, exaurir, sobrecarga), implantes da Cobaia dos Médicos Monstros, pontos de insanidade do Bruxo da Tormenta e missões do Cavaleiro do Corvo. As regras desses sistemas ficam no texto da Marca ou do poder.
+- Pré-requisitos narrativos (feitos como derrotar cinco aeronaves, acertos críticos em cada tipo de criatura, liderar combates, ser procurado pela lei, dez vitórias com item esotérico) ficam no texto, marcados como não verificados pelo sistema, porque o motor não guarda histórico de jogo.
+- Magias novas citadas pelas distinções (Conjurar Armadilha, p. 252) pertencem ao capítulo de arsenal e magias e ainda não existem no catálogo; Criar Armadilha Mágica descreve o efeito em texto.
+- Os poderes Tormenta do Algoz contam como poder da Tormenta apenas no texto; o motor não os soma ao total de poderes da Tormenta.

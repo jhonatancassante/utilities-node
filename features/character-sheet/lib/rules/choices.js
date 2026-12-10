@@ -16,6 +16,14 @@ import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js"
 import { distinctionPowers as distinctionPowersById } from "./data/books/deuses-de-arton/distinctions/index.js";
 
 function describeMissingRequirement(requirement) {
+  if (requirement.specialGroup) {
+    return `povo ${requirement.specialGroup}`;
+  }
+
+  if (requirement.classPath) {
+    return `caminho ${requirement.classPath.classId}: ${requirement.classPath.paths.join(" ou ")}`;
+  }
+
   if (requirement.races) {
     return `raça ${requirement.races.join(" ou ")}`;
   }
@@ -131,6 +139,22 @@ function evaluateSingleRequirement(requirement, character) {
       : [
           `um dos seguintes requisitos: ${alternatives.map((items) => items.join(", ")).join(" ou ")}`,
         ];
+  }
+
+  if (
+    requirement.specialGroup &&
+    character.specialDevoteeGroup !== requirement.specialGroup
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.classPath &&
+    !requirement.classPath.paths.includes(
+      character.classPaths?.[requirement.classPath.classId],
+    )
+  ) {
+    return [describeMissingRequirement(requirement)];
   }
 
   if (requirement.races && !requirement.races.includes(character.raceId)) {
