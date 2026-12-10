@@ -149,6 +149,64 @@ function SpellsTab({ sheet }) {
   );
 }
 
+function PartnersPanel({ sheet }) {
+  const { partners, mounts } = sheet.partnerGroups;
+  const tabs = [
+    { id: "partners", label: "Parceiros", icon: "fa-users", entries: partners },
+    { id: "mounts", label: "Montarias", icon: "fa-horse", entries: mounts },
+  ].filter((item) => item.entries.length > 0);
+  const [selected, setSelected] = useState("");
+
+  if (tabs.length === 0) {
+    return null;
+  }
+
+  const current = tabs.find((item) => item.id === selected) || tabs[0];
+
+  return (
+    <section className={styles.panel} aria-label="Parceiros e montarias">
+      <div
+        className={styles.tabs}
+        role="tablist"
+        aria-label="Parceiros e montarias"
+      >
+        {tabs.map((item) => (
+          <button
+            type="button"
+            role="tab"
+            key={item.id}
+            aria-selected={current.id === item.id}
+            className={
+              current.id === item.id
+                ? `${styles.tab} ${styles.tabActive}`
+                : styles.tab
+            }
+            title={item.label}
+            onClick={() => setSelected(item.id)}
+          >
+            <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+            <span className={styles.tabLabel}>
+              {item.label} ({item.entries.length})
+            </span>
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">
+        <CollapsibleList
+          empty="Nenhum registro."
+          groups={[
+            {
+              id: current.id,
+              label: current.label,
+              entries: current.entries,
+            },
+          ]}
+        />
+      </div>
+    </section>
+  );
+}
+
 function EquipmentTab({ sheet }) {
   const { equipment, money } = sheet;
 
@@ -261,38 +319,42 @@ function CharacterSheet({ character, onLevelUp }) {
       </section>
 
       <div className={styles.columns}>
-        <section className={styles.panel} aria-label="Detalhes da ficha">
-          <div className={styles.tabs} role="tablist" aria-label="Seções">
-            {TABS.filter(
-              (item) =>
-                item.id !== "companion" || sheet.trainer.companions.length > 0,
-            ).map((item) => (
-              <button
-                type="button"
-                role="tab"
-                key={item.id}
-                aria-selected={tab === item.id}
-                className={
-                  tab === item.id
-                    ? `${styles.tab} ${styles.tabActive}`
-                    : styles.tab
-                }
-                title={item.label}
-                onClick={() => setTab(item.id)}
-              >
-                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
-                <span className={styles.tabLabel}>{item.label}</span>
-              </button>
-            ))}
-          </div>
-          <div role="tabpanel">
-            {tab === "defense" && <DefenseTab sheet={sheet} />}
-            {tab === "powers" && <PowersTab sheet={sheet} />}
-            {tab === "spells" && <SpellsTab sheet={sheet} />}
-            {tab === "companion" && <CompanionTab sheet={sheet} />}
-            {tab === "equipment" && <EquipmentTab sheet={sheet} />}
-          </div>
-        </section>
+        <div className={styles.mainColumn}>
+          <section className={styles.panel} aria-label="Detalhes da ficha">
+            <div className={styles.tabs} role="tablist" aria-label="Seções">
+              {TABS.filter(
+                (item) =>
+                  item.id !== "companion" ||
+                  sheet.trainer.companions.length > 0,
+              ).map((item) => (
+                <button
+                  type="button"
+                  role="tab"
+                  key={item.id}
+                  aria-selected={tab === item.id}
+                  className={
+                    tab === item.id
+                      ? `${styles.tab} ${styles.tabActive}`
+                      : styles.tab
+                  }
+                  title={item.label}
+                  onClick={() => setTab(item.id)}
+                >
+                  <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                  <span className={styles.tabLabel}>{item.label}</span>
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel">
+              {tab === "defense" && <DefenseTab sheet={sheet} />}
+              {tab === "powers" && <PowersTab sheet={sheet} />}
+              {tab === "spells" && <SpellsTab sheet={sheet} />}
+              {tab === "companion" && <CompanionTab sheet={sheet} />}
+              {tab === "equipment" && <EquipmentTab sheet={sheet} />}
+            </div>
+          </section>
+          <PartnersPanel sheet={sheet} />
+        </div>
 
         <section className={styles.panel} aria-label="Perícias">
           <h3>Perícias</h3>

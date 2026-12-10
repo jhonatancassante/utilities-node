@@ -103,6 +103,13 @@
   min-width: 0;
 }
 
+.mainColumn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
 .panel h3 {
   margin: 0 0 10px;
   font-size: 1rem;

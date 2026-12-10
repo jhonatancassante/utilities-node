@@ -61,6 +61,12 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
   const [done, setDone] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const dialogRef = useRef(null);
+  const bodyRef = useRef(null);
+
+  // Ao trocar de etapa ou de nível, o conteúdo volta ao topo.
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [step, done]);
 
   useDialogFocus(dialogRef, { onEscape: () => setConfirmingCancel(true) });
 
@@ -154,7 +160,7 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
           </ol>
         </header>
 
-        <div className={styles.body}>
+        <div className={styles.body} ref={bodyRef}>
           {step === 0 && (
             <>
               <h3>Escolha a classe para este nível</h3>
