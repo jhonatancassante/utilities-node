@@ -144,8 +144,11 @@ function CreationWizard({
     [errors, forced],
   );
   const steps = useMemo(
-    () => getCreationSteps(character.draft.raceId),
-    [character.draft.raceId],
+    () =>
+      getCreationSteps(character.draft.raceId, {
+        openRaces: Boolean(character.draft.openRaces),
+      }),
+    [character.draft.raceId, character.draft.openRaces],
   );
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isLast = step.id === "review";

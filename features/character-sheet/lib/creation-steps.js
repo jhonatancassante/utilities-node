@@ -3,6 +3,7 @@
 // ordem, que casar fica com o erro). Erros que nenhuma etapa reconhece caem na
 // revisão final, então nada passa sem ser notado.
 
+import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.js";
 import {
   raceAllowsOrigin,
   raceHasCreationChoices,
@@ -63,6 +64,7 @@ export const CREATION_STEPS = Object.freeze([
     label: "Escolhas da raça",
     terms: [
       "bônus racial",
+      "modificadores raciais abertos",
       "atributos escolhidos",
       "memória póstuma",
       "versátil",
@@ -112,11 +114,15 @@ export const CREATION_STEPS = Object.freeze([
 // origem, e raças sem escolhas próprias (como o anão) não passam pela etapa
 // de escolhas da raça: elas somem do passo a passo e os erros delas caem na
 // revisão.
-export function getCreationSteps(raceId) {
+// Com raças abertas, a etapa de escolhas da raça também aparece nas raças que
+// têm modificadores de atributo fixos, para distribuí-los.
+export function getCreationSteps(raceId, { openRaces = false } = {}) {
   return CREATION_STEPS.filter(
     ({ id }) =>
       (id !== "origin" || raceAllowsOrigin(raceId)) &&
-      (id !== "race" || raceHasCreationChoices(raceId)),
+      (id !== "race" ||
+        raceHasCreationChoices(raceId) ||
+        (openRaces && getRaceModifierSlots(raceId).length > 0)),
   );
 }
 

@@ -8,6 +8,7 @@ export {
 } from "./progression.js";
 export {
   applyRaceModifiers,
+  getRaceModifierSlots,
   validateKhalmyrAttributes,
   validatePointBuy,
   validateRolledAttributes,

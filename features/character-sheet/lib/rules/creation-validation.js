@@ -200,6 +200,8 @@ export function validateCharacterCreation(draft) {
       attributes = applyRaceModifiers(baseAttributes, draft.raceId, {
         ...draft.raceSelections,
         flexibleAttributes: draft.flexibleAttributes || [],
+        openRaces: Boolean(draft.openRaces),
+        openAttributes: draft.openRaceAttributes || [],
       });
 
       if (origin && raceAllowsOrigin(draft.raceId)) {
