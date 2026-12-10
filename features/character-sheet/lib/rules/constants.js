@@ -15,6 +15,11 @@ export const ATTRIBUTE_POINT_BUY_COSTS = Object.freeze({
 
 export const MAX_CHARACTER_LEVEL = 20;
 
+// Método Khalmyr (Heróis de Arton, p. 281): distribua 3, 3, 2, 1, 0 e –1.
+export const KHALMYR_ATTRIBUTE_VALUES = Object.freeze([
+  ...attributes.khalmyrValues,
+]);
+
 // Método "Livre": a mesa define os valores; só limitamos a faixa plausível.
 export const FREE_ATTRIBUTE_MIN = -5;
 export const FREE_ATTRIBUTE_MAX = 10;

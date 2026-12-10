@@ -33,6 +33,7 @@ export const CREATION_STEPS = Object.freeze([
       "resultados rolados",
       "resultado rolado",
       "atributo livre",
+      "distribuição khalmyr",
       "informe os seis atributos",
       "informe somente os seis atributos",
       "distribuição",

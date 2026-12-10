@@ -36,6 +36,7 @@ import {
   resolveLefouDeformity,
   resolveOriginBenefits,
   resolveRaceChoices,
+  validateKhalmyrAttributes,
   validatePointBuy,
   validateRolledAttributes,
 } from "./index.js";
@@ -162,6 +163,10 @@ export function validateCharacterCreation(draft) {
         }
       }
     }
+  } else if (draft.attributeMethod === "khalmyr") {
+    const khalmyr = validateKhalmyrAttributes(baseAttributes);
+    errors.push(...khalmyr.errors);
+    attributeSelectionValid = khalmyr.valid;
   } else if (draft.attributeMethod === "free") {
     const invalid = ATTRIBUTE_IDS.filter((attribute) => {
       const value = baseAttributes[attribute];

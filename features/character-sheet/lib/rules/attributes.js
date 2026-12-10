@@ -186,3 +186,58 @@ export function validateRolledAttributes(values) {
     total: errors.length === 0 ? total : null,
   };
 }
+
+// Método Khalmyr (Heróis de Arton, p. 281): os seis valores fixos 3, 3, 2, 1, 0
+// e –1 são distribuídos entre os atributos, cada um usado uma única vez.
+export function validateKhalmyrAttributes(values) {
+  const errors = [];
+  const received = attributes.names
+    .map((name) => values?.[name])
+    .sort((first, second) => second - first);
+  const expected = [...attributes.khalmyrValues].sort(
+    (first, second) => second - first,
+  );
+
+  if (
+    Object.keys(values || {}).length !== attributes.names.length ||
+    attributes.names.some((name) => !Object.hasOwn(values || {}, name))
+  ) {
+    errors.push("Informe os seis atributos.");
+  } else if (received.some((value, index) => value !== expected[index])) {
+    errors.push(
+      "Distribuição Khalmyr: use exatamente os valores 3, 3, 2, 1, 0 e –1, cada um em um atributo.",
+    );
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+export const KHALMYR_DEFAULT_ASSIGNMENT = Object.freeze(
+  Object.fromEntries(
+    attributes.names.map((name, index) => [
+      name,
+      attributes.khalmyrValues[index],
+    ]),
+  ),
+);
+
+// Atribui `value` a `attribute` no método Khalmyr. Se o valor já está em uso
+// em quantidade esgotada, troca com o atributo que o tem (que recebe o valor
+// anterior), mantendo sempre a distribuição válida.
+export function assignKhalmyrValue(baseAttributes, attribute, value) {
+  const previous = baseAttributes[attribute];
+
+  if (!attributes.khalmyrValues.includes(value) || previous === value) {
+    return baseAttributes;
+  }
+
+  const holder = attributes.names.find(
+    (name) => name !== attribute && baseAttributes[name] === value,
+  );
+
+  return {
+    ...baseAttributes,
+    [attribute]: value,
+    ...(holder ? { [holder]: previous } : {}),
+  };
+}

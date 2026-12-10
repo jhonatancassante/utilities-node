@@ -1,4 +1,8 @@
 import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  assignKhalmyrValue,
+  KHALMYR_DEFAULT_ASSIGNMENT,
+} from "@/features/character-sheet/lib/rules/attributes.js";
 import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
 import {
   getExpectedOriginPowers,
@@ -211,8 +215,24 @@ function reduceDraft(draft, action) {
       return {
         ...draft,
         attributeMethod: action.attributeMethod,
+        // Khalmyr parte de uma distribuição válida; os demais métodos mantêm
+        // os valores atuais.
+        baseAttributes:
+          action.attributeMethod === "khalmyr"
+            ? { ...KHALMYR_DEFAULT_ASSIGNMENT }
+            : draft.baseAttributes,
         rolledAttributeResults: [],
         ...resetRolls(),
+      };
+
+    case "assignKhalmyr":
+      return {
+        ...draft,
+        baseAttributes: assignKhalmyrValue(
+          draft.baseAttributes,
+          action.attribute,
+          action.value,
+        ),
       };
 
     case "setRolledResults":
