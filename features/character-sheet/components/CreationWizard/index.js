@@ -10,6 +10,7 @@ import DeitySection from "@/features/character-sheet/components/DeitySection";
 import EquipmentSection from "@/features/character-sheet/components/EquipmentSection";
 import AgeSection from "@/features/character-sheet/components/AgeSection";
 import IdentitySection from "@/features/character-sheet/components/IdentitySection";
+import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";
 import OriginSection from "@/features/character-sheet/components/OriginSection";
 import RaceClassOriginSection from "@/features/character-sheet/components/RaceClassOriginSection";
 import SheetSection from "@/features/character-sheet/components/SheetSection";
@@ -24,6 +25,41 @@ import {
 } from "@/features/character-sheet/lib/creation-steps.js";
 
 import styles from "./index.module.css";
+
+function PartnersStep({ character, startLevel }) {
+  const { draft, actions } = character;
+  const classIds = Object.keys(character.progression?.classLevels || {});
+  const level = character.progressionSummary?.characterLevel || startLevel || 1;
+
+  return (
+    <>
+      <SheetSection
+        title="Parceiros"
+        description="Aliados que auxiliam o personagem com bônus (Tormenta20, p. 260). Passo opcional: dá para pular e voltar depois."
+      >
+        <PartnerPicker
+          draft={draft}
+          level={level}
+          kind="partner"
+          classIds={classIds}
+          onChange={(next) => actions.set("partners", next)}
+        />
+      </SheetSection>
+      <SheetSection
+        title="Montaria"
+        description="Montarias são parceiros e contam no limite. Os bônus só entram na ficha enquanto estiver montado."
+      >
+        <PartnerPicker
+          draft={draft}
+          level={level}
+          kind="mount"
+          classIds={classIds}
+          onChange={(next) => actions.set("partners", next)}
+        />
+      </SheetSection>
+    </>
+  );
+}
 
 function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
   switch (stepId) {
@@ -78,6 +114,8 @@ function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
       return <DeitySection character={character} />;
     case "equipment":
       return <EquipmentSection character={character} />;
+    case "partners":
+      return <PartnersStep character={character} startLevel={startLevel} />;
     default:
       return <CharacterSummary character={character} />;
   }
@@ -138,8 +176,11 @@ function CreationWizard({
       equipment: originEquipmentValid
         ? []
         : ["Conclua as escolhas do equipamento inicial da origem."],
+      partners: progressionErrors.filter((error) =>
+        /parceiro|montaria/i.test(error),
+      ),
     }),
-    [initialSpellcastingValidation, originEquipmentValid],
+    [initialSpellcastingValidation, originEquipmentValid, progressionErrors],
   );
   const groups = useMemo(
     () => groupErrorsByStep(errors, forced),
@@ -160,7 +201,7 @@ function CreationWizard({
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isLast = step.id === "review";
   const stepErrors = isLast
-    ? [...Object.values(groups).flat(), ...progressionErrors]
+    ? [...new Set([...Object.values(groups).flat(), ...progressionErrors])]
     : groups[step.id];
   const canAdvance = canAdvanceFrom(
     stepIndex,

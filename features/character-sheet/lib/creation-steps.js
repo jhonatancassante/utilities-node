@@ -112,6 +112,11 @@ export const CREATION_STEPS = Object.freeze([
     label: "Equipamento",
     terms: ["carga", "equipamento", "item", "protótipo"],
   },
+  {
+    id: "partners",
+    label: "Parceiros e montaria",
+    terms: ["parceiro", "montaria", "capangas"],
+  },
   { id: "review", label: "Revisão", terms: [] },
 ]);
 

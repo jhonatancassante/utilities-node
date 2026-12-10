@@ -166,6 +166,33 @@ describe("character-file", () => {
     expect(validateSnapshot({ ...base, schemaVersion: 0 }).ok).toBe(false);
   });
 
+  test("ida e volta de parceiros e montaria lista o livro de origem", () => {
+    const state = makeState();
+    state.draft = {
+      ...state.draft,
+      partners: [
+        { id: "guardiao", level: "veteran", skills: [], outsideLimit: false },
+        { id: "mamute", level: "beginner", skills: [], mounted: true },
+      ],
+    };
+    const result = parseCharacterFile(serializeCharacter(state));
+
+    expect(result.errors).toEqual([]);
+    expect(snapshotToState(result.snapshot).draft.partners).toHaveLength(2);
+    expect(result.snapshot.sources.map(({ id }) => id)).toContain(
+      "ameacas-de-arton",
+    );
+  });
+
+  test("rejeita parceiro inexistente", () => {
+    const base = buildCharacterSnapshot(makeState());
+    const copy = JSON.parse(JSON.stringify(base));
+
+    copy.draft.partners = [{ id: "xxx", level: "beginner" }];
+
+    expect(validateSnapshot(copy).ok).toBe(false);
+  });
+
   test("rejeita ids inexistentes", () => {
     const base = buildCharacterSnapshot(makeState());
     const bad = (mutate) => {

@@ -168,3 +168,19 @@ describe("método de atributos livre", () => {
     expect(result.attributes).toBeNull();
   });
 });
+
+describe("etapa de parceiros", () => {
+  it("fica antes da revisão e recebe os erros de parceiro e montaria", () => {
+    const ids = CREATION_STEPS.map(({ id }) => id);
+
+    expect(ids.indexOf("partners")).toBe(ids.length - 2);
+
+    const groups = groupErrorsByStep([
+      "Parceiros: o limite é 1 (nível 1).",
+      "Escolha o poder do parceiro Guardião.",
+      "A montaria Cavalo exige algo.",
+    ]);
+
+    expect(groups.partners).toHaveLength(3);
+  });
+});
