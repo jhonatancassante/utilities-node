@@ -60,6 +60,7 @@ import {
   distinctionPowers,
   distinctions,
 } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+import { getEffectiveDistinctionIds } from "@/features/character-sheet/lib/rules/distinctions.js";
 import {
   akzathInnerConcepts,
   akzathOuterConcepts,
@@ -1129,7 +1130,11 @@ export function buildSheetView(character) {
         ...(progressionSummary?.bloodlineGrantedPowerIds || []),
       ],
       powerChoices: progressionSummary?.powerChoices,
-      distinctionIds: draft.distinctionIds || [],
+      distinctionIds: progressionSummary?.levels?.some(
+        ({ distinctionId }) => distinctionId,
+      )
+        ? getEffectiveDistinctionIds(progressionSummary.levels)
+        : draft.distinctionIds || [],
       divineStatus: draft.divineStatus || 0,
       partnerEntries: progressionSummary?.partnerEntries || [],
       originId: ageAllowsOrigin(draft.ageBracket) ? draft.originId : null,
