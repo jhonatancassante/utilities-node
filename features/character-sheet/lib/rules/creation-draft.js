@@ -47,6 +47,7 @@ export const initialDraft = {
   distinctionIds: [],
   divineStatus: 0,
   partners: [],
+  originPartners: {},
   baseAttributes: emptyAttributes(),
   flexibleAttributes: [],
   racialSkills: [],
@@ -354,6 +355,7 @@ function reduceDraft(draft, action) {
         originPowers: regionalDefaults?.originPowers || [],
         originSpecialSelections:
           regionalDefaults?.originSpecialSelections || {},
+        originPartners: {},
       };
     }
 

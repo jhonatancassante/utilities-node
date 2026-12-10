@@ -28,7 +28,7 @@ import styles from "./index.module.css";
 
 function PartnersStep({ character, startLevel }) {
   const { draft, actions } = character;
-  const classIds = Object.keys(character.progression?.classLevels || {});
+  const classLevels = character.progression?.classLevels || {};
   const level = character.progressionSummary?.characterLevel || startLevel || 1;
 
   return (
@@ -41,8 +41,9 @@ function PartnersStep({ character, startLevel }) {
           draft={draft}
           level={level}
           kind="partner"
-          classIds={classIds}
+          classLevels={classLevels}
           onChange={(next) => actions.set("partners", next)}
+          onOriginChange={(next) => actions.set("originPartners", next)}
         />
       </SheetSection>
       <SheetSection
@@ -53,8 +54,9 @@ function PartnersStep({ character, startLevel }) {
           draft={draft}
           level={level}
           kind="mount"
-          classIds={classIds}
+          classLevels={classLevels}
           onChange={(next) => actions.set("partners", next)}
+          onOriginChange={(next) => actions.set("originPartners", next)}
         />
       </SheetSection>
     </>

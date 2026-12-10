@@ -87,6 +87,7 @@ function useCharacterProgression({
   const pantheonEnergy = draft.pantheonEnergy || "";
   const divineStatus = draft.divineStatus || 0;
   const partners = draft.partners;
+  const originPartners = draft.originPartners;
   const distinctionIds = useMemo(
     () => draft.distinctionIds || [],
     [draft.distinctionIds],
@@ -161,11 +162,13 @@ function useCharacterProgression({
         distinctionIds,
         divineStatus,
         partners,
+        originPartners,
       }),
     [
       distinctionIds,
       divineStatus,
       partners,
+      originPartners,
       draft.originId,
       draft.originSpecialSelections,
       levels,
@@ -296,6 +299,7 @@ function useCharacterProgression({
       distinctionIds,
       divineStatus,
       partners,
+      originPartners,
     });
     const classProgression = (() => {
       try {
