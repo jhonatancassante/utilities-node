@@ -5,13 +5,16 @@ import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import {
+  getAddablePartners,
+  newPartnerEntry,
+} from "@/features/character-sheet/lib/partner-options.js";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
 import {
   PARTNER_KIND_LABELS,
   PARTNER_LEVEL_LABELS,
   PARTNER_LEVELS,
-  partnerList,
   partners as partnerCatalog,
 } from "@/features/character-sheet/lib/rules/data/partners.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
@@ -31,20 +34,6 @@ import styles from "./index.module.css";
 const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
-
-function isRequirementMet(partner, { deityId, classLevels, divineStatus }) {
-  const requirement = partner.requirement;
-
-  if (!requirement) {
-    return true;
-  }
-
-  return (
-    (!requirement.deity || requirement.deity === deityId) &&
-    (!requirement.classId || Boolean(classLevels[requirement.classId])) &&
-    (!requirement.divineStatus || divineStatus > 0)
-  );
-}
 
 function describeEffect(effect) {
   if (!effect) {
@@ -117,18 +106,14 @@ function PartnerPicker({
 
   const options = useMemo(
     () =>
-      partnerList.filter(
-        (partner) =>
-          (partner.kind === "mount") === isMount &&
-          !partner.originOnly &&
-          enabledSources.includes(partner.source) &&
-          !entries.some((entry) => entry.id === partner.id) &&
-          isRequirementMet(partner, {
-            deityId: draft.deityId || null,
-            classLevels,
-            divineStatus: draft.divineStatus || 0,
-          }),
-      ),
+      getAddablePartners({
+        isMount,
+        enabledSources,
+        entries,
+        deityId: draft.deityId || null,
+        classLevels,
+        divineStatus: draft.divineStatus || 0,
+      }),
     [
       isMount,
       enabledSources,
@@ -150,10 +135,7 @@ function PartnerPicker({
       return;
     }
 
-    onChange([
-      ...entries,
-      { id: partnerId, skills: [], outsideLimit: false, mounted: false },
-    ]);
+    onChange([...entries, newPartnerEntry(partnerId)]);
   }
 
   function remove(index) {

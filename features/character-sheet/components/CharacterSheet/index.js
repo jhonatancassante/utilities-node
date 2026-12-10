@@ -3,7 +3,13 @@ import { useState } from "react";
 import Button from "@/components/Button";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
 import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
+import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import {
+  getAddablePartners,
+  newPartnerEntry,
+} from "@/features/character-sheet/lib/partner-options.js";
 import { canLevelUp } from "@/features/character-sheet/lib/level-up.js";
 import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
 import {
@@ -149,19 +155,47 @@ function SpellsTab({ sheet }) {
   );
 }
 
-function PartnersPanel({ sheet }) {
+// Parceiros e montarias da ficha pronta: o card está sempre visível, com uma
+// aba para cada tipo e o botão de adicionar (a edição completa fica na Evolução).
+function PartnersPanel({ sheet, character, onPartnersChange }) {
   const { partners, mounts } = sheet.partnerGroups;
+  const { enabledSources } = useSourceFilter();
+  const [selected, setSelected] = useState("partners");
+  const [adding, setAdding] = useState(false);
   const tabs = [
-    { id: "partners", label: "Parceiros", icon: "fa-users", entries: partners },
-    { id: "mounts", label: "Montarias", icon: "fa-horse", entries: mounts },
-  ].filter((item) => item.entries.length > 0);
-  const [selected, setSelected] = useState("");
-
-  if (tabs.length === 0) {
-    return null;
-  }
-
+    {
+      id: "partners",
+      label: "Parceiros",
+      icon: "fa-users",
+      entries: partners,
+      isMount: false,
+      empty: "Nenhum parceiro selecionado.",
+    },
+    {
+      id: "mounts",
+      label: "Montarias",
+      icon: "fa-horse",
+      entries: mounts,
+      isMount: true,
+      empty: "Nenhuma montaria selecionada.",
+    },
+  ];
   const current = tabs.find((item) => item.id === selected) || tabs[0];
+  const { draft, progressionSummary } = character;
+  const entries = draft.partners || [];
+  const options = onPartnersChange
+    ? getAddablePartners({
+        isMount: current.isMount,
+        enabledSources,
+        entries,
+        deityId: draft.deityId || null,
+        classLevels: progressionSummary?.classLevels || {},
+        divineStatus: draft.divineStatus || 0,
+      })
+    : [];
+  const addLabel = current.isMount
+    ? "Adicionar montaria"
+    : "Adicionar parceiro";
 
   return (
     <section className={styles.panel} aria-label="Parceiros e montarias">
@@ -193,7 +227,7 @@ function PartnersPanel({ sheet }) {
       </div>
       <div role="tabpanel">
         <CollapsibleList
-          empty="Nenhum registro."
+          empty={current.empty}
           groups={[
             {
               id: current.id,
@@ -202,7 +236,27 @@ function PartnersPanel({ sheet }) {
             },
           ]}
         />
+        {options.length > 0 && (
+          <Button
+            className={styles.addPartner}
+            variant="outline"
+            icon="fa-plus"
+            onClick={() => setAdding(true)}
+            aria-label={addLabel}
+            title={addLabel}
+          />
+        )}
       </div>
+      {adding && (
+        <PartnerAddModal
+          title={addLabel}
+          options={options}
+          onSelect={(partnerId) =>
+            onPartnersChange([...entries, newPartnerEntry(partnerId)])
+          }
+          onClose={() => setAdding(false)}
+        />
+      )}
     </section>
   );
 }
@@ -249,7 +303,7 @@ function EquipmentTab({ sheet }) {
 
 // Ficha final do personagem: cabeçalho, atributos, deslocamento, perícias e
 // abas de Defesa, Poderes, Magias e Equipamento.
-function CharacterSheet({ character, onLevelUp }) {
+function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
   const { view, draft } = character;
   const sheet = buildSheetView(character);
   const [tab, setTab] = useState("defense");
@@ -353,7 +407,11 @@ function CharacterSheet({ character, onLevelUp }) {
               {tab === "equipment" && <EquipmentTab sheet={sheet} />}
             </div>
           </section>
-          <PartnersPanel sheet={sheet} />
+          <PartnersPanel
+            sheet={sheet}
+            character={character}
+            onPartnersChange={onPartnersChange}
+          />
         </div>
 
         <section className={styles.panel} aria-label="Perícias">

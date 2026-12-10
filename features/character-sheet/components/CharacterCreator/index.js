@@ -502,6 +502,7 @@ function CharacterCreator() {
           <CharacterSheet
             character={character}
             onLevelUp={() => requestLevelUp(1)}
+            onPartnersChange={(next) => actions.set("partners", next)}
           />
           <section
             className={characterValid ? styles.success : styles.errors}
