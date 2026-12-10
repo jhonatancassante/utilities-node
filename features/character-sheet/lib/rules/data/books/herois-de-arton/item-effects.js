@@ -41,7 +41,7 @@ export const heroesOfArtonItemEffects = Object.freeze({
   "military-decoration": {
     slot: "worn",
     effect:
-      "Preço 0: não é comprada. Concedida por um reino ou igreja, não comprada. Ostentando-a, no início de cada combate você recebe PV temporários iguais a 3x o patamar em que foi conquistada (6 PV para patamar veterano), cumulativos com outros bônus e condecorações.",
+      "Preço 0: é conquistada, não comprada. Concedida por um reino ou igreja. Ostentando-a, no início de cada combate você recebe PV temporários iguais a 3x o patamar em que foi conquistada (6 PV para patamar veterano), cumulativos com outros bônus e condecorações.",
   },
   "false-tooth": {
     effect:

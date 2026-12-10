@@ -1,3 +1,4 @@
+import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { validateItemImprovements } from "@/features/character-sheet/lib/rules/equipment.js";
@@ -65,7 +66,7 @@ describe("Heróis de Arton: arsenal", () => {
 
 describe("Heróis de Arton: itens gerais e melhorias", () => {
   const heroesItems = equipmentItems.filter(
-    ({ source }) => source === SOURCE_HEROES_OF_ARTON,
+    ({ source, grade }) => source === SOURCE_HEROES_OF_ARTON && !grade,
   );
 
   it("cadastra os itens com preço, espaços e texto", () => {
@@ -132,5 +133,73 @@ describe("Heróis de Arton: magias novas", () => {
       school: "conjuration",
     });
     expect(find("assobio-perigoso").enhancements).toEqual([]);
+  });
+});
+
+describe("Heróis de Arton: itens mágicos", () => {
+  const magic = equipmentItems.filter(
+    ({ source, grade }) => source === SOURCE_HEROES_OF_ARTON && grade,
+  );
+  const heroesEnchantments = itemEnchantments.filter(
+    ({ source }) => source === SOURCE_HEROES_OF_ARTON,
+  );
+
+  it("cadastra armas, armaduras, escudos, esotéricos e acessórios específicos", () => {
+    const count = (category) =>
+      magic.filter((item) => item.category === category).length;
+
+    expect(count("magic-weapon")).toBe(17);
+    expect(count("magic-armor")).toBe(5);
+    expect(count("magic-shield")).toBe(5);
+    expect(count("magic-esoteric")).toBe(4);
+    expect(count("magic-accessory")).toBe(64);
+  });
+
+  it("usa as três classes de preço do livro", () => {
+    const prices = {
+      minor: magic.filter(({ grade }) => grade === "minor"),
+      medium: magic.filter(({ grade }) => grade === "medium"),
+      major: magic.filter(({ grade }) => grade === "major"),
+    };
+
+    expect(prices.minor.every(({ price }) => price <= 9000)).toBe(true);
+    expect(prices.medium.every(({ price }) => price >= 10500)).toBe(true);
+    expect(prices.major.every(({ price }) => price >= 22500)).toBe(true);
+  });
+
+  it("aplica o bônus fixo do Cinto da Leveza Graciosa", () => {
+    const effects = calculateEquipmentEffects({
+      equipment: {
+        items: [{ type: "item", id: "cinto-da-leveza-graciosa", inUse: true }],
+      },
+    });
+
+    expect(effects.skillBonuses.acrobatics).toBe(5);
+  });
+
+  it("cadastra os 76 encantos e valida os pré-requisitos", () => {
+    expect(heroesEnchantments).toHaveLength(76);
+
+    const names = new Set(heroesEnchantments.map(({ name }) => name));
+    const lowercase = new Set(
+      [...names].map((name) => name.toLocaleLowerCase("pt-BR")),
+    );
+    const unknown = heroesEnchantments
+      .filter(({ prerequisite }) => prerequisite)
+      .filter(
+        ({ prerequisite }) =>
+          prerequisite !== "outro encanto" &&
+          !lowercase.has(prerequisite.toLocaleLowerCase("pt-BR")),
+      )
+      .map(({ prerequisite }) => prerequisite);
+
+    // Formidável, abascanto, abençoado e tumular são encantos do Livro Base.
+    expect(unknown.sort()).toEqual([
+      "abascanto",
+      "abençoado",
+      "formidável",
+      "formidável",
+      "tumular",
+    ]);
   });
 });
