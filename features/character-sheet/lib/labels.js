@@ -83,6 +83,8 @@ export const RACE_CHOICE_LABELS = Object.freeze({
   chassis: "Chassi (Golens Despertos)",
   golemSize: "Tamanho (Golens Despertos)",
   familiarId: "Tipo de familiar",
+  automatonType: "Tipo do autômato",
+  partnerType: "Tipo do parceiro",
   sacredSpell: "Magia da Fonte Sagrada",
   duendeNature: "Natureza do duende",
   duendeSize: "Tamanho do duende",

@@ -5,7 +5,8 @@ import { atlasOriginCombatEffects } from "./origin-combat.js";
 //
 // Cada origem regional é um benefício único (não há "escolha dois"), mais os
 // itens iniciais. O que o motor aplica fica em `effects`; o que depende de
-// situação, de parceiros ou de itens fica só no texto (`benefit`):
+// situação ou de itens fica só no texto (`benefit`). Os parceiros que as origens
+// concedem são registrados em `lib/rules/partners.js` (`ORIGIN_PARTNER_GRANTS`):
 //   attributeBonus      { atributo: n }       +n no atributo
 //   skillBonuses        { perícia: n }        bônus fixo em testes da perícia
 //   trainedSkillBonuses { perícia: n }        bônus se a perícia for treinada
@@ -451,6 +452,7 @@ export const atlasOrigins = Object.freeze(
     }),
     origin("ginete-de-tumarkhan", "Ginete de Tumarkhân", ["Khubar"], 475, {
       skills: ["ride"],
+      effects: { skillBonuses: { animalHandling: 2, ride: 2 } },
       benefit:
         "Você possui um parceiro tumarkhân iniciante, com quem recebe +2 em testes de Adestramento e Cavalgar. Se receber outra montaria especial (como pelos poderes Montaria ou Montaria Sagrada), pode usar seu tumarkhân como essa montaria, acumulando o bônus em perícias com os benefícios da montaria especial.",
       items: [item("Bálsamo restaurador"), item("Sela")],
@@ -509,6 +511,7 @@ export const atlasOrigins = Object.freeze(
       },
     ),
     origin("irmao-sem-esporas", "Irmão sem Esporas", ["Namalkah"], 476, {
+      effects: { skillBonuses: { reflexes: 1 } },
       benefit:
         "Você possui um irmão cavalo, um cavalo de guerra parceiro iniciante que fornece +1 em testes de ataque e Reflexos. Se receber outra montaria especial (como pelos poderes Montaria ou Montaria Sagrada), pode usar seu irmão cavalo como essa montaria, acumulando o bônus em perícias com os benefícios da montaria especial.",
       items: [item("Bálsamo restaurador"), item("Sela")],

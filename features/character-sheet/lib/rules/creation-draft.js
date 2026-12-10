@@ -46,6 +46,9 @@ export const initialDraft = {
   pantheonEnergy: "",
   distinctionIds: [],
   divineStatus: 0,
+  partners: [],
+  originPartners: {},
+  grantedPartners: {},
   baseAttributes: emptyAttributes(),
   flexibleAttributes: [],
   racialSkills: [],
@@ -353,6 +356,7 @@ function reduceDraft(draft, action) {
         originPowers: regionalDefaults?.originPowers || [],
         originSpecialSelections:
           regionalDefaults?.originSpecialSelections || {},
+        originPartners: {},
       };
     }
 
