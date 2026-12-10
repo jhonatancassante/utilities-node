@@ -70,6 +70,7 @@ import {
   mergeOriginEffects,
 } from "./origin-effects.js";
 import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
+import { getAgeEffects, getBlockedAttributeIncreases } from "./age.js";
 import {
   getDivineGiftEffects,
   getMiracleCircle,
@@ -277,6 +278,7 @@ function validatePowerChoice({
   selectedPowers,
   selectedClassPowers = [],
   attributeIncreaseSelections = {},
+  blockedAttributeIncreases = [],
   racePowerContext = null,
 }) {
   if (
@@ -499,6 +501,10 @@ function validatePowerChoice({
       return "Escolha um atributo válido para o poder Aumento de Atributo.";
     }
 
+    if (blockedAttributeIncreases.includes(attributeId)) {
+      return "Pela idade do personagem, o poder Aumento de Atributo não pode ser usado em Força, Destreza ou Constituição.";
+    }
+
     const tier = getCharacterTier(character.level);
     if (attributeIncreaseSelections[tier.id]?.[attributeId]) {
       return `Aumento de Atributo só pode aumentar o mesmo atributo uma vez por patamar (${tier.label}).`;
@@ -523,6 +529,8 @@ export function validateCharacterProgression({
   specialDevoteeGroup,
   lenaClericHasGivenBirth = false,
   openDevotions = false,
+  ageBracket = "young",
+  ageComplications = [],
   classChoices = {},
   primaryClassId,
   trainedSkills = [],
@@ -997,6 +1005,7 @@ export function validateCharacterProgression({
       selectedPowers,
       selectedClassPowers: selectedClassPowersByClass[entry.classId] || [],
       attributeIncreaseSelections,
+      blockedAttributeIncreases: getBlockedAttributeIncreases(ageBracket),
       racePowerContext: {
         raceId,
         raceChoices,
@@ -1508,21 +1517,27 @@ export function validateCharacterProgression({
 
       const originEffects = combineOriginEffects(
         combineOriginEffects(
-          getOriginEffects(originId, originSelections, {
-            trainedSkills: effectiveTrainedSkills,
-            raceId,
-          }),
-          getGrantedPowerEffects(
-            [...(deity ? deityPowers : []), ...bloodlineGrantedPowerIds],
-            {
-              level: levels.length,
-              attributes: effectiveAttributes,
-            },
+          combineOriginEffects(
+            getOriginEffects(originId, originSelections, {
+              trainedSkills: effectiveTrainedSkills,
+              raceId,
+            }),
+            getGrantedPowerEffects(
+              [...(deity ? deityPowers : []), ...bloodlineGrantedPowerIds],
+              {
+                level: levels.length,
+                attributes: effectiveAttributes,
+              },
+            ),
           ),
+          getSuraggelHeritageEffects(raceId, raceChoices, {
+            level: levels.length,
+          }),
         ),
-        getSuraggelHeritageEffects(raceId, raceChoices, {
-          level: levels.length,
-        }),
+        getAgeEffects(
+          { ageBracket, ageComplications },
+          { level: levels.length },
+        ),
       );
       const raceEffects = mergeOriginEffects(
         getRacePowerEffects(

@@ -21,6 +21,7 @@ import {
   getSelectedPowers,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import { isAgeSmaller } from "@/features/character-sheet/lib/rules/age.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
@@ -128,11 +129,14 @@ function useCharacterProgression({
         raceChoices: {
           ...(draft.raceSelections || {}),
           deformitySkills: draft.deformitySkills || [],
+          ageSmaller: isAgeSmaller(draft.ageBracket),
         },
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
         openDevotions: Boolean(draft.openDevotions),
+        ageBracket: draft.ageBracket,
+        ageComplications: draft.ageComplications,
         classChoices,
         primaryClassId: draft.classId,
         trainedSkills,
@@ -171,6 +175,8 @@ function useCharacterProgression({
       draft.specialDevoteeGroup,
       draft.lenaClericHasGivenBirth,
       draft.openDevotions,
+      draft.ageBracket,
+      draft.ageComplications,
       draft.classId,
       classChoices,
       trainedSkills,
@@ -260,11 +266,14 @@ function useCharacterProgression({
       raceChoices: {
         ...(draft.raceSelections || {}),
         deformitySkills: draft.deformitySkills || [],
+        ageSmaller: isAgeSmaller(draft.ageBracket),
       },
       gender: draft.gender,
       specialDevoteeGroup: draft.specialDevoteeGroup,
       lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
       openDevotions: Boolean(draft.openDevotions),
+      ageBracket: draft.ageBracket,
+      ageComplications: draft.ageComplications,
       classChoices,
       primaryClassId: draft.classId,
       trainedSkills,

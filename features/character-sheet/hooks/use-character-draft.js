@@ -157,6 +157,8 @@ function useCharacterDraft() {
       toggleSchool: (schoolId) => edit({ type: "toggleSchool", schoolId }),
       setAttributeMethod: (attributeMethod) =>
         edit({ type: "setAttributeMethod", attributeMethod }),
+      setAgeBracket: (ageBracket) =>
+        edit({ type: "setAgeBracket", ageBracket }),
       assignKhalmyr: (attribute, value) =>
         edit({ type: "assignKhalmyr", attribute, value }),
       rollAttributes: () =>

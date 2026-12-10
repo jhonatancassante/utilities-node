@@ -534,6 +534,7 @@ export function resolveOriginBenefits({
   selectedSkills = [],
   selectedPowers = [],
   specialSelections = {},
+  benefitCount = 2,
 }) {
   const origin = origins.find(({ id }) => id === originId);
 
@@ -576,8 +577,12 @@ export function resolveOriginBenefits({
       );
     }
   } else {
-    if (selectedSkills.length + selectedPowers.length !== 2) {
-      errors.push("Escolha exatamente dois benefícios da origem.");
+    if (selectedSkills.length + selectedPowers.length !== benefitCount) {
+      errors.push(
+        benefitCount === 1
+          ? "Escolha exatamente um benefício da origem (adolescente)."
+          : "Escolha exatamente dois benefícios da origem.",
+      );
     }
 
     if (hasRepeatedSkills(selectedSkills)) {

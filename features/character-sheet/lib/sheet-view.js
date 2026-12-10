@@ -38,6 +38,11 @@ import {
   parseClassPowerRef,
 } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
+import {
+  ageAllowsOrigin,
+  getAgeEffects,
+  getAgeFeatureEntries,
+} from "@/features/character-sheet/lib/rules/age.js";
 import { getSuraggelHeritageEffects } from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import {
@@ -226,6 +231,7 @@ export function buildPowerGroups({
   devotion = null,
   distinctionIds = [],
   divineStatus = 0,
+  ageEntries = [],
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -340,6 +346,7 @@ export function buildPowerGroups({
   }
 
   powers.push(...distinctionEntries);
+  powers.push(...ageEntries);
 
   if (divineStatus > 0) {
     powers.push({
@@ -943,24 +950,29 @@ export function buildSheetView(character) {
   );
   const originEffects = combineOriginEffects(
     combineOriginEffects(
-      getOriginEffects(draft.originId, draft.originSpecialSelections, {
-        raceId: draft.raceId,
-      }),
-      getGrantedPowerEffects(
-        [
-          ...(draft.deityId ? draft.deityPowers || [] : []),
-          ...(progressionSummary?.bloodlineGrantedPowerIds || []),
-        ],
-        {
-          level: characterLevel,
-          attributes:
-            progressionSummary?.effectiveAttributes ?? validation.attributes,
-        },
+      combineOriginEffects(
+        getOriginEffects(
+          ageAllowsOrigin(draft.ageBracket) ? draft.originId : null,
+          draft.originSpecialSelections,
+          { raceId: draft.raceId },
+        ),
+        getGrantedPowerEffects(
+          [
+            ...(draft.deityId ? draft.deityPowers || [] : []),
+            ...(progressionSummary?.bloodlineGrantedPowerIds || []),
+          ],
+          {
+            level: characterLevel,
+            attributes:
+              progressionSummary?.effectiveAttributes ?? validation.attributes,
+          },
+        ),
       ),
+      getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
+        level: characterLevel,
+      }),
     ),
-    getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
-      level: characterLevel,
-    }),
+    getAgeEffects(draft, { level: characterLevel }),
   );
   const classProficiencies = [
     ...new Set(
@@ -1013,8 +1025,9 @@ export function buildSheetView(character) {
       powerChoices: progressionSummary?.powerChoices,
       distinctionIds: draft.distinctionIds || [],
       divineStatus: draft.divineStatus || 0,
-      originId: draft.originId,
+      originId: ageAllowsOrigin(draft.ageBracket) ? draft.originId : null,
       originSelections: draft.originSpecialSelections,
+      ageEntries: getAgeFeatureEntries(draft),
       devotion: {
         deityId: draft.deityId,
         broadDevotion: getBroadDevotion(draft),

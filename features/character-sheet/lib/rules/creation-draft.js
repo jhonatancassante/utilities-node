@@ -32,6 +32,9 @@ export const initialDraft = {
   openDevotions: false,
   openRaces: false,
   openRaceAttributes: [],
+  ageBracket: "young",
+  ageComplications: [],
+  agePower: "",
   specialDevoteeGroup: "",
   lenaClericHasGivenBirth: false,
   worshipGood: false,
@@ -96,6 +99,7 @@ const ATTRIBUTE_DEPENDENT_KEYS = [
   "raceId",
   "openRaces",
   "openRaceAttributes",
+  "ageBracket",
 ];
 
 // Perícias extras de Inteligência dependem do modificador do atributo. Se
@@ -230,6 +234,15 @@ function reduceDraft(draft, action) {
         ...resetRolls(),
       };
 
+    case "setAgeBracket":
+      // Trocar de faixa etária refaz as escolhas que dependem dela.
+      return {
+        ...draft,
+        ageBracket: action.ageBracket,
+        ageComplications: [],
+        agePower: "",
+      };
+
     case "assignKhalmyr":
       return {
         ...draft,
@@ -302,6 +315,7 @@ function reduceDraft(draft, action) {
         originId: raceAllowsOrigin(action.raceId) ? draft.originId : "",
         openDevotions: draft.openDevotions,
         openRaces: draft.openRaces,
+        ageBracket: draft.ageBracket,
         attributeMethod: draft.attributeMethod,
         attributeRolls: draft.attributeRolls,
         rolledAttributeResults: draft.rolledAttributeResults,

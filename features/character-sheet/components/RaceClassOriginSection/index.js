@@ -4,6 +4,7 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import ClassSection from "@/features/character-sheet/components/ClassSection";
 import { sortedOptions } from "@/features/character-sheet/lib/creation-view.js";
 import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.js";
 import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
@@ -58,19 +59,20 @@ function RaceClassOriginSection({ character }) {
           selected={draft.classId}
           onChange={actions.changeClass}
         />
-        {raceAllowsOrigin(draft.raceId) && (
-          <PowerChoiceList
-            label="Origem"
-            name="Origem"
-            errorId="origin-selection-error"
-            error={getFieldErrors("escolha uma origem").join(" ")}
-            emptyLabel="Selecione uma origem"
-            allowEmpty={false}
-            options={originOptions}
-            selected={draft.originId}
-            onChange={actions.changeOrigin}
-          />
-        )}
+        {raceAllowsOrigin(draft.raceId) &&
+          ageAllowsOrigin(draft.ageBracket) && (
+            <PowerChoiceList
+              label="Origem"
+              name="Origem"
+              errorId="origin-selection-error"
+              error={getFieldErrors("escolha uma origem").join(" ")}
+              emptyLabel="Selecione uma origem"
+              allowEmpty={false}
+              options={originOptions}
+              selected={draft.originId}
+              onChange={actions.changeOrigin}
+            />
+          )}
         {draft.classId === "arcanist" && (
           <SelectField
             label="Caminho do Arcanista"

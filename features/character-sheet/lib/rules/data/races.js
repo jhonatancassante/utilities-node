@@ -505,7 +505,28 @@ function sumModifiers(...sets) {
  * golem desperto, Ameaças de Arton p. 134). Sem escolhas, devolve a raça
  * como está: o golem do Livro Base é o golem de ferro médio.
  */
+const SIZE_STEPS = ["tiny", "small", "medium", "large", "huge", "colossal"];
+
+// Criança (idades variadas, Heróis de Arton p. 288): uma categoria de tamanho
+// menor que o padrão da raça. Raças Minúsculas não mudam.
+function applySmallerSize(race, choices) {
+  if (!race || !choices?.ageSmaller) {
+    return race;
+  }
+
+  const size = race.traits?.size || "medium";
+  const smaller = SIZE_STEPS[Math.max(0, SIZE_STEPS.indexOf(size) - 1)];
+
+  return smaller === size
+    ? race
+    : { ...race, traits: { ...race.traits, size: smaller } };
+}
+
 export function resolveRaceVariant(raceId, choices = {}) {
+  return applySmallerSize(resolveRaceVariantBase(raceId, choices), choices);
+}
+
+function resolveRaceVariantBase(raceId, choices = {}) {
   const race = races[raceId];
 
   if (raceId === "duende") {

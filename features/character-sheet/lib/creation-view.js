@@ -84,6 +84,7 @@ export function buildCreationView({
       ? [draft.fundamentalistPowerId]
       : [],
     versatilityPower: draft.versatilityPower ? [draft.versatilityPower] : [],
+    agePower: draft.agePower ? [draft.agePower] : [],
     deformityPower: draft.deformityPower ? [draft.deformityPower] : [],
     generalPower: draft.raceSelections.generalPower
       ? [draft.raceSelections.generalPower]
@@ -237,6 +238,7 @@ export function buildCreationView({
     draft.fundamentalistPowerId,
     draft.versatilityPower,
     draft.deformityPower,
+    draft.agePower,
     draft.raceSelections.generalPower,
     draft.raceSelections.posthumousMemory?.type === "general-power"
       ? draft.raceSelections.posthumousMemory.id
