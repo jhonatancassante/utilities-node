@@ -97,6 +97,42 @@ describe("character-file", () => {
     expect(validateSnapshot(snapshot).ok).toBe(true);
   });
 
+  test("valida encantos e itens mágicos na ida e volta da ficha", () => {
+    const state = makeState();
+    state.draft = {
+      ...state.draft,
+      equipment: {
+        ...state.draft.equipment,
+        armorId: "leather-armor",
+        armorEnchantmentIds: ["defensor", "protetor"],
+        items: [
+          ...state.draft.equipment.items,
+          {
+            type: "weapon",
+            id: "longsword",
+            quantity: 1,
+            enchantmentIds: ["formidavel", "flamejante"],
+          },
+          { type: "item", id: "anel-da-protecao", quantity: 1, inUse: true },
+        ],
+      },
+    };
+    const result = parseCharacterFile(serializeCharacter(state));
+
+    expect(result.errors).toEqual([]);
+    expect(result.snapshot.draft.equipment.armorEnchantmentIds).toEqual([
+      "defensor",
+      "protetor",
+    ]);
+
+    const invalid = JSON.parse(serializeCharacter(state));
+    invalid.draft.equipment.items.at(-2).enchantmentIds = ["nao-existe"];
+
+    expect(
+      parseCharacterFile(JSON.stringify(invalid)).errors.join(" "),
+    ).toContain("Encanto desconhecido");
+  });
+
   test("ida e volta de um deus menor com dádivas e artefato lista Deuses de Arton", () => {
     const state = makeState();
     state.draft = {

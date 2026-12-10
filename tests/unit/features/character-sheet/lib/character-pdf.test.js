@@ -94,6 +94,33 @@ describe("character-pdf", () => {
     );
   });
 
+  test("ataques somam os bônus de armas mágicas e de encantos", () => {
+    const character = makeCharacter();
+
+    character.draft = {
+      ...character.draft,
+      equipment: {
+        ...character.draft.equipment,
+        items: [
+          {
+            type: "weapon",
+            id: "longsword",
+            quantity: 1,
+            enchantmentIds: ["formidavel"],
+          },
+          { type: "weapon", id: "cajado-do-poder", quantity: 1 },
+        ],
+      },
+    };
+    const [enchanted, staff] = buildCharacterPdfModel(character).attacks;
+    const [plain] = buildCharacterPdfModel(makeCharacter()).attacks;
+
+    expect(enchanted.damage).toBe("1d8+2");
+    expect(staff.damage).toBe("1d6+4/1d6+4");
+    expect(staff.bonus - enchanted.bonus).toBe(2);
+    expect(plain.damage).toBe("1d4");
+  });
+
   test("gera um PDF A4 com poucas informações", async () => {
     const bytes = await generateCharacterPdf(
       buildCharacterPdfModel(makeCharacter()),

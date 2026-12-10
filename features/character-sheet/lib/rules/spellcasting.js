@@ -109,6 +109,27 @@ export function getSpellcastingProgress({
   };
 }
 
+// Maior círculo de magia arcana que o personagem pode lançar (0 se não for
+// conjurador arcano). Usado pelo Robe do Arquimago.
+export function getHighestArcaneCircle(classLevels = {}) {
+  let highest = 0;
+
+  for (const [classId, level] of Object.entries(classLevels)) {
+    const rules = spellcastingRules[classId];
+
+    if (rules?.type !== "arcane" || !rules.circleLevels) {
+      continue;
+    }
+    for (const [circle, requiredLevel] of Object.entries(rules.circleLevels)) {
+      if (level >= requiredLevel) {
+        highest = Math.max(highest, Number(circle));
+      }
+    }
+  }
+
+  return highest;
+}
+
 export function getSpellManaCost(circle) {
   const cost = spellManaCosts[circle];
 
