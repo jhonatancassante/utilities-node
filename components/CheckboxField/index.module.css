@@ -105,3 +105,13 @@
 .inline input:checked + .track::after {
   transform: translateX(14px);
 }
+
+/* Descrição só para leitores de tela (a dica visual é o `title`). */
+.hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

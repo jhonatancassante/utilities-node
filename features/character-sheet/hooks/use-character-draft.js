@@ -161,6 +161,7 @@ function useCharacterDraft() {
         edit({ type: "setAgeBracket", ageBracket }),
       assignKhalmyr: (attribute, value) =>
         edit({ type: "assignKhalmyr", attribute, value }),
+      resetKhalmyr: () => edit({ type: "resetKhalmyr" }),
       rollAttributes: () =>
         edit({ type: "setRolledResults", results: rollAttributeSet().results }),
       assignRolledAttribute: (attribute, resultId) =>
