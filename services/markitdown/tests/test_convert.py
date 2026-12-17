@@ -13,6 +13,7 @@ def make_settings(**overrides):
         "max_upload_mb": 1,
         "max_concurrency": 2,
         "allowed_origins": ("http://localhost:3000",),
+        "allow_anonymous": True,
     }
     values.update(overrides)
     return Settings(**values)
@@ -150,3 +151,18 @@ def test_audio_nao_e_suportado(client):
     response = post(client, "musica.mp3", b"ID3" + bytes(300), "audio/mpeg")
 
     assert response.status_code == 422
+
+
+def test_limite_de_recursos_do_markitdown_retorna_422():
+    class ResourceLimitExceeded(Exception):
+        pass
+
+    class ConversorQueEstoura:
+        def convert_stream(self, *args, **kwargs):
+            raise ResourceLimitExceeded("PDF total character limit exceeded")
+
+    client = TestClient(create_app(make_settings(), ConversorQueEstoura()))
+    response = post(client, "enorme.pdf", b"%PDF-1.4 conteudo")
+
+    assert response.status_code == 422
+    assert "grande ou complexo demais" in response.json()["detail"]
