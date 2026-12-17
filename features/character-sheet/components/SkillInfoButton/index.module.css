@@ -1,5 +1,6 @@
 .floating,
 .inline {
+  position: relative;
   display: inline-flex;
   width: 24px;
   height: 24px;
@@ -16,6 +17,14 @@
   font-size: var(--fs-12);
   font-weight: 700;
   line-height: 1;
+}
+
+/* Área de toque de 44px sem aumentar o ícone */
+.floating::after,
+.inline::after {
+  position: absolute;
+  inset: -10px;
+  content: "";
 }
 
 .floating {

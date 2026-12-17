@@ -86,12 +86,12 @@
 
 .stepCurrent .stepNumber {
   background: var(--accent);
-  color: var(--header-text);
+  color: var(--on-accent);
 }
 
 .stepDone .stepNumber {
-  background: var(--success);
-  color: var(--header-text);
+  background: var(--success-solid);
+  color: var(--on-success);
 }
 
 .body {

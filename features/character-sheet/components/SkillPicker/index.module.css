@@ -1,22 +1,23 @@
 .radioGroup {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 4px 16px;
+  margin-top: 4px;
 }
 
 .radioGroup label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  min-height: 44px;
   color: var(--text-primary);
   cursor: pointer;
   font-weight: 500;
 }
 
 .radioGroup input {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
   margin: 0;
 }
 
