@@ -70,8 +70,8 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
     )
 
     return Settings(
-        max_upload_mb=int(env.get("MAX_UPLOAD_MB", "25")),
-        max_concurrency=int(env.get("MAX_CONCURRENCY", "2")),
+        max_upload_mb=int(env.get("MAX_UPLOAD_MB", "10")),
+        max_concurrency=int(env.get("MAX_CONCURRENCY", "1")),
         allowed_origins=origins,
     )
 
