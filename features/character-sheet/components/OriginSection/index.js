@@ -2,6 +2,7 @@ import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
+import RegionalOriginSection from "@/features/character-sheet/components/RegionalOriginSection";
 import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import {
@@ -23,7 +24,7 @@ import SheetSection, {
   SheetHelper,
 } from "@/features/character-sheet/components/SheetSection";
 
-function OriginSection({ character }) {
+function OriginSection({ character, startLevel = 1 }) {
   const { draft, actions, view, getFieldErrors, selectedOrigin } = character;
   const { getUnavailableSkillIds, getUnavailablePowerIds, getPowerOptions } =
     view;
@@ -32,6 +33,12 @@ function OriginSection({ character }) {
     draft.originPowers.length +
     Number(Boolean(draft.originSpecialSelections.combatPower)) +
     Number(Boolean(draft.originSpecialSelections.tormentaPower));
+
+  if (selectedOrigin?.regional && raceAllowsOrigin(draft.raceId)) {
+    return (
+      <RegionalOriginSection character={character} startLevel={startLevel} />
+    );
+  }
 
   return (
     selectedOrigin &&

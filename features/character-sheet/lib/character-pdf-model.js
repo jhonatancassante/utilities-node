@@ -20,6 +20,7 @@ const RANGE_LABELS = Object.freeze({
   short: "Curto",
   medium: "Médio",
   long: "Longo",
+  special: "Especial",
 });
 
 const DAMAGE_TYPE_LABELS = Object.freeze({

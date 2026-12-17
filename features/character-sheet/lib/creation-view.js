@@ -24,6 +24,7 @@ import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
 import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
@@ -170,7 +171,12 @@ export function buildCreationView({
       ...craftSpecializationSkillIds,
       ...(selectedSkillIds.length > 0 ? ["chosen-skill"] : []),
     ],
-    proficiencies: ["simple-weapons", ...(selectedClass?.proficiencies || [])],
+    proficiencies: [
+      "simple-weapons",
+      ...(selectedClass?.proficiencies || []),
+      ...getOriginEffects(draft.originId, draft.originSpecialSelections)
+        .proficiencies,
+    ],
     classFeatures: [...classLevelFeatures, ...(selectedRace?.features || [])],
     maximumSpellCircle: Math.max(
       0,

@@ -2,6 +2,7 @@ import { classes as classesById } from "./data/classes.js";
 import { deities as deitiesById } from "./data/deities.js";
 import { generalPowers as generalPowersById } from "./data/general-powers.js";
 import { origins } from "./data/origins.js";
+import { getExpectedOriginPowers, getOriginSkills } from "./origin-effects.js";
 import { racePowers } from "./data/race-powers.js";
 import { races as racesById } from "./data/races.js";
 import {
@@ -320,6 +321,58 @@ export function resolveHumanVersatility({
   };
 }
 
+// Origem regional: o benefício é fixo; o jogador só escolhe as opções extras
+// (validadas em `validateOriginChoices`) e as trocas de perícia.
+function resolveRegionalOriginBenefits({
+  origin,
+  selectedSkills,
+  selectedPowers,
+  specialSelections,
+}) {
+  const errors = [];
+  const expectedSkills = getOriginSkills(origin.id, specialSelections);
+  const expectedPowers = [
+    ...getExpectedOriginPowers(origin.id, specialSelections),
+    ...[specialSelections.combatPower, specialSelections.tormentaPower].filter(
+      Boolean,
+    ),
+  ];
+  const sameItems = (left, right) =>
+    left.length === right.length &&
+    [...left].sort().join("|") === [...right].sort().join("|");
+
+  if (!sameItems(selectedSkills, expectedSkills)) {
+    errors.push(
+      "As perícias da origem regional não correspondem ao benefício.",
+    );
+  }
+
+  if (!sameItems(selectedPowers, expectedPowers)) {
+    errors.push("Os poderes da origem regional não correspondem ao benefício.");
+  }
+
+  if (
+    origin.skills.includes("craft") &&
+    origin.specializations?.length &&
+    !origin.specializations.includes(specialSelections.craftSpecialization)
+  ) {
+    errors.push("A especialização de Ofício da origem está incorreta.");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors,
+    selected:
+      errors.length === 0
+        ? {
+            skills: [...selectedSkills],
+            powers: [...selectedPowers],
+            specialSelections,
+          }
+        : null,
+  };
+}
+
 export function resolveOriginBenefits({
   originId,
   selectedSkills = [],
@@ -334,6 +387,15 @@ export function resolveOriginBenefits({
 
   const errors = [];
   const specialChoices = origin.specialChoices || [];
+
+  if (origin.regional) {
+    return resolveRegionalOriginBenefits({
+      origin,
+      selectedSkills,
+      selectedPowers,
+      specialSelections,
+    });
+  }
 
   if (originId === "amnesiac") {
     if (!Object.hasOwn(skillsById, specialSelections.gameMasterSkill)) {

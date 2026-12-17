@@ -14,11 +14,12 @@ import {
 import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
 import RacePowerOptionFields from "@/features/character-sheet/components/RacePowerOptionFields";
 import { getRaceTierChoiceId } from "@/features/character-sheet/lib/rules/race-powers.js";
+import { PROFICIENCY_LABELS } from "@/features/character-sheet/lib/labels.js";
+import { getChoosableProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
 import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
 import {
   skillOptions,
-  proficiencyOptions,
   extraPowerOptions,
 } from "@/features/character-sheet/lib/progression-options.js";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
@@ -264,16 +265,13 @@ function LevelPowerFields({ progress, level }) {
               }
             >
               <option value="">Selecione uma proficiência</option>
-              {proficiencyOptions
-                .filter(
-                  (proficiency) =>
-                    !context.character.proficiencies.includes(proficiency),
-                )
-                .map((proficiency) => (
+              {getChoosableProficiencies(context.character.proficiencies).map(
+                (proficiency) => (
                   <option key={proficiency} value={proficiency}>
-                    {proficiency}
+                    {PROFICIENCY_LABELS[proficiency] || proficiency}
                   </option>
-                ))}
+                ),
+              )}
             </SelectField>
           )}
           {entry.power?.id === "foco-em-arma" && (

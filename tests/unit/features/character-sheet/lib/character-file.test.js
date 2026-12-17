@@ -215,3 +215,43 @@ describe("fontes de golem desperto", () => {
     );
   });
 });
+
+describe("origens regionais do Atlas de Arton", () => {
+  function regionalState(originId, selections = {}) {
+    let draft = draftReducer(initialDraft, { type: "changeOrigin", originId });
+
+    draft = draftReducer(draft, {
+      type: "setRegionalOriginSelection",
+      values: selections,
+    });
+
+    return {
+      draft,
+      progression: {
+        levels: [{ classId: "warrior", featureChoices: {} }],
+        classChoices: {},
+      },
+    };
+  }
+
+  test("lista o Atlas de Arton nas fontes da ficha", () => {
+    const snapshot = buildCharacterSnapshot(regionalState("cria-da-favela"));
+
+    expect(snapshot.sources.map(({ id }) => id)).toContain("atlas-de-arton");
+    expect(snapshot.summary.originId).toBe("cria-da-favela");
+  });
+
+  test("a ficha com origem regional faz a ida e volta sem erros de catálogo", () => {
+    const state = regionalState("cosmopolita", { generalPower: "esquiva" });
+    const text = serializeCharacter(state);
+    const result = parseCharacterFile(text);
+    const restored = snapshotToState(result.snapshot);
+
+    expect(result.errors).toEqual([]);
+    expect(restored.draft.originId).toBe("cosmopolita");
+    expect(restored.draft.originPowers).toEqual(["cosmopolita", "esquiva"]);
+    expect(restored.draft.originSpecialSelections).toEqual({
+      generalPower: "esquiva",
+    });
+  });
+});

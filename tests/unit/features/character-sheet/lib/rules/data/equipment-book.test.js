@@ -195,9 +195,12 @@ const BOOK_MATERIAL_PRICES = {
 
 describe("armas conforme a Tabela 3-3", () => {
   test("todas as armas do livro existem e nenhuma sobra", () => {
-    expect(weapons.map((weapon) => weapon.name).sort()).toEqual(
-      BOOK_WEAPONS.map(([name]) => name).sort(),
-    );
+    expect(
+      weapons
+        .filter(({ source }) => source === SOURCE_BASE_BOOK)
+        .map((weapon) => weapon.name)
+        .sort(),
+    ).toEqual(BOOK_WEAPONS.map(([name]) => name).sort());
   });
 
   test.each(BOOK_WEAPONS)(

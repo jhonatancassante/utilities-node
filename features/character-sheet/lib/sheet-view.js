@@ -25,6 +25,21 @@ import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormen
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  getGrantedSpellDifficulty,
+  getGrantedSpells,
+} from "@/features/character-sheet/lib/rules/granted-spells.js";
+import {
+  describeOriginChoices,
+  getOriginDefenseTraits,
+  getOriginEffects,
+  getOriginWeaponBonuses,
+} from "@/features/character-sheet/lib/rules/origin-effects.js";
+import {
+  WEAPON_PROFICIENCY_PENALTY,
+  collectProficiencies,
+} from "@/features/character-sheet/lib/rules/proficiency.js";
 import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
 
 // Dados prontos para a ficha final (abas Defesa, Poderes, Magias e
@@ -126,6 +141,8 @@ export function buildPowerGroups({
   classFeaturesByLevel,
   selectedPowerIds = [],
   powerChoices = [],
+  originId = null,
+  originSelections = {},
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -188,13 +205,37 @@ export function buildPowerGroups({
     const isClassPower = Boolean(
       classPowers[owner]?.some((power) => power.id === id),
     );
+    const choiceLines =
+      id === originId
+        ? describeOriginChoices(originId, originSelections, {
+            attributes: ATTRIBUTE_LABELS,
+          })
+        : [];
     const entry = {
       id: `power-${id}`,
       name: count > 1 ? `${getPowerName(id)} (${count}x)` : getPowerName(id),
-      description: getPowerDescription(id, owner),
+      description: [getPowerDescription(id, owner), ...choiceLines]
+        .filter(Boolean)
+        .join(" "),
     };
 
     (isClassPower ? classEntries : powers).push(entry);
+  }
+
+  // Futura Lenda: o poder de classe escolhido na origem.
+  const originClassPower = originSelections.classPower
+    ? parseClassPowerRef(originSelections.classPower)
+    : null;
+
+  if (originId && originClassPower) {
+    classEntries.push({
+      id: `origin-class-power-${originClassPower.powerId}`,
+      name: originClassPower.power.name,
+      description:
+        originClassPower.power.effectDescription ||
+        originClassPower.power.description ||
+        "",
+    });
   }
 
   return {
@@ -263,7 +304,52 @@ export function buildDefenseBreakdown({ defense, equipmentLoad }) {
   };
 }
 
-export function buildKnownSpells(knownSpellsByClass = {}) {
+// Magias concedidas pela raça e pela origem, em grupos próprios (não contam no
+// limite de magias da classe). Mostram o atributo-chave e a CD quando definidos.
+function buildGrantedSpellGroups(granted = [], { attributes, level } = {}) {
+  const groups = new Map();
+
+  for (const entry of granted) {
+    const key = `granted-${entry.source}-${entry.sourceName}`;
+    const attribute = entry.attribute;
+    const difficulty = getGrantedSpellDifficulty(attribute, attributes, level);
+    const details = [
+      attribute
+        ? `Atributo-chave: ${ATTRIBUTE_LABELS[attribute] || attribute}${difficulty === null ? "" : ` (CD ${difficulty})`}.`
+        : "Atributo-chave não definido pelo livro; use o da sua conjuração.",
+      ...entry.notes,
+    ].join(" ");
+    const group = groups.get(key) || {
+      classId: key,
+      className: entry.sourceName,
+      label: `Magias concedidas (${entry.sourceName})`,
+      spells: [],
+    };
+
+    group.spells.push({
+      id: entry.spellId,
+      name: entry.name,
+      circle: entry.circle,
+      description: [details, entry.description].filter(Boolean).join(" "),
+    });
+    groups.set(key, group);
+  }
+
+  return [...groups.values()];
+}
+
+export function buildKnownSpells(knownSpellsByClass = {}, grantedContext) {
+  const classGroups = buildClassSpellGroups(knownSpellsByClass);
+
+  return grantedContext
+    ? [
+        ...classGroups,
+        ...buildGrantedSpellGroups(grantedContext.granted, grantedContext),
+      ]
+    : classGroups;
+}
+
+function buildClassSpellGroups(knownSpellsByClass = {}) {
   return Object.entries(knownSpellsByClass).flatMap(([classId, ids]) => {
     const spells = (ids || [])
       .map((id) => SPELLS_BY_ID.get(id))
@@ -288,6 +374,7 @@ const RANGE_LABELS = Object.freeze({
   short: "curto",
   medium: "médio",
   long: "longo",
+  special: "especial",
 });
 
 const DAMAGE_TYPE_LABELS = Object.freeze({
@@ -325,7 +412,7 @@ function armorDetails(armor) {
 function entryDescription(entry) {
   if (entry.type === "custom") {
     return {
-      details: [],
+      details: Number.isFinite(entry.value) ? [`Valor T$ ${entry.value}`] : [],
       description: entry.description || "",
       spaces: Number.isFinite(entry.spaces) ? entry.spaces : null,
     };
@@ -344,7 +431,11 @@ function entryDescription(entry) {
     : null;
 
   if (entry.type === "weapon") {
-    return { details: weaponDetails(catalogItem), description: "", spaces };
+    return {
+      details: weaponDetails(catalogItem),
+      description: catalogItem.description || "",
+      spaces,
+    };
   }
 
   if (entry.type === "armor") {
@@ -366,7 +457,45 @@ const GROUP_LABELS = Object.freeze({
   custom: "Outros itens",
 });
 
-export function buildEquipmentList(equipment, equipmentLoad) {
+// Bônus de arma vindos da origem (proficiência, dano, ataque, ameaça).
+function annotateWeaponWithOrigin(description, entry, context) {
+  if (entry.type !== "weapon") {
+    return description;
+  }
+
+  const weapon = inventoryOptions.find(
+    (item) => item.type === "weapon" && item.id === entry.id,
+  );
+  const lines = [
+    ...(context.unproficientWeaponIds?.includes(entry.id)
+      ? [
+          `Sem proficiência: ${WEAPON_PROFICIENCY_PENALTY} nos testes de ataque.`,
+        ]
+      : []),
+    ...(context.originEffects
+      ? getOriginWeaponBonuses(context.originEffects, weapon, context).lines
+      : []),
+  ];
+
+  return lines.length === 0
+    ? description
+    : {
+        ...description,
+        description: [description.description, ...lines]
+          .filter(Boolean)
+          .join(" "),
+      };
+}
+
+export function buildEquipmentList(
+  equipment,
+  equipmentLoad,
+  {
+    originEffects = null,
+    classProficiencies = [],
+    alreadyProficient = null,
+  } = {},
+) {
   const armor = ARMORS_BY_ID.get(equipment?.armorId);
   const shield = ARMORS_BY_ID.get(equipment?.shieldId);
   const groups = new Map();
@@ -404,7 +533,14 @@ export function buildEquipmentList(equipment, equipmentLoad) {
       name: getInventoryItemName(entry),
       quantity: entry.quantity ?? 1,
       worn: entry.type === "armor" && wornIds.includes(entry.id),
-      ...entryDescription(entry),
+      ...annotateWeaponWithOrigin(entryDescription(entry), entry, {
+        originEffects,
+        equipment,
+        classProficiencies,
+        alreadyProficient,
+        unproficientWeaponIds: equipmentLoad?.unproficientWeaponIds || [],
+        wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
+      }),
     });
   });
 
@@ -426,6 +562,87 @@ export function buildEquipmentList(equipment, equipmentLoad) {
     carryingCapacity: equipmentLoad?.carryingCapacity ?? null,
     overloaded: Boolean(equipmentLoad?.overloaded),
   };
+}
+
+const RESISTANCE_LABELS = Object.freeze({
+  fear: "medo",
+  spirits: "espíritos",
+  magic: "magia",
+  traps: "armadilhas",
+  movement: "efeitos de movimento",
+});
+
+const REDUCTION_LABELS = Object.freeze({
+  cold: "frio",
+  darkness: "trevas",
+  fire: "fogo",
+  acid: "ácido",
+});
+
+// Resistências e reduções de dano (equipamento e origem) para a aba Defesa.
+export function buildDefenseTraits({ equipmentLoad, originEffects }) {
+  const combat = equipmentLoad?.combatEffects || {};
+  const origin = getOriginDefenseTraits(originEffects, {
+    wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
+  });
+  const lines = [];
+  const resistances = { ...origin.resistances };
+
+  if (combat.magicResistance) {
+    resistances.magic = (resistances.magic || 0) + combat.magicResistance;
+  }
+
+  for (const [target, bonus] of Object.entries(resistances)) {
+    lines.push(
+      `Resistência a ${RESISTANCE_LABELS[target] || target} +${bonus}.`,
+    );
+  }
+
+  const reduction = (combat.damageReduction || 0) + origin.damageReduction;
+
+  if (reduction) {
+    lines.push(`Redução de dano ${reduction}.`);
+  }
+
+  const byType = { ...origin.damageReductionByType };
+
+  for (const [type, amount] of Object.entries(
+    combat.damageReductionByType || {},
+  )) {
+    byType[type] = (byType[type] || 0) + amount;
+  }
+
+  for (const [type, amount] of Object.entries(byType)) {
+    lines.push(`Redução de ${REDUCTION_LABELS[type] || type} ${amount}.`);
+  }
+
+  // Armadura ou escudo sem proficiência.
+  lines.push(
+    ...(equipmentLoad?.useWarnings || []).filter((line) =>
+      line.includes("penalidade de armadura"),
+    ),
+  );
+
+  if (originEffects?.grantsDarkvision) {
+    lines.push("Visão no escuro (origem).");
+  }
+
+  if (originEffects?.unarmedDamage) {
+    lines.push(
+      `+${originEffects.unarmedDamage} em rolagens de dano com armas naturais e ataques desarmados.`,
+    );
+  }
+
+  if (
+    originEffects?.whenNoHeavyArmor?.weaponDamage &&
+    !equipmentLoad?.wearingHeavyArmor
+  ) {
+    lines.push(
+      `+${originEffects.whenNoHeavyArmor.weaponDamage} em rolagens de dano com armas (sem armadura pesada).`,
+    );
+  }
+
+  return lines;
 }
 
 // Experiência necessária para alcançar o nível (tabela do livro, p. 35).
@@ -450,6 +667,28 @@ export function buildSheetView(character) {
   const stats = progressionSummary?.stats ?? validation.derivedStats;
   const equipmentLoad =
     progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
+
+  const originEffects = getOriginEffects(
+    draft.originId,
+    draft.originSpecialSelections,
+    { raceId: draft.raceId },
+  );
+  const classProficiencies = [
+    ...new Set(
+      [
+        draft.classId,
+        ...Object.keys(progressionSummary?.classLevels || {}),
+      ].flatMap((classId) => classes[classId]?.proficiencies || []),
+    ),
+  ];
+
+  const alreadyProficient = collectProficiencies({
+    base: progressionSummary?.proficiencies?.length
+      ? progressionSummary.proficiencies
+      : classProficiencies,
+    raceId: draft.raceId,
+    raceChoices: draft.raceSelections,
+  });
 
   return {
     name: draft.name.trim() || "Personagem sem nome",
@@ -479,8 +718,25 @@ export function buildSheetView(character) {
             ],
       selectedPowerIds: view.selectedPowerIds,
       powerChoices: progressionSummary?.powerChoices,
+      originId: draft.originId,
+      originSelections: draft.originSpecialSelections,
     }),
-    spells: buildKnownSpells(draft.knownSpellsByClass),
-    equipment: buildEquipmentList(draft.equipment, equipmentLoad),
+    spells: buildKnownSpells(draft.knownSpellsByClass, {
+      granted: getGrantedSpells({
+        raceId: draft.raceId,
+        raceChoices: draft.raceSelections,
+        originId: draft.originId,
+        originSelections: draft.originSpecialSelections,
+      }),
+      attributes:
+        progressionSummary?.effectiveAttributes ?? validation.attributes,
+      level: view.summaryLevel,
+    }),
+    defenseTraits: buildDefenseTraits({ equipmentLoad, originEffects }),
+    equipment: buildEquipmentList(draft.equipment, equipmentLoad, {
+      originEffects,
+      classProficiencies,
+      alreadyProficient,
+    }),
   };
 }

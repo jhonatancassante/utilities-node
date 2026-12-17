@@ -1,5 +1,10 @@
 import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.js";
 import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
+import {
+  getExpectedOriginPowers,
+  getOriginSkills,
+  getRegionalOriginDefaults,
+} from "@/features/character-sheet/lib/rules/origin-effects.js";
 
 const emptyAttributes = () =>
   Object.fromEntries(ATTRIBUTE_IDS.map((attribute) => [attribute, 0]));
@@ -282,14 +287,41 @@ function reduceDraft(draft, action) {
         ...resetDevotion,
       };
 
-    case "changeOrigin":
+    case "changeOrigin": {
+      // Origens regionais têm benefício fixo: perícias, poderes e Ofício já
+      // entram preenchidos, e o jogador só faz as escolhas extras.
+      const regionalDefaults = getRegionalOriginDefaults(action.originId);
+
       return {
         ...draft,
         originId: action.originId,
-        originSkills: [],
-        originPowers: [],
-        originSpecialSelections: {},
+        originSkills: regionalDefaults?.originSkills || [],
+        originPowers: regionalDefaults?.originPowers || [],
+        originSpecialSelections:
+          regionalDefaults?.originSpecialSelections || {},
       };
+    }
+
+    // Escolha extra da origem regional (atributo, poder, magia, tatuagem...).
+    // Mantém perícias e poderes fixos coerentes com as trocas e escolhas.
+    case "setRegionalOriginSelection": {
+      const selections = { ...draft.originSpecialSelections };
+
+      for (const [key, value] of Object.entries(action.values)) {
+        if (value === "" || value === null || value === undefined) {
+          delete selections[key];
+        } else {
+          selections[key] = value;
+        }
+      }
+
+      return {
+        ...draft,
+        originSkills: getOriginSkills(draft.originId, selections),
+        originPowers: getExpectedOriginPowers(draft.originId, selections),
+        originSpecialSelections: selections,
+      };
+    }
 
     case "changeDeity":
       return {
