@@ -11,7 +11,6 @@ import useUsageTracking from "@/hooks/use-usage-tracking.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import { formatDate } from "@/lib/client/format.js";
 import requestAPI from "@/lib/client/api.js";
-import { downloadCertificatePdf } from "@/lib/client/generate-certificate-pdf.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -303,7 +302,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
         setSavedRecord(savedCertificate);
         setIsGeneratingPdf(true);
         try {
-          await downloadCertificatePdf([savedCertificate]);
+          await (
+            await import("@/lib/client/generate-certificate-pdf.js")
+          ).downloadCertificatePdf([savedCertificate]);
         } catch (pdfError) {
           setFeedback({
             type: "error",
@@ -333,7 +334,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     setIsGeneratingPdf(true);
     setFeedback(null);
     try {
-      await downloadCertificatePdf([savedRecord]);
+      await (
+        await import("@/lib/client/generate-certificate-pdf.js")
+      ).downloadCertificatePdf([savedRecord]);
       router.push("/tools/certificates");
     } catch (pdfError) {
       setFeedback({
@@ -355,7 +358,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     setIsGeneratingPdf(true);
     setFeedback(null);
     try {
-      await downloadCertificatePdf([record]);
+      await (
+        await import("@/lib/client/generate-certificate-pdf.js")
+      ).downloadCertificatePdf([record]);
       setFeedback({
         type: "success",
         message: "PDF da certidão gerado e baixado com sucesso.",
