@@ -11,7 +11,7 @@
 .header h1 {
   margin: 10px 0;
   color: var(--text-primary);
-  font-size: 30px;
+  font-size: var(--fs-32);
 }
 
 .header p {
@@ -40,14 +40,14 @@
 
 .summary strong {
   color: var(--text-primary);
-  font-size: 25px;
+  font-size: var(--fs-24);
   font-variant-numeric: tabular-nums;
 }
 
 .summary span,
 .footnote {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .footnote {

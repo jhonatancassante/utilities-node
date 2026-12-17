@@ -11,7 +11,7 @@
 .header h1 {
   margin: 10px 0;
   color: var(--text-primary);
-  font-size: 30px;
+  font-size: var(--fs-32);
 }
 
 .header p {

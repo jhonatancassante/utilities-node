@@ -6,14 +6,14 @@
 .card h1 {
   margin-bottom: 12px;
   color: var(--text-primary);
-  font-size: 32px;
+  font-size: var(--fs-32);
   line-height: 1.2;
 }
 
 .description {
   margin: 0 auto 28px;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--fs-15);
   line-height: 1.6;
 }
 
@@ -42,7 +42,7 @@
   display: block;
   margin-top: 6px;
   color: var(--danger-fg);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.45;
 }
 
@@ -50,7 +50,7 @@
   display: block;
   margin-top: 6px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.5;
 }
 
@@ -67,7 +67,7 @@
 
 .divider small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 400;
 }
 
@@ -86,7 +86,7 @@
 .errorAction {
   margin-top: 6px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
   text-align: center;
 }
@@ -108,7 +108,7 @@
 
 @media (max-width: 600px) {
   .card h1 {
-    font-size: 28px;
+    font-size: var(--fs-28);
   }
 }
 
@@ -152,7 +152,7 @@
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 40px;
+  font-size: var(--fs-32);
   font-weight: 700;
 }
 
@@ -197,7 +197,7 @@ button.profileAvatar:hover {
 .editPhotoButton span {
   display: none;
   white-space: nowrap;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 
@@ -220,7 +220,7 @@ button.profileAvatar:hover {
 .photoEditorOverlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-overlay);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -242,13 +242,13 @@ button.profileAvatar:hover {
 
 .photoEditorDialog h2 {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: var(--fs-20);
 }
 
 .photoEditorDialog > p {
   margin: 0 0 20px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
 }
 
@@ -266,7 +266,7 @@ button.profileAvatar:hover {
 .photoPreviewOverlay {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: var(--z-overlay);
   display: grid;
   place-items: center;
   padding: 24px;
@@ -293,7 +293,7 @@ button.profileAvatar:hover {
   position: absolute;
   top: 12px;
   right: 12px;
-  z-index: 1;
+  z-index: var(--z-raised);
   width: 38px;
   height: 38px;
   display: grid;
@@ -301,7 +301,7 @@ button.profileAvatar:hover {
   border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 50%;
   background: rgba(0, 0, 0, 0.62);
-  color: #ffffff;
+  color: var(--on-media);
   cursor: pointer;
 }
 

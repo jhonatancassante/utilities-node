@@ -10,7 +10,7 @@
 .card h1 {
   margin-bottom: 10px;
   color: var(--text-primary);
-  font-size: 30px;
+  font-size: var(--fs-32);
   text-align: center;
 }
 
@@ -18,7 +18,7 @@
   max-width: 660px;
   margin: 0 auto 28px;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--fs-15);
   line-height: 1.6;
   text-align: center;
 }
@@ -44,7 +44,7 @@
   display: block;
   margin-top: 8px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.5;
 }
 
@@ -69,7 +69,7 @@
 .errorAction {
   margin: 6px 0 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-align: center;
 }
 
@@ -89,12 +89,12 @@
 .sectionHeading h3 {
   margin: 0;
   color: var(--text-primary);
-  font-size: 18px;
+  font-size: var(--fs-18);
 }
 
 .sectionHeading span {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .userList {
@@ -137,7 +137,7 @@
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 700;
 }
 
@@ -151,18 +151,18 @@
 
 .userIdentity strong {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .userIdentity small {
   overflow-wrap: anywhere;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .userResult > i {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .userIdentityHeading {
@@ -175,24 +175,24 @@
 .userStatusBadge {
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 700;
   line-height: 1.3;
 }
 
 .userStatusBanned {
   background: rgba(220, 53, 69, 0.14);
-  color: #dc3545;
+  color: var(--danger-fg);
 }
 
 .userStatusActive {
   background: rgba(25, 135, 84, 0.14);
-  color: #198754;
+  color: var(--success-fg);
 }
 
 .userStatusTimeout {
   background: rgba(255, 193, 7, 0.16);
-  color: #a87900;
+  color: var(--warning-fg);
 }
 
 .banActions {
@@ -205,7 +205,7 @@
 
 .banActions small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .timeoutCurrent {
@@ -218,7 +218,7 @@
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .timeoutCurrent strong {
@@ -228,7 +228,7 @@
 .timeoutForm > p {
   margin: 0 0 18px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
 }
 
@@ -244,7 +244,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .timeoutDuration {
@@ -308,13 +308,13 @@
 .featureSection h3 {
   margin: 0;
   color: var(--text-primary);
-  font-size: 17px;
+  font-size: var(--fs-18);
 }
 
 .passwordSection > p {
   margin: 6px 0 16px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .featureSection > .sectionHeading {
@@ -346,7 +346,7 @@
   padding-bottom: 8px;
   border-bottom: 1px solid var(--border-color);
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .featureList {
@@ -400,17 +400,17 @@
   place-items: center;
   flex-shrink: 0;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .privilegedBadge {
   background: rgba(212, 160, 23, 0.15);
-  color: #b8860b;
+  color: var(--warning-fg);
 }
 
 .protectedBadge {
   background: rgba(220, 53, 69, 0.12);
-  color: #dc3545;
+  color: var(--danger-fg);
 }
 
 .protectedFeatureBadge {
@@ -444,12 +444,12 @@
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: #ffffff;
+  background: var(--knob);
   transition: transform var(--transition-fast);
 }
 
 .switchLocked {
-  background: #9ca3af;
+  background: var(--text-faint);
 }
 
 .featureOption input:checked + .switch {
@@ -457,7 +457,7 @@
 }
 
 .featureOption input:checked + .switchLocked {
-  background: #9ca3af;
+  background: var(--text-faint);
 }
 
 .featureOption input:checked + .switch::after {
@@ -478,25 +478,25 @@
 
 .featureText strong {
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .featureText small {
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.45;
 }
 
 .featureText code {
   overflow-wrap: anywhere;
   color: var(--accent);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .emptyFeatures {
   padding: 18px;
   color: var(--text-faint);
-  font-size: 13px;
+  font-size: var(--fs-13);
   text-align: center;
 }
 
@@ -510,7 +510,7 @@
   flex: 1;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
   .timeoutDuration {
     grid-template-columns: 1fr;
     gap: 0;
@@ -559,7 +559,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--fs-12);
   cursor: pointer;
 }
 
@@ -626,10 +626,10 @@
 
 .profilePhoto strong {
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .profilePhoto small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
