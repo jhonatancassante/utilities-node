@@ -2,6 +2,7 @@ import {
   SOURCE_ATLAS_OF_ARTON,
   SOURCE_GODS_OF_ARTON,
   SOURCE_HEROES_OF_ARTON,
+  SOURCE_MINOR_GODS,
   SOURCE_BASE_BOOK,
   SOURCE_THREATS_OF_ARTON,
   allSourceIds,
@@ -43,6 +44,7 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
       SOURCE_ATLAS_OF_ARTON,
       SOURCE_GODS_OF_ARTON,
       SOURCE_HEROES_OF_ARTON,
+      SOURCE_MINOR_GODS,
     ]);
   });
 

@@ -1,0 +1,27 @@
+/* Duas opções lado a lado em telas largas, uma sobre a outra nas pequenas. */
+.devotionToggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  margin-bottom: 14px;
+}
+
+.ancientGods {
+  margin-top: 16px;
+}
+
+@media (max-width: 600px) {
+  .devotionToggles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Folga entre o texto da divindade e a chave de deus menor. */
+.minorGod {
+  margin-top: 14px;
+}
+
+/* Dentro da subseção o texto de apoio sobe 5px; o padding compensa. */
+.fundamentalistNote {
+  padding-top: 18px;
+}

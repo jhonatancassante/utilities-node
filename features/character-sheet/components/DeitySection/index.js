@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import CheckboxField from "@/components/CheckboxField";
 import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
@@ -25,6 +27,7 @@ import SheetSection, {
   SheetHelper,
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
+import styles from "./index.module.css";
 
 function DeitySection({ character }) {
   const { draft, actions, view, getFieldErrors, selectedDeity } = character;
@@ -35,7 +38,13 @@ function DeitySection({ character }) {
     getPowerOptions,
   } = view;
   const classIds = Object.keys(character.progression?.classLevels || {});
+  // Filtro só de tela: some com os deuses menores da lista (o deus já
+  // escolhido continua aparecendo).
+  const [onlyMajorGods, setOnlyMajorGods] = useState(false);
   const deityOptions = Object.values(deities)
+    .filter(
+      (deity) => !onlyMajorGods || !deity.minor || deity.id === draft.deityId,
+    )
     .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
     .map((deity) => {
       const eligibility = canChooseDeity({
@@ -63,13 +72,24 @@ function DeitySection({ character }) {
       title="Devoção"
       description="Uma divindade pode conceder poderes e impor obrigações."
     >
-      <CheckboxField
-        checked={Boolean(draft.openDevotions)}
-        onChange={(event) => actions.set("openDevotions", event.target.checked)}
-      >
-        Devoções abertas (regra opcional): qualquer divindade, independente de
-        raça ou classe
-      </CheckboxField>
+      <div className={styles.devotionToggles}>
+        <CheckboxField
+          checked={Boolean(draft.openDevotions)}
+          hint="Qualquer divindade, independente de raça ou classe"
+          onChange={(event) =>
+            actions.set("openDevotions", event.target.checked)
+          }
+        >
+          Devoções abertas (regra opcional)
+        </CheckboxField>
+        <CheckboxField
+          checked={onlyMajorGods}
+          hint="Mostra só os vinte deuses maiores na lista"
+          onChange={(event) => setOnlyMajorGods(event.target.checked)}
+        >
+          Ocultar deuses menores
+        </CheckboxField>
+      </div>
       <PowerChoiceList
         label="Divindade"
         name="Divindade"
@@ -110,8 +130,10 @@ function DeitySection({ character }) {
           Lema: “{deityProfiles[draft.deityId].motto}”
         </SheetHelper>
       )}
-      <MinorGodFields draft={draft} actions={actions} />
-      <details>
+      <div className={styles.minorGod}>
+        <MinorGodFields draft={draft} actions={actions} />
+      </div>
+      <details className={styles.ancientGods}>
         <summary>Antigos Deuses (só história, sem poderes)</summary>
         {ancientGods.map((god) => (
           <SheetHelper key={god.id}>
@@ -309,15 +331,17 @@ function FundamentalistFields({ character }) {
       </CheckboxField>
       {draft.fundamentalist && (
         <>
-          <SheetHelper>
-            {reward?.type === "granted"
-              ? "Recebe um poder concedido adicional. Violar um dogma tem as mesmas consequências de violar as Obrigações & Restrições, e só a arma preferida da divindade pode ser usada."
-              : `Em vez de poder concedido, recebe um ${
-                  reward?.categories
-                    ? "poder de combate ou de destino"
-                    : "poder geral"
-                } à escolha (devoção ${BROAD_DEVOTION_NAMES[broad] || ""}).`}
-          </SheetHelper>
+          <div className={styles.fundamentalistNote}>
+            <SheetHelper>
+              {reward?.type === "granted"
+                ? "Recebe um poder concedido adicional. Violar um dogma tem as mesmas consequências de violar as Obrigações & Restrições, e só a arma preferida da divindade pode ser usada."
+                : `Em vez de poder concedido, recebe um ${
+                    reward?.categories
+                      ? "poder de combate ou de destino"
+                      : "poder geral"
+                  } à escolha (devoção ${BROAD_DEVOTION_NAMES[broad] || ""}).`}
+            </SheetHelper>
+          </div>
           {reward?.type === "granted" && !ownKind && (
             <SelectField
               label="Dogma"

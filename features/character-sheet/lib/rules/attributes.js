@@ -277,7 +277,16 @@ export function validateKhalmyrAttributes(values) {
   return { valid: errors.length === 0, errors };
 }
 
+// Ponto de partida do método Khalmyr: todos os atributos em 0, para o
+// jogador distribuir os valores onde quiser. O 0 não se esgota; os demais
+// valores só podem ser usados na quantidade que o método dá.
 export const KHALMYR_DEFAULT_ASSIGNMENT = Object.freeze(
+  Object.fromEntries(attributes.names.map((name) => [name, 0])),
+);
+
+// Uma distribuição válida de exemplo (3, 3, 2, 1, 0 e –1 na ordem dos
+// atributos), usada em testes e como referência.
+export const KHALMYR_EXAMPLE_ASSIGNMENT = Object.freeze(
   Object.fromEntries(
     attributes.names.map((name, index) => [
       name,
@@ -286,23 +295,62 @@ export const KHALMYR_DEFAULT_ASSIGNMENT = Object.freeze(
   ),
 );
 
-// Atribui `value` a `attribute` no método Khalmyr. Se o valor já está em uso
-// em quantidade esgotada, troca com o atributo que o tem (que recebe o valor
-// anterior), mantendo sempre a distribuição válida.
-export function assignKhalmyrValue(baseAttributes, attribute, value) {
-  const previous = baseAttributes[attribute];
+// Quantas vezes `value` ainda pode ser usado, sem contar o atributo
+// `ignoredAttribute` (que está sendo editado). O 0 nunca se esgota.
+function countAvailableKhalmyrValue(baseAttributes, value, ignoredAttribute) {
+  if (value === 0) {
+    return Infinity;
+  }
 
-  if (!attributes.khalmyrValues.includes(value) || previous === value) {
+  const total = attributes.khalmyrValues.filter(
+    (candidate) => candidate === value,
+  ).length;
+  const used = attributes.names.filter(
+    (name) => name !== ignoredAttribute && baseAttributes[name] === value,
+  ).length;
+
+  return total - used;
+}
+
+// Valores que o atributo pode receber agora: o 0, o valor que já tem e os que
+// ainda sobram na distribuição, do maior para o menor.
+export function getKhalmyrAvailableValues(baseAttributes, attribute) {
+  return [...new Set(attributes.khalmyrValues)]
+    .filter(
+      (value) =>
+        countAvailableKhalmyrValue(baseAttributes, value, attribute) > 0,
+    )
+    .sort((first, second) => second - first);
+}
+
+// Valores ainda não distribuídos (ex.: [3, 1]), exceto o 0, que o jogador
+// pode deixar em qualquer atributo restante.
+export function getKhalmyrRemainingValues(baseAttributes) {
+  const remaining = [...attributes.khalmyrValues].filter(
+    (value) => value !== 0,
+  );
+
+  for (const name of attributes.names) {
+    const index = remaining.indexOf(baseAttributes?.[name]);
+
+    if (baseAttributes?.[name] !== 0 && index !== -1) {
+      remaining.splice(index, 1);
+    }
+  }
+
+  return remaining.sort((first, second) => second - first);
+}
+
+// Atribui `value` a `attribute` no método Khalmyr. Só aceita valores do método
+// e que ainda estejam disponíveis; o 0 pode ser repetido para redistribuir.
+export function assignKhalmyrValue(baseAttributes, attribute, value) {
+  if (
+    !attributes.khalmyrValues.includes(value) ||
+    baseAttributes[attribute] === value ||
+    countAvailableKhalmyrValue(baseAttributes, value, attribute) <= 0
+  ) {
     return baseAttributes;
   }
 
-  const holder = attributes.names.find(
-    (name) => name !== attribute && baseAttributes[name] === value,
-  );
-
-  return {
-    ...baseAttributes,
-    [attribute]: value,
-    ...(holder ? { [holder]: previous } : {}),
-  };
+  return { ...baseAttributes, [attribute]: value };
 }
