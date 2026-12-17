@@ -30,6 +30,7 @@ import {
 } from "./data/class-powers/index.js";
 import { getClassLevelFeatures } from "./data/class-progressions.js";
 import { classes } from "./data/classes.js";
+import { getDevotionClassId } from "./data/class-variants.js";
 import { deities } from "./data/deities.js";
 import { generalPowers } from "./data/general-powers.js";
 import { grantedPowers } from "./data/granted-powers.js";
@@ -45,6 +46,11 @@ import { skills } from "./data/skills.js";
 import { spells } from "./data/spells/index.js";
 import { racePowers } from "./data/race-powers.js";
 import { tormentaPowers } from "./data/tormenta-powers.js";
+import {
+  collectTrainerBuild,
+  getTrainerFeatureChoices,
+  trainerMascots,
+} from "./trainer.js";
 import { calculateEquipmentLoad } from "./equipment.js";
 import {
   collectOwnedRacePowers,
@@ -64,6 +70,7 @@ import {
   mergeOriginEffects,
 } from "./origin-effects.js";
 import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
+import { getAgeEffects, getBlockedAttributeIncreases } from "./age.js";
 import {
   getDivineGiftEffects,
   getMiracleCircle,
@@ -227,6 +234,8 @@ const requiredPowerOptions = {
   "foco-em-pericia": ["skillId"],
   "magic-trick": ["spellId"],
   prayer: ["spellId"],
+  mascot: ["mascotId"],
+  "teach-trick": ["teachedTrick"],
 };
 
 function getPowerCatalog(type) {
@@ -269,6 +278,7 @@ function validatePowerChoice({
   selectedPowers,
   selectedClassPowers = [],
   attributeIncreaseSelections = {},
+  blockedAttributeIncreases = [],
   racePowerContext = null,
 }) {
   if (
@@ -391,6 +401,7 @@ function validatePowerChoice({
     companionType: Object.keys(druidAnimalCompanionTypes),
     formId: Object.keys(druidWildShapeForms),
     spellId: spells.map(({ id }) => id),
+    mascotId: Object.keys(trainerMascots),
   };
   for (const [optionKey, validValues] of Object.entries(validOptionValues)) {
     if (
@@ -490,6 +501,10 @@ function validatePowerChoice({
       return "Escolha um atributo válido para o poder Aumento de Atributo.";
     }
 
+    if (blockedAttributeIncreases.includes(attributeId)) {
+      return "Pela idade do personagem, o poder Aumento de Atributo não pode ser usado em Força, Destreza ou Constituição.";
+    }
+
     const tier = getCharacterTier(character.level);
     if (attributeIncreaseSelections[tier.id]?.[attributeId]) {
       return `Aumento de Atributo só pode aumentar o mesmo atributo uma vez por patamar (${tier.label}).`;
@@ -513,6 +528,9 @@ export function validateCharacterProgression({
   gender,
   specialDevoteeGroup,
   lenaClericHasGivenBirth = false,
+  openDevotions = false,
+  ageBracket = "young",
+  ageComplications = [],
   classChoices = {},
   primaryClassId,
   trainedSkills = [],
@@ -786,6 +804,24 @@ export function validateCharacterProgression({
       });
     }
 
+    const variantChoice = classes[entry.classId]?.featureChoice;
+
+    if (variantChoice && classLevel === variantChoice.level) {
+      const selected = featureChoices[variantChoice.id];
+
+      if (!variantChoice.options.some(({ id }) => id === selected)) {
+        errors.push(
+          `Nível ${characterLevel}: escolha ${variantChoice.label} (${classes[entry.classId].name}).`,
+        );
+      }
+      classFeatureChoicesByLevel.push({
+        characterLevel,
+        classId: entry.classId,
+        classLevel,
+        variantChoice: { id: variantChoice.id, value: selected },
+      });
+    }
+
     if (entry.classId === "knight" && classLevel === 5) {
       if (!["bastion", "mount"].includes(featureChoices.knightPath)) {
         errors.push(
@@ -819,6 +855,7 @@ export function validateCharacterProgression({
     }
 
     if (classLevel === 1) {
+      const devotionClassId = getDevotionClassId(entry.classId, classes);
       if (entry.power) {
         errors.push(
           `O primeiro nível em ${classes[entry.classId].name} não concede escolha de poder de classe.`,
@@ -829,37 +866,37 @@ export function validateCharacterProgression({
           "Não há opções de poder para o primeiro nível de uma classe.",
         );
       }
-      if (entry.classId === "paladin" && !deity && !worshipGood) {
+      if (devotionClassId === "paladin" && !deity && !worshipGood) {
         errors.push(
           "O primeiro nível de paladino exige uma divindade ou o culto ao bem.",
         );
       }
-      if (entry.classId === "paladin" && deity && worshipGood) {
+      if (devotionClassId === "paladin" && deity && worshipGood) {
         errors.push(
           "O Paladino deve escolher uma divindade ou cultuar o bem, não ambos.",
         );
       }
-      if (entry.classId === "cleric" && !deity && !worshipPantheon) {
+      if (devotionClassId === "cleric" && !deity && !worshipPantheon) {
         errors.push(
           "O primeiro nível de clérigo exige devoção a uma divindade ou ao Panteão.",
         );
       }
-      if (entry.classId === "friar" && !deity && !worshipPantheon) {
+      if (devotionClassId === "friar" && !deity && !worshipPantheon) {
         errors.push(
           "O primeiro nível de frade exige devoção a uma divindade ou ao Panteão.",
         );
       }
-      if (entry.classId === "friar" && deity && worshipPantheon) {
+      if (devotionClassId === "friar" && deity && worshipPantheon) {
         errors.push(
           "O Frade deve escolher uma divindade ou cultuar o Panteão, não ambos.",
         );
       }
-      if (entry.classId === "druid" && !deity && !worshipArton) {
+      if (devotionClassId === "druid" && !deity && !worshipArton) {
         errors.push(
           "O primeiro nível de druida exige devoção a uma divindade ou a Arton.",
         );
       }
-      if (entry.classId === "cleric" && deity && worshipPantheon) {
+      if (devotionClassId === "cleric" && deity && worshipPantheon) {
         errors.push(
           "O Clérigo deve escolher uma divindade ou cultuar o Panteão, não ambos.",
         );
@@ -899,6 +936,12 @@ export function validateCharacterProgression({
       },
       {},
     );
+    if (classLevels.trainer) {
+      classFeatureChoices.trainer = {
+        ...(classFeatureChoices.trainer || {}),
+        ...getTrainerFeatureChoices(levels.slice(0, index + 1)),
+      };
+    }
 
     const character = {
       level: characterLevel,
@@ -912,6 +955,11 @@ export function validateCharacterProgression({
       ),
       classFeatures: currentProgression.classFeatures,
       classFeatureChoices,
+      bloodlineId: classChoices.arcanist?.bloodlineId,
+      worshipArton,
+      specialDevoteeGroup,
+      raceId,
+      raceChoices,
       maximumSpellCircle: Math.max(
         currentProgression.maximumSpellCircle,
         getMiracleCircle(
@@ -957,6 +1005,7 @@ export function validateCharacterProgression({
       selectedPowers,
       selectedClassPowers: selectedClassPowersByClass[entry.classId] || [],
       attributeIncreaseSelections,
+      blockedAttributeIncreases: getBlockedAttributeIncreases(ageBracket),
       racePowerContext: {
         raceId,
         raceChoices,
@@ -1152,12 +1201,41 @@ export function validateCharacterProgression({
     0,
   );
 
-  if (worshipGood && !classLevels.paladin) {
+  // Variantes seguem a devoção da classe básica (Ermitão como Druida, Santo
+  // como Paladino); o Usurpador não admite devoção.
+  const devotionLevels = {};
+  for (const [classId, level] of Object.entries(classLevels)) {
+    const devotionClassId = getDevotionClassId(classId, classes);
+
+    if (devotionClassId) {
+      devotionLevels[devotionClassId] =
+        (devotionLevels[devotionClassId] || 0) + level;
+    }
+  }
+  for (const classId of Object.keys(classLevels)) {
+    const baseClassId = classes[classId]?.baseClassId;
+
+    if (baseClassId && classLevels[baseClassId]) {
+      errors.push(
+        `${classes[classId].name} é uma variante de ${classes[baseClassId].name}: não é possível combinar as duas classes.`,
+      );
+    }
+  }
+  if (
+    classLevels.usurper &&
+    (deity || worshipGood || worshipPantheon || worshipArton)
+  ) {
+    errors.push(
+      "O Usurpador não pode ter devoção a divindades nem a formas de culto.",
+    );
+  }
+
+  if (worshipGood && !devotionLevels.paladin) {
     errors.push("Cultuar o bem é uma opção exclusiva do Paladino.");
   }
   if (
     worshipPantheon &&
-    !BROAD_DEVOTION_CLASS_IDS.pantheon.some((id) => classLevels[id])
+    !BROAD_DEVOTION_CLASS_IDS.pantheon.some((id) => devotionLevels[id])
   ) {
     errors.push(
       "Cultuar o Panteão é uma opção exclusiva do Clérigo e do Frade.",
@@ -1165,7 +1243,7 @@ export function validateCharacterProgression({
   }
   if (worshipPantheon && !["positive", "negative"].includes(pantheonEnergy)) {
     errors.push(
-      `Escolha a energia que o ${!classLevels.cleric && classLevels.friar ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
+      `Escolha a energia que o ${!devotionLevels.cleric && devotionLevels.friar ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
     );
   }
   if (!worshipPantheon && pantheonEnergy) {
@@ -1178,7 +1256,7 @@ export function validateCharacterProgression({
   }
   errors.push(
     ...validateDevotionExtras({
-      classIds: Object.keys(classLevels),
+      classIds: Object.keys(devotionLevels),
       deityId: deity || "",
       worshipPantheon,
       worshipGood,
@@ -1207,9 +1285,9 @@ export function validateCharacterProgression({
       const requiredDeityPowerCount = getRequiredGrantedPowerCount({
         deity: selectedDeity,
         hasTwoPowers: Boolean(
-          classLevels.cleric ||
-          classLevels.friar ||
-          classLevels.druid ||
+          devotionLevels.cleric ||
+          devotionLevels.friar ||
+          devotionLevels.druid ||
           hasSecondGrantedPowerFeature,
         ),
         fundamentalist,
@@ -1234,10 +1312,11 @@ export function validateCharacterProgression({
         deityId: deity,
         raceId,
         lineage: raceChoices?.lineage,
-        classIds: Object.keys(classLevels),
+        classIds: Object.keys(devotionLevels),
         gender,
         specialDevoteeGroup,
         lenaClericHasGivenBirth,
+        openDevotions,
       });
       if (!eligibility.eligible) {
         errors.push(eligibility.reason);
@@ -1253,6 +1332,9 @@ export function validateCharacterProgression({
         deity,
         grantedPowers: deityPowers,
         classFeatures: classFeaturesByLevel.flatMap(({ features }) => features),
+        bloodlineId: classChoices.arcanist?.bloodlineId,
+        worshipArton,
+        specialDevoteeGroup,
         classPaths: Object.fromEntries(
           Object.entries(classChoices).map(([id, choices]) => [
             id,
@@ -1435,21 +1517,27 @@ export function validateCharacterProgression({
 
       const originEffects = combineOriginEffects(
         combineOriginEffects(
-          getOriginEffects(originId, originSelections, {
-            trainedSkills: effectiveTrainedSkills,
-            raceId,
-          }),
-          getGrantedPowerEffects(
-            [...(deity ? deityPowers : []), ...bloodlineGrantedPowerIds],
-            {
-              level: levels.length,
-              attributes: effectiveAttributes,
-            },
+          combineOriginEffects(
+            getOriginEffects(originId, originSelections, {
+              trainedSkills: effectiveTrainedSkills,
+              raceId,
+            }),
+            getGrantedPowerEffects(
+              [...(deity ? deityPowers : []), ...bloodlineGrantedPowerIds],
+              {
+                level: levels.length,
+                attributes: effectiveAttributes,
+              },
+            ),
           ),
+          getSuraggelHeritageEffects(raceId, raceChoices, {
+            level: levels.length,
+          }),
         ),
-        getSuraggelHeritageEffects(raceId, raceChoices, {
-          level: levels.length,
-        }),
+        getAgeEffects(
+          { ageBracket, ageComplications },
+          { level: levels.length },
+        ),
       );
       const raceEffects = mergeOriginEffects(
         getRacePowerEffects(
@@ -1531,9 +1619,9 @@ export function validateCharacterProgression({
             deity ? deities[deity] : null,
             characterLevel,
             Boolean(
-              classLevels.cleric ||
-              classLevels.friar ||
-              classLevels.druid ||
+              devotionLevels.cleric ||
+              devotionLevels.friar ||
+              devotionLevels.druid ||
               classFeaturesByLevel.some(({ features }) =>
                 features.includes("blessed"),
               ),
@@ -1711,9 +1799,17 @@ export function validateCharacterProgression({
     }
   }
 
+  const trainerBuild = classLevels.trainer
+    ? collectTrainerBuild(levels.slice(0, 20))
+    : null;
+  if (trainerBuild) {
+    errors.push(...trainerBuild.errors);
+  }
+
   return {
     valid: errors.length === 0,
     errors: [...new Set(errors)],
+    trainerBuild,
     characterLevel,
     primaryClassId: effectivePrimaryClassId || null,
     classLevels,

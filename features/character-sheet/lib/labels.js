@@ -1,3 +1,4 @@
+import { heroesOfArtonRacePowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/race-powers.js";
 import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
 import {
   distinctionPowers,
@@ -83,9 +84,26 @@ export const RACE_CHOICE_LABELS = Object.freeze({
   golemSize: "Tamanho (Golens Despertos)",
   familiarId: "Tipo de familiar",
   sacredSpell: "Magia da Fonte Sagrada",
+  duendeNature: "Natureza do duende",
+  duendeSize: "Tamanho do duende",
+  animalAttribute: "Atributo da natureza animal (+1)",
+  fairyGifts: "Presentes de Magia e de Caos",
 });
 
 export const RACE_CHOICE_VALUE_LABELS = Object.freeze({
+  ...Object.fromEntries(
+    Object.values(heroesOfArtonRacePowers).map(({ id, name }) => [id, name]),
+  ),
+  animal: "Animal",
+  vegetable: "Vegetal",
+  mineral: "Mineral",
+  tiny: "Minúsculo",
+  strength: "Força",
+  dexterity: "Destreza",
+  constitution: "Constituição",
+  intelligence: "Inteligência",
+  wisdom: "Sabedoria",
+  charisma: "Carisma",
   ...Object.fromEntries(suraggelHeritages.map(({ id, name }) => [id, name])),
   aggelus: "Aggelus",
   sulfure: "Sulfure",

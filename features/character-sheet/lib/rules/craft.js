@@ -20,6 +20,9 @@ export const CRAFT_OPTIONS = Object.freeze([
   { id: "painter", name: "Pintor" },
   { id: "miner", name: "Minerador" },
   { id: "tattooist", name: "Tatuador" },
+  { id: "barber", name: "Barbeiro" },
+  { id: "leatherworker", name: "Coureiro" },
+  { id: "servant", name: "Serviçal" },
 ]);
 
 const strip = (value) =>
@@ -48,6 +51,9 @@ const ALIASES = {
   painter: ["pintor"],
   miner: ["minerador", "mineiro"],
   tattooist: ["tatuador"],
+  barber: ["barbeiro"],
+  leatherworker: ["coureiro"],
+  servant: ["servical"],
 };
 
 const ALIAS_TO_ID = new Map(

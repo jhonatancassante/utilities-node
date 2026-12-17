@@ -1,4 +1,4 @@
-import { atlasOrigins } from "./data/books/atlas-de-arton/origins.js";
+import { specialOrigins } from "./data/special-origins.js";
 import { races, resolveRaceVariant } from "./data/races.js";
 import { spells } from "./data/spells/index.js";
 import {
@@ -9,13 +9,16 @@ import {
 import { classes } from "./data/classes.js";
 import { getSuraggelHeritage } from "./suraggel-heritage.js";
 import { grantedPowers } from "./data/granted-powers.js";
+import { distinctionPowers } from "./data/books/deuses-de-arton/distinctions/index.js";
+import { racePowers } from "./data/race-powers.js";
+import { ELEMENTAL_AFFINITIES } from "./data/books/herois-de-arton/race-powers.js";
 
 // Magias que a raça ou a origem concedem. Não entram no limite de magias
 // conhecidas da classe: a ficha as lista à parte, com o atributo-chave e a CD
 // quando o texto define o atributo.
 
 const originsById = Object.fromEntries(
-  atlasOrigins.map((origin) => [origin.id, origin]),
+  specialOrigins.map((origin) => [origin.id, origin]),
 );
 
 const findSpell = (spellId) => spells.find(({ id }) => id === spellId) || null;
@@ -86,6 +89,9 @@ export function getGrantedSpells({
   originId,
   originSelections = {},
   deityPowerIds = [],
+  racePowerChoices = [],
+  classLevels = {},
+  distinctionPowerIds = [],
 } = {}) {
   const granted = [];
   const add = (entry, source, sourceName) => {
@@ -134,6 +140,56 @@ export function getGrantedSpells({
       "race",
       heritage.name,
     );
+  }
+
+  // Presentes do duende que permitem lançar magias (Heróis de Arton, p. 9).
+  for (const { id, options } of racePowerChoices) {
+    const power = racePowers[id];
+    const affinity = ELEMENTAL_AFFINITIES[options?.element];
+    const spellIds =
+      id === "elemental-affinity" && affinity
+        ? affinity.spells
+        : power?.grantedSpells || [];
+
+    for (const spellId of spellIds) {
+      add(
+        {
+          spellId,
+          attribute: "charisma",
+          notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
+        },
+        "power",
+        power.name,
+      );
+    }
+  }
+
+  // Magias simuladas das classes variantes de Heróis de Arton.
+  for (const [classId, level] of Object.entries(classLevels)) {
+    const characterClass = classes[classId];
+
+    for (const entry of characterClass?.grantedSpells || []) {
+      if (level >= (entry.minLevel || 1)) {
+        add({ ...entry, notes: [entry.note] }, "class", characterClass.name);
+      }
+    }
+  }
+
+  // Poderes de distinção que ensinam magias (ex.: Criar Armadilha Mágica).
+  for (const powerId of new Set(distinctionPowerIds)) {
+    const power = distinctionPowers[powerId];
+
+    for (const spellId of power?.grantedSpells || []) {
+      add(
+        {
+          spellId,
+          attribute: null,
+          notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
+        },
+        "power",
+        power.name,
+      );
+    }
   }
 
   const origin = originsById[originId];

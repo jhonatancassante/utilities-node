@@ -117,14 +117,18 @@ export function calculateEquipmentEffects({
   let armorPenalty = 0;
   let manaBonus = 0;
   let wornCount = 0;
-  let handsUsed = shield ? 1 : 0;
+  let handsUsed = shield ? shield.shieldHands || 1 : 0;
   const wornLimit =
     WORN_ITEM_LIMIT +
     (generalPowerIds.includes("costas-largas") ? 1 : 0) +
     extraWornItems;
 
   if (shield) {
-    notes.push(`${shield.name} ocupa uma das mãos.`);
+    notes.push(
+      shield.shieldHands === 2
+        ? `${shield.name} ocupa as duas mãos.`
+        : `${shield.name} ocupa uma das mãos.`,
+    );
   }
 
   // Armadura e escudo equipados também podem conceder bônus de perícia.
@@ -132,6 +136,8 @@ export function calculateEquipmentEffects({
     for (const [skillId, amount] of Object.entries(piece?.skillBonuses || {})) {
       addTo(skillBonuses, skillId, amount);
     }
+    combat.damageReduction += piece?.damageReduction || 0;
+    combat.magicResistance += piece?.magicResistance || 0;
   }
 
   // Efeitos de itens litúrgicos que só valem para devotos do deus do item.

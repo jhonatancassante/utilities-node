@@ -1,3 +1,4 @@
+import { heroesOfArtonItemImprovements } from "./books/herois-de-arton/item-improvements.js";
 import { godsOfArtonItemImprovements } from "./books/deuses-de-arton/item-improvements.js";
 import { threatsOfArtonItemImprovements } from "./books/ameacas-de-arton/item-improvements.js";
 
@@ -89,6 +90,7 @@ const baseItemImprovements = [
   {
     id: "discreet",
     name: "Discreto",
+    incompatible: ["crested"],
     categories: ["weapon", "armor", "shield", "tool", "clothing", "esoteric"],
     effect: {
       spaces: -1,
@@ -261,4 +263,5 @@ export const itemImprovements = Object.freeze([
   ...baseItemImprovements,
   ...threatsOfArtonItemImprovements,
   ...godsOfArtonItemImprovements,
+  ...heroesOfArtonItemImprovements,
 ]);

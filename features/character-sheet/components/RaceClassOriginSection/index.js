@@ -1,8 +1,10 @@
+import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ClassSection from "@/features/character-sheet/components/ClassSection";
 import { sortedOptions } from "@/features/character-sheet/lib/creation-view.js";
 import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.js";
 import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
@@ -15,7 +17,7 @@ import SheetSection, {
 // Origens regionais mostram a região no nome (também vale para a busca).
 const originOptions = origins
   .map((origin) =>
-    origin.regional
+    origin.regional && origin.regions.length
       ? { ...origin, name: `${origin.name} (${origin.regions.join(", ")})` }
       : origin,
   )
@@ -29,6 +31,13 @@ function RaceClassOriginSection({ character }) {
       title="Raça, classe e origem"
       description="Defina de onde veio e como enfrentará o mundo."
     >
+      <CheckboxField
+        checked={Boolean(draft.openRaces)}
+        onChange={(event) => actions.set("openRaces", event.target.checked)}
+      >
+        Raças abertas (regra opcional): aplique os modificadores de atributo da
+        raça onde quiser
+      </CheckboxField>
       <SheetFieldGrid>
         <PowerChoiceList
           label="Raça"
@@ -50,19 +59,20 @@ function RaceClassOriginSection({ character }) {
           selected={draft.classId}
           onChange={actions.changeClass}
         />
-        {raceAllowsOrigin(draft.raceId) && (
-          <PowerChoiceList
-            label="Origem"
-            name="Origem"
-            errorId="origin-selection-error"
-            error={getFieldErrors("escolha uma origem").join(" ")}
-            emptyLabel="Selecione uma origem"
-            allowEmpty={false}
-            options={originOptions}
-            selected={draft.originId}
-            onChange={actions.changeOrigin}
-          />
-        )}
+        {raceAllowsOrigin(draft.raceId) &&
+          ageAllowsOrigin(draft.ageBracket) && (
+            <PowerChoiceList
+              label="Origem"
+              name="Origem"
+              errorId="origin-selection-error"
+              error={getFieldErrors("escolha uma origem").join(" ")}
+              emptyLabel="Selecione uma origem"
+              allowEmpty={false}
+              options={originOptions}
+              selected={draft.originId}
+              onChange={actions.changeOrigin}
+            />
+          )}
         {draft.classId === "arcanist" && (
           <SelectField
             label="Caminho do Arcanista"

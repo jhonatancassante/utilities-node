@@ -1,4 +1,5 @@
 import { SOURCE_BASE_BOOK } from "./sources.js";
+import { heroesGeneralPowers } from "./books/herois-de-arton/general-powers/index.js";
 
 const entries = [
   [
@@ -494,8 +495,8 @@ const powerDescriptions = {
     "Permite usar Ofício (alquimista) para fabricar poções de magias conhecidas de 1º ou 2º círculo.",
 };
 
-export const generalPowers = Object.freeze(
-  Object.fromEntries(
+export const generalPowers = Object.freeze({
+  ...Object.fromEntries(
     entries.map(([id, name, category, requirements]) => [
       id,
       {
@@ -509,4 +510,5 @@ export const generalPowers = Object.freeze(
       },
     ]),
   ),
-);
+  ...heroesGeneralPowers,
+});

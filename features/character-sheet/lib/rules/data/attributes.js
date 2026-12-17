@@ -33,6 +33,8 @@ export const attributes = Object.freeze({
     4: 7,
   },
   pointBuyStartingPoints: 10,
+  // Método Khalmyr (Heróis de Arton, p. 281): valores fixos, sem rolagem.
+  khalmyrValues: [3, 3, 2, 1, 0, -1],
   rollTable: [
     { minimum: 3, maximum: 7, value: -2 },
     { minimum: 8, maximum: 9, value: -1 },

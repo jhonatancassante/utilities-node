@@ -1,3 +1,4 @@
+import { heroesOfArtonArmors } from "./books/herois-de-arton/armors.js";
 import { threatsOfArtonArmors } from "./books/ameacas-de-arton/armors.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
@@ -128,4 +129,8 @@ const baseArmors = [
   },
 ];
 
-export const armors = Object.freeze([...baseArmors, ...threatsOfArtonArmors]);
+export const armors = Object.freeze([
+  ...baseArmors,
+  ...threatsOfArtonArmors,
+  ...heroesOfArtonArmors,
+]);

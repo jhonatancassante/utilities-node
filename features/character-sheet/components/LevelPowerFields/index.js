@@ -23,8 +23,56 @@ import {
   extraPowerOptions,
 } from "@/features/character-sheet/lib/progression-options.js";
 import GiftOptionFields from "@/features/character-sheet/components/GiftOptionFields";
+import { TrainerTrickSelect } from "@/features/character-sheet/components/TrainerCompanionFields";
+import {
+  buildTeachedTrickValue,
+  collectTrainerBuild,
+} from "@/features/character-sheet/lib/rules/trainer.js";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
+
+function TeachTrickFields({ companions, value, onChange }) {
+  const [companion = "0", trickId = "", ...rest] = value.split(":");
+  const option = rest.join(":") || undefined;
+
+  return (
+    <>
+      <SelectField
+        label="Melhor amigo que aprende o truque"
+        compact
+        value={companion}
+        onChange={(event) =>
+          onChange(
+            buildTeachedTrickValue({
+              companion: event.target.value,
+              trickId,
+              option,
+            }),
+          )
+        }
+      >
+        {companions.map((_, position) => (
+          <option key={position} value={String(position)}>
+            Melhor amigo {position + 1}
+          </option>
+        ))}
+      </SelectField>
+      <TrainerTrickSelect
+        label="Truque adicional"
+        value={trickId ? { id: trickId, option } : {}}
+        onChange={(next) =>
+          onChange(
+            buildTeachedTrickValue({
+              companion,
+              trickId: next.id,
+              option: next.option,
+            }),
+          )
+        }
+      />
+    </>
+  );
+}
 
 function LevelPowerFields({ progress, level }) {
   const {
@@ -200,6 +248,17 @@ function LevelPowerFields({ progress, level }) {
                 {barbarianTotems[entry.power.options.totemId]?.spell}
               </ProgressionNote>
             )}
+          {entry.power?.id === "teach-trick" && (
+            <TeachTrickFields
+              companions={
+                collectTrainerBuild(levels.slice(0, index)).companions
+              }
+              value={entry.power?.options?.teachedTrick || ""}
+              onChange={(value) =>
+                updatePowerOption(index, "teachedTrick", value)
+              }
+            />
+          )}
           {extraPowerOptions[entry.power?.id] && (
             <SelectField
               label={extraPowerOptions[entry.power.id].label}

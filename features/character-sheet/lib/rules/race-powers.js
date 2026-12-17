@@ -290,6 +290,10 @@ export function getRacePowerEffects(owned = []) {
     result.additionalMana += effect.additionalMana || 0;
     result.extraWornItem += effect.extraWornItem || 0;
     result.flight ||= effect.flight || null;
+    for (const [skillId, amount] of Object.entries(effect.skillBonuses || {})) {
+      result.skillBonuses[skillId] =
+        (result.skillBonuses[skillId] || 0) + amount;
+    }
     result.loadAttribute ||= effect.loadAttribute || null;
 
     // Ex-Familiar: o motor aplica o que depende só de números (Gato, Sapo e

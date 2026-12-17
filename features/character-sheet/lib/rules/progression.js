@@ -206,6 +206,10 @@ export function calculateMulticlassStats({
     0,
   );
 
+  // Sangue Élfico do meio-elfo: +1 PM a cada nível ímpar (incluindo o 1º).
+  maximumMana +=
+    (race?.traits?.manaPerOddLevel || 0) * Math.ceil(characterLevel / 2);
+
   const hasVitality = generalPowerIds.includes("vitalidade");
   const hasIronWill = generalPowerIds.includes("vontade-de-ferro");
   const hasDodge = generalPowerIds.includes("esquiva");

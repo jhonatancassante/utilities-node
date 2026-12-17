@@ -3,6 +3,8 @@
 // ordem, que casar fica com o erro). Erros que nenhuma etapa reconhece caem na
 // revisão final, então nada passa sem ser notado.
 
+import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.js";
+import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.js";
 import {
   raceAllowsOrigin,
   raceHasCreationChoices,
@@ -19,6 +21,10 @@ export const CREATION_STEPS = Object.freeze([
       "escolha uma raça",
       "raça não encontrada",
       "classe válida",
+      "faixa etária",
+      "complicação de idade",
+      "complicações de idade",
+      "já vi coisas",
       "escolha uma classe",
       "caminho",
     ],
@@ -33,6 +39,7 @@ export const CREATION_STEPS = Object.freeze([
       "resultados rolados",
       "resultado rolado",
       "atributo livre",
+      "distribuição khalmyr",
       "informe os seis atributos",
       "informe somente os seis atributos",
       "distribuição",
@@ -62,6 +69,7 @@ export const CREATION_STEPS = Object.freeze([
     label: "Escolhas da raça",
     terms: [
       "bônus racial",
+      "modificadores raciais abertos",
       "atributos escolhidos",
       "memória póstuma",
       "versátil",
@@ -111,11 +119,19 @@ export const CREATION_STEPS = Object.freeze([
 // origem, e raças sem escolhas próprias (como o anão) não passam pela etapa
 // de escolhas da raça: elas somem do passo a passo e os erros delas caem na
 // revisão.
-export function getCreationSteps(raceId) {
+// Com raças abertas, a etapa de escolhas da raça também aparece nas raças que
+// têm modificadores de atributo fixos, para distribuí-los.
+export function getCreationSteps(
+  raceId,
+  { openRaces = false, ageBracket } = {},
+) {
   return CREATION_STEPS.filter(
     ({ id }) =>
-      (id !== "origin" || raceAllowsOrigin(raceId)) &&
-      (id !== "race" || raceHasCreationChoices(raceId)),
+      (id !== "origin" ||
+        (raceAllowsOrigin(raceId) && ageAllowsOrigin(ageBracket))) &&
+      (id !== "race" ||
+        raceHasCreationChoices(raceId) ||
+        (openRaces && getRaceModifierSlots(raceId).length > 0)),
   );
 }
 

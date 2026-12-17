@@ -1,5 +1,10 @@
-import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
-export const classes = Object.freeze({
+import { createClassVariants } from "./class-variants.js";
+import {
+  SOURCE_BASE_BOOK,
+  SOURCE_GODS_OF_ARTON,
+  SOURCE_HEROES_OF_ARTON,
+} from "./sources.js";
+const baseClasses = {
   arcanist: {
     id: "arcanist",
     source: SOURCE_BASE_BOOK,
@@ -256,6 +261,35 @@ export const classes = Object.freeze({
     proficiencies: ["shields"],
     sourcePage: 66,
   },
+  trainer: {
+    id: "trainer",
+    source: SOURCE_HEROES_OF_ARTON,
+    name: "Treinador",
+    hitPoints: { initial: 12, perLevel: 3 },
+    mana: { perLevel: 4 },
+    trainedSkills: {
+      fixed: ["animalHandling", "will"],
+      choose: 4,
+      chooseFrom: [
+        "athletics",
+        "ride",
+        "diplomacy",
+        "war",
+        "initiative",
+        "intimidation",
+        "insight",
+        "fight",
+        "craft",
+        "perception",
+        "aim",
+        "reflexes",
+        "religion",
+        "survival",
+      ],
+    },
+    proficiencies: [],
+    sourcePage: 16,
+  },
   warrior: {
     id: "warrior",
     source: SOURCE_BASE_BOOK,
@@ -431,4 +465,9 @@ export const classes = Object.freeze({
     proficiencies: ["martial-weapons", "heavy-armor", "shields"],
     sourcePage: 90,
   },
+};
+
+export const classes = Object.freeze({
+  ...baseClasses,
+  ...createClassVariants(baseClasses),
 });

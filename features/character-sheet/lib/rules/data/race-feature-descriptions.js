@@ -1,4 +1,5 @@
 import { threatsOfArtonRaceFeatureDescriptions } from "./books/ameacas-de-arton/race-feature-descriptions.js";
+import { heroesOfArtonRaceFeatureDescriptions } from "./books/herois-de-arton/race-feature-descriptions.js";
 
 const baseRaceFeatureDescriptions = Object.freeze({
   versatile: {
@@ -277,4 +278,5 @@ const baseRaceFeatureDescriptions = Object.freeze({
 export const raceFeatureDescriptions = Object.freeze({
   ...baseRaceFeatureDescriptions,
   ...threatsOfArtonRaceFeatureDescriptions,
+  ...heroesOfArtonRaceFeatureDescriptions,
 });

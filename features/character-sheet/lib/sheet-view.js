@@ -1,3 +1,17 @@
+import {
+  trainerBreathEnergies,
+  trainerCompanionSizes,
+  trainerCompanionTricks,
+  trainerCompanionTypes,
+  trainerManeuvers,
+  trainerMascots,
+  trainerMovementModes,
+  trainerNaturalWeaponTypes,
+} from "./rules/data/books/herois-de-arton/trainer.js";
+import {
+  collectTrainerBuild,
+  getTrainerCompanionSheet,
+} from "./rules/trainer.js";
 import { ecclesiasticalAuthorityByDeity } from "./rules/data/books/deuses-de-arton/ecclesiastical-authority.js";
 import { getFundamentalistDogma } from "./rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
 import { BROAD_DEVOTION_NAMES, getBroadDevotion } from "./rules/devotion.js";
@@ -24,6 +38,11 @@ import {
   parseClassPowerRef,
 } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
+import {
+  ageAllowsOrigin,
+  getAgeEffects,
+  getAgeFeatureEntries,
+} from "@/features/character-sheet/lib/rules/age.js";
 import { getSuraggelHeritageEffects } from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import {
@@ -212,6 +231,7 @@ export function buildPowerGroups({
   devotion = null,
   distinctionIds = [],
   divineStatus = 0,
+  ageEntries = [],
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -326,6 +346,7 @@ export function buildPowerGroups({
   }
 
   powers.push(...distinctionEntries);
+  powers.push(...ageEntries);
 
   if (divineStatus > 0) {
     powers.push({
@@ -499,6 +520,8 @@ const DAMAGE_TYPE_LABELS = Object.freeze({
   piercing: "perfuração",
   bludgeoning: "impacto",
   "slashing/piercing": "corte/perfuração",
+  "bludgeoning/piercing": "impacto/perfuração",
+  acid: "ácido",
 });
 
 const plural = (count, one, many) => (count === 1 ? one : many);
@@ -682,6 +705,8 @@ export function buildEquipmentList(
 }
 
 const RESISTANCE_LABELS = Object.freeze({
+  all: "todos os testes de resistência",
+  mental: "efeitos mentais",
   fear: "medo",
   spirits: "espíritos",
   magic: "magia",
@@ -697,6 +722,7 @@ const REDUCTION_LABELS = Object.freeze({
   darkness: "trevas",
   fire: "fogo",
   acid: "ácido",
+  cut: "corte",
 });
 
 // Resistências e reduções de dano (equipamento e origem) para a aba Defesa.
@@ -789,6 +815,125 @@ export function getCharacterMoney({ initialMoney, originMoneyBonus } = {}) {
     : null;
 }
 
+const COMPANION_SIZE_LABELS = {
+  ...Object.fromEntries(
+    Object.values(trainerCompanionSizes).map(({ id, name }) => [id, name]),
+  ),
+  huge: "Enorme",
+};
+
+function describeTrickOption(trick, option) {
+  if (!option) {
+    return "";
+  }
+  if (trick.option === "movementMode") {
+    return trainerMovementModes[option] || option;
+  }
+  if (trick.option === "maneuver") {
+    return trainerManeuvers[option] || option;
+  }
+  if (trick.option === "energy") {
+    return trainerBreathEnergies[option] || option;
+  }
+  if (trick.option === "spell") {
+    return spellsByName.find(({ id }) => id === option)?.name || option;
+  }
+  if (trick.option === "attributes") {
+    const [major, minor] = option.split("|");
+    return `+2 ${ATTRIBUTE_LABELS[major]}, +1 ${ATTRIBUTE_LABELS[minor]}`;
+  }
+  return option;
+}
+
+// Melhores amigos e mascotes do Treinador (Heróis de Arton, pp. 16–21).
+function buildTrainerCompanions({ draft, progressionSummary, validation }) {
+  const trainerLevel =
+    progressionSummary?.classLevels?.trainer ??
+    (draft.classId === "trainer" ? 1 : 0);
+
+  if (!trainerLevel) {
+    return { companions: [], mascots: [] };
+  }
+
+  const build =
+    progressionSummary?.trainerBuild ??
+    collectTrainerBuild([
+      { classId: "trainer", featureChoices: draft.classFeatureChoices || {} },
+    ]);
+  const attributes =
+    progressionSummary?.effectiveAttributes ?? validation.attributes ?? {};
+  const characterLevel = Math.max(
+    trainerLevel,
+    Object.values(progressionSummary?.classLevels || {}).reduce(
+      (total, level) => total + level,
+      0,
+    ),
+  );
+
+  const companions = build.companions
+    .filter(({ definition }) => definition?.type && definition?.size)
+    .map((companion, index) => {
+      const sheet = getTrainerCompanionSheet(companion, {
+        trainerLevel,
+        characterLevel,
+        trainerCharisma: attributes.charisma || 0,
+        training: build.training,
+      });
+      const signedValue = (value) => (value >= 0 ? `+${value}` : `${value}`);
+      const weapon = sheet.naturalWeapons;
+
+      return {
+        id: `companion-${index}`,
+        title: `Melhor amigo${build.companions.length > 1 ? ` ${index + 1}` : ""}: ${
+          trainerCompanionTypes[sheet.type].name
+        } ${COMPANION_SIZE_LABELS[sheet.size]}`,
+        lines: [
+          `PV ${sheet.hitPoints} · Defesa ${sheet.defense}${
+            sheet.damageReduction ? ` · RD ${sheet.damageReduction}` : ""
+          } · Deslocamento ${sheet.movement.walk} m`,
+          `Atributos: ${Object.entries(sheet.attributes)
+            .map(
+              ([id, value]) => `${ATTRIBUTE_LABELS[id]} ${signedValue(value)}`,
+            )
+            .join(", ")}`,
+          weapon.count > 0
+            ? `Ataque: ${weapon.count} arma(s) natural(is), 1d8${
+                weapon.damageSteps ? ` (+${weapon.damageSteps} passo)` : ""
+              }, ${trainerNaturalWeaponTypes[companion.definition.weaponType]?.toLowerCase() || "—"}, ataque ${signedValue(weapon.attackBonus)}, margem de ameaça ${20 - weapon.threatMargin}`
+            : "Sem arma natural (Anatomia Humanoide)",
+          `Perícias: ${Object.entries(sheet.skills)
+            .filter(([, skill]) => skill.trained)
+            .map(
+              ([id, skill]) =>
+                `${getSkillName(id)} ${signedValue(skill.bonus)}`,
+            )
+            .join(", ")}`,
+        ],
+        tricks: companion.grants.map(({ trickId, option }, trickIndex) => {
+          const trick = trainerCompanionTricks[trickId];
+          const detail = describeTrickOption(trick, option);
+
+          return {
+            id: `${trickId}-${trickIndex}`,
+            name: detail ? `${trick.name} (${detail})` : trick.name,
+            description: trick.description,
+          };
+        }),
+      };
+    });
+
+  return {
+    companions,
+    mascots: build.mascots
+      .filter((id) => trainerMascots[id])
+      .map((id) => ({
+        id,
+        name: trainerMascots[id].name,
+        description: trainerMascots[id].description,
+      })),
+  };
+}
+
 export function buildSheetView(character) {
   const { draft, validation, progressionSummary, view, selectedRace } =
     character;
@@ -805,24 +950,29 @@ export function buildSheetView(character) {
   );
   const originEffects = combineOriginEffects(
     combineOriginEffects(
-      getOriginEffects(draft.originId, draft.originSpecialSelections, {
-        raceId: draft.raceId,
-      }),
-      getGrantedPowerEffects(
-        [
-          ...(draft.deityId ? draft.deityPowers || [] : []),
-          ...(progressionSummary?.bloodlineGrantedPowerIds || []),
-        ],
-        {
-          level: characterLevel,
-          attributes:
-            progressionSummary?.effectiveAttributes ?? validation.attributes,
-        },
+      combineOriginEffects(
+        getOriginEffects(
+          ageAllowsOrigin(draft.ageBracket) ? draft.originId : null,
+          draft.originSpecialSelections,
+          { raceId: draft.raceId },
+        ),
+        getGrantedPowerEffects(
+          [
+            ...(draft.deityId ? draft.deityPowers || [] : []),
+            ...(progressionSummary?.bloodlineGrantedPowerIds || []),
+          ],
+          {
+            level: characterLevel,
+            attributes:
+              progressionSummary?.effectiveAttributes ?? validation.attributes,
+          },
+        ),
       ),
+      getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
+        level: characterLevel,
+      }),
     ),
-    getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
-      level: characterLevel,
-    }),
+    getAgeEffects(draft, { level: characterLevel }),
   );
   const classProficiencies = [
     ...new Set(
@@ -842,6 +992,7 @@ export function buildSheetView(character) {
   });
 
   return {
+    trainer: buildTrainerCompanions({ draft, progressionSummary, validation }),
     name: draft.name.trim() || "Personagem sem nome",
     imageUrl: draft.imageUrl,
     subtitle: `${selectedRace?.name || "Raça"} · ${view.summaryClassLabel}`,
@@ -874,8 +1025,9 @@ export function buildSheetView(character) {
       powerChoices: progressionSummary?.powerChoices,
       distinctionIds: draft.distinctionIds || [],
       divineStatus: draft.divineStatus || 0,
-      originId: draft.originId,
+      originId: ageAllowsOrigin(draft.ageBracket) ? draft.originId : null,
       originSelections: draft.originSpecialSelections,
+      ageEntries: getAgeFeatureEntries(draft),
       devotion: {
         deityId: draft.deityId,
         broadDevotion: getBroadDevotion(draft),
@@ -891,6 +1043,23 @@ export function buildSheetView(character) {
         originId: draft.originId,
         originSelections: draft.originSpecialSelections,
         deityPowerIds: draft.deityPowers,
+        distinctionPowerIds: (progressionSummary?.powerChoices || [])
+          .filter(({ type }) => type === "distinction")
+          .map(({ id }) => id),
+        classLevels: progressionSummary?.classLevels || {
+          [draft.classId]: 1,
+        },
+        racePowerChoices: [
+          ...getCreationRacePowerIds(draft.raceId, draft.raceSelections).map(
+            (id) => ({
+              id,
+              options: draft.raceSelections?.powerOptions?.[id],
+            }),
+          ),
+          ...(progressionSummary?.powerChoices || []).filter(
+            ({ type }) => type === "race",
+          ),
+        ],
       }),
       attributes:
         progressionSummary?.effectiveAttributes ?? validation.attributes,

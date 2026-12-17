@@ -6,11 +6,19 @@ import {
   druidWildShapeForms,
 } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { trainerMascots } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 
-export const classOptions = Object.values(classes).sort((a, b) =>
-  a.name.localeCompare(b.name, "pt-BR"),
-);
+export const classOptions = Object.values(classes)
+  .map((characterClass) =>
+    characterClass.variant
+      ? {
+          ...characterClass,
+          name: `${characterClass.name} (variante de ${classes[characterClass.baseClassId].name})`,
+        }
+      : characterClass,
+  )
+  .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
 export const hunterTerrainOptions = [
   ["aquatic", "Aquático"],
@@ -52,6 +60,14 @@ export const extraPowerOptions = {
     key: "totemId",
     label: "Animal totêmico",
     options: Object.entries(barbarianTotems).map(([id, option]) => [
+      id,
+      option.name,
+    ]),
+  },
+  mascot: {
+    key: "mascotId",
+    label: "Mascote",
+    options: Object.entries(trainerMascots).map(([id, option]) => [
       id,
       option.name,
     ]),

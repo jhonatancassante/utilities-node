@@ -16,6 +16,7 @@ import { classPowers } from "@/features/character-sheet/lib/rules/data/class-pow
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
@@ -37,10 +38,20 @@ export function describeClassPowerRequirement(requirement, classId) {
     const [, requiredClassId, featureId, expectedValue] =
       requirement.split(":");
     const className = classes[requiredClassId]?.name || requiredClassId;
+    if (requiredClassId === "trainer" && featureId === "mount") {
+      return "Melhor amigo montaria";
+    }
     const featureName =
-      { knightPath: "Caminho do Cavaleiro" }[featureId] || featureId;
+      {
+        knightPath: "Caminho do Cavaleiro",
+        training: "Treino Especializado",
+      }[featureId] || featureId;
     const optionName =
-      { mount: "Montaria", bastion: "Bastião" }[expectedValue] || expectedValue;
+      {
+        mount: "Montaria",
+        bastion: "Bastião",
+        numbers: "Conquistar pelos Números",
+      }[expectedValue] || expectedValue;
     return featureName + " (" + className + "): " + optionName;
   }
 
@@ -123,11 +134,57 @@ function powerCategoryLabel(category) {
       destiny: "destino",
       magic: "magia",
       tormenta: "Tormenta",
+      race: "raça",
+      group: "grupo",
     }[category] || category
   );
 }
 
+const raceNames = (ids) => ids.map((id) => races[id]?.name ?? id).join(" ou ");
+
 export function formatGeneralPowerRequirement(requirement) {
+  const raceMatch = requirement.match(/^raça (.+)$/);
+  if (raceMatch && !raceMatch[1].startsWith("diferente de ")) {
+    return `Raça: ${raceNames(raceMatch[1].split(" ou "))}`;
+  }
+
+  const notRaceMatch = requirement.match(/^raça diferente de (.+)$/);
+  if (notRaceMatch) {
+    return `Raça diferente de ${raceNames(notRaceMatch[1].split(" ou "))}`;
+  }
+
+  const raceChoiceMatch = requirement.match(
+    /^(lineage|elementalResistance) (.+)$/,
+  );
+  if (raceChoiceMatch) {
+    const [, key, values] = raceChoiceMatch;
+    return `${key === "lineage" ? "Linhagem" : "Elemento"}: ${values.split(" ou ").join(" ou ")}`;
+  }
+
+  const pathMatch = requirement.match(/^caminho (\w+): (.+)$/);
+  if (pathMatch) {
+    const pathNames = {
+      wizard: "Mago",
+      witch: "Bruxo",
+      sorcerer: "Feiticeiro",
+    };
+
+    return `Caminho do ${getClassName(pathMatch[1])}: ${pathMatch[2]
+      .split(" ou ")
+      .map((path) => pathNames[path] || path)
+      .join(" ou ")}`;
+  }
+
+  const groupMatch = requirement.match(/^povo (.+)$/);
+  if (groupMatch) {
+    return `Povo ${groupMatch[1].charAt(0).toUpperCase()}${groupMatch[1].slice(1)}`;
+  }
+
+  const maximumMatch = requirement.match(/^(\w+) (-?\d+) ou menor$/);
+  if (maximumMatch) {
+    return `${ATTRIBUTE_LABELS[maximumMatch[1]] || maximumMatch[1]} ${maximumMatch[2]} ou menor`;
+  }
+
   const attributeMatch = requirement.match(/^(\w+) (\d+)$/);
   if (attributeMatch) {
     const [, attributeId, minimum] = attributeMatch;

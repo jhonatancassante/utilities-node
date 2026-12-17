@@ -1,4 +1,5 @@
 import FieldError from "@/components/FieldError";
+import SelectField from "@/components/SelectField";
 import CraftPicker from "@/features/character-sheet/components/CraftPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import RaceChoiceField from "@/features/character-sheet/components/RaceChoiceField";
@@ -10,15 +11,56 @@ import {
   skillOptions,
   tormentaPowerOptions,
 } from "@/features/character-sheet/lib/creation-view.js";
+import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.js";
 import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
 import { getRaceBonusSkillCount } from "@/features/character-sheet/lib/rules/choices.js";
-import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  ATTRIBUTE_IDS,
+  ATTRIBUTE_LABELS,
+} from "@/features/character-sheet/lib/rules/constants.js";
 
 import {
   SheetFieldGrid,
   SheetHelper,
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
+
+function SubSectionOpenRace({ slots, assignments, onChange, error }) {
+  return (
+    <SheetSubSection>
+      <h3>Modificadores raciais abertos</h3>
+      <SheetHelper>
+        Aplique cada modificador de atributo da raça no atributo que quiser, no
+        máximo um por atributo.
+      </SheetHelper>
+      <SheetFieldGrid>
+        {slots.map((modifier, index) => (
+          <SelectField
+            key={`${index}-${modifier}`}
+            label={`Modificador ${modifier > 0 ? "+" : "–"}${Math.abs(modifier)}`}
+            value={assignments[index]}
+            onChange={(event) => onChange(index, event.target.value)}
+          >
+            <option value="">Selecione o atributo</option>
+            {ATTRIBUTE_IDS.map((attribute) => (
+              <option
+                key={attribute}
+                value={attribute}
+                disabled={
+                  assignments[index] !== attribute &&
+                  assignments.includes(attribute)
+                }
+              >
+                {ATTRIBUTE_LABELS[attribute]}
+              </option>
+            ))}
+          </SelectField>
+        ))}
+      </SheetFieldGrid>
+      <FieldError id="open-race-error">{error}</FieldError>
+    </SheetSubSection>
+  );
+}
 
 function RaceSection({ character }) {
   const { draft, actions, view, validation, getFieldErrors, selectedRace } =
@@ -41,8 +83,30 @@ function RaceSection({ character }) {
       : skill,
   );
 
+  // Raças abertas: cada modificador fixo da raça vai para um atributo à escolha.
+  const openSlots = draft.openRaces
+    ? getRaceModifierSlots(draft.raceId, draft.raceSelections)
+    : [];
+  const openAssignments = openSlots.map(
+    (_, index) => draft.openRaceAttributes?.[index] || "",
+  );
+
   return (
     <>
+      {openSlots.length > 0 && (
+        <SubSectionOpenRace
+          slots={openSlots}
+          assignments={openAssignments}
+          onChange={(index, attribute) => {
+            const next = [...openAssignments];
+
+            next[index] = attribute;
+            actions.set("openRaceAttributes", next);
+          }}
+          error={getFieldErrors("modificadores raciais abertos").join(" ")}
+        />
+      )}
+
       {flexibleRace?.flexibleBonuses && (
         <SheetSubSection>
           <h3>Bônus flexíveis de atributo</h3>

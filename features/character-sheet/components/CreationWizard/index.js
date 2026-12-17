@@ -8,6 +8,7 @@ import AttributeSection from "@/features/character-sheet/components/AttributeSec
 import CharacterSummary from "@/features/character-sheet/components/CharacterSummary";
 import DeitySection from "@/features/character-sheet/components/DeitySection";
 import EquipmentSection from "@/features/character-sheet/components/EquipmentSection";
+import AgeSection from "@/features/character-sheet/components/AgeSection";
 import IdentitySection from "@/features/character-sheet/components/IdentitySection";
 import OriginSection from "@/features/character-sheet/components/OriginSection";
 import RaceClassOriginSection from "@/features/character-sheet/components/RaceClassOriginSection";
@@ -55,6 +56,7 @@ function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
           )}
           <SourceFilter />
           <RaceClassOriginSection character={character} />
+          <AgeSection character={character} />
         </>
       );
     case "attributes":
@@ -144,8 +146,16 @@ function CreationWizard({
     [errors, forced],
   );
   const steps = useMemo(
-    () => getCreationSteps(character.draft.raceId),
-    [character.draft.raceId],
+    () =>
+      getCreationSteps(character.draft.raceId, {
+        openRaces: Boolean(character.draft.openRaces),
+        ageBracket: character.draft.ageBracket,
+      }),
+    [
+      character.draft.raceId,
+      character.draft.openRaces,
+      character.draft.ageBracket,
+    ],
   );
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isLast = step.id === "review";

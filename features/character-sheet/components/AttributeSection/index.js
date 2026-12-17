@@ -6,6 +6,7 @@ import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
   ATTRIBUTE_POINT_BUY_COSTS,
+  KHALMYR_ATTRIBUTE_VALUES,
   FREE_ATTRIBUTE_MAX,
   FREE_ATTRIBUTE_MIN,
 } from "@/features/character-sheet/lib/rules/constants.js";
@@ -19,13 +20,21 @@ const METHOD_TABS = [
   { id: "free", label: "Livre" },
   { id: "roll", label: "Dados" },
   { id: "point-buy", label: "Pontos" },
+  { id: "khalmyr", label: "Khalmyr" },
 ];
 
 const METHOD_DESCRIPTIONS = {
   "point-buy": "Distribua os 10 pontos da compra de atributos.",
   roll: "Distribua os modificadores obtidos nas rolagens.",
+  khalmyr:
+    "Distribua os valores fixos 3, 3, 2, 1, 0 e –1, um em cada atributo (Heróis de Arton, p. 281).",
   free: "Defina cada atributo com o valor que a mesa combinou.",
 };
+
+// Valores distintos do método Khalmyr; escolher um já usado troca os atributos.
+const khalmyrOptions = [...new Set(KHALMYR_ATTRIBUTE_VALUES)].sort(
+  (first, second) => second - first,
+);
 
 const freeValues = Array.from(
   { length: FREE_ATTRIBUTE_MAX - FREE_ATTRIBUTE_MIN + 1 },
@@ -70,7 +79,8 @@ function AttributeSection({ character }) {
           </button>
         ))}
       </div>
-      {method === "free" ? null : method === "point-buy" ? (
+      {method === "free" || method === "khalmyr" ? null : method ===
+        "point-buy" ? (
         <div className={styles.pointBuy}>
           <div>
             <span>Pontos utilizados</span>
@@ -152,6 +162,20 @@ function AttributeSection({ character }) {
                   }
                 >
                   {freeValues.map((value) => (
+                    <option value={value} key={value}>
+                      {value > 0 ? "+" : ""}
+                      {value}
+                    </option>
+                  ))}
+                </select>
+              ) : method === "khalmyr" ? (
+                <select
+                  value={draft.baseAttributes[attribute]}
+                  onChange={(event) =>
+                    actions.assignKhalmyr(attribute, Number(event.target.value))
+                  }
+                >
+                  {khalmyrOptions.map((value) => (
                     <option value={value} key={value}>
                       {value > 0 ? "+" : ""}
                       {value}

@@ -15,6 +15,10 @@ import {
   getSkillName,
 } from "@/features/character-sheet/lib/labels.js";
 import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
+import {
+  ageAllowsOrigin,
+  getAgeOriginBenefitCount,
+} from "@/features/character-sheet/lib/rules/age.js";
 import { isPowerRepeatable } from "@/features/character-sheet/lib/rules/creation-selections.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
@@ -28,13 +32,16 @@ function OriginSection({ character, startLevel = 1 }) {
   const { draft, actions, view, getFieldErrors, selectedOrigin } = character;
   const { getUnavailableSkillIds, getUnavailablePowerIds, getPowerOptions } =
     view;
+  const originAllowed =
+    raceAllowsOrigin(draft.raceId) && ageAllowsOrigin(draft.ageBracket);
+  const maxBenefits = getAgeOriginBenefitCount(draft.ageBracket);
   const originBenefitCount =
     draft.originSkills.length +
     draft.originPowers.length +
     Number(Boolean(draft.originSpecialSelections.combatPower)) +
     Number(Boolean(draft.originSpecialSelections.tormentaPower));
 
-  if (selectedOrigin?.regional && raceAllowsOrigin(draft.raceId)) {
+  if (selectedOrigin?.regional && originAllowed) {
     return (
       <RegionalOriginSection character={character} startLevel={startLevel} />
     );
@@ -42,10 +49,14 @@ function OriginSection({ character, startLevel = 1 }) {
 
   return (
     selectedOrigin &&
-    raceAllowsOrigin(draft.raceId) && (
+    originAllowed && (
       <SheetSection
         title="Benefícios da origem"
-        description="Escolha dois benefícios entre as opções concedidas pela origem."
+        description={
+          maxBenefits === 1
+            ? "Escolha um benefício entre as opções concedidas pela origem (adolescente)."
+            : "Escolha dois benefícios entre as opções concedidas pela origem."
+        }
       >
         {draft.originId === "amnesiac" ? (
           <SheetFieldGrid>
@@ -119,7 +130,7 @@ function OriginSection({ character, startLevel = 1 }) {
                   selected={draft.originSkills}
                   disabledIds={getUnavailableSkillIds("originSkills")}
                   maxSelection={
-                    2 -
+                    maxBenefits -
                     draft.originPowers.length -
                     Number(Boolean(draft.originSpecialSelections.combatPower)) -
                     Number(Boolean(draft.originSpecialSelections.tormentaPower))
@@ -147,7 +158,7 @@ function OriginSection({ character, startLevel = 1 }) {
                   selected={draft.originPowers}
                   disabledIds={getUnavailablePowerIds("originPowers")}
                   maxSelection={
-                    2 -
+                    maxBenefits -
                     draft.originSkills.length -
                     Number(Boolean(draft.originSpecialSelections.combatPower)) -
                     Number(Boolean(draft.originSpecialSelections.tormentaPower))
@@ -176,7 +187,7 @@ function OriginSection({ character, startLevel = 1 }) {
                 selected={draft.originSpecialSelections.combatPower || ""}
                 disabled={
                   !draft.originSpecialSelections.combatPower &&
-                  originBenefitCount >= 2
+                  originBenefitCount >= maxBenefits
                 }
                 onChange={(id) =>
                   actions.setNested(
@@ -196,7 +207,7 @@ function OriginSection({ character, startLevel = 1 }) {
                 selected={draft.originSpecialSelections.tormentaPower || ""}
                 disabled={
                   !draft.originSpecialSelections.tormentaPower &&
-                  originBenefitCount >= 2
+                  originBenefitCount >= maxBenefits
                 }
                 onChange={(id) =>
                   actions.setNested(

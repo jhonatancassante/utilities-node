@@ -35,6 +35,41 @@ function hasRequirement(requirement, classId, character) {
     );
   }
 
+  if (requirement.startsWith("bloodline:")) {
+    return character.bloodlineId === requirement.slice(10);
+  }
+
+  if (requirement.startsWith("prefix:")) {
+    const [, prefix, minimum] = requirement.split(":");
+    const selectedPowerIds = [
+      ...(character.powers || []),
+      ...(character.classPowerIds || []),
+    ];
+    const count = selectedPowerIds.filter((powerId) =>
+      powerId.startsWith(prefix),
+    ).length;
+    return count >= Number(minimum);
+  }
+
+  if (requirement.startsWith("druid-of:")) {
+    const target = requirement.slice("druid-of:".length);
+    return target === "arton"
+      ? Boolean(character.worshipArton)
+      : character.deity === target;
+  }
+
+  if (requirement.startsWith("not-power:")) {
+    return !requirement
+      .slice("not-power:".length)
+      .split("-or-")
+      .some((powerId) =>
+        [
+          ...(character.powers || []),
+          ...(character.classPowerIds || []),
+        ].includes(powerId),
+      );
+  }
+
   if (requirement.startsWith("class-level:")) {
     const requiredLevel = Number(requirement.split(":")[1]);
     return getClassLevel(classId, character) >= requiredLevel;

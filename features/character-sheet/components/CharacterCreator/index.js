@@ -19,6 +19,8 @@ import {
   fetchSavedCharacter,
   updateSavedCharacter,
 } from "@/features/character-sheet/lib/saved-characters-api.js";
+import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.js";
+import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
 import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
 import {
   generateCharacterPdf,
@@ -116,9 +118,15 @@ function CharacterCreator() {
     setCompleted(true);
     setWizardOpen(false);
 
-    // Nível inicial maior que 1: abre o fluxo de subir de nível.
-    if (firstCompletion && startLevel > 1) {
-      requestLevelUp(startLevel - 1);
+    // Nível inicial maior que 1 (ou níveis extras da idade): abre o fluxo de
+    // subir de nível.
+    const levelUps = Math.min(
+      MAX_CHARACTER_LEVEL - 1,
+      startLevel - 1 + getAgeExtraLevels(draft.ageBracket),
+    );
+
+    if (firstCompletion && levelUps > 0) {
+      requestLevelUp(levelUps);
     }
   }
 

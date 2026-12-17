@@ -28,6 +28,8 @@ const DAMAGE_TYPE_LABELS = Object.freeze({
   piercing: "Perfuração",
   bludgeoning: "Impacto",
   "slashing/piercing": "Corte/Perfuração",
+  "bludgeoning/piercing": "Impacto/Perfuração",
+  acid: "Ácido",
 });
 
 const WEAPONS_BY_ID = new Map(weapons.map((weapon) => [weapon.id, weapon]));

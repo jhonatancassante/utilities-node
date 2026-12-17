@@ -294,8 +294,12 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
 
     test("armors: bônus de Defesa positivo e penalidade não positiva", () => {
       const invalid = armors.filter(
-        ({ defenseBonus, armorPenalty }) =>
-          !(defenseBonus > 0) || !(armorPenalty <= 0),
+        ({ category, defenseBonus, armorPenalty }) =>
+          // O broquel não dá bônus na Defesa (Heróis de Arton, p. 225).
+          !(
+            defenseBonus > 0 ||
+            (category === "shield" && defenseBonus === 0)
+          ) || !(armorPenalty <= 0),
       );
 
       expect(invalid.map(({ id }) => id)).toEqual([]);
@@ -424,9 +428,12 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
   describe("classProgressions", () => {
     test("poderes de classe do 2º ao 20º nível e características só entre os níveis 1 e 20", () => {
       for (const [classId, progression] of Object.entries(classProgressions)) {
+        // O vassalo só recebe poderes de cavaleiro em níveis fixos (p. 42).
         expect([classId, progression.classPowerLevels]).toEqual([
           classId,
-          Array.from({ length: 19 }, (_, index) => index + 2),
+          classId === "vassal"
+            ? [2, 4, 6, 7, 12, 14, 16, 18]
+            : Array.from({ length: 19 }, (_, index) => index + 2),
         ]);
 
         const outOfRange = Object.entries(progression.featuresByLevel).filter(

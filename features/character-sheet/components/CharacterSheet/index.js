@@ -18,6 +18,7 @@ const TABS = [
   { id: "defense", label: "Defesa", icon: "fa-shield-alt" },
   { id: "powers", label: "Poderes", icon: "fa-bolt" },
   { id: "spells", label: "Magias", icon: "fa-magic" },
+  { id: "companion", label: "Melhor amigo", icon: "fa-paw" },
   { id: "equipment", label: "Equipamento", icon: "fa-suitcase" },
 ];
 
@@ -92,6 +93,41 @@ function PowersTab({ sheet }) {
         { id: "powers", label: "Poderes e benefícios", entries: powers },
       ]}
     />
+  );
+}
+
+function CompanionTab({ sheet }) {
+  const { companions, mascots } = sheet.trainer;
+
+  return (
+    <>
+      {companions.map((companion) => (
+        <div key={companion.id}>
+          <h3>{companion.title}</h3>
+          {companion.lines.map((line) => (
+            <p key={line} className={styles.muted}>
+              {line}
+            </p>
+          ))}
+          <CollapsibleList
+            empty="Nenhum truque."
+            groups={[
+              {
+                id: `${companion.id}-tricks`,
+                label: "Truques",
+                entries: companion.tricks,
+              },
+            ]}
+          />
+        </div>
+      ))}
+      {mascots.length > 0 && (
+        <CollapsibleList
+          empty="Nenhum mascote."
+          groups={[{ id: "mascots", label: "Mascotes", entries: mascots }]}
+        />
+      )}
+    </>
   );
 }
 
@@ -227,7 +263,10 @@ function CharacterSheet({ character, onLevelUp }) {
       <div className={styles.columns}>
         <section className={styles.panel} aria-label="Detalhes da ficha">
           <div className={styles.tabs} role="tablist" aria-label="Seções">
-            {TABS.map((item) => (
+            {TABS.filter(
+              (item) =>
+                item.id !== "companion" || sheet.trainer.companions.length > 0,
+            ).map((item) => (
               <button
                 type="button"
                 role="tab"
@@ -250,6 +289,7 @@ function CharacterSheet({ character, onLevelUp }) {
             {tab === "defense" && <DefenseTab sheet={sheet} />}
             {tab === "powers" && <PowersTab sheet={sheet} />}
             {tab === "spells" && <SpellsTab sheet={sheet} />}
+            {tab === "companion" && <CompanionTab sheet={sheet} />}
             {tab === "equipment" && <EquipmentTab sheet={sheet} />}
           </div>
         </section>

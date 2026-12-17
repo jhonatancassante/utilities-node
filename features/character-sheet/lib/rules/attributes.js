@@ -62,6 +62,55 @@ export function validatePointBuy(values) {
   };
 }
 
+// Valores dos modificadores fixos da raça (e do conjunto escolhido, quando há),
+// na ordem em que o catálogo os lista. Servem de "vagas" na regra de raças
+// abertas (Heróis de Arton, p. 281).
+export function getRaceModifierSlots(raceId, choices = {}) {
+  const race = races[raceId] ? resolveRaceVariant(raceId, choices) : undefined;
+
+  if (!race) {
+    return [];
+  }
+
+  const slots = Object.values(race.attributeModifiers || {});
+  const selectedSet =
+    race.alternativeAttributeSets?.[choices.lineage || choices.attributeSet];
+
+  return [...slots, ...Object.values(selectedSet || {})];
+}
+
+// Raças abertas: cada modificador racial vai para o atributo que o jogador
+// escolher, no máximo um por atributo.
+function applyOpenRaceModifiers(result, slots, assignedAttributes = []) {
+  if (assignedAttributes.length !== slots.length) {
+    throw new Error(
+      "Distribua os modificadores raciais abertos: um atributo para cada modificador.",
+    );
+  }
+
+  if (
+    assignedAttributes.some(
+      (attribute) => !attributes.names.includes(attribute),
+    )
+  ) {
+    throw new Error(
+      "Distribua os modificadores raciais abertos: escolha um atributo para cada modificador.",
+    );
+  }
+
+  if (new Set(assignedAttributes).size !== assignedAttributes.length) {
+    throw new Error(
+      "Distribua os modificadores raciais abertos: não aplique dois modificadores no mesmo atributo.",
+    );
+  }
+
+  slots.forEach((modifier, index) => {
+    const attribute = assignedAttributes[index];
+
+    result[attribute] = (result[attribute] || 0) + modifier;
+  });
+}
+
 export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   const race = races[raceId] ? resolveRaceVariant(raceId, choices) : undefined;
 
@@ -70,11 +119,27 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   }
 
   const result = { ...baseAttributes };
+  const openSlots = choices.openRaces
+    ? getRaceModifierSlots(raceId, choices)
+    : null;
 
-  for (const [attribute, modifier] of Object.entries(
-    race.attributeModifiers || {},
-  )) {
-    result[attribute] = (result[attribute] || 0) + modifier;
+  if (openSlots) {
+    if (
+      race.alternativeAttributeSets &&
+      !race.alternativeAttributeSets[choices.lineage || choices.attributeSet]
+    ) {
+      throw new Error("Escolha uma opção válida de modificadores raciais.");
+    }
+
+    if (openSlots.length > 0) {
+      applyOpenRaceModifiers(result, openSlots, choices.openAttributes);
+    }
+  } else {
+    for (const [attribute, modifier] of Object.entries(
+      race.attributeModifiers || {},
+    )) {
+      result[attribute] = (result[attribute] || 0) + modifier;
+    }
   }
 
   if (race.flexibleBonuses) {
@@ -114,7 +179,7 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
     }
   }
 
-  if (race.alternativeAttributeSets) {
+  if (race.alternativeAttributeSets && !openSlots) {
     const selectedSet =
       race.alternativeAttributeSets[choices.lineage || choices.attributeSet];
 
@@ -125,6 +190,16 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
     for (const [attribute, modifier] of Object.entries(selectedSet)) {
       result[attribute] = (result[attribute] || 0) + modifier;
     }
+  }
+
+  // Duende animal: +1 em um atributo a escolha (Heróis de Arton, p. 9).
+  if (
+    raceId === "duende" &&
+    choices.duendeNature === "animal" &&
+    attributes.names.includes(choices.animalAttribute)
+  ) {
+    result[choices.animalAttribute] =
+      (result[choices.animalAttribute] || 0) + 1;
   }
 
   // Herança de Al-Gazara (suraggel): +1 no atributo sorteado.
@@ -174,5 +249,60 @@ export function validateRolledAttributes(values) {
     valid: errors.length === 0,
     errors,
     total: errors.length === 0 ? total : null,
+  };
+}
+
+// Método Khalmyr (Heróis de Arton, p. 281): os seis valores fixos 3, 3, 2, 1, 0
+// e –1 são distribuídos entre os atributos, cada um usado uma única vez.
+export function validateKhalmyrAttributes(values) {
+  const errors = [];
+  const received = attributes.names
+    .map((name) => values?.[name])
+    .sort((first, second) => second - first);
+  const expected = [...attributes.khalmyrValues].sort(
+    (first, second) => second - first,
+  );
+
+  if (
+    Object.keys(values || {}).length !== attributes.names.length ||
+    attributes.names.some((name) => !Object.hasOwn(values || {}, name))
+  ) {
+    errors.push("Informe os seis atributos.");
+  } else if (received.some((value, index) => value !== expected[index])) {
+    errors.push(
+      "Distribuição Khalmyr: use exatamente os valores 3, 3, 2, 1, 0 e –1, cada um em um atributo.",
+    );
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+export const KHALMYR_DEFAULT_ASSIGNMENT = Object.freeze(
+  Object.fromEntries(
+    attributes.names.map((name, index) => [
+      name,
+      attributes.khalmyrValues[index],
+    ]),
+  ),
+);
+
+// Atribui `value` a `attribute` no método Khalmyr. Se o valor já está em uso
+// em quantidade esgotada, troca com o atributo que o tem (que recebe o valor
+// anterior), mantendo sempre a distribuição válida.
+export function assignKhalmyrValue(baseAttributes, attribute, value) {
+  const previous = baseAttributes[attribute];
+
+  if (!attributes.khalmyrValues.includes(value) || previous === value) {
+    return baseAttributes;
+  }
+
+  const holder = attributes.names.find(
+    (name) => name !== attribute && baseAttributes[name] === value,
+  );
+
+  return {
+    ...baseAttributes,
+    [attribute]: value,
+    ...(holder ? { [holder]: previous } : {}),
   };
 }

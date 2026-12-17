@@ -10,6 +10,7 @@ import {
   toCraftSkillIds,
 } from "@/features/character-sheet/lib/rules/craft.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { PLAYER_DIVINE_NATURE } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
@@ -20,9 +21,11 @@ import {
   getSelectedPowers,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import { isAgeSmaller } from "@/features/character-sheet/lib/rules/age.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
+import { getTrainerFeatureChoices } from "@/features/character-sheet/lib/rules/trainer.js";
 
 function useCharacterProgression({
   draft,
@@ -126,10 +129,14 @@ function useCharacterProgression({
         raceChoices: {
           ...(draft.raceSelections || {}),
           deformitySkills: draft.deformitySkills || [],
+          ageSmaller: isAgeSmaller(draft.ageBracket),
         },
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+        openDevotions: Boolean(draft.openDevotions),
+        ageBracket: draft.ageBracket,
+        ageComplications: draft.ageComplications,
         classChoices,
         primaryClassId: draft.classId,
         trainedSkills,
@@ -167,6 +174,9 @@ function useCharacterProgression({
       draft.gender,
       draft.specialDevoteeGroup,
       draft.lenaClericHasGivenBirth,
+      draft.openDevotions,
+      draft.ageBracket,
+      draft.ageComplications,
       draft.classId,
       classChoices,
       trainedSkills,
@@ -256,10 +266,14 @@ function useCharacterProgression({
       raceChoices: {
         ...(draft.raceSelections || {}),
         deformitySkills: draft.deformitySkills || [],
+        ageSmaller: isAgeSmaller(draft.ageBracket),
       },
       gender: draft.gender,
       specialDevoteeGroup: draft.specialDevoteeGroup,
       lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+      openDevotions: Boolean(draft.openDevotions),
+      ageBracket: draft.ageBracket,
+      ageComplications: draft.ageComplications,
       classChoices,
       primaryClassId: draft.classId,
       trainedSkills,
@@ -303,6 +317,16 @@ function useCharacterProgression({
       }
       return choices;
     }, {});
+    if (currentClassLevels.trainer) {
+      classFeatureChoices.trainer = {
+        ...(classFeatureChoices.trainer || {}),
+        ...getTrainerFeatureChoices(
+          previousLevels.map((entry, entryIndex) =>
+            entryIndex === index ? { ...entry, power: undefined } : entry,
+          ),
+        ),
+      };
+    }
 
     return {
       classId: currentClassId,
@@ -464,7 +488,16 @@ function useCharacterProgression({
       (level > 1 || levels.findIndex((entry) => entry.classId === classId) > 0),
   );
 
-  const devotionClasses = Object.keys(classLevels).filter((classId) =>
+  const devotionLevels = {};
+  for (const [classId, level] of Object.entries(classLevels)) {
+    const devotionClassId = getDevotionClassId(classId, classes);
+
+    if (devotionClassId) {
+      devotionLevels[devotionClassId] =
+        (devotionLevels[devotionClassId] || 0) + level;
+    }
+  }
+  const devotionClasses = Object.keys(devotionLevels).filter((classId) =>
     ["paladin", "cleric", "friar", "druid"].includes(classId),
   );
   const missingDevotionClasses = devotionClasses.filter((classId) => {
@@ -481,20 +514,21 @@ function useCharacterProgression({
         deityId: deity,
         raceId: draft.raceId,
         lineage: draft.raceSelections?.lineage,
-        classIds: Object.keys(classLevels),
+        classIds: Object.keys(devotionLevels),
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
+        openDevotions: Boolean(draft.openDevotions),
       })
     : { eligible: true, reason: null, restrictiveClassIds: [] };
   const incompatibleDeityClasses = deityEligibility.restrictiveClassIds || [];
   const additionalDeityPowerRequired =
     Boolean(deity) &&
     Boolean(
-      classLevels.paladin ||
-      classLevels.cleric ||
-      classLevels.friar ||
-      classLevels.druid,
+      devotionLevels.paladin ||
+      devotionLevels.cleric ||
+      devotionLevels.friar ||
+      devotionLevels.druid,
     ) &&
     deityPowers.length < (fundamentalist ? 3 : 2) &&
     !deities[deity]?.minor &&
@@ -506,10 +540,10 @@ function useCharacterProgression({
     ? getRequiredGrantedPowerCount({
         deity: selectedDeity,
         hasTwoPowers: Boolean(
-          classLevels.paladin ||
-          classLevels.cleric ||
-          classLevels.friar ||
-          classLevels.druid,
+          devotionLevels.paladin ||
+          devotionLevels.cleric ||
+          devotionLevels.friar ||
+          devotionLevels.druid,
         ),
         fundamentalist,
       })
