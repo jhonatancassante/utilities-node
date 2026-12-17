@@ -1,73 +1,59 @@
 /* features/json-to-csv/components/JsonToCsv/index.module.css */
+
 .converter {
-  width: 100%;
-  min-width: 0;
+  composes: converter from "../../../../styles/converter.module.css";
 }
 
 .configPanel {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  margin-top: 20px;
-  padding-top: 24px;
-  border-top: 1px solid var(--border-color);
-  text-align: left;
+  composes: configPanel from "../../../../styles/converter.module.css";
 }
 
 .settingsRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
+  composes: settingsRow from "../../../../styles/converter.module.css";
 }
 
 .settingField {
-  flex: 1 1 220px;
-  min-width: 0;
-}
-
-.settingField select {
-  font-size: var(--fs-14);
+  composes: settingField from "../../../../styles/converter.module.css";
 }
 
 .settingBlock {
-  width: 100%;
+  composes: settingBlock from "../../../../styles/converter.module.css";
 }
 
 .sectionTitle {
-  margin-bottom: 8px;
-  color: var(--text-primary);
-  font-size: var(--fs-15);
-  font-weight: 600;
+  composes: sectionTitle from "../../../../styles/converter.module.css";
+}
+
+.columnItem {
+  composes: columnItem from "../../../../styles/converter.module.css";
 }
 
 .columnsHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-
-.columnsHeader .sectionTitle {
-  margin: 0;
+  composes: columnsHeader from "../../../../styles/converter.module.css";
 }
 
 .selectGroup {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  composes: selectGroup from "../../../../styles/converter.module.css";
 }
 
 .linkButton {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: var(--fs-13);
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: underline;
+  composes: linkButton from "../../../../styles/converter.module.css";
+}
+
+.columnsGrid {
+  composes: columnsGrid from "../../../../styles/converter.module.css";
+}
+
+.outputHeader {
+  composes: outputHeader from "../../../../styles/converter.module.css";
+}
+
+.copyButton {
+  composes: copyButton from "../../../../styles/converter.module.css";
+}
+
+.actions {
+  composes: actions from "../../../../styles/converter.module.css";
 }
 
 .linkButton:hover {
@@ -75,107 +61,11 @@
   color: var(--accent-hover);
 }
 
-.columnsGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 10px;
-  padding: 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-}
-
-.columnItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  min-width: 0;
-  color: var(--text-primary);
-  font-size: var(--fs-13);
-  text-align: left;
-}
-
-.columnItem input {
-  display: grid;
-  flex: 0 0 auto;
-  place-content: center;
-  width: 16px;
-  height: 16px;
-  margin: 2px 0 0;
-  appearance: none;
-  border: 1px solid var(--input-border);
-  border-radius: 4px;
-  background: var(--bg-elevated);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.columnItem input:checked {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.columnItem input:checked::after {
-  width: 4px;
-  height: 8px;
-  border: solid var(--on-accent);
-  border-width: 0 2px 2px 0;
-  content: "";
-  transform: rotate(45deg);
-}
-
-.columnItem input:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.columnItem label {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
 .csvContainer {
   position: relative;
   width: 100%;
   min-width: 0;
   margin-top: 24px;
-}
-
-.outputHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.outputHeader h2 {
-  font-size: var(--fs-16);
-}
-
-.copyButton {
-  min-height: 34px;
-  padding: 6px 10px;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-size: var(--fs-12);
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
-}
-
-.copyButton:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
 }
 
 .copied {
@@ -200,15 +90,6 @@
   text-align: left;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  margin-top: 20px;
 }
 
 @media (max-width: 600px) {

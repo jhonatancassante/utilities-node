@@ -13,6 +13,7 @@ import {
   parseFixedWidth,
   toCsv,
 } from "../../lib/txt.js";
+import Switch from "@/components/Switch";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo TXT aqui";
@@ -22,18 +23,7 @@ function SwitchOption({ id, label, checked, onChange }) {
   return (
     <label className={styles.switchRow} htmlFor={id}>
       <span className={styles.switchText}>{label}</span>
-      <span className={styles.switchControl}>
-        <input
-          id={id}
-          type="checkbox"
-          role="switch"
-          checked={checked}
-          onChange={onChange}
-        />
-        <span className={styles.switchTrack} aria-hidden="true">
-          <span className={styles.switchThumb} />
-        </span>
-      </span>
+      <Switch id={id} checked={checked} onChange={onChange} />
       <span className={styles.switchState}>{checked ? "Sim" : "Não"}</span>
     </label>
   );

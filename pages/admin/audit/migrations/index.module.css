@@ -1,24 +1,17 @@
 .card {
-  width: 100%;
-  max-width: 1240px;
+  composes: card from "../../../../styles/audit.module.css";
 }
 
 .header {
-  margin: 18px 0 28px;
-  text-align: center;
+  composes: header from "../../../../styles/audit.module.css";
 }
 
-.header h1 {
-  margin: 10px 0;
-  color: var(--text-primary);
-  font-size: var(--fs-32);
+.summary {
+  composes: summary from "../../../../styles/audit.module.css";
 }
 
-.header p {
-  max-width: 760px;
-  margin: 0 auto;
-  color: var(--text-secondary);
-  line-height: 1.6;
+.footnote {
+  composes: footnote from "../../../../styles/audit.module.css";
 }
 
 .summary {
@@ -26,31 +19,4 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   margin-bottom: 22px;
-}
-
-.summary > div {
-  display: grid;
-  gap: 5px;
-  padding: 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  text-align: center;
-}
-
-.summary strong {
-  color: var(--text-primary);
-  font-size: var(--fs-24);
-  font-variant-numeric: tabular-nums;
-}
-
-.summary span,
-.footnote {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
-}
-
-.footnote {
-  margin-top: 16px;
-  line-height: 1.5;
 }
