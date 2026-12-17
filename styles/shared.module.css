@@ -97,6 +97,16 @@
   }
 }
 
+/* Celulares estreitos (360 px): devolve largura útil aos campos */
+@media (max-width: 400px) {
+  .container {
+    padding: 16px 12px;
+  }
+  .card {
+    padding: 32px 16px;
+  }
+}
+
 /* ---------- Elementos de formulário reutilizáveis pelas ferramentas ---------- */
 .label {
   display: block;

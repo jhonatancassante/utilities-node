@@ -88,6 +88,9 @@
 }
 
 .forgotPrompt a {
+  display: inline-block;
+  padding-block: 14px;
+  margin-block: -14px;
   color: var(--accent);
   font-weight: 600;
 }

@@ -84,7 +84,7 @@
 }
 .sortButton i {
   color: var(--text-faint);
-  font-size: 11px;
+  font-size: 12px;
 }
 .sortButton:hover {
   background: var(--accent-soft);
