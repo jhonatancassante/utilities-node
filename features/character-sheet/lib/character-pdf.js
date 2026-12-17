@@ -341,7 +341,7 @@ function drawVitals(w, page, model, top) {
   const defenseWidth = 120;
   const sideWidth = 150;
   const vitalWidth = (CONTENT_WIDTH - defenseWidth - sideWidth - gap * 3) / 2;
-  const height = 48;
+  const height = 54;
   const blocks = [
     ["Pontos de vida", plain(model.hitPoints), vitalWidth],
     ["Pontos de mana", plain(model.mana), vitalWidth],
@@ -388,11 +388,17 @@ function drawVitals(w, page, model, top) {
     border: COLORS.accent,
   });
   const rows = [
+    [
+      "Experiência",
+      model.experience === null || model.experience === undefined
+        ? "—"
+        : `${model.experience.toLocaleString("pt-BR")} XP`,
+    ],
     ["Tamanho", model.size],
     ...model.movement.map((row) => [row.label, `${row.meters} m`]),
-  ].slice(0, 4);
+  ].slice(0, 5);
   rows.forEach(([label, value], index) => {
-    const rowTop = top + 5 + index * 10.5;
+    const rowTop = top + 4.5 + index * 9.6;
     w.text(page, label, {
       x: x + 7,
       top: rowTop,
@@ -652,19 +658,69 @@ function drawEquipmentTable(w, page, rows, { x, top, width, rowHeight = 11 }) {
   return top + 12 + rows.length * rowHeight;
 }
 
-// Devolve as linhas que não couberam na página 1.
+const PARTNER_ROW_HEIGHT = 10;
+const MAX_PARTNER_ROWS = 6;
+
+function partnerKindLabel(entry) {
+  return `${entry.kind === "mount" ? "Montaria" : "Parceiro"} · ${entry.badge}`;
+}
+
+// Parceiros e montarias logo abaixo do equipamento: nome e nível.
+function drawPartnerRows(w, page, entries, { x, top, width }) {
+  w.text(page, "PARCEIROS E MONTARIAS", {
+    x: x + 4,
+    top: top + 1,
+    size: 6.6,
+    font: w.fonts.bold,
+    color: COLORS.muted,
+    maxWidth: width - 8,
+  });
+  entries.forEach((entry, index) => {
+    const rowTop = top + 11 + index * PARTNER_ROW_HEIGHT;
+
+    if (index % 2 === 0) {
+      w.rect(page, {
+        x,
+        top: rowTop - 1,
+        w: width,
+        h: PARTNER_ROW_HEIGHT,
+        fill: COLORS.zebra,
+      });
+    }
+    w.text(page, entry.name, {
+      x: x + 3,
+      top: rowTop,
+      size: 7.6,
+      maxWidth: width * 0.55,
+    });
+    w.text(page, partnerKindLabel(entry), {
+      x: x + 3,
+      top: rowTop,
+      size: 7.2,
+      color: COLORS.muted,
+      maxWidth: width - 6,
+      align: "right",
+    });
+  });
+}
+
+// Devolve o que não coube na página 1: linhas de equipamento e parceiros.
 function drawEquipmentSummary(w, page, model, { x, top, width, bottom }) {
   sectionTitle(w, page, { x, top, width, label: "Equipamento" });
   const rows = equipmentRows(model);
+  const partners = model.partners || [];
   const rowHeight = 11;
-  const footer = 22;
+  const footer = 16;
+  const shownPartnerCount = Math.min(partners.length, MAX_PARTNER_ROWS);
+  const partnerBlock =
+    shownPartnerCount > 0 ? 14 + shownPartnerCount * PARTNER_ROW_HEIGHT : 0;
   const capacity = Math.max(
     1,
-    Math.floor((bottom - top - 14 - 12 - footer) / rowHeight),
+    Math.floor((bottom - top - 14 - 12 - footer - partnerBlock) / rowHeight),
   );
   const shown = rows.length > capacity ? capacity - 1 : rows.length;
 
-  drawEquipmentTable(w, page, rows.slice(0, shown), {
+  let cursor = drawEquipmentTable(w, page, rows.slice(0, shown), {
     x,
     top: top + 14,
     width,
@@ -674,15 +730,42 @@ function drawEquipmentSummary(w, page, model, { x, top, width, bottom }) {
   if (shown < rows.length) {
     w.text(page, `+ ${rows.length - shown} item(ns) nas próximas páginas`, {
       x: x + 4,
-      top: top + 14 + 12 + shown * rowHeight + 2,
+      top: cursor + 2,
       size: 7,
       color: COLORS.muted,
       maxWidth: width - 8,
     });
+    cursor += rowHeight;
   }
 
+  if (shownPartnerCount > 0) {
+    cursor += 4;
+    drawPartnerRows(w, page, partners.slice(0, shownPartnerCount), {
+      x,
+      top: cursor,
+      width,
+    });
+    cursor += partnerBlock - 4;
+
+    if (partners.length > shownPartnerCount) {
+      w.text(
+        page,
+        `+ ${partners.length - shownPartnerCount} nas próximas páginas`,
+        {
+          x: x + 4,
+          top: cursor,
+          size: 7,
+          color: COLORS.muted,
+          maxWidth: width - 8,
+        },
+      );
+      cursor += rowHeight;
+    }
+  }
+
+  // Carga e dinheiro logo depois do equipamento (e dos parceiros).
   const { carriedSpaces, carryingCapacity, overloaded } = model.equipment;
-  const footerTop = bottom - footer + 4;
+  const footerTop = cursor + 6;
   w.line(page, {
     x1: x,
     x2: x + width,
@@ -697,22 +780,28 @@ function drawEquipmentSummary(w, page, model, { x, top, width, bottom }) {
       top: footerTop,
       size: 7.6,
       font: w.fonts.bold,
-      maxWidth: width - 8,
+      maxWidth: width * 0.6,
     },
   );
   w.text(
     page,
-    model.money === null ? "" : `Dinheiro inicial: T$ ${model.money}`,
+    model.money === null
+      ? ""
+      : `Dinheiro: T$ ${Number(model.money).toLocaleString("pt-BR")}`,
     {
       x: x + 4,
-      top: footerTop + 10,
-      size: 7.2,
+      top: footerTop,
+      size: 7.6,
       color: COLORS.muted,
       maxWidth: width - 8,
+      align: "right",
     },
   );
 
-  return rows.slice(shown);
+  return {
+    equipmentRows: rows.slice(shown),
+    partners: partners.slice(shownPartnerCount),
+  };
 }
 
 function drawSkills(w, page, model, { x, top, width }) {
@@ -1051,6 +1140,20 @@ function drawFullDetailPages(pdf, w, model) {
     flow.gap();
   });
 
+  if ((model.partners || []).length > 0) {
+    flow.heading("Parceiros e montarias");
+    model.partners.forEach((entry) =>
+      flow.entry({
+        name: entry.name,
+        badge: partnerKindLabel(entry),
+        description: [entry.details.join(" "), entry.description]
+          .filter(Boolean)
+          .join("\n"),
+      }),
+    );
+    flow.gap();
+  }
+
   model.equipment.groups.forEach((group) => {
     flow.heading(group.label);
     group.entries.forEach((entry) =>
@@ -1070,7 +1173,8 @@ function drawFullDetailPages(pdf, w, model) {
 
 // Ficha resumida: só nomes, uma linha por item, em três colunas. Magias com o
 // custo básico em PM; equipamento com quantidade e espaços.
-function drawCompactDetailPages(pdf, w, model, overflowRows) {
+function drawCompactDetailPages(pdf, w, model, overflow) {
+  const overflowRows = overflow.equipmentRows;
   const pageSet = createPageSet(pdf, w, model);
   const gap = 14;
   const leftWidth = (CONTENT_WIDTH - gap) / 3;
@@ -1095,6 +1199,14 @@ function drawCompactDetailPages(pdf, w, model, overflowRows) {
   if (overflowRows.length > 0) {
     left.heading("Equipamento (continuação)");
     left.table(overflowRows);
+  }
+
+  if (overflow.partners.length > 0) {
+    left.heading("Parceiros e montarias (continuação)");
+    overflow.partners.forEach((entry) =>
+      left.line({ name: entry.name, value: entry.badge }),
+    );
+    left.gap();
   }
 
   model.spells.forEach((group) => {
@@ -1164,11 +1276,11 @@ export async function generateCharacterPdf(model, { mode = "full" } = {}) {
   const portrait = await embedPortrait(pdf, model.imageUrl);
 
   const first = pdf.addPage([PAGE.width, PAGE.height]);
-  const overflowRows = drawGamePage(w, first, model, portrait);
+  const overflow = drawGamePage(w, first, model, portrait);
 
   const detailPages =
     mode === "compact"
-      ? drawCompactDetailPages(pdf, w, model, overflowRows)
+      ? drawCompactDetailPages(pdf, w, model, overflow)
       : drawFullDetailPages(pdf, w, model);
   drawFooters(w, [first, ...detailPages], model);
 

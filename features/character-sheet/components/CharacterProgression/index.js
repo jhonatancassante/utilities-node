@@ -7,8 +7,7 @@ import {
   ATTRIBUTE_LABELS,
   MAX_CHARACTER_LEVEL,
 } from "@/features/character-sheet/lib/rules/constants.js";
-import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";
-import DistinctionPicker from "@/features/character-sheet/components/DistinctionPicker";
+import PartnersSection from "@/features/character-sheet/components/PartnersSection";
 import DevotionNotices from "@/features/character-sheet/components/DevotionNotices";
 import LevelCard from "@/features/character-sheet/components/LevelCard";
 import LevelUpWizard from "@/features/character-sheet/components/LevelUpWizard";
@@ -21,11 +20,11 @@ import styles from "./index.module.css";
 function CharacterProgression({ levelUpRequest, ...props }) {
   const progress = useCharacterProgression(props);
   const [levelUp, setLevelUp] = useState(null);
+  const [lastAddedLevel, setLastAddedLevel] = useState(null);
   const [handledRequestId, setHandledRequestId] = useState(null);
   const {
     draft,
     progression,
-    onDevotionRestrictionChange,
     currentAttributes,
     levels,
     setLevels,
@@ -99,68 +98,29 @@ function CharacterProgression({ levelUpRequest, ...props }) {
                 progress={progress}
                 entry={entry}
                 index={visibleIndex + 1}
+                defaultOpen={visibleIndex + 1 === lastAddedLevel}
               />
             ))}
           </div>
           <Button
             className={styles.alignStart}
             disabled={levels.length >= 20}
-            onClick={() =>
+            onClick={() => {
+              setLastAddedLevel(levels.length);
               setLevels((current) => [
                 ...current,
                 {
                   classId:
                     current[current.length - 1]?.classId || draft.classId,
                 },
-              ])
-            }
+              ]);
+            }}
           >
             + Adicionar próximo nível
           </Button>
 
           <DevotionNotices progress={progress} />
-          <DistinctionPicker progress={progress} />
-          <div className={styles.partners}>
-            <h3>Parceiros e montaria</h3>
-            <PartnerPicker
-              draft={draft}
-              level={progression.characterLevel || 1}
-              kind="partner"
-              classLevels={progression.classLevels || {}}
-              onChange={(next) =>
-                onDevotionRestrictionChange?.("partners", next)
-              }
-              onOriginChange={(next) =>
-                onDevotionRestrictionChange?.("originPartners", next)
-              }
-              grantedEntries={(progression.partnerEntries || []).filter(
-                (entry) => entry.fromGrant,
-              )}
-              grantedPartners={draft.grantedPartners || {}}
-              onGrantedChange={(next) =>
-                onDevotionRestrictionChange?.("grantedPartners", next)
-              }
-            />
-            <PartnerPicker
-              draft={draft}
-              level={progression.characterLevel || 1}
-              kind="mount"
-              classLevels={progression.classLevels || {}}
-              onChange={(next) =>
-                onDevotionRestrictionChange?.("partners", next)
-              }
-              onOriginChange={(next) =>
-                onDevotionRestrictionChange?.("originPartners", next)
-              }
-              grantedEntries={(progression.partnerEntries || []).filter(
-                (entry) => entry.fromGrant,
-              )}
-              grantedPartners={draft.grantedPartners || {}}
-              onGrantedChange={(next) =>
-                onDevotionRestrictionChange?.("grantedPartners", next)
-              }
-            />
-          </div>
+          <PartnersSection progress={progress} defaultOpen={false} />
           <SpellPicker progress={progress} />
           <ProgressionOverview progress={progress} />
 

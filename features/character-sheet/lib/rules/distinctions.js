@@ -130,3 +130,59 @@ export function validateDistinctionPowerOptions(
 
   return null;
 }
+
+/**
+ * A distinção é escolhida num nível (a partir do 5º) e vale daquele nível em
+ * diante: `levels[i].distinctionId`. A primeira escolha da lista é a do
+ * personagem; escolhas em níveis seguintes são ignoradas (e limpas ao escolher).
+ */
+export function getLevelDistinctionId(levels = [], index = levels.length - 1) {
+  for (let position = 0; position <= index; position += 1) {
+    if (levels[position]?.distinctionId) {
+      return levels[position].distinctionId;
+    }
+  }
+
+  return "";
+}
+
+// Distinção do personagem (lista com 0 ou 1 id), para quem espera `distinctionIds`.
+export function getEffectiveDistinctionIds(levels = []) {
+  const id = getLevelDistinctionId(levels);
+
+  return id ? [id] : [];
+}
+
+// Nível (índice) em que a distinção foi escolhida; -1 se ainda não há.
+export function getDistinctionChoiceIndex(levels = []) {
+  return levels.findIndex((entry) => Boolean(entry?.distinctionId));
+}
+
+/**
+ * Registra a distinção escolhida no nível `index`. Vale para todos os níveis
+ * seguintes (o que vier depois é sobrescrito); vazio remove a escolha daquele
+ * nível em diante. Poderes de outra distinção, já escolhidos de `index` em
+ * diante, são limpos.
+ */
+export function setLevelDistinction(levels, index, distinctionId) {
+  return levels.map((entry, position) => {
+    if (position < index) {
+      return entry;
+    }
+
+    const rest = { ...entry };
+    delete rest.distinctionId;
+    const next =
+      position === index && distinctionId ? { ...rest, distinctionId } : rest;
+    const power = next.power;
+
+    if (
+      power?.type === "distinction" &&
+      distinctionPowers[power.id]?.distinctionId !== distinctionId
+    ) {
+      return { ...next, power: undefined };
+    }
+
+    return next;
+  });
+}

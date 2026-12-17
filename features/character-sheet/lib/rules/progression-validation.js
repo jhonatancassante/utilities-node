@@ -92,6 +92,7 @@ import {
 } from "./data/books/deuses-de-arton/divine-gifts.js";
 import {
   getDistinctionEffects,
+  getEffectiveDistinctionIds,
   validateDistinctionPowerOptions,
 } from "./distinctions.js";
 import {
@@ -597,6 +598,33 @@ export function validateCharacterProgression({
     errors.push("Escolha apenas distinções válidas, sem repetir.");
     distinctionIds = [];
   }
+  // A distinção escolhida nos níveis tem prioridade sobre a lista recebida
+  // (que serve a fichas antigas e a testes).
+  const usesLevelDistinctions = levels.some(({ distinctionId }) =>
+    Boolean(distinctionId),
+  );
+  if (usesLevelDistinctions) {
+    distinctionIds = getEffectiveDistinctionIds(levels);
+    levels.forEach(({ distinctionId }, position) => {
+      if (!distinctionId) {
+        return;
+      }
+      if (!distinctions[distinctionId]) {
+        errors.push(`Nível ${position + 1}: distinção inválida.`);
+      } else if (position + 1 < DISTINCTION_MINIMUM_LEVEL) {
+        errors.push(
+          `Nível ${position + 1}: distinções só podem ser escolhidas a partir do ${DISTINCTION_MINIMUM_LEVEL}º nível.`,
+        );
+      }
+    });
+    if (distinctionIds.some((id) => !distinctions[id])) {
+      distinctionIds = [];
+    }
+  }
+  const getDistinctionIdsAt = (position) =>
+    usesLevelDistinctions
+      ? getEffectiveDistinctionIds(levels.slice(0, position + 1))
+      : distinctionIds;
   if (distinctionIds.length && levels.length < DISTINCTION_MINIMUM_LEVEL) {
     errors.push(
       `Distinções exigem personagem de nível ${DISTINCTION_MINIMUM_LEVEL} ou superior.`,
@@ -1008,7 +1036,7 @@ export function validateCharacterProgression({
       ],
       tormentaPowers: [...selectedPowers.tormenta],
       classPowerIds: [...selectedPowers.class],
-      distinctionIds,
+      distinctionIds: getDistinctionIdsAt(index),
       divineStatus,
       divineNature: divineStatus ? PLAYER_DIVINE_NATURE : "",
     };

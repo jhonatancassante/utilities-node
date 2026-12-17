@@ -34,6 +34,14 @@ export default function useDialogFocus(dialogRef, { onEscape } = {}) {
         return;
       }
 
+      // Um diálogo aberto por cima (por exemplo, um modal dentro do assistente)
+      // cuida das próprias teclas.
+      const targetDialog = event.target?.closest?.("[role='dialog']");
+
+      if (targetDialog && targetDialog !== dialogRef.current) {
+        return;
+      }
+
       if (event.key === "Escape") {
         const hasOpenPopup = dialogRef.current.querySelector(
           "[aria-expanded='true']",

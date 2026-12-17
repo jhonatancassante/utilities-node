@@ -3,7 +3,14 @@ import { useState } from "react";
 import Button from "@/components/Button";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
 import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
+import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import {
+  getAddablePartners,
+  newPartnerEntry,
+} from "@/features/character-sheet/lib/partner-options.js";
+import { getProficiencyLabel } from "@/features/character-sheet/lib/labels.js";
 import { canLevelUp } from "@/features/character-sheet/lib/level-up.js";
 import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
 import {
@@ -149,6 +156,112 @@ function SpellsTab({ sheet }) {
   );
 }
 
+// Parceiros e montarias da ficha pronta: o card está sempre visível, com uma
+// aba para cada tipo e o botão de adicionar (a edição completa fica na Evolução).
+function PartnersPanel({ sheet, character, onPartnersChange }) {
+  const { partners, mounts } = sheet.partnerGroups;
+  const { enabledSources } = useSourceFilter();
+  const [selected, setSelected] = useState("partners");
+  const [adding, setAdding] = useState(false);
+  const tabs = [
+    {
+      id: "partners",
+      label: "Parceiros",
+      icon: "fa-users",
+      entries: partners,
+      isMount: false,
+      empty: "Nenhum parceiro selecionado.",
+    },
+    {
+      id: "mounts",
+      label: "Montarias",
+      icon: "fa-horse",
+      entries: mounts,
+      isMount: true,
+      empty: "Nenhuma montaria selecionada.",
+    },
+  ];
+  const current = tabs.find((item) => item.id === selected) || tabs[0];
+  const { draft, progressionSummary } = character;
+  const entries = draft.partners || [];
+  const options = onPartnersChange
+    ? getAddablePartners({
+        isMount: current.isMount,
+        enabledSources,
+        entries,
+        deityId: draft.deityId || null,
+        classLevels: progressionSummary?.classLevels || {},
+        divineStatus: draft.divineStatus || 0,
+      })
+    : [];
+  const addLabel = current.isMount
+    ? "Adicionar montaria"
+    : "Adicionar parceiro";
+
+  return (
+    <section className={styles.panel} aria-label="Parceiros e montarias">
+      <div
+        className={styles.tabs}
+        role="tablist"
+        aria-label="Parceiros e montarias"
+      >
+        {tabs.map((item) => (
+          <button
+            type="button"
+            role="tab"
+            key={item.id}
+            aria-selected={current.id === item.id}
+            className={
+              current.id === item.id
+                ? `${styles.tab} ${styles.tabActive}`
+                : styles.tab
+            }
+            title={item.label}
+            onClick={() => setSelected(item.id)}
+          >
+            <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+            <span className={styles.tabLabel}>
+              {item.label} ({item.entries.length})
+            </span>
+          </button>
+        ))}
+      </div>
+      <div role="tabpanel">
+        <CollapsibleList
+          empty={current.empty}
+          groups={[
+            {
+              id: current.id,
+              label: current.label,
+              entries: current.entries,
+            },
+          ]}
+        />
+        {options.length > 0 && (
+          <Button
+            className={styles.addPartner}
+            variant="outline"
+            icon="fa-plus"
+            onClick={() => setAdding(true)}
+            aria-label={addLabel}
+            title={addLabel}
+          />
+        )}
+      </div>
+      {adding && (
+        <PartnerAddModal
+          title={addLabel}
+          options={options}
+          onSelect={(partnerId) =>
+            onPartnersChange([...entries, newPartnerEntry(partnerId)])
+          }
+          onClose={() => setAdding(false)}
+        />
+      )}
+    </section>
+  );
+}
+
 function EquipmentTab({ sheet }) {
   const { equipment, money } = sheet;
 
@@ -191,11 +304,13 @@ function EquipmentTab({ sheet }) {
 
 // Ficha final do personagem: cabeçalho, atributos, deslocamento, perícias e
 // abas de Defesa, Poderes, Magias e Equipamento.
-function CharacterSheet({ character, onLevelUp }) {
+function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
   const { view, draft } = character;
   const sheet = buildSheetView(character);
   const [tab, setTab] = useState("defense");
   const [usesSkillId, setUsesSkillId] = useState(null);
+  // Em telas menores, informações e perícias viram duas abas.
+  const [mobileView, setMobileView] = useState("info");
 
   return (
     <article className={styles.sheet}>
@@ -243,58 +358,112 @@ function CharacterSheet({ character, onLevelUp }) {
         </ul>
       </section>
 
-      <section className={styles.panel} aria-label="Tamanho e deslocamento">
-        <div className={styles.movement}>
-          <div>
-            <span>Tamanho</span>
-            <strong>{sheet.size}</strong>
-          </div>
-          {sheet.movement.map((row) => (
-            <div key={row.label}>
-              <span>{row.label}</span>
-              <strong>
-                {row.meters} m ({row.squares} q)
-              </strong>
-            </div>
-          ))}
-        </div>
-      </section>
+      <div
+        className={styles.viewTabs}
+        role="tablist"
+        aria-label="Informações ou perícias"
+      >
+        {[
+          ["info", "Informações"],
+          ["skills", "Perícias"],
+        ].map(([id, label]) => (
+          <button
+            type="button"
+            role="tab"
+            key={id}
+            aria-selected={mobileView === id}
+            className={
+              mobileView === id
+                ? `${styles.viewTab} ${styles.viewTabActive}`
+                : styles.viewTab
+            }
+            onClick={() => setMobileView(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <div className={styles.columns}>
-        <section className={styles.panel} aria-label="Detalhes da ficha">
-          <div className={styles.tabs} role="tablist" aria-label="Seções">
-            {TABS.filter(
-              (item) =>
-                item.id !== "companion" || sheet.trainer.companions.length > 0,
-            ).map((item) => (
-              <button
-                type="button"
-                role="tab"
-                key={item.id}
-                aria-selected={tab === item.id}
-                className={
-                  tab === item.id
-                    ? `${styles.tab} ${styles.tabActive}`
-                    : styles.tab
-                }
-                title={item.label}
-                onClick={() => setTab(item.id)}
-              >
-                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
-                <span className={styles.tabLabel}>{item.label}</span>
-              </button>
-            ))}
-          </div>
-          <div role="tabpanel">
-            {tab === "defense" && <DefenseTab sheet={sheet} />}
-            {tab === "powers" && <PowersTab sheet={sheet} />}
-            {tab === "spells" && <SpellsTab sheet={sheet} />}
-            {tab === "companion" && <CompanionTab sheet={sheet} />}
-            {tab === "equipment" && <EquipmentTab sheet={sheet} />}
-          </div>
-        </section>
+        <div
+          className={`${styles.mainColumn} ${
+            mobileView === "info" ? "" : styles.hiddenOnSmall
+          }`}
+        >
+          <section className={styles.panel} aria-label="Tamanho e deslocamento">
+            <div className={styles.movement}>
+              <div>
+                <span>Tamanho</span>
+                <strong>{sheet.size}</strong>
+              </div>
+              {sheet.movement.map((row) => (
+                <div key={row.label}>
+                  <span>{row.label}</span>
+                  <strong>
+                    {row.meters} m ({row.squares} q)
+                  </strong>
+                </div>
+              ))}
+            </div>
+          </section>
 
-        <section className={styles.panel} aria-label="Perícias">
+          {sheet.proficiencies.length > 0 && (
+            <section className={styles.panel} aria-label="Proficiências">
+              <h2 className={styles.proficienciesTitle}>Proficiências</h2>
+              <ul className={styles.proficiencies}>
+                {sheet.proficiencies.map((proficiency) => (
+                  <li key={proficiency}>{getProficiencyLabel(proficiency)}</li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          <section className={styles.panel} aria-label="Detalhes da ficha">
+            <div className={styles.tabs} role="tablist" aria-label="Seções">
+              {TABS.filter(
+                (item) =>
+                  item.id !== "companion" ||
+                  sheet.trainer.companions.length > 0,
+              ).map((item) => (
+                <button
+                  type="button"
+                  role="tab"
+                  key={item.id}
+                  aria-selected={tab === item.id}
+                  className={
+                    tab === item.id
+                      ? `${styles.tab} ${styles.tabActive}`
+                      : styles.tab
+                  }
+                  title={item.label}
+                  onClick={() => setTab(item.id)}
+                >
+                  <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                  <span className={styles.tabLabel}>{item.label}</span>
+                </button>
+              ))}
+            </div>
+            <div role="tabpanel">
+              {tab === "defense" && <DefenseTab sheet={sheet} />}
+              {tab === "powers" && <PowersTab sheet={sheet} />}
+              {tab === "spells" && <SpellsTab sheet={sheet} />}
+              {tab === "companion" && <CompanionTab sheet={sheet} />}
+              {tab === "equipment" && <EquipmentTab sheet={sheet} />}
+            </div>
+          </section>
+          <PartnersPanel
+            sheet={sheet}
+            character={character}
+            onPartnersChange={onPartnersChange}
+          />
+        </div>
+
+        <section
+          className={`${styles.panel} ${
+            mobileView === "skills" ? "" : styles.hiddenOnSmall
+          }`}
+          aria-label="Perícias"
+        >
           <h3>Perícias</h3>
           <ul className={styles.skills}>
             {view.summarySkillRows.map((skill) => (

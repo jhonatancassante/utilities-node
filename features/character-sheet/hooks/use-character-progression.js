@@ -14,6 +14,11 @@ import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/cl
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { PLAYER_DIVINE_NATURE } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+import {
+  DISTINCTION_MINIMUM_LEVEL,
+  getEffectiveDistinctionIds,
+  setLevelDistinction,
+} from "@/features/character-sheet/lib/rules/distinctions.js";
 import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.js";
 import {
   getClassLevels,
@@ -26,6 +31,26 @@ import { validateCharacterProgression } from "@/features/character-sheet/lib/rul
 import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
 import { getTrainerFeatureChoices } from "@/features/character-sheet/lib/rules/trainer.js";
+
+// Fichas antigas guardavam as distinções no rascunho, sem nível: a primeira
+// passa a valer a partir do 5º nível, que atende a qualquer poder já escolhido.
+function migrateLegacyDistinction(levels, legacyIds = []) {
+  const [legacyId] = Array.isArray(legacyIds) ? legacyIds : [];
+
+  if (
+    !legacyId ||
+    levels.some(({ distinctionId }) => distinctionId) ||
+    levels.length < DISTINCTION_MINIMUM_LEVEL
+  ) {
+    return levels;
+  }
+
+  return levels.map((entry, position) =>
+    position === DISTINCTION_MINIMUM_LEVEL - 1
+      ? { ...entry, distinctionId: legacyId }
+      : entry,
+  );
+}
 
 function useCharacterProgression({
   draft,
@@ -41,14 +66,16 @@ function useCharacterProgression({
 }) {
   // `initialLevels` e `initialClassChoices` vêm de uma ficha importada e só
   // valem na montagem (o componente é remontado com outra `key` a cada import).
-  const [levels, setLevels] = useState(
-    () =>
+  const [levels, setLevels] = useState(() =>
+    migrateLegacyDistinction(
       initialLevels ?? [
         {
           classId: draft.classId,
           featureChoices: draft.classFeatureChoices || {},
         },
       ],
+      draft.distinctionIds,
+    ),
   );
   const [localClassChoices, setClassChoices] = useState(
     () => initialClassChoices ?? draft.classChoices ?? {},
@@ -91,8 +118,8 @@ function useCharacterProgression({
   const originPowers = draft.originPowers;
   const grantedPartners = draft.grantedPartners;
   const distinctionIds = useMemo(
-    () => draft.distinctionIds || [],
-    [draft.distinctionIds],
+    () => getEffectiveDistinctionIds(levels),
+    [levels],
   );
   const knownSpellsByClass = useMemo(
     () => draft.knownSpellsByClass || {},
@@ -229,6 +256,18 @@ function useCharacterProgression({
     });
   }, [progression, levels, localClassChoices, onProgressionSummaryChange]);
 
+  // O rascunho guarda a distinção vigente (ficha, PDF e exportação a leem de lá).
+  useEffect(() => {
+    const current = draft.distinctionIds || [];
+
+    if (
+      current.length !== distinctionIds.length ||
+      current.some((id, position) => id !== distinctionIds[position])
+    ) {
+      onDevotionRestrictionChange?.("distinctionIds", distinctionIds);
+    }
+  }, [distinctionIds, draft.distinctionIds, onDevotionRestrictionChange]);
+
   const classLevels = progression.classLevels;
   const selectedPowers = progression.selectedPowers;
   const currentAttributes = progression.effectiveAttributes;
@@ -303,7 +342,7 @@ function useCharacterProgression({
       pantheonEnergy,
       originId: draft.originId,
       originSelections: draft.originSpecialSelections || {},
-      distinctionIds,
+      distinctionIds: getEffectiveDistinctionIds(prefixLevels),
       divineStatus,
       partners,
       originPartners,
@@ -401,11 +440,16 @@ function useCharacterProgression({
         ],
         tormentaPowers: currentSelectedPowers.tormenta,
         classPowerIds: currentSelectedPowers.class,
-        distinctionIds,
+        // Distinção vigente neste nível (escolhida neste ou em nível anterior).
+        distinctionIds: getEffectiveDistinctionIds(previousLevels),
         divineStatus,
         divineNature: divineStatus ? PLAYER_DIVINE_NATURE : "",
       },
     };
+  }
+
+  function handleDistinctionChange(index, distinctionId) {
+    setLevels((current) => setLevelDistinction(current, index, distinctionId));
   }
 
   function handleClassChange(index, classId) {
@@ -633,6 +677,7 @@ function useCharacterProgression({
     updateBloodlineChoice,
     getLevelContext,
     handleClassChange,
+    handleDistinctionChange,
     handlePowerTypeChange,
     handlePowerChange,
     updatePowerOption,

@@ -1,16 +1,21 @@
-import { useMemo } from "react";
+import { useId, useMemo, useState } from "react";
 
 import Button from "@/components/Button";
+import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
 import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
+import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import {
+  getAddablePartners,
+  newPartnerEntry,
+} from "@/features/character-sheet/lib/partner-options.js";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
 import {
   PARTNER_KIND_LABELS,
   PARTNER_LEVEL_LABELS,
   PARTNER_LEVELS,
-  partnerList,
   partners as partnerCatalog,
 } from "@/features/character-sheet/lib/rules/data/partners.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
@@ -30,20 +35,6 @@ import styles from "./index.module.css";
 const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
-
-function isRequirementMet(partner, { deityId, classLevels, divineStatus }) {
-  const requirement = partner.requirement;
-
-  if (!requirement) {
-    return true;
-  }
-
-  return (
-    (!requirement.deity || requirement.deity === deityId) &&
-    (!requirement.classId || Boolean(classLevels[requirement.classId])) &&
-    (!requirement.divineStatus || divineStatus > 0)
-  );
-}
 
 function describeEffect(effect) {
   if (!effect) {
@@ -83,6 +74,9 @@ function PartnerPicker({
   onGrantedChange,
 }) {
   const { enabledSources } = useSourceFilter();
+  const [adding, setAdding] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+  const helpId = useId();
   const isMount = kind === "mount";
   const entries = useMemo(() => draft.partners || [], [draft.partners]);
   const originPartners = useMemo(
@@ -115,18 +109,14 @@ function PartnerPicker({
 
   const options = useMemo(
     () =>
-      partnerList.filter(
-        (partner) =>
-          (partner.kind === "mount") === isMount &&
-          !partner.originOnly &&
-          enabledSources.includes(partner.source) &&
-          !entries.some((entry) => entry.id === partner.id) &&
-          isRequirementMet(partner, {
-            deityId: draft.deityId || null,
-            classLevels,
-            divineStatus: draft.divineStatus || 0,
-          }),
-      ),
+      getAddablePartners({
+        isMount,
+        enabledSources,
+        entries,
+        deityId: draft.deityId || null,
+        classLevels,
+        divineStatus: draft.divineStatus || 0,
+      }),
     [
       isMount,
       enabledSources,
@@ -148,10 +138,7 @@ function PartnerPicker({
       return;
     }
 
-    onChange([
-      ...entries,
-      { id: partnerId, skills: [], outsideLimit: false, mounted: false },
-    ]);
+    onChange([...entries, newPartnerEntry(partnerId)]);
   }
 
   function remove(index) {
@@ -188,7 +175,9 @@ function PartnerPicker({
         update(index, next);
       }
     };
-    const skillsChosen = entry.skills || [];
+    // Sobras de um nível maior (parceiro que voltou a exigir menos perícias)
+    // não aparecem nem voltam a ser gravadas.
+    const skillsChosen = (entry.skills || []).slice(0, choice?.count ?? 0);
 
     return (
       <div
@@ -328,20 +317,35 @@ function PartnerPicker({
 
   return (
     <div className={styles.picker}>
-      <ProgressionNote>
-        {isMount
-          ? "Montarias são parceiros: a inicial comprada é iniciante e conta no limite de parceiros. "
-          : "Parceiros não têm turno nem ficha própria: cada um auxilia o personagem com bônus conforme o poder. "}
-        Limite no {level}º nível: {limit} (em uso: {counted}). Aviso: o poder
-        evolui sozinho com o nível do personagem, como o companheiro animal do
-        druida (iniciante, veterano a partir do {PARTNER_VETERAN_LEVEL}º nível e
-        mestre a partir do {PARTNER_MASTER_LEVEL}º); o Livro Base deixa isso a
-        cargo do mestre, que pode decidir diferente na mesa. Parceiros dados por
-        origens ficam sempre iniciantes; os dados por poderes de classe seguem a
-        classe que os concede. Só Defesa, resistências e perícias entram na
-        ficha, e parceiros não acumulam bônus entre si (vale o maior de cada
-        um).
-      </ProgressionNote>
+      <div className={styles.pickerHeading}>
+        <strong>{isMount ? "Montarias" : "Parceiros"}</strong>
+        <HelpIconButton
+          expanded={showHelp}
+          controls={helpId}
+          subject={isMount ? "montarias" : "parceiros"}
+          onClick={() => setShowHelp((current) => !current)}
+        />
+      </div>
+
+      {showHelp && (
+        <div id={helpId}>
+          <ProgressionNote>
+            {isMount
+              ? "Montarias são parceiros: a inicial comprada é iniciante e conta no limite de parceiros. "
+              : "Parceiros não têm turno nem ficha própria: cada um auxilia o personagem com bônus conforme o poder. "}
+            Limite no {level}º nível: {limit} (em uso: {counted}). Aviso: o
+            poder evolui sozinho com o nível do personagem, como o companheiro
+            animal do druida (iniciante, veterano a partir do{" "}
+            {PARTNER_VETERAN_LEVEL}º nível e mestre a partir do{" "}
+            {PARTNER_MASTER_LEVEL}º); o Livro Base deixa isso a cargo do mestre,
+            que pode decidir diferente na mesa. Parceiros dados por origens
+            ficam sempre iniciantes; os dados por poderes de classe seguem a
+            classe que os concede. Só Defesa, resistências e perícias entram na
+            ficha, e parceiros não acumulam bônus entre si (vale o maior de cada
+            um).
+          </ProgressionNote>
+        </div>
+      )}
 
       {grant?.alikunha && !isMount && (
         <SelectField
@@ -385,18 +389,22 @@ function PartnerPicker({
       </div>
 
       {options.length > 0 && (
-        <SelectField
-          label={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
-          value=""
-          onChange={(event) => add(event.target.value)}
-        >
-          <option value="">Selecione</option>
-          {options.map((partner) => (
-            <option key={partner.id} value={partner.id}>
-              {partner.name} ({PARTNER_KIND_LABELS[partner.kind]})
-            </option>
-          ))}
-        </SelectField>
+        <Button
+          className={styles.addButton}
+          variant="outline"
+          icon="fa-plus"
+          onClick={() => setAdding(true)}
+          aria-label={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
+          title={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
+        />
+      )}
+      {adding && (
+        <PartnerAddModal
+          title={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
+          options={options}
+          onSelect={add}
+          onClose={() => setAdding(false)}
+        />
       )}
     </div>
   );
