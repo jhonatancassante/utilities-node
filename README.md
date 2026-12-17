@@ -4,7 +4,7 @@ Nova implementação dos meus utilitários de trabalho, originalmente desenvolvi
 
 **Aplicação publicada:** <https://utilities-node.vercel.app>
 
-> **Status do projeto: em construção.** A aplicação possui uma página inicial com painel de uso, um catálogo de ferramentas em `/tools`, uma página de status e uma API com cadastro e ativação de usuários, autenticação por sessões, autorização baseada em _features_, consulta e execução de migrations. As oito ferramentas atualmente registradas no catálogo estão disponíveis: Gerador de QR Code, Divisor e Unificador de PDF, conversores de CSV para JSON, JSON para CSV e TXT para CSV, Testador de CPF e Gerador de AR e Etiquetas. Outros utilitários serão implementados gradualmente.
+> **Status do projeto: em construção.** A aplicação possui uma página inicial com painel de uso, um catálogo de ferramentas em `/tools`, uma página de status e uma API com cadastro e ativação de usuários, autenticação por sessões, autorização baseada em _features_, consulta e execução de migrations. As nove ferramentas atualmente registradas no catálogo estão disponíveis: Gerador de QR Code, Divisor e Unificador de PDF, conversores de CSV para JSON, JSON para CSV e TXT para CSV, Conversor de Arquivos para Markdown, Testador de CPF e Gerador de AR e Etiquetas. Outros utilitários serão implementados gradualmente.
 
 ## Sumário
 
@@ -37,6 +37,7 @@ O que existe hoje:
 - Conversor de CSV para JSON em `/tools/csv-to-json`, com seleção da linha de cabeçalho, escolha de codificação e delimitador e seleção das colunas que entram no resultado. O processamento é realizado no navegador.
 - Conversor de JSON para CSV em `/tools/json-to-csv`, com normalização de objetos e listas, seleção de colunas, delimitador e codificação do arquivo de saída. O processamento é realizado no navegador.
 - Conversor de TXT para CSV em `/tools/txt-to-csv`, que interpreta relatórios de largura fixa, detecta o cabeçalho e permite configurar separador, BOM UTF-8, exibição de datas e separador decimal. O processamento é realizado no navegador.
+- Conversor de Arquivos para Markdown em `/tools/markitdown`, que envia o arquivo a um serviço Python próprio (`services/markitdown/`, baseado no MarkItDown da Microsoft; aceita texto, documentos e planilhas, sem OCR, áudio ou vídeo) e devolve o Markdown para copiar ou baixar. Diferente das demais ferramentas, a conversão acontece em servidor; precisa de `NEXT_PUBLIC_MARKITDOWN_API_URL` apontando para o serviço (veja `services/markitdown/README.md`).
 - Testador de CPF em `/tools/cpf-tester`, que valida o número informado, calcula os dígitos verificadores da base e encontra combinações válidas ao substituir um dígito por vez. O processamento é realizado no navegador, sem envio dos dados ao servidor.
 - Gerador de AR e Etiquetas em `/tools/ar-generator`, que cadastra destinatários e remetente, consulta CEP e localidades, e gera ARs e etiquetas em PDF A4 com código de barras Code 128. O processamento do PDF é realizado no navegador; a conferência visual e a impressão em escala real continuam sendo verificações práticas recomendadas.
 - Certidão de Valor Venal em `/tools/certificates` (exige `read:certificate`): cálculo do valor venal por imóvel e ano, emissão, edição, exclusão e geração do PDF no navegador.

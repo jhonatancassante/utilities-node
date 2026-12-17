@@ -63,6 +63,7 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/tools/csv-to-json`: Conversor de CSV para JSON.
 - `/tools/json-to-csv`: Conversor de JSON para CSV.
 - `/tools/txt-to-csv`: Conversor de TXT para CSV.
+- `/tools/markitdown`: Conversor de Arquivos para Markdown (exige o serviço em `services/markitdown/`).
 - `/tools/cpf-tester`: Testador de CPF.
 - `/tools/ar-generator`: Gerador de AR e Etiquetas.
 - `/status`: painel de monitoramento da conexão com o banco de dados.
