@@ -28,6 +28,14 @@
   composes: card from "../../styles/catalog.module.css";
 }
 
+.search {
+  composes: search from "../../styles/catalog.module.css";
+}
+
+.emptyResult {
+  composes: emptyResult from "../../styles/catalog.module.css";
+}
+
 .icon {
   composes: icon from "../../styles/catalog.module.css";
 }
@@ -58,4 +66,12 @@ a.card:hover {
   font-size: var(--fs-12);
   letter-spacing: 1px;
   text-transform: uppercase;
+}
+
+@media (max-width: 600px) {
+  .soonTag {
+    grid-column: 2;
+    justify-self: start;
+    margin-top: 6px;
+  }
 }

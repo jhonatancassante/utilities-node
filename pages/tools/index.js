@@ -1,4 +1,5 @@
 // pages/index.js
+import { useState } from "react";
 import Link from "next/link";
 import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
@@ -6,12 +7,29 @@ import { tools } from "@/configs/tools.js";
 import useUser from "@/hooks/use-user.js";
 import styles from "./index.module.css";
 
+function normalize(text) {
+  return text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
 function Home() {
+  const [query, setQuery] = useState("");
   const { user } = useUser();
   const visibleTools = tools.filter(
     (tool) =>
       !tool.requiredFeature || user?.features?.includes(tool.requiredFeature),
   );
+
+  const normalizedQuery = normalize(query.trim());
+  const filteredTools = normalizedQuery
+    ? visibleTools.filter((tool) =>
+        normalize(`${tool.title} ${tool.description}`).includes(
+          normalizedQuery,
+        ),
+      )
+    : visibleTools;
 
   return (
     <>
@@ -35,13 +53,32 @@ function Home() {
                   Encontre a ferramenta certa para sua tarefa
                 </h2>
               </div>
-              <span className={styles.count}>
-                {visibleTools.length} ferramentas
+              <span className={styles.count} role="status">
+                {normalizedQuery
+                  ? `${filteredTools.length} de ${visibleTools.length} ferramentas`
+                  : `${visibleTools.length} ferramentas`}
               </span>
             </div>
 
+            <label className={styles.search}>
+              Buscar ferramenta
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Ex.: PDF, CSV, QR Code"
+                autoComplete="off"
+              />
+            </label>
+
+            {normalizedQuery && !filteredTools.length && (
+              <p className={styles.emptyResult}>
+                Nenhuma ferramenta encontrada para “{query.trim()}”.
+              </p>
+            )}
+
             <ul className={styles.grid}>
-              {visibleTools.map((tool) => (
+              {filteredTools.map((tool) => (
                 <li key={tool.slug}>
                   {tool.isAvailable ? (
                     <Link href={tool.href} className={styles.card}>
