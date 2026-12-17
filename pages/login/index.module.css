@@ -6,14 +6,14 @@
 .card h1 {
   margin-bottom: 12px;
   color: var(--text-primary);
-  font-size: 32px;
+  font-size: var(--fs-32);
   line-height: 1.2;
 }
 
 .description {
   margin: 0 auto 28px;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--fs-15);
   line-height: 1.6;
 }
 
@@ -40,7 +40,7 @@
 .errorAction {
   margin-top: 6px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
   text-align: center;
 }
@@ -63,7 +63,7 @@
 .signupPrompt {
   margin-top: 26px;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .signupPrompt a {
@@ -77,14 +77,14 @@
 
 @media (max-width: 600px) {
   .card h1 {
-    font-size: 28px;
+    font-size: var(--fs-28);
   }
 }
 
 .forgotPrompt {
   margin: -8px 0 0;
   text-align: right;
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .forgotPrompt a {

@@ -7,14 +7,14 @@
 .card h1 {
   margin-bottom: 12px;
   color: var(--text-primary);
-  font-size: 32px;
+  font-size: var(--fs-32);
   line-height: 1.2;
 }
 
 .description {
   margin: 0 auto 28px;
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--fs-15);
   line-height: 1.6;
 }
 
@@ -33,7 +33,7 @@
 .message {
   margin: 0 auto;
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: var(--fs-15);
   line-height: 1.7;
 }
 
@@ -43,7 +43,7 @@
 
 .hint {
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .feedback {
@@ -83,7 +83,7 @@
   border-radius: var(--radius-md);
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   transition: background-color var(--transition-fast);
 }
@@ -114,6 +114,6 @@
 
 @media (max-width: 600px) {
   .card h1 {
-    font-size: 28px;
+    font-size: var(--fs-28);
   }
 }
