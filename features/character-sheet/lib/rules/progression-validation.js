@@ -7,6 +7,15 @@ import {
 import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.js";
 import { calculateSkillBonus } from "./calculations.js";
 import {
+  AUTOMATON_TYPES,
+  GENERAL_PARTNER_TYPES,
+  getGrantedPartnerEntries,
+  getPartnerEffects,
+  getPowerPartnerBonuses,
+  resolvePartnerEntries,
+  validatePartners,
+} from "./partners.js";
+import {
   canChooseDeity,
   evaluateRequirements,
   hasMutuallyExclusiveSelections,
@@ -226,6 +235,8 @@ const requiredPowerOptions = {
   familiar: ["familiarId"],
   "spirit-totem": ["totemId"],
   "animal-companion": ["companionType"],
+  automaton: ["automatonType"],
+  parceiro: ["partnerType"],
   "wild-shape": ["formId"],
   "favored-enemy": ["creatureType"],
   "weapon-specialization": ["weaponId"],
@@ -399,6 +410,8 @@ function validatePowerChoice({
     familiarId: Object.keys(arcanistFamiliarOptions),
     totemId: Object.keys(barbarianTotems),
     companionType: Object.keys(druidAnimalCompanionTypes),
+    automatonType: Object.keys(AUTOMATON_TYPES),
+    partnerType: Object.keys(GENERAL_PARTNER_TYPES),
     formId: Object.keys(druidWildShapeForms),
     spellId: spells.map(({ id }) => id),
     mascotId: Object.keys(trainerMascots),
@@ -553,6 +566,10 @@ export function validateCharacterProgression({
   originSelections = {},
   distinctionIds = [],
   divineStatus = 0,
+  partners = [],
+  originPartners = {},
+  originPowers = [],
+  grantedPartners = {},
 } = {}) {
   const errors = [];
 
@@ -1201,6 +1218,25 @@ export function validateCharacterProgression({
     0,
   );
 
+  const partnerEntries = resolvePartnerEntries({
+    partners,
+    originId,
+    originPartners,
+    originPowers,
+    characterLevel,
+    classLevels,
+    grantedEntries: getGrantedPartnerEntries({
+      powerChoices,
+      classFeatureChoices: classFeatureChoicesByLevel,
+      classLevels,
+      characterLevel,
+      granted: grantedPartners,
+      deityPowers,
+      giftIds: selectedPowers.gift,
+      divineStatus,
+    }),
+  });
+
   // Variantes seguem a devoção da classe básica (Ermitão como Druida, Santo
   // como Paladino); o Usurpador não admite devoção.
   const devotionLevels = {};
@@ -1593,6 +1629,12 @@ export function validateCharacterProgression({
         divineStatus,
         selectedPowers.options.filter(({ id }) => Boolean(divineGifts[id])),
       );
+      const partnerEffects = getPartnerEffects(partnerEntries);
+      const powerPartnerBonuses = getPowerPartnerBonuses({
+        powerChoices,
+        classFeatureChoices: classFeatureChoicesByLevel,
+        wearingArmor: equipmentLoad.wearingArmor,
+      });
       const distinctionEffects = getDistinctionEffects({
         distinctionIds,
         distinctionPowerIds: selectedPowers.distinction,
@@ -1653,6 +1695,8 @@ export function validateCharacterProgression({
         otherDefense:
           raceEffects.defenseBonus +
           giftEffects.defense +
+          partnerEffects.defense +
+          powerPartnerBonuses.defense +
           equipmentLoad.itemDefenseBonus +
           getOriginConditionalDefense(originEffects, {
             equipment,
@@ -1736,8 +1780,10 @@ export function validateCharacterProgression({
                     (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
                     (distinctionEffects.skillBonuses[skillId] || 0) +
                     (giftEffects.skillBonuses[skillId] || 0) +
+                    (partnerEffects.skillBonuses[skillId] || 0) +
+                    (powerPartnerBonuses.skillBonuses[skillId] || 0) +
                     (["fortitude", "reflexes", "will"].includes(skillId)
-                      ? giftEffects.savingThrows
+                      ? giftEffects.savingThrows + partnerEffects.savingThrows
                       : 0) +
                     (distinctionEffects.skillAttributeBonuses[skillId] || 0) +
                     (equipmentLoad.skillPenalties?.[skillId] || 0),
@@ -1799,6 +1845,18 @@ export function validateCharacterProgression({
     }
   }
 
+  errors.push(
+    ...validatePartners({
+      entries: partnerEntries,
+      characterLevel,
+      divineStatus,
+      deityId: deity,
+      classLevels,
+      originId,
+      originPartners,
+    }),
+  );
+
   const trainerBuild = classLevels.trainer
     ? collectTrainerBuild(levels.slice(0, 20))
     : null;
@@ -1820,6 +1878,7 @@ export function validateCharacterProgression({
     effectiveAttributes,
     attributeIncreaseSelections,
     powerChoices,
+    partnerEntries,
     classFeaturesByLevel,
     classFeatureChoicesByLevel,
     explorerTerrainBonuses,

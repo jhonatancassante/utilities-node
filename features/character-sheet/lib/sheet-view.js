@@ -8,6 +8,12 @@ import {
   trainerMovementModes,
   trainerNaturalWeaponTypes,
 } from "./rules/data/books/herois-de-arton/trainer.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import {
+  PARTNER_LEVEL_LABELS,
+  PARTNER_LEVELS,
+  partners as partnerCatalog,
+} from "@/features/character-sheet/lib/rules/data/partners.js";
 import {
   collectTrainerBuild,
   getTrainerCompanionSheet,
@@ -219,6 +225,53 @@ function describeDevotion({
   return entries;
 }
 
+// Parceiros e montarias escolhidos: entram na lista de poderes com o texto do
+// poder escolhido (os de nível inferior valem de forma cumulativa).
+function buildPartnerEntries(partners) {
+  return (Array.isArray(partners) ? partners : [])
+    .map((entry) => {
+      const partner = partnerCatalog[entry?.id];
+
+      if (!partner || !PARTNER_LEVELS.includes(entry.level)) {
+        return null;
+      }
+
+      const upTo = PARTNER_LEVELS.slice(
+        0,
+        PARTNER_LEVELS.indexOf(entry.level) + 1,
+      );
+      const extras = [
+        partner.kind === "mount"
+          ? entry.mounted
+            ? "Montado: os bônus numéricos valem na ficha."
+            : "Desmontado: os bônus numéricos não valem na ficha."
+          : "",
+        entry.skills?.length
+          ? `Perícias: ${entry.skills.map((id) => skills[id]?.name || id).join(", ")}.`
+          : "",
+        entry.fromOrigin ? "Concedido pela origem; não evolui." : "",
+        entry.fromGrant ? "Concedido por um poder ou habilidade." : "",
+        entry.outsideLimit ? "Não conta no limite de parceiros." : "",
+      ].filter(Boolean);
+
+      return {
+        id: `partner-${entry.fromGrant || entry.fromOrigin || "escolha"}-${partner.id}`,
+        name: `${partner.kind === "mount" ? "Montaria" : "Parceiro"}: ${partner.name} (${PARTNER_LEVEL_LABELS[entry.level]})`,
+        description: [
+          partner.description,
+          ...upTo.map(
+            (level) =>
+              `${PARTNER_LEVEL_LABELS[level]}: ${partner.levels[level]}`,
+          ),
+          ...extras,
+        ]
+          .filter(Boolean)
+          .join(" "),
+      };
+    })
+    .filter(Boolean);
+}
+
 export function buildPowerGroups({
   raceId,
   raceSelections,
@@ -231,6 +284,7 @@ export function buildPowerGroups({
   devotion = null,
   distinctionIds = [],
   divineStatus = 0,
+  partnerEntries = [],
   ageEntries = [],
 }) {
   const racial = raceId
@@ -355,6 +409,8 @@ export function buildPowerGroups({
       description: `${divineStatusDescriptions[divineStatus]} É devoto de si mesmo e pode ter até ${maxDivineGifts(divineStatus)} dádivas. Benefícios de dádivas contam como bônus de estruturas e não se acumulam com bases, domínios ou negócios.`,
     });
   }
+
+  powers.push(...buildPartnerEntries(partnerEntries));
 
   if (devotion) {
     powers.push(...describeDevotion(devotion));
@@ -1025,6 +1081,7 @@ export function buildSheetView(character) {
       powerChoices: progressionSummary?.powerChoices,
       distinctionIds: draft.distinctionIds || [],
       divineStatus: draft.divineStatus || 0,
+      partnerEntries: progressionSummary?.partnerEntries || [],
       originId: ageAllowsOrigin(draft.ageBracket) ? draft.originId : null,
       originSelections: draft.originSpecialSelections,
       ageEntries: getAgeFeatureEntries(draft),

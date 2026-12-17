@@ -1,0 +1,405 @@
+import { useMemo } from "react";
+
+import Button from "@/components/Button";
+import CheckboxField from "@/components/CheckboxField";
+import SelectField from "@/components/SelectField";
+import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import SourceBadge from "@/features/character-sheet/components/SourceBadge";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import {
+  PARTNER_KIND_LABELS,
+  PARTNER_LEVEL_LABELS,
+  PARTNER_LEVELS,
+  partnerList,
+  partners as partnerCatalog,
+} from "@/features/character-sheet/lib/rules/data/partners.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import {
+  ALIKUNHA_ELEMENTS,
+  getOriginPartnerGrant,
+  getPartnerLimit,
+  getEntrySkillChoice,
+  PARTNER_MASTER_LEVEL,
+  PARTNER_VETERAN_LEVEL,
+  resolvePartnerEntries,
+  SACRED_MOUNT_MINIMUM_LEVEL,
+} from "@/features/character-sheet/lib/rules/partners.js";
+
+import styles from "./index.module.css";
+
+const skillOptions = Object.values(skills).sort((a, b) =>
+  a.name.localeCompare(b.name, "pt-BR"),
+);
+
+function isRequirementMet(partner, { deityId, classLevels, divineStatus }) {
+  const requirement = partner.requirement;
+
+  if (!requirement) {
+    return true;
+  }
+
+  return (
+    (!requirement.deity || requirement.deity === deityId) &&
+    (!requirement.classId || Boolean(classLevels[requirement.classId])) &&
+    (!requirement.divineStatus || divineStatus > 0)
+  );
+}
+
+function describeEffect(effect) {
+  if (!effect) {
+    return "";
+  }
+
+  const parts = [];
+
+  if (effect.defense) {
+    parts.push(`Defesa +${effect.defense}`);
+  }
+  if (effect.savingThrows) {
+    parts.push(`testes de resistência +${effect.savingThrows}`);
+  }
+  for (const [skillId, bonus] of Object.entries(effect.skills || {})) {
+    parts.push(`${skills[skillId]?.name || skillId} +${bonus}`);
+  }
+
+  return parts.join("; ");
+}
+
+// Parceiros e montarias (Tormenta20, pp. 260 a 263 e livros de expansão). Não
+// são uma segunda ficha: cada um dá bônus conforme o poder (iniciante,
+// veterano ou mestre), que evolui com o nível do personagem. Só o que muda
+// números da ficha (Defesa, resistências e perícias) é aplicado.
+// `kind` separa a escolha: "mount" mostra só montarias e "partner" o resto, mas
+// o limite de parceiros vale para as duas juntas.
+function PartnerPicker({
+  draft,
+  level,
+  classLevels = {},
+  kind,
+  onChange,
+  onOriginChange,
+  grantedEntries = [],
+  grantedPartners = {},
+  onGrantedChange,
+}) {
+  const { enabledSources } = useSourceFilter();
+  const isMount = kind === "mount";
+  const entries = useMemo(() => draft.partners || [], [draft.partners]);
+  const originPartners = useMemo(
+    () => draft.originPartners || {},
+    [draft.originPartners],
+  );
+  const grant = getOriginPartnerGrant(draft.originId);
+  const resolved = resolvePartnerEntries({
+    partners: entries,
+    originId: draft.originId,
+    originPartners,
+    characterLevel: level,
+    classLevels,
+  });
+  const limit = getPartnerLimit(level);
+  const counted = resolved.filter((entry) => !entry.outsideLimit).length;
+  const paladinLevel = classLevels.paladin || 0;
+  const isShown = (partnerId) =>
+    (partnerCatalog[partnerId]?.kind === "mount") === isMount;
+
+  const shown = entries
+    .map((entry, index) => ({
+      entry: resolved[index],
+      index,
+    }))
+    .filter(({ entry }) => isShown(entry.id));
+  const grantedShown = grantedEntries.filter((entry) => isShown(entry.id));
+  const originEntry = resolved.find((entry) => entry.fromOrigin);
+  const showOriginEntry = Boolean(originEntry) && isShown(originEntry.id);
+
+  const options = useMemo(
+    () =>
+      partnerList.filter(
+        (partner) =>
+          (partner.kind === "mount") === isMount &&
+          !partner.originOnly &&
+          enabledSources.includes(partner.source) &&
+          !entries.some((entry) => entry.id === partner.id) &&
+          isRequirementMet(partner, {
+            deityId: draft.deityId || null,
+            classLevels,
+            divineStatus: draft.divineStatus || 0,
+          }),
+      ),
+    [
+      isMount,
+      enabledSources,
+      entries,
+      draft.deityId,
+      draft.divineStatus,
+      classLevels,
+    ],
+  );
+
+  function update(index, patch) {
+    onChange(
+      entries.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)),
+    );
+  }
+
+  function add(partnerId) {
+    if (!partnerId) {
+      return;
+    }
+
+    onChange([
+      ...entries,
+      { id: partnerId, skills: [], outsideLimit: false, mounted: false },
+    ]);
+  }
+
+  function remove(index) {
+    onChange(entries.filter((_, i) => i !== index));
+  }
+
+  function updateOrigin(patch) {
+    onOriginChange?.({
+      ...originPartners,
+      [grant.slot]: { ...originPartners[grant.slot], ...patch },
+    });
+  }
+
+  function updateGranted(key, patch) {
+    onGrantedChange?.({
+      ...grantedPartners,
+      [key]: { ...grantedPartners[key], ...patch },
+    });
+  }
+
+  function renderCard({ entry, index }) {
+    const partner = partnerCatalog[entry.id];
+    const fromOrigin = Boolean(entry.fromOrigin);
+    const fromGrant = Boolean(entry.fromGrant);
+    const fixed = fromOrigin || fromGrant;
+    const choice = getEntrySkillChoice(entry);
+    const applied = describeEffect(partner.effects?.[entry.level]);
+    const patch = (next) => {
+      if (fromGrant) {
+        updateGranted(entry.fromGrant, next);
+      } else if (fromOrigin) {
+        updateOrigin(next);
+      } else {
+        update(index, next);
+      }
+    };
+    const skillsChosen = entry.skills || [];
+
+    return (
+      <div
+        key={`${entry.id}-${entry.fromGrant || entry.fromOrigin || "escolha"}`}
+        className={styles.item}
+      >
+        <div className={styles.header}>
+          <strong>{partner.name}</strong>
+          <span className={styles.kind}>
+            {PARTNER_KIND_LABELS[partner.kind]}
+            {partner.size ? ` · ${partner.size}` : ""} ·{" "}
+            {PARTNER_LEVEL_LABELS[entry.level]}
+            {fromOrigin ? " · concedido pela origem" : ""}
+            {fromGrant ? " · concedido por um poder" : ""}
+          </span>
+          <SourceBadge source={partner.source} />
+          {!fixed && (
+            <Button
+              variant="outline"
+              onClick={() => remove(index)}
+              aria-label={`Remover ${partner.name}`}
+            >
+              Remover
+            </Button>
+          )}
+        </div>
+        {entry.alternatives && (
+          <SelectField
+            label={`Tipo de parceiro (${partner.name})`}
+            value={entry.id}
+            onChange={(event) =>
+              updateGranted(entry.fromGrant, {
+                partnerId: event.target.value,
+                skills: [],
+              })
+            }
+          >
+            {entry.alternatives.map((alternative) => (
+              <option key={alternative} value={alternative}>
+                {partnerCatalog[alternative]?.name}
+              </option>
+            ))}
+          </SelectField>
+        )}
+        {partner.description && (
+          <p className={styles.description}>{partner.description}</p>
+        )}
+        <ul className={styles.levels}>
+          {PARTNER_LEVELS.map((value) => (
+            <li
+              key={value}
+              className={value === entry.level ? styles.current : ""}
+            >
+              <strong>{PARTNER_LEVEL_LABELS[value]}:</strong>{" "}
+              {partner.levels[value]}
+            </li>
+          ))}
+        </ul>
+        {choice && (
+          <div className={styles.skills}>
+            <span>
+              Escolha {choice.count} perícia(s) (+{choice.bonus} cada):
+            </span>
+            {Array.from({ length: choice.count }, (_, slot) => (
+              <SelectField
+                key={slot}
+                label={`Perícia ${slot + 1} de ${partner.name}`}
+                value={skillsChosen[slot] || ""}
+                onChange={(event) => {
+                  const next = [...skillsChosen];
+
+                  next[slot] = event.target.value;
+                  patch({ skills: next.filter(Boolean) });
+                }}
+              >
+                <option value="">Selecione</option>
+                {skillOptions
+                  .filter(
+                    (skill) =>
+                      !choice.excludedSkills.includes(skill.id) &&
+                      (skill.id === skillsChosen[slot] ||
+                        !skillsChosen.includes(skill.id)),
+                  )
+                  .map((skill) => (
+                    <option key={skill.id} value={skill.id}>
+                      {skill.name}
+                    </option>
+                  ))}
+              </SelectField>
+            ))}
+          </div>
+        )}
+        {applied && (
+          <p className={styles.applied}>
+            Na ficha{partner.kind === "mount" ? " (montado)" : ""}: {applied}.
+          </p>
+        )}
+        {partner.kind === "mount" && (
+          <CheckboxField
+            variant="inline"
+            checked={Boolean(entry.mounted)}
+            onChange={() => patch({ mounted: !entry.mounted })}
+          >
+            Montado (aplica os bônus na ficha)
+          </CheckboxField>
+        )}
+        {partner.kind === "mount" &&
+          !fixed &&
+          paladinLevel >= SACRED_MOUNT_MINIMUM_LEVEL && (
+            <CheckboxField
+              variant="inline"
+              checked={Boolean(entry.sacred)}
+              onChange={() => update(index, { sacred: !entry.sacred })}
+            >
+              É a montaria sagrada do paladino (veterano; mestre no 11º nível)
+            </CheckboxField>
+          )}
+        {!fixed && (
+          <CheckboxField
+            variant="inline"
+            checked={Boolean(entry.outsideLimit)}
+            onChange={() =>
+              update(index, { outsideLimit: !entry.outsideLimit })
+            }
+          >
+            Não conta no limite de parceiros
+          </CheckboxField>
+        )}
+        {fromOrigin && entry.outsideLimit && (
+          <p className={styles.description}>
+            Não conta no limite de parceiros.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className={styles.picker}>
+      <ProgressionNote>
+        {isMount
+          ? "Montarias são parceiros: a inicial comprada é iniciante e conta no limite de parceiros. "
+          : "Parceiros não têm turno nem ficha própria: cada um auxilia o personagem com bônus conforme o poder. "}
+        Limite no {level}º nível: {limit} (em uso: {counted}). Aviso: o poder
+        evolui sozinho com o nível do personagem, como o companheiro animal do
+        druida (iniciante, veterano a partir do {PARTNER_VETERAN_LEVEL}º nível e
+        mestre a partir do {PARTNER_MASTER_LEVEL}º); o Livro Base deixa isso a
+        cargo do mestre, que pode decidir diferente na mesa. Parceiros dados por
+        origens ficam sempre iniciantes; os dados por poderes de classe seguem a
+        classe que os concede. Só Defesa, resistências e perícias entram na
+        ficha, e parceiros não acumulam bônus entre si (vale o maior de cada
+        um).
+      </ProgressionNote>
+
+      {grant?.alikunha && !isMount && (
+        <SelectField
+          label="Alikunhá (parceiro da origem)"
+          value={originPartners.alikunha?.choice || ""}
+          onChange={(event) =>
+            updateOrigin({
+              choice: event.target.value,
+              skills: [],
+              mounted: false,
+            })
+          }
+        >
+          <option value="">Selecione o elemento e o tipo</option>
+          {Object.entries(ALIKUNHA_ELEMENTS).map(
+            ([element, { label, types }]) => (
+              <optgroup key={element} label={label}>
+                {types.map((typeId) => (
+                  <option key={typeId} value={`${element}:${typeId}`}>
+                    {label}: {partnerCatalog[typeId]?.name}
+                  </option>
+                ))}
+              </optgroup>
+            ),
+          )}
+        </SelectField>
+      )}
+
+      {shown.length === 0 && !showOriginEntry && grantedShown.length === 0 && (
+        <p className={styles.empty}>
+          {isMount
+            ? "Nenhuma montaria escolhida."
+            : "Nenhum parceiro escolhido."}
+        </p>
+      )}
+
+      <div className={styles.list}>
+        {showOriginEntry && renderCard({ entry: originEntry, index: -1 })}
+        {grantedShown.map((entry) => renderCard({ entry, index: -1 }))}
+        {shown.map(renderCard)}
+      </div>
+
+      {options.length > 0 && (
+        <SelectField
+          label={isMount ? "Adicionar montaria" : "Adicionar parceiro"}
+          value=""
+          onChange={(event) => add(event.target.value)}
+        >
+          <option value="">Selecione</option>
+          {options.map((partner) => (
+            <option key={partner.id} value={partner.id}>
+              {partner.name} ({PARTNER_KIND_LABELS[partner.kind]})
+            </option>
+          ))}
+        </SelectField>
+      )}
+    </div>
+  );
+}
+
+export default PartnerPicker;
