@@ -3,7 +3,7 @@
   align-items: center;
   gap: 8px;
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-13);
 }
 
 .choiceCheck input {
@@ -17,7 +17,7 @@
 }
 
 .prototypeItems > strong {
-  font-size: 0.82rem;
+  font-size: var(--fs-13);
 }
 
 .prototypeItems > div {

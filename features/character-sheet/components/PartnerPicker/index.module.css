@@ -5,7 +5,7 @@
 
 .empty {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
   color: var(--text-secondary);
 }
 
@@ -31,13 +31,13 @@
 }
 
 .kind {
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   color: var(--text-secondary);
 }
 
 .description {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
   line-height: 1.5;
 }
 
@@ -46,7 +46,7 @@
   gap: 4px;
   margin: 0;
   padding-left: 18px;
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   line-height: 1.45;
 }
 
@@ -57,12 +57,12 @@
 .skills {
   display: grid;
   gap: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
 }
 
 .applied {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 

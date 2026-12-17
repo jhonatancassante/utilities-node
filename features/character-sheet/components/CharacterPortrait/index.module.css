@@ -9,7 +9,7 @@
   border-radius: var(--radius-lg);
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 2.4rem;
+  font-size: var(--fs-32);
   font-weight: 800;
 }
 
@@ -22,5 +22,5 @@
 .small {
   width: 64px;
   height: 64px;
-  font-size: 1.4rem;
+  font-size: var(--fs-24);
 }

@@ -9,7 +9,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--accent);
-  font-size: 1.15rem;
+  font-size: var(--fs-18);
   cursor: pointer;
 }
 

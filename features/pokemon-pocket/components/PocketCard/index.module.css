@@ -68,8 +68,8 @@
   height: 26px;
   border-radius: 50%;
   background: var(--success-solid);
-  color: #ffffff;
-  font-size: 13px;
+  color: var(--on-success);
+  font-size: var(--fs-13);
   box-shadow: var(--shadow-sm);
 }
 
@@ -83,12 +83,12 @@
   justify-content: center;
   gap: 10px;
   color: var(--text-faint);
-  font-size: 0.8rem;
+  font-size: var(--fs-13);
   text-align: center;
 }
 
 .imageError i {
-  font-size: 1.6rem;
+  font-size: var(--fs-24);
 }
 
 .loader {
@@ -110,21 +110,21 @@
 .code {
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: var(--fs-12);
   font-weight: 600;
   letter-spacing: 0.04em;
 }
 
 .name {
   color: var(--text-primary);
-  font-size: 0.92rem;
+  font-size: var(--fs-15);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .rarity {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-13);
 }
 
 .boosters {
@@ -141,7 +141,7 @@
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 

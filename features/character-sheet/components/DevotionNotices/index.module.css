@@ -7,7 +7,7 @@
 
 .devotionSection h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-16);
 }
 
 .deityPowerList {
@@ -20,7 +20,7 @@
 }
 
 .deityPowerList > strong {
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
 }
 
 .deityPowerOption {
@@ -43,12 +43,12 @@
 }
 
 .deityPowerOption strong {
-  font-size: 0.82rem;
+  font-size: var(--fs-13);
 }
 
 .deityPowerOption small {
   color: var(--danger);
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
 }
 
 .alignStart {
