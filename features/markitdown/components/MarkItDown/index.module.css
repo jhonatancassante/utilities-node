@@ -104,6 +104,7 @@
 
 .quota {
   display: grid;
+  margin-bottom: var(--space-5);
   gap: 8px;
   padding: 14px 16px;
   border: 1px solid var(--border-color);
