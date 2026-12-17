@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
-import AdminBackButton from "@/components/AdminBackButton";
+import AdminAuditShell from "@/components/AdminAuditShell";
 import AccessFallback from "@/components/AccessFallback";
-import AppHead from "@/components/AppHead";
 import DataTable from "@/components/DataTable";
 import useSortableData from "@/hooks/use-sortable-data.js";
-import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
@@ -191,194 +189,159 @@ export default function AdminBannedAuditPage() {
   }
 
   return (
-    <>
-      <AppHead
-        title="Auditoria de contas banidas"
-        description="Histórico de banimentos e desbanimentos de contas."
-      />
-      <Layout>
-        <main
-          id="conteudo"
-          tabIndex={-1}
-          className={`${shared.container} ${shared.containerUltraWide}`}
-        >
-          <section
-            className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
+    <AdminAuditShell
+      title="Auditoria de contas banidas"
+      description="Histórico de banimentos e desbanimentos de contas."
+      icon="fa-user-slash"
+      heading="Contas banidas"
+      intro="Histórico de banimentos e desbanimentos, com identificação da conta e responsável por cada ação."
+    >
+      <section className={styles.summary} aria-label="Resumo da auditoria">
+        <div>
+          <strong>{banCount}</strong>
+          <span>Banimentos registrados</span>
+        </div>
+        <div>
+          <strong>{unbanCount}</strong>
+          <span>Desbanimentos registrados</span>
+        </div>
+        <div>
+          <strong>{currentlyBannedCount}</strong>
+          <span>Contas atualmente banidas</span>
+        </div>
+      </section>
+
+      <div className={styles.filters}>
+        <label>
+          <span>Pesquisar</span>
+          <input
+            className={shared.input}
+            type="search"
+            placeholder="Username, e-mail ou responsável"
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+          />
+        </label>
+        <label>
+          <span>Tipo de ação</span>
+          <select
+            className={shared.input}
+            value={actionFilter}
+            onChange={(event) => setActionFilter(event.target.value)}
           >
-            <AdminBackButton
-              href="/admin/audit"
-              label="Voltar para auditoria"
-            />
+            <option value="all">Todas as ações</option>
+            <option value="ban">Banimentos</option>
+            <option value="unban">Desbanimentos</option>
+          </select>
+        </label>
+      </div>
 
-            <header className={styles.header}>
-              <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-user-slash"></i>
-              </div>
-              <span className={shared.badge}>AUDITORIA</span>
-              <h1>Contas banidas</h1>
-              <p>
-                Histórico de banimentos e desbanimentos, com identificação da
-                conta e responsável por cada ação.
-              </p>
-            </header>
+      {feedback && (
+        <StatusMessage
+          type="error"
+          name={feedback.name}
+          action={feedback.action}
+        >
+          {feedback.message}
+        </StatusMessage>
+      )}
 
-            <section
-              className={styles.summary}
-              aria-label="Resumo da auditoria"
-            >
-              <div>
-                <strong>{banCount}</strong>
-                <span>Banimentos registrados</span>
-              </div>
-              <div>
-                <strong>{unbanCount}</strong>
-                <span>Desbanimentos registrados</span>
-              </div>
-              <div>
-                <strong>{currentlyBannedCount}</strong>
-                <span>Contas atualmente banidas</span>
-              </div>
-            </section>
-
-            <div className={styles.filters}>
-              <label>
-                <span>Pesquisar</span>
-                <input
-                  className={shared.input}
-                  type="search"
-                  placeholder="Username, e-mail ou responsável"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                />
-              </label>
-              <label>
-                <span>Tipo de ação</span>
-                <select
-                  className={shared.input}
-                  value={actionFilter}
-                  onChange={(event) => setActionFilter(event.target.value)}
-                >
-                  <option value="all">Todas as ações</option>
-                  <option value="ban">Banimentos</option>
-                  <option value="unban">Desbanimentos</option>
-                </select>
-              </label>
-            </div>
-
-            {feedback && (
-              <StatusMessage
-                type="error"
-                name={feedback.name}
-                action={feedback.action}
+      <DataTable
+        records={sort.sortedRecords}
+        loading={isLoadingEvents}
+        loadingMessage="Carregando registros..."
+        emptyMessage={
+          events.length
+            ? "Nenhum registro corresponde aos filtros."
+            : "Ainda não há registros de banimento ou desbanimento."
+        }
+        columns={[
+          {
+            key: "username",
+            label: "Conta",
+            render: (event) => (
+              <>
+                {event.user_id ? (
+                  <Link
+                    href={`/admin/users?username=${encodeURIComponent(event.username)}`}
+                    className={styles.userLink}
+                  >
+                    <strong>{event.username}</strong>
+                  </Link>
+                ) : (
+                  <strong>{event.username}</strong>
+                )}
+                <small>{event.email}</small>
+                <code>{event.user_id ?? "Conta removida"}</code>
+              </>
+            ),
+          },
+          {
+            key: "account_created_at",
+            label: "Criação da conta",
+            render: (event) => formatDateTime(event.account_created_at),
+          },
+          {
+            key: "action",
+            label: "Ação",
+            render: (event) => (
+              <span
+                className={
+                  event.action === "ban" ? styles.banBadge : styles.unbanBadge
+                }
               >
-                {feedback.message}
-              </StatusMessage>
-            )}
+                {event.action === "ban" ? "Banimento" : "Desbanimento"}
+              </span>
+            ),
+          },
+          {
+            key: "created_at",
+            label: "Data da ação",
+            render: (event) => formatDateTime(event.created_at),
+          },
+          {
+            key: "account_age_sort",
+            label: "Idade da conta na ação",
+            render: (event) =>
+              formatAccountAge(event.account_created_at, event.created_at),
+          },
+          {
+            key: "actor_username",
+            label: "Responsável",
+            render: (event) =>
+              event.actor_username ? (
+                <>
+                  <strong>{event.actor_username}</strong>
+                  <small>{event.actor_email}</small>
+                </>
+              ) : (
+                "Não identificado (registro anterior)"
+              ),
+          },
+          {
+            key: "is_currently_banned",
+            label: "Status atual",
+            render: (event) => (
+              <span
+                className={
+                  event.is_currently_banned
+                    ? styles.banBadge
+                    : styles.activeBadge
+                }
+              >
+                {event.is_currently_banned ? "Banida" : "Não banida"}
+              </span>
+            ),
+          },
+        ]}
+        sort={sort}
+        caption="Auditoria de contas banidas"
+      />
 
-            <DataTable
-              records={sort.sortedRecords}
-              loading={isLoadingEvents}
-              loadingMessage="Carregando registros..."
-              emptyMessage={
-                events.length
-                  ? "Nenhum registro corresponde aos filtros."
-                  : "Ainda não há registros de banimento ou desbanimento."
-              }
-              columns={[
-                {
-                  key: "username",
-                  label: "Conta",
-                  render: (event) => (
-                    <>
-                      {event.user_id ? (
-                        <Link
-                          href={`/admin/users?username=${encodeURIComponent(event.username)}`}
-                          className={styles.userLink}
-                        >
-                          <strong>{event.username}</strong>
-                        </Link>
-                      ) : (
-                        <strong>{event.username}</strong>
-                      )}
-                      <small>{event.email}</small>
-                      <code>{event.user_id ?? "Conta removida"}</code>
-                    </>
-                  ),
-                },
-                {
-                  key: "account_created_at",
-                  label: "Criação da conta",
-                  render: (event) => formatDateTime(event.account_created_at),
-                },
-                {
-                  key: "action",
-                  label: "Ação",
-                  render: (event) => (
-                    <span
-                      className={
-                        event.action === "ban"
-                          ? styles.banBadge
-                          : styles.unbanBadge
-                      }
-                    >
-                      {event.action === "ban" ? "Banimento" : "Desbanimento"}
-                    </span>
-                  ),
-                },
-                {
-                  key: "created_at",
-                  label: "Data da ação",
-                  render: (event) => formatDateTime(event.created_at),
-                },
-                {
-                  key: "account_age_sort",
-                  label: "Idade da conta na ação",
-                  render: (event) =>
-                    formatAccountAge(
-                      event.account_created_at,
-                      event.created_at,
-                    ),
-                },
-                {
-                  key: "actor_username",
-                  label: "Responsável",
-                  render: (event) =>
-                    event.actor_username ? (
-                      <>
-                        <strong>{event.actor_username}</strong>
-                        <small>{event.actor_email}</small>
-                      </>
-                    ) : (
-                      "Não identificado (registro anterior)"
-                    ),
-                },
-                {
-                  key: "is_currently_banned",
-                  label: "Status atual",
-                  render: (event) => (
-                    <span
-                      className={
-                        event.is_currently_banned
-                          ? styles.banBadge
-                          : styles.activeBadge
-                      }
-                    >
-                      {event.is_currently_banned ? "Banida" : "Não banida"}
-                    </span>
-                  ),
-                },
-              ]}
-              sort={sort}
-              caption="Auditoria de contas banidas"
-            />
-
-            <p className={styles.footnote}>
-              A idade da conta é calculada até a data de cada ação. Os registros
-              anteriores à implantação não possuem identificação do responsável.
-            </p>
-          </section>
-        </main>
-      </Layout>
-    </>
+      <p className={styles.footnote}>
+        A idade da conta é calculada até a data de cada ação. Os registros
+        anteriores à implantação não possuem identificação do responsável.
+      </p>
+    </AdminAuditShell>
   );
 }

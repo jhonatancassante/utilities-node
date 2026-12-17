@@ -1,10 +1,15 @@
 // features/json-to-csv/components/JsonToCsv/index.js
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
-import { downloadBlob, getFormattedTimestamp } from "@/lib/client/files.js";
+import {
+  downloadBlob,
+  getFormattedTimestamp,
+  hasFileExtension,
+  readTextFile,
+} from "@/lib/client/files.js";
 import shared from "@/styles/shared.module.css";
 import {
   collectOrderedFields,
@@ -12,6 +17,7 @@ import {
   normalizeToRows,
   stringToLatin1Bytes,
 } from "../../lib/json.js";
+import useTransientFlag from "@/hooks/use-transient-flag.js";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo JSON aqui";
@@ -23,7 +29,7 @@ function JsonToCsv() {
   const [encoding, setEncoding] = useState("utf8-bom");
   const [selectedFields, setSelectedFields] = useState(null);
   const [fileError, setFileError] = useState("");
-  const [isCopied, setIsCopied] = useState(false);
+  const [isCopied, setIsCopied] = useTransientFlag();
 
   const fields = useMemo(() => collectOrderedFields(parsedRows), [parsedRows]);
 
@@ -40,19 +46,10 @@ function JsonToCsv() {
     ? generatedCsv
     : "Selecione ao menos uma coluna para gerar o CSV.";
 
-  useEffect(() => {
-    if (!isCopied) {
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => setIsCopied(false), 2000);
-    return () => window.clearTimeout(timeoutId);
-  }, [isCopied]);
-
   function handleFiles(files) {
     const file = files[0];
 
-    if (!file || !file.name.toLowerCase().endsWith(".json")) {
+    if (!hasFileExtension(file, ".json")) {
       setFileError("Selecione apenas arquivos com a extensão .json.");
       return;
     }
@@ -63,43 +60,42 @@ function JsonToCsv() {
     setFileError("");
     setIsCopied(false);
 
-    const reader = new FileReader();
+    readTextFile(file).then(
+      (text) => {
+        const content = text.replace(/^\uFEFF/, "");
+        let parsed;
 
-    reader.onload = (event) => {
-      const content = String(event.target.result ?? "").replace(/^\uFEFF/, "");
-      let parsed;
+        try {
+          parsed = JSON.parse(content);
+        } catch (error) {
+          setFileError("O arquivo não contém um JSON válido: " + error.message);
+          return;
+        }
 
-      try {
-        parsed = JSON.parse(content);
-      } catch (error) {
-        setFileError("O arquivo não contém um JSON válido: " + error.message);
-        return;
-      }
+        const rows = normalizeToRows(parsed);
 
-      const rows = normalizeToRows(parsed);
+        if (!rows || !rows.length) {
+          setFileError(
+            "Não foi possível encontrar dados tabuláveis neste JSON.",
+          );
+          return;
+        }
 
-      if (!rows || !rows.length) {
-        setFileError("Não foi possível encontrar dados tabuláveis neste JSON.");
-        return;
-      }
+        if (!collectOrderedFields(rows).length) {
+          setFileError(
+            "O JSON não contém propriedades que possam ser convertidas em colunas.",
+          );
+          return;
+        }
 
-      if (!collectOrderedFields(rows).length) {
-        setFileError(
-          "O JSON não contém propriedades que possam ser convertidas em colunas.",
-        );
-        return;
-      }
-
-      setParsedRows(rows);
-      setSelectedFields(null);
-      setFileError("");
-    };
-
-    reader.onerror = () => {
-      setFileError("Não foi possível ler o arquivo. Tente novamente.");
-    };
-
-    reader.readAsText(file, "UTF-8");
+        setParsedRows(rows);
+        setSelectedFields(null);
+        setFileError("");
+      },
+      () => {
+        setFileError("Não foi possível ler o arquivo. Tente novamente.");
+      },
+    );
   }
 
   function handleColumnChange(field, checked) {

@@ -1,11 +1,3 @@
-.card {
-  composes: card from "../../../../styles/audit.module.css";
-}
-
-.header {
-  composes: header from "../../../../styles/audit.module.css";
-}
-
 .summary {
   composes: summary from "../../../../styles/audit.module.css";
 }
