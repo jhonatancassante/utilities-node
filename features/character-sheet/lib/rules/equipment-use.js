@@ -3,6 +3,11 @@ import { equipmentItems } from "./data/items.js";
 import { materialEffects } from "./data/material-effects.js";
 import { skills } from "./data/skills.js";
 import { weapons } from "./data/weapons.js";
+import {
+  collectEnchantmentEffects,
+  getEnchantableKind,
+  validateEnchantments,
+} from "./enchantments.js";
 
 export const WORN_ITEM_LIMIT = 4;
 export const HELD_ITEM_LIMIT = 2;
@@ -49,6 +54,13 @@ export function getItemUseSlot(entry) {
   if (entry.type === "item" && item.slot) {
     return { slot: item.slot, hands: item.hands || 1 };
   }
+  // Itens gerais encantados só rendem benefício quando vestidos (vestuário)
+  // ou empunhados (ferramentas e esotéricos).
+  if (entry.type === "item" && entry.enchantmentIds?.length) {
+    return item.category === "clothing"
+      ? { slot: "worn", hands: 1 }
+      : { slot: "held", hands: item.hands || 1 };
+  }
 
   return null;
 }
@@ -61,6 +73,16 @@ export function getEntryMaterialId(entry) {
 
 function addTo(target, key, amount) {
   target[key] = (target[key] || 0) + amount;
+}
+
+// Bônus de itens mágicos diferentes na mesma estatística não se acumulam
+// (p. 226): vale o maior. Penalidades continuam somando.
+function keepMax(target, key, amount) {
+  target[key] = Math.max(target[key] || 0, amount);
+}
+
+function isMagicPiece(item) {
+  return Boolean(item?.magic || item?.category?.startsWith("magic-"));
 }
 
 // Soma os efeitos do material de uma peça. `kind` é light, heavy ou shield.
@@ -96,6 +118,7 @@ export function calculateEquipmentEffects({
   deityId = null,
   generalPowerIds = [],
   extraWornItems = 0,
+  arcaneCircle = 0,
 } = {}) {
   const items = Array.isArray(equipment.items) ? equipment.items : [];
   const errors = [];
@@ -113,7 +136,27 @@ export function calculateEquipmentEffects({
     maxDexterityInDefense: null,
   };
   const attributeBonuses = {};
-  let defenseBonus = 0;
+  // Defesa de itens (anéis, colares, armas defensoras): vale o maior; os
+  // braceletes ocupam o lugar da armadura (cumulativos com outros itens, mas
+  // não com a armadura).
+  const itemDefenseValues = [];
+  const magicSkillBonuses = {};
+  const magicAttributeBonuses = {};
+  let braceletDefense = 0;
+  let hitPoints = 0;
+  let flatMana = 0;
+  let capacityBonus = 0;
+  // Bônus de encantos não se acumulam entre si: ficam em um balde à parte e
+  // entram na soma final pelo maior valor de cada estatística.
+  const enchantSkillBonuses = {};
+  const enchantCombat = {
+    magicResistance: 0,
+    damageReduction: 0,
+    ignoreExtraDamageChance: 0,
+    damageReductionByType: {},
+  };
+  let armorEnchantDefense = 0;
+  let shieldEnchantDefense = 0;
   let armorPenalty = 0;
   let manaBonus = 0;
   let wornCount = 0;
@@ -134,10 +177,77 @@ export function calculateEquipmentEffects({
   // Armadura e escudo equipados também podem conceder bônus de perícia.
   for (const piece of [armor, shield]) {
     for (const [skillId, amount] of Object.entries(piece?.skillBonuses || {})) {
-      addTo(skillBonuses, skillId, amount);
+      if (isMagicPiece(piece) && amount > 0) {
+        keepMax(magicSkillBonuses, skillId, amount);
+      } else {
+        addTo(skillBonuses, skillId, amount);
+      }
+    }
+    for (const [attributeId, amount] of Object.entries(
+      piece?.attributeBonuses || {},
+    )) {
+      keepMax(magicAttributeBonuses, attributeId, amount);
+    }
+    for (const [type, amount] of Object.entries(
+      piece?.damageReductionByType || {},
+    )) {
+      keepMax(combat.damageReductionByType, type, amount);
+    }
+    if (
+      Number.isFinite(piece?.maxDexterityInDefense) ||
+      piece?.maxDexterityInDefense === Infinity
+    ) {
+      combat.maxDexterityInDefense = piece.maxDexterityInDefense;
     }
     combat.damageReduction += piece?.damageReduction || 0;
     combat.magicResistance += piece?.magicResistance || 0;
+  }
+
+  function addEnchantEffects(ids, kind) {
+    const effects = collectEnchantmentEffects(ids, kind);
+
+    for (const [skillId, amount] of Object.entries(effects.skillBonuses)) {
+      keepMax(enchantSkillBonuses, skillId, amount);
+    }
+    for (const [type, amount] of Object.entries(
+      effects.damageReductionByType,
+    )) {
+      keepMax(enchantCombat.damageReductionByType, type, amount);
+    }
+    keepMax(enchantCombat, "magicResistance", effects.magicResistance);
+    keepMax(enchantCombat, "damageReduction", effects.damageReduction);
+    keepMax(
+      enchantCombat,
+      "ignoreExtraDamageChance",
+      effects.ignoreExtraDamageChance,
+    );
+
+    return effects;
+  }
+
+  // Encantos da armadura e do escudo equipados.
+  for (const [piece, ids, kind] of [
+    [armor, equipment.armorEnchantmentIds, "armor"],
+    [shield, equipment.shieldEnchantmentIds, "shield"],
+  ]) {
+    if (!piece || !ids?.length) {
+      continue;
+    }
+    errors.push(
+      ...validateEnchantments({
+        ids,
+        kind: getEnchantableKind("armor", piece),
+        specific: piece.magic || piece.specific,
+        label: piece.name,
+      }),
+    );
+    const effects = addEnchantEffects(ids, kind);
+
+    if (kind === "armor") {
+      armorEnchantDefense += effects.defenseBonus;
+    } else {
+      shieldEnchantDefense += effects.defenseBonus;
+    }
   }
 
   // Efeitos de itens litúrgicos que só valem para devotos do deus do item.
@@ -157,7 +267,9 @@ export function calculateEquipmentEffects({
     )) {
       addTo(attributeBonuses, attributeId, amount);
     }
-    defenseBonus += effects.defenseBonus || 0;
+    if (effects.defenseBonus) {
+      itemDefenseValues.push(effects.defenseBonus);
+    }
     combat.damageReduction += effects.damageReduction || 0;
   }
 
@@ -172,8 +284,43 @@ export function calculateEquipmentEffects({
       if (item.requiresDeity && !hasDeity) {
         continue;
       }
-      addTo(skillBonuses, skillId, amount);
+      if (isMagicPiece(item) && amount > 0) {
+        keepMax(magicSkillBonuses, skillId, amount);
+      } else {
+        addTo(skillBonuses, skillId, amount);
+      }
     }
+    for (const [attributeId, amount] of Object.entries(
+      item.attributeBonuses || {},
+    )) {
+      if (isMagicPiece(item)) {
+        keepMax(magicAttributeBonuses, attributeId, amount);
+      } else {
+        addTo(attributeBonuses, attributeId, amount);
+      }
+    }
+    for (const [type, amount] of Object.entries(
+      item.damageReductionByType || {},
+    )) {
+      keepMax(combat.damageReductionByType, type, amount);
+    }
+    if (item.defenseBonus) {
+      if (item.defenseGroup === "bracelets") {
+        braceletDefense = Math.max(braceletDefense, item.defenseBonus);
+      } else {
+        itemDefenseValues.push(item.defenseBonus);
+      }
+    }
+    if (item.arcaneRobe && arcaneCircle > 0) {
+      const robeDefense = 5 + arcaneCircle;
+
+      itemDefenseValues.push(robeDefense);
+      for (const id of SAVING_THROW_IDS) {
+        keepMax(magicSkillBonuses, id, Math.floor(robeDefense / 2));
+      }
+    }
+    hitPoints = Math.max(hitPoints, item.hitPoints || 0);
+    flatMana = Math.max(flatMana, item.mana || 0);
     applyDevoteeEffects(item);
     if (item.armorPenalty) {
       armorPenalty += item.armorPenalty;
@@ -186,7 +333,35 @@ export function calculateEquipmentEffects({
     }
   }
 
+  // Encantos de armas e itens gerais: valem enquanto o item está em uso.
+  function applyEntryEnchantments(entry) {
+    if (!entry?.enchantmentIds?.length) {
+      return;
+    }
+    const kind = getEnchantableKind(entry.type, getCatalogEntry(entry));
+    const effects = addEnchantEffects(entry.enchantmentIds, kind);
+
+    if (effects.defenseBonus) {
+      itemDefenseValues.push(effects.defenseBonus);
+    }
+  }
+
   for (const entry of items) {
+    if (entry?.enchantmentIds?.length) {
+      const catalog = getCatalogEntry(entry);
+
+      errors.push(
+        ...validateEnchantments({
+          ids: entry.enchantmentIds,
+          kind: getEnchantableKind(entry.type, catalog),
+          specific: catalog?.magic || catalog?.specific,
+          label: catalog?.name || "O item",
+        }),
+      );
+    }
+    if (entry?.type === "item") {
+      capacityBonus += getCatalogEntry(entry)?.capacityBonus || 0;
+    }
     const slot = entry?.inUse ? getItemUseSlot(entry) : null;
 
     if (!slot) {
@@ -203,9 +378,8 @@ export function calculateEquipmentEffects({
 
     if (slot.slot === "held") {
       handsUsed += slot.hands;
-      if (entry.type === "item") {
-        applyItemBenefits(item);
-      }
+      applyItemBenefits(item);
+      applyEntryEnchantments(entry);
       continue;
     }
 
@@ -217,6 +391,7 @@ export function calculateEquipmentEffects({
       continue;
     }
     applyItemBenefits(item);
+    applyEntryEnchantments(entry);
   }
 
   if (handsUsed > HELD_ITEM_LIMIT) {
@@ -251,6 +426,29 @@ export function calculateEquipmentEffects({
     spaceReduction += any?.spaceReduction || 0;
   }
 
+  // Bônus de itens mágicos (maior de cada estatística) e de encantos (idem)
+  // entram por cima dos demais.
+  for (const [skillId, amount] of Object.entries(magicSkillBonuses)) {
+    addTo(skillBonuses, skillId, amount);
+  }
+  for (const [attributeId, amount] of Object.entries(magicAttributeBonuses)) {
+    addTo(attributeBonuses, attributeId, amount);
+  }
+  for (const [skillId, amount] of Object.entries(enchantSkillBonuses)) {
+    addTo(skillBonuses, skillId, amount);
+  }
+  for (const [type, amount] of Object.entries(
+    enchantCombat.damageReductionByType,
+  )) {
+    keepMax(combat.damageReductionByType, type, amount);
+  }
+  combat.magicResistance += enchantCombat.magicResistance;
+  combat.damageReduction += enchantCombat.damageReduction;
+  combat.ignoreExtraDamageChance = Math.min(
+    100,
+    combat.ignoreExtraDamageChance + enchantCombat.ignoreExtraDamageChance,
+  );
+
   return {
     errors,
     warnings,
@@ -260,7 +458,13 @@ export function calculateEquipmentEffects({
     armorPenalty,
     manaBonus,
     attributeBonuses,
-    defenseBonus,
+    defenseBonus: itemDefenseValues.length ? Math.max(...itemDefenseValues) : 0,
+    armorEnchantDefense,
+    shieldEnchantDefense,
+    braceletDefense,
+    hitPoints,
+    flatMana,
+    capacityBonus,
     combat,
     spaceReduction,
     wornCount,
@@ -274,7 +478,14 @@ export function calculateEquipmentEffects({
   };
 }
 
-const damageTypeLabels = { fire: "fogo", cold: "frio", acid: "ácido" };
+const damageTypeLabels = {
+  fire: "fogo",
+  cold: "frio",
+  acid: "ácido",
+  electricity: "eletricidade",
+  darkness: "trevas",
+  cutting: "corte",
+};
 
 // Linhas de texto sobre o equipamento em uso, mostradas na seção de carga:
 // limites de uso, efeitos de materiais, ataque com escudo e funda.
@@ -321,7 +532,9 @@ export function describeEquipmentUse({
     combat.maxDexterityInDefense !== undefined
   ) {
     lines.push(
-      `Armadura pesada de mitral: aplica até ${combat.maxDexterityInDefense} pontos de Destreza na Defesa.`,
+      combat.maxDexterityInDefense === Infinity
+        ? "Armadura que permite aplicar toda a sua Destreza na Defesa."
+        : `Armadura pesada de mitral: aplica até ${combat.maxDexterityInDefense} pontos de Destreza na Defesa.`,
     );
   }
 

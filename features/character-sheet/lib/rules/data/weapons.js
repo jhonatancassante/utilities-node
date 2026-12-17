@@ -1,5 +1,8 @@
 import { heroesOfArtonWeapons } from "./books/herois-de-arton/weapons.js";
 import { threatsOfArtonWeapons } from "./books/ameacas-de-arton/weapons.js";
+import { buildThreatsOfArtonMagicWeapons } from "./books/ameacas-de-arton/magic-items.js";
+import { buildHeroesMagicWeapons } from "./books/herois-de-arton/magic-weapons-armors.js";
+import { buildBaseMagicWeapons } from "./base-magic-weapons-armors.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
 const baseWeapons = [
@@ -658,6 +661,9 @@ const baseWeapons = [
 
 export const weapons = Object.freeze([
   ...baseWeapons,
+  ...buildBaseMagicWeapons(baseWeapons),
   ...threatsOfArtonWeapons,
   ...heroesOfArtonWeapons,
+  ...buildThreatsOfArtonMagicWeapons(baseWeapons),
+  ...buildHeroesMagicWeapons([...baseWeapons, ...heroesOfArtonWeapons]),
 ]);

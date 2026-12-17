@@ -109,6 +109,7 @@ import {
   getPaladinVirtueManaBonus,
 } from "./progression.js";
 import {
+  getHighestArcaneCircle,
   getSpellcastingProgress,
   resolveSpellcastingLoadout,
 } from "./spellcasting.js";
@@ -1613,6 +1614,7 @@ export function validateCharacterProgression({
         deityId: deity || null,
         loadAttribute: raceEffects.loadAttribute || "strength",
         extraCapacity: raceEffects.loadCapacityBonus || 0,
+        arcaneCircle: getHighestArcaneCircle(classLevels),
         extraWornItems:
           raceEffects.extraWornItem +
           getArmorWornItemAdjustment(raceId, raceChoices, equipment),
@@ -1708,7 +1710,8 @@ export function validateCharacterProgression({
             : 0) +
           originDynamic.additionalHitPoints +
           distinctionEffects.hitPoints +
-          giftEffects.hitPoints,
+          giftEffects.hitPoints +
+          equipmentLoad.itemHitPoints,
         additionalFlight: raceEffects.flight,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,

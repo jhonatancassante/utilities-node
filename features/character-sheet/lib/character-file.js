@@ -1,5 +1,6 @@
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import { partnerList } from "@/features/character-sheet/lib/rules/data/partners.js";
+import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
 import {
   AGE_BRACKETS,
   AGE_COMPLICATIONS,
@@ -118,6 +119,7 @@ const INVENTORY_IDS = {
   ammunition: idSet(ammunition),
 };
 const materialIds = idSet(specialMaterials);
+const enchantmentIds = idSet(itemEnchantments);
 
 const powerSources = sourceMap(
   generalPowers,
@@ -424,10 +426,22 @@ function validateEquipment(equipment, errors) {
     allowEmpty: true,
   });
 
+  for (const [key, label] of [
+    ["armorEnchantmentIds", "Encanto da armadura"],
+    ["shieldEnchantmentIds", "Encanto do escudo"],
+  ]) {
+    if (equipment[key] !== undefined) {
+      checkIdList(errors, enchantmentIds, equipment[key], label);
+    }
+  }
+
   equipment.items.forEach((entry) => {
     if (!isPlainObject(entry)) {
       errors.push("Item de inventário inválido.");
       return;
+    }
+    if (entry.enchantmentIds !== undefined) {
+      checkIdList(errors, enchantmentIds, entry.enchantmentIds, "Encanto");
     }
     // Itens personalizados e linhas da origem (ids "origin-...") não estão em
     // catálogo: o que importa é o nome e os espaços.

@@ -1,0 +1,16 @@
+.picker {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.summary,
+.description {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 0.8rem;
+}

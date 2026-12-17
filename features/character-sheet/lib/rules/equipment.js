@@ -9,6 +9,7 @@ import { equipmentItems } from "./data/items.js";
 import { materialEffects } from "./data/material-effects.js";
 import { specialMaterials } from "./data/special-materials.js";
 import { weapons } from "./data/weapons.js";
+import { getEnchantment } from "./enchantments.js";
 import { COINS_PER_SPACE, calculateEquipmentEffects } from "./equipment-use.js";
 import {
   WEAPON_PROFICIENCY_PENALTY,
@@ -322,6 +323,7 @@ export function calculateEquipmentLoad({
   extraWornItems = 0,
   extraCapacity = 0,
   proficiencies = null,
+  arcaneCircle = 0,
 } = {}) {
   const errors = [];
   const armor = armors.find(
@@ -428,6 +430,7 @@ export function calculateEquipmentLoad({
     deityId,
     extraWornItems,
     generalPowerIds,
+    arcaneCircle,
   });
   const strength =
     (attributes[loadAttribute] || 0) +
@@ -435,7 +438,8 @@ export function calculateEquipmentLoad({
   const capacityBonus =
     (generalPowerIds.includes("costas-largas") ? 5 : 0) +
     (organized ? Math.max(0, attributes.intelligence || 0) : 0) +
-    extraCapacity;
+    extraCapacity +
+    effects.capacityBonus;
   const carryingCapacity =
     10 + (strength >= 0 ? strength * 2 : strength) + capacityBonus;
   const maximumCapacity = carryingCapacity * 2;
@@ -493,6 +497,29 @@ export function calculateEquipmentLoad({
     reducedPenalty(shield, equipment.shieldMaterialId) +
     effects.armorPenalty +
     (overloaded ? -5 : 0);
+  // Acrobático e Sombrio (e o Manto da Noite) ignoram a penalidade de armadura
+  // da própria peça na perícia indicada: devolve-se o valor como bônus.
+  const skillPenalties = { ...effects.skillPenalties };
+  const ignoreSources = [
+    [armor, equipment.armorMaterialId, equipment.armorEnchantmentIds],
+    [shield, equipment.shieldMaterialId, equipment.shieldEnchantmentIds],
+  ];
+  for (const [piece, materialId, enchantmentIds] of ignoreSources) {
+    if (!piece) {
+      continue;
+    }
+    const ignored = new Set(piece.ignoreArmorPenalty || []);
+    for (const id of Array.isArray(enchantmentIds) ? enchantmentIds : []) {
+      for (const skillId of getEnchantment(id)?.effects?.ignoreArmorPenalty ||
+        []) {
+        ignored.add(skillId);
+      }
+    }
+    const penalty = reducedPenalty(piece, materialId);
+    for (const skillId of ignored) {
+      skillPenalties[skillId] = (skillPenalties[skillId] || 0) - penalty;
+    }
+  }
   const { savingThrowBonuses: itemSavingThrowBonuses, skillBonuses } = effects;
   const itemSkillBonuses = Object.fromEntries(
     Object.entries(skillBonuses).filter(
@@ -509,12 +536,18 @@ export function calculateEquipmentLoad({
   return {
     armorId: armor?.id || null,
     shieldId: shield?.id || null,
-    armorDefense: armor?.defenseBonus || 0,
+    // Os braceletes mágicos ocupam o lugar do bônus da armadura (não se
+    // acumulam com ela); os encantos Defensor/Guardião somam ao bônus da peça.
+    armorDefense: Math.max(
+      armor ? (armor.defenseBonus || 0) + effects.armorEnchantDefense : 0,
+      effects.braceletDefense,
+    ),
     // Bônus de resistência da armadura e dos itens em uso.
     armorSavingThrowBonuses: equipmentSavingThrowBonuses,
     itemSkillBonuses,
-    skillPenalties: effects.skillPenalties,
-    equipmentManaBonus: effects.manaBonus,
+    skillPenalties,
+    equipmentManaBonus: effects.manaBonus + effects.flatMana,
+    itemHitPoints: effects.hitPoints,
     itemAttributeBonuses: effects.attributeBonuses,
     itemDefenseBonus: effects.defenseBonus,
     combatEffects: effects.combat,
@@ -526,7 +559,9 @@ export function calculateEquipmentLoad({
     wornItemCount: effects.wornCount,
     wornItemLimit: effects.wornLimit,
     heldHands: effects.handsUsed,
-    shieldDefense: shield?.defenseBonus || 0,
+    shieldDefense: shield
+      ? (shield.defenseBonus || 0) + effects.shieldEnchantDefense
+      : 0,
     wearingArmor: Boolean(armor),
     wearingHeavyArmor: armor?.category === "heavy",
     armorIgnoresMovementPenalty: Boolean(armor?.ignoresMovementPenalty),
