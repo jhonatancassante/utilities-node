@@ -1,0 +1,7 @@
+# Dependências do serviço. Só os formatos de texto, documentos e planilhas
+# (sem OCR, áudio, vídeo nem serviços da Azure). As versões do MarkItDown ficam
+# fixadas na faixa testada; atualize com cuidado (o Markdown pode mudar).
+markitdown[pptx,docx,xlsx,xls,pdf,outlook]>=0.1.10,<0.2
+fastapi>=0.115
+python-multipart>=0.0.9
+uvicorn[standard]>=0.30

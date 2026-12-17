@@ -34,6 +34,14 @@ const toolsList = [
     status: TOOL_STATUS.available,
   },
   {
+    slug: "markitdown",
+    title: "Conversor de Arquivos para Markdown",
+    description:
+      "Converta PDF, Word, Excel, PowerPoint, HTML, CSV e outros arquivos de texto, documentos e planilhas em Markdown.",
+    icon: "fa-exchange-alt",
+    status: TOOL_STATUS.available,
+  },
+  {
     slug: "csv-to-json",
     title: "Conversor de CSV para JSON",
     description:

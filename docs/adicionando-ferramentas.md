@@ -120,6 +120,18 @@ O Conversor de CSV para JSON interpreta arquivos CSV e permite escolher quais da
 
 A ferramenta permite escolher entre ISO-8859-1 / Latin1 e UTF-8, detectar automaticamente o delimitador ou selecionar ponto e vírgula, vírgula ou tabulação, e indicar a linha que contém o cabeçalho. Cabeçalhos repetidos recebem sufixos para preservar todas as colunas. O usuário seleciona as colunas desejadas e pode copiar ou baixar o JSON gerado. O processamento do arquivo é realizado inteiramente no navegador.
 
+## Referência: Conversor de Arquivos para Markdown
+
+Esta ferramenta é a única que **não** processa o arquivo no navegador: o MarkItDown da Microsoft é uma biblioteca Python, então a conversão roda em um serviço separado.
+
+- Rota: `pages/tools/markitdown/index.js`.
+- Interface: `features/markitdown/components/MarkItDown/`.
+- Cliente do serviço: `features/markitdown/lib/markitdown-client.js` (envio do arquivo, leitura de `/health`, tratamento de erros).
+- Serviço Python (FastAPI): `services/markitdown/`, com `Dockerfile`, testes em `pytest` e `README.md` próprio.
+- Testes: `tests/unit/features/markitdown/lib/` (Jest) e `services/markitdown/tests/` (pytest, executado no job `markitdown-service` do CI).
+
+O endereço do serviço vem de `NEXT_PUBLIC_MARKITDOWN_API_URL`; sem ele, a página mostra um aviso em vez do envio. O serviço informa em `/health` as extensões aceitas (texto, documentos e planilhas; sem OCR, áudio ou vídeo), que a página usa no seletor de arquivos. O serviço recusa arquivos acima de `MAX_UPLOAD_MB` e usa CORS com a lista `ALLOWED_ORIGINS`.
+
 ## Referência: Unificador de PDF
 
 O Unificador de PDF combina dois ou mais arquivos em um único documento:
