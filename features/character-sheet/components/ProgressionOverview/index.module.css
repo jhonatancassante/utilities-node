@@ -39,7 +39,7 @@
 .skillGrid small {
   grid-column: 1 / -1;
   color: var(--text-secondary);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 @media (max-width: 760px) {

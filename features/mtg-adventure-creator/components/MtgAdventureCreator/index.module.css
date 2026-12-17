@@ -16,7 +16,7 @@
 .sectionEyebrow {
   color: var(--accent);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -171,7 +171,7 @@
   border-radius: 50%;
   color: var(--slot-accent, var(--accent));
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 

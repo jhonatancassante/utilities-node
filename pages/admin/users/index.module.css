@@ -175,7 +175,7 @@
 .userStatusBadge {
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -400,7 +400,7 @@
   place-items: center;
   flex-shrink: 0;
   border-radius: 50%;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .privilegedBadge {
@@ -483,14 +483,14 @@
 
 .featureText small {
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
 }
 
 .featureText code {
   overflow-wrap: anywhere;
   color: var(--accent);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .emptyFeatures {
