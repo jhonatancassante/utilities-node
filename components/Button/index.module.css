@@ -8,7 +8,7 @@
   gap: 8px;
   border: none;
   border-radius: var(--radius-md);
-  color: #ffffff;
+  color: var(--on-accent);
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
@@ -44,14 +44,16 @@
 
 .danger {
   background-color: var(--danger);
+  color: var(--on-danger);
 }
 
 .danger:hover {
-  background-color: #b92e32;
+  background-color: var(--danger-hover);
 }
 
 .success {
   background-color: var(--success-solid);
+  color: var(--on-success);
 }
 
 .success:hover {

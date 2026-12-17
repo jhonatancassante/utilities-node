@@ -20,7 +20,7 @@
   min-width: 0;
   min-height: var(--field-control-min-height, 42px);
   padding: var(--field-control-padding, 9px 11px);
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--input-border);
   border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-primary);

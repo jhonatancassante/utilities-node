@@ -55,7 +55,7 @@
 }
 
 .primaryLink {
-  color: #ffffff;
+  color: var(--on-accent);
   background: var(--accent);
 }
 

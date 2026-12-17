@@ -185,7 +185,7 @@ button.profileAvatar:hover {
   border: 2px solid var(--bg-card);
   border-radius: 22px;
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
   cursor: pointer;
   box-shadow: var(--shadow-md);
   transition:
