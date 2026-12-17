@@ -13,19 +13,38 @@ de visão pago. Nada sai do servidor para terceiros e não há custo por uso.
 
 ## Rotas
 
-- `GET /health` → `{ status, markitdownVersion, maxUploadMb, extensions }`. O
-  site usa `extensions` para filtrar o seletor de arquivos.
-- `POST /convert` (multipart: `file`) → `{ filename, title, markdown }`.
-  Erros: `400` (arquivo vazio), `413` (acima do limite), `422` (formato não
-  suportado ou arquivo ilegível), `503` (servidor ocupado).
+- `GET /health` → `{ status, markitdownVersion, maxUploadMb, extensions }`
+  (público).
+- `POST /convert` (multipart: `file`, cabeçalho `Authorization: Bearer
+<tíquete>`) → `{ filename, title, markdown }`.
+  Erros: `400` (arquivo vazio), `401` (sem tíquete, inválido, expirado ou já
+  usado), `403` (extensão diferente da autorizada), `413` (acima do limite do
+  tíquete), `422` (formato não suportado, arquivo ilegível ou grande/complexo
+  demais), `503` (servidor ocupado).
+
+### Tíquete de envio
+
+O serviço **não** tem login: quem autoriza é o site. Para converter, o
+navegador pede um tíquete ao site (`POST /api/v1/markitdown/tickets`), que
+confere a permissão do usuário e reserva a cota mensal. O tíquete é assinado
+com HMAC-SHA256 (segredo `MARKITDOWN_SIGNING_SECRET`, igual nos dois lados) e
+leva o tamanho máximo, a extensão e a validade (10 minutos). O serviço:
+
+- recusa (`401`) o envio sem tíquete válido **antes** de receber o arquivo;
+- recusa (`413`) quando o `Content-Length` já passa do tamanho reservado;
+- aceita cada tíquete uma única vez por instância;
+- sobe só se o segredo tiver 32+ caracteres (ou com `ALLOW_ANONYMOUS=true`, que
+  é só para desenvolvimento local).
 
 ## Variáveis de ambiente
 
-| Variável          | Padrão                  | Descrição                                                                                         |
-| ----------------- | ----------------------- | ------------------------------------------------------------------------------------------------- |
-| `ALLOWED_ORIGINS` | `http://localhost:3000` | Origens (separadas por vírgula) autorizadas por CORS. Inclua o domínio do site.                   |
-| `MAX_UPLOAD_MB`   | `10`                    | Tamanho máximo do arquivo.                                                                        |
-| `MAX_CONCURRENCY` | `1`                     | Conversões simultâneas; acima disso responde `503`. Cada conversão grande usa até ~500 MB de RAM. |
+| Variável                    | Padrão                  | Descrição                                                                       |
+| --------------------------- | ----------------------- | ------------------------------------------------------------------------------- |
+| `ALLOWED_ORIGINS`           | `http://localhost:3000` | Origens (separadas por vírgula) autorizadas por CORS. Inclua o domínio do site. |
+| `MAX_UPLOAD_MB`             | `100`                   | Tamanho máximo do arquivo (igual a `MAX_FILE_MB` em `configs/markitdown.js`).   |
+| `MAX_CONCURRENCY`           | `1`                     | Conversões simultâneas; acima disso responde `503`.                             |
+| `MARKITDOWN_SIGNING_SECRET` | (obrigatória)           | Segredo (32+ caracteres) para conferir os tíquetes; o mesmo valor do site.      |
+| `ALLOW_ANONYMOUS`           | (vazio)                 | `true` aceita envios sem tíquete. **Só para desenvolvimento local.**            |
 
 ## Rodar localmente
 
@@ -33,11 +52,15 @@ de visão pago. Nada sai do servidor para terceiros e não há custo por uso.
 cd services/markitdown
 python -m venv .venv && source .venv/bin/activate   # no Windows: .venv\Scripts\activate
 pip install -r requirements-dev.txt
-uvicorn app.main:app --reload --port 8000
+ALLOW_ANONYMOUS=true hypercorn "app.main:create_app()" --reload --bind 127.0.0.1:8000
 pytest
 ```
 
-No site, defina `NEXT_PUBLIC_MARKITDOWN_API_URL=http://localhost:8000`.
+No PowerShell: `$env:ALLOW_ANONYMOUS="true"; hypercorn "app.main:create_app()" --reload --bind 127.0.0.1:8000`.
+
+No site, defina `NEXT_PUBLIC_MARKITDOWN_API_URL=http://localhost:8000` e, para
+testar o fluxo completo com tíquetes, use o mesmo `MARKITDOWN_SIGNING_SECRET`
+nos dois lados (sem `ALLOW_ANONYMOUS`).
 
 ## Publicar no Google Cloud Run (plano gratuito, com teto de gastos)
 
@@ -49,8 +72,31 @@ ativa (cartão cadastrado). Confira os valores atuais em
 
 Medições deste serviço (máquina de 2 núcleos): ~175 MB parado; picos de ~490 MB
 ao converter um Excel de 30 mil linhas, um PDF de 150 páginas ou um CSV de
-6 MB; ~810 MB com duas conversões grandes ao mesmo tempo. Por isso: 1 GiB de
-memória e uma conversão por vez em cada instância.
+6 MB; ~810 MB com duas conversões grandes ao mesmo tempo. Com o limite de
+100 MB por arquivo, um TXT de 99 MiB converteu em ~6 s e um CSV de 59 MB em
+~10 s, com pico de ~1,3 GB de memória. Por isso: **2 GiB** de memória e uma
+conversão por vez em cada instância. No Cloud Run o disco temporário fica na
+memória, então o arquivo enviado também conta nesses 2 GiB.
+
+### Limites do Google Cloud que importam aqui
+
+Conferidos na documentação do Cloud Run em dezembro de 2026; confirme os
+valores atuais antes de publicar.
+
+- **Tamanho da requisição:** 32 MiB com HTTP/1. Sem limite com **HTTP/2 de ponta
+  a ponta** (`--use-http2`), o que exige que o contêiner entenda HTTP/2 sem TLS
+  (h2c). Por isso o serviço usa Hypercorn. Sem essa opção, arquivos acima de
+  32 MiB falham.
+- **Tempo da requisição:** até 60 minutos (usamos 15).
+- **Cota gratuita mensal:** 180.000 vCPU-s, 360.000 GiB-s e 2 milhões de
+  requisições. Nas medições acima, 800 MB de arquivos gastam poucos minutos de
+  CPU, bem abaixo disso. PDFs são os mais lentos, mas o MarkItDown já limita o
+  texto extraído (2 milhões de caracteres por PDF).
+- **Saída de rede:** só **1 GiB/mês** é gratuito na América do Norte (região
+  `us-central1`); o Markdown devolvido ao navegador conta. É o limite gratuito
+  mais fácil de estourar, e por isso a cota mensal do site (`MARKITDOWN_MONTHLY_QUOTA_MB`,
+  padrão 800 MB) é calculada sobre ele. Fora da América do Norte não há essa
+  franquia.
 
 Os comandos abaixo valem para o **PowerShell (Windows)** e para o **terminal
 Linux/Codespaces (bash)**; só mudam a continuação de linha (`` ` `` no
@@ -96,11 +142,12 @@ gcloud run deploy markitdown `
   --source . `
   --region us-central1 `
   --allow-unauthenticated `
-  --cpu 1 --memory 1Gi `
+  --use-http2 `
+  --cpu 1 --memory 2Gi `
   --concurrency 1 `
   --min-instances 0 --max-instances 1 `
-  --timeout 120 `
-  --set-env-vars "ALLOWED_ORIGINS=https://SEU-DOMINIO,MAX_CONCURRENCY=1,MAX_UPLOAD_MB=10"
+  --timeout 900 `
+  --set-env-vars "ALLOWED_ORIGINS=https://SEU-DOMINIO,MAX_CONCURRENCY=1,MAX_UPLOAD_MB=100,MARKITDOWN_SIGNING_SECRET='SEGREDO-DE-'+'32'+'-OU-MAIS-'+'CARACTERES'"
 ```
 
 **Codespaces / bash** (na raiz do repositório):
@@ -111,11 +158,12 @@ gcloud run deploy markitdown \
   --source . \
   --region us-central1 \
   --allow-unauthenticated \
-  --cpu 1 --memory 1Gi \
+  --use-http2 \
+  --cpu 1 --memory 2Gi \
   --concurrency 1 \
   --min-instances 0 --max-instances 1 \
-  --timeout 120 \
-  --set-env-vars "ALLOWED_ORIGINS=https://SEU-DOMINIO,MAX_CONCURRENCY=1,MAX_UPLOAD_MB=10"
+  --timeout 900 \
+  --set-env-vars "ALLOWED_ORIGINS=https://SEU-DOMINIO,MAX_CONCURRENCY=1,MAX_UPLOAD_MB=100,MARKITDOWN_SIGNING_SECRET='SEGREDO-DE-'+'32'+'-OU-MAIS-'+'CARACTERES'"
 ```
 
 O que cada opção faz:
@@ -124,10 +172,18 @@ O que cada opção faz:
   de uma instância (pedidos extras esperam ou recebem erro).
 - `--min-instances 0`: escala a zero; sem uso, sem consumo.
 - `--concurrency 1` e `MAX_CONCURRENCY=1`: uma conversão por vez por instância.
-- `--memory 1Gi`: folga sobre o pico medido (~490 MB).
+- `--use-http2`: HTTP/2 de ponta a ponta; sem ele o Cloud Run recusa corpos
+  acima de 32 MiB.
+- `--memory 2Gi` e `--timeout 900`: folga para arquivos de até 100 MB (pico
+  medido de ~1,3 GB) e conversões demoradas.
+- `MARKITDOWN_SIGNING_SECRET`: gere com
+  `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`
+  e use o **mesmo valor** na Vercel (`MARKITDOWN_SIGNING_SECRET`). Quem tiver
+  o segredo consegue emitir tíquetes; guarde como senha. Para não deixá-lo na
+  linha de comando, use o Secret Manager (`--set-secrets`).
 - `ALLOWED_ORIGINS`: domínio(s) exato(s) do site, com `https://`. Para vários,
   use um delimitador alternativo para não confundir as vírgulas:
-  `--set-env-vars "^@^ALLOWED_ORIGINS=https://a.com,https://b.com@MAX_CONCURRENCY=1@MAX_UPLOAD_MB=10"`.
+  `--set-env-vars "^@^ALLOWED_ORIGINS=https://a.com,https://b.com@MAX_CONCURRENCY=1@MAX_UPLOAD_MB=100@MARKITDOWN_SIGNING_SECRET=SEGREDO"`.
   URLs de preview da Vercel mudam a cada deploy e não passam pelo CORS.
 
 Se a `gcloud` perguntar sobre criar um repositório no Artifact Registry,
@@ -154,9 +210,12 @@ A resposta deve ter `"status":"ok"`.
 ### 5. Ligar o site
 
 Na Vercel: projeto > Settings > Environment Variables. Crie
-`NEXT_PUBLIC_MARKITDOWN_API_URL` com a URL do passo 4 (Production e, se quiser,
-Preview) e faça um novo deploy (a variável entra no build). Para testar
-localmente, ponha a mesma variável no `.env.development`.
+`NEXT_PUBLIC_MARKITDOWN_API_URL` com a URL do passo 4 e
+`MARKITDOWN_SIGNING_SECRET` com o mesmo segredo usado no Cloud Run (Production
+e, se quiser, Preview); opcionalmente `MARKITDOWN_MONTHLY_QUOTA_MB` (padrão
+800). Faça um novo deploy (a URL entra no build). Para testar localmente, ponha
+as mesmas variáveis no `.env.development`. Depois, em Admin > Usuários, dê a
+feature **Converter arquivos para Markdown** a quem pode usar a ferramenta.
 
 ### 6. Teto de gastos (para dar erro em vez de cobrar)
 

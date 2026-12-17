@@ -158,30 +158,31 @@ O tratamento central de erros limpa o cookie sempre que uma requisição termina
 
 O catálogo de features fica na tabela `features` (criado pelas migrations e editável em `/admin/features`); `models/user.js` valida contra ele as features atribuídas a uma conta e `models/authorization.js` verifica as permissões. As features principais, por grupo:
 
-| Feature                                                                             | Finalidade                                                                                                   |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `create:user`                                                                       | Permite iniciar um cadastro                                                                                  |
-| `read:user`                                                                         | Permite obter a representação pública de um usuário                                                          |
-| `read:user:self`                                                                    | Seleciona a representação privada do próprio usuário em `filterOutput`; não é exigida por middleware de rota |
-| `update:user`                                                                       | Permite atualizar o próprio usuário                                                                          |
-| `read:user:others`, `update:user:others`                                            | Consultar e atualizar outras contas (painel de usuários)                                                     |
-| `update:user:features`                                                              | Alterar as features de uma conta                                                                             |
-| `update:user:status`                                                                | Banir, desbanir e suspender contas                                                                           |
-| `create:session`, `read:session`                                                    | Criar e consultar a própria sessão                                                                           |
-| `read:activation_token`                                                             | Permite utilizar o fluxo de ativação                                                                         |
-| `create:password_reset`, `update:password_reset`                                    | Pedir a recuperação e trocar a senha pelo link                                                               |
-| `create:migration`, `read:migration`                                                | Aplicar e consultar migrations                                                                               |
-| `read:status`                                                                       | Seleciona a representação do status; não restringe o endpoint público                                        |
-| `read:status:all`                                                                   | Permite incluir a versão do banco na resposta de status                                                      |
-| `read:usage`                                                                        | Consultar o detalhamento de uso das ferramentas e aplicações (`/admin/usage`)                                |
-| `read:audit`                                                                        | Consultar a trilha de auditoria de banimentos e as migrations aplicadas                                      |
-| `create/read/update/delete:feature`                                                 | Gerenciar o catálogo de features                                                                             |
-| `create/read/update/delete:position`                                                | Gerenciar cargos                                                                                             |
-| `create/read/update/delete:assessed_value`                                          | Gerenciar valores venais                                                                                     |
-| `create/read/update/delete:real_estate_property`                                    | Gerenciar imóveis (inclusive importação em lotes)                                                            |
-| `create/read/delete:certificate`, `update:certificate`, `update:certificate:others` | Emitir, consultar, alterar (as próprias ou de outros) e excluir certidões                                    |
-| `read:pocket_collection`, `update:pocket_collection`                                | Ver a coleção do Pokémon TCG Pocket e marcar cartas                                                          |
-| `create/read/update/delete:character`                                               | Salvar, listar, abrir, alterar e excluir os próprios personagens de Tormenta20 (até 10 por conta)            |
+| Feature                                                                             | Finalidade                                                                                                    |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `create:user`                                                                       | Permite iniciar um cadastro                                                                                   |
+| `read:user`                                                                         | Permite obter a representação pública de um usuário                                                           |
+| `read:user:self`                                                                    | Seleciona a representação privada do próprio usuário em `filterOutput`; não é exigida por middleware de rota  |
+| `update:user`                                                                       | Permite atualizar o próprio usuário                                                                           |
+| `read:user:others`, `update:user:others`                                            | Consultar e atualizar outras contas (painel de usuários)                                                      |
+| `update:user:features`                                                              | Alterar as features de uma conta                                                                              |
+| `update:user:status`                                                                | Banir, desbanir e suspender contas                                                                            |
+| `create:session`, `read:session`                                                    | Criar e consultar a própria sessão                                                                            |
+| `read:activation_token`                                                             | Permite utilizar o fluxo de ativação                                                                          |
+| `create:password_reset`, `update:password_reset`                                    | Pedir a recuperação e trocar a senha pelo link                                                                |
+| `create:migration`, `read:migration`                                                | Aplicar e consultar migrations                                                                                |
+| `read:status`                                                                       | Seleciona a representação do status; não restringe o endpoint público                                         |
+| `read:status:all`                                                                   | Permite incluir a versão do banco na resposta de status                                                       |
+| `read:usage`                                                                        | Consultar o detalhamento de uso das ferramentas e aplicações (`/admin/usage`)                                 |
+| `read:audit`                                                                        | Consultar a trilha de auditoria de banimentos e as migrations aplicadas                                       |
+| `create/read/update/delete:feature`                                                 | Gerenciar o catálogo de features                                                                              |
+| `create/read/update/delete:position`                                                | Gerenciar cargos                                                                                              |
+| `create/read/update/delete:assessed_value`                                          | Gerenciar valores venais                                                                                      |
+| `create/read/update/delete:real_estate_property`                                    | Gerenciar imóveis (inclusive importação em lotes)                                                             |
+| `create/read/delete:certificate`, `update:certificate`, `update:certificate:others` | Emitir, consultar, alterar (as próprias ou de outros) e excluir certidões                                     |
+| `create:markdown_conversion`                                                        | Usar o Conversor de Arquivos para Markdown (`/tools/markitdown`): ver a cota mensal e pedir tíquetes de envio |
+| `read:pocket_collection`, `update:pocket_collection`                                | Ver a coleção do Pokémon TCG Pocket e marcar cartas                                                           |
+| `create/read/update/delete:character`                                               | Salvar, listar, abrir, alterar e excluir os próprios personagens de Tormenta20 (até 10 por conta)             |
 
 ### Perfis iniciais
 

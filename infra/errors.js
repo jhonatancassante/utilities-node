@@ -169,6 +169,25 @@ export class NotFoundError extends Error {
   }
 }
 
+export class QuotaExceededError extends Error {
+  constructor({ cause, message, action, retryAfterSeconds } = {}) {
+    super(message || "A cota de uso deste recurso foi atingida.", { cause });
+    this.name = "QuotaExceededError";
+    this.action = action || "Aguarde a renovação da cota e tente novamente.";
+    this.statusCode = 429;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+
+  toJSON() {
+    return {
+      name: this.name,
+      message: this.message,
+      action: this.action,
+      status_code: this.statusCode,
+    };
+  }
+}
+
 export class ServiceError extends Error {
   constructor({ cause, message, action, context }) {
     super(message || "Serviço indisponível no momento.", {

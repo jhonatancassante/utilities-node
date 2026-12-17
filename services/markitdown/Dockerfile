@@ -9,4 +9,6 @@ COPY app ./app
 
 ENV PORT=8000
 EXPOSE 8000
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+# `create_app()` como fábrica: o serviço só sobe com MARKITDOWN_SIGNING_SECRET.
+# Hypercorn atende HTTP/1.1 e HTTP/2 sem TLS (h2c) na mesma porta.
+CMD ["sh", "-c", "hypercorn \"app.main:create_app()\" --bind 0.0.0.0:${PORT}"]
