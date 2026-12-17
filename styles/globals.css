@@ -55,10 +55,58 @@
   --on-success: #ffffff;
   --danger-hover: #b92e32;
 
+  /* Superfícies e textos fixos (iguais nos dois temas) */
+  --knob: #ffffff; /* botão deslizante dos interruptores */
+  --paper: #ffffff; /* papel: QR Code e prévias de documento */
+  --code-bg: #1c2333; /* blocos de código e prévias de texto */
+  --code-fg: #e8edf7;
+  --media-bg: #111111; /* fundo atrás de fotos */
+  --on-media: #ffffff; /* texto sobre fotos e sobreposições escuras */
+  --warning-solid: #d99a19;
+
   /* Tipografia */
   --font-display: "Space Grotesk", "Segoe UI", Tahoma, sans-serif;
   --font-body: "Inter", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
   --font-mono: "JetBrains Mono", "Courier New", monospace;
+
+  /* Tipografia: escala fechada (em rem, respeita o zoom de texto do navegador) */
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-14: 0.875rem;
+  --fs-15: 0.9375rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-20: 1.25rem;
+  --fs-24: 1.5rem;
+  --fs-28: 1.75rem;
+  --fs-32: 2rem;
+
+  /* Espaçamento: múltiplos de 4 px */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Camadas (z-index): da mais baixa à mais alta */
+  --z-raised: 10;
+  --z-dropdown: 60;
+  --z-floating: 90;
+  --z-sticky: 100;
+  --z-header: 110;
+  --z-popover: 120;
+  --z-overlay: 1000;
+  --z-modal: 1500;
+  --z-toast: 2000;
+
+  /*
+   * Breakpoints (variáveis CSS não funcionam dentro de @media; use somente
+   * estes valores, cobertos por tests/unit/styles/scales.test.js):
+   * 400, 480, 600, 768, 900, 1024, 1100 e 1280 px.
+   */
 
   /* Forma e profundidade */
   --radius-sm: 6px;
@@ -112,6 +160,7 @@
   --on-accent: #0b1526;
   --on-danger: #0b1526;
   --danger-hover: #f79a9c;
+  --warning-solid: #f5b740;
 
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 10px 25px rgba(0, 0, 0, 0.45);
