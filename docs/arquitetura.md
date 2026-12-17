@@ -155,7 +155,7 @@ O cadastro recebe `read:activation_token`; após ativação, recebe `create:sess
 - `components/ThemeToggle` alterna tema claro/escuro.
 - `components/AppHead` define título e descrição.
 - `components/Header` reúne a navegação principal, o submenu de ferramentas e o seletor de tema; `components/Footer` apresenta os links externos e os créditos.
-- `pages/status` apresenta o painel alimentado por SWR, com atualização a cada cinco segundos.
+- `pages/status` apresenta o painel alimentado por SWR, com atualização a cada cinco segundos. Como a página é aberta da administração, de um link ou digitando o endereço, ela tem um botão "Voltar à página anterior" que usa o histórico do navegador (`goBack` em `lib/client/navigation.js`) e, em uma aba nova sem histórico, leva à página inicial.
 - `pages/cadastro`, `pages/login`, `pages/login/recover` e `pages/perfil` cobrem cadastro, ativação, login, recuperação de senha e edição do perfil (inclusive foto, enviada ao Cloudinary por `lib/server/cloudinary.js`).
 - `pages/admin/*` reúne as seções do painel (usuários, features, migrations, auditoria, valores venais, imóveis, cargos), registradas em `configs/admin.js`.
 - `pages/entertainment/*` reúne as aplicações de entretenimento, registradas em `configs/entertainment.js` (ver [Adicionando entretenimento](adicionando-entretenimento.md)).

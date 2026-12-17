@@ -66,7 +66,7 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/tools/markitdown`: Conversor de Arquivos para Markdown (restrito à feature `create:markdown_conversion`; exige o serviço em `services/markitdown/` e `MARKITDOWN_SIGNING_SECRET`).
 - `/tools/cpf-tester`: Testador de CPF.
 - `/tools/ar-generator`: Gerador de AR e Etiquetas.
-- `/status`: painel de monitoramento da conexão com o banco de dados.
+- `/status`: painel de monitoramento da conexão com o banco de dados, com botão para voltar à página anterior.
 - `/admin`: painel administrativo, visível para usuários com ao menos uma feature privilegiada.
 - `/admin/users`: pesquisa, edição de dados, gerenciamento de features, remoção e banimento/desbanimento de usuários; exige `update:user:others`.
 - `/admin/audit`: área de auditoria administrativa; exige `read:audit`.

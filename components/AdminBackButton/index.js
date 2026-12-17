@@ -2,9 +2,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import styles from "./index.module.css";
 
+// Sem `onClick`, é um link para `href` (por padrão, o painel administrativo).
+// Com `onClick`, vira um botão, para voltar por histórico.
 function AdminBackButton({
   href = "/admin",
   label = "Voltar ao painel administrativo",
+  onClick,
 }) {
   const [isStuck, setIsStuck] = useState(false);
 
@@ -29,10 +32,27 @@ function AdminBackButton({
     };
   }, []);
 
+  const className = `${styles.button} ${isStuck ? styles.stuck : ""}`;
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={className}
+        aria-label={label}
+        title={label}
+        data-admin-back-button
+      >
+        <i className="fas fa-arrow-left" aria-hidden="true"></i>
+      </button>
+    );
+  }
+
   return (
     <Link
       href={href}
-      className={`${styles.button} ${isStuck ? styles.stuck : ""}`}
+      className={className}
       aria-label={label}
       title={label}
       data-admin-back-button
