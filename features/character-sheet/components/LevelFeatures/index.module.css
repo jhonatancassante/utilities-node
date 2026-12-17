@@ -4,7 +4,7 @@
   padding: 10px 12px;
   border-radius: var(--radius-sm);
   background: var(--bg-card);
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
 }
 
 .features span {

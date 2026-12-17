@@ -13,7 +13,7 @@
   padding: 15px;
   border: 12px solid;
   border-radius: var(--radius-md);
-  background-color: #ffffff;
+  background-color: var(--paper);
   box-shadow: var(--shadow-md);
   overflow: hidden;
 }

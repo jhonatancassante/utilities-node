@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 1400;
+  z-index: calc(var(--z-modal) - 100);
   display: grid;
   place-items: center;
   padding: 16px;
@@ -31,7 +31,7 @@
 
 .header h2 {
   margin: 0 0 14px;
-  font-size: 1.25rem;
+  font-size: var(--fs-20);
 }
 
 .stepper {
@@ -57,7 +57,7 @@
   color: var(--text-secondary);
   cursor: pointer;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   white-space: nowrap;
 }
 
@@ -74,7 +74,7 @@
   border-radius: 50%;
   background: var(--border-color);
   color: var(--text-primary);
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
   font-weight: 700;
 }
 
@@ -123,11 +123,11 @@
 }
 
 .confirm span {
-  font-size: 0.88rem;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
   .footer {
     flex-direction: column-reverse;
     align-items: stretch;
@@ -175,6 +175,6 @@
 
 .pending {
   color: var(--danger);
-  font-size: 0.82rem;
+  font-size: var(--fs-13);
   font-weight: 650;
 }

@@ -1,7 +1,7 @@
 .muted {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: var(--fs-14);
   line-height: 1.55;
 }
 
@@ -78,7 +78,7 @@
   border-radius: var(--radius-md);
   background: var(--bg-primary);
   color: var(--text-primary);
-  font-size: 0.86rem;
+  font-size: var(--fs-14);
 }
 
 .repeatableControls {
@@ -120,7 +120,7 @@
 
 .missingRequirements {
   color: var(--danger);
-  font-size: 0.76rem;
+  font-size: var(--fs-12);
   font-weight: 600;
   line-height: 1.4;
 }

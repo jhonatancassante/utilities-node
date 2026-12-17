@@ -1,5 +1,5 @@
 .attribute > span {
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   font-weight: 650;
 }
 
@@ -38,11 +38,11 @@
 
 .pointBuy span {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
 }
 
 .pointBuy strong {
-  font-size: 1.15rem;
+  font-size: var(--fs-18);
   font-variant-numeric: tabular-nums;
 }
 
@@ -69,7 +69,7 @@
 
 .attribute small {
   color: var(--text-secondary);
-  font-size: 0.76rem;
+  font-size: var(--fs-12);
 }
 
 @media (max-width: 600px) {
@@ -98,7 +98,7 @@
 }
 
 .rolledResults > strong {
-  font-size: 0.84rem;
+  font-size: var(--fs-13);
 }
 
 .rolledValues {
@@ -119,19 +119,19 @@
 }
 
 .rolledValue > strong {
-  font-size: 1.15rem;
+  font-size: var(--fs-18);
   font-variant-numeric: tabular-nums;
 }
 
 .rolledValue small {
   color: var(--text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
 }
 
 .rolledResults p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-13);
 }
 
 .methodTabs {
