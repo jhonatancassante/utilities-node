@@ -8,13 +8,13 @@
 .header h1 {
   margin: 0 0 10px;
   color: var(--text-primary);
-  font-size: 28px;
+  font-size: var(--fs-28);
 }
 .header p {
   max-width: 760px;
   margin: 0 auto;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.6;
 }
 .feedback {
@@ -36,12 +36,12 @@
 .sectionHeading h2 {
   margin: 0 0 5px;
   color: var(--text-primary);
-  font-size: 17px;
+  font-size: var(--fs-18);
 }
 .sectionHeading p {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
 }
 .grid {
@@ -74,7 +74,7 @@
   justify-content: space-between;
   gap: 16px;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 .switchField strong,
 .switchField small {
@@ -83,7 +83,7 @@
 .switchField small {
   margin-top: 4px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 .switchControl {
   position: relative;
@@ -115,7 +115,7 @@
   height: 20px;
   margin: 3px;
   border-radius: 50%;
-  background: white;
+  background: var(--knob);
   transition: transform var(--transition-fast);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }

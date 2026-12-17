@@ -6,7 +6,7 @@
 .card h1 {
   margin: 0 0 20px;
   color: var(--text-primary);
-  font-size: 38px;
+  font-size: var(--fs-32);
   line-height: 1.2;
 }
 
@@ -14,17 +14,17 @@
   max-width: 500px;
   margin: 0 auto 14px;
   color: var(--text-primary);
-  font-size: 17px;
+  font-size: var(--fs-18);
   line-height: 1.7;
 }
 
 .secondaryText {
-  font-size: 15px;
+  font-size: var(--fs-15);
   color: var(--text-secondary);
 }
 
 .card p.secondaryText {
-  font-size: 15px;
+  font-size: var(--fs-15);
 }
 
 .progressWrapper {
@@ -78,7 +78,7 @@
   position: absolute;
   top: 0;
   left: var(--progress-width);
-  z-index: 1;
+  z-index: var(--z-raised);
   padding: 4px 9px;
   border: 1px solid var(--accent-hover);
   border-radius: var(--radius-sm);
@@ -86,7 +86,7 @@
   background: var(--accent);
   box-shadow: var(--shadow-md);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-12);
   font-weight: 500;
   line-height: 1.4;
   opacity: 0;
@@ -133,15 +133,15 @@
 .card small {
   color: var(--text-faint);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 @media (max-width: 600px) {
   .card h1 {
-    font-size: 30px;
+    font-size: var(--fs-32);
   }
 
   .card p {
-    font-size: 15px;
+    font-size: var(--fs-15);
   }
 }

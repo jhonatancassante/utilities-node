@@ -2,7 +2,7 @@
   position: fixed;
   right: 24px;
   bottom: 24px;
-  z-index: 90;
+  z-index: var(--z-floating);
   width: 46px;
   height: 46px;
   display: grid;
@@ -12,7 +12,7 @@
   background: var(--bg-card);
   color: var(--accent);
   box-shadow: var(--shadow-md);
-  font-size: 16px;
+  font-size: var(--fs-16);
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
@@ -42,7 +42,7 @@
   outline-offset: 3px;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 768px) {
   .button {
     right: 16px;
     bottom: 16px;

@@ -9,7 +9,7 @@
   border: none;
   border-radius: var(--radius-md);
   color: var(--on-accent);
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -80,7 +80,7 @@
   border: 1px solid var(--border-color);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .delete:hover,
@@ -112,9 +112,4 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-}
-
-/* No tema escuro o acento é claro: texto escuro mantém o contraste. */
-:global([data-theme="dark"]) .primary {
-  color: #0b1526;
 }

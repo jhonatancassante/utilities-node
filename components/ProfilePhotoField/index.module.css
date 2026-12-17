@@ -6,7 +6,7 @@
   display: block;
   margin-bottom: 8px;
   color: var(--text-primary);
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
 }
 
@@ -32,7 +32,7 @@
   justify-content: center;
   background: var(--bg-elevated);
   color: var(--text-faint);
-  font-size: 28px;
+  font-size: var(--fs-28);
 }
 
 .actions {
@@ -44,7 +44,7 @@
 
 .actions small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
   line-height: 1.4;
 }
 
@@ -57,7 +57,7 @@
   border-radius: var(--radius-md);
   background: var(--bg-elevated);
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   cursor: pointer;
 }
@@ -85,13 +85,13 @@
   display: block;
   margin-top: 7px;
   color: var(--danger-fg);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .cropOverlay {
   position: fixed;
   inset: 0;
-  z-index: 1100;
+  z-index: calc(var(--z-overlay) + 100);
   display: grid;
   place-items: center;
   padding: 20px;
@@ -110,13 +110,13 @@
 
 .cropDialog h2 {
   margin: 0 0 8px;
-  font-size: 20px;
+  font-size: var(--fs-20);
 }
 
 .cropDialog p {
   margin: 0 0 18px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
 }
 
@@ -127,7 +127,7 @@
   margin: 0 auto;
   overflow: hidden;
   border-radius: 50%;
-  background: #111111;
+  background: var(--media-bg);
   cursor: grab;
   touch-action: none;
   -webkit-user-select: none;
@@ -160,7 +160,7 @@
   gap: 8px;
   margin-top: 20px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
 }
 
 .zoomControl input {
@@ -181,7 +181,7 @@
   background: var(--bg-elevated);
   color: var(--text-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--fs-13);
   font-weight: 600;
   cursor: pointer;
 }
@@ -196,7 +196,7 @@
   filter: brightness(1.08);
 }
 
-@media (max-width: 420px) {
+@media (max-width: 400px) {
   .control {
     align-items: flex-start;
     flex-direction: column;

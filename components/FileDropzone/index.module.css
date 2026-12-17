@@ -9,7 +9,7 @@
   border: 2px dashed var(--input-border);
   border-radius: var(--radius-md);
   color: var(--text-secondary);
-  font-size: 15px;
+  font-size: var(--fs-15);
   line-height: 1.5;
   text-align: center;
   overflow-wrap: anywhere;
@@ -21,7 +21,7 @@
 }
 
 .dropzone i {
-  font-size: 1.8rem;
+  font-size: var(--fs-28);
   color: var(--accent);
 }
 
