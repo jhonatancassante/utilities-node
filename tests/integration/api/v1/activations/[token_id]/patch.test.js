@@ -4,6 +4,7 @@ import activation from "@/models/activation.js";
 import session from "@/models/session.js";
 import user from "@/models/user.js";
 import orchestrator from "@/tests/orchestrator.js";
+import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -153,11 +154,7 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
       expect(lifetimeDifferenceInMilliseconds).toBeLessThanOrEqual(100);
 
       const activatedUser = await user.findOneById(responseBody.user_id);
-      expect(activatedUser.features).toEqual([
-        "create:session",
-        "read:session",
-        "update:user",
-      ]);
+      expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
     });
 
     test("Com duas requisições simultâneas e o mesmo token", async () => {
@@ -175,11 +172,7 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
       expect(responses.map((r) => r.status).sort()).toEqual([200, 404]);
 
       const activatedUser = await user.findOneById(createdUser.id);
-      expect(activatedUser.features).toEqual([
-        "create:session",
-        "read:session",
-        "update:user",
-      ]);
+      expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
     });
 
     test("Com um token válido e um cookie `session_id` expirado", async () => {
@@ -205,11 +198,7 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
       expect(sessionCookie.maxAge).toBe(-1);
 
       const activatedUser = await user.findOneById(newUser.id);
-      expect(activatedUser.features).toEqual([
-        "create:session",
-        "read:session",
-        "update:user",
-      ]);
+      expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
     });
 
     test("Com um token válido mas de um usuário já ativo", async () => {

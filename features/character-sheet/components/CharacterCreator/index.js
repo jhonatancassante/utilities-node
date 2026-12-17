@@ -1,10 +1,33 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Button from "@/components/Button";
+import ActionsMenu from "@/features/character-sheet/components/ActionsMenu";
 import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
 import CharacterSheet from "@/features/character-sheet/components/CharacterSheet";
 import CreationWizard from "@/features/character-sheet/components/CreationWizard";
+import SavedCharacters from "@/features/character-sheet/components/SavedCharacters";
+import {
+  buildCharacterSnapshot,
+  getCharacterFileName,
+  parseCharacterFile,
+  serializeCharacter,
+  snapshotToState,
+  validateSnapshot,
+} from "@/features/character-sheet/lib/character-file.js";
+import {
+  createSavedCharacter,
+  fetchSavedCharacter,
+  updateSavedCharacter,
+} from "@/features/character-sheet/lib/saved-characters-api.js";
+import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
+import {
+  generateCharacterPdf,
+  getCharacterPdfFileName,
+} from "@/features/character-sheet/lib/character-pdf.js";
+import { downloadBlob } from "@/lib/client/files.js";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
+import useLocalDraft from "@/features/character-sheet/hooks/use-local-draft.js";
+import useSavedCharacters from "@/features/character-sheet/hooks/use-saved-characters.js";
 
 import styles from "./index.module.css";
 
@@ -16,6 +39,63 @@ function CharacterCreator() {
   const [completed, setCompleted] = useState(false);
   const [startLevel, setStartLevel] = useState(1);
   const [levelUpRequest, setLevelUpRequest] = useState(null);
+  // Ficha importada: alimenta a evolução (níveis e escolhas) na remontagem.
+  const [imported, setImported] = useState(null);
+  const [importErrors, setImportErrors] = useState([]);
+  const [pdfStatus, setPdfStatus] = useState("idle");
+  const fileInputRef = useRef(null);
+  const saved = useSavedCharacters();
+  const localDraft = useLocalDraft();
+  // Personagem salvo que está aberto (Salvar passa a atualizá-lo).
+  const [savedId, setSavedId] = useState(null);
+  const [openingId, setOpeningId] = useState(null);
+  const [savedPanelOpen, setSavedPanelOpen] = useState(false);
+  const [saveState, setSaveState] = useState({ status: "idle" });
+  const { save: saveLocalDraft, clear: clearLocalDraft } = localDraft;
+
+  function currentSnapshotInput() {
+    return {
+      draft,
+      progression: {
+        levels: character.progressionSummary?.levels,
+        classChoices: character.progressionSummary?.classChoices,
+      },
+      initialMoneyState: character.initialMoneyState,
+      originMoneyBonus: character.originMoneyBonus,
+    };
+  }
+
+  // Ficha pronta e ainda não salva na conta: guarda um rascunho neste
+  // navegador para sobreviver a um recarregamento (e ao login/cadastro).
+  useEffect(() => {
+    if (!completed || savedId) {
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      saveLocalDraft(
+        serializeCharacter({
+          draft,
+          progression: {
+            levels: character.progressionSummary?.levels,
+            classChoices: character.progressionSummary?.classChoices,
+          },
+          initialMoneyState: character.initialMoneyState,
+          originMoneyBonus: character.originMoneyBonus,
+        }),
+      );
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [
+    completed,
+    savedId,
+    draft,
+    character.progressionSummary,
+    character.initialMoneyState,
+    character.originMoneyBonus,
+    saveLocalDraft,
+  ]);
 
   function requestLevelUp(count) {
     setLevelUpRequest((current) => ({ id: (current?.id ?? 0) + 1, count }));
@@ -42,12 +122,250 @@ function CharacterCreator() {
     }
   }
 
+  function handleExport() {
+    const json = serializeCharacter(currentSnapshotInput());
+
+    downloadBlob(
+      new Blob([json], { type: "application/json" }),
+      getCharacterFileName(draft.name),
+    );
+  }
+
+  // `mode`: "compact" (só nomes) ou "full" (com descrições).
+  async function handleDownloadPdf(mode) {
+    setPdfStatus(mode);
+
+    try {
+      const bytes = await generateCharacterPdf(
+        buildCharacterPdfModel(character),
+        { mode },
+      );
+      downloadBlob(
+        new Blob([bytes], { type: "application/pdf" }),
+        getCharacterPdfFileName(draft.name, mode),
+      );
+      setPdfStatus("idle");
+    } catch {
+      setPdfStatus("error");
+    }
+  }
+
+  async function handleImportFile(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) {
+      return;
+    }
+
+    if (!confirmReplace()) {
+      return;
+    }
+
+    const result = parseCharacterFile(await file.text());
+
+    if (!result.ok) {
+      setImportErrors(result.errors);
+      return;
+    }
+
+    applySnapshot(result.snapshot, null);
+  }
+
+  // A evolução da ficha carregada só vale enquanto a classe do 1º nível é a
+  // mesma; se a classe foi trocada na edição, a evolução recomeça da classe nova.
+  const importedProgression =
+    imported?.levels?.[0]?.classId === draft.classId ? imported : null;
+
+  // Carrega uma ficha já validada (importada, salva ou do rascunho local).
+  function applySnapshot(snapshot, id) {
+    const state = snapshotToState(snapshot);
+    setImportErrors([]);
+    setImported({
+      id: (imported?.id ?? 0) + 1,
+      levels: state.progression.levels,
+      classChoices: state.progression.classChoices,
+    });
+    actions.load(state);
+    setSavedId(id);
+    setSaveState({ status: "idle" });
+    setCompleted(true);
+    setWizardOpen(false);
+    setStartLevel(1);
+  }
+
+  function confirmReplace() {
+    return (
+      !completed ||
+      window.confirm("Isto substitui a ficha atual. Deseja continuar?")
+    );
+  }
+
+  async function handleSave() {
+    // Visitante: o painel mostra o convite para entrar ou criar conta.
+    if (!saved.isLoggedIn) {
+      setSavedPanelOpen(true);
+      return;
+    }
+
+    if (!saved.canSave) {
+      setSaveState({
+        status: "error",
+        message: "Sua conta não tem permissão para salvar personagens.",
+      });
+      return;
+    }
+
+    setSaveState({ status: "saving" });
+
+    try {
+      const content = buildCharacterSnapshot(currentSnapshotInput());
+      const record = savedId
+        ? await updateSavedCharacter(savedId, content)
+        : await createSavedCharacter(content);
+
+      setSavedId(record.id);
+      clearLocalDraft();
+      await saved.refresh();
+      setSaveState({ status: "saved", name: record.name });
+    } catch (error) {
+      // Personagem apagado em outra aba: o próximo "Salvar" cria um novo.
+      if (error.statusCode === 404) {
+        setSavedId(null);
+      }
+
+      setSaveState({
+        status: "error",
+        message: [error.message, error.action].filter(Boolean).join(" "),
+      });
+    }
+  }
+
+  async function handleOpenSaved(id) {
+    if (!confirmReplace()) {
+      return;
+    }
+
+    setOpeningId(id);
+
+    try {
+      const record = await fetchSavedCharacter(id);
+      const result = validateSnapshot(record.content);
+
+      if (!result.ok) {
+        setImportErrors(result.errors);
+        return;
+      }
+
+      applySnapshot(result.snapshot, record.id);
+      setSavedPanelOpen(false);
+    } catch (error) {
+      setImportErrors([error.message]);
+    } finally {
+      setOpeningId(null);
+    }
+  }
+
+  async function handleDeleteSaved(id) {
+    await saved.remove(id);
+
+    if (id === savedId) {
+      setSavedId(null);
+    }
+  }
+
+  function handleRestoreLocalDraft() {
+    if (localDraft.stored) {
+      applySnapshot(localDraft.stored, null);
+    }
+  }
+
   function handleNewSheet() {
     actions.reset();
+    clearLocalDraft();
+    setSavedId(null);
+    setSaveState({ status: "idle" });
+    setImported(null);
     setCompleted(false);
     setStartLevel(1);
     setWizardOpen(true);
   }
+
+  const saveLabel =
+    saveState.status === "saving"
+      ? "Salvando..."
+      : savedId
+        ? "Salvar alterações"
+        : "Salvar ficha";
+  const pdfBusy = pdfStatus === "compact" || pdfStatus === "full";
+
+  function handleImportClick() {
+    fileInputRef.current?.click();
+  }
+
+  // As mesmas ações servem à barra (telas largas) e ao menu (telas estreitas).
+  const actionItems = [
+    {
+      id: "edit",
+      label: "Editar ficha",
+      icon: "fa-pen",
+      variant: "primary",
+      onClick: () => setWizardOpen(true),
+    },
+    {
+      id: "save",
+      label: saveLabel,
+      icon: "fa-save",
+      variant: "success",
+      onClick: handleSave,
+      disabled: saveState.status === "saving",
+    },
+    {
+      id: "pdf",
+      label: pdfStatus === "compact" ? "Gerando PDF..." : "Baixar ficha",
+      icon: "fa-file-pdf",
+      variant: "primary",
+      onClick: () => handleDownloadPdf("compact"),
+      disabled: pdfBusy,
+    },
+    {
+      id: "pdf-full",
+      label: pdfStatus === "full" ? "Gerando PDF..." : "Baixar ficha completa",
+      icon: "fa-file-alt",
+      variant: "outline",
+      onClick: () => handleDownloadPdf("full"),
+      disabled: pdfBusy,
+    },
+    {
+      id: "export",
+      label: "Exportar JSON",
+      icon: "fa-file-export",
+      variant: "outline",
+      onClick: handleExport,
+    },
+    {
+      id: "import",
+      label: "Importar ficha",
+      icon: "fa-file-import",
+      variant: "outline",
+      onClick: handleImportClick,
+    },
+    {
+      id: "saved",
+      label: "Meus personagens",
+      icon: "fa-folder-open",
+      variant: "outline",
+      onClick: () => setSavedPanelOpen((open) => !open),
+      expanded: savedPanelOpen,
+    },
+    {
+      id: "new",
+      label: "Nova ficha",
+      icon: "fa-plus",
+      variant: "outline",
+      onClick: handleNewSheet,
+    },
+  ];
 
   return (
     <main className={styles.main}>
@@ -67,17 +385,113 @@ function CharacterCreator() {
           <Button onClick={() => setWizardOpen(true)}>
             {character.hasStarted ? "Continuar criação" : "Criar ficha"}
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Importar ficha
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => setSavedPanelOpen((open) => !open)}
+            aria-expanded={savedPanelOpen}
+          >
+            Meus personagens
+          </Button>
+        </section>
+      )}
+
+      {!completed && localDraft.stored && (
+        <section className={styles.notice} aria-label="Ficha neste navegador">
+          <p>
+            Há uma ficha em andamento guardada neste navegador:{" "}
+            <strong>{localDraft.stored.summary?.name || "sem nome"}</strong>.
+          </p>
+          <div className={styles.actions}>
+            <Button onClick={handleRestoreLocalDraft}>Retomar</Button>
+            <Button variant="outline" onClick={clearLocalDraft}>
+              Descartar
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {savedPanelOpen && (
+        <SavedCharacters
+          saved={saved}
+          currentId={savedId}
+          openingId={openingId}
+          onOpen={handleOpenSaved}
+          onDelete={handleDeleteSaved}
+        />
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        aria-label="Importar ficha (arquivo JSON)"
+        onChange={handleImportFile}
+        tabIndex={-1}
+      />
+
+      {importErrors.length > 0 && (
+        <section className={styles.importErrors} role="alert">
+          <h2>Não foi possível importar a ficha</h2>
+          <ul>
+            {importErrors.slice(0, 10).map((error, index) => (
+              <li key={index}>{error}</li>
+            ))}
+          </ul>
         </section>
       )}
 
       {completed && (
         <section className={styles.sheet}>
-          <div className={styles.actions}>
-            <Button onClick={() => setWizardOpen(true)}>Editar ficha</Button>
-            <Button variant="outline" onClick={handleNewSheet}>
-              Nova ficha
-            </Button>
+          <div className={styles.toolbar}>
+            {actionItems.map((item) => (
+              <Button
+                key={item.id}
+                variant={item.variant}
+                onClick={item.onClick}
+                disabled={item.disabled}
+                aria-expanded={item.expanded}
+              >
+                {item.label}
+              </Button>
+            ))}
           </div>
+          {/* Em telas estreitas (e tablets), só o botão de salvar fica à
+              mostra; o resto vai para o menu. */}
+          <div className={styles.compactActions}>
+            <Button
+              variant="success"
+              icon="fa-save"
+              onClick={handleSave}
+              disabled={saveState.status === "saving"}
+            >
+              {saveLabel}
+            </Button>
+            <ActionsMenu
+              items={actionItems.filter((item) => item.id !== "save")}
+            />
+          </div>
+          {saveState.status === "saved" && (
+            <p className={styles.saveMessage} role="status">
+              &quot;{saveState.name}&quot; foi salvo na sua conta.
+            </p>
+          )}
+          {saveState.status === "error" && (
+            <p className={styles.pdfError} role="alert">
+              {saveState.message}
+            </p>
+          )}
+          {pdfStatus === "error" && (
+            <p className={styles.pdfError} role="alert">
+              Não foi possível gerar o PDF. Tente novamente ou exporte o JSON.
+            </p>
+          )}
           <CharacterSheet
             character={character}
             onLevelUp={() => requestLevelUp(1)}
@@ -111,7 +525,9 @@ function CharacterCreator() {
           escolhas do 1º nível e informa o nível total ao rascunho. */}
       <div hidden={!completed}>
         <CharacterProgression
-          key={draft.classId}
+          key={`${draft.classId}:${imported?.id ?? 0}`}
+          initialLevels={importedProgression?.levels}
+          initialClassChoices={importedProgression?.classChoices}
           levelUpRequest={levelUpRequest}
           draft={draft}
           creationValidation={validation}

@@ -1,4 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+
+import useDialogFocus from "@/hooks/use-dialog-focus.js";
 import styles from "./index.module.css";
 
 function Modal({
@@ -10,6 +12,10 @@ function Modal({
   closeOnEscape = true,
   showCloseButton = true,
 }) {
+  const dialogRef = useRef(null);
+
+  useDialogFocus(dialogRef);
+
   useEffect(() => {
     if (!closeOnEscape) {
       return undefined;
@@ -36,6 +42,8 @@ function Modal({
     >
       <section
         className={styles.modal + (wide ? " " + styles.wide : "")}
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"

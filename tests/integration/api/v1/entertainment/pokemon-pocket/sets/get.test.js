@@ -1,4 +1,5 @@
 import orchestrator from "@/tests/orchestrator.js";
+import user from "@/models/user.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -26,9 +27,28 @@ describe("GET /api/v1/entertainment/pokemon-pocket/sets", () => {
   });
 
   describe("Usuário padrão", () => {
+    test("Listando as coleções com a conta recém-ativada", async () => {
+      const createdUser = await orchestrator.createUser();
+      await orchestrator.activateUser(createdUser);
+      const sessionObject = await orchestrator.createSession(createdUser);
+
+      const response = await fetch(URL, {
+        headers: { Cookie: `session_id=${sessionObject.token}` },
+      });
+
+      expect(response.status).toBe(200);
+    });
+  });
+
+  describe("Usuário sem a feature da coleção", () => {
     test("Listando as coleções", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
+      await user.setFeatures(createdUser.id, [
+        "create:session",
+        "read:session",
+        "update:user",
+      ]);
       const sessionObject = await orchestrator.createSession(createdUser);
 
       const response = await fetch(URL, {

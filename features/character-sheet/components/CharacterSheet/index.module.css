@@ -150,7 +150,7 @@
 }
 
 .trained i {
-  color: var(--success);
+  color: var(--success-fg);
 }
 
 .tabs {
@@ -177,6 +177,25 @@
   font: inherit;
   font-weight: 650;
   white-space: nowrap;
+}
+
+/* Em telas estreitas as abas mostram só o ícone; o nome continua para o leitor
+   de tela. */
+@media (max-width: 600px) {
+  .tabLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .tab {
+    position: relative;
+    font-size: 1.1rem;
+  }
 }
 
 .tabActive {
@@ -284,10 +303,24 @@
   line-height: 1.5;
 }
 
-.alert {
-  margin: 10px 0 0;
-  color: var(--danger);
+.equipmentFooter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 16px;
+  color: var(--text-secondary);
   font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.money {
+  margin-left: auto;
+  font-weight: 650;
+}
+
+.alertText {
+  color: var(--danger);
   font-weight: 650;
 }
 

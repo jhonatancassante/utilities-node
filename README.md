@@ -40,6 +40,7 @@ O que existe hoje:
 - Testador de CPF em `/tools/cpf-tester`, que valida o número informado, calcula os dígitos verificadores da base e encontra combinações válidas ao substituir um dígito por vez. O processamento é realizado no navegador, sem envio dos dados ao servidor.
 - Gerador de AR e Etiquetas em `/tools/ar-generator`, que cadastra destinatários e remetente, consulta CEP e localidades, e gera ARs e etiquetas em PDF A4 com código de barras Code 128. O processamento do PDF é realizado no navegador; a conferência visual e a impressão em escala real continuam sendo verificações práticas recomendadas.
 - Certidão de Valor Venal em `/tools/certificates` (exige `read:certificate`): cálculo do valor venal por imóvel e ano, emissão, edição, exclusão e geração do PDF no navegador.
+- Criador de personagens de Tormenta20 em `/entertainment/character-sheet`: criação passo a passo, evolução de níveis, exportação e importação em JSON, PDF resumido e completo, e personagens salvos na conta (até 10). Consulte o [guia do criador de personagens](docs/criador-de-personagens.md), inclusive a situação de licença.
 - Entretenimento em `/entertainment`: Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`, com cartas da Scryfall) e Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`, exige login e `read:pocket_collection`), com catálogo lido do PocketDecks.
 - Cadastro, ativação, login, recuperação de senha (`/login/recover`) e perfil (`/perfil`, com foto).
 - Painel administrativo em `/admin`: usuários (dados, features, banimento e suspensão), features, migrations, auditoria, valores venais, imóveis (com importação em lotes) e cargos.
@@ -224,6 +225,7 @@ Todos os endpoints usam o prefixo `/api/v1`.
 | `GET`, `POST`, `PATCH`, `DELETE` | `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Administração de cadastros; cada método exige a feature correspondente   |
 | `GET`, `POST`, `PATCH`, `DELETE` | `/certificates`, `/certificates/{id}`, `/certificates/calculate`, `/certificates/bulk`           | Certidões de valor venal                                                 |
 | `GET`, `PATCH`                   | `/entertainment/pokemon-pocket/*`                                                                | Coleção do Pokémon TCG Pocket                                            |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/characters`, `/characters/{id}`                                                                | Personagens salvos de Tormenta20 (só do dono; até 10 por conta)          |
 | `GET`                            | `/entertainment/mtg-adventure`                                                                   | Cartas do Criador de Aventuras de Magic                                  |
 
 A API usa autorização por _features_, não uma regra única de “estar logado”. Algumas operações são públicas, outras exigem sessão válida e outras exigem permissões específicas. Consulte o [guia da API](docs/api/README.md) e a [especificação OpenAPI](docs/api/openapi.yaml).
@@ -265,6 +267,7 @@ O `next.config.js` inclui `infra/migrations` e `package.json` no pacote da funç
 - [Especificação OpenAPI](docs/api/openapi.yaml)
 - [Adicionando ferramentas](docs/adicionando-ferramentas.md)
 - [Adicionando entretenimento](docs/adicionando-entretenimento.md)
+- [Criador de personagens de Tormenta20](docs/criador-de-personagens.md)
 
 ## Licença
 

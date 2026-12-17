@@ -3,6 +3,7 @@ import { ServiceError } from "@/infra/errors.js";
 import activation from "@/models/activation.js";
 import user from "@/models/user.js";
 import orchestrator from "@/tests/orchestrator";
+import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -28,11 +29,9 @@ describe("models/activation.js", () => {
 
       expect(usedToken.used_at).not.toBeNull();
       expect((await findTokenById(token.id)).used_at).not.toBeNull();
-      expect((await user.findOneById(createdUser.id)).features).toEqual([
-        "create:session",
-        "read:session",
-        "update:user",
-      ]);
+      expect((await user.findOneById(createdUser.id)).features).toEqual(
+        ACTIVE_USER_FEATURES,
+      );
     });
 
     test("Se a ativação do usuário falhar, o token continua sem uso", async () => {

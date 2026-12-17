@@ -3,6 +3,7 @@ import { version as uuidVersion } from "uuid";
 
 import orchestrator from "tests/orchestrator.js";
 import session from "@/models/session.js";
+import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -86,7 +87,7 @@ describe("GET /api/v1/user", () => {
         username: "UsuarioComSessaoValida",
         name: activatedUser.name,
         email: activatedUser.email,
-        features: ["create:session", "read:session", "update:user"],
+        features: ACTIVE_USER_FEATURES,
         privileged_features: [],
         created_at: activatedUser.created_at.toISOString(),
         updated_at: activatedUser.updated_at.toISOString(),
@@ -212,7 +213,7 @@ describe("GET /api/v1/user", () => {
         username: activatedUser.username,
         name: activatedUser.name,
         email: activatedUser.email,
-        features: ["create:session", "read:session", "update:user"],
+        features: ACTIVE_USER_FEATURES,
         privileged_features: [],
         created_at: activatedUser.created_at.toISOString(),
         updated_at: activatedUser.updated_at.toISOString(),

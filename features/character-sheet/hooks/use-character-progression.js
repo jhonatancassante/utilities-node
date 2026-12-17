@@ -25,15 +25,22 @@ function useCharacterProgression({
   onDevotionRestrictionChange,
   onInitialFeatureChoiceChange,
   onProgressionSummaryChange,
+  initialLevels,
+  initialClassChoices,
 }) {
-  const [levels, setLevels] = useState([
-    {
-      classId: draft.classId,
-      featureChoices: draft.classFeatureChoices || {},
-    },
-  ]);
+  // `initialLevels` e `initialClassChoices` vêm de uma ficha importada e só
+  // valem na montagem (o componente é remontado com outra `key` a cada import).
+  const [levels, setLevels] = useState(
+    () =>
+      initialLevels ?? [
+        {
+          classId: draft.classId,
+          featureChoices: draft.classFeatureChoices || {},
+        },
+      ],
+  );
   const [localClassChoices, setClassChoices] = useState(
-    () => draft.classChoices || {},
+    () => initialClassChoices ?? draft.classChoices ?? {},
   );
   // O caminho do Arcanista é escolhido na criação e pode mudar depois que a
   // evolução já foi montada; a criação é a fonte da verdade desse campo.
@@ -151,8 +158,10 @@ function useCharacterProgression({
       classFeaturesByLevel: progression.classFeaturesByLevel,
       selectedPowers: progression.selectedPowers,
       powerChoices: progression.powerChoices,
+      levels,
+      classChoices: localClassChoices,
     });
-  }, [progression, onProgressionSummaryChange]);
+  }, [progression, levels, localClassChoices, onProgressionSummaryChange]);
 
   const classLevels = progression.classLevels;
   const selectedPowers = progression.selectedPowers;

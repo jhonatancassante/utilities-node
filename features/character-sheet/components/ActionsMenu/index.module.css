@@ -1,0 +1,52 @@
+.root {
+  position: relative;
+}
+
+.list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  display: grid;
+  width: min(280px, calc(100vw - 32px));
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-md);
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+
+.item i {
+  width: 18px;
+  color: var(--accent);
+  text-align: center;
+}
+
+.item:hover:not(:disabled),
+.item:focus-visible {
+  background: var(--accent-soft);
+}
+
+.item:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

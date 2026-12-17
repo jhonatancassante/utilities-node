@@ -75,6 +75,11 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `GET`    | `/api/v1/entertainment/pokemon-pocket/sets`                       | Feature `read:pocket_collection`                                                |
 | `GET`    | `/api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards`        | Feature `read:pocket_collection`                                                |
 | `PATCH`  | `/api/v1/entertainment/pokemon-pocket/cards/{card_id}`            | Feature `update:pocket_collection`                                              |
+| `GET`    | `/api/v1/characters`                                              | Feature `read:character`                                                        |
+| `POST`   | `/api/v1/characters`                                              | Feature `create:character`                                                      |
+| `GET`    | `/api/v1/characters/{id}`                                         | Feature `read:character` e ser o dono                                           |
+| `PATCH`  | `/api/v1/characters/{id}`                                         | Feature `update:character` e ser o dono                                         |
+| `DELETE` | `/api/v1/characters/{id}`                                         | Feature `delete:character` e ser o dono                                         |
 | `POST`   | `/api/v1/password-resets`                                         | Feature `create:password_reset` (visitante padrão)                              |
 | `GET`    | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                              |
 | `PATCH`  | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                              |
@@ -259,6 +264,15 @@ Exige `read:pocket_collection`. Devolve `{ set, cards }`. Cada carta traz `id` (
 ### `PATCH /api/v1/entertainment/pokemon-pocket/cards/{card_id}`
 
 Exige `update:pocket_collection`. Recebe `{ "collected": true | false }` e responde `{ id, collected, collected_at }`. Marcar uma carta já marcada mantém a data original. Carta inexistente responde `404`; `collected` que não seja booleano responde `400`.
+
+### `/api/v1/characters`
+
+Personagens de Tormenta20 salvos na conta. Cada conta guarda até 10 personagens, e a exclusão é lógica. O corpo de `POST` e `PATCH` é `{ "content": <JSON da ficha> }`, o mesmo arquivo de "Exportar JSON" (`format: "tormenta20-character"` e `schemaVersion`). O servidor valida com as mesmas regras da importação (versão conhecida e ids existentes nos catálogos), recalcula `sources` e `summary`, descarta campos desconhecidos e recusa fichas acima de 1 MB (`400`).
+
+- `GET` devolve `{ characters, limit }`. Cada item traz `id`, `name`, `schema_version`, `summary`, `created_at` e `updated_at`, sem o JSON completo.
+- `POST` responde `201` com o personagem, incluindo `content`. Acima do limite, responde `409`.
+- `GET /{id}` devolve o personagem com `content`; `PATCH /{id}` substitui o conteúdo; `DELETE /{id}` exclui (logicamente).
+- Personagem de outra conta, inexistente, excluído ou com `id` inválido responde sempre `404`, com a mesma mensagem, para não revelar quais identificadores existem.
 
 ## Recuperação de senha
 

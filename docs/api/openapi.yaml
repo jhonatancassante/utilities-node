@@ -37,6 +37,8 @@ tags:
     description: Ativação de cadastro por token enviado por e-mail.
   - name: PokemonPocket
     description: Rastreador de cartas do Pokémon TCG Pocket (exige login e feature).
+  - name: Characters
+    description: Personagens de Tormenta20 salvos na conta (exige login e feature; só o dono acessa).
   - name: PasswordResets
     description: Recuperação de senha por link enviado por e-mail.
   - name: Sessions
@@ -659,6 +661,160 @@ paths:
                 $ref: "#/components/schemas/NotFoundError"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/characters:
+    get:
+      tags: [Characters]
+      operationId: listCharacters
+      summary: Lista os personagens salvos da conta
+      description: Exige read:character. Devolve só os personagens do próprio usuário, sem o JSON completo.
+      x-required-feature: read:character
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Personagens e o limite por conta.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  characters:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CharacterSummary"
+                  limit:
+                    type: integer
+                    example: 10
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    post:
+      tags: [Characters]
+      operationId: createCharacter
+      summary: Salva um personagem
+      description: |
+        Exige create:character. O conteúdo é o JSON de "Exportar JSON" e passa
+        pelas mesmas validações da importação (versão do formato conhecida e ids
+        existentes nos catálogos). `sources` e `summary` são recalculados no
+        servidor. Fichas acima de 1 MB são recusadas. Cada conta guarda até 10
+        personagens.
+      x-required-feature: create:character
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CharacterInput"
+      responses:
+        "201":
+          description: Personagem salvo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Character"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/characters/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Identificador (UUID) do personagem.
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Characters]
+      operationId: getCharacter
+      summary: Consulta um personagem salvo
+      description: Exige read:character e ser o dono. Outra conta recebe 404.
+      x-required-feature: read:character
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Personagem com o JSON completo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Character"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    patch:
+      tags: [Characters]
+      operationId: updateCharacter
+      summary: Altera um personagem salvo
+      description: Exige update:character e ser o dono. Substitui o conteúdo, com as mesmas validações do POST.
+      x-required-feature: update:character
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CharacterInput"
+      responses:
+        "200":
+          description: Personagem alterado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Character"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+    delete:
+      tags: [Characters]
+      operationId: deleteCharacter
+      summary: Exclui um personagem salvo
+      description: Exige delete:character e ser o dono. A exclusão é lógica.
+      x-required-feature: delete:character
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Personagem excluído.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Character"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -2481,6 +2637,41 @@ components:
         maxLength: 30
       example: jhow
   schemas:
+    CharacterInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: object
+          description: JSON da ficha (format "tormenta20-character" e schemaVersion), o mesmo de "Exportar JSON".
+    CharacterSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        schema_version:
+          type: integer
+          example: 1
+        summary:
+          type: object
+          description: Nome, nível, raça, classe e origem da ficha.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Character:
+      allOf:
+        - $ref: "#/components/schemas/CharacterSummary"
+        - type: object
+          properties:
+            content:
+              type: object
+              description: JSON completo da ficha.
     PocketBooster:
       type: object
       properties:

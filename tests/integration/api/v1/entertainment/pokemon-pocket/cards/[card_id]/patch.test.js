@@ -1,4 +1,5 @@
 import orchestrator from "@/tests/orchestrator.js";
+import user from "@/models/user.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -38,7 +39,12 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
 
   describe("Usuário somente com leitura", () => {
     test("Marcando uma carta", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
+      const { user: createdUser, session } =
+        await orchestrator.createUserWithFeatures([]);
+      await user.setFeatures(createdUser.id, [
+        "create:session",
+        "read:session",
+        "update:user",
         "read:pocket_collection",
       ]);
 

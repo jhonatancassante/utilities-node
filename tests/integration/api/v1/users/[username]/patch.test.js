@@ -3,6 +3,7 @@ import { version as uuidVersion } from "uuid";
 import orchestrator from "tests/orchestrator.js";
 import user from "@/models/user.js";
 import password from "@/models/password.js";
+import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -228,7 +229,7 @@ describe("PATCH /api/v1/users/[username]", () => {
         id: responseBody.id,
         username: "newUniqueUsername",
         name: createdUser.name,
-        features: ["create:session", "read:session", "update:user"],
+        features: ACTIVE_USER_FEATURES,
         created_at: responseBody.created_at,
         updated_at: responseBody.updated_at,
       });
@@ -266,7 +267,7 @@ describe("PATCH /api/v1/users/[username]", () => {
         id: responseBody.id,
         username: createdUser.username,
         name: createdUser.username,
-        features: ["create:session", "read:session", "update:user"],
+        features: ACTIVE_USER_FEATURES,
         created_at: responseBody.created_at,
         updated_at: responseBody.updated_at,
       });
@@ -310,7 +311,7 @@ describe("PATCH /api/v1/users/[username]", () => {
         id: responseBody.id,
         username: createdUser.username,
         name: createdUser.name,
-        features: ["create:session", "read:session", "update:user"],
+        features: ACTIVE_USER_FEATURES,
         created_at: responseBody.created_at,
         updated_at: responseBody.updated_at,
       });
@@ -439,11 +440,7 @@ describe("PATCH /api/v1/users/[username]", () => {
 
       const userInDatabase = await user.findOneById(createdUser.id);
       expect(userInDatabase.id).toBe(createdUser.id);
-      expect(userInDatabase.features).toEqual([
-        "create:session",
-        "read:session",
-        "update:user",
-      ]);
+      expect(userInDatabase.features).toEqual(ACTIVE_USER_FEATURES);
       expect(userInDatabase.created_at).toEqual(createdUser.created_at);
     });
 

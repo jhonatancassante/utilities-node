@@ -313,10 +313,16 @@ function reduceDraft(draft, action) {
           startingEquipment: {
             classId: action.classId,
             originId: action.originId,
+            ...(action.choices ? { choices: action.choices } : {}),
           },
         },
       };
     }
+
+    // Carrega uma ficha importada: parte do rascunho inicial para que campos
+    // ausentes em arquivos de versões antigas recebam o valor padrão.
+    case "load":
+      return { ...initialDraft, ...action.draft };
 
     case "reset":
       return initialDraft;

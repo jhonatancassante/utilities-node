@@ -9,7 +9,20 @@ import user from "@/models/user.js";
 import authorization from "@/models/authorization.js";
 
 const EXPIRATION_IN_MILLISECONDS = 15 * 60 * 1000; // 15 minutos
-const ACTIVE_USER_FEATURES = ["create:session", "read:session", "update:user"];
+// Features de toda conta ativada. A migration
+// `grant-default-features-to-active-users` dá as mesmas features a quem já
+// estava ativado; ao incluir uma feature aqui, faça o mesmo com uma nova.
+export const ACTIVE_USER_FEATURES = [
+  "create:session",
+  "read:session",
+  "update:user",
+  "read:pocket_collection",
+  "update:pocket_collection",
+  "create:character",
+  "read:character",
+  "update:character",
+  "delete:character",
+];
 
 async function create(userId) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);

@@ -4,7 +4,7 @@ import database from "@/infra/database.js";
 import email from "@/infra/email.js";
 import webserver from "@/infra/webserver.js";
 import { ForbiddenError, NotFoundError } from "@/infra/errors.js";
-import activation from "@/models/activation.js";
+import activation, { ACTIVE_USER_FEATURES } from "@/models/activation.js";
 import user from "@/models/user.js";
 
 function mockQuery(rows) {
@@ -114,11 +114,10 @@ describe("models/activation.js", () => {
 
       await activation.activateUserByUserId("user-1");
 
-      expect(setFeaturesSpy).toHaveBeenCalledWith("user-1", [
-        "create:session",
-        "read:session",
-        "update:user",
-      ]);
+      expect(setFeaturesSpy).toHaveBeenCalledWith(
+        "user-1",
+        ACTIVE_USER_FEATURES,
+      );
     });
 
     test("Com usuário já ativo lança ForbiddenError", async () => {

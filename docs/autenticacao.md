@@ -181,15 +181,18 @@ O catálogo de features fica na tabela `features` (criado pelas migrations e edi
 | `create/read/update/delete:real_estate_property`                                    | Gerenciar imóveis (inclusive importação em lotes)                                                            |
 | `create/read/delete:certificate`, `update:certificate`, `update:certificate:others` | Emitir, consultar, alterar (as próprias ou de outros) e excluir certidões                                    |
 | `read:pocket_collection`, `update:pocket_collection`                                | Ver a coleção do Pokémon TCG Pocket e marcar cartas                                                          |
+| `create/read/update/delete:character`                                               | Salvar, listar, abrir, alterar e excluir os próprios personagens de Tormenta20 (até 10 por conta)            |
 
 ### Perfis iniciais
 
-| Situação                            | Features                                                                                                   |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Visitante sem cookie                | `create:session`, `create:user`, `read:activation_token`, `create:password_reset`, `update:password_reset` |
-| Conta cadastrada, ainda não ativada | `read:activation_token`                                                                                    |
-| Conta ativada                       | `create:session`, `read:session`, `update:user`                                                            |
-| Conta privilegiada                  | Features adicionais atribuídas explicitamente                                                              |
+| Situação                            | Features                                                                                                                |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Visitante sem cookie                | `create:session`, `create:user`, `read:activation_token`, `create:password_reset`, `update:password_reset`              |
+| Conta cadastrada, ainda não ativada | `read:activation_token`                                                                                                 |
+| Conta ativada                       | `create:session`, `read:session`, `update:user`, `read/update:pocket_collection`, `create/read/update/delete:character` |
+| Conta privilegiada                  | Features adicionais atribuídas explicitamente                                                                           |
+
+As features da conta ativada ficam em `ACTIVE_USER_FEATURES` (`models/activation.js`). Ao incluir uma feature ali, crie também uma migration que a conceda a quem já está ativado (veja `grant-default-features-to-active-users`).
 
 A lista de features de um usuário pode ser alterada pelo model `user.setFeatures` ou ampliada por `user.addFeatures`. A concessão de permissões é feita no painel administrativo (`PATCH /admin/users/{username}` com `update:user:features`) ou por migration. Os endpoints de `/admin/features` gerenciam o catálogo e exigem features próprias; nenhum deles é público.
 
@@ -203,6 +206,7 @@ A lista de features de um usuário pode ser alterada pelo model `user.setFeature
 | `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Exigem a feature `create`, `read`, `update` ou `delete` correspondente ao método (ver [guia da API](api/README.md)) |
 | `/certificates`                                                                                  | Exige `read`, `create` ou `delete:certificate`; alteração exige `update:certificate` ou `update:certificate:others` |
 | `/entertainment/pokemon-pocket/*`                                                                | Exige `read:pocket_collection` (consulta) ou `update:pocket_collection` (marcar cartas)                             |
+| `/characters`, `/characters/{id}`                                                                | Exigem `create`, `read`, `update` ou `delete:character`; só o dono acessa (outra conta recebe `404`)                |
 | `GET /admin/usage`                                                                               | Exige `read:usage`                                                                                                  |
 | `GET /admin/audit/banned`                                                                        | Exige `read:audit`                                                                                                  |
 | `POST /users`                                                                                    | Exige `create:user`; disponível ao visitante padrão                                                                 |

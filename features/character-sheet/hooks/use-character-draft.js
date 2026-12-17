@@ -187,6 +187,20 @@ function useCharacterDraft() {
         setOriginMoneyBonus(0);
         setOriginEquipmentValid(true);
       },
+      // Carrega uma ficha importada (já validada) no estado da criação.
+      load: ({
+        draft: loaded,
+        initialMoneyState: money,
+        originMoneyBonus: bonus,
+      }) => {
+        dispatch({ type: "load", draft: loaded });
+        setSubmitted(true);
+        setHasStarted(true);
+        setProgressionSummary(null);
+        setInitialMoneyState(money ?? null);
+        setOriginMoneyBonus(bonus ?? 0);
+        setOriginEquipmentValid(true);
+      },
       rollInitialMoney: () => {
         const { dice, total } = rollInitialMoneyDetailed();
         setInitialMoneyState({ level: 1, value: total, dice });
@@ -258,6 +272,7 @@ function useCharacterDraft() {
     initialMoney,
     initialMoneyDice,
     originMoneyBonus,
+    initialMoneyState,
     initialSpellcastingProgress,
     initialSpellcastingValidation,
     originEquipmentValid,

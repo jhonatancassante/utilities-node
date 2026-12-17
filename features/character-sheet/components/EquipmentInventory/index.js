@@ -91,15 +91,22 @@ function EquipmentInventory({
   const [newItem, setNewItem] = useState("");
   const [customName, setCustomName] = useState("");
   const [customSpaces, setCustomSpaces] = useState("");
+  // As escolhas do equipamento inicial ficam no rascunho (para exportar e
+  // importar a ficha); ao montar, valem só se forem da mesma classe/origem.
+  const savedStarting = value.startingEquipment;
   const [classChoices, setClassChoices] = useState({
     simpleWeaponId: "dagger",
     martialWeaponId: "handaxe",
     armorId: "leather-armor",
     shieldId: "light-shield",
+    ...(savedStarting?.classId === classId ? savedStarting.choices?.class : {}),
   });
   const [originChoiceState, setOriginChoiceState] = useState({
     originId,
-    choices: {},
+    choices:
+      savedStarting?.originId === originId
+        ? (savedStarting.choices?.origin ?? {})
+        : {},
   });
   const originChoices =
     originChoiceState.originId === originId
@@ -226,11 +233,13 @@ function EquipmentInventory({
       armorId,
       shieldId,
       items: [...classItems, ...gearItems, ...originItems],
+      choices: { class: classChoices, origin: originChoices },
     });
   }, [
     classChoices,
     classId,
     onStartingEquipmentChange,
+    originChoices,
     originId,
     originItems,
     selectedClass,
