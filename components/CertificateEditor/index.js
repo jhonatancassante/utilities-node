@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
@@ -716,18 +717,13 @@ function CertificateEditor({ recordId, viewOnly = false }) {
                           Desativado utiliza os dados do lançamento anual.
                         </small>
                       </span>
-                      <span className={styles.switchControl}>
-                        <input
-                          type="checkbox"
-                          role="switch"
-                          checked={form.is_updated}
-                          onChange={(event) =>
-                            updateField("is_updated", event.target.checked)
-                          }
-                          disabled={isSaving}
-                        />
-                        <span aria-hidden="true"></span>
-                      </span>
+                      <Switch
+                        checked={form.is_updated}
+                        onChange={(event) =>
+                          updateField("is_updated", event.target.checked)
+                        }
+                        disabled={isSaving}
+                      />
                     </label>
                     <Button
                       id="calculate-certificate-button"

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Switch from "@/components/Switch";
 import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
 import Modal from "@/components/Modal";
@@ -223,16 +224,11 @@ function RealEstatePropertyModal({
         </div>
         <label className={styles.switchField}>
           <span>Lançamento anual</span>
-          <span className={styles.switchControl}>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={form.annual}
-              onChange={(event) => updateField("annual", event.target.checked)}
-              disabled={isSaving || isReadOnly}
-            />
-            <span aria-hidden="true"></span>
-          </span>
+          <Switch
+            checked={form.annual}
+            onChange={(event) => updateField("annual", event.target.checked)}
+            disabled={isSaving || isReadOnly}
+          />
         </label>
         <div className={styles.actions}>
           <Button

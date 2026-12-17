@@ -15,7 +15,7 @@
 .track {
   position: relative;
   border-radius: 999px;
-  background: var(--border-color);
+  background: var(--input-border);
   transition: background-color 0.2s ease;
 }
 

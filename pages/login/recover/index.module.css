@@ -1,119 +1,41 @@
 /* pages/login/recover/index.module.css */
-.card {
-  max-width: 500px;
-  text-align: center;
-}
 
-.card h1 {
-  margin-bottom: 12px;
-  color: var(--text-primary);
-  font-size: var(--fs-32);
-  line-height: 1.2;
+.card {
+  composes: card from "../../../styles/auth.module.css";
 }
 
 .description {
-  margin: 0 auto 28px;
-  color: var(--text-secondary);
-  font-size: var(--fs-15);
-  line-height: 1.6;
+  composes: description from "../../../styles/auth.module.css";
 }
 
 .form {
-  text-align: left;
+  composes: form from "../../../styles/auth.module.css";
+}
+
+.successIcon {
+  composes: successIcon from "../../../styles/auth.module.css";
+}
+
+.message {
+  composes: message from "../../../styles/auth.module.css";
+}
+
+.hint {
+  composes: hint from "../../../styles/auth.module.css";
+}
+
+.feedback {
+  composes: feedback from "../../../styles/auth.module.css";
+}
+
+.submit {
+  composes: submit from "../../../styles/auth.module.css";
+}
+
+.backLink {
+  composes: backLink from "../../../styles/auth.module.css";
 }
 
 .field {
   margin-bottom: 20px;
-}
-
-.successIcon {
-  color: var(--success-fg);
-}
-
-.message {
-  margin: 0 auto;
-  color: var(--text-primary);
-  font-size: var(--fs-15);
-  line-height: 1.7;
-}
-
-.message p {
-  margin-bottom: 14px;
-}
-
-.hint {
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
-}
-
-.feedback {
-  margin: 8px 0 20px;
-  padding: 12px;
-  border: 1px solid var(--danger-box-border);
-  border-radius: var(--radius-md);
-  background: var(--danger-box-bg);
-}
-
-.feedback > div {
-  margin-top: 0;
-}
-
-.submit {
-  margin-top: 26px;
-}
-
-.submit button {
-  width: 100%;
-}
-
-.submit button:disabled {
-  cursor: wait;
-  opacity: 0.7;
-  transform: none;
-  box-shadow: none;
-}
-
-.backLink {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 18px;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-14);
-  font-weight: 600;
-  transition: background-color var(--transition-fast);
-}
-
-.backLink + .backLink {
-  margin-left: 12px;
-}
-
-.backLink:hover {
-  background: var(--border-color);
-}
-
-.backLink:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-@media (max-width: 480px) {
-  .backLink {
-    width: 100%;
-  }
-
-  .backLink + .backLink {
-    margin-left: 0;
-    margin-top: 10px;
-  }
-}
-
-@media (max-width: 600px) {
-  .card h1 {
-    font-size: var(--fs-28);
-  }
 }

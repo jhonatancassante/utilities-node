@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
@@ -538,21 +539,16 @@ function RealEstatePropertyEditor({ recordId }) {
                         imóvel.
                       </small>
                     </span>
-                    <span className={styles.switchControl}>
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        checked={!form.annual}
-                        onChange={(event) =>
-                          setForm((current) => ({
-                            ...current,
-                            annual: !event.target.checked,
-                          }))
-                        }
-                        disabled={isSaving || isReadOnly}
-                      />
-                      <span aria-hidden="true"></span>
-                    </span>
+                    <Switch
+                      checked={!form.annual}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          annual: !event.target.checked,
+                        }))
+                      }
+                      disabled={isSaving || isReadOnly}
+                    />
                   </label>
                 </div>
                 <div className={styles.actions}>
