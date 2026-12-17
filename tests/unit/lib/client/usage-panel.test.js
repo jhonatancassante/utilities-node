@@ -24,6 +24,7 @@ function createSummary(overrides = {}) {
     top_usage: { period_days: 30, items: [] },
     users_total: 0,
     pocket_cards_total: 0,
+    characters_total: 0,
     ...overrides,
   };
 }
@@ -112,6 +113,30 @@ describe("lib/client/usage-panel.js", () => {
         },
       ]);
       expect(view.hasAnything).toBe(true);
+    });
+
+    test("Mostra o total de fichas criadas, no singular e no plural", () => {
+      const single = getUsageViewModel(
+        createSummary({ characters_total: 1 }),
+        resolveItem,
+      );
+      const several = getUsageViewModel(
+        createSummary({ characters_total: 1500 }),
+        resolveItem,
+      );
+
+      expect(single.stats).toEqual([
+        {
+          key: "characters",
+          icon: "fa-user-shield",
+          value: "1",
+          label: "Ficha de personagem criada",
+        },
+      ]);
+      expect(several.stats[0]).toMatchObject({
+        value: "1.500",
+        label: "Fichas de personagem criadas",
+      });
     });
 
     test("Monta as colunas de certidões e destaca o mês atual", () => {

@@ -40,6 +40,7 @@ describe("GET /api/v1/usage/summary", () => {
 
       expect(Object.keys(summary).sort()).toEqual([
         "certificates",
+        "characters_total",
         "generated_at",
         "pocket_cards_total",
         "top_usage",
@@ -56,9 +57,10 @@ describe("GET /api/v1/usage/summary", () => {
       expect(summary.top_usage).toEqual({ period_days: 30, items: [] });
       expect(summary.users_total).toBe(0);
       expect(summary.pocket_cards_total).toBe(0);
+      expect(summary.characters_total).toBe(0);
     });
 
-    test("Contando certidões, usuários, cartas marcadas e uso das ferramentas", async () => {
+    test("Contando certidões, usuários, cartas marcadas, fichas e uso das ferramentas", async () => {
       const { user } = await orchestrator.createUserWithFeatures([]);
       const deletedUser = await orchestrator.createUser();
       await database.query({
@@ -96,8 +98,15 @@ describe("GET /api/v1/usage/summary", () => {
           (current_date - 60, 'tool', 'cpf-tester', 50)
       `);
 
+      await database.query(`
+        INSERT INTO character_daily_counts (day, total) VALUES
+          (current_date, 4),
+          (current_date - 40, 6)
+      `);
+
       const summary = await getSummary();
 
+      expect(summary.characters_total).toBe(10);
       expect(summary.certificates.current_month).toBe(2);
       expect(summary.certificates.by_month.map((month) => month.total)).toEqual(
         [0, 0, 0, 1, 0, 2],

@@ -23,6 +23,7 @@ import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.js";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
 import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
 import { downloadBlob } from "@/lib/client/files.js";
+import { trackCharacterCreated } from "@/lib/client/usage.js";
 import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
 import useLocalDraft from "@/features/character-sheet/hooks/use-local-draft.js";
 import useSavedCharacters from "@/features/character-sheet/hooks/use-saved-characters.js";
@@ -120,6 +121,10 @@ function CharacterCreator() {
       MAX_CHARACTER_LEVEL - 1,
       startLevel - 1 + getAgeExtraLevels(draft.ageBracket),
     );
+
+    if (firstCompletion) {
+      trackCharacterCreated();
+    }
 
     if (firstCompletion && levelUps > 0) {
       requestLevelUp(levelUps);

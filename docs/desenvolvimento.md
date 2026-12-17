@@ -162,6 +162,12 @@ Migrations existentes na branch principal:
 | `1795915889224_add-pocket-collection-features.js`                | Cria `read:pocket_collection` e `update:pocket_collection`                                       |
 | `1796081423517_create-usage-daily-counts.js`                     | Cria `usage_daily_counts` (contadores diários de uso, sem dados pessoais)                        |
 | `1796090512846_add-usage-feature.js`                             | Cria `read:usage`                                                                                |
+| `1796811733418_create-characters.js`                             | Cria `characters` (fichas salvas na conta)                                                       |
+| `1796811741706_add-character-features.js`                        | Cria as features de personagens                                                                  |
+| `1796811752359_grant-default-features-to-active-users.js`        | Concede as features de personagens a quem já estava ativo                                        |
+| `1797541203454_create-markitdown-monthly-usage.js`               | Cria `markitdown_monthly_usage` (consumo mensal do conversor)                                    |
+| `1797541203455_add-markdown-conversion-feature.js`               | Cria `create:markdown_conversion` (não é concedida sozinha)                                      |
+| `1797552000123_create-character-daily-counts.js`                 | Cria `character_daily_counts` e conta as fichas já salvas                                        |
 
 O histórico das execuções fica em `pgmigrations`. As migrations atuais exportam `down = false`; não existe rollback automático.
 

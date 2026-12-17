@@ -432,11 +432,23 @@ function filterOutput(user, feature, resource) {
         cards_total: resource.pocket.cards_total,
         users_total: resource.pocket.users_total,
       },
+      characters: {
+        current_month: resource.characters.current_month,
+        period_total: resource.characters.period_total,
+        by_month: resource.characters.by_month.map((item) => ({
+          month: item.month,
+          total: item.total,
+        })),
+      },
     };
   }
 
   if (feature === "create:usage_event") {
     return { kind: resource.kind, slug: resource.slug };
+  }
+
+  if (feature === "create:usage_character") {
+    return { recorded: resource.recorded };
   }
 
   if (feature === "read:usage_summary") {
@@ -459,6 +471,7 @@ function filterOutput(user, feature, resource) {
       },
       users_total: resource.users_total,
       pocket_cards_total: resource.pocket_cards_total,
+      characters_total: resource.characters_total,
     };
   }
 

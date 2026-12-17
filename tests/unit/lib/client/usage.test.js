@@ -1,6 +1,6 @@
 import { jest } from "@jest/globals";
 
-import { trackUsage } from "@/lib/client/usage.js";
+import { trackCharacterCreated, trackUsage } from "@/lib/client/usage.js";
 
 function createWindow({ doNotTrack = null, storage } = {}) {
   const store = new Map();
@@ -87,6 +87,51 @@ describe("lib/client/usage.js", () => {
 
     test("Não faz nada fora do navegador", () => {
       trackUsage("tool", "qr-code");
+
+      expect(fetch).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(".trackCharacterCreated()", () => {
+    test("Avisa que uma ficha foi criada, sem enviar dados", () => {
+      globalThis.window = createWindow();
+
+      trackCharacterCreated();
+
+      expect(fetch).toHaveBeenCalledWith(
+        "/api/v1/usage/characters",
+        expect.objectContaining({ method: "POST", keepalive: true }),
+      );
+      expect(fetch.mock.calls[0][1].body).toBeUndefined();
+    });
+
+    test("Conta cada ficha, mesmo na mesma sessão", () => {
+      globalThis.window = createWindow();
+
+      trackCharacterCreated();
+      trackCharacterCreated();
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    test("Respeita o Do Not Track", () => {
+      globalThis.window = createWindow({ doNotTrack: "1" });
+
+      trackCharacterCreated();
+
+      expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("Ignora falhas de rede", async () => {
+      globalThis.window = createWindow();
+      fetch.mockRejectedValue(new Error("offline"));
+
+      expect(() => trackCharacterCreated()).not.toThrow();
+      await Promise.resolve();
+    });
+
+    test("Não faz nada fora do navegador", () => {
+      trackCharacterCreated();
 
       expect(fetch).not.toHaveBeenCalled();
     });

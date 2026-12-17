@@ -71,6 +71,7 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `POST`   | `/api/v1/usage/events`                                            | Público; registra o uso anônimo de uma ferramenta ou aplicação                  |
 | `GET`    | `/api/v1/markitdown/quota`                                        | Feature `create:markdown_conversion`; cota mensal do conversor de Markdown      |
 | `POST`   | `/api/v1/markitdown/tickets`                                      | Feature `create:markdown_conversion`; reserva a cota e emite o tíquete de envio |
+| `POST`   | `/api/v1/usage/characters`                                        | Público; registra uma ficha de personagem criada (sem dados pessoais)           |
 | `GET`    | `/api/v1/usage/summary`                                           | Público; números agregados exibidos na página inicial                           |
 | `GET`    | `/api/v1/admin/usage?days=30&kind=tool&slug=qr-code`              | Feature `read:usage`; detalhamento de uso por período, ferramenta e dia         |
 | `PATCH`  | `/api/v1/activations/{token_id}`                                  | Feature `read:activation_token`                                                 |
@@ -243,13 +244,17 @@ Rotas públicas, sem dados pessoais.
 
 Corpo `{ kind, slug }`, com `kind` igual a `tool` ou `entertainment` e `slug` de uma ferramenta disponível (`configs/tools.js`) ou aplicação (`configs/entertainment.js`). Soma 1 ao contador do dia (tabela `usage_daily_counts`) e responde `201` com `{ kind, slug }`. Valores desconhecidos respondem `400`. O navegador envia no máximo um registro por ferramenta a cada sessão e não envia nada quando o "Do Not Track" está ativo.
 
+### `POST /api/v1/usage/characters`
+
+Sem corpo. Soma 1 ao contador do dia de fichas de personagem criadas (tabela `character_daily_counts`) e responde `201` com `{ recorded: true }`. Vale para quem tem conta e para visitantes: o navegador chama a rota ao concluir o assistente de criação, uma vez por ficha, e não envia nada com o "Do Not Track" ativo. O histórico começou com as fichas que já estavam salvas, contadas no dia em que foram criadas.
+
 ### `GET /api/v1/usage/summary`
 
-Devolve `generated_at`, `certificates` (`current_month` e `by_month` dos últimos 6 meses), `top_usage` (`period_days` e `items` com `kind`, `slug` e `total`, no máximo 5), `users_total` e `pocket_cards_total`. Em produção o resultado fica em cache de memória por 5 minutos.
+Devolve `generated_at`, `certificates` (`current_month` e `by_month` dos últimos 6 meses), `top_usage` (`period_days` e `items` com `kind`, `slug` e `total`, no máximo 5), `users_total`, `pocket_cards_total` e `characters_total` (fichas criadas). Em produção o resultado fica em cache de memória por 5 minutos.
 
 ### `GET /api/v1/admin/usage`
 
-Exige `read:usage`. Parâmetros opcionais: `days` (1 a 365, padrão 30) e `kind` + `slug` juntos para filtrar um item. Devolve `period_days`, `kind` e `slug` (do filtro, ou `null`), `total`, `by_item` (todas as ferramentas e aplicações, inclusive com zero, da mais para a menos usada) e `by_day` (um item por dia do período, do mais recente ao mais antigo, com `day` no formato `AAAA-MM-DD`, no fuso de São Paulo). `by_item` ignora o filtro de item; `total`, `by_day` e `usage_by_month` (acessos dos últimos 12 meses) respeitam. Também devolve `certificates` (`current_month`, `period_total` e `by_month` dos últimos 12 meses), `users` (`total` e `new_in_period`) e `pocket` (`cards_total` e `users_total`, os usuários que marcaram ao menos uma carta), os mesmos números da página inicial com mais detalhe. Período fora de 1 a 365 ou item inexistente respondem `400`.
+Exige `read:usage`. Parâmetros opcionais: `days` (1 a 365, padrão 30) e `kind` + `slug` juntos para filtrar um item. Devolve `period_days`, `kind` e `slug` (do filtro, ou `null`), `total`, `by_item` (todas as ferramentas e aplicações, inclusive com zero, da mais para a menos usada) e `by_day` (um item por dia do período, do mais recente ao mais antigo, com `day` no formato `AAAA-MM-DD`, no fuso de São Paulo). `by_item` ignora o filtro de item; `total`, `by_day` e `usage_by_month` (acessos dos últimos 12 meses) respeitam. Também devolve `certificates` (`current_month`, `period_total` e `by_month` dos últimos 12 meses), `users` (`total` e `new_in_period`) `pocket` (`cards_total` e `users_total`, os usuários que marcaram ao menos uma carta) e `characters` (`current_month`, `period_total` e `by_month` dos últimos 12 meses), os mesmos números da página inicial com mais detalhe. Período fora de 1 a 365 ou item inexistente respondem `400`.
 
 ## Coleção do Pokémon TCG Pocket
 
