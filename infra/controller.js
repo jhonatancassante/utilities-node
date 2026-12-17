@@ -13,6 +13,7 @@ import {
   InternalServerError,
   MethodNotAllowedError,
   NotFoundError,
+  QuotaExceededError,
   UnauthorizedError,
   ValidationError,
 } from "@/infra/errors.js";
@@ -70,12 +71,17 @@ function onErrorHandler(error, request, response) {
     clearSessionCookie(response);
   }
 
+  if (error instanceof QuotaExceededError && error.retryAfterSeconds) {
+    response.setHeader("Retry-After", String(error.retryAfterSeconds));
+  }
+
   if (
     error instanceof BannedUserError ||
     error instanceof TimedOutUserError ||
     error instanceof ConflictError ||
     error instanceof ForbiddenError ||
     error instanceof NotFoundError ||
+    error instanceof QuotaExceededError ||
     error instanceof ValidationError ||
     error instanceof UnauthorizedError
   ) {

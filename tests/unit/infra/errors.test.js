@@ -8,6 +8,7 @@ const defaultStatusCodes = {
   InternalServerError: 500,
   MethodNotAllowedError: 405,
   NotFoundError: 404,
+  QuotaExceededError: 429,
   ServiceError: 503,
   TimedOutUserError: 403,
   UnauthorizedError: 401,
@@ -59,6 +60,15 @@ describe("infra/errors.js", () => {
       const json = new errors.ServiceError({ context: { to: "a@b.com" } });
 
       expect(json.toJSON().context).toEqual({ to: "a@b.com" });
+    });
+  });
+
+  describe("QuotaExceededError com `retryAfterSeconds`", () => {
+    test("Guarda o tempo de espera fora do JSON público", () => {
+      const error = new errors.QuotaExceededError({ retryAfterSeconds: 120 });
+
+      expect(error.retryAfterSeconds).toBe(120);
+      expect(error.toJSON()).not.toHaveProperty("retryAfterSeconds");
     });
   });
 
