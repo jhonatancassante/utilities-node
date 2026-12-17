@@ -6,24 +6,39 @@ Expõe duas rotas:
 - ``POST /convert``: recebe um arquivo (multipart) e devolve o Markdown.
 
 Só converte formatos de texto, documentos e planilhas (sem OCR, áudio ou
-vídeo). Configuração por variáveis de ambiente (veja ``README.md``).
+vídeo). ``POST /convert`` exige um tíquete assinado pelo site (cabeçalho
+``Authorization: Bearer``), emitido só para usuários autorizados e com a cota
+mensal já reservada. Configuração por variáveis de ambiente (veja
+``README.md``).
 """
 
 from __future__ import annotations
 
+import base64
+import binascii
 import csv
+import hashlib
+import hmac
 import io
+import json
 import os
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import PurePath
+from typing import Any
 
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from markitdown import MarkItDown, StreamInfo
 from markitdown import __version__ as MARKITDOWN_VERSION
 
 CHUNK_SIZE = 1024 * 1024
+# Folga do corpo multipart (cabeçalhos e delimitadores) além do arquivo em si.
+MULTIPART_OVERHEAD = CHUNK_SIZE
+TICKET_VERSION = 1
+MIN_SECRET_LENGTH = 32
 
 # Formatos aceitos: texto, documentos e planilhas. Áudio, vídeo e imagens ficam
 # de fora (exigiriam ffmpeg/exiftool ou um modelo de visão pago).
@@ -55,6 +70,10 @@ class Settings:
     max_upload_mb: int
     max_concurrency: int
     allowed_origins: tuple[str, ...]
+    # Segredo compartilhado com o site, usado para conferir os tíquetes.
+    signing_secret: str = ""
+    # Só para desenvolvimento local: aceita envios sem tíquete.
+    allow_anonymous: bool = False
 
     @property
     def max_upload_bytes(self) -> int:
@@ -70,10 +89,89 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
     )
 
     return Settings(
-        max_upload_mb=int(env.get("MAX_UPLOAD_MB", "10")),
+        max_upload_mb=int(env.get("MAX_UPLOAD_MB", "100")),
         max_concurrency=int(env.get("MAX_CONCURRENCY", "1")),
         allowed_origins=origins,
+        signing_secret=env.get("MARKITDOWN_SIGNING_SECRET", ""),
+        allow_anonymous=env.get("ALLOW_ANONYMOUS", "").lower() == "true",
     )
+
+
+def _b64decode(value: str) -> bytes:
+    return base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+
+
+def verify_ticket(
+    token: str, secret: str, now: float | None = None
+) -> dict[str, Any] | None:
+    """Confere um tíquete emitido pelo site (lib/server/markitdown-ticket.js).
+
+    Formato: ``<payload>.<assinatura>`` em base64url; a assinatura é o
+    HMAC-SHA256 do payload. Devolve o conteúdo ou ``None`` se for inválido ou
+    estiver expirado.
+    """
+    parts = token.split(".")
+
+    if len(parts) != 2 or not parts[0] or not parts[1] or not secret:
+        return None
+
+    expected = base64.urlsafe_b64encode(
+        hmac.new(secret.encode(), parts[0].encode(), hashlib.sha256).digest()
+    ).rstrip(b"=")
+
+    if not hmac.compare_digest(expected, parts[1].encode()):
+        return None
+
+    try:
+        payload = json.loads(_b64decode(parts[0]))
+    except (ValueError, binascii.Error):
+        return None
+
+    if not isinstance(payload, dict) or payload.get("v") != TICKET_VERSION:
+        return None
+
+    expires_at = payload.get("exp")
+    max_bytes = payload.get("max")
+
+    if (
+        not isinstance(expires_at, (int, float))
+        or not isinstance(max_bytes, int)
+        or not isinstance(payload.get("ext"), str)
+        or not isinstance(payload.get("jti"), str)
+    ):
+        return None
+
+    if expires_at <= (time.time() if now is None else now):
+        return None
+
+    return payload
+
+
+class UsedTickets:
+    """Guarda os tíquetes já usados (cada um vale para um único envio).
+
+    A memória é por instância; como o tíquete também expira em minutos, o
+    pior caso com várias instâncias é um reaproveitamento dentro da validade,
+    limitado ao tamanho reservado no tíquete.
+    """
+
+    def __init__(self) -> None:
+        self._used: dict[str, float] = {}
+        self._lock = threading.Lock()
+
+    def consume(self, ticket_id: str, expires_at: float) -> bool:
+        now = time.time()
+
+        with self._lock:
+            self._used = {
+                key: expiry for key, expiry in self._used.items() if expiry > now
+            }
+
+            if ticket_id in self._used:
+                return False
+
+            self._used[ticket_id] = expires_at
+            return True
 
 
 def create_app(
@@ -81,11 +179,62 @@ def create_app(
     converter: MarkItDown | None = None,
 ) -> FastAPI:
     settings = settings or load_settings()
+
+    if not settings.allow_anonymous and len(settings.signing_secret) < MIN_SECRET_LENGTH:
+        raise RuntimeError(
+            "Defina MARKITDOWN_SIGNING_SECRET com pelo menos "
+            f"{MIN_SECRET_LENGTH} caracteres (o mesmo valor do site). Para "
+            "desenvolvimento local sem tíquetes, use ALLOW_ANONYMOUS=true."
+        )
+
     # Sem plugins e sem cliente de LLM: nada sai do servidor e não há custo.
     converter = converter or MarkItDown(enable_plugins=False)
     slots = threading.BoundedSemaphore(settings.max_concurrency)
+    used_tickets = UsedTickets()
 
     app = FastAPI(title="Utilities MarkItDown", docs_url=None, redoc_url=None)
+
+    @app.middleware("http")
+    async def require_ticket(request: Request, call_next):
+        """Recusa envios sem tíquete válido antes de receber o corpo."""
+        if request.method != "POST" or request.url.path != "/convert":
+            return await call_next(request)
+
+        limit = settings.max_upload_bytes
+
+        if not settings.allow_anonymous:
+            authorization = request.headers.get("authorization", "")
+            scheme, _, token = authorization.partition(" ")
+            payload = (
+                verify_ticket(token.strip(), settings.signing_secret)
+                if scheme.lower() == "bearer"
+                else None
+            )
+
+            if payload is None:
+                return JSONResponse(
+                    status_code=401,
+                    content={
+                        "detail": "Envio não autorizado ou expirado. Recarregue "
+                        "a página e tente novamente."
+                    },
+                )
+
+            request.state.ticket = payload
+            limit = min(limit, payload["max"])
+
+        content_length = request.headers.get("content-length", "")
+
+        if content_length.isdigit() and int(content_length) > limit + MULTIPART_OVERHEAD:
+            return JSONResponse(
+                status_code=413,
+                content={
+                    "detail": f"O arquivo excede o limite de {limit // (1024 * 1024)} MB."
+                },
+            )
+
+        return await call_next(request)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.allowed_origins),
@@ -103,7 +252,7 @@ def create_app(
         }
 
     @app.post("/convert")
-    def convert(file: UploadFile = File(...)):
+    def convert(request: Request, file: UploadFile = File(...)):
         filename = PurePath(file.filename or "arquivo").name
         extension = PurePath(filename).suffix.lower()
 
@@ -114,13 +263,36 @@ def create_app(
                 "Excel, PowerPoint, HTML, CSV, JSON, XML, EPUB, TXT ou ZIP.",
             )
 
-        data = read_limited(file, settings.max_upload_bytes)
+        limit = settings.max_upload_bytes
+        ticket = getattr(request.state, "ticket", None)
 
-        if not data:
+        if ticket is not None:
+            if extension != ticket["ext"]:
+                raise HTTPException(
+                    status_code=403,
+                    detail="O arquivo enviado não corresponde ao que foi autorizado.",
+                )
+
+            limit = min(limit, ticket["max"])
+
+            if not used_tickets.consume(ticket["jti"], ticket["exp"]):
+                raise HTTPException(
+                    status_code=401,
+                    detail="Este envio já foi usado. Recarregue a página e "
+                    "tente novamente.",
+                )
+
+        size = measure_upload(file, limit)
+
+        if size == 0:
             raise HTTPException(status_code=400, detail="O arquivo enviado está vazio.")
 
         if extension == ".csv":
-            data = normalize_csv(data)
+            source: Any = io.BytesIO(normalize_csv(file.file.read()))
+        else:
+            # O upload já está em um arquivo temporário: o MarkItDown lê dele
+            # direto, sem copiar até 100 MB para a memória.
+            source = as_buffered_stream(file)
 
         stream_info = StreamInfo(
             extension=extension,
@@ -137,11 +309,18 @@ def create_app(
             )
 
         try:
-            result = converter.convert_stream(io.BytesIO(data), stream_info=stream_info)
+            result = converter.convert_stream(source, stream_info=stream_info)
         except HTTPException:
             raise
         except Exception as error:  # noqa: BLE001 - qualquer falha vira 422
             name = type(error).__name__
+
+            if name in {"ResourceLimitExceeded", "ArchiveLimitExceeded"}:
+                raise HTTPException(
+                    status_code=422,
+                    detail="O conteúdo deste arquivo é grande ou complexo demais "
+                    "para ser convertido.",
+                ) from error
 
             if name in {
                 "UnsupportedFormatException",
@@ -197,20 +376,33 @@ def normalize_csv(data: bytes) -> bytes:
     return output.getvalue().encode("utf-8")
 
 
-def read_limited(upload: UploadFile, limit: int) -> bytes:
-    """Lê o upload em blocos e recusa arquivos acima do limite (HTTP 413)."""
-    buffer = bytearray()
+def as_buffered_stream(upload: UploadFile) -> Any:
+    """Devolve o fluxo binário do upload no formato que o MarkItDown exige.
 
-    while chunk := upload.file.read(CHUNK_SIZE):
-        buffer.extend(chunk)
+    O ``SpooledTemporaryFile`` do Starlette guarda o fluxo real em ``_file``
+    (um ``BytesIO`` ou um ``BufferedRandom``, ambos ``BufferedIOBase``). Se a
+    implementação mudar, cai na cópia em memória.
+    """
+    inner = getattr(upload.file, "_file", upload.file)
 
-        if len(buffer) > limit:
-            raise HTTPException(
-                status_code=413,
-                detail=f"O arquivo excede o limite de {limit // (1024 * 1024)} MB.",
-            )
+    if isinstance(inner, io.BufferedIOBase):
+        inner.seek(0)
+        return inner
 
-    return bytes(buffer)
+    upload.file.seek(0)
+    return io.BytesIO(upload.file.read())
 
 
-app = create_app()
+def measure_upload(upload: UploadFile, limit: int) -> int:
+    """Mede o upload (já gravado em arquivo temporário) e recusa o que passa do limite (413)."""
+    upload.file.seek(0, io.SEEK_END)
+    size = upload.file.tell()
+    upload.file.seek(0)
+
+    if size > limit:
+        raise HTTPException(
+            status_code=413,
+            detail=f"O arquivo excede o limite de {limit // (1024 * 1024)} MB.",
+        )
+
+    return size

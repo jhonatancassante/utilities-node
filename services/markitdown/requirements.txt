@@ -4,4 +4,6 @@
 markitdown[pptx,docx,xlsx,xls,pdf,outlook]>=0.1.10,<0.2
 fastapi>=0.115
 python-multipart>=0.0.9
-uvicorn[standard]>=0.30
+# Hypercorn (e não Uvicorn) porque entende HTTP/2 sem TLS (h2c), exigido pelo
+# Cloud Run para aceitar envios acima de 32 MiB.
+hypercorn>=0.17
