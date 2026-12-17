@@ -133,9 +133,81 @@
   line-height: 1.6;
 }
 
+.search {
+  display: grid;
+  gap: 6px;
+  max-width: 480px;
+  margin-bottom: 20px;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-15);
+  font-weight: 400;
+}
+
+.search input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.emptyResult {
+  padding: 28px 16px;
+  border: 1px dashed var(--input-border);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
 @media (max-width: 600px) {
   .main {
     padding: 38px 16px 52px;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .card {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
+    column-gap: 14px;
+    row-gap: 2px;
+    padding: 16px;
+  }
+
+  .card::before,
+  .card::after {
+    display: none;
+  }
+
+  .icon {
+    grid-row: 1 / span 3;
+    width: 44px;
+    height: 44px;
+    margin-bottom: 0;
+    font-size: var(--fs-18);
+  }
+
+  .card h2 {
+    font-size: var(--fs-16);
+  }
+
+  .card p {
+    font-size: var(--fs-13);
+    line-height: 1.5;
   }
 
   .sectionHeading {
