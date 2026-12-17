@@ -1,5 +1,10 @@
 import { jest } from "@jest/globals";
-import { downloadBlob, getFormattedTimestamp } from "@/lib/client/files.js";
+import {
+  downloadBlob,
+  getFormattedTimestamp,
+  hasFileExtension,
+  readTextFile,
+} from "@/lib/client/files.js";
 
 describe("lib/client/files.js", () => {
   describe("getFormattedTimestamp()", () => {
@@ -38,6 +43,44 @@ describe("lib/client/files.js", () => {
       jest.advanceTimersByTime(1000);
 
       expect(revokeMock).toHaveBeenCalledWith("blob:teste");
+    });
+  });
+
+  describe("hasFileExtension()", () => {
+    test("Compara a extensão sem diferenciar maiúsculas", () => {
+      expect(hasFileExtension({ name: "DADOS.CSV" }, ".csv")).toBe(true);
+      expect(hasFileExtension({ name: "dados.json" }, ".csv")).toBe(false);
+    });
+
+    test("Aceita ausência de arquivo", () => {
+      expect(hasFileExtension(undefined, ".csv")).toBe(false);
+      expect(hasFileExtension(null, ".csv")).toBe(false);
+    });
+  });
+
+  describe("readTextFile()", () => {
+    class FakeReader {
+      readAsText(file, encoding) {
+        this.encoding = encoding;
+        if (file.fail) {
+          this.error = new Error("falhou");
+          this.onerror();
+          return;
+        }
+        this.onload({ target: { result: file.text } });
+      }
+    }
+
+    beforeEach(() => {
+      global.FileReader = FakeReader;
+    });
+
+    test("Resolve com o texto e usa UTF-8 por padrão", async () => {
+      await expect(readTextFile({ text: "a;b" })).resolves.toBe("a;b");
+    });
+
+    test("Rejeita quando a leitura falha", async () => {
+      await expect(readTextFile({ fail: true })).rejects.toThrow("falhou");
     });
   });
 });

@@ -12,6 +12,7 @@ import {
   getMarkdownFilename,
   getServiceUrl,
 } from "../../lib/markitdown-client.js";
+import useTransientFlag from "@/hooks/use-transient-flag.js";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo aqui";
@@ -29,7 +30,7 @@ function MarkItDown() {
   const [status, setStatus] = useState("idle");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
-  const [isCopied, setIsCopied] = useState(false);
+  const [isCopied, setIsCopied] = useTransientFlag();
   const requestRef = useRef(null);
 
   useEffect(() => {
@@ -49,15 +50,6 @@ function MarkItDown() {
 
     return () => controller.abort();
   }, [baseUrl]);
-
-  useEffect(() => {
-    if (!isCopied) {
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => setIsCopied(false), 2000);
-    return () => window.clearTimeout(timeoutId);
-  }, [isCopied]);
 
   useEffect(() => () => requestRef.current?.abort(), []);
 

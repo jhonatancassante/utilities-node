@@ -1,0 +1,24 @@
+/* components/AdminAuditShell/index.module.css */
+
+.card {
+  width: 100%;
+  max-width: 1240px;
+}
+
+.header {
+  margin: 18px 0 28px;
+  text-align: center;
+}
+
+.header h1 {
+  margin: 10px 0;
+  color: var(--text-primary);
+  font-size: var(--fs-32);
+}
+
+.header p {
+  max-width: 760px;
+  margin: 0 auto;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}

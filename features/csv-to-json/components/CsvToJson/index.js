@@ -1,12 +1,18 @@
 // features/csv-to-json/components/CsvToJson/index.js
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
-import { downloadBlob, getFormattedTimestamp } from "@/lib/client/files.js";
+import {
+  downloadBlob,
+  getFormattedTimestamp,
+  hasFileExtension,
+  readTextFile,
+} from "@/lib/client/files.js";
 import shared from "@/styles/shared.module.css";
 import { createJson, parseCsv } from "../../lib/csv.js";
+import useTransientFlag from "@/hooks/use-transient-flag.js";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo CSV aqui";
@@ -31,7 +37,7 @@ function CsvToJson() {
   const [delimiter, setDelimiter] = useState("auto");
   const [selectedFields, setSelectedFields] = useState(null);
   const [fileError, setFileError] = useState("");
-  const [isCopied, setIsCopied] = useState(false);
+  const [isCopied, setIsCopied] = useTransientFlag();
 
   const parsed = useMemo(() => {
     if (!rawLines.length) {
@@ -67,19 +73,10 @@ function CsvToJson() {
       ? "Não foi possível identificar colunas nesta linha. Escolha outra linha de cabeçalho."
       : "");
 
-  useEffect(() => {
-    if (!isCopied) {
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => setIsCopied(false), 2000);
-    return () => window.clearTimeout(timeoutId);
-  }, [isCopied]);
-
   function handleFiles(files) {
     const file = files[0];
 
-    if (!file || !file.name.toLowerCase().endsWith(".csv")) {
+    if (!hasFileExtension(file, ".csv")) {
       setFileError("Selecione apenas arquivos com a extensão .csv.");
       return;
     }
@@ -97,33 +94,29 @@ function CsvToJson() {
       return;
     }
 
-    const reader = new FileReader();
+    readTextFile(file, selectedEncoding).then(
+      (content) => {
+        const lines = content.split(/\r?\n/);
 
-    reader.onload = (event) => {
-      const content = String(event.target.result ?? "");
-      const lines = content.split(/\r?\n/);
+        while (lines.length && lines[lines.length - 1].trim() === "") {
+          lines.pop();
+        }
 
-      while (lines.length && lines[lines.length - 1].trim() === "") {
-        lines.pop();
-      }
+        if (!lines.length) {
+          setRawLines([]);
+          setFileError("O arquivo selecionado está vazio.");
+          return;
+        }
 
-      if (!lines.length) {
-        setRawLines([]);
-        setFileError("O arquivo selecionado está vazio.");
-        return;
-      }
-
-      setRawLines(lines);
-      setHeaderLineIndex(0);
-      setSelectedFields(null);
-      setFileError("");
-    };
-
-    reader.onerror = () => {
-      setFileError("Não foi possível ler o arquivo. Tente novamente.");
-    };
-
-    reader.readAsText(file, selectedEncoding);
+        setRawLines(lines);
+        setHeaderLineIndex(0);
+        setSelectedFields(null);
+        setFileError("");
+      },
+      () => {
+        setFileError("Não foi possível ler o arquivo. Tente novamente.");
+      },
+    );
   }
 
   function handleEncodingChange(event) {
