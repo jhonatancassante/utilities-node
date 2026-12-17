@@ -14,7 +14,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 15px;
+  font-size: var(--fs-15);
   font-weight: 600;
   line-height: 1.5;
 }
@@ -30,7 +30,7 @@
   overflow-y: auto;
   border-radius: var(--radius-sm);
   background-color: rgba(255, 255, 255, 0.35);
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.5;
   list-style: disc;
   overflow-wrap: anywhere;

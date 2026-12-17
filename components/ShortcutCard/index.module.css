@@ -35,7 +35,7 @@
 
 .title {
   color: var(--text-primary);
-  font-size: 0.95rem;
+  font-size: var(--fs-15);
   font-weight: 500;
   line-height: 1.3;
 }

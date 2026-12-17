@@ -11,7 +11,7 @@
   border-radius: 50%;
   background: transparent;
   color: var(--header-text);
-  font-size: 0.95rem;
+  font-size: var(--fs-15);
   cursor: pointer;
   transition:
     transform 0.3s ease,
@@ -29,5 +29,5 @@
 }
 
 .toggle i {
-  font-size: 1.1rem;
+  font-size: var(--fs-18);
 }

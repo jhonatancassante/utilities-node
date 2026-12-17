@@ -27,16 +27,16 @@
 .value {
   color: var(--text-primary);
   font-family: var(--font-display);
-  font-size: 2rem;
+  font-size: var(--fs-32);
   line-height: 1.1;
 }
 
 .label {
   color: var(--text-secondary);
-  font-size: 0.95rem;
+  font-size: var(--fs-15);
 }
 
 .hint {
   color: var(--text-faint);
-  font-size: 0.78rem;
+  font-size: var(--fs-12);
 }

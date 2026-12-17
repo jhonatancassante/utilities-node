@@ -8,13 +8,13 @@
 .header h1 {
   margin: 0 0 10px;
   color: var(--text-primary);
-  font-size: 28px;
+  font-size: var(--fs-28);
 }
 .header p {
   max-width: 620px;
   margin: 0 auto;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--fs-14);
   line-height: 1.6;
 }
 .feedback {
@@ -28,7 +28,7 @@
   display: block;
   margin-top: 6px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
   text-align: right;
 }
 .actions {
