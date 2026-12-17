@@ -16,7 +16,6 @@ import useUsageTracking from "@/hooks/use-usage-tracking.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import { formatDate } from "@/lib/client/format.js";
 import requestAPI from "@/lib/client/api.js";
-import { downloadCertificatePdf } from "@/lib/client/generate-certificate-pdf.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -152,7 +151,9 @@ function CertificatesPage() {
       const selectedRecords = records.filter((record) =>
         selection.selectedIds.includes(record.id),
       );
-      await downloadCertificatePdf(selectedRecords);
+      await (
+        await import("@/lib/client/generate-certificate-pdf.js")
+      ).downloadCertificatePdf(selectedRecords);
       setFeedback({
         type: "success",
         message:

@@ -5,7 +5,6 @@ import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
 import { downloadBlob } from "@/lib/client/files.js";
-import { generateArPdf } from "../../lib/pdf.js";
 import styles from "./index.module.css";
 
 const DEFAULT_SENDER = {
@@ -221,7 +220,7 @@ export default function ArGenerator() {
     setBusy(true);
     setStatus({ type: "info", message: "Gerando ARs e etiquetas no navegador..." });
     try {
-      const result = await generateArPdf(records, includeSenderLabels, logoBytes);
+      const result = await (await import("../../lib/pdf.js")).generateArPdf(records, includeSenderLabels, logoBytes);
       downloadBlob(new Blob([result.bytes], { type: "application/pdf" }), result.filename);
       setStatus({ type: "success", message: `PDF gerado: ${result.filename}` });
     } catch {
