@@ -144,7 +144,7 @@ function RegistrationPage() {
       />
 
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={`${shared.card} ${styles.card}`}>
             {registeredEmail ? (
               <RegistrationSuccess email={registeredEmail} />

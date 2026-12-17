@@ -69,7 +69,7 @@ function LoginPage() {
     <>
       <AppHead title="Entrar" description="Acesse sua conta do Utilities." />
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={`${shared.card} ${styles.card}`}>
             <div className={shared.icon} aria-hidden="true">
               <i className="fas fa-sign-in-alt"></i>

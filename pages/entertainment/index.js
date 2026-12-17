@@ -17,7 +17,7 @@ function EntertainmentPage() {
       />
 
       <Layout>
-        <main className={styles.main}>
+        <main id="conteudo" tabIndex={-1} className={styles.main}>
           <section className={styles.intro}>
             <h1>Entretenimento</h1>
             <p>

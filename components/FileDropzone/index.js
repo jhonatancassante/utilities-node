@@ -1,16 +1,13 @@
 // components/FileDropzone/index.js
 // Área de upload por clique ou arrastar e soltar, reutilizável pelas
 // ferramentas que recebem arquivos (PDF, CSV, JSON, TXT).
-import { useRef, useState } from "react";
+// O nome acessível é o próprio texto visível (WCAG 2.5.3); `ariaLabel` vira
+// uma descrição adicional lida depois do nome.
+import { useId, useRef, useState } from "react";
 import styles from "./index.module.css";
 
-function FileDropzone({
-  label,
-  accept,
-  multiple = false,
-  onFiles,
-  ariaLabel = label,
-}) {
+function FileDropzone({ label, accept, multiple = false, onFiles, ariaLabel }) {
+  const hintId = useId();
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -56,7 +53,7 @@ function FileDropzone({
       className={`${styles.dropzone} ${isDragging ? styles.dragging : ""}`}
       role="button"
       tabIndex={0}
-      aria-label={ariaLabel}
+      aria-describedby={ariaLabel ? hintId : undefined}
       onClick={openPicker}
       onKeyDown={handleKeyDown}
       onDragEnter={handleDragOver}
@@ -66,6 +63,11 @@ function FileDropzone({
     >
       <i className="fas fa-file-upload" aria-hidden="true"></i>
       <span>{label}</span>
+      {ariaLabel && (
+        <span id={hintId} className={styles.srOnly}>
+          {ariaLabel}
+        </span>
+      )}
       <input
         ref={inputRef}
         type="file"

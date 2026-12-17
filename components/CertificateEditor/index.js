@@ -397,7 +397,11 @@ function CertificateEditor({ recordId, viewOnly = false }) {
         description="Emita e mantenha Certidões de Valor Venal."
       />
       <Layout>
-        <main className={shared.container + " " + shared.containerUltraWide}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={shared.container + " " + shared.containerUltraWide}
+        >
           <section
             className={
               shared.card + " " + shared.cardUltraWide + " " + styles.card

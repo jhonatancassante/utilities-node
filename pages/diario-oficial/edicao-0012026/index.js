@@ -17,7 +17,7 @@ function DiarioOficialPage() {
       </AppHead>
 
       <Layout>
-        <main className={styles.container}>
+        <main id="conteudo" tabIndex={-1} className={styles.container}>
           <section className={styles.card} aria-labelledby="page-title">
             <div className={styles.heading}>
               <div>

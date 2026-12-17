@@ -72,7 +72,11 @@ export default function AdminMigrationAuditPage() {
         description="Histórico de migrations aplicadas ao banco de dados."
       />
       <Layout>
-        <main className={`${shared.container} ${shared.containerUltraWide}`}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={`${shared.container} ${shared.containerUltraWide}`}
+        >
           <section
             className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
           >

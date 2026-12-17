@@ -385,7 +385,7 @@ function CharacterCreator() {
   ].filter((item) => !item.onlyLoggedIn || saved.isLoggedIn);
 
   return (
-    <main className={styles.main}>
+    <main id="conteudo" tabIndex={-1} className={styles.main}>
       <header className={styles.header}>
         <span className={styles.eyebrow}>
           Tormenta20 · Edição Jogo do Ano v1.3

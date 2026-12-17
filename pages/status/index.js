@@ -39,7 +39,7 @@ function StatusPage() {
       />
 
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={`${shared.card} ${styles.card}`}>
             <div style={{ textAlign: "center" }}>
               <h1>Status do Sistema</h1>

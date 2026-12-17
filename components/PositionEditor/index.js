@@ -112,7 +112,7 @@ function PositionEditor({ recordId }) {
     <>
       <AppHead title={title} description="Gerencie os cargos do sistema." />
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={shared.card + " " + styles.card}>
             <AdminBackButton
               href="/admin/positions"

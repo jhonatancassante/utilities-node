@@ -140,7 +140,7 @@ function PasswordResetPage() {
         description="Escolha uma nova senha para a sua conta do Utilities."
       />
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={`${shared.card} ${styles.card}`}>
             <div className={`${shared.icon} ${iconClass}`} aria-hidden="true">
               <i className={`fas ${iconName}`}></i>

@@ -105,7 +105,11 @@ function UsageAdminPage() {
         description="Acompanhe o uso das ferramentas e aplicações por período e por dia."
       />
       <Layout>
-        <main className={`${shared.container} ${shared.containerUltraWide}`}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={`${shared.container} ${shared.containerUltraWide}`}
+        >
           <section
             className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
           >

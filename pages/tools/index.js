@@ -18,7 +18,7 @@ function Home() {
       <AppHead description="Utilitários de apoio ao trabalho: QR Code, PDF, conversores de arquivos e mais." />
 
       <Layout>
-        <main className={styles.main}>
+        <main id="conteudo" tabIndex={-1} className={styles.main}>
           <section className={styles.intro}>
             <h1>Utilitários</h1>
             <p>
