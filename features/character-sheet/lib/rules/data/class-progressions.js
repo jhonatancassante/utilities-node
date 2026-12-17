@@ -106,6 +106,18 @@ export const classProgressions = Object.freeze({
       20: ["divine-hand"],
     },
   },
+  friar: {
+    classPowerLevels,
+    featuresByLevel: {
+      1: ["faithful-devotee", "erudition", "spellcasting", "spells-circle-1"],
+      2: ["versicle"],
+      5: ["faith-gift", "spells-circle-2"],
+      9: ["spells-circle-3"],
+      13: ["spells-circle-4"],
+      17: ["spells-circle-5"],
+      20: ["hallowed-ground"],
+    },
+  },
   druid: {
     classPowerLevels,
     featuresByLevel: {

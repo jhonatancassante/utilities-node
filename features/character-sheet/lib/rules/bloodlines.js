@@ -1,5 +1,66 @@
 import { sorcererBloodlines } from "./data/class-powers/index.js";
+import { deities } from "./data/deities.js";
 import { spells } from "./data/spells/index.js";
+
+const BLESSED_MAXIMUM_CIRCLE = Object.freeze({
+  basic: 1,
+  improved: 3,
+  superior: 5,
+});
+
+/** Patamar da herança a partir dos poderes de arcanista escolhidos. */
+export function getBloodlineTier(arcanistPowerIds = []) {
+  return arcanistPowerIds.includes("superior-heritage")
+    ? "superior"
+    : arcanistPowerIds.includes("improved-heritage")
+      ? "improved"
+      : "basic";
+}
+
+/**
+ * Magias que a linhagem fixa entre as conhecidas (`fixedSpellIds`, cada uma
+ * conta como uma magia conhecida a mais) e as de outro tipo que o feiticeiro
+ * pode aprender por causa dela (`allowedSpellIds`).
+ */
+export function getBloodlineSpellAccess(classChoices = {}, tier = "basic") {
+  const arcanist = classChoices.arcanist || {};
+  const choices = arcanist.bloodlineChoices || {};
+  const fixedSpellIds = choices.spellId ? [choices.spellId] : [];
+
+  if (arcanist.bloodlineId === "fey") {
+    return { fixedSpellIds, allowedSpellIds: fixedSpellIds };
+  }
+
+  if (arcanist.bloodlineId === "blessed") {
+    const maximumCircle = BLESSED_MAXIMUM_CIRCLE[tier] || 1;
+
+    return {
+      fixedSpellIds,
+      allowedSpellIds: [
+        ...new Set(
+          spells
+            .filter(
+              (spell) =>
+                spell.type === "divine" && spell.circle <= maximumCircle,
+            )
+            .map(({ id }) => id),
+        ),
+      ],
+    };
+  }
+
+  return { fixedSpellIds: [], allowedSpellIds: [] };
+}
+
+/** Poder concedido da linhagem abençoada (a partir do 2º nível de arcanista). */
+export function getBloodlineGrantedPowerIds(classChoices = {}, classLevel = 1) {
+  const arcanist = classChoices.arcanist || {};
+  const powerId = arcanist.bloodlineChoices?.powerId;
+
+  return arcanist.bloodlineId === "blessed" && powerId && classLevel >= 2
+    ? [powerId]
+    : [];
+}
 
 export function resolveSorcererBloodline({
   bloodlineId,
@@ -52,6 +113,55 @@ export function resolveSorcererBloodline({
       errors.push(
         "Escolha uma magia arcana ou divina de 1º círculo de Encantamento ou Ilusão.",
       );
+    }
+  }
+
+  if (bloodlineId === "blessed") {
+    const deity = deities[characterChoices.deityId];
+    const divineSpell = (id, circle) =>
+      spells.some(
+        (spell) =>
+          spell.id === id && spell.type === "divine" && spell.circle === circle,
+      );
+
+    if (!deity || deity.minor) {
+      errors.push("Escolha um deus maior para a linhagem abençoada.");
+    }
+    if (!divineSpell(characterChoices.spellId, 1)) {
+      errors.push("Escolha uma magia divina de 1º círculo.");
+    }
+    if (classLevel >= 2) {
+      const grantedPowers = deity?.grantedPowers || [];
+
+      if (!grantedPowers.includes(characterChoices.powerId)) {
+        errors.push(
+          "Escolha um poder concedido do deus da linhagem abençoada (com aprovação do mestre).",
+        );
+      }
+    }
+    if (tier === "superior") {
+      const wisdom = Math.max(0, characterChoices.wisdom || 0);
+      const maximumCircle = Math.min(
+        wisdom,
+        Math.min(5, 1 + Math.floor((classLevel - 1) / 4)),
+      );
+
+      for (const [circle, spellId] of Object.entries(
+        characterChoices.superiorSpellIds || {},
+      )) {
+        if (!spellId) {
+          continue;
+        }
+        if (Number(circle) > maximumCircle) {
+          errors.push(
+            `A magia divina do ${circle}º círculo excede o limite dado pela Sabedoria.`,
+          );
+        } else if (!divineSpell(spellId, Number(circle))) {
+          errors.push(
+            `Escolha uma magia divina do ${circle}º círculo para a herança superior.`,
+          );
+        }
+      }
     }
   }
 

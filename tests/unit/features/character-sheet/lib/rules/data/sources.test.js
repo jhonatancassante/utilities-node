@@ -1,5 +1,6 @@
 import {
   SOURCE_ATLAS_OF_ARTON,
+  SOURCE_GODS_OF_ARTON,
   SOURCE_BASE_BOOK,
   SOURCE_THREATS_OF_ARTON,
   allSourceIds,
@@ -39,7 +40,13 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
       SOURCE_BASE_BOOK,
       SOURCE_THREATS_OF_ARTON,
       SOURCE_ATLAS_OF_ARTON,
+      SOURCE_GODS_OF_ARTON,
     ]);
+  });
+
+  test("Identifica Deuses de Arton", () => {
+    expect(SOURCE_GODS_OF_ARTON).toBe("deuses-de-arton");
+    expect(getSourceName(SOURCE_GODS_OF_ARTON)).toBe("Deuses de Arton");
   });
 
   test("Identifica o Atlas de Arton", () => {

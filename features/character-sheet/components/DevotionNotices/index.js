@@ -80,9 +80,9 @@ function DevotionNotices({ progress }) {
         <div className={styles.devotionSection}>
           <h3>Poder concedido da multiclasse</h3>
           <ProgressionNote>
-            A habilidade Abençoado do Paladino, assim como a entrada em Clérigo
-            ou Druida, exige dois poderes concedidos. Selecione aqui o poder
-            adicional da mesma divindade escolhida na criação.
+            A habilidade Abençoado do Paladino, assim como a entrada em Clérigo,
+            Druida ou Frade, exige dois poderes concedidos. Selecione aqui o
+            poder adicional da mesma divindade escolhida na criação.
           </ProgressionNote>
           <div className={styles.deityPowerList}>
             <strong>

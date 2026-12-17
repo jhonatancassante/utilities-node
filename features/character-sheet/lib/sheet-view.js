@@ -1,3 +1,6 @@
+import { ecclesiasticalAuthorityByDeity } from "./rules/data/books/deuses-de-arton/ecclesiastical-authority.js";
+import { getFundamentalistDogma } from "./rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
+import { BROAD_DEVOTION_NAMES, getBroadDevotion } from "./rules/devotion.js";
 import { spellsByName } from "@/features/character-sheet/lib/spell-options.js";
 import {
   getInventoryItemName,
@@ -21,7 +24,21 @@ import {
   parseClassPowerRef,
 } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
+import { getSuraggelHeritageEffects } from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import {
+  divineGifts,
+  divineStatusDescriptions,
+  maxDivineGifts,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+import {
+  distinctionPowers,
+  distinctions,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+import {
+  akzathInnerConcepts,
+  akzathOuterConcepts,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/exegete-of-akzath.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -33,6 +50,8 @@ import {
 import {
   describeOriginChoices,
   getOriginDefenseTraits,
+  combineOriginEffects,
+  getGrantedPowerEffects,
   getOriginEffects,
   getOriginWeaponBonuses,
 } from "@/features/character-sheet/lib/rules/origin-effects.js";
@@ -60,6 +79,8 @@ export function getPowerDescription(id, classId) {
   return (
     generalPowers[id]?.description ||
     tormentaPowers[id]?.description ||
+    distinctionPowers[id]?.description ||
+    divineGifts[id]?.description ||
     grantedPowers[id]?.description ||
     originPowers[id]?.description ||
     (classId &&
@@ -134,6 +155,51 @@ function describeRacePower(id, options = {}) {
 
 // Poderes e habilidades da ficha, agrupados em racial, classe e "poderes e
 // benefícios" (gerais, da Tormenta, de origem, divindade e concedidos).
+// Devoção ampla e fundamentalismo (Deuses de Arton) como entradas da ficha.
+function describeDevotion({
+  deityId,
+  broadDevotion,
+  classId,
+  fundamentalist,
+  fundamentalistDogmaKind,
+}) {
+  const entries = [];
+
+  if (broadDevotion) {
+    entries.push({
+      id: "devotion-broad",
+      name: `Devoção ampla: ${BROAD_DEVOTION_NAMES[broadDevotion]}`,
+      description:
+        "Não recebe poderes concedidos e, em compensação, ganha +2 PM por patamar.",
+    });
+  }
+
+  if (fundamentalist) {
+    const kind =
+      { paladin: "paladin", druid: "druid", cleric: "priest", friar: "priest" }[
+        classId
+      ] || fundamentalistDogmaKind;
+    const dogma = getFundamentalistDogma({
+      deityId,
+      kind,
+      broad: broadDevotion,
+    });
+
+    entries.push({
+      id: "devotion-fundamentalist",
+      name: "Fundamentalista",
+      description: [
+        "Segue dogmas rígidos, além das Obrigações & Restrições, em troca de um poder extra. Só pode usar a arma preferida da divindade.",
+        dogma ? `Dogma: ${dogma}` : "",
+      ]
+        .filter(Boolean)
+        .join(" "),
+    });
+  }
+
+  return entries;
+}
+
 export function buildPowerGroups({
   raceId,
   raceSelections,
@@ -143,6 +209,9 @@ export function buildPowerGroups({
   powerChoices = [],
   originId = null,
   originSelections = {},
+  devotion = null,
+  distinctionIds = [],
+  divineStatus = 0,
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -193,7 +262,35 @@ export function buildPowerGroups({
     counts.set(id, (counts.get(id) || 0) + 1);
   }
 
-  for (const choice of powerChoices.filter(({ type }) => type !== "race")) {
+  // Poderes de distinção aparecem um a um (os do Exegeta têm o conceito
+  // escolhido), precedidos pela Marca de cada distinção conquistada.
+  const distinctionEntries = [
+    ...distinctionIds
+      .filter((id) => distinctions[id])
+      .map((id) => ({
+        id: `distinction-mark-${id}`,
+        name: `${distinctions[id].mark.name} (${distinctions[id].name})`,
+        description: distinctions[id].mark.description,
+      })),
+    ...powerChoices
+      .filter(({ type }) => type === "distinction")
+      .map((choice, index) => {
+        const concept = [...akzathOuterConcepts, ...akzathInnerConcepts].find(
+          ([conceptId]) => conceptId === choice.options?.conceptId,
+        );
+        const base = distinctionPowers[choice.id];
+
+        return {
+          id: `distinction-power-${choice.id}-${index}`,
+          name: concept ? `${base.name} (${concept[1]})` : base.name,
+          description: concept ? concept[concept.length - 1] : base.description,
+        };
+      }),
+  ];
+
+  for (const choice of powerChoices.filter(
+    ({ type }) => type !== "race" && type !== "distinction",
+  )) {
     counts.set(choice.id, (counts.get(choice.id) || 0) + 1);
     classOf.set(choice.id, choice.classId);
   }
@@ -214,12 +311,32 @@ export function buildPowerGroups({
     const entry = {
       id: `power-${id}`,
       name: count > 1 ? `${getPowerName(id)} (${count}x)` : getPowerName(id),
-      description: [getPowerDescription(id, owner), ...choiceLines]
+      description: [
+        getPowerDescription(id, owner),
+        ...choiceLines,
+        id === "ecclesiastical-authority" && devotion?.deityId
+          ? `Variante de Deuses de Arton: ${ecclesiasticalAuthorityByDeity[devotion.deityId] || ""}`
+          : "",
+      ]
         .filter(Boolean)
         .join(" "),
     };
 
     (isClassPower ? classEntries : powers).push(entry);
+  }
+
+  powers.push(...distinctionEntries);
+
+  if (divineStatus > 0) {
+    powers.push({
+      id: "divine-status",
+      name: `Deus menor (status divino ${divineStatus})`,
+      description: `${divineStatusDescriptions[divineStatus]} É devoto de si mesmo e pode ter até ${maxDivineGifts(divineStatus)} dádivas. Benefícios de dádivas contam como bônus de estruturas e não se acumulam com bases, domínios ou negócios.`,
+    });
+  }
+
+  if (devotion) {
+    powers.push(...describeDevotion(devotion));
   }
 
   // Futura Lenda: o poder de classe escolhido na origem.
@@ -568,6 +685,9 @@ const RESISTANCE_LABELS = Object.freeze({
   fear: "medo",
   spirits: "espíritos",
   magic: "magia",
+  divineMagic: "magia divina",
+  poison: "veneno",
+  tormenta: "efeitos da Tormenta",
   traps: "armadilhas",
   movement: "efeitos de movimento",
 });
@@ -623,6 +743,14 @@ export function buildDefenseTraits({ equipmentLoad, originEffects }) {
     ),
   );
 
+  for (const immunity of originEffects?.immunities || []) {
+    lines.push(`Imunidade a ${immunity} (poder concedido).`);
+  }
+
+  if (originEffects?.darkvisionFromPower) {
+    lines.push("Visão no escuro (poder concedido).");
+  }
+
   if (originEffects?.grantsDarkvision) {
     lines.push("Visão no escuro (origem).");
   }
@@ -668,10 +796,33 @@ export function buildSheetView(character) {
   const equipmentLoad =
     progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
 
-  const originEffects = getOriginEffects(
-    draft.originId,
-    draft.originSpecialSelections,
-    { raceId: draft.raceId },
+  const characterLevel = Math.max(
+    1,
+    Object.values(progressionSummary?.classLevels || {}).reduce(
+      (total, level) => total + level,
+      0,
+    ),
+  );
+  const originEffects = combineOriginEffects(
+    combineOriginEffects(
+      getOriginEffects(draft.originId, draft.originSpecialSelections, {
+        raceId: draft.raceId,
+      }),
+      getGrantedPowerEffects(
+        [
+          ...(draft.deityId ? draft.deityPowers || [] : []),
+          ...(progressionSummary?.bloodlineGrantedPowerIds || []),
+        ],
+        {
+          level: characterLevel,
+          attributes:
+            progressionSummary?.effectiveAttributes ?? validation.attributes,
+        },
+      ),
+    ),
+    getSuraggelHeritageEffects(draft.raceId, draft.raceSelections, {
+      level: characterLevel,
+    }),
   );
   const classProficiencies = [
     ...new Set(
@@ -716,10 +867,22 @@ export function buildSheetView(character) {
                 features: getClassLevelFeatures(draft.classId, 1).features,
               },
             ],
-      selectedPowerIds: view.selectedPowerIds,
+      selectedPowerIds: [
+        ...view.selectedPowerIds,
+        ...(progressionSummary?.bloodlineGrantedPowerIds || []),
+      ],
       powerChoices: progressionSummary?.powerChoices,
+      distinctionIds: draft.distinctionIds || [],
+      divineStatus: draft.divineStatus || 0,
       originId: draft.originId,
       originSelections: draft.originSpecialSelections,
+      devotion: {
+        deityId: draft.deityId,
+        broadDevotion: getBroadDevotion(draft),
+        classId: draft.classId,
+        fundamentalist: draft.fundamentalist,
+        fundamentalistDogmaKind: draft.fundamentalistDogmaKind,
+      },
     }),
     spells: buildKnownSpells(draft.knownSpellsByClass, {
       granted: getGrantedSpells({
@@ -727,6 +890,7 @@ export function buildSheetView(character) {
         raceChoices: draft.raceSelections,
         originId: draft.originId,
         originSelections: draft.originSpecialSelections,
+        deityPowerIds: draft.deityPowers,
       }),
       attributes:
         progressionSummary?.effectiveAttributes ?? validation.attributes,

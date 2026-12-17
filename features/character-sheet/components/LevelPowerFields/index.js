@@ -22,6 +22,7 @@ import {
   skillOptions,
   extraPowerOptions,
 } from "@/features/character-sheet/lib/progression-options.js";
+import GiftOptionFields from "@/features/character-sheet/components/GiftOptionFields";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
@@ -32,6 +33,7 @@ function LevelPowerFields({ progress, level }) {
     handlePowerChange,
     updatePowerOption,
     deityId,
+    levels,
   } = progress;
   const {
     entry,
@@ -65,6 +67,12 @@ function LevelPowerFields({ progress, level }) {
             <option value="class">Poder de classe</option>
             <option value="general">Poder geral</option>
             <option value="tormenta">Poder da Tormenta</option>
+            {context.character.distinctionIds?.length > 0 && (
+              <option value="distinction">Poder de distinção</option>
+            )}
+            {context.character.divineStatus > 0 && (
+              <option value="gift">Dádiva divina</option>
+            )}
             {getRaceTierChoiceId(context.racePowerContext.raceId) && (
               <option value="race">Poder de raça</option>
             )}
@@ -86,6 +94,42 @@ function LevelPowerFields({ progress, level }) {
               options={entry.power?.options || {}}
               trainedSkillIds={context.character.trainedSkills}
               classIds={context.character.classIds}
+              onChange={(key, value) => updatePowerOption(index, key, value)}
+            />
+          )}
+          {powerType === "distinction" && selectedPower?.optionRule && (
+            <SelectField
+              label={selectedPower.optionRule.label}
+              compact
+              value={entry.power?.options?.[selectedPower.optionRule.key] || ""}
+              onChange={(event) =>
+                updatePowerOption(
+                  index,
+                  selectedPower.optionRule.key,
+                  event.target.value,
+                )
+              }
+            >
+              <option value="">Selecione uma opção</option>
+              {selectedPower.optionRule.choices.map(([id, label]) => (
+                <option key={id} value={id}>
+                  {label}
+                </option>
+              ))}
+            </SelectField>
+          )}
+          {powerType === "gift" && selectedPower?.option && (
+            <GiftOptionFields
+              gift={selectedPower}
+              options={entry.power?.options || {}}
+              status={context.character.divineStatus}
+              ownedCount={
+                levels
+                  .slice(0, index)
+                  .filter((other) => other.power?.id === selectedPower.id)
+                  .length
+              }
+              trainedSkillIds={context.character.trainedSkills}
               onChange={(key, value) => updatePowerOption(index, key, value)}
             />
           )}

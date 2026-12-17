@@ -1,3 +1,6 @@
+import { godsOfArtonItems } from "./books/deuses-de-arton/items.js";
+import { divineArtifacts } from "./books/deuses-de-arton/artifacts.js";
+import { liturgicalItems } from "./books/deuses-de-arton/liturgical-items.js";
 import { threatsOfArtonItems } from "./books/ameacas-de-arton/items.js";
 import { itemEffects } from "./item-effects.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
@@ -153,4 +156,7 @@ export const equipmentItems = Object.freeze([
     ...itemEffects[id],
   })),
   ...threatsOfArtonItems,
+  ...godsOfArtonItems,
+  ...liturgicalItems,
+  ...divineArtifacts,
 ]);

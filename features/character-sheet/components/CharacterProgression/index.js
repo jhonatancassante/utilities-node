@@ -7,6 +7,7 @@ import {
   ATTRIBUTE_LABELS,
   MAX_CHARACTER_LEVEL,
 } from "@/features/character-sheet/lib/rules/constants.js";
+import DistinctionPicker from "@/features/character-sheet/components/DistinctionPicker";
 import DevotionNotices from "@/features/character-sheet/components/DevotionNotices";
 import LevelCard from "@/features/character-sheet/components/LevelCard";
 import LevelUpWizard from "@/features/character-sheet/components/LevelUpWizard";
@@ -116,6 +117,7 @@ function CharacterProgression({ levelUpRequest, ...props }) {
           </Button>
 
           <DevotionNotices progress={progress} />
+          <DistinctionPicker progress={progress} />
           <SpellPicker progress={progress} />
           <ProgressionOverview progress={progress} />
 

@@ -1,4 +1,35 @@
-export const deities = Object.freeze({
+import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
+import { minorDeities } from "./books/deuses-de-arton/minor-deities.js";
+import {
+  heroesClassDevotees,
+  heroesRaceDevotees,
+} from "./books/deuses-de-arton/heroes-devotees.js";
+import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-powers.js";
+
+// Poderes concedidos de Deuses de Arton, agrupados por divindade.
+const godsOfArtonPowersByDeity = {};
+
+for (const [powerId, , deityIds] of godsOfArtonGrantedPowerEntries) {
+  for (const deityId of deityIds) {
+    (godsOfArtonPowersByDeity[deityId] ||= []).push(powerId);
+  }
+}
+
+// Soma às listas de devotos as raças e classes de Heróis de Arton (ids
+// reservados em `heroes-devotees.js`), sem mexer em "any".
+function withHeroes(list, deityId, devoteesById) {
+  if (!Array.isArray(list)) {
+    return list;
+  }
+
+  const extra = Object.entries(devoteesById)
+    .filter(([, deityIds]) => deityIds.includes(deityId))
+    .map(([id]) => id);
+
+  return [...new Set([...list, ...extra])];
+}
+
+const baseDeities = {
   aharadak: {
     id: "aharadak",
     name: "Aharadak",
@@ -296,7 +327,7 @@ export const deities = Object.freeze({
     favoredWeapon: "dagger",
     allowedRaces: ["dwarf", "medusa", "qareen", "osteon", "suraggel", "trog"],
     allowedRaceLineages: ["sulfure"],
-    allowedClasses: ["arcanist", "bard", "rogue"],
+    allowedClasses: ["arcanist", "bard", "druid", "rogue"],
     grantedPowers: [
       "caricia-sombria",
       "manto-da-penumbra",
@@ -314,6 +345,7 @@ export const deities = Object.freeze({
     favoredWeapon: "greataxe",
     allowedRaces: "any",
     allowedClasses: "any",
+    excludedClasses: ["druid", "paladin"],
     specialDevoteeGroup: "duyshidakk",
     grantedPowers: [
       "almejar-o-impossivel",
@@ -350,6 +382,7 @@ export const deities = Object.freeze({
     favoredWeapon: "flail",
     allowedRaces: "any",
     allowedClasses: "any",
+    excludedClasses: ["druid"],
     grantedPowers: [
       "almejar-o-impossivel",
       "armas-da-ambicao",
@@ -377,4 +410,26 @@ export const deities = Object.freeze({
       "Deve praticar a bondade e a generosidade, sem recusar pedidos de ajuda de inocentes. Não pode matar seres mágicos — como elfos, qareen e sílfides, além de outros definidos pelo mestre — nem conjuradores arcanos.",
     sourcePage: 104,
   },
-});
+};
+
+export const deities = Object.freeze(
+  Object.fromEntries(
+    Object.entries({ ...baseDeities, ...minorDeities }).map(([id, deity]) => [
+      id,
+      {
+        source: deity.minor ? SOURCE_GODS_OF_ARTON : SOURCE_BASE_BOOK,
+        ...deity,
+        allowedRaces: withHeroes(deity.allowedRaces, id, heroesRaceDevotees),
+        allowedClasses: withHeroes(
+          deity.allowedClasses,
+          id,
+          heroesClassDevotees,
+        ),
+        grantedPowers: [
+          ...deity.grantedPowers,
+          ...(godsOfArtonPowersByDeity[id] || []),
+        ],
+      },
+    ]),
+  ),
+);

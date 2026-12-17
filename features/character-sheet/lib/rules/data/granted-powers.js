@@ -1,4 +1,6 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-powers.js";
+import { minorGrantedPowerEntries } from "./books/deuses-de-arton/minor-deities.js";
+import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
 
 const entries = [
   ["afinidade-com-a-tormenta", "Afinidade com a Tormenta", ["aharadak"]],
@@ -39,7 +41,7 @@ const entries = [
     "dom-da-ressurreicao",
     "Dom da Ressurreição",
     ["thyatis"],
-    { classId: "cleric" },
+    { any: [{ classId: "cleric" }, { classId: "friar" }] },
   ],
   ["dom-da-verdade", "Dom da Verdade", ["khalmyr"]],
   ["escamas-draconicas", "Escamas Dracônicas", ["kallyadranoch"]],
@@ -145,7 +147,7 @@ const grantedPowerDescriptions = {
   "dom-da-profecia":
     "Você aprende e pode lançar Augúrio; se aprender a magia novamente, seu custo diminui em 1 PM. Também pode gastar 2 PM para receber +2 em um teste.",
   "dom-da-ressurreicao":
-    "Uma vez por criatura, permite gastar uma ação completa e todos os PM disponíveis (mínimo 1) para tocar alguém morto há menos de um ano e trazê-lo de volta com 1 PV e 0 PM, reduzindo permanentemente sua Constituição em 1. Não pode ser combinado com Dom da Imortalidade e só clérigos podem escolhê-lo.",
+    "Uma vez por criatura, permite gastar uma ação completa e todos os PM disponíveis (mínimo 1) para tocar alguém morto há menos de um ano e trazê-lo de volta com 1 PV e 0 PM, reduzindo permanentemente sua Constituição em 1. Não pode ser combinado com Dom da Imortalidade e só clérigos e frades podem escolhê-lo.",
   "dom-da-verdade":
     "Ao gastar 2 PM, concede +5 em Intuição e em Percepção para perceber Enganação ou Furtividade até o fim da cena.",
   "escamas-draconicas": "Concede +2 na Defesa e nos testes de Fortitude.",
@@ -239,31 +241,94 @@ const mutuallyExclusivePowerIds = {
   "dom-da-ressurreicao": ["dom-da-imortalidade"],
 };
 
+// Pré-requisitos adicionais dos poderes de Deuses de Arton.
+const godsOfArtonRequirements = {
+  "exaltar-honra": {
+    any: [{ classFeature: "blessed" }, { classFeature: "faithful-devotee" }],
+  },
+};
+
+// Magias que poderes do Livro Base ensinam (o texto do poder as cita).
+const baseGrantedSpellIds = {
+  "dedo-verde": ["controlar-plantas"],
+  "voz-da-natureza": ["acalmar-animal"],
+  "transmissao-da-loucura": ["sussurros-insanos"],
+  "caricia-sombria": ["toque-vampirico"],
+};
+
+const baseGrantedSpellAttributes = { "transmissao-da-loucura": "charisma" };
+
+const baseGrantedPowers = entries.map(
+  ([id, name, deities, additionalRequirement]) => [
+    id,
+    {
+      id,
+      name,
+      source: SOURCE_BASE_BOOK,
+      category: "granted",
+      keyAttribute: "wisdom",
+      description: grantedPowerDescriptions[id],
+      deities,
+      additionalRequirement,
+      ...(baseGrantedSpellIds[id]
+        ? {
+            grantedSpells: baseGrantedSpellIds[id],
+            ...(baseGrantedSpellAttributes[id]
+              ? { spellAttribute: baseGrantedSpellAttributes[id] }
+              : {}),
+          }
+        : {}),
+    },
+  ],
+);
+
+const godsOfArtonGrantedPowers = [
+  ...godsOfArtonGrantedPowerEntries,
+  ...minorGrantedPowerEntries.map((entry) => [...entry, { minor: true }]),
+].map(([id, name, deities, description, extras = {}]) => [
+  id,
+  {
+    id,
+    name,
+    source: SOURCE_GODS_OF_ARTON,
+    category: "granted",
+    ...(extras.minor ? { minorDeity: true } : {}),
+    keyAttribute: "wisdom",
+    description,
+    deities,
+    additionalRequirement: godsOfArtonRequirements[id] || null,
+    ...(extras.grantedSpells
+      ? {
+          grantedSpells: extras.grantedSpells,
+          ...(extras.spellAttribute
+            ? { spellAttribute: extras.spellAttribute }
+            : {}),
+        }
+      : {}),
+  },
+]);
+
+function buildRequirements({ deities, additionalRequirement }) {
+  const deityRequirement = { any: deities.map((deity) => ({ deity })) };
+
+  return additionalRequirement
+    ? { all: [deityRequirement, additionalRequirement] }
+    : deityRequirement;
+}
+
 export const grantedPowers = Object.freeze(
   Object.fromEntries(
-    entries.map(([id, name, deities, additionalRequirement]) => [
-      id,
-      {
+    [...baseGrantedPowers, ...godsOfArtonGrantedPowers].map(
+      ([id, { deities, additionalRequirement, ...power }]) => [
         id,
-        name,
-        source: SOURCE_BASE_BOOK,
-        category: "granted",
-        keyAttribute: "wisdom",
-        description: grantedPowerDescriptions[id],
-        requirements: additionalRequirement
-          ? {
-              all: [
-                { any: deities.map((deity) => ({ deity })) },
-                additionalRequirement,
-              ],
-            }
-          : {
-              any: deities.map((deity) => ({ deity })),
-            },
-        ...(mutuallyExclusivePowerIds[id]
-          ? { mutuallyExclusiveWith: mutuallyExclusivePowerIds[id] }
-          : {}),
-      },
-    ]),
+        {
+          ...power,
+          requirements: buildRequirements({ deities, additionalRequirement }),
+          ...(mutuallyExclusivePowerIds[id]
+            ? { mutuallyExclusiveWith: mutuallyExclusivePowerIds[id] }
+            : {}),
+        },
+      ],
+    ),
   ),
 );

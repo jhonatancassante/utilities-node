@@ -1,0 +1,119 @@
+import {
+  PLAYER_DIVINE_NATURE,
+  divineGifts,
+  maxDivineGifts,
+} from "./data/books/deuses-de-arton/divine-gifts.js";
+import { ATTRIBUTE_IDS } from "./constants.js";
+import { skills } from "./data/skills.js";
+import { spells } from "./data/spells/index.js";
+
+export { PLAYER_DIVINE_NATURE, maxDivineGifts };
+
+/**
+ * Efeitos calculáveis das dádivas de um deus menor jogador. Benefícios de
+ * dádivas contam como bônus de estruturas (não se acumulam com bases etc.),
+ * regra que a ficha não modela.
+ *
+ * @param {number} status status divino (1 a 5; 0 = não é deus menor)
+ * @param {{id: string, options?: object}[]} giftChoices dádivas escolhidas
+ */
+export function getDivineGiftEffects(status = 0, giftChoices = []) {
+  const result = {
+    defense: 0,
+    mana: 0,
+    hitPoints: 0,
+    savingThrows: 0,
+    skillBonuses: {},
+  };
+
+  if (!status) {
+    return result;
+  }
+
+  for (const { id, options = {} } of giftChoices) {
+    const effects = divineGifts[id]?.effects || {};
+    result.defense += effects.defense || 0;
+    result.savingThrows += effects.savingThrows || 0;
+    result.mana += (effects.manaPerStatus || 0) * status;
+    result.hitPoints += (effects.hitPointsPerStatus || 0) * status;
+    if (effects.insightPerStatus) {
+      result.skillBonuses.insight =
+        (result.skillBonuses.insight || 0) + effects.insightPerStatus * status;
+    }
+    if (effects.skillBonus && options.skillId) {
+      result.skillBonuses[options.skillId] =
+        (result.skillBonuses[options.skillId] || 0) + effects.skillBonus;
+    }
+  }
+
+  return result;
+}
+
+/**
+ * Valida a escolha de uma dádiva: status divino, limite de dádivas (duas por
+ * status) e as informações extras de cada uma.
+ *
+ * @returns {string|null} mensagem de erro ou null
+ */
+export function validateDivineGiftChoice(
+  gift,
+  options = {},
+  { status = 0, previousChoices = [], trainedSkills = [] } = {},
+) {
+  if (!status) {
+    return "Dádivas exigem um personagem que seja deus menor (status divino 1 a 5).";
+  }
+
+  if (previousChoices.length >= maxDivineGifts(status)) {
+    return `Com status divino ${status}, o deus menor pode ter no máximo ${maxDivineGifts(status)} dádivas.`;
+  }
+
+  const same = previousChoices.filter(({ id }) => id === gift.id);
+
+  if (gift.option?.kind === "attribute") {
+    if (!ATTRIBUTE_IDS.includes(options.attributeId)) {
+      return "Escolha o atributo que receberá +1.";
+    }
+  }
+
+  if (gift.option?.kind === "skill") {
+    const skillId = options.skillId;
+    if (!skills[skillId] || ["fight", "aim"].includes(skillId)) {
+      return "Escolha uma perícia válida, exceto Luta e Pontaria.";
+    }
+    if (same.some((choice) => choice.options?.skillId === skillId)) {
+      return "Escolha uma perícia diferente das já escolhidas para esta dádiva.";
+    }
+  }
+
+  if (gift.option?.kind === "skills") {
+    const skillIds = options.skillIds;
+    if (
+      !Array.isArray(skillIds) ||
+      skillIds.length < 1 ||
+      skillIds.length > 3 ||
+      new Set(skillIds).size !== skillIds.length ||
+      skillIds.some(
+        (skillId) => !skills[skillId] || trainedSkills.includes(skillId),
+      )
+    ) {
+      return "Escolha de uma a três perícias ainda não treinadas.";
+    }
+  }
+
+  if (gift.option?.kind === "spell") {
+    const spell = spells.find(({ id }) => id === options.spellId);
+    const circle = Math.min(same.length + 1, status);
+    if (!spell || spell.type !== "divine" || spell.circle > circle) {
+      return `Escolha uma magia divina de até ${circle}º círculo para este Milagre.`;
+    }
+  }
+
+  return null;
+}
+
+// Círculo máximo de magias de um personagem, considerando os Milagres.
+export function getMiracleCircle(status = 0, giftChoices = []) {
+  const miracles = giftChoices.filter(({ id }) => id === "dadiva-milagre");
+  return Math.min(miracles.length, status);
+}

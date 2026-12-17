@@ -449,11 +449,15 @@ describe("Ameaças de Arton — raças", () => {
     expect(races.mashin.choices.mechanicalWonder).toHaveLength(10);
   });
 
-  test("mashin: devotos de qualquer divindade (Golens Despertos, p. 135)", () => {
-    expect(races.mashin.devotees).toBe("any");
+  test("mashin: devotos de Lin-Wu, Tanna-Toh e Wynna (lista atualizada de Deuses de Arton, p. 34)", () => {
+    expect(races.mashin.devotees).toEqual(["linwu", "tannaToh", "wynna"]);
+    expect(
+      canChooseDeity({ deityId: "linwu", raceId: "mashin", classIds: [] })
+        .eligible,
+    ).toBe(true);
     expect(
       canChooseDeity({ deityId: "khalmyr", raceId: "mashin", classIds: [] })
         .eligible,
-    ).toBe(true);
+    ).toBe(false);
   });
 });

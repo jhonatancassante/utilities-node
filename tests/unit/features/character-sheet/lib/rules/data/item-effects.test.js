@@ -39,7 +39,7 @@ describe("features/character-sheet/lib/rules/data/item-effects.js", () => {
           ["esoteric", "clothing"].includes(category) &&
           id !== "traveler-clothes",
       )
-      .filter(({ id }) => !itemEffects[id]);
+      .filter((item) => !itemEffects[item.id] && !item.effect);
 
     expect(missing).toEqual([]);
   });

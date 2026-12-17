@@ -5,9 +5,15 @@ import {
   evaluateRequirements,
 } from "@/features/character-sheet/lib/rules/choices.js";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import {
+  toCraftList,
+  toCraftSkillIds,
+} from "@/features/character-sheet/lib/rules/craft.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { PLAYER_DIVINE_NATURE } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.js";
 import {
   getClassLevels,
   getSelectedKnownSpellIds,
@@ -67,7 +73,20 @@ function useCharacterProgression({
   );
   const worshipGood = Boolean(draft.worshipGood);
   const worshipPantheon = Boolean(draft.worshipPantheon);
+  const worshipArton = Boolean(draft.worshipArton);
+  const craftSkillIds = toCraftSkillIds([
+    ...Object.values(draft.skillSpecializations || {}).flatMap(toCraftList),
+    draft.originSpecialSelections?.craftSpecialization,
+  ]);
+  const fundamentalist = Boolean(draft.fundamentalist);
+  const fundamentalistDogmaKind = draft.fundamentalistDogmaKind || "";
+  const fundamentalistPowerId = draft.fundamentalistPowerId || "";
   const pantheonEnergy = draft.pantheonEnergy || "";
+  const divineStatus = draft.divineStatus || 0;
+  const distinctionIds = useMemo(
+    () => draft.distinctionIds || [],
+    [draft.distinctionIds],
+  );
   const knownSpellsByClass = useMemo(
     () => draft.knownSpellsByClass || {},
     [draft.knownSpellsByClass],
@@ -119,6 +138,11 @@ function useCharacterProgression({
         deityPowers,
         worshipGood,
         worshipPantheon,
+        worshipArton,
+        craftSkillIds,
+        fundamentalist,
+        fundamentalistDogmaKind,
+        fundamentalistPowerId,
         pantheonEnergy,
         knownSpellIds: draft.knownSpellIds || [],
         knownSpellsByClass,
@@ -126,8 +150,12 @@ function useCharacterProgression({
         equipment: draft.equipment,
         originId: draft.originId,
         originSelections: draft.originSpecialSelections || {},
+        distinctionIds,
+        divineStatus,
       }),
     [
+      distinctionIds,
+      divineStatus,
       draft.originId,
       draft.originSpecialSelections,
       levels,
@@ -147,6 +175,11 @@ function useCharacterProgression({
       deityPowers,
       worshipGood,
       worshipPantheon,
+      worshipArton,
+      craftSkillIds,
+      fundamentalist,
+      fundamentalistDogmaKind,
+      fundamentalistPowerId,
       pantheonEnergy,
       knownSpellsByClass,
       selectedSchoolsByClass,
@@ -235,9 +268,16 @@ function useCharacterProgression({
       deityPowers,
       worshipGood,
       worshipPantheon,
+      worshipArton,
+      craftSkillIds,
+      fundamentalist,
+      fundamentalistDogmaKind,
+      fundamentalistPowerId,
       pantheonEnergy,
       originId: draft.originId,
       originSelections: draft.originSpecialSelections || {},
+      distinctionIds,
+      divineStatus,
     });
     const classProgression = (() => {
       try {
@@ -304,7 +344,10 @@ function useCharacterProgression({
         attributes: prefixValidation.effectiveAttributes,
         attributeIncreaseSelections:
           prefixValidation.attributeIncreaseSelections,
-        trainedSkills: prefixValidation.trainedSkills,
+        trainedSkills: [
+          ...prefixValidation.trainedSkills,
+          ...(prefixValidation.craftSkillIds || craftSkillIds),
+        ],
         proficiencies: prefixValidation.proficiencies,
         deity,
         grantedPowers: deityPowers,
@@ -312,9 +355,14 @@ function useCharacterProgression({
         powers: [
           ...currentSelectedPowers.general,
           ...currentSelectedPowers.class,
+          ...currentSelectedPowers.distinction,
+          ...currentSelectedPowers.gift,
         ],
         tormentaPowers: currentSelectedPowers.tormenta,
         classPowerIds: currentSelectedPowers.class,
+        distinctionIds,
+        divineStatus,
+        divineNature: divineStatus ? PLAYER_DIVINE_NATURE : "",
       },
     };
   }
@@ -417,16 +465,16 @@ function useCharacterProgression({
   );
 
   const devotionClasses = Object.keys(classLevels).filter((classId) =>
-    ["paladin", "cleric", "druid"].includes(classId),
+    ["paladin", "cleric", "friar", "druid"].includes(classId),
   );
   const missingDevotionClasses = devotionClasses.filter((classId) => {
     if (classId === "paladin") {
       return !deity && !worshipGood;
     }
-    if (classId === "cleric") {
+    if (classId === "cleric" || classId === "friar") {
       return !deity && !worshipPantheon;
     }
-    return !deity;
+    return !deity && !worshipArton;
   });
   const deityEligibility = deity
     ? canChooseDeity({
@@ -442,18 +490,30 @@ function useCharacterProgression({
   const incompatibleDeityClasses = deityEligibility.restrictiveClassIds || [];
   const additionalDeityPowerRequired =
     Boolean(deity) &&
-    Boolean(classLevels.paladin || classLevels.cleric || classLevels.druid) &&
-    deityPowers.length < 2 &&
-    ["paladin", "cleric", "druid"].some(
+    Boolean(
+      classLevels.paladin ||
+      classLevels.cleric ||
+      classLevels.friar ||
+      classLevels.druid,
+    ) &&
+    deityPowers.length < (fundamentalist ? 3 : 2) &&
+    !deities[deity]?.minor &&
+    ["paladin", "cleric", "friar", "druid"].some(
       (classId) => levels.findIndex((entry) => entry.classId === classId) > 0,
     );
   const selectedDeity = deity ? deities[deity] : null;
-  const deityPowerCount =
-    classLevels.paladin || classLevels.cleric || classLevels.druid
-      ? 2
-      : deity
-        ? 1
-        : 0;
+  const deityPowerCount = deity
+    ? getRequiredGrantedPowerCount({
+        deity: selectedDeity,
+        hasTwoPowers: Boolean(
+          classLevels.paladin ||
+          classLevels.cleric ||
+          classLevels.friar ||
+          classLevels.druid,
+        ),
+        fundamentalist,
+      })
+    : 0;
   const deityPowerContext = {
     level: progression.characterLevel,
     classLevels,
@@ -502,6 +562,10 @@ function useCharacterProgression({
     deityPowers,
     worshipGood,
     worshipPantheon,
+    worshipArton,
+    fundamentalist,
+    fundamentalistDogmaKind,
+    fundamentalistPowerId,
     pantheonEnergy,
     knownSpellsByClass,
     selectedSchoolsByClass,

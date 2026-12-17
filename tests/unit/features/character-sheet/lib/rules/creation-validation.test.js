@@ -289,7 +289,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       });
 
       expect(result.valid).toBe(true);
-      expect(result.derivedStats.maximumMana).toBe(5);
+      expect(result.derivedStats.maximumMana).toBe(7);
     });
 
     test("Aplica os benefícios especiais da origem Amnésico", () => {

@@ -1,10 +1,11 @@
 import { classes as classesById } from "./data/classes.js";
+import { validateSuraggelHeritage } from "./suraggel-heritage.js";
 import { deities as deitiesById } from "./data/deities.js";
 import { generalPowers as generalPowersById } from "./data/general-powers.js";
 import { origins } from "./data/origins.js";
 import { getExpectedOriginPowers, getOriginSkills } from "./origin-effects.js";
 import { racePowers } from "./data/race-powers.js";
-import { races as racesById } from "./data/races.js";
+import { races as racesById, resolveRaceVariant } from "./data/races.js";
 import {
   getRacePowerMissingRequirements,
   validateRacePowerOptions,
@@ -12,8 +13,41 @@ import {
 import { skills as skillsById } from "./data/skills.js";
 import { spells as spellsCatalog } from "./data/spells/index.js";
 import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js";
+import { distinctionPowers as distinctionPowersById } from "./data/books/deuses-de-arton/distinctions/index.js";
 
 function describeMissingRequirement(requirement) {
+  if (requirement.divineStatus) {
+    return `status divino ${requirement.divineStatus}`;
+  }
+
+  if (requirement.divineNature) {
+    return `natureza divina ${requirement.divineNature.join(" ou ")}`;
+  }
+
+  if (requirement.distinction) {
+    return `distinção ${requirement.distinction}`;
+  }
+
+  if (requirement.distinctionPowers) {
+    return `${requirement.distinctionPowers} poderes da distinção ${requirement.distinctionId}`;
+  }
+
+  if (requirement.minGrantedPowers) {
+    return `${requirement.minGrantedPowers} poderes concedidos`;
+  }
+
+  if (requirement.hasDeity) {
+    return "devoção a uma divindade";
+  }
+
+  if (requirement.powerCategory) {
+    return `${requirement.minimum} poderes de ${requirement.powerCategory}`;
+  }
+
+  if (requirement.spell) {
+    return `magia ${requirement.spell}`;
+  }
+
   if (requirement.minLevel) {
     return `nível de personagem ${requirement.minLevel}`;
   }
@@ -98,6 +132,63 @@ function evaluateSingleRequirement(requirement, character) {
   if (
     requirement.attribute &&
     (character.attributes?.[requirement.attribute] || 0) < requirement.minimum
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.distinction &&
+    !(character.distinctionIds || []).includes(requirement.distinction)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if ((character.divineStatus || 0) < (requirement.divineStatus || 0)) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (
+    requirement.divineNature &&
+    !requirement.divineNature.includes(character.divineNature)
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.distinctionPowers) {
+    const owned = (character.powers || []).filter(
+      (powerId) =>
+        distinctionPowersById[powerId]?.distinctionId ===
+        requirement.distinctionId,
+    ).length;
+    if (owned < requirement.distinctionPowers) {
+      return [describeMissingRequirement(requirement)];
+    }
+  }
+
+  if (
+    requirement.minGrantedPowers &&
+    new Set(character.grantedPowers || []).size < requirement.minGrantedPowers
+  ) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.hasDeity && !character.deity) {
+    return [describeMissingRequirement(requirement)];
+  }
+
+  if (requirement.powerCategory) {
+    const owned = (character.powers || []).filter(
+      (powerId) =>
+        generalPowersById[powerId]?.category === requirement.powerCategory,
+    ).length;
+    if (owned < (requirement.minimum || 1)) {
+      return [describeMissingRequirement(requirement)];
+    }
+  }
+
+  if (
+    requirement.spell &&
+    !(character.knownSpellIds || []).includes(requirement.spell)
   ) {
     return [describeMissingRequirement(requirement)];
   }
@@ -556,6 +647,7 @@ const RACE_CHOICE_ERROR_NAMES = Object.freeze({
   chassis: "o chassi",
   golemSize: "o tamanho do golem",
   energySource: "a fonte de energia",
+  heritage: "a herança planar",
 });
 
 const ENERGY_SOURCE_ERROR_NAMES = Object.freeze({
@@ -594,6 +686,28 @@ function validateChassisEnergySource(race, selections) {
 // Raças como o golem não escolhem origem (`choices.origin.allowed: false`).
 export function raceAllowsOrigin(raceId) {
   return racesById[raceId]?.choices?.origin?.allowed !== false;
+}
+
+// Indica se a etapa "Escolhas da raça" tem algo para decidir. Raças sem
+// bônus flexíveis, perícias livres nem escolhas próprias (como o anão) não
+// precisam dela.
+export function raceHasCreationChoices(raceId) {
+  const race = racesById[raceId];
+
+  if (!race) {
+    return true;
+  }
+
+  const variant = resolveRaceVariant(raceId, {});
+
+  return (
+    ["human", "lefou", "kliren"].includes(raceId) ||
+    Boolean(variant?.flexibleBonuses || race.flexibleBonuses) ||
+    getRaceBonusSkillCount(raceId, {}) > 0 ||
+    Object.keys(race.choices || {}).some(
+      (id) => !["versatile", "deformity", "origin"].includes(id),
+    )
+  );
 }
 
 // Perícias treinadas livres da raça. Em raças com
@@ -837,6 +951,16 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     }
   }
 
+  if (raceId === "suraggel" && selections.heritage) {
+    const heritageErrors = validateSuraggelHeritage(selections);
+
+    if (heritageErrors.length > 0) {
+      errors.push(...heritageErrors);
+    } else {
+      selected.heritageOptions = selections.heritageOptions || {};
+    }
+  }
+
   if (raceId === "kliren") {
     const specialization = selections.vanguardCraftSpecialization;
 
@@ -1050,9 +1174,29 @@ export function canChooseDeity({
     }
   }
 
+  // Druidas e paladinos só podem ser devotos de certos deuses, qualquer que
+  // seja a raça (Deuses de Arton, p. 34).
+  const deityAllowsClass = (classId) =>
+    !deity.excludedClasses?.includes(classId) &&
+    (deity.allowedClasses === "any" || deity.allowedClasses.includes(classId));
+
+  if (
+    ["druid", "paladin"].some(
+      (classId) => classIds.includes(classId) && !deityAllowsClass(classId),
+    )
+  ) {
+    return {
+      eligible: false,
+      reason: "A classe do personagem não permite esta devoção.",
+      restrictiveClassIds: classIds.filter((classId) =>
+        ["druid", "paladin"].includes(classId),
+      ),
+    };
+  }
+
   if (
     raceId === "human" ||
-    (classIds.length === 1 && classIds[0] === "cleric")
+    (classIds.length === 1 && ["cleric", "friar"].includes(classIds[0]))
   ) {
     return { eligible: true, reason: null };
   }
@@ -1090,7 +1234,7 @@ export function canChooseDeity({
   }
 
   const getDeityOptionCount = (classId) =>
-    classId === "cleric"
+    classId === "cleric" || classId === "friar"
       ? Object.keys(deitiesById).length
       : Object.values(deitiesById).filter(
           ({ allowedClasses }) =>

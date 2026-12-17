@@ -220,6 +220,11 @@ function PowerChoiceList({
                       {option.description}
                     </small>
                   )}
+                  {option.unavailableReason && (
+                    <small className={styles.missingRequirements}>
+                      {option.unavailableReason}
+                    </small>
+                  )}
                   {missing.length > 0 && (
                     <small className={styles.missingRequirements}>
                       Pré-requisitos: {missing.join(", ")}.

@@ -97,6 +97,41 @@ describe("character-file", () => {
     expect(validateSnapshot(snapshot).ok).toBe(true);
   });
 
+  test("ida e volta de um deus menor com dádivas e artefato lista Deuses de Arton", () => {
+    const state = makeState();
+    state.draft = {
+      ...state.draft,
+      divineStatus: 2,
+      equipment: {
+        ...state.draft.equipment,
+        items: [
+          ...state.draft.equipment.items,
+          { type: "item", id: "holy-avenger", quantity: 1, inUse: true },
+        ],
+      },
+    };
+    state.progression = {
+      ...state.progression,
+      levels: [
+        state.progression.levels[0],
+        {
+          classId: "arcanist",
+          power: { type: "gift", id: "dadiva-defesa-divina" },
+        },
+      ],
+    };
+    const result = parseCharacterFile(serializeCharacter(state));
+
+    expect(result.errors).toEqual([]);
+    expect(result.snapshot.sources.map(({ id }) => id)).toContain(
+      "deuses-de-arton",
+    );
+    expect(snapshotToState(result.snapshot).draft.divineStatus).toBe(2);
+    expect(
+      snapshotToState(result.snapshot).progression.levels[1].power,
+    ).toEqual({ type: "gift", id: "dadiva-defesa-divina" });
+  });
+
   test("ida e volta preserva o estado e a validação recalculada", () => {
     const state = makeState();
     const result = parseCharacterFile(serializeCharacter(state));
