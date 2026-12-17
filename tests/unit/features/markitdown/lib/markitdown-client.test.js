@@ -2,10 +2,15 @@ import { jest } from "@jest/globals";
 
 import {
   convertFile,
+  describeApiError,
+  fetchQuota,
   fetchServiceInfo,
   formatFileSize,
+  formatResetDate,
   getMarkdownFilename,
+  getQuotaUsagePercent,
   getServiceUrl,
+  requestUploadTicket,
 } from "@/features/markitdown/lib/markitdown-client.js";
 
 function jsonResponse(body, status = 200) {
@@ -80,7 +85,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
   describe("convertFile", () => {
     const file = new File(["a,b\n1,2"], "dados.csv", { type: "text/csv" });
 
-    test("envia o arquivo", async () => {
+    test("Com tíquete de envio", async () => {
       const fetchImpl = jest.fn(async () =>
         jsonResponse({ filename: "dados.csv", markdown: "| a | b |" }),
       );
@@ -88,6 +93,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
       const result = await convertFile({
         baseUrl: "https://x",
         file,
+        ticket: "tiquete-assinado",
         fetchImpl,
       });
 
@@ -95,6 +101,9 @@ describe("features/markitdown/lib/markitdown-client", () => {
 
       expect(url).toBe("https://x/convert");
       expect(options.method).toBe("POST");
+      expect(options.headers).toEqual({
+        Authorization: "Bearer tiquete-assinado",
+      });
       expect(options.body.get("file").name).toBe("dados.csv");
       expect(result.markdown).toBe("| a | b |");
     });
@@ -146,6 +155,129 @@ describe("features/markitdown/lib/markitdown-client", () => {
           },
         }),
       ).rejects.toBe(abort);
+    });
+  });
+  describe("fetchQuota", () => {
+    afterEach(() => {
+      delete global.fetch;
+    });
+
+    test("Com usuário autorizado", async () => {
+      const quota = { limit_bytes: 800, used_bytes: 100, is_available: true };
+
+      global.fetch = jest.fn(async () => jsonResponse(quota));
+
+      await expect(fetchQuota()).resolves.toEqual(quota);
+      expect(global.fetch.mock.calls[0][0]).toBe("/api/v1/markitdown/quota");
+    });
+
+    test("Com usuário sem permissão", async () => {
+      global.fetch = jest.fn(async () =>
+        jsonResponse(
+          {
+            name: "ForbiddenError",
+            message: "Você não possui permissão para executar esta ação.",
+            action: "Verifique se o seu usuário possui a feature necessária.",
+          },
+          403,
+        ),
+      );
+
+      await expect(fetchQuota()).rejects.toMatchObject({
+        statusCode: 403,
+        message: "Você não possui permissão para executar esta ação.",
+      });
+    });
+  });
+
+  describe("requestUploadTicket", () => {
+    afterEach(() => {
+      delete global.fetch;
+    });
+
+    test("Com arquivo válido", async () => {
+      const response = { ticket: "t", max_bytes: 10, quota: {} };
+
+      global.fetch = jest.fn(async () => jsonResponse(response, 201));
+
+      await expect(
+        requestUploadTicket({ filename: "a.pdf", size: 10 }),
+      ).resolves.toEqual(response);
+
+      const [url, options] = global.fetch.mock.calls[0];
+
+      expect(url).toBe("/api/v1/markitdown/tickets");
+      expect(options.method).toBe("POST");
+      expect(JSON.parse(options.body)).toEqual({
+        filename: "a.pdf",
+        size: 10,
+      });
+    });
+
+    test("Com cota mensal esgotada", async () => {
+      global.fetch = jest.fn(async () =>
+        jsonResponse(
+          {
+            name: "QuotaExceededError",
+            message: "A cota mensal do conversor foi atingida.",
+            action: "Tente novamente a partir do dia 1º.",
+          },
+          429,
+        ),
+      );
+
+      await expect(
+        requestUploadTicket({ filename: "a.pdf", size: 10 }),
+      ).rejects.toMatchObject({ statusCode: 429, name: "QuotaExceededError" });
+    });
+  });
+
+  describe("describeApiError", () => {
+    test("Com mensagem e ação", () => {
+      expect(
+        describeApiError({ message: "Erro.", action: "Tente de novo." }),
+      ).toBe("Erro. Tente de novo.");
+    });
+
+    test("Sem ação", () => {
+      expect(describeApiError({ message: "Erro." })).toBe("Erro.");
+    });
+
+    test("Sem erro", () => {
+      expect(describeApiError(undefined)).toBe("");
+    });
+  });
+
+  describe("formatResetDate", () => {
+    test("Primeiro dia do mês usa ordinal", () => {
+      expect(formatResetDate("2027-01-01T03:00:00.000Z")).toBe(
+        "1º de janeiro de 2027",
+      );
+    });
+
+    test("Usa o fuso de São Paulo", () => {
+      expect(formatResetDate("2027-02-01T02:59:59.000Z")).toBe(
+        "31 de janeiro de 2027",
+      );
+    });
+  });
+
+  describe("getQuotaUsagePercent", () => {
+    test("Com uso parcial", () => {
+      expect(getQuotaUsagePercent({ used_bytes: 200, limit_bytes: 800 })).toBe(
+        25,
+      );
+    });
+
+    test("Com uso acima do limite", () => {
+      expect(getQuotaUsagePercent({ used_bytes: 900, limit_bytes: 800 })).toBe(
+        100,
+      );
+    });
+
+    test("Sem limite", () => {
+      expect(getQuotaUsagePercent({ used_bytes: 1, limit_bytes: 0 })).toBe(0);
+      expect(getQuotaUsagePercent(null)).toBe(0);
     });
   });
 });

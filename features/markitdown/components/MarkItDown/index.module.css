@@ -101,3 +101,54 @@
     font-size: var(--fs-12);
   }
 }
+
+.quota {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+}
+
+.quotaTitle {
+  margin: 0;
+  font-size: var(--fs-15);
+}
+
+.quotaBar {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-color);
+}
+
+.quotaBar::-webkit-progress-bar {
+  background: var(--border-color);
+}
+
+.quotaBar::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.quotaBar::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.quotaBarFull::-webkit-progress-value {
+  background: var(--warning-solid);
+}
+
+.quotaBarFull::-moz-progress-bar {
+  background: var(--warning-solid);
+}
+
+.quotaText {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+}

@@ -57,6 +57,8 @@ tags:
     description: Criador de Aventuras de Magic (cartas da Scryfall).
   - name: Usage
     description: Registro anônimo de uso e números agregados exibidos na página inicial.
+  - name: MarkItDown
+    description: Cota mensal e tíquetes de envio do Conversor de Arquivos para Markdown; exigem a feature create:markdown_conversion.
 
 paths:
   /api/v1/status:
@@ -2507,6 +2509,96 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/v1/markitdown/quota:
+    get:
+      tags: [MarkItDown]
+      operationId: getMarkitdownQuota
+      summary: Cota mensal do conversor de Markdown
+      description: |
+        Devolve o consumo do mês corrente (fuso America/Sao_Paulo). A cota é
+        global e renova sozinha: no dia 1º de cada mês começa um registro novo,
+        sem tarefa agendada. Exige a feature `create:markdown_conversion`.
+      x-required-feature: create:markdown_conversion
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Estado da cota.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkitdownQuota"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+  /api/v1/markitdown/tickets:
+    post:
+      tags: [MarkItDown]
+      operationId: createMarkitdownTicket
+      summary: Reserva a cota e emite o tíquete de envio
+      description: |
+        Valida o arquivo (nome, extensão suportada e tamanho de até 100 MB),
+        reserva o tamanho na cota do mês e devolve um tíquete assinado
+        (HMAC-SHA256, válido por 10 minutos e de uso único). O navegador envia
+        o tíquete ao serviço de conversão em `Authorization: Bearer`. A reserva
+        não é devolvida se a conversão falhar. Quando o arquivo não cabe no que
+        resta do mês, retorna QuotaExceededError (429) com `Retry-After`.
+      x-required-feature: create:markdown_conversion
+      security:
+        - SessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [filename, size]
+              properties:
+                filename:
+                  { type: string, maxLength: 255, example: relatorio.pdf }
+                size:
+                  type: integer
+                  minimum: 1
+                  description: Tamanho do arquivo em bytes.
+                  example: 5242880
+      responses:
+        "201":
+          description: Tíquete emitido.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ticket: { type: string }
+                  expires_at: { type: string, format: date-time }
+                  max_bytes: { type: integer }
+                  quota:
+                    $ref: "#/components/schemas/MarkitdownQuota"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          description: Cota mensal insuficiente para o arquivo.
+          headers:
+            Retry-After:
+              description: Segundos até a cota renovar (dia 1º do próximo mês).
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuotaExceededError"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
   /api/v1/usage/events:
     post:
       tags: [Usage]
@@ -3278,6 +3370,32 @@ components:
             type: string,
             enum: [problem, setting, solution, helper, antagonist],
           }
+    MarkitdownQuota:
+      type: object
+      properties:
+        month: { type: string, format: date, example: "2026-12-01" }
+        limit_bytes: { type: integer }
+        used_bytes: { type: integer }
+        remaining_bytes: { type: integer }
+        files_count: { type: integer }
+        max_file_bytes: { type: integer, example: 104857600 }
+        available_file_bytes:
+          type: integer
+          description: Maior arquivo aceito agora (o menor entre o limite por arquivo e o que resta).
+        is_available: { type: boolean }
+        resets_at: { type: string, format: date-time }
+        extensions:
+          type: array
+          items: { type: string, example: .pdf }
+    QuotaExceededError:
+      allOf:
+        - $ref: "#/components/schemas/Error"
+        - type: object
+          properties:
+            name:
+              const: QuotaExceededError
+            status_code:
+              const: 429
     UsageEvent:
       type: object
       required: [kind, slug]

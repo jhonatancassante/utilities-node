@@ -196,17 +196,12 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 | `CLOUDINARY_CLOUD_NAME`                                                               | Identificação do ambiente Cloudinary                      |
 | `CLOUDINARY_API_KEY`                                                                  | Chave de API usada exclusivamente no servidor             |
 | `CLOUDINARY_API_SECRET`                                                               | Segredo de API usado exclusivamente no servidor           |
-| `NEXT_PUBLIC_MARKITDOWN_API_URL`                                                      | Endereço do serviço de conversão para Markdown            |
-| `MARKITDOWN_SIGNING_SECRET`                                                           | Segredo (32+ caracteres) dos tíquetes; o mesmo do serviço |
-| `MARKITDOWN_MONTHLY_QUOTA_MB`                                                         | Cota mensal do conversor em MB (opcional; padrão 800)     |
 
 Em `development` e `test`, o banco usa as variáveis `POSTGRES_*`. Nos demais ambientes, usa `DATABASE_URL` com `sslmode=verify-full`. A aplicação exige `PASSWORD_PEPPER` para criar ou comparar senhas.
 
 No ambiente local, o Mailcatcher recebe SMTP na porta `1025` e apresenta as mensagens em <http://localhost:1080>. Em produção, configure as variáveis SMTP com os dados do provedor de e-mail. O transporte usa conexão segura quando `NODE_ENV=production`.
 
 A origem dos links de ativação é definida em `infra/webserver.js`: localmente é `http://localhost:3000`, em preview usa `VERCEL_URL` e em produção usa o domínio configurado no código.
-
-O Conversor de Arquivos para Markdown precisa de `NEXT_PUBLIC_MARKITDOWN_API_URL` e de `MARKITDOWN_SIGNING_SECRET` (gere com `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` e use o mesmo valor no serviço). Sem o segredo, a emissão de tíquetes falha com erro de configuração. Depois do deploy, conceda a feature `create:markdown_conversion` a quem pode usar a ferramenta, em `/admin/users`. O passo a passo do serviço está em `services/markitdown/README.md`.
 
 As fotos de perfil são opcionais e usam o Cloudinary. Configure as três variáveis acima no `.env.development` e também no ambiente de produção. Nunca utilize o prefixo `NEXT_PUBLIC_` nessas credenciais. São aceitos JPEG, PNG e WebP estáticos, com até 2 MB e dimensões entre 128×128 e 2048×2048 pixels. Antes do envio, a interface permite mover e ampliar a imagem em um recorte quadrado. A aplicação valida o conteúdo do arquivo no servidor, usa o SDK oficial do Cloudinary e identifica cada foto por `profile-photos/{user_id}`. A substituição sobrescreve o ativo do próprio usuário e invalida o cache de entrega; fotos antigas com identificadores aleatórios são removidas após a persistência da nova referência no banco.
 

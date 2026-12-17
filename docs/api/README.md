@@ -69,6 +69,8 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `DELETE` | `/api/v1/certificates/bulk`                                       | Feature `delete:certificate`; corpo `{ ids }`                                   |
 | `GET`    | `/api/v1/entertainment/mtg-adventure`                             | Público; sorteia as cartas do Criador de Aventuras de Magic (Scryfall)          |
 | `POST`   | `/api/v1/usage/events`                                            | Público; registra o uso anônimo de uma ferramenta ou aplicação                  |
+| `GET`    | `/api/v1/markitdown/quota`                                        | Feature `create:markdown_conversion`; cota mensal do conversor de Markdown      |
+| `POST`   | `/api/v1/markitdown/tickets`                                      | Feature `create:markdown_conversion`; reserva a cota e emite o tíquete de envio |
 | `GET`    | `/api/v1/usage/summary`                                           | Público; números agregados exibidos na página inicial                           |
 | `GET`    | `/api/v1/admin/usage?days=30&kind=tool&slug=qr-code`              | Feature `read:usage`; detalhamento de uso por período, ferramenta e dia         |
 | `PATCH`  | `/api/v1/activations/{token_id}`                                  | Feature `read:activation_token`                                                 |
