@@ -5,7 +5,7 @@ import {
 } from "./calculations.js";
 import { getClassLevelFeatures } from "./data/class-progressions.js";
 import { classes } from "./data/classes.js";
-import { races } from "./data/races.js";
+import { resolveRaceVariant } from "./data/races.js";
 
 export const characterLevels = Object.freeze([
   { level: 1, experience: 0 },
@@ -78,12 +78,14 @@ export function calculateMulticlassStats({
   primaryClassId,
   classChoices = {},
   raceId,
+  raceChoices = {},
   additionalManaBonusAttributes = [],
   additionalMana = 0,
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
   wearingHeavyArmor = false,
+  armorIgnoresMovementPenalty = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
   maxDexterityInHeavyArmor = null,
@@ -92,6 +94,8 @@ export function calculateMulticlassStats({
   additionalMovement = 0,
   generalPowerIds = [],
   armorSavingThrowBonuses = {},
+  additionalFlight = null,
+  additionalHitPoints = 0,
 }) {
   const classEntries = Object.entries(classLevels || {});
 
@@ -110,7 +114,7 @@ export function calculateMulticlassStats({
   }
 
   const characterLevel = entries.reduce((total, [, level]) => total + level, 0);
-  const race = raceId ? races[raceId] : null;
+  const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
 
   if (raceId && !race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
@@ -210,7 +214,13 @@ export function calculateMulticlassStats({
   return {
     characterLevel,
     classLevels: { ...classLevels },
-    maximumHitPoints: maximumHitPoints + (hasVitality ? characterLevel : 0),
+    maximumHitPoints:
+      maximumHitPoints +
+      (hasVitality ? characterLevel : 0) +
+      additionalHitPoints +
+      (race?.traits?.addAttributeToHitPoints
+        ? attributes?.[race.traits.addAttributeToHitPoints] || 0
+        : 0),
     maximumMana:
       maximumMana +
       additionalMana +
@@ -218,10 +228,13 @@ export function calculateMulticlassStats({
     size: race?.traits?.size || "medium",
     movement: calculateMovement({
       raceId,
+      raceChoices,
       wearingHeavyArmor,
+      armorIgnoresMovementPenalty,
       overloaded,
       fanatic,
       additionalMovement,
+      additionalFlight,
     }),
     defense:
       10 +

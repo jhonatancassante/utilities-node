@@ -1,6 +1,7 @@
+import { threatsOfArtonArmors } from "./books/ameacas-de-arton/armors.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
-export const armors = Object.freeze([
+const baseArmors = [
   {
     id: "padded-armor",
     source: SOURCE_BASE_BOOK,
@@ -125,4 +126,6 @@ export const armors = Object.freeze([
     armorPenalty: -2,
     spaces: 2,
   },
-]);
+];
+
+export const armors = Object.freeze([...baseArmors, ...threatsOfArtonArmors]);

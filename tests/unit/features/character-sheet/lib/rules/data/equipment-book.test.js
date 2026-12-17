@@ -4,6 +4,7 @@ import {
   itemImprovements,
   specialMaterials,
   weapons,
+  SOURCE_BASE_BOOK,
 } from "@/features/character-sheet/lib/rules/data/index.js";
 
 // Fixtures transcritas das tabelas do livro (Tabelas 3-3, 3-5, 3-6, 3-8 e 3-9).
@@ -228,7 +229,9 @@ describe("armaduras e escudos conforme a Tabela 3-5", () => {
   );
 
   test("não há armaduras fora da tabela", () => {
-    expect(armors).toHaveLength(BOOK_ARMORS.length);
+    expect(
+      armors.filter(({ source }) => source === SOURCE_BASE_BOOK),
+    ).toHaveLength(BOOK_ARMORS.length);
   });
 });
 

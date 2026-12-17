@@ -14,6 +14,7 @@ import {
   getSelectedPowers,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
+import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
 import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
 
 function useCharacterProgression({
@@ -257,6 +258,23 @@ function useCharacterProgression({
       classLevel,
       classLevels: currentClassLevels,
       selectedPowers: currentSelectedPowers,
+      // Poderes de raça já escolhidos (criação e níveis anteriores).
+      racePowerContext: {
+        raceId: draft.raceId,
+        raceChoices: draft.raceSelections || {},
+        previousChoices: levels.flatMap((entry, entryIndex) =>
+          entryIndex < index && entry.power?.type === "race" && entry.power.id
+            ? [
+                {
+                  id: entry.power.id,
+                  options: entry.power.options || {},
+                  tier: getRacePowerTier(entryIndex + 1),
+                },
+              ]
+            : [],
+        ),
+        characterLevel: index + 1,
+      },
       previousExplorerTerrainBonuses:
         prefixValidation.explorerTerrainBonuses || {},
       character: {

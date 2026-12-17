@@ -24,7 +24,7 @@ Guia de uso, regras de uso, acessibilidade, verificação final e situação de 
 | Formato do arquivo             | `format: "tormenta20-character"` com `schemaVersion`; versão desconhecida é recusada.                  |
 | Permissões                     | Toda conta ativada recebe `create/read/update/delete:character` (ver [autenticação](autenticacao.md)). |
 
-O servidor revalida toda ficha com o mesmo schema da importação e recalcula `sources` e `summary`; campos enviados a mais são ignorados.
+O servidor revalida toda ficha com o mesmo schema da importação e recalcula `sources` e `summary`; campos enviados a mais são ignorados. `sources` lista cada livro cujas regras a ficha usa (raça, classe, poderes, magias, itens e materiais); veja [livros e suplementos](../features/character-sheet/README.md#livros-e-suplementos).
 
 ## Acessibilidade e responsividade
 

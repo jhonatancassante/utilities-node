@@ -40,4 +40,28 @@ export const materialEffects = Object.freeze({
     shield: { armorPenaltyReduction: 2 },
     any: { spaceReduction: 1 },
   },
+  // Ameaças de Arton (pp. 399–401). Só os efeitos numéricos incondicionais
+  // entram aqui; os condicionais (RD/mágico, contra mortos-vivos etc.) ficam
+  // no texto do material.
+  "monster-shell": {
+    light: { armorPenaltyReduction: 1 },
+    heavy: { armorPenaltyReduction: 1, maxDexterityInDefense: 1 },
+    shield: { armorPenaltyReduction: 1 },
+  },
+  lanajuste: {
+    light: { damageReductionByType: { cutting: 5 } },
+    heavy: { damageReductionByType: { cutting: 10 } },
+    shield: { damageReductionByType: { cutting: 5 } },
+  },
+  "bulette-hide": {
+    light: { damageReductionByType: { acid: 5 } },
+    heavy: { damageReductionByType: { acid: 10 } },
+  },
+  // Efeitos condicionais (RD/mágico, contra mortos-vivos, esotéricos etc.):
+  // ficam só no texto do material.
+  "kaiju-carapace": {},
+  "kraken-quill": {},
+  "razza-chitin": {},
+  silver: {},
+  "sun-crystal": {},
 });

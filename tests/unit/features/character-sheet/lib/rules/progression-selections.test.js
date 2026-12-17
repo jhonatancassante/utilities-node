@@ -43,6 +43,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
         class: ["mana-flow"],
         general: ["dodge"],
         tormenta: ["x"],
+        race: [],
       });
     });
   });

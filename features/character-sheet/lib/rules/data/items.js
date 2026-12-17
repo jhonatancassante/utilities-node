@@ -1,8 +1,9 @@
+import { threatsOfArtonItems } from "./books/ameacas-de-arton/items.js";
 import { itemEffects } from "./item-effects.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
-export const equipmentItems = Object.freeze(
-  [
+export const equipmentItems = Object.freeze([
+  ...[
     ["holy-water", "Água benta", "adventure", 10, 0.5],
     ["manacles", "Algemas", "adventure", 15, 1],
     ["grappling-hook", "Arpéu", "adventure", 5, 1],
@@ -151,4 +152,5 @@ export const equipmentItems = Object.freeze(
     spaces,
     ...itemEffects[id],
   })),
-);
+  ...threatsOfArtonItems,
+]);

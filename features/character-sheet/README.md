@@ -37,6 +37,28 @@ Os catálogos de raças, classes e equipamentos não recebem descrições própr
 
 As descrições são paráfrases para consulta no site e devem preservar efeitos, requisitos, condições, números e aprimoramentos, sem reproduzir literalmente o texto editorial. Os testes automatizados verificam a presença e a estrutura dos dados descritivos e dos aprimoramentos.
 
+## Livros e suplementos
+
+Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suplementos. Todo item de catálogo (raça, arma, armadura, item, material, magia…) leva `source` e `sourcePage`; entrada sem `source` conta como Livro Base.
+
+- Dados de suplemento ficam em `lib/rules/data/books/<id-do-livro>/` e são mesclados aos catálogos base (`races.js`, `items.js`, `armors.js`, `special-materials.js`, `item-improvements.js`, `spells/index.js`), sem alterar as entradas do Livro Base.
+- Livros incluídos: **Ameaças de Arton** (`ameacas-de-arton`): 28 raças, 4 armaduras, 44 itens, 8 materiais especiais, 2 melhorias e 7 magias.
+- Para adicionar um livro: registre a fonte em `bookSources`, crie a pasta `books/<id>/`, mescle os catálogos e escreva testes cujo _fixture_ seja o texto do livro (um por categoria).
+- O filtro de livros da criação (`hooks/use-source-filter.js` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.js` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
+- O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`).
+
+### Limitações conhecidas (Ameaças de Arton)
+
+- Fora do escopo: itens mágicos e artefatos (o criador ainda não tem sistema de itens mágicos, nem para o Livro Base), novos aprimoramentos de Conjurar Mortos-vivos e recursos naturais. Parceiros não serão incluídos.
+- Moreau: bônus de perícia por herança são calculados; deslocamento, Defesa e tamanho de cada herança (e o Urso Grande) ficam apenas no texto da habilidade.
+- Mashin: fonte de energia (alquímica, elemental, sagrada ou vapor) e maravilhas mecânicas completas. Canhão Energético exige Arma Acoplada (já possuída) e Reservatório Alquímico exige fonte alquímica; como a criação dá só uma maravilha, o Canhão entra pelo "Poder de raça" dos níveis seguintes.
+- Golens despertos (Ameaças de Arton, pp. 134–135): o golem ganha as escolhas opcionais Chassi (Barro, Bronze, Carne, Espelhos, Ferro, Gelo Eterno, Pedra, Sucata), Tamanho (Pequeno, Médio, Grande) e Fonte de Energia (alquímica, elemental, sagrada, vapor). Sem escolher nada, é o golem de ferro médio com fonte elemental do Livro Base. `resolveRaceVariant` (`data/races.js`) monta a raça com a variante e é usada em atributos, PV, Defesa, deslocamento, tamanho e perícias. Aplicados: modificadores de atributo cumulativos (base + chassi + tamanho), +1 em dois atributos (Bronze), Defesa +2 e penalidade –2 só no Ferro, deslocamento de cada chassi (6 m com ignorar penalidades; Barro, Bronze e Espelhos mantêm 9 m), armadura de Bronze contando no limite de itens vestidos, tamanho e as restrições de fonte de energia de Carne e Gelo Eterno. Só no texto: redução de dano, imunidades, Espelhos (copiar habilidades), regra de água do Barro, recuperação da Sucata, sopro de vapor e demais efeitos ativados.
+- Ex-Familiar escolhe um familiar básico do arcanista; o motor aplica Gato (+2 Furtividade), Sapo (atributo-chave de conjuração, ou Carisma, nos PV) e Rato (atributo-chave em Fortitude no lugar de Constituição); os demais benefícios ficam descritos. Diferentão empresta um poder de outra classe (requisitos avaliados com nível de personagem –4 como nível na classe) e aplica o bônus de PM por atributo dele; poderes que pedem escolhas extras ou concedem magia/atributo não são oferecidos.
+- Poderes de raça (maravilhas mecânicas, bênçãos de Kallyadranoch e talentos do bando; `data/race-powers.js` e `lib/rules/race-powers.js`) são escolhidos na criação ou, uma vez por patamar, no lugar de um poder de classe. O motor aplica: Defesa (Escamas Elementais), PM (Ex-Familiar), voo (Asas Dracônicas), +2 em perícia treinada (Caminho da Perfeição), carga por Destreza e item vestido extra (Organizadinhos). Poderes ativados ou situacionais ficam só no texto da habilidade.
+- Kaijin: o poder da Tormenta de Terror Vivo ainda não é selecionável. Yidishan: Natureza Orgânica aplica uma perícia treinada (a opção de poder geral ou de raça humanoide fica no texto).
+- Materiais raros têm preço adicional 0 (o mestre define); comidas têm espaços nulos no livro e por isso não entram no seletor de inventário.
+- Divindade Hippion (devota dos centauros) não existe no catálogo base.
+
 ## Fonte e licença
 
 Fonte normativa desta atualização: livro básico oficial **Tormenta20 — Edição Jogo do Ano, versão 1.3**, disponibilizado pela Jambô Editora em [PDF oficial](https://jamboeditora.com.br/wp-content/uploads/2024/12/Tormenta20-Edicao-Jogo-do-Ano-v1.3.pdf).

@@ -1,4 +1,9 @@
-import { spells } from "@/features/character-sheet/lib/rules/data/index.js";
+import {
+  SOURCE_BASE_BOOK,
+  spells as allSpells,
+} from "@/features/character-sheet/lib/rules/data/index.js";
+
+const spells = allSpells.filter(({ source }) => source === SOURCE_BASE_BOOK);
 
 // Fixture conferida contra o capítulo 4 do livro (círculo, escola, execução e alcance).
 // [nome, tipo, círculo, escola, execução, alcance]

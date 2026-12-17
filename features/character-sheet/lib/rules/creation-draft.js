@@ -1,4 +1,5 @@
 import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
 
 const emptyAttributes = () =>
   Object.fromEntries(ATTRIBUTE_IDS.map((attribute) => [attribute, 0]));
@@ -258,7 +259,7 @@ function reduceDraft(draft, action) {
         gender: draft.gender,
         imageUrl: draft.imageUrl,
         classId: draft.classId,
-        originId: action.raceId === "golem" ? "" : draft.originId,
+        originId: raceAllowsOrigin(action.raceId) ? draft.originId : "",
         attributeMethod: draft.attributeMethod,
         attributeRolls: draft.attributeRolls,
         rolledAttributeResults: draft.rolledAttributeResults,

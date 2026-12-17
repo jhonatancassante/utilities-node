@@ -9,6 +9,8 @@ import {
   skillOptions,
   tormentaPowerOptions,
 } from "@/features/character-sheet/lib/creation-view.js";
+import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
+import { getRaceBonusSkillCount } from "@/features/character-sheet/lib/rules/choices.js";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 
 import {
@@ -21,7 +23,15 @@ function RaceSection({ character }) {
   const { draft, actions, view, validation, getFieldErrors, selectedRace } =
     character;
   const { getUnavailableSkillIds, getPowerOptions, raceChoiceFields } = view;
+  // Chassi de bronze (golem) dá +1 em dois atributos à escolha.
+  const flexibleRace = draft.raceId
+    ? resolveRaceVariant(draft.raceId, draft.raceSelections)
+    : null;
   const trainedSkillIds = new Set(validation.trainedSkills || []);
+  const racialSkillCount = getRaceBonusSkillCount(
+    draft.raceId,
+    draft.raceSelections,
+  );
   // O bônus da Deformidade não treina: perícias que exigem treinamento só
   // aparecem liberadas se o personagem já for treinado nelas.
   const deformityOptions = skillOptions.map((skill) =>
@@ -32,20 +42,21 @@ function RaceSection({ character }) {
 
   return (
     <>
-      {selectedRace?.flexibleBonuses && (
+      {flexibleRace?.flexibleBonuses && (
         <SheetSubSection>
           <h3>Bônus flexíveis de atributo</h3>
           <SheetHelper>
-            Escolha {selectedRace.flexibleBonuses.count} atributos diferentes
-            para receber +1.
+            {flexibleRace.flexibleBonuses.allowSingleDouble
+              ? `Escolha ${flexibleRace.flexibleBonuses.count} atributos diferentes para receber +1 ou 1 atributo para receber +2.`
+              : `Escolha ${flexibleRace.flexibleBonuses.count} atributos diferentes para receber +1.`}
           </SheetHelper>
           <ToggleList
             name="Atributos flexíveis"
-            options={selectedRace.flexibleBonuses.allowedAttributes.map(
+            options={flexibleRace.flexibleBonuses.allowedAttributes.map(
               (id) => ({ id, name: ATTRIBUTE_LABELS[id] }),
             )}
             selected={draft.flexibleAttributes}
-            maxSelection={selectedRace.flexibleBonuses.count}
+            maxSelection={flexibleRace.flexibleBonuses.count}
             onToggle={(id) => actions.changeArray("flexibleAttributes", id)}
           />
           <FieldError id="flexible-attributes-error">
@@ -137,22 +148,28 @@ function RaceSection({ character }) {
         </SheetSubSection>
       )}
 
-      {(selectedRace?.traits?.bonusTrainedSkillCount || 0) > 0 && (
+      {racialSkillCount > 0 && (
         <SheetSubSection>
           <h3>Perícia adicional da raça</h3>
           <SheetHelper>
-            Esta raça concede {selectedRace.traits.bonusTrainedSkillCount}{" "}
-            perícia(s) treinada(s) adicional(is).
+            Esta raça concede {racialSkillCount} perícia(s) treinada(s)
+            adicional(is).
           </SheetHelper>
           <SkillToggleList
             character={character}
             source="racialSkills"
 
             name="Perícias adicionais da raça"
-            options={skillOptions}
+            options={
+              selectedRace.traits.bonusTrainedSkillOptions
+                ? skillOptions.filter(({ id }) =>
+                    selectedRace.traits.bonusTrainedSkillOptions.includes(id),
+                  )
+                : skillOptions
+            }
             selected={draft.racialSkills}
             disabledIds={getUnavailableSkillIds("racialSkills")}
-            maxSelection={selectedRace.traits.bonusTrainedSkillCount}
+            maxSelection={racialSkillCount}
             onToggle={(id) => actions.changeArray("racialSkills", id)}
           />
           <FieldError id="racial-skills-error">

@@ -10,6 +10,7 @@ import { deities } from "./data/deities.js";
 import { generalPowers } from "./data/general-powers.js";
 import { grantedPowers } from "./data/granted-powers.js";
 import { origins } from "./data/origins.js";
+import { racePowers } from "./data/race-powers.js";
 import { races } from "./data/races.js";
 import { skills } from "./data/skills.js";
 import { tormentaPowers } from "./data/tormenta-powers.js";
@@ -28,6 +29,14 @@ import {
   validatePointBuy,
   validateRolledAttributes,
 } from "./index.js";
+import { getRaceBonusSkillCount, raceAllowsOrigin } from "./choices.js";
+import {
+  collectOwnedRacePowers,
+  getArmorWornItemAdjustment,
+  getRacePowerEffects,
+  getSpellcastingKeyAttribute,
+  validateRacePowerOptions,
+} from "./race-powers.js";
 import { normalizeCraftSpecialization, toCraftList } from "./craft.js";
 
 export { normalizeCraftSpecialization };
@@ -196,8 +205,16 @@ export function validateCharacterCreation(draft) {
     draft.raceSelections?.posthumousMemory?.type === "trained-skill"
       ? [draft.raceSelections.posthumousMemory.id]
       : [];
-  const raceGrantedSkills = [...racialSkills, ...raceMemorySkill];
-  const requiredRacialSkillCount = race?.traits?.bonusTrainedSkillCount || 0;
+  const raceFixedSkills = race?.traits?.fixedTrainedSkills || [];
+  const raceGrantedSkills = [
+    ...raceFixedSkills,
+    ...racialSkills,
+    ...raceMemorySkill,
+  ];
+  const requiredRacialSkillCount = getRaceBonusSkillCount(
+    draft.raceId,
+    draft.raceSelections,
+  );
   if (racialSkills.length !== requiredRacialSkillCount) {
     if (requiredRacialSkillCount > 0) {
       errors.push(
@@ -215,6 +232,16 @@ export function validateCharacterCreation(draft) {
     errors.push("Escolha perícias raciais válidas e diferentes.");
   }
 
+  const allowedRacialSkills = race?.traits?.bonusTrainedSkillOptions;
+  if (
+    allowedRacialSkills &&
+    racialSkills.some((skillId) => !allowedRacialSkills.includes(skillId))
+  ) {
+    errors.push(
+      "Escolha perícias raciais entre as opções permitidas pela raça.",
+    );
+  }
+
   let classSkillResult = { valid: true, errors: [], selected: [] };
   if (characterClass && attributes) {
     classSkillResult = resolveClassSkillSelection({
@@ -228,7 +255,7 @@ export function validateCharacterCreation(draft) {
   }
 
   let originResult = { valid: true, errors: [], selected: null };
-  if (origin && draft.raceId !== "golem") {
+  if (origin && raceAllowsOrigin(draft.raceId)) {
     const specialSelections = { ...(draft.originSpecialSelections || {}) };
     const selectedPowers =
       draft.originId === "amnesiac"
@@ -289,6 +316,7 @@ export function validateCharacterCreation(draft) {
       id,
       source: "fixedClassSkills",
     })),
+    ...raceFixedSkills.map((id) => ({ id, source: "fixedRaceSkills" })),
     ...(draft.racialSkills || []).map((id) => ({ id, source: "racialSkills" })),
     ...raceMemorySkill.map((id) => ({ id, source: "posthumousMemory" })),
     ...Object.values(draft.classSkillGroupSelections || {})
@@ -464,12 +492,29 @@ export function validateCharacterCreation(draft) {
   let skillScores = {};
   if (characterClass && race && attributes) {
     try {
+      const raceEffects = getRacePowerEffects(
+        collectOwnedRacePowers(draft.raceId, draft.raceSelections),
+      );
+
+      const keyAttribute = getSpellcastingKeyAttribute(
+        { [draft.classId]: 1 },
+        draft.classChoices || {},
+      );
+
       equipmentLoad = calculateEquipmentLoad({
         attributes,
         equipment: draft.equipment,
         generalPowerIds: selectedPowerEntries,
         classIds: [draft.classId],
         hasDeity: Boolean(draft.deityId),
+        loadAttribute: raceEffects.loadAttribute || "strength",
+        extraWornItems:
+          raceEffects.extraWornItem +
+          getArmorWornItemAdjustment(
+            draft.raceId,
+            draft.raceSelections,
+            draft.equipment,
+          ),
       });
       errors.push(...equipmentLoad.errors);
       derivedStats = calculateDerivedStats({
@@ -478,16 +523,24 @@ export function validateCharacterCreation(draft) {
         level: 1,
         classChoices: draft.classChoices || {},
         raceId: draft.raceId,
+        raceChoices: draft.raceSelections || {},
         fanatic: selectedPowerEntries.includes("fanatico"),
         additionalMovement: selectedPowerEntries.includes("atletico") ? 3 : 0,
         generalPowerIds: selectedPowerEntries,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
+        armorIgnoresMovementPenalty: equipmentLoad.armorIgnoresMovementPenalty,
         overloaded: equipmentLoad.overloaded,
         armorSavingThrowBonuses: equipmentLoad.armorSavingThrowBonuses,
         maxDexterityInHeavyArmor: equipmentLoad.maxDexterityInHeavyArmor,
-        additionalMana: equipmentLoad.equipmentManaBonus,
+        additionalMana:
+          equipmentLoad.equipmentManaBonus + raceEffects.additionalMana,
+        otherDefense: raceEffects.defenseBonus,
+        additionalFlight: raceEffects.flight,
+        additionalHitPoints: raceEffects.hitPointsFromKeyAttribute
+          ? attributes[keyAttribute] || 0
+          : 0,
       });
 
       const trainedSkills = new Set([
@@ -496,6 +549,40 @@ export function validateCharacterCreation(draft) {
         ...raceGrantedSkills,
         ...(draft.versatilitySkills || []),
       ]);
+
+      for (const { id, options } of collectOwnedRacePowers(
+        draft.raceId,
+        draft.raceSelections,
+      )) {
+        if (options?.skillId && !trainedSkills.has(options.skillId)) {
+          errors.push(
+            `Escolha uma perícia em que o personagem seja treinado para ${racePowers[id].name}.`,
+          );
+        }
+
+        if (options?.powerRef) {
+          const borrowedError = validateRacePowerOptions(
+            racePowers[id],
+            options,
+            {
+              classIds: [draft.classId],
+              characterLevel: 1,
+              character: {
+                attributes,
+                trainedSkills: [...trainedSkills],
+                classLevels: { [draft.classId]: 1 },
+                powers: selectedPowerEntries,
+                classPowerIds: [],
+                proficiencies: [],
+              },
+            },
+          );
+
+          if (borrowedError) {
+            errors.push(borrowedError);
+          }
+        }
+      }
 
       // A Deformidade do Lefou é um bônus de +2, não um treinamento: perícias
       // que exigem treinamento só recebem o bônus se o personagem já as tem.
@@ -587,6 +674,7 @@ export function validateCharacterCreation(draft) {
                     (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
                     (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
                     (equipmentLoad.skillPenalties?.[skillId] || 0) +
+                    (raceEffects.skillBonuses[skillId] || 0) +
                     (draft.raceId === "lefou" &&
                     (draft.deformitySkills || []).includes(skillId)
                       ? 2
@@ -609,11 +697,14 @@ export function validateCharacterCreation(draft) {
                       : 0),
                   raceId: draft.raceId,
                   raceChoices: draft.raceSelections || {},
-                  skillAttributeOverrides: selectedPowerEntries.includes(
-                    "acrobatico",
-                  )
-                    ? { athletics: "dexterity" }
-                    : {},
+                  skillAttributeOverrides: {
+                    ...(selectedPowerEntries.includes("acrobatico")
+                      ? { athletics: "dexterity" }
+                      : {}),
+                    ...(raceEffects.fortitudeUsesKeyAttribute
+                      ? { fortitude: keyAttribute }
+                      : {}),
+                  },
                 }),
           ];
         }),

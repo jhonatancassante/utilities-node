@@ -1,6 +1,6 @@
 import { sizeModifiers } from "./data/attributes.js";
 import { classes } from "./data/classes.js";
-import { races } from "./data/races.js";
+import { resolveRaceVariant } from "./data/races.js";
 import { skills } from "./data/skills.js";
 
 function normalizeSkillSpecialization(value) {
@@ -58,7 +58,7 @@ export function calculateSkillBonus({
   }
 
   const trainingBonus = trained ? (level <= 6 ? 2 : level <= 14 ? 4 : 6) : 0;
-  const race = raceId ? races[raceId] : null;
+  const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
 
   if (raceId && !race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
@@ -114,8 +114,8 @@ export function calculateSkillBonus({
   );
 }
 
-export function getCombatManeuverSizeModifier({ raceId } = {}) {
-  const race = raceId ? races[raceId] : null;
+export function getCombatManeuverSizeModifier({ raceId, raceChoices } = {}) {
+  const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
 
   if (raceId && !race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
@@ -126,12 +126,15 @@ export function getCombatManeuverSizeModifier({ raceId } = {}) {
 
 export function calculateMovement({
   raceId,
+  raceChoices = {},
   wearingHeavyArmor = false,
+  armorIgnoresMovementPenalty = false,
   overloaded = false,
   fanatic = false,
   additionalMovement = 0,
+  additionalFlight = null,
 } = {}) {
-  const race = raceId ? races[raceId] : null;
+  const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
 
   if (raceId && !race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
@@ -140,7 +143,12 @@ export function calculateMovement({
   const traits = race?.traits || {};
   const ignoresArmorAndLoad = traits.ignoresArmorAndLoadMovementPenalty;
   const armorPenalty =
-    wearingHeavyArmor && !ignoresArmorAndLoad && !fanatic ? 3 : 0;
+    wearingHeavyArmor &&
+    !armorIgnoresMovementPenalty &&
+    !ignoresArmorAndLoad &&
+    !fanatic
+      ? 3
+      : 0;
   const loadPenalty = overloaded && !ignoresArmorAndLoad ? 3 : 0;
   const adjustment = additionalMovement - armorPenalty - loadPenalty;
   const adjusted = (movement) => Math.max(0, movement + adjustment);
@@ -155,10 +163,11 @@ export function calculateMovement({
     result.climbing = landMovement;
   }
 
-  if (traits.flight) {
+  const flight = traits.flight || additionalFlight;
+  if (flight) {
     result.flight = {
-      movement: adjusted(traits.flight.movement),
-      costPerRound: traits.flight.costPerRound,
+      movement: adjusted(flight.movement),
+      costPerRound: flight.costPerRound,
     };
   }
 
@@ -213,10 +222,12 @@ export function calculateDerivedStats({
   level = 1,
   classChoices = {},
   raceId,
+  raceChoices = {},
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
   wearingHeavyArmor = false,
+  armorIgnoresMovementPenalty = false,
   immobile = false,
   allowCharismaInHeavyArmor = false,
   overloaded = false,
@@ -226,13 +237,15 @@ export function calculateDerivedStats({
   armorSavingThrowBonuses = {},
   maxDexterityInHeavyArmor = null,
   additionalMana = 0,
+  additionalFlight = null,
+  additionalHitPoints = 0,
 }) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
   }
 
   const characterClass = getClass(classId);
-  const race = raceId ? races[raceId] : null;
+  const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
 
   if (raceId && !race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
@@ -257,7 +270,11 @@ export function calculateDerivedStats({
   const maximumHitPoints =
     firstLevelHitPoints +
     (level - 1) * hitPointsPerLevel +
-    (hasVitality ? level : 0);
+    (hasVitality ? level : 0) +
+    additionalHitPoints +
+    (race?.traits?.addAttributeToHitPoints
+      ? attributes?.[race.traits.addAttributeToHitPoints] || 0
+      : 0);
   const manaAttribute = characterClass.mana.attribute
     ? attributes?.[characterClass.mana.attribute] || 0
     : characterClass.mana.attributeChoice
@@ -290,10 +307,13 @@ export function calculateDerivedStats({
     size: race?.traits?.size || "medium",
     movement: calculateMovement({
       raceId,
+      raceChoices,
       wearingHeavyArmor,
+      armorIgnoresMovementPenalty,
       overloaded,
       fanatic,
       additionalMovement,
+      additionalFlight,
     }),
     defense:
       10 +

@@ -1,5 +1,5 @@
 import { attributes } from "./data/attributes.js";
-import { races } from "./data/races.js";
+import { races, resolveRaceVariant } from "./data/races.js";
 
 export function convertRollToAttribute(roll) {
   if (!Number.isInteger(roll) || roll < 3 || roll > 18) {
@@ -63,7 +63,7 @@ export function validatePointBuy(values) {
 }
 
 export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
-  const race = races[raceId];
+  const race = races[raceId] ? resolveRaceVariant(raceId, choices) : undefined;
 
   if (!race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
@@ -80,9 +80,17 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   if (race.flexibleBonuses) {
     const selected = choices.flexibleAttributes || [];
 
-    if (selected.length !== race.flexibleBonuses.count) {
+    // Algumas raças permitem +2 em um único atributo no lugar de +1 em vários.
+    const { allowSingleDouble = false } = race.flexibleBonuses;
+    const validCounts = allowSingleDouble
+      ? [1, race.flexibleBonuses.count]
+      : [race.flexibleBonuses.count];
+
+    if (!validCounts.includes(selected.length)) {
       throw new Error(
-        `Escolha ${race.flexibleBonuses.count} atributos para o bônus racial.`,
+        allowSingleDouble
+          ? `Escolha ${race.flexibleBonuses.count} atributos (+1 em cada) ou 1 atributo (+2) para o bônus racial.`
+          : `Escolha ${race.flexibleBonuses.count} atributos para o bônus racial.`,
       );
     }
 
@@ -99,8 +107,10 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
       throw new Error("A raça não permite um dos atributos escolhidos.");
     }
 
+    const bonus = allowSingleDouble && selected.length === 1 ? 2 : 1;
+
     for (const attribute of selected) {
-      result[attribute] = (result[attribute] || 0) + 1;
+      result[attribute] = (result[attribute] || 0) + bonus;
     }
   }
 
