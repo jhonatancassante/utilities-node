@@ -61,7 +61,7 @@ function PasswordRecoveryRequestPage() {
         description="Receba por e-mail um link para redefinir sua senha."
       />
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={`${shared.card} ${styles.card}`}>
             {sentEmail ? (
               <>

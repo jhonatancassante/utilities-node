@@ -197,7 +197,11 @@ export default function AdminBannedAuditPage() {
         description="Histórico de banimentos e desbanimentos de contas."
       />
       <Layout>
-        <main className={`${shared.container} ${shared.containerUltraWide}`}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={`${shared.container} ${shared.containerUltraWide}`}
+        >
           <section
             className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}
           >

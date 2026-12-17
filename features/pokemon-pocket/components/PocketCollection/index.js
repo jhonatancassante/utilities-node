@@ -77,7 +77,7 @@ function PocketCollection({ canUpdate }) {
   const marksLocked = isLocked || !canUpdate;
 
   return (
-    <main className={styles.main}>
+    <main id="conteudo" tabIndex={-1} className={styles.main}>
       <section className={styles.hero}>
         <span className={styles.eyebrow}>Pokémon TCG Pocket</span>
         <h1>Minha coleção</h1>

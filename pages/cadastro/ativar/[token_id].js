@@ -105,7 +105,7 @@ function AccountActivationPage() {
       />
 
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={`${shared.card} ${styles.card}`}>
             <div className={`${shared.icon} ${iconClass}`} aria-hidden="true">
               {displayedResult.status === "loading" && (

@@ -210,6 +210,18 @@ a {
   border-radius: 4px;
 }
 
+/* O <main> recebe foco só pelo link "Pular para o conteúdo" */
+main:focus {
+  outline: none;
+}
+
+/* Modo de alto contraste do sistema (Windows): usa a cor de destaque nativa */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
 /* Respeita a preferência do sistema por menos movimento */
 @media (prefers-reduced-motion: reduce) {
   *,

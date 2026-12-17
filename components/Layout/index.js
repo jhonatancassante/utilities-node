@@ -7,6 +7,9 @@ import styles from "./index.module.css";
 function Layout({ children }) {
   return (
     <div className={styles.page}>
+      <a href="#conteudo" className={styles.skipLink}>
+        Pular para o conteúdo
+      </a>
       <Header />
       <Breadcrumb />
       {children}

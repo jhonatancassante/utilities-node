@@ -8,7 +8,7 @@ import headConfigs from "@/configs/head.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-const PROGRESS = 26.5 + 66;
+const PROGRESS = 26.5 + 65.5;
 
 function UnderConstruction() {
   const progressLabel = `${PROGRESS.toLocaleString("pt-BR")}%`;
@@ -21,7 +21,7 @@ function UnderConstruction() {
       />
 
       <Layout title="Utilitários" icon="fa-tools">
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={`${shared.card} ${styles.card}`}>
             <div className={shared.icon} aria-hidden="true">
               🛠️

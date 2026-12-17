@@ -39,7 +39,11 @@ function AdminPage() {
         description="Gerencie os recursos administrativos do Utilities."
       />
       <Layout>
-        <main className={`${shared.container} ${shared.containerUltraWide}`}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={`${shared.container} ${shared.containerUltraWide}`}
+        >
           {isLoading || (!user && !error) ? (
             <section
               className={`${shared.card} ${shared.cardUltraWide} ${styles.card}`}

@@ -123,7 +123,7 @@ function MtgAdventureCreator() {
   }, [selectedCard]);
 
   return (
-    <main className={styles.main}>
+    <main id="conteudo" tabIndex={-1} className={styles.main}>
       <section className={styles.hero}>
         <span className={styles.eyebrow}>
           <i className="fas fa-dice-d20" aria-hidden="true"></i>

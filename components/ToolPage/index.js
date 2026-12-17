@@ -17,7 +17,7 @@ function ToolPage({ slug, children, wide = false }) {
       <AppHead title={tool.title} description={tool.description} />
 
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section
             className={`${shared.card} ${styles.card} ${wide ? styles.wide : ""}`}
           >
