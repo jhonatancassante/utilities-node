@@ -44,9 +44,6 @@ O arquivo `.env.development` é versionado intencionalmente com credenciais desc
 | `PASSWORD_PEPPER`                                                                     | Segredo usado no HMAC das senhas                                |
 | `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`                                                  | Host e porta SMTP                                               |
 | `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD`                                              | Credenciais SMTP; no Mailcatcher local podem ficar vazias       |
-| `NEXT_PUBLIC_MARKITDOWN_API_URL`                                                      | Endereço do serviço de conversão para Markdown (opcional)       |
-| `MARKITDOWN_SIGNING_SECRET`                                                           | Segredo (32+ caracteres) dos tíquetes; igual no serviço         |
-| `MARKITDOWN_MONTHLY_QUOTA_MB`                                                         | Cota mensal do conversor em MB (padrão 800)                     |
 
 Em `development` e `test`, `infra/database.js` usa as variáveis `POSTGRES_*`. Nos demais ambientes usa `DATABASE_URL`, adicionando `sslmode=verify-full`. A aplicação exige `PASSWORD_PEPPER` para hash e comparação das senhas.
 
@@ -165,8 +162,6 @@ Migrations existentes na branch principal:
 | `1795915889224_add-pocket-collection-features.js`                | Cria `read:pocket_collection` e `update:pocket_collection`                                       |
 | `1796081423517_create-usage-daily-counts.js`                     | Cria `usage_daily_counts` (contadores diários de uso, sem dados pessoais)                        |
 | `1796090512846_add-usage-feature.js`                             | Cria `read:usage`                                                                                |
-| `1797541203454_create-markitdown-monthly-usage.js`               | Cria `markitdown_monthly_usage` (consumo mensal do conversor de Markdown)                        |
-| `1797541203455_add-markdown-conversion-feature.js`               | Cria `create:markdown_conversion` (não é concedida automaticamente)                              |
 
 O histórico das execuções fica em `pgmigrations`. As migrations atuais exportam `down = false`; não existe rollback automático.
 

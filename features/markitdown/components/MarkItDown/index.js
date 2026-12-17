@@ -7,15 +7,21 @@ import StatusMessage from "@/components/StatusMessage";
 import { downloadBlob } from "@/lib/client/files.js";
 import {
   convertFile,
+  describeApiError,
+  fetchQuota,
   fetchServiceInfo,
   formatFileSize,
+  formatResetDate,
   getMarkdownFilename,
+  getQuotaUsagePercent,
   getServiceUrl,
+  requestUploadTicket,
 } from "../../lib/markitdown-client.js";
 import useTransientFlag from "@/hooks/use-transient-flag.js";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo aqui";
+const LARGE_FILE_BYTES = 20 * 1024 * 1024;
 
 function hasExtension(filename, extensions) {
   const lower = filename.toLowerCase();
@@ -23,9 +29,38 @@ function hasExtension(filename, extensions) {
   return extensions.some((extension) => lower.endsWith(extension));
 }
 
+function QuotaSummary({ quota }) {
+  const percent = getQuotaUsagePercent(quota);
+
+  return (
+    <section className={styles.quota} aria-labelledby="quota-title">
+      <h2 id="quota-title" className={styles.quotaTitle}>
+        Cota deste mês
+      </h2>
+      <progress
+        className={`${styles.quotaBar} ${percent >= 90 ? styles.quotaBarFull : ""}`}
+        value={quota.used_bytes}
+        max={quota.limit_bytes}
+        aria-labelledby="quota-title"
+        aria-valuetext={`${percent}% usado`}
+      >
+        {percent}%
+      </progress>
+      <p className={styles.quotaText}>
+        {formatFileSize(quota.used_bytes)} de{" "}
+        {formatFileSize(quota.limit_bytes)} usados em {quota.files_count}{" "}
+        {quota.files_count === 1 ? "arquivo" : "arquivos"}. Renova em{" "}
+        {formatResetDate(quota.resets_at)}.
+      </p>
+    </section>
+  );
+}
+
 function MarkItDown() {
   const baseUrl = getServiceUrl();
   const [info, setInfo] = useState(null);
+  const [quota, setQuota] = useState(null);
+  const [quotaError, setQuotaError] = useState("");
   const [currentFile, setCurrentFile] = useState(null);
   const [status, setStatus] = useState("idle");
   const [result, setResult] = useState(null);
@@ -51,12 +86,31 @@ function MarkItDown() {
     return () => controller.abort();
   }, [baseUrl]);
 
+  // A cota é consultada a cada visita: o servidor já a considera renovada no
+  // dia 1º de cada mês, sem nenhuma ação do usuário.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    fetchQuota({ signal: controller.signal })
+      .then(setQuota)
+      .catch((reason) => {
+        if (reason?.name !== "AbortError") {
+          setQuotaError(describeApiError(reason));
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
   useEffect(() => () => requestRef.current?.abort(), []);
 
   const isConfigured = Boolean(baseUrl);
   const isUnavailable = isConfigured && info?.unavailable;
-  const extensions = info?.extensions || [];
+  const isQuotaExhausted = quota ? !quota.is_available : false;
+  const extensions = quota?.extensions || [];
   const isConverting = status === "converting";
+  const canUpload =
+    isConfigured && !isUnavailable && quota && !isQuotaExhausted;
 
   async function runConversion(file) {
     requestRef.current?.abort();
@@ -68,9 +122,18 @@ function MarkItDown() {
     setResult(null);
 
     try {
+      const { ticket, quota: updatedQuota } = await requestUploadTicket({
+        filename: file.name,
+        size: file.size,
+        signal: controller.signal,
+      });
+
+      setQuota(updatedQuota);
+
       const response = await convertFile({
         baseUrl,
         file,
+        ticket,
         signal: controller.signal,
       });
 
@@ -81,8 +144,11 @@ function MarkItDown() {
         return;
       }
 
-      setError(reason.message);
+      setError(describeApiError(reason) || reason.message);
       setStatus("error");
+
+      // A cota pode ter mudado (ex.: acabou entre uma visita e outra).
+      fetchQuota().then(setQuota, () => {});
     }
   }
 
@@ -100,11 +166,16 @@ function MarkItDown() {
       return;
     }
 
-    const maxBytes = (info?.maxUploadMb || 0) * 1024 * 1024;
-
-    if (maxBytes && file.size > maxBytes) {
+    if (quota && file.size > quota.max_file_bytes) {
       setError(
-        `O arquivo tem ${formatFileSize(file.size)} e o limite é de ${info.maxUploadMb} MB.`,
+        `O arquivo tem ${formatFileSize(file.size)} e o limite é de ${formatFileSize(quota.max_file_bytes)} por arquivo.`,
+      );
+      return;
+    }
+
+    if (quota && file.size > quota.available_file_bytes) {
+      setError(
+        `O arquivo tem ${formatFileSize(file.size)}, mas restam apenas ${formatFileSize(quota.available_file_bytes)} da cota deste mês (renova em ${formatResetDate(quota.resets_at)}).`,
       );
       return;
     }
@@ -148,11 +219,13 @@ function MarkItDown() {
       <HelpToggle>
         <strong>Como funciona:</strong> envie um arquivo de texto, documento ou
         planilha (PDF, Word, Excel, PowerPoint, HTML, CSV, JSON, XML, EPUB,
-        e-mails do Outlook, TXT ou ZIP) e receba o conteúdo em Markdown, pronto
-        para copiar ou baixar. A conversão usa o MarkItDown, da Microsoft, e é
-        feita em um servidor: o arquivo é enviado para lá e não fica armazenado.
-        Imagens, áudio e vídeo não são suportados, e o texto de imagens dentro
-        dos documentos não é reconhecido (não há OCR).
+        e-mails do Outlook, TXT ou ZIP, de até 100 MB) e receba o conteúdo em
+        Markdown, pronto para copiar ou baixar. O conversor é restrito a
+        usuários autorizados e tem uma cota mensal compartilhada, que renova
+        todo dia 1º. A conversão usa o MarkItDown, da Microsoft, e é feita em um
+        servidor: o arquivo é enviado para lá e não fica armazenado. Imagens,
+        áudio e vídeo não são suportados, e o texto de imagens dentro dos
+        documentos não é reconhecido (não há OCR).
       </HelpToggle>
 
       {!isConfigured && (
@@ -168,7 +241,17 @@ function MarkItDown() {
         </StatusMessage>
       )}
 
-      {isConfigured && !isUnavailable && (
+      {quotaError && <StatusMessage type="error">{quotaError}</StatusMessage>}
+
+      {quota && <QuotaSummary quota={quota} />}
+
+      {isQuotaExhausted && (
+        <StatusMessage type="warning">
+          {`A cota mensal do conversor foi atingida. Ele volta a funcionar em ${formatResetDate(quota.resets_at)}.`}
+        </StatusMessage>
+      )}
+
+      {canUpload && (
         <>
           <FileDropzone
             label={currentFile ? currentFile.name : DEFAULT_LABEL}
@@ -177,11 +260,13 @@ function MarkItDown() {
             onFiles={handleFiles}
           />
 
-          {info && !info.unavailable && (
-            <p className={styles.limitHint}>
-              Tamanho máximo: {info.maxUploadMb} MB.
-            </p>
-          )}
+          <p className={styles.limitHint}>
+            Tamanho máximo: {formatFileSize(quota.max_file_bytes)} por arquivo
+            {quota.available_file_bytes < quota.max_file_bytes
+              ? ` (restam ${formatFileSize(quota.available_file_bytes)} da cota deste mês)`
+              : ""}
+            .
+          </p>
         </>
       )}
 
@@ -191,6 +276,8 @@ function MarkItDown() {
         <p className={styles.progress} role="status">
           <i className="fas fa-spinner fa-spin" aria-hidden="true"></i>{" "}
           Convertendo {currentFile?.name}…
+          {currentFile?.size > LARGE_FILE_BYTES &&
+            " Arquivos grandes podem levar alguns minutos."}
         </p>
       )}
 

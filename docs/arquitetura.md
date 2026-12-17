@@ -139,12 +139,11 @@ O catálogo fica na tabela `features` e é criado pelas migrations. Cada feature
 | Valores venais       | `create:assessed_value`, `read:assessed_value`, `update:assessed_value`, `delete:assessed_value`                                                    |
 | Imóveis              | `create:real_estate_property`, `read:real_estate_property`, `update:real_estate_property`, `delete:real_estate_property`                            |
 | Certidões            | `create:certificate`, `read:certificate`, `update:certificate`, `update:certificate:others`, `delete:certificate`                                   |
-| Ferramentas          | `create:markdown_conversion`                                                                                                                        |
 | Entretenimento       | `read:pocket_collection`, `update:pocket_collection`                                                                                                |
 
 `read:audit` permite consultar a trilha de auditoria e é uma permissão privilegiada. A lista completa, com descrições e metadados, pode ser consultada em `/admin/features`.
 
-O cadastro recebe `read:activation_token`; após ativação, recebe `create:session`, `read:session` e `update:user`. O visitante padrão também tem `create:password_reset` e `update:password_reset`. Features administrativas, de certidões, de ferramentas restritas (`create:markdown_conversion`) e de entretenimento não são concedidas automaticamente.
+O cadastro recebe `read:activation_token`; após ativação, recebe `create:session`, `read:session` e `update:user`. O visitante padrão também tem `create:password_reset` e `update:password_reset`. Features administrativas, de certidões e de entretenimento não são concedidas automaticamente.
 
 **Observação de implementação:** `read:status` está no catálogo e nos testes, mas o endpoint `GET /status` não chama `canRequest`; portanto, a rota é pública. `read:status:all` é consultada pela filtragem de saída para decidir se a versão do PostgreSQL pode ser incluída.
 
@@ -234,8 +233,6 @@ A lista completa de migrations está em [desenvolvimento.md](desenvolvimento.md#
 | `pocket_sets`, `pocket_cards`                                         | Catálogo do Pokémon TCG Pocket (coleções e cartas) lido do PocketDecks                                                                                                |
 | `user_pocket_cards`                                                   | Cartas obtidas por usuário (`user_id`, `card_id`, `collected_at`)                                                                                                     |
 | `pgmigrations`                                                        | Histórico gerenciado pelo `node-pg-migrate`                                                                                                                           |
-
-A tabela `markitdown_monthly_usage` (`month`, `bytes_used`, `files_count`) guarda o consumo global do Conversor de Arquivos para Markdown: uma linha por mês (a chave é o primeiro dia do mês no fuso de São Paulo), criada na primeira reserva do mês. Isso faz a cota renovar sozinha no dia 1º. A reserva é atômica (`INSERT ... ON CONFLICT DO NOTHING` seguido de `UPDATE ... WHERE bytes_used + tamanho <= limite`), então envios simultâneos não ultrapassam o limite. Não tem usuário nem chave estrangeira.
 
 Os identificadores são UUID (exceto os códigos de `pocket_sets` e `pocket_cards`, que vêm do PocketDecks). As tabelas do Pokémon TCG Pocket não usam chaves estrangeiras: a integridade é garantida em `models/pocket-collection.js`. Exclusões lógicas usam `deleted_at`. `username` tem até 30 caracteres, `email` até 254, `password` armazena hash de 60 caracteres, `sessions.token` tem 96 caracteres. As migrations atuais declaram `down = false`: não há rollback automático. Nunca altere uma migration já aplicada; crie outra.
 

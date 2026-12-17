@@ -1,6 +1,9 @@
 // features/markitdown/lib/markitdown-client.js
-// Cliente do serviço MarkItDown (services/markitdown): envia o arquivo e
-// devolve o Markdown. Executa no navegador.
+// Cliente do conversor de arquivos para Markdown. Executa no navegador e fala
+// com dois lados: o site (cota e tíquete de envio, só para usuários
+// autorizados) e o serviço MarkItDown (services/markitdown), que recebe o
+// arquivo com o tíquete e devolve o Markdown.
+import requestAPI from "@/lib/client/api.js";
 
 /**
  * Endereço do serviço, sem barra final. Vazio quando não configurado.
@@ -79,6 +82,7 @@ export async function fetchServiceInfo({ baseUrl, fetchImpl = fetch, signal }) {
  * @param {{
  *   baseUrl: string,
  *   file: File,
+ *   ticket: string,
  *   fetchImpl?: typeof fetch,
  *   signal?: AbortSignal,
  * }} options
@@ -87,6 +91,7 @@ export async function fetchServiceInfo({ baseUrl, fetchImpl = fetch, signal }) {
 export async function convertFile({
   baseUrl,
   file,
+  ticket,
   fetchImpl = fetch,
   signal,
 }) {
@@ -98,6 +103,7 @@ export async function convertFile({
   try {
     response = await fetchImpl(`${baseUrl}/convert`, {
       method: "POST",
+      headers: { Authorization: `Bearer ${ticket}` },
       body,
       signal,
     });
@@ -122,4 +128,80 @@ export async function convertFile({
   }
 
   return response.json();
+}
+
+/**
+ * Estado da cota mensal e dos limites (só para usuários autorizados).
+ *
+ * @returns {Promise<{
+ *   month: string,
+ *   limit_bytes: number,
+ *   used_bytes: number,
+ *   remaining_bytes: number,
+ *   files_count: number,
+ *   max_file_bytes: number,
+ *   available_file_bytes: number,
+ *   is_available: boolean,
+ *   resets_at: string,
+ *   extensions: string[],
+ * }>}
+ */
+export function fetchQuota({ signal } = {}) {
+  return requestAPI("/api/v1/markitdown/quota", { signal });
+}
+
+/**
+ * Pede ao site o tíquete de envio; o site confere a permissão e reserva a
+ * cota do mês antes de liberar o envio ao serviço.
+ *
+ * @param {{ filename: string, size: number, signal?: AbortSignal }} options
+ */
+export function requestUploadTicket({ filename, size, signal }) {
+  return requestAPI("/api/v1/markitdown/tickets", {
+    method: "POST",
+    body: JSON.stringify({ filename, size }),
+    signal,
+  });
+}
+
+/**
+ * Texto de um erro do site (mensagem + ação sugerida).
+ *
+ * @param {{ message?: string, action?: string }} error
+ */
+export function describeApiError(error) {
+  return [error?.message, error?.action].filter(Boolean).join(" ");
+}
+
+/**
+ * Data de renovação da cota, por extenso, no fuso de São Paulo.
+ * Ex.: "1º de janeiro de 2027".
+ *
+ * @param {string} isoDate
+ */
+export function formatResetDate(isoDate) {
+  const text = new Date(isoDate).toLocaleDateString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  return text.replace(/^1 de/, "1º de");
+}
+
+/**
+ * Percentual da cota já usado (0 a 100).
+ *
+ * @param {{ used_bytes: number, limit_bytes: number }} quota
+ */
+export function getQuotaUsagePercent(quota) {
+  if (!quota?.limit_bytes) {
+    return 0;
+  }
+
+  return Math.min(
+    Math.round((quota.used_bytes / quota.limit_bytes) * 100),
+    100,
+  );
 }

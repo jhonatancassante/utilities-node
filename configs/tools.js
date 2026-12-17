@@ -3,6 +3,8 @@
 // inicial e o título/descrição de cada página de ferramenta. Para adicionar
 // uma nova ferramenta: inclua um item aqui e crie `pages/tools/<slug>/index.js`.
 
+import { MARKITDOWN_FEATURE } from "@/configs/markitdown.js";
+
 export const TOOL_STATUS = Object.freeze({
   available: "available",
   soon: "soon",
@@ -40,6 +42,7 @@ const toolsList = [
       "Converta PDF, Word, Excel, PowerPoint, HTML, CSV e outros arquivos de texto, documentos e planilhas em Markdown.",
     icon: "fa-exchange-alt",
     status: TOOL_STATUS.available,
+    requiredFeature: MARKITDOWN_FEATURE,
   },
   {
     slug: "csv-to-json",
