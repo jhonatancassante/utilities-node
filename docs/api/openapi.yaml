@@ -284,30 +284,32 @@ paths:
     get:
       tags: [Admin]
       operationId: searchAdminUsers
-      summary: Pesquisa usuários para administração
+      summary: Lista ou pesquisa usuários para administração
       description: |
         Exige sessão válida e a feature read:user:others.
-        Pesquisa por trecho de username ou e-mail, sem diferenciar maiúsculas
-        de minúsculas. Retorna até dez resultados, pode incluir a própria conta do administrador e nunca inclui hash de senha.
+        Sem `search`, lista todas as contas em ordem de username (é o que a
+        tela de administração usa, com filtro e paginação no navegador). Com
+        `search`, pesquisa por trecho de username, nome ou e-mail, sem
+        diferenciar maiúsculas de minúsculas, e retorna até dez resultados.
+        Pode incluir a própria conta do administrador e nunca inclui hash de senha.
       x-required-feature: read:user:others
       security:
         - SessionCookie: []
       parameters:
         - name: search
           in: query
-          required: true
-          description: Trecho do nome de usuário ou e-mail; mínimo de dois caracteres.
+          required: false
+          description: Trecho do nome, nome de usuário ou e-mail; mínimo de dois caracteres. Omita para listar todas as contas.
           schema:
             type: string
             minLength: 2
       responses:
         "200":
-          description: Usuários encontrados.
+          description: Usuários encontrados (todos, quando não há `search`).
           content:
             application/json:
               schema:
                 type: array
-                maxItems: 10
                 items:
                   $ref: "#/components/schemas/AdminUser"
         "400":

@@ -1,4 +1,5 @@
 import orchestrator from "tests/orchestrator.js";
+import database from "@/infra/database.js";
 import user from "@/models/user.js";
 
 beforeAll(async () => {
@@ -13,6 +14,19 @@ describe("GET /api/v1/admin/users", () => {
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users?search=usuario`,
       );
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:user:others".',
+        status_code: 403,
+      });
+    });
+
+    test("Listando todos os usuários", async () => {
+      const response = await fetch(`${orchestrator.API_URL}/admin/users`);
 
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
@@ -156,6 +170,40 @@ describe("GET /api/v1/admin/users", () => {
       const responseBody = await response.json();
       expect(responseBody).toHaveLength(1);
       expect(responseBody[0].id).toBe(privilegedUser.id);
+    });
+
+    test("Listando todos os usuários, sem pesquisa", async () => {
+      const privilegedUser = await orchestrator.createUser({
+        username: "listAllPrivileged",
+      });
+      await orchestrator.activateUser(privilegedUser);
+      await orchestrator.addFeaturesToUser(privilegedUser, [
+        "update:user:others",
+        "read:user:others",
+      ]);
+      const sessionObject = await orchestrator.createSession(privilegedUser);
+      for (let index = 1; index <= 11; index++) {
+        await orchestrator.createUser({ username: `listAllUser${index}` });
+      }
+      const expectedTotal = (
+        await database.query("SELECT COUNT(*)::int AS total FROM users;")
+      ).rows[0].total;
+
+      const response = await fetch(`${orchestrator.API_URL}/admin/users`, {
+        headers: { Cookie: `session_id=${sessionObject.token}` },
+      });
+
+      expect(response.status).toBe(200);
+      const responseBody = await response.json();
+
+      expect(expectedTotal).toBeGreaterThan(10);
+      expect(responseBody).toHaveLength(expectedTotal);
+      expect(responseBody.map((listedUser) => listedUser.username)).toEqual(
+        [...responseBody.map((listedUser) => listedUser.username)].sort(
+          (a, b) => (a < b ? -1 : a > b ? 1 : 0),
+        ),
+      );
+      expect(responseBody.some((item) => "password" in item)).toBe(false);
     });
 
     test("Com termo de pesquisa menor que dois caracteres", async () => {

@@ -215,6 +215,30 @@ async function search(searchTerm) {
   return results.rows;
 }
 
+// Todas as contas, em ordem alfabética, para a listagem da administração.
+async function list() {
+  const results = await database.query(`
+    SELECT
+      id,
+      username,
+      name,
+      email,
+      features,
+      banned_at,
+      timeout_until,
+      profile_photo_url,
+      created_at,
+      updated_at
+    FROM
+      users
+    ORDER BY
+      username
+    ;
+  `);
+
+  return results.rows;
+}
+
 async function update(
   username,
   userInputValues,
@@ -953,6 +977,7 @@ const user = {
   create,
   setPassword,
   search,
+  list,
   findOneById,
   findOneByUsername,
   findOneByEmail,
