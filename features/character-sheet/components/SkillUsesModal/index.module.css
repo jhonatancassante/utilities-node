@@ -16,7 +16,7 @@
 .use p {
   margin: 8px 0 0;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: var(--fs-14);
   line-height: 1.55;
 }
 
@@ -32,7 +32,7 @@
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.74rem;
+  font-size: var(--fs-12);
   font-weight: 650;
 }
 
@@ -40,5 +40,5 @@
 .note {
   margin: 12px 0 0;
   color: var(--text-secondary);
-  font-size: 0.82rem;
+  font-size: var(--fs-13);
 }

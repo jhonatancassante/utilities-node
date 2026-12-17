@@ -21,7 +21,7 @@ function AccessFallback({
     <>
       <AppHead title={title} />
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={shared.card}>
             {isBusy || access.state === "loading" ? (
               <p>{loadingMessage}</p>

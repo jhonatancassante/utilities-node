@@ -2,7 +2,7 @@
   margin: 0;
   padding: 10px 12px;
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   line-height: 1.55;
   border-left: 3px solid var(--border-color);
   background: var(--bg-card);

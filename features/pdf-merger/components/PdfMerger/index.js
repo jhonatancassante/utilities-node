@@ -6,6 +6,7 @@ import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
 import { downloadBlob } from "@/lib/client/files.js";
 import { addPdfFiles, mergePdfFiles } from "../../lib/pdf.js";
+import Switch from "@/components/Switch";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL =
@@ -120,18 +121,13 @@ function PdfMerger() {
               <span className={styles.switchText}>
                 Colocar página em branco?
               </span>
-              <span className={styles.switch}>
-                <input
-                  id="pdf-blank-page"
-                  type="checkbox"
-                  role="switch"
-                  checked={addBlankPage}
-                  aria-checked={addBlankPage}
-                  onChange={(event) => setAddBlankPage(event.target.checked)}
-                  disabled={isProcessing}
-                />
-                <span className={styles.slider} aria-hidden="true"></span>
-              </span>
+              <Switch
+                id="pdf-blank-page"
+                checked={addBlankPage}
+                aria-checked={addBlankPage}
+                onChange={(event) => setAddBlankPage(event.target.checked)}
+                disabled={isProcessing}
+              />
               <span className={styles.switchState}>
                 {addBlankPage ? "Sim" : "Não"}
               </span>

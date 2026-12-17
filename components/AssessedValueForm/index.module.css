@@ -19,7 +19,7 @@
 .group legend {
   padding: 0 8px;
   color: var(--text-primary);
-  font-size: 16px;
+  font-size: var(--fs-16);
   font-weight: 700;
 }
 .fieldsGrid {
@@ -32,7 +32,7 @@
   justify-content: flex-end;
   gap: 10px;
 }
-@media (max-width: 800px) {
+@media (max-width: 768px) {
   .fieldsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

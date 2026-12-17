@@ -1,6 +1,6 @@
 .viewport {
   position: fixed;
-  z-index: 2000;
+  z-index: var(--z-toast);
   right: 24px;
   bottom: 24px;
   width: min(420px, calc(100vw - 32px));
@@ -37,7 +37,7 @@
   border-left-color: var(--success);
 }
 .warning {
-  border-left-color: #d99a19;
+  border-left-color: var(--warning-solid);
 }
 .error {
   border-left-color: var(--danger);
@@ -46,7 +46,7 @@
 .icon {
   margin-top: 2px;
   color: var(--accent);
-  font-size: 20px;
+  font-size: var(--fs-20);
 }
 .success .icon {
   color: var(--success-fg);
@@ -65,19 +65,19 @@
 .content strong {
   display: block;
   margin-bottom: 3px;
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 .content p {
   overflow-wrap: anywhere;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
 }
 .content small {
   display: block;
   margin-top: 6px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--fs-12);
 }
 
 .close {
@@ -105,7 +105,7 @@
   background: var(--success);
 }
 .warning .progress {
-  background: #d99a19;
+  background: var(--warning-solid);
 }
 .error .progress {
   background: var(--danger);
@@ -126,7 +126,7 @@
   display: block;
   margin-top: 6px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -146,7 +146,7 @@
   border-radius: 50%;
   background: var(--danger-bg);
   color: var(--danger-fg);
-  font-size: 17px;
+  font-size: var(--fs-18);
 }
 
 .errorDialog {
@@ -216,8 +216,8 @@
   flex-shrink: 0;
   border-radius: 50%;
   background: rgba(217, 154, 25, 0.14);
-  color: #b47b08;
-  font-size: 17px;
+  color: var(--warning-fg);
+  font-size: var(--fs-18);
 }
 
 .warningDialog {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
@@ -11,7 +12,6 @@ import useUsageTracking from "@/hooks/use-usage-tracking.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import { formatDate } from "@/lib/client/format.js";
 import requestAPI from "@/lib/client/api.js";
-import { downloadCertificatePdf } from "@/lib/client/generate-certificate-pdf.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -303,7 +303,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
         setSavedRecord(savedCertificate);
         setIsGeneratingPdf(true);
         try {
-          await downloadCertificatePdf([savedCertificate]);
+          await (
+            await import("@/lib/client/generate-certificate-pdf.js")
+          ).downloadCertificatePdf([savedCertificate]);
         } catch (pdfError) {
           setFeedback({
             type: "error",
@@ -333,7 +335,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     setIsGeneratingPdf(true);
     setFeedback(null);
     try {
-      await downloadCertificatePdf([savedRecord]);
+      await (
+        await import("@/lib/client/generate-certificate-pdf.js")
+      ).downloadCertificatePdf([savedRecord]);
       router.push("/tools/certificates");
     } catch (pdfError) {
       setFeedback({
@@ -355,7 +359,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     setIsGeneratingPdf(true);
     setFeedback(null);
     try {
-      await downloadCertificatePdf([record]);
+      await (
+        await import("@/lib/client/generate-certificate-pdf.js")
+      ).downloadCertificatePdf([record]);
       setFeedback({
         type: "success",
         message: "PDF da certidão gerado e baixado com sucesso.",
@@ -397,7 +403,11 @@ function CertificateEditor({ recordId, viewOnly = false }) {
         description="Emita e mantenha Certidões de Valor Venal."
       />
       <Layout>
-        <main className={shared.container + " " + shared.containerUltraWide}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={shared.container + " " + shared.containerUltraWide}
+        >
           <section
             className={
               shared.card + " " + shared.cardUltraWide + " " + styles.card
@@ -707,18 +717,13 @@ function CertificateEditor({ recordId, viewOnly = false }) {
                           Desativado utiliza os dados do lançamento anual.
                         </small>
                       </span>
-                      <span className={styles.switchControl}>
-                        <input
-                          type="checkbox"
-                          role="switch"
-                          checked={form.is_updated}
-                          onChange={(event) =>
-                            updateField("is_updated", event.target.checked)
-                          }
-                          disabled={isSaving}
-                        />
-                        <span aria-hidden="true"></span>
-                      </span>
+                      <Switch
+                        checked={form.is_updated}
+                        onChange={(event) =>
+                          updateField("is_updated", event.target.checked)
+                        }
+                        disabled={isSaving}
+                      />
                     </label>
                     <Button
                       id="calculate-certificate-button"

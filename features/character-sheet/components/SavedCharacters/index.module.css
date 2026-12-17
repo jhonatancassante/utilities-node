@@ -18,31 +18,31 @@
 
 .panel h2 {
   margin: 0 0 10px;
-  font-size: 1.1rem;
+  font-size: var(--fs-18);
 }
 
 .counter {
   color: var(--text-secondary);
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
 }
 
 .muted {
   margin: 0 0 10px;
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
   line-height: 1.55;
 }
 
 .message {
   margin: 0 0 10px;
   color: var(--success-fg);
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
 }
 
 .error {
   margin: 0 0 10px;
   color: var(--danger);
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
 }
 
 .list {
@@ -72,13 +72,13 @@
 
 .info .muted {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-13);
 }
 
 .badge {
   margin-left: 8px;
   color: var(--accent);
-  font-size: 0.72rem;
+  font-size: var(--fs-12);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

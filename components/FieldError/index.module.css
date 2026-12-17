@@ -2,6 +2,6 @@
   display: block;
   margin-top: 6px;
   color: var(--danger-fg);
-  font-size: 13px;
+  font-size: var(--fs-13);
   line-height: 1.45;
 }

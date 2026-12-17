@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/router";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
@@ -9,6 +9,7 @@ import FieldError from "@/components/FieldError";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
+import useRecord from "@/hooks/use-record.js";
 import requestAPI from "@/lib/client/api.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -21,42 +22,19 @@ function PositionEditor({ recordId }) {
     checks: [featureCheck(requiredFeature)],
   });
   const { user } = access;
-  const [record, setRecord] = useState(null);
   const [name, setName] = useState("");
-  const [isLoadingRecord, setIsLoadingRecord] = useState(Boolean(recordId));
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [nameError, setNameError] = useState("");
   const canUpdate = user?.features?.includes("update:position");
 
-  useEffect(() => {
-    if (!recordId || !user || !user.features.includes("read:position")) {
-      return undefined;
-    }
-
-    let active = true;
-    requestAPI("/api/v1/admin/positions/" + encodeURIComponent(recordId))
-      .then((data) => {
-        if (active) {
-          setRecord(data);
-          setName(data.name);
-        }
-      })
-      .catch((requestError) => {
-        if (active) {
-          setFeedback(feedbackFromError(requestError));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoadingRecord(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [recordId, user]);
+  const { record, isLoadingRecord } = useRecord({
+    endpoint: "/api/v1/admin/positions",
+    recordId,
+    enabled: Boolean(user?.features?.includes("read:position")),
+    onLoad: (data) => setName(data.name),
+    onError: (requestError) => setFeedback(feedbackFromError(requestError)),
+  });
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -112,7 +90,7 @@ function PositionEditor({ recordId }) {
     <>
       <AppHead title={title} description="Gerencie os cargos do sistema." />
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={shared.card + " " + styles.card}>
             <AdminBackButton
               href="/admin/positions"

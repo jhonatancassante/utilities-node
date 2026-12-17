@@ -19,6 +19,12 @@
 }
 
 .social a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin: -9px;
   color: var(--text-primary);
   font-size: 1.6em;
   transition:
@@ -32,13 +38,15 @@
 }
 
 .copyright {
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 500;
   color: var(--text-secondary);
 }
 
 .attribution {
-  font-size: 11px;
+  padding-block: 14px;
+  margin-block: -14px;
+  font-size: var(--fs-12);
   color: var(--text-secondary);
   transition: color var(--transition-fast);
 }

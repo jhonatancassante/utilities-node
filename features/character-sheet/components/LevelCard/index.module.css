@@ -9,7 +9,7 @@
 
 .levelTitle {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--fs-16);
 }
 
 .levelHeading {
@@ -34,7 +34,7 @@
 .levelClass {
   margin-left: auto;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-13);
   font-weight: 400;
 }
 

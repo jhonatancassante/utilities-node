@@ -6,11 +6,11 @@
 .summary,
 .description {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: var(--fs-13);
   line-height: 1.4;
 }
 
 .error {
   color: var(--danger);
-  font-size: 0.8rem;
+  font-size: var(--fs-13);
 }

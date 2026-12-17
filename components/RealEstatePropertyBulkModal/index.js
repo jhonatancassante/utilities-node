@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
@@ -332,21 +333,16 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
         </label>
         <label className={styles.switchField}>
           <span className={shared.label}>Atualizado</span>
-          <span className={styles.switchControl}>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={isUpdated}
-              onChange={(event) => {
-                setIsUpdated(event.target.checked);
-                setRecords(null);
-                setGroupingIssues([]);
-                deleteRealEstatePropertyImportDraft().catch(() => {});
-                setError("");
-              }}
-            />
-            <span aria-hidden="true"></span>
-          </span>
+          <Switch
+            checked={isUpdated}
+            onChange={(event) => {
+              setIsUpdated(event.target.checked);
+              setRecords(null);
+              setGroupingIssues([]);
+              deleteRealEstatePropertyImportDraft().catch(() => {});
+              setError("");
+            }}
+          />
         </label>
       </div>
       <div className={styles.fileField}>

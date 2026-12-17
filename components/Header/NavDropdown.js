@@ -1,0 +1,82 @@
+// components/Header/NavDropdown.js
+// Item de navegação com link principal e botão que expande uma lista
+// (Ferramentas e Entretenimento usam o mesmo componente).
+import Link from "next/link";
+
+import styles from "./index.module.css";
+
+function NavDropdown({
+  id,
+  href,
+  icon,
+  label,
+  collapsedLabel,
+  expandedLabel,
+  isRoute,
+  isExpanded,
+  pathname,
+  asPath,
+  items,
+  onToggle,
+  onNavigate,
+}) {
+  return (
+    <li className={styles.group}>
+      <div
+        className={`${styles.splitItem} ${isRoute ? styles.navItemActive : ""}`}
+      >
+        <Link
+          href={href}
+          className={styles.navItem}
+          aria-current={pathname === href ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          <i className={`fas ${icon}`} aria-hidden="true"></i>
+          {label}
+        </Link>
+        <button
+          type="button"
+          className={styles.chevronButton}
+          aria-expanded={isExpanded}
+          aria-controls={id}
+          aria-label={isExpanded ? expandedLabel : collapsedLabel}
+          onClick={onToggle}
+        >
+          <i className="fas fa-chevron-down" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <ul
+        id={id}
+        className={`${styles.dropdown} ${isExpanded ? styles.dropdownOpen : ""}`}
+      >
+        {items.map((item) => (
+          <li key={item.slug}>
+            {item.isAvailable === false ? (
+              <span
+                className={`${styles.toolItem} ${styles.toolItemSoon}`}
+                aria-disabled="true"
+              >
+                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                <span>{item.title}</span>
+                <small className={styles.soonTag}>Em breve</small>
+              </span>
+            ) : (
+              <Link
+                href={item.href}
+                className={styles.toolItem}
+                aria-current={asPath === item.href ? "page" : undefined}
+                onClick={onNavigate}
+              >
+                <i className={`fas ${item.icon}`} aria-hidden="true"></i>
+                <span>{item.title}</span>
+              </Link>
+            )}
+          </li>
+        ))}
+      </ul>
+    </li>
+  );
+}
+
+export default NavDropdown;

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
@@ -12,6 +13,7 @@ import useAccessGate, {
   featureCheck,
 } from "@/hooks/use-access-gate.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
+import useRecord from "@/hooks/use-record.js";
 import requestAPI from "@/lib/client/api.js";
 import { hasAdminSectionAccess } from "@/models/authorization.js";
 import shared from "@/styles/shared.module.css";
@@ -252,46 +254,21 @@ function RealEstatePropertyEditor({ recordId }) {
     ],
   });
   const { user } = access;
-  const [record, setRecord] = useState(null);
   const [form, setForm] = useState(() => initialForm(null));
-  const [isLoadingRecord, setIsLoadingRecord] = useState(Boolean(recordId));
   const [isSaving, setIsSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const canUpdate = user?.features?.includes("update:real_estate_property");
 
-  useEffect(() => {
-    if (
-      !recordId ||
-      !user ||
-      !hasAdminSectionAccess(user, "real-estate-properties")
-    ) {
-      return undefined;
-    }
-    let active = true;
-    requestAPI(
-      "/api/v1/admin/real-estate-properties/" + encodeURIComponent(recordId),
-    )
-      .then((data) => {
-        if (active) {
-          setRecord(data);
-          setForm(initialForm(data));
-        }
-      })
-      .catch((requestError) => {
-        if (active) {
-          setFeedback(feedbackFromError(requestError));
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoadingRecord(false);
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [recordId, user]);
+  const { record, isLoadingRecord } = useRecord({
+    endpoint: "/api/v1/admin/real-estate-properties",
+    recordId,
+    enabled: Boolean(
+      user && hasAdminSectionAccess(user, "real-estate-properties"),
+    ),
+    onLoad: (data) => setForm(initialForm(data)),
+    onError: (requestError) => setFeedback(feedbackFromError(requestError)),
+  });
 
   function updateField(name, value, type) {
     let next = value;
@@ -431,7 +408,11 @@ function RealEstatePropertyEditor({ recordId }) {
         description="Gerencie os dados cadastrais dos imóveis."
       />
       <Layout>
-        <main className={shared.container + " " + shared.containerUltraWide}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={shared.container + " " + shared.containerUltraWide}
+        >
           <section
             className={
               shared.card + " " + shared.cardUltraWide + " " + styles.card
@@ -534,21 +515,16 @@ function RealEstatePropertyEditor({ recordId }) {
                         imóvel.
                       </small>
                     </span>
-                    <span className={styles.switchControl}>
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        checked={!form.annual}
-                        onChange={(event) =>
-                          setForm((current) => ({
-                            ...current,
-                            annual: !event.target.checked,
-                          }))
-                        }
-                        disabled={isSaving || isReadOnly}
-                      />
-                      <span aria-hidden="true"></span>
-                    </span>
+                    <Switch
+                      checked={!form.annual}
+                      onChange={(event) =>
+                        setForm((current) => ({
+                          ...current,
+                          annual: !event.target.checked,
+                        }))
+                      }
+                      disabled={isSaving || isReadOnly}
+                    />
                   </label>
                 </div>
                 <div className={styles.actions}>

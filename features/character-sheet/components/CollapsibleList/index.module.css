@@ -5,7 +5,7 @@
 
 .group h4 {
   margin: 0 0 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
 }
 
 .group h4 span {
@@ -73,14 +73,14 @@
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.72rem;
+  font-size: var(--fs-12);
   font-weight: 650;
 }
 
 .content {
   padding: 0 12px 12px;
   color: var(--text-secondary);
-  font-size: 0.86rem;
+  font-size: var(--fs-14);
   line-height: 1.55;
 }
 
@@ -101,5 +101,5 @@
 .muted {
   margin: 0;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: var(--fs-14);
 }

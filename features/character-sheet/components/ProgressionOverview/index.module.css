@@ -7,7 +7,7 @@
 
 .skillProgression h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-16);
 }
 
 .skillGrid {
@@ -28,21 +28,21 @@
 
 .skillGrid span {
   overflow-wrap: anywhere;
-  font-size: 0.78rem;
+  font-size: var(--fs-12);
 }
 
 .skillGrid strong {
-  font-size: 0.85rem;
+  font-size: var(--fs-14);
   font-variant-numeric: tabular-nums;
 }
 
 .skillGrid small {
   grid-column: 1 / -1;
   color: var(--text-secondary);
-  font-size: 0.68rem;
+  font-size: var(--fs-12);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 768px) {
   .skillGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -65,11 +65,11 @@
 
 .terrainBonuses h3 {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
 }
 
 .terrainBonuses > span {
-  font-size: 0.8rem;
+  font-size: var(--fs-13);
 }
 
 .skillHeading {

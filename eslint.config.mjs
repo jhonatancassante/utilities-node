@@ -49,6 +49,14 @@ export default defineConfig([
     files: ["**/*.css"],
     plugins: { css },
     language: "css/css",
+    languageOptions: {
+      // `composes` é a propriedade de CSS Modules para reaproveitar classes.
+      customSyntax: {
+        properties: {
+          composes: "<custom-ident>+ [from <string>]?",
+        },
+      },
+    },
     extends: ["css/recommended"],
     rules: {
       ...css.configs.recommended.rules,

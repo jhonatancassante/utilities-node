@@ -21,7 +21,7 @@
 .value {
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: var(--fs-12);
 }
 
 .barArea {
@@ -44,6 +44,6 @@
 
 .label {
   color: var(--text-faint);
-  font-size: 0.78rem;
+  font-size: var(--fs-12);
   text-transform: capitalize;
 }

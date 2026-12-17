@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
 import AccessFallback from "@/components/AccessFallback";
 import AppHead from "@/components/AppHead";
@@ -320,7 +321,11 @@ function RealEstatePropertiesPage() {
         description="Gerencie os dados cadastrais dos imóveis."
       />
       <Layout>
-        <main className={shared.container + " " + shared.containerUltraWide}>
+        <main
+          id="conteudo"
+          tabIndex={-1}
+          className={shared.container + " " + shared.containerUltraWide}
+        >
           <section
             className={
               shared.card + " " + shared.cardUltraWide + " " + styles.card
@@ -396,18 +401,13 @@ function RealEstatePropertiesPage() {
                 </label>
                 <label className={styles.switchField}>
                   <span className={shared.label}>Atualizado</span>
-                  <span className={styles.switchControl}>
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      checked={updatedFilter}
-                      onChange={(event) => {
-                        setUpdatedFilter(event.target.checked);
-                        pagination.resetPage();
-                      }}
-                    />
-                    <span aria-hidden="true"></span>
-                  </span>
+                  <Switch
+                    checked={updatedFilter}
+                    onChange={(event) => {
+                      setUpdatedFilter(event.target.checked);
+                      pagination.resetPage();
+                    }}
+                  />
                 </label>
               </div>
               {canCreate && (

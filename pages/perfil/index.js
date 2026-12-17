@@ -37,7 +37,7 @@ function ProfilePage() {
         description="Consulte e atualize os dados da sua conta."
       />
       <Layout>
-        <main className={shared.container}>
+        <main id="conteudo" tabIndex={-1} className={shared.container}>
           {isLoading || (!user && !error) ? (
             <section
               className={`${shared.card} ${styles.card}`}

@@ -1,0 +1,29 @@
+/* styles/audit.module.css
+   Estilos comuns das páginas de auditoria. */
+
+.summary > div {
+  display: grid;
+  gap: 5px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  text-align: center;
+}
+
+.summary strong {
+  color: var(--text-primary);
+  font-size: var(--fs-24);
+  font-variant-numeric: tabular-nums;
+}
+
+.summary span,
+.footnote {
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+}
+
+.footnote {
+  margin-top: 16px;
+  line-height: 1.5;
+}

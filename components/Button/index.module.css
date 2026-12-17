@@ -8,8 +8,8 @@
   gap: 8px;
   border: none;
   border-radius: var(--radius-md);
-  color: #ffffff;
-  font-size: 16px;
+  color: var(--on-accent);
+  font-size: var(--fs-16);
   font-weight: 600;
   cursor: pointer;
   transition:
@@ -44,14 +44,16 @@
 
 .danger {
   background-color: var(--danger);
+  color: var(--on-danger);
 }
 
 .danger:hover {
-  background-color: #b92e32;
+  background-color: var(--danger-hover);
 }
 
 .success {
   background-color: var(--success-solid);
+  color: var(--on-success);
 }
 
 .success:hover {
@@ -78,7 +80,7 @@
   border: 1px solid var(--border-color);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 14px;
+  font-size: var(--fs-14);
 }
 
 .delete:hover,
@@ -110,9 +112,4 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-}
-
-/* No tema escuro o acento é claro: texto escuro mantém o contraste. */
-:global([data-theme="dark"]) .primary {
-  color: #0b1526;
 }

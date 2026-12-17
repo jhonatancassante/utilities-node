@@ -9,14 +9,14 @@
 
 .cpfInput {
   font-family: var(--font-mono);
-  font-size: 1.2rem;
+  font-size: var(--fs-20);
   text-align: center;
   letter-spacing: 1px;
 }
 
 .cpfInput.valid {
   border-color: var(--success);
-  background-color: var(--success-soft);
+  background-color: var(--success-bg);
 }
 
 .cpfInput.invalid {
@@ -27,7 +27,7 @@
 .status {
   min-height: 22px;
   margin-top: 8px;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
   font-weight: 700;
   text-align: center;
 }
@@ -66,12 +66,12 @@
   margin: 0 0 12px;
   color: var(--accent);
   font-family: var(--font-display);
-  font-size: 1.1rem;
+  font-size: var(--fs-18);
 }
 
 .verifierBox p {
   margin: 0 0 12px;
-  font-size: 0.95rem;
+  font-size: var(--fs-15);
 }
 
 .correctCpf {
@@ -82,7 +82,7 @@
   background: var(--bg-card);
   color: var(--success);
   font-family: var(--font-mono);
-  font-size: 1.3rem;
+  font-size: var(--fs-20);
   font-weight: 700;
 }
 
@@ -94,7 +94,7 @@
 .results h2 {
   margin: 0 0 14px;
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: var(--fs-16);
 }
 
 .resultsList {
@@ -124,7 +124,7 @@
 
 .resultCpf {
   font-family: var(--font-mono);
-  font-size: 1.05rem;
+  font-size: var(--fs-16);
 }
 
 .badge,
@@ -134,17 +134,17 @@
   border-radius: 999px;
   background: var(--info-bg);
   color: var(--accent);
-  font-size: 0.75rem;
+  font-size: var(--fs-12);
   font-weight: 600;
 }
 
 .originalCpf {
-  background: var(--success-soft);
+  background: var(--success-bg);
 }
 
 .originalBadge {
-  background: var(--success);
-  color: #fff;
+  background: var(--success-solid);
+  color: var(--on-success);
 }
 
 .empty {
@@ -163,7 +163,7 @@
   }
 
   .correctCpf {
-    font-size: 1.05rem;
+    font-size: var(--fs-16);
     padding: 6px 10px;
   }
 }

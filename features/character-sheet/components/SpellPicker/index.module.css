@@ -7,7 +7,7 @@
 
 .spellSection h3 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--fs-16);
 }
 
 .spellClass {
@@ -20,7 +20,7 @@
 
 .spellClass h4 {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--fs-14);
 }
 
 .spellGrid {
