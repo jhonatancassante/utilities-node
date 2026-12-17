@@ -143,7 +143,7 @@
 }
 
 .originalBadge {
-  background: var(--success);
+  background: var(--success-solid);
   color: #fff;
 }
 

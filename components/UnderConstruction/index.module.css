@@ -82,7 +82,7 @@
   padding: 4px 9px;
   border: 1px solid var(--accent-hover);
   border-radius: var(--radius-sm);
-  color: #ffffff;
+  color: var(--on-accent);
   background: var(--accent);
   box-shadow: var(--shadow-md);
   font-family: var(--font-mono);

@@ -189,7 +189,7 @@
 .cropActions button:last-child {
   border-color: var(--accent);
   background: var(--accent);
-  color: #ffffff;
+  color: var(--on-accent);
 }
 
 .cropActions button:hover {
