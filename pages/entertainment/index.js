@@ -1,14 +1,22 @@
+import { useState } from "react";
 import Link from "next/link";
 
 import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
 import { getVisibleEntertainmentApps } from "@/configs/entertainment.js";
 import useUser from "@/hooks/use-user.js";
+import { filterBySearch } from "@/lib/client/search.js";
 import styles from "./index.module.css";
 
 function EntertainmentPage() {
+  const [query, setQuery] = useState("");
   const { user } = useUser();
-  const entertainmentApps = getVisibleEntertainmentApps(user);
+  const visibleApps = getVisibleEntertainmentApps(user);
+  const trimmedQuery = query.trim();
+  const entertainmentApps = filterBySearch(visibleApps, trimmedQuery, (app) => [
+    app.title,
+    app.description,
+  ]);
   return (
     <>
       <AppHead
@@ -33,11 +41,33 @@ function EntertainmentPage() {
                 <span className={styles.sectionEyebrow}>Experiências</span>
                 <h2 id="apps-title">Escolha sua próxima aventura</h2>
               </div>
-              <span className={styles.count}>
-                {entertainmentApps.length}{" "}
-                {entertainmentApps.length === 1 ? "aplicação" : "aplicações"}
+              <span className={styles.count} role="status">
+                {trimmedQuery
+                  ? `${entertainmentApps.length} de ${visibleApps.length} ${
+                      visibleApps.length === 1 ? "aplicação" : "aplicações"
+                    }`
+                  : `${visibleApps.length} ${
+                      visibleApps.length === 1 ? "aplicação" : "aplicações"
+                    }`}
               </span>
             </div>
+
+            <label className={styles.search}>
+              Buscar entretenimento
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Ex.: Pokémon, personagem, Magic"
+                autoComplete="off"
+              />
+            </label>
+
+            {trimmedQuery && !entertainmentApps.length && (
+              <p className={styles.emptyResult}>
+                Nenhuma aplicação encontrada para “{trimmedQuery}”.
+              </p>
+            )}
 
             <ul className={styles.grid}>
               {entertainmentApps.map((app) => (

@@ -158,7 +158,7 @@ O cadastro recebe `read:activation_token`; após ativação, recebe `create:sess
 - `pages/status` apresenta o painel alimentado por SWR, com atualização a cada cinco segundos. Como a página é aberta da administração, de um link ou digitando o endereço, ela tem um botão "Voltar à página anterior" que usa o histórico do navegador (`goBack` em `lib/client/navigation.js`) e, em uma aba nova sem histórico, leva à página inicial.
 - `pages/cadastro`, `pages/login`, `pages/login/recover` e `pages/perfil` cobrem cadastro, ativação, login, recuperação de senha e edição do perfil (inclusive foto, enviada ao Cloudinary por `lib/server/cloudinary.js`).
 - `pages/admin/*` reúne as seções do painel (usuários, features, migrations, auditoria, valores venais, imóveis, cargos), registradas em `configs/admin.js`.
-- `pages/entertainment/*` reúne as aplicações de entretenimento, registradas em `configs/entertainment.js` (ver [Adicionando entretenimento](adicionando-entretenimento.md)).
+- `pages/entertainment/*` reúne as aplicações de entretenimento, registradas em `configs/entertainment.js` (ver [Adicionando entretenimento](adicionando-entretenimento.md)). A página `/entertainment` tem a mesma busca do catálogo de ferramentas, por título e descrição, sem diferenciar acento ou maiúsculas (`filterBySearch` em `lib/client/search.js`, compartilhada com `/tools` e com a lista de usuários da administração).
 - Componentes de apoio da administração: `DataTable`, `Pagination`, `Modal`, `Breadcrumb`, `AccessFallback` (com o hook `useAccessGate`) e `PasswordField`.
 - `pages/diario-oficial/edicao-0012026` apresenta a edição 001/2026 do Diário Oficial em um leitor PDF do navegador, com opção de download e metadados `noindex, nofollow`.
 

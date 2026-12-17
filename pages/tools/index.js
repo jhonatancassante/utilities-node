@@ -5,14 +5,8 @@ import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
 import { tools } from "@/configs/tools.js";
 import useUser from "@/hooks/use-user.js";
+import { filterBySearch } from "@/lib/client/search.js";
 import styles from "./index.module.css";
-
-function normalize(text) {
-  return text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-}
 
 function Home() {
   const [query, setQuery] = useState("");
@@ -22,14 +16,11 @@ function Home() {
       !tool.requiredFeature || user?.features?.includes(tool.requiredFeature),
   );
 
-  const normalizedQuery = normalize(query.trim());
-  const filteredTools = normalizedQuery
-    ? visibleTools.filter((tool) =>
-        normalize(`${tool.title} ${tool.description}`).includes(
-          normalizedQuery,
-        ),
-      )
-    : visibleTools;
+  const trimmedQuery = query.trim();
+  const filteredTools = filterBySearch(visibleTools, trimmedQuery, (tool) => [
+    tool.title,
+    tool.description,
+  ]);
 
   return (
     <>
@@ -54,7 +45,7 @@ function Home() {
                 </h2>
               </div>
               <span className={styles.count} role="status">
-                {normalizedQuery
+                {trimmedQuery
                   ? `${filteredTools.length} de ${visibleTools.length} ferramentas`
                   : `${visibleTools.length} ferramentas`}
               </span>
@@ -71,9 +62,9 @@ function Home() {
               />
             </label>
 
-            {normalizedQuery && !filteredTools.length && (
+            {trimmedQuery && !filteredTools.length && (
               <p className={styles.emptyResult}>
-                Nenhuma ferramenta encontrada para “{query.trim()}”.
+                Nenhuma ferramenta encontrada para “{trimmedQuery}”.
               </p>
             )}
 

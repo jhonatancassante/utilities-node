@@ -9,7 +9,6 @@ describe("catálogo de ferramentas", () => {
     expect(js).toContain('type="search"');
     expect(js).toContain("Buscar ferramenta");
     expect(js).toContain('role="status"');
-    expect(js).toContain('.normalize("NFD")');
   });
 
   test("os cartões ficam compactos no celular", () => {

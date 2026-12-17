@@ -1,4 +1,8 @@
-import { matchesSearch, normalizeSearchText } from "@/lib/client/search.js";
+import {
+  filterBySearch,
+  matchesSearch,
+  normalizeSearchText,
+} from "@/lib/client/search.js";
 
 describe("lib/client/search.js", () => {
   describe(".normalizeSearchText()", () => {
@@ -35,6 +39,38 @@ describe("lib/client/search.js", () => {
 
     test("Com campos vazios", () => {
       expect(matchesSearch([undefined, null, "Ana"], "ana")).toBe(true);
+    });
+  });
+
+  describe(".filterBySearch()", () => {
+    const apps = [
+      { title: "Coleção do Pokémon TCG Pocket", description: "Cartas" },
+      { title: "Criador de Personagens", description: "Ficha de Tormenta20" },
+      { title: "Criador de Aventuras de Magic", description: "Cinco cartas" },
+    ];
+    const getFields = (app) => [app.title, app.description];
+
+    test("Com busca vazia", () => {
+      expect(filterBySearch(apps, "", getFields)).toEqual(apps);
+    });
+
+    test("Com termo no título, sem diferenciar acento", () => {
+      expect(filterBySearch(apps, "pokemon", getFields)).toEqual([apps[0]]);
+    });
+
+    test("Com termo na descrição", () => {
+      expect(filterBySearch(apps, "tormenta", getFields)).toEqual([apps[1]]);
+    });
+
+    test("Com termo em mais de um item", () => {
+      expect(filterBySearch(apps, "cartas", getFields)).toEqual([
+        apps[0],
+        apps[2],
+      ]);
+    });
+
+    test("Com termo que não existe", () => {
+      expect(filterBySearch(apps, "xadrez", getFields)).toEqual([]);
     });
   });
 });
