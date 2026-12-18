@@ -25,7 +25,7 @@ async function getPdfPageSizes(bytes) {
 }
 
 describe("features/pdf-merger/lib/pdf.js", () => {
-  describe("addPdfFiles()", () => {
+  describe(".addPdfFiles()", () => {
     test("Aceita arquivos PDF com extensão em qualquer caixa", () => {
       const result = addPdfFiles(
         [],
@@ -63,7 +63,7 @@ describe("features/pdf-merger/lib/pdf.js", () => {
     });
   });
 
-  describe("sortPdfFiles()", () => {
+  describe(".sortPdfFiles()", () => {
     test("Ordena nomes alfabeticamente com comparação numérica natural", () => {
       const files = [
         { name: "arquivo10.pdf" },
@@ -80,7 +80,7 @@ describe("features/pdf-merger/lib/pdf.js", () => {
     });
   });
 
-  describe("mergePdfFiles()", () => {
+  describe(".mergePdfFiles()", () => {
     test("Unifica PDFs em ordem natural e adiciona páginas em branco por arquivo ímpar", async () => {
       const files = [
         await createPdfFile("arquivo10.pdf", [[300, 400]]),

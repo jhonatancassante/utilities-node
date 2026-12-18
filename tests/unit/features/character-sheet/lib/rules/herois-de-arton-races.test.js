@@ -62,43 +62,47 @@ const duendeSelections = (overrides = {}) => ({
   ...overrides,
 });
 
-describe("features/character-sheet/lib/rules (Heróis de Arton: raças)", () => {
-  test("as cinco raças usam os ids reservados em Deuses de Arton", () => {
-    for (const id of ["duende", "eiradaan", "galokk", "half-elf", "satyr"]) {
-      expect(races[id].source).toBe(SOURCE_HEROES_OF_ARTON);
-    }
-    expect(canChooseDeity({ deityId: "nimb", raceId: "duende" }).eligible).toBe(
-      true,
-    );
-    expect(
-      canChooseDeity({ deityId: "khalmyr", raceId: "duende" }).eligible,
-    ).toBe(false);
-    expect(
-      canChooseDeity({
-        deityId: "lena",
-        raceId: "eiradaan",
-        gender: "female",
-      }).eligible,
-    ).toBe(true);
-    expect(
-      canChooseDeity({ deityId: "arsenal", raceId: "galokk" }).eligible,
-    ).toBe(true);
-    expect(canChooseDeity({ deityId: "marah", raceId: "satyr" }).eligible).toBe(
-      true,
-    );
-    expect(
-      canChooseDeity({ deityId: "khalmyr", raceId: "half-elf" }).eligible,
-    ).toBe(true);
+describe("features/character-sheet/lib/rules/choices.js", () => {
+  describe(".canChooseDeity()", () => {
+    test("as cinco raças usam os ids reservados em Deuses de Arton", () => {
+      for (const id of ["duende", "eiradaan", "galokk", "half-elf", "satyr"]) {
+        expect(races[id].source).toBe(SOURCE_HEROES_OF_ARTON);
+      }
+      expect(
+        canChooseDeity({ deityId: "nimb", raceId: "duende" }).eligible,
+      ).toBe(true);
+      expect(
+        canChooseDeity({ deityId: "khalmyr", raceId: "duende" }).eligible,
+      ).toBe(false);
+      expect(
+        canChooseDeity({
+          deityId: "lena",
+          raceId: "eiradaan",
+          gender: "female",
+        }).eligible,
+      ).toBe(true);
+      expect(
+        canChooseDeity({ deityId: "arsenal", raceId: "galokk" }).eligible,
+      ).toBe(true);
+      expect(
+        canChooseDeity({ deityId: "marah", raceId: "satyr" }).eligible,
+      ).toBe(true);
+      expect(
+        canChooseDeity({ deityId: "khalmyr", raceId: "half-elf" }).eligible,
+      ).toBe(true);
+    });
   });
 
-  test("o duende tem doze presentes e cada um tem poder de raça", () => {
-    expect(DUENDE_GIFT_IDS).toHaveLength(12);
-    for (const id of DUENDE_GIFT_IDS) {
-      expect(racePowers[id].raceId).toBe("duende");
-    }
+  describe("DUENDE_GIFT_IDS", () => {
+    test("o duende tem doze presentes e cada um tem poder de raça", () => {
+      expect(DUENDE_GIFT_IDS).toHaveLength(12);
+      for (const id of DUENDE_GIFT_IDS) {
+        expect(racePowers[id].raceId).toBe("duende");
+      }
+    });
   });
 
-  describe("duende", () => {
+  describe(".validateLevelRacePower()", () => {
     test("tamanho define deslocamento, tamanho e o -1 em atributo", () => {
       expect(resolveDuende(races.duende, { duendeSize: "tiny" })).toMatchObject(
         {
@@ -249,7 +253,7 @@ describe("features/character-sheet/lib/rules (Heróis de Arton: raças)", () => 
     });
   });
 
-  describe("eiradaan, galokk, meio-elfo e sátiro", () => {
+  describe(".calculateSkillBonus()", () => {
     test("eiradaan: Sabedoria +2, Carisma +1, Força –1; Misticismo usa Sabedoria", () => {
       const result = raceDraft("eiradaan");
 

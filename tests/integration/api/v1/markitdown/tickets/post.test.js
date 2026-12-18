@@ -1,6 +1,5 @@
 import database from "@/infra/database.js";
 import { getMonthlyQuotaBytes } from "@/configs/markitdown.js";
-import { verifyTicket } from "@/lib/server/markitdown-ticket.js";
 import orchestrator from "@/tests/orchestrator";
 
 const MEGABYTE = 1024 * 1024;
@@ -15,6 +14,14 @@ beforeAll(async () => {
 beforeEach(async () => {
   await database.query("DELETE FROM markitdown_monthly_usage;");
 });
+
+// O servidor (`next dev`) pode assinar com outro segredo que o do processo do
+// Jest (.env.development x .env.test); a assinatura é coberta pelos testes
+// unitários, então aqui só se lê o conteúdo do tíquete.
+function readTicketPayload(ticket) {
+  const [encodedPayload] = ticket.split(".");
+  return JSON.parse(Buffer.from(encodedPayload, "base64url").toString());
+}
 
 const url = () => `${orchestrator.API_URL}/markitdown/tickets`;
 
@@ -109,7 +116,7 @@ describe("POST /api/v1/markitdown/tickets", () => {
         }),
       });
 
-      const payload = verifyTicket(responseBody.ticket);
+      const payload = readTicketPayload(responseBody.ticket);
 
       expect(payload).toEqual(
         expect.objectContaining({

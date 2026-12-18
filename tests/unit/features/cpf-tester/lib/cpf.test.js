@@ -6,7 +6,7 @@ import {
 } from "@/features/cpf-tester/lib/cpf.js";
 
 describe("features/cpf-tester/lib/cpf.js", () => {
-  describe("formatCpf()", () => {
+  describe(".formatCpf()", () => {
     test("Formata um CPF completo", () => {
       expect(formatCpf("52998224725")).toBe("529.982.247-25");
     });
@@ -26,7 +26,7 @@ describe("features/cpf-tester/lib/cpf.js", () => {
     });
   });
 
-  describe("calculateVerifiers()", () => {
+  describe(".calculateVerifiers()", () => {
     test("Calcula os dígitos verificadores conhecidos", () => {
       expect(calculateVerifiers("529982247")).toBe("25");
     });
@@ -37,7 +37,7 @@ describe("features/cpf-tester/lib/cpf.js", () => {
     });
   });
 
-  describe("isValidCpf()", () => {
+  describe(".isValidCpf()", () => {
     test("Reconhece um CPF válido", () => {
       expect(isValidCpf("52998224725")).toBe(true);
     });
@@ -57,7 +57,7 @@ describe("features/cpf-tester/lib/cpf.js", () => {
     });
   });
 
-  describe("generateCpfVariations()", () => {
+  describe(".generateCpfVariations()", () => {
     test("Inclui o CPF original quando ele já é válido", () => {
       const variations = generateCpfVariations("52998224725");
 

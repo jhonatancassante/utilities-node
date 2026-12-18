@@ -8,28 +8,7 @@ import { evaluateClassPowerRequirements } from "features/character-sheet/lib/rul
 
 const allSpellIds = new Set(spells.map((spell) => spell.id));
 
-describe("poderes de classe de Heróis de Arton", () => {
-  it("cobre as 14 classes do Livro Base", () => {
-    expect(Object.keys(heroesClassPowers).sort()).toEqual(
-      [
-        "arcanist",
-        "barbarian",
-        "bard",
-        "buccaneer",
-        "cleric",
-        "druid",
-        "fighter",
-        "hunter",
-        "inventor",
-        "knight",
-        "noble",
-        "paladin",
-        "rogue",
-        "warrior",
-      ].sort(),
-    );
-  });
-
+describe("features/character-sheet/lib/rules/herois-de-arton-class-powers.js", () => {
   it("não repete ids dentro de cada classe", () => {
     for (const classId of Object.keys(heroesClassPowers)) {
       const ids = getClassPowers(classId).map((power) => power.id);

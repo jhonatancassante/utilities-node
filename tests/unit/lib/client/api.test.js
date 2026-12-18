@@ -6,7 +6,7 @@ describe("lib/client/api.js", () => {
     jest.restoreAllMocks();
   });
 
-  describe("requestAPI()", () => {
+  describe(".requestAPI()", () => {
     test("Realiza uma requisição e retorna a resposta JSON", async () => {
       const responseBody = { id: "user-id", username: "jhow" };
       jest.spyOn(globalThis, "fetch").mockResolvedValue({

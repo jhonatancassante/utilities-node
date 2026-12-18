@@ -1,8 +1,11 @@
 // pages/status/index.js
+import { useRouter } from "next/router";
 import useSWR from "swr";
+import AdminBackButton from "@/components/AdminBackButton";
 import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
 import headConfigs from "@/configs/head.js";
+import { goBack } from "@/lib/client/navigation.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -15,6 +18,7 @@ async function fetchAPI(key) {
 }
 
 function StatusPage() {
+  const router = useRouter();
   const { isLoading, data, error } = useSWR("/api/v1/status", fetchAPI, {
     refreshInterval: 5000,
   });
@@ -41,6 +45,11 @@ function StatusPage() {
       <Layout>
         <main id="conteudo" tabIndex={-1} className={shared.container}>
           <section className={`${shared.card} ${styles.card}`}>
+            <AdminBackButton
+              label="Voltar à página anterior"
+              onClick={() => goBack(router)}
+            />
+
             <div style={{ textAlign: "center" }}>
               <h1>Status do Sistema</h1>
               <span className={`${shared.badge} ${statusBadgeClass}`}>

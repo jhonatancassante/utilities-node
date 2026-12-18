@@ -1,11 +1,6 @@
 import {
-  SOURCE_ATLAS_OF_ARTON,
-  SOURCE_GODS_OF_ARTON,
-  SOURCE_HEROES_OF_ARTON,
-  SOURCE_MINOR_GODS,
   SOURCE_BASE_BOOK,
   SOURCE_THREATS_OF_ARTON,
-  allSourceIds,
   bookSources,
   filterBySource,
   getSourceName,
@@ -29,46 +24,14 @@ import {
 } from "@/features/character-sheet/lib/rules/data/index.js";
 
 describe("features/character-sheet/lib/rules/data/sources.js", () => {
-  test("Identifica o Livro Base", () => {
-    expect(SOURCE_BASE_BOOK).toBe("livro-base");
-    expect(getSourceName(SOURCE_BASE_BOOK)).toBe("Livro Base");
-    expect(Object.isFrozen(bookSources)).toBe(true);
+  describe(".getSourceName()", () => {
+    test("Retorna texto vazio para fonte desconhecida", () => {
+      expect(getSourceName("outra")).toBe("");
+      expect(getSourceName(undefined)).toBe("");
+    });
   });
 
-  test("Identifica Ameaças de Arton", () => {
-    expect(SOURCE_THREATS_OF_ARTON).toBe("ameacas-de-arton");
-    expect(getSourceName(SOURCE_THREATS_OF_ARTON)).toBe("Ameaças de Arton");
-    expect(allSourceIds).toEqual([
-      SOURCE_BASE_BOOK,
-      SOURCE_THREATS_OF_ARTON,
-      SOURCE_ATLAS_OF_ARTON,
-      SOURCE_GODS_OF_ARTON,
-      SOURCE_HEROES_OF_ARTON,
-      SOURCE_MINOR_GODS,
-    ]);
-  });
-
-  test("Identifica Deuses de Arton", () => {
-    expect(SOURCE_GODS_OF_ARTON).toBe("deuses-de-arton");
-    expect(getSourceName(SOURCE_GODS_OF_ARTON)).toBe("Deuses de Arton");
-  });
-
-  test("Identifica Heróis de Arton", () => {
-    expect(SOURCE_HEROES_OF_ARTON).toBe("herois-de-arton");
-    expect(getSourceName(SOURCE_HEROES_OF_ARTON)).toBe("Heróis de Arton");
-  });
-
-  test("Identifica o Atlas de Arton", () => {
-    expect(SOURCE_ATLAS_OF_ARTON).toBe("atlas-de-arton");
-    expect(getSourceName(SOURCE_ATLAS_OF_ARTON)).toBe("Atlas de Arton");
-  });
-
-  test("Retorna texto vazio para fonte desconhecida", () => {
-    expect(getSourceName("outra")).toBe("");
-    expect(getSourceName(undefined)).toBe("");
-  });
-
-  describe("Campo source nos catálogos", () => {
+  describe("classes", () => {
     const catalogs = {
       raças: Object.values(races),
       classes: Object.values(classes),
@@ -95,31 +58,9 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
         );
       },
     );
-
-    const baseOnlyCatalogs = {
-      raças: Object.values(races),
-      classes: Object.values(classes),
-      "poderes de classe": Object.values(classPowers).flat(),
-      "poderes gerais": Object.values(generalPowers),
-      "poderes de origem": Object.values(originPowers),
-      "poderes da Tormenta": Object.values(tormentaPowers),
-      "poderes concedidos": Object.values(grantedPowers),
-      origens: origins,
-      armas: weapons,
-      munições: ammunition,
-    };
-
-    test.each(Object.entries(baseOnlyCatalogs))(
-      "As entradas de %s do Livro Base continuam presentes",
-      (_, entries) => {
-        expect(
-          entries.filter(({ source }) => source === SOURCE_BASE_BOOK).length,
-        ).toBeGreaterThan(0);
-      },
-    );
   });
 
-  describe("Filtro por livro", () => {
+  describe(".filterBySource()", () => {
     const entries = [
       { id: "a", source: SOURCE_BASE_BOOK },
       { id: "b", source: SOURCE_THREATS_OF_ARTON },

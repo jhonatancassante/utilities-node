@@ -9,10 +9,13 @@ import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
 import Modal from "@/components/Modal";
 import Layout from "@/components/Layout";
+import Pagination from "@/components/Pagination";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
+import usePagination from "@/hooks/use-pagination.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import { formatDateTime } from "@/lib/client/format.js";
+import { matchesSearch } from "@/lib/client/search.js";
 import requestAPI from "@/lib/client/api.js";
 import {
   validateEmail,
@@ -33,10 +36,53 @@ function AdminUsersPage() {
   });
   const { user, setUser } = access;
   const [searchTerm, setSearchTerm] = useState("");
-  const [results, setResults] = useState([]);
+  const [allUsers, setAllUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [isSearching, setIsSearching] = useState(false);
+  const [isLoadingList, setIsLoadingList] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const canListUsers = Boolean(user) && hasAdminSectionAccess(user, "users");
+
+  const filteredUsers = useMemo(
+    () =>
+      allUsers.filter((listedUser) =>
+        matchesSearch(
+          [listedUser.username, listedUser.name, listedUser.email],
+          searchTerm,
+        ),
+      ),
+    [allUsers, searchTerm],
+  );
+  const pagination = usePagination(filteredUsers);
+
+  useEffect(() => {
+    if (!canListUsers) {
+      return undefined;
+    }
+
+    let active = true;
+
+    setIsLoadingList(true);
+    requestAPI("/api/v1/admin/users")
+      .then((users) => {
+        if (active) {
+          setAllUsers(users);
+        }
+      })
+      .catch((requestError) => {
+        if (active) {
+          setFeedback({ id: 1, ...feedbackFromError(requestError) });
+        }
+      })
+      .finally(() => {
+        if (active) {
+          setIsLoadingList(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [canListUsers]);
 
   useEffect(() => {
     if (feedback?.type !== "success") {
@@ -52,42 +98,9 @@ function AdminUsersPage() {
     return () => clearTimeout(timeoutId);
   }, [feedback]);
 
-  async function handleSearch(event) {
-    event.preventDefault();
-    const normalizedSearch = searchTerm.trim();
-
-    if (normalizedSearch.length < 2) {
-      setFeedback((current) => ({
-        id: (current?.id ?? 0) + 1,
-        type: "error",
-        message: "Informe ao menos dois caracteres para pesquisar.",
-      }));
-      return;
-    }
-
-    setIsSearching(true);
-    setFeedback(null);
-    setSelectedUser(null);
-
-    try {
-      const users = await requestAPI(
-        `/api/v1/admin/users?search=${encodeURIComponent(normalizedSearch)}`,
-      );
-      setResults(users);
-      if (users.length === 0) {
-        setFeedback({
-          type: "info",
-          message: "Nenhum usuário foi encontrado para essa pesquisa.",
-        });
-      }
-    } catch (requestError) {
-      setFeedback((current) => ({
-        id: (current?.id ?? 0) + 1,
-        ...feedbackFromError(requestError),
-      }));
-    } finally {
-      setIsSearching(false);
-    }
+  function handleFilterChange(event) {
+    setSearchTerm(event.target.value);
+    pagination.resetPage();
   }
 
   async function handleSelectUser(username) {
@@ -143,8 +156,8 @@ function AdminUsersPage() {
 
   async function handleBanStatusChanged(updatedUser, successMessage) {
     setSelectedUser(updatedUser);
-    setResults((currentResults) =>
-      currentResults.map((result) =>
+    setAllUsers((currentUsers) =>
+      currentUsers.map((result) =>
         result.id === updatedUser.id
           ? {
               ...result,
@@ -166,7 +179,7 @@ function AdminUsersPage() {
 
   async function handleUserUpdated(updatedUser) {
     setSelectedUser(null);
-    setIsSearching(true);
+    setIsLoadingList(true);
     setFeedback(null);
 
     try {
@@ -179,10 +192,8 @@ function AdminUsersPage() {
         }
       }
 
-      const refreshedUsers = await requestAPI(
-        `/api/v1/admin/users?search=${encodeURIComponent(searchTerm.trim())}`,
-      );
-      setResults(refreshedUsers);
+      const refreshedUsers = await requestAPI("/api/v1/admin/users");
+      setAllUsers(refreshedUsers);
       setFeedback({
         type: "success",
         message: "Alterações salvas e lista de usuários atualizada.",
@@ -190,7 +201,7 @@ function AdminUsersPage() {
     } catch (requestError) {
       setFeedback(feedbackFromError(requestError));
     } finally {
-      setIsSearching(false);
+      setIsLoadingList(false);
     }
   }
 
@@ -222,14 +233,18 @@ function AdminUsersPage() {
               <span className={shared.badge}>ADMINISTRAÇÃO</span>
               <h1>Gerenciar usuários</h1>
               <p className={styles.description}>
-                Pesquise por nome, nome de usuário ou e-mail para consultar e
-                alterar os dados e as permissões de uma conta.
+                Veja todas as contas cadastradas e filtre por nome, nome de
+                usuário ou e-mail para consultar e alterar os dados e as
+                permissões de uma conta.
               </p>
             </header>
 
-            <form className={styles.searchForm} onSubmit={handleSearch}>
+            <form
+              className={styles.searchForm}
+              onSubmit={(event) => event.preventDefault()}
+            >
               <label className={shared.label} htmlFor="user-search">
-                Pesquisar usuário
+                Filtrar usuários
               </label>
               <div className={styles.searchControls}>
                 <input
@@ -238,16 +253,13 @@ function AdminUsersPage() {
                   type="search"
                   placeholder="Nome, nome de usuário ou e-mail"
                   value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  disabled={isSearching}
+                  onChange={handleFilterChange}
+                  autoComplete="off"
                 />
-                <Button type="submit" icon="fa-search" disabled={isSearching}>
-                  {isSearching ? "Pesquisando..." : "Pesquisar"}
-                </Button>
               </div>
               <small className={styles.hint}>
-                Digite pelo menos dois caracteres. A pesquisa retorna até 10
-                resultados.
+                A lista é filtrada enquanto você digita, sem diferenciar
+                maiúsculas, minúsculas e acentos.
               </small>
             </form>
 
@@ -262,17 +274,30 @@ function AdminUsersPage() {
               </StatusMessage>
             )}
 
-            {results.length > 0 && (
+            {isLoadingList && allUsers.length === 0 && (
+              <p role="status">Carregando usuários...</p>
+            )}
+
+            {allUsers.length > 0 && (
               <section
                 className={styles.results}
-                aria-label="Resultados da pesquisa"
+                aria-label="Lista de usuários"
               >
                 <div className={styles.sectionHeading}>
-                  <h2>Resultados</h2>
-                  <span>{results.length} usuário(s)</span>
+                  <h2>Usuários</h2>
+                  <span role="status">
+                    {searchTerm.trim()
+                      ? `${filteredUsers.length} de ${allUsers.length} usuário(s)`
+                      : `${allUsers.length} usuário(s)`}
+                  </span>
                 </div>
+                {filteredUsers.length === 0 && (
+                  <p className={styles.hint}>
+                    Nenhum usuário encontrado para “{searchTerm.trim()}”.
+                  </p>
+                )}
                 <ul className={styles.userList}>
-                  {results.map((result) => (
+                  {pagination.visibleRecords.map((result) => (
                     <li key={result.id}>
                       <button
                         type="button"
@@ -328,6 +353,7 @@ function AdminUsersPage() {
                     </li>
                   ))}
                 </ul>
+                {filteredUsers.length > 0 && <Pagination {...pagination} />}
               </section>
             )}
 

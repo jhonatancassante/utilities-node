@@ -350,7 +350,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
     });
   });
 
-  describe("Escolhas dependentes de atributos", () => {
+  describe(".draftReducer() — Escolhas dependentes de atributos", () => {
     const withSkills = {
       ...initialDraft,
       intelligenceSkills: ["knowledge", "mysticism"],

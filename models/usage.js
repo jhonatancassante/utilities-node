@@ -61,6 +61,18 @@ async function recordEvent(inputValues) {
   return { kind, slug };
 }
 
+// Ficha de personagem criada (assistente concluído), por quem tem conta ou não.
+async function recordCharacterCreated() {
+  await database.query(`
+    INSERT INTO character_daily_counts (day, total)
+    VALUES ((now() AT TIME ZONE '${TIME_ZONE}')::date, 1)
+    ON CONFLICT (day)
+    DO UPDATE SET total = character_daily_counts.total + 1
+  ;`);
+
+  return { recorded: true };
+}
+
 const MONTHS_CTE = `
   WITH months AS (
     SELECT generate_series(
@@ -93,31 +105,59 @@ async function queryCertificatesByMonth(months) {
   return result.rows;
 }
 
+// Fichas criadas por mês, do mais antigo ao atual.
+async function queryCharactersByMonth(months) {
+  const result = await database.query({
+    text: `
+      ${MONTHS_CTE}
+      SELECT
+        to_char(months.month, 'YYYY-MM') AS month,
+        COALESCE(SUM(character_daily_counts.total), 0)::int AS total
+      FROM months
+      LEFT JOIN character_daily_counts
+        ON date_trunc('month', character_daily_counts.day::timestamp) = months.month
+      GROUP BY months.month
+      ORDER BY months.month
+    ;`,
+    values: [months],
+  });
+
+  return result.rows;
+}
+
 async function loadSummary() {
-  const [monthsResult, usageResult, usersResult, cardsResult] =
-    await Promise.all([
-      queryCertificatesByMonth(SUMMARY_MONTHS),
-      database.query({
-        text: `
+  const [
+    monthsResult,
+    usageResult,
+    usersResult,
+    cardsResult,
+    charactersResult,
+  ] = await Promise.all([
+    queryCertificatesByMonth(SUMMARY_MONTHS),
+    database.query({
+      text: `
           SELECT kind, slug, SUM(total)::int AS total
           FROM usage_daily_counts
           WHERE day > (now() AT TIME ZONE '${TIME_ZONE}')::date - $1::int
           GROUP BY kind, slug
           ORDER BY total DESC, slug ASC
         ;`,
-        values: [TOP_USAGE_DAYS],
-      }),
-      database.query(
-        "SELECT COUNT(*)::int AS total FROM users WHERE deleted_at IS NULL;",
-      ),
-      database.query(`
+      values: [TOP_USAGE_DAYS],
+    }),
+    database.query(
+      "SELECT COUNT(*)::int AS total FROM users WHERE deleted_at IS NULL;",
+    ),
+    database.query(`
         SELECT COUNT(*)::int AS total
         FROM user_pocket_cards
         INNER JOIN users
           ON users.id = user_pocket_cards.user_id
           AND users.deleted_at IS NULL
       ;`),
-    ]);
+    database.query(
+      "SELECT COALESCE(SUM(total), 0)::int AS total FROM character_daily_counts;",
+    ),
+  ]);
 
   const byMonth = monthsResult;
 
@@ -135,6 +175,7 @@ async function loadSummary() {
     },
     users_total: usersResult.rows[0].total,
     pocket_cards_total: cardsResult.rows[0].total,
+    characters_total: charactersResult.rows[0].total,
   };
 }
 
@@ -170,6 +211,8 @@ async function getDetail({ days, kind, slug } = {}) {
     usageByMonthResult,
     usersResult,
     pocketResult,
+    charactersByMonth,
+    charactersPeriodResult,
   ] = await Promise.all([
     database.query({
       text: `
@@ -255,6 +298,15 @@ async function getDetail({ days, kind, slug } = {}) {
         ON users.id = user_pocket_cards.user_id
         AND users.deleted_at IS NULL
     ;`),
+    queryCharactersByMonth(DETAIL_MONTHS),
+    database.query({
+      text: `
+        SELECT COALESCE(SUM(total), 0)::int AS total
+        FROM character_daily_counts
+        WHERE day > (now() AT TIME ZONE '${TIME_ZONE}')::date - $1::int
+      ;`,
+      values: [periodDays],
+    }),
   ]);
 
   const totalsByItem = new Map(
@@ -285,6 +337,11 @@ async function getDetail({ days, kind, slug } = {}) {
     },
     users: usersResult.rows[0],
     pocket: pocketResult.rows[0],
+    characters: {
+      current_month: charactersByMonth.at(-1)?.total ?? 0,
+      period_total: charactersPeriodResult.rows[0].total,
+      by_month: charactersByMonth,
+    },
   };
 }
 
@@ -294,6 +351,7 @@ async function getSummary() {
 
 const usage = {
   recordEvent,
+  recordCharacterCreated,
   getSummary,
   getDetail,
   clearSummaryCache: summaryCache.clear,

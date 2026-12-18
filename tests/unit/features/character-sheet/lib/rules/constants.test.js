@@ -12,7 +12,7 @@ import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spe
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 describe("features/character-sheet/lib/rules/constants.js", () => {
-  describe("Atributos", () => {
+  describe("ATTRIBUTE_POINT_BUY_COSTS", () => {
     test("Todo atributo tem rótulo", () => {
       expect(Object.keys(ATTRIBUTE_LABELS).sort()).toEqual(
         [...ATTRIBUTE_IDS].sort(),
@@ -25,7 +25,7 @@ describe("features/character-sheet/lib/rules/constants.js", () => {
     });
   });
 
-  describe("Magia", () => {
+  describe("classes", () => {
     test("Classes conjuradoras têm regras de conjuração e existem no catálogo", () => {
       for (const classId of SPELLCASTING_CLASS_IDS) {
         expect(classes[classId]).toBeDefined();
@@ -49,7 +49,7 @@ describe("features/character-sheet/lib/rules/constants.js", () => {
     });
   });
 
-  describe("Patamares", () => {
+  describe("CHARACTER_TIERS", () => {
     test("Cobrem os níveis de 1 a 20 sem lacunas ou sobreposições", () => {
       expect(CHARACTER_TIERS[0].minLevel).toBe(1);
       expect(CHARACTER_TIERS.at(-1).maxLevel).toBe(20);

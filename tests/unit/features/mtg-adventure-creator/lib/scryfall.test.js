@@ -18,7 +18,7 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
     });
   });
 
-  describe("buildScryfallQuery()", () => {
+  describe(".buildScryfallQuery()", () => {
     it("filtra o problema por criatura ou encantamento e idioma", () => {
       expect(buildScryfallQuery(ADVENTURE_SLOTS[0], "pt")).toBe(
         "(t:creature OR t:enchantment) lang:pt",
@@ -50,7 +50,7 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
     });
   });
 
-  describe("getCardImageUris()", () => {
+  describe(".getCardImageUris()", () => {
     it("usa as imagens da primeira face quando a carta tem duas faces", () => {
       const imageUris = { large: "https://example.com/card.jpg" };
       const card = {
@@ -61,7 +61,7 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
     });
   });
 
-  describe("normalizeScryfallCard()", () => {
+  describe(".normalizeScryfallCard()", () => {
     it("preserva o texto de ambientação da carta", () => {
       const card = {
         id: "card-id",

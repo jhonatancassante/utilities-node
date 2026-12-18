@@ -26,53 +26,55 @@ function isTracked(slug, sources) {
   );
 }
 
-describe("pages/tools/*", () => {
-  describe("Registro de uso", () => {
-    const sources = [
-      ...readFilesRecursively(PAGES_DIRECTORY),
-      ...readFilesRecursively(COMPONENTS_DIRECTORY),
-    ].filter(({ path: filePath }) => filePath.endsWith(".js"));
+describe("pages/usage-tracking.js", () => {
+  describe("tools", () => {
+    describe("Registro de uso", () => {
+      const sources = [
+        ...readFilesRecursively(PAGES_DIRECTORY),
+        ...readFilesRecursively(COMPONENTS_DIRECTORY),
+      ].filter(({ path: filePath }) => filePath.endsWith(".js"));
 
-    test.each(tools.filter((tool) => tool.isAvailable))(
-      "A ferramenta $slug registra o uso no painel",
-      ({ slug }) => {
-        expect(isTracked(slug, sources)).toBe(true);
-      },
-    );
+      test.each(tools.filter((tool) => tool.isAvailable))(
+        "A ferramenta $slug registra o uso no painel",
+        ({ slug }) => {
+          expect(isTracked(slug, sources)).toBe(true);
+        },
+      );
 
-    test("Todas as páginas de certidões registram o uso da mesma ferramenta", () => {
-      const certificatePages = [
-        "pages/tools/certificates/index.js",
-        "components/CertificateEditor/index.js",
-      ];
+      test("Todas as páginas de certidões registram o uso da mesma ferramenta", () => {
+        const certificatePages = [
+          "pages/tools/certificates/index.js",
+          "components/CertificateEditor/index.js",
+        ];
 
-      for (const relativePath of certificatePages) {
-        const content = fs.readFileSync(
-          path.join(process.cwd(), relativePath),
-          "utf8",
-        );
-        expect(content).toContain('useUsageTracking("tool", "certificates"');
-      }
+        for (const relativePath of certificatePages) {
+          const content = fs.readFileSync(
+            path.join(process.cwd(), relativePath),
+            "utf8",
+          );
+          expect(content).toContain('useUsageTracking("tool", "certificates"');
+        }
+      });
     });
   });
-});
 
-describe("pages/entertainment/*", () => {
-  describe("Registro de uso", () => {
-    test("Existe ao menos uma página de entretenimento configurada", () => {
-      expect(entertainmentApps.length).toBeGreaterThan(0);
+  describe("entertainmentApps", () => {
+    describe("Registro de uso", () => {
+      test("Existe ao menos uma página de entretenimento configurada", () => {
+        expect(entertainmentApps.length).toBeGreaterThan(0);
+      });
+
+      test.each(entertainmentApps)(
+        "A página $slug registra o uso no painel",
+        ({ slug, href }) => {
+          const pagePath = path.join(process.cwd(), "pages", href, "index.js");
+          const content = fs.readFileSync(pagePath, "utf8");
+
+          expect(content).toContain(
+            `useUsageTracking("entertainment", "${slug}"`,
+          );
+        },
+      );
     });
-
-    test.each(entertainmentApps)(
-      "A página $slug registra o uso no painel",
-      ({ slug, href }) => {
-        const pagePath = path.join(process.cwd(), "pages", href, "index.js");
-        const content = fs.readFileSync(pagePath, "utf8");
-
-        expect(content).toContain(
-          `useUsageTracking("entertainment", "${slug}"`,
-        );
-      },
-    );
   });
 });

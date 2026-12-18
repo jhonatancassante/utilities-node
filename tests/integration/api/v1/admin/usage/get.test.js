@@ -165,6 +165,29 @@ describe("GET /api/v1/admin/usage", () => {
       ).toBe(66);
     });
 
+    test("Inclui as fichas de personagem criadas no período e por mês", async () => {
+      const token = await createSessionWithFeatures(["read:usage"]);
+      await database.query(`
+        INSERT INTO character_daily_counts (day, total) VALUES
+          (current_date, 3),
+          (date_trunc('month', current_date) - interval '2 months', 5),
+          (date_trunc('month', current_date) - interval '2 years', 9)
+        ON CONFLICT (day) DO UPDATE SET total = EXCLUDED.total
+      `);
+
+      const body = await (await getUsage("", token)).json();
+
+      expect(body.characters.current_month).toBe(3);
+      expect(body.characters.period_total).toBe(3);
+      expect(body.characters.by_month).toHaveLength(12);
+      expect(body.characters.by_month[9].total).toBe(5);
+      expect(body.characters.by_month[11].total).toBe(3);
+
+      const wider = await (await getUsage("?days=365", token)).json();
+
+      expect(wider.characters.period_total).toBe(8);
+    });
+
     test("Os acessos por mês respeitam o filtro de ferramenta", async () => {
       const token = await createSessionWithFeatures(["read:usage"]);
 

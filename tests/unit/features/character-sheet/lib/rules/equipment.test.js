@@ -165,6 +165,32 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
       expect(result.carriedSpaces).toBe(0);
       expect(result.errors).toEqual([]);
     });
+
+    test("Concede +2 em Fortitude enquanto vestida", () => {
+      const result = calculateEquipmentLoad({
+        attributes: { strength: 0 },
+        equipment: { armorId: "padded-armor", items: [] },
+      });
+
+      expect(result.armorSavingThrowBonuses).toEqual({
+        fortitude: 2,
+        reflexes: 0,
+        will: 0,
+      });
+    });
+
+    test("Sem armadura, não há bônus de resistência", () => {
+      const result = calculateEquipmentLoad({
+        attributes: { strength: 0 },
+        equipment: { items: [] },
+      });
+
+      expect(result.armorSavingThrowBonuses).toEqual({
+        fortitude: 0,
+        reflexes: 0,
+        will: 0,
+      });
+    });
   });
 
   describe(".getSuperiorItemPriceIncrease()", () => {
@@ -318,34 +344,6 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
           materialId: "tollon-wood",
         }).valid,
       ).toBe(false);
-    });
-  });
-
-  describe("Armadura acolchoada", () => {
-    test("Concede +2 em Fortitude enquanto vestida", () => {
-      const result = calculateEquipmentLoad({
-        attributes: { strength: 0 },
-        equipment: { armorId: "padded-armor", items: [] },
-      });
-
-      expect(result.armorSavingThrowBonuses).toEqual({
-        fortitude: 2,
-        reflexes: 0,
-        will: 0,
-      });
-    });
-
-    test("Sem armadura, não há bônus de resistência", () => {
-      const result = calculateEquipmentLoad({
-        attributes: { strength: 0 },
-        equipment: { items: [] },
-      });
-
-      expect(result.armorSavingThrowBonuses).toEqual({
-        fortitude: 0,
-        reflexes: 0,
-        will: 0,
-      });
     });
   });
 });

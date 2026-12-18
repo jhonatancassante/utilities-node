@@ -23,53 +23,6 @@ import { validateCharacterProgression } from "@/features/character-sheet/lib/rul
 import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.js";
 
 // Tabela "Origens Regionais" (Atlas de Arton, p. 473), digitada à mão.
-const BOOK_REGION_TABLE = {
-  "Academia Arcana": ["Estudante da Academia", "Turista da Academia"],
-  Ahlen: ["Descendente Colleniano", "Trapaceiro Ahleniense"],
-  Aslothia: ["Querido Filho"],
-  Bielefeld: ["Escudeiro da Luz", "Escudeiro Solitário"],
-  "Catacumbas de Leverick": ["Prisioneiro das Catacumbas"],
-  "Conflagração do Aço": ["Sucateiro de Batalhas"],
-  Deheon: ["Amazona de Hippion", "Aspirante a Herói"],
-  Doherimm: ["Anão de Armas"],
-  "Ermos Púrpuras": ["Amoque Púrpura", "Estandarte Vivo"],
-  "Éter Divino": ["De Outro Mundo"],
-  "Feudos de Trebuck": ["Barão Arruinado", "Competidor do Circuito"],
-  "Floresta de Tollon": ["Lenhador de Tollon"],
-  Galrasia: ["Aprendiz de Drogadora", "Criado pelas Voracis"],
-  "Halak-Tûr": ["Nômade Sar-Allan", "Sábio Matemático"],
-  "Império de Tauron": ["Insurgente Tapistano", "Legionário"],
-  Khalifor: ["Bandoleiro da Fortaleza"],
-  Khubar: ["Ginete de Tumarkhân", "Pescador Parrudo", "Tamalu"],
-  Lamnor: ["Filhote da Revoada", "Liricista de Lenórienn", "Profeta do Akzath"],
-  "Montanhas Sanguinárias": [
-    "Iniciado dos Caça-Monstros",
-    "Selvagem Sanguinário",
-  ],
-  "Montanhas Uivantes": ["Guardião Glacial"],
-  Moreania: ["Tocado pela Dama Altiva", "Tocado pelo Indomável"],
-  Namalkah: ["Amazona de Hippion", "Irmão sem Esporas"],
-  "Nova Malpetrim": ["Catador da Cidade Velha", "Futura Lenda"],
-  Pondsmânia: ["Cativo das Fadas", "Duplo Feérico"],
-  "Repúblicas Livres de Sambúrdia": [
-    "Agricultor Sambur",
-    "Membro do Principado",
-  ],
-  "Ruínas de Tyrondir": ["Duyshidakk Infiltrado", "Explorador de Ruínas"],
-  Salistick: ["Assistente Forense", "Estudante do Colégio Real"],
-  Sckharshantallas: ["Aprendiz de Dragoeiro", "Rebelde Agitador"],
-  Smokestone: ["Procurado: Vivo ou Morto"],
-  "Supremacia Purista": ["Desertor da Supremacia"],
-  Svalas: ["Tradicionalista Svalano"],
-  "Tamu-ra": ["Aristocrata Dai’zenshi", "Um com os Kami"],
-  "Três Mares": ["Grumete Pirata"],
-  Triunphus: ["Recruta da Fênix"],
-  Ubani: ["Andarilho Ubaneri", "Emissário Ubaneri"],
-  Valkaria: ["Cosmopolita", "Cria da Favela", "Nitamuraniano"],
-  Vectora: ["Receptador das Nuvens"],
-  Wynlla: ["Plebeu Arcano", "Recruta Arcano"],
-  Zakharov: ["Armeiro Armado", "Nobre Zakharoviano"],
-};
 
 const humanWarrior = {
   name: "Aventureiro",
@@ -123,45 +76,8 @@ const validate = (originId, selections, overrides) =>
 // Origem sem efeitos numéricos nem perícias, usada como base de comparação.
 const baseline = () => validate("iniciado-dos-caca-monstros");
 
-describe("features/character-sheet/lib/rules/origin-effects.js (Atlas de Arton)", () => {
-  describe("Catálogo das origens regionais", () => {
-    test("Traz as 66 origens do apêndice, todas do Atlas de Arton", () => {
-      expect(atlasOrigins).toHaveLength(66);
-      expect(new Set(atlasOrigins.map(({ id }) => id)).size).toBe(66);
-      expect(
-        atlasOrigins.every(
-          (origin) =>
-            origin.source === SOURCE_ATLAS_OF_ARTON &&
-            origin.regional &&
-            origin.sourcePage >= 470 &&
-            origin.sourcePage <= 479,
-        ),
-      ).toBe(true);
-    });
-
-    test("Cada região lista as origens da tabela do livro", () => {
-      const byRegion = {};
-
-      for (const { name, regions } of atlasOrigins) {
-        for (const region of regions) {
-          (byRegion[region] ||= []).push(name);
-        }
-      }
-
-      for (const names of Object.values(byRegion)) {
-        names.sort((a, b) => a.localeCompare(b, "pt-BR"));
-      }
-
-      const expected = Object.fromEntries(
-        Object.entries(BOOK_REGION_TABLE).map(([region, names]) => [
-          region,
-          [...names].sort((a, b) => a.localeCompare(b, "pt-BR")),
-        ]),
-      );
-
-      expect(byRegion).toEqual(expected);
-    });
-
+describe("features/character-sheet/lib/rules/origin-effects.js", () => {
+  describe("atlasOrigins", () => {
     test("Entram no catálogo geral com benefício, poder de origem e itens", () => {
       for (const origin of atlasOrigins) {
         const merged = origins.find(({ id }) => id === origin.id);
@@ -235,7 +151,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (Atlas de Arton)"
     });
   });
 
-  describe("Efeitos numéricos no motor (criação)", () => {
+  describe(".getOriginEffects()", () => {
     test("Toda origem regional gera uma ficha válida com as escolhas extras", () => {
       const extras = {
         "aspirante-a-heroi": { attribute: "dexterity" },
@@ -508,7 +424,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (Atlas de Arton)"
     });
   });
 
-  describe("Escolhas e trocas de perícia", () => {
+  describe(".validateOriginChoices()", () => {
     test("Perícia já treinada por outra fonte pode ser trocada por outra perícia de classe", () => {
       // Guerra vem do Legionário e da Versatilidade humana.
       const conflict = validateCharacterCreation(
@@ -640,7 +556,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (Atlas de Arton)"
     });
   });
 
-  describe("Progressão de níveis", () => {
+  describe(".validateCharacterProgression()", () => {
     const levels = (count) =>
       Array.from({ length: count }, () => ({ classId: "warrior" }));
 

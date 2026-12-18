@@ -178,7 +178,7 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
     });
   });
 
-  describe("Pré-requisitos do Jogo do Ano v1.3", () => {
+  describe(".getClassPowers() — Pré-requisitos do Jogo do Ano v1.3", () => {
     const requirementsOf = (classId, powerId) =>
       getClassPowers(classId).find(({ id }) => id === powerId).requirements;
 

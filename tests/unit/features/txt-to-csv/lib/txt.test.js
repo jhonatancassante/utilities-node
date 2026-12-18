@@ -6,7 +6,7 @@ import {
 } from "@/features/txt-to-csv/lib/txt.js";
 
 describe("features/txt-to-csv/lib/txt.js", () => {
-  describe("decodeBuffer()", () => {
+  describe(".decodeBuffer()", () => {
     test("Decodifica arquivos UTF-8", () => {
       const buffer = new TextEncoder().encode("Relatório de São Paulo").buffer;
 
@@ -26,7 +26,7 @@ describe("features/txt-to-csv/lib/txt.js", () => {
     });
   });
 
-  describe("parseFixedWidth()", () => {
+  describe(".parseFixedWidth()", () => {
     test("Interpreta cabeçalho na primeira linha", () => {
       const result = parseFixedWidth(
         "Código    Nome        Valor\r\n001       Ana         123,45\r\n002       Bruno       67,89",
@@ -89,7 +89,7 @@ describe("features/txt-to-csv/lib/txt.js", () => {
     });
   });
 
-  describe("formatValue()", () => {
+  describe(".formatValue()", () => {
     test("Remove a hora de datas quando solicitado", () => {
       expect(formatValue("26/10/2026 00:00:00", { dateOnly: true })).toBe(
         "26/10/2026",
@@ -115,7 +115,7 @@ describe("features/txt-to-csv/lib/txt.js", () => {
     });
   });
 
-  describe("toCsv()", () => {
+  describe(".toCsv()", () => {
     const headers = ["Código", "Nome", "Valor"];
     const rows = [["001", "Ana", "123,45"]];
 

@@ -66,7 +66,7 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/tools/markitdown`: Conversor de Arquivos para Markdown (restrito à feature `create:markdown_conversion`; exige o serviço em `services/markitdown/` e `MARKITDOWN_SIGNING_SECRET`).
 - `/tools/cpf-tester`: Testador de CPF.
 - `/tools/ar-generator`: Gerador de AR e Etiquetas.
-- `/status`: painel de monitoramento da conexão com o banco de dados.
+- `/status`: painel de monitoramento da conexão com o banco de dados, com botão para voltar à página anterior.
 - `/admin`: painel administrativo, visível para usuários com ao menos uma feature privilegiada.
 - `/admin/users`: pesquisa, edição de dados, gerenciamento de features, remoção e banimento/desbanimento de usuários; exige `update:user:others`.
 - `/admin/audit`: área de auditoria administrativa; exige `read:audit`.
@@ -162,6 +162,12 @@ Migrations existentes na branch principal:
 | `1795915889224_add-pocket-collection-features.js`                | Cria `read:pocket_collection` e `update:pocket_collection`                                       |
 | `1796081423517_create-usage-daily-counts.js`                     | Cria `usage_daily_counts` (contadores diários de uso, sem dados pessoais)                        |
 | `1796090512846_add-usage-feature.js`                             | Cria `read:usage`                                                                                |
+| `1796811733418_create-characters.js`                             | Cria `characters` (fichas salvas na conta)                                                       |
+| `1796811741706_add-character-features.js`                        | Cria as features de personagens                                                                  |
+| `1796811752359_grant-default-features-to-active-users.js`        | Concede as features de personagens a quem já estava ativo                                        |
+| `1797541203454_create-markitdown-monthly-usage.js`               | Cria `markitdown_monthly_usage` (consumo mensal do conversor)                                    |
+| `1797541203455_add-markdown-conversion-feature.js`               | Cria `create:markdown_conversion` (não é concedida sozinha)                                      |
+| `1797552000123_create-character-daily-counts.js`                 | Cria `character_daily_counts` e conta as fichas já salvas                                        |
 
 O histórico das execuções fica em `pgmigrations`. As migrations atuais exportam `down = false`; não existe rollback automático.
 
@@ -184,9 +190,16 @@ O script sobe os containers, inicia `next dev` e executa Jest com `--runInBand -
 
 Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm run test:watch`.
 
+### Padrão obrigatório dos testes
+
+- **Integração:** primeiro `describe` = verbo + rota (`"PATCH /api/v1/users/[username]"`); segundo = quem chama (`"Usuário anônimo"`, `"Usuário padrão"`…); `test` = o que acontece (`"Alterando um usuário"`, `"Com nome de usuário inexistente"`). Usa o `orchestrator`, `fetch(\`${orchestrator.API_URL}/…\`)` e compara status e corpo completo (`name`, `message`, `action`, `status_code`).
+- **Unitário:** primeiro `describe` = arquivo testado (`"models/authorization.js"`); segundo = função (`".can()"`; para dados/constantes, o nome do export); `test` = o cenário (`"Sem usuário"`).
+- Não se testa dado fixo que nunca muda (ex.: "o paladino vem com Golpe Divino", "a lista tem 66 origens"): teste regras e integridade (ex.: "Paladino pode seguir Khalmyr", "Paladino não pode seguir Megalokk", ids únicos, referências válidas entre catálogos).
+- Não se testa o texto-fonte de código ou CSS por `readFileSync` + `toContain`; para isso existem ESLint e o build.
+
 ### Organização dos testes
 
-- `tests/integration/api/v1/`: testes dos endpoints, organizados por rota (`<verbo>.test.js` ou `index.test.js`): usuários, sessões, ativação, recuperação de senha, administração (usuários, features, cargos, valores venais, imóveis, auditoria), certidões e Pokémon TCG Pocket. Seguem o padrão `describe("VERBO /api/v1/rota")` → `describe("Usuário anônimo/padrão/…")` → `test("Caso")`, comparando o corpo completo dos erros.
+- `tests/integration/api/v1/`: testes dos endpoints, organizados por rota, com **um arquivo por verbo** (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.test.js`), na pasta que espelha a rota (ex.: `admin/users/[username]/ban/post.test.js`): usuários, sessões, ativação, recuperação de senha, administração (usuários, features, cargos, valores venais, imóveis, auditoria), certidões e Pokémon TCG Pocket. Seguem o padrão `describe("VERBO /api/v1/rota")` → `describe("Usuário anônimo/padrão/…")` → `test("Caso")`, comparando o corpo completo dos erros.
 - `tests/integration/infra/email.test.js`: integração do serviço de e-mail.
 - `tests/integration/_use-cases/registration-flow.test.js`: fluxo completo de cadastro, recebimento do e-mail, ativação, login e consulta do usuário.
 - `tests/unit/models/`: testes unitários de `user`, `audit`, `password`, `session`, `activation`, `authentication` (hash falso contra timing attack) e `authorization`, sem banco de dados (as consultas são simuladas).

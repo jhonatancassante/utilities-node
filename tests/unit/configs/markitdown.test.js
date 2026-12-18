@@ -31,7 +31,7 @@ describe("configs/markitdown.js", () => {
     });
   });
 
-  describe("Limites", () => {
+  describe("MAX_FILE_BYTES", () => {
     test("O arquivo máximo cabe na cota padrão", () => {
       expect(MAX_FILE_BYTES).toBe(100 * MEGABYTE);
       expect(MAX_FILE_BYTES).toBeLessThanOrEqual(

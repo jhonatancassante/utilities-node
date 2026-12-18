@@ -284,30 +284,32 @@ paths:
     get:
       tags: [Admin]
       operationId: searchAdminUsers
-      summary: Pesquisa usuários para administração
+      summary: Lista ou pesquisa usuários para administração
       description: |
         Exige sessão válida e a feature read:user:others.
-        Pesquisa por trecho de username ou e-mail, sem diferenciar maiúsculas
-        de minúsculas. Retorna até dez resultados, pode incluir a própria conta do administrador e nunca inclui hash de senha.
+        Sem `search`, lista todas as contas em ordem de username (é o que a
+        tela de administração usa, com filtro e paginação no navegador). Com
+        `search`, pesquisa por trecho de username, nome ou e-mail, sem
+        diferenciar maiúsculas de minúsculas, e retorna até dez resultados.
+        Pode incluir a própria conta do administrador e nunca inclui hash de senha.
       x-required-feature: read:user:others
       security:
         - SessionCookie: []
       parameters:
         - name: search
           in: query
-          required: true
-          description: Trecho do nome de usuário ou e-mail; mínimo de dois caracteres.
+          required: false
+          description: Trecho do nome, nome de usuário ou e-mail; mínimo de dois caracteres. Omita para listar todas as contas.
           schema:
             type: string
             minLength: 2
       responses:
         "200":
-          description: Usuários encontrados.
+          description: Usuários encontrados (todos, quando não há `search`).
           content:
             application/json:
               schema:
                 type: array
-                maxItems: 10
                 items:
                   $ref: "#/components/schemas/AdminUser"
         "400":
@@ -2632,6 +2634,32 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/v1/usage/characters:
+    post:
+      tags: [Usage]
+      operationId: createUsageCharacter
+      summary: Registra uma ficha de personagem criada
+      description: |
+        Rota pública, sem corpo. Soma 1 ao contador do dia de fichas criadas
+        (tabela `character_daily_counts`), seja de quem tem conta ou de
+        visitantes. Nenhum dado pessoal é guardado. O navegador chama a rota
+        ao concluir o assistente de criação ("Concluir ficha") e respeita o
+        "Do Not Track". Diferente dos acessos, cada ficha conta uma vez, sem o
+        limite de um registro por sessão.
+      responses:
+        "201":
+          description: Ficha registrada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  recorded: { type: boolean, example: true }
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/v1/admin/usage:
     get:
       tags: [Usage, Admin]
@@ -3463,6 +3491,19 @@ components:
             users_total:
               type: integer
               description: Usuários que marcaram ao menos uma carta.
+        characters:
+          type: object
+          description: Fichas de personagem criadas (com conta ou sem).
+          properties:
+            current_month: { type: integer }
+            period_total: { type: integer }
+            by_month:
+              type: array
+              items:
+                type: object
+                properties:
+                  month: { type: string, example: "2026-12" }
+                  total: { type: integer }
     UsageSummary:
       type: object
       properties:
@@ -3492,6 +3533,9 @@ components:
                   total: { type: integer }
         users_total: { type: integer }
         pocket_cards_total: { type: integer }
+        characters_total:
+          type: integer
+          description: Fichas de personagem criadas, de quem tem conta e de visitantes.
     ConflictError:
       allOf:
         - $ref: "#/components/schemas/Error"

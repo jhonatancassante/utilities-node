@@ -83,7 +83,7 @@ describe("features/character-sheet/lib/labels.js", () => {
     });
   });
 
-  describe("PROFICIENCY_LABELS", () => {
+  describe("classes", () => {
     test("Toda proficiência de classe e de pré-requisito tem rótulo", () => {
       const ids = [
         ...Object.values(classes).flatMap(({ proficiencies }) => proficiencies),
@@ -94,7 +94,7 @@ describe("features/character-sheet/lib/labels.js", () => {
     });
   });
 
-  describe("RACE_CHOICE_LABELS", () => {
+  describe(".getRaceChoiceValueLabel()", () => {
     test("Toda escolha racial tem rótulo e valores fixos reconhecíveis", () => {
       for (const race of Object.values(races)) {
         // Só as escolhas com lista de valores passam pelo rótulo genérico;
@@ -114,7 +114,7 @@ describe("features/character-sheet/lib/labels.js", () => {
     });
   });
 
-  describe("CRAFT_SPECIALIZATION_LABELS", () => {
+  describe("origins", () => {
     test("Toda especialização de Ofício oferecida pelas origens tem rótulo", () => {
       const ids = Object.values(origins).flatMap(
         ({ specializations }) => specializations ?? [],
@@ -124,7 +124,7 @@ describe("features/character-sheet/lib/labels.js", () => {
     });
   });
 
-  describe("getters", () => {
+  describe(".getFeatureLabel()", () => {
     test("Devolvem o rótulo cadastrado", () => {
       expect(getFeatureLabel("rock-knowledge")).toBe("Conhecimento das Rochas");
       expect(getProficiencyLabel("shields")).toBe("Escudos");

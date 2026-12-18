@@ -151,6 +151,11 @@ describe("models/authorization.js", () => {
           },
           users: { total: 5, new_in_period: 1, email: "x" },
           pocket: { cards_total: 40, users_total: 2, email: "x" },
+          characters: {
+            current_month: 4,
+            period_total: 6,
+            by_month: [{ month: "2026-11", total: 4, user_id: "x" }],
+          },
           internal: "não deve sair",
         },
       );
@@ -170,7 +175,22 @@ describe("models/authorization.js", () => {
         },
         users: { total: 5, new_in_period: 1 },
         pocket: { cards_total: 40, users_total: 2 },
+        characters: {
+          current_month: 4,
+          period_total: 6,
+          by_month: [{ month: "2026-11", total: 4 }],
+        },
       });
+    });
+
+    test("create:usage_character devolve apenas a confirmação do registro", () => {
+      const result = authorization.filterOutput(
+        { features: [] },
+        "create:usage_character",
+        { recorded: true, ip: "127.0.0.1" },
+      );
+
+      expect(result).toEqual({ recorded: true });
     });
 
     test("create:usage_event devolve apenas o tipo e o código registrados", () => {
@@ -199,6 +219,7 @@ describe("models/authorization.js", () => {
           },
           users_total: 3,
           pocket_cards_total: 10,
+          characters_total: 7,
           internal: "não deve sair",
         },
       );
@@ -215,6 +236,7 @@ describe("models/authorization.js", () => {
         },
         users_total: 3,
         pocket_cards_total: 10,
+        characters_total: 7,
       });
     });
 

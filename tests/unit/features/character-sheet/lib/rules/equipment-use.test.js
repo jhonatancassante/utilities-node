@@ -146,7 +146,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
     });
   });
 
-  describe("materiais em armadura e escudo (calculateEquipmentLoad)", () => {
+  describe(".calculateEquipmentLoad()", () => {
     const load = (equipment) =>
       calculateEquipmentLoad({
         attributes: { strength: 0, intelligence: 0 },
@@ -227,7 +227,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
     });
   });
 
-  describe("limites de carga", () => {
+  describe(".calculateEquipmentLoad() — limites de carga", () => {
     const base = { attributes: { strength: 0, intelligence: 3 } };
 
     test("Cada mil moedas ocupam 1 espaço", () => {

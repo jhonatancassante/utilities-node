@@ -63,8 +63,8 @@ function leafRequirements(requirement) {
   );
 }
 
-describe("features/character-sheet/lib/rules/data/*.js", () => {
-  describe("Identificadores", () => {
+describe("features/character-sheet/lib/rules/data/races.js", () => {
+  describe("classPowers", () => {
     test.each(Object.entries(arrayCatalogs))(
       "%s: ids são únicos",
       (_name, catalog) => {
@@ -99,7 +99,7 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
     });
   });
 
-  describe("Nomes e descrições", () => {
+  describe("generalPowers", () => {
     test.each([
       ...Object.entries(arrayCatalogs),
       ...Object.entries(objectCatalogs).map(([name, catalog]) => [
@@ -144,7 +144,7 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
     });
   });
 
-  describe("Referências", () => {
+  describe("grantedPowers", () => {
     const powerIds = new Set([
       ...Object.keys(generalPowers),
       ...Object.keys(tormentaPowers),
@@ -272,7 +272,7 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
     });
   });
 
-  describe("Valores e intervalos", () => {
+  describe("armors", () => {
     test.each([
       ["weapons", weapons],
       ["armors", armors],
@@ -388,7 +388,7 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
     });
   });
 
-  describe("Raças", () => {
+  describe(".getRaceFeatureDetails()", () => {
     test("toda habilidade racial tem nome e descrição, sem sobras no catálogo", () => {
       const featureIds = Object.values(races).flatMap(
         ({ features }) => features,
@@ -468,7 +468,7 @@ describe("features/character-sheet/lib/rules/data/*.js", () => {
     });
   });
 
-  describe("Correções do Jogo do Ano v1.3", () => {
+  describe("classes", () => {
     test("listas de perícias de classe e arma alternativa", () => {
       const byId = (id) => classes[id];
 

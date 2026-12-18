@@ -226,6 +226,14 @@ function UsageAdminPage() {
                   </li>
                   <li>
                     <StatCard
+                      icon="fa-user-shield"
+                      value={formatNumber(data.characters.period_total)}
+                      label="Fichas de personagem criadas no período"
+                      hint={`${formatNumber(data.characters.current_month)} neste mês`}
+                    />
+                  </li>
+                  <li>
+                    <StatCard
                       icon="fa-layer-group"
                       value={formatNumber(data.pocket.cards_total)}
                       label="Cartas do Pokémon TCG Pocket marcadas"
@@ -240,6 +248,16 @@ function UsageAdminPage() {
                     <MonthlyBars
                       items={toMonthlyBars(data.certificates.by_month)}
                       ariaLabel="Certidões emitidas por mês, nos últimos 12 meses"
+                    />
+                  </section>
+                  <section className={styles.block}>
+                    <h2>Fichas criadas por mês</h2>
+                    <p className={styles.note}>
+                      De quem tem conta e de visitantes.
+                    </p>
+                    <MonthlyBars
+                      items={toMonthlyBars(data.characters.by_month)}
+                      ariaLabel="Fichas de personagem criadas por mês, nos últimos 12 meses"
                     />
                   </section>
                   <section className={styles.block}>

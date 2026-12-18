@@ -12,7 +12,10 @@ export default controller.createController(
 async function getHandler(request, response) {
   const userTryingToGet = request.context.user;
   const searchTerm = request.query.search;
-  const users = await user.search(searchTerm);
+  const users =
+    searchTerm === undefined
+      ? await user.list()
+      : await user.search(searchTerm);
 
   const secureOutputValues = authorization.filterOutput(
     userTryingToGet,

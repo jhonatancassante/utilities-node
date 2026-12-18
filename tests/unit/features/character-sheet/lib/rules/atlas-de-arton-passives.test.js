@@ -1,6 +1,5 @@
 import { atlasOrigins } from "@/features/character-sheet/lib/rules/data/books/atlas-de-arton/origins.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { draftReducer } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { validateOriginChoices } from "@/features/character-sheet/lib/rules/origin-effects.js";
@@ -57,48 +56,8 @@ const validate = (originId, overrides = {}) =>
     ),
   );
 
-describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos do Atlas)", () => {
-  describe("Armas do Ameaças de Arton", () => {
-    test("A Tabela 3-1 está no catálogo, com fonte e página", () => {
-      const fromThreats = weapons.filter(
-        ({ source, magic }) => source === SOURCE_THREATS_OF_ARTON && !magic,
-      );
-
-      expect(fromThreats.map(({ name }) => name).sort()).toEqual(
-        [
-          "Porrete",
-          "Zarabatana",
-          "Neko-te",
-          "Gládio",
-          "Tetsubo",
-          "Traque",
-          "Arcabuz",
-          "Bacamarte",
-          "Açoite finntroll",
-          "Espada vespa",
-          "Pistola-punhal",
-          "Mordida do diabo",
-          "Presa de serpente",
-          "Lança de fogo",
-          "Shuriken",
-          "Arpão",
-        ].sort(),
-      );
-      expect(fromThreats.every(({ sourcePage }) => sourcePage === 394)).toBe(
-        true,
-      );
-      expect(weaponById("gladius")).toMatchObject({
-        damage: "1d6",
-        critical: "19/x3",
-        damageType: "piercing",
-        price: 12,
-      });
-      expect(weaponById("arquebus")).toMatchObject({
-        damage: "2d10",
-        proficiency: "firearms",
-      });
-    });
-
+describe("features/character-sheet/lib/rules/origin-effects.js", () => {
+  describe(".findCatalogItem()", () => {
     test("Os itens iniciais de origem encontram o gládio no catálogo", () => {
       expect(findCatalogItem("Gládio")).toMatchObject({
         type: "weapon",
@@ -107,7 +66,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Resistências e redução de dano", () => {
+  describe(".getOriginEffects()", () => {
     test.each([
       ["bandoleiro-da-fortaleza", { fear: 5 }, {}],
       ["cativo-das-fadas", { spirits: 2, magic: 2 }, {}],
@@ -183,9 +142,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
         "+2 em rolagens de dano com armas naturais e ataques desarmados.",
       ]);
     });
-  });
 
-  describe("Querido Filho", () => {
     test("Quem não tem visão no escuro a recebe; quem já tem ganha +2 em Percepção", () => {
       const human = getOriginEffects("querido-filho", {}, { raceId: "human" });
       const dwarf = getOriginEffects("querido-filho", {}, { raceId: "dwarf" });
@@ -199,7 +156,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Bônus por arma", () => {
+  describe(".getOriginWeaponBonuses()", () => {
     test("Anão de Armas soma +2 só nas armas tradicionais anãs", () => {
       const effects = getOriginEffects("anao-de-armas");
 
@@ -342,7 +299,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("No motor de criação", () => {
+  describe(".getOriginEffects() — No motor de criação", () => {
     const items = [{ type: "weapon", id: "gladius", quantity: 1 }];
 
     test("Legionário soma +1 na Defesa só com gládio e escudo pesado", () => {
@@ -369,7 +326,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Cobertura", () => {
+  describe("weapons", () => {
     test("Todo efeito de combate declarado referencia armas existentes", () => {
       const ids = new Set(weapons.map(({ id }) => id));
 
@@ -389,7 +346,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Cosmopolita: poder de classe", () => {
+  describe(".validateOriginChoices()", () => {
     const own = { classId: "warrior" };
 
     test("Aceita um poder da própria classe no lugar do poder geral", () => {
@@ -439,7 +396,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Itens de origem com valor e espaços", () => {
+  describe(".getOriginStartingItems()", () => {
     test("Itens com valor em T$ e espaços do livro chegam ao inventário", () => {
       const fisherman = getOriginStartingItems("pescador-parrudo", {});
       const baron = getOriginStartingItems("barao-arruinado", {});

@@ -374,6 +374,20 @@ describe("models/user.js", () => {
     });
   });
 
+  describe(".list()", () => {
+    test("Sem filtro nem limite de resultados", async () => {
+      const querySpy = mockQueries([["SELECT", [existingUser]]]);
+
+      const results = await user.list();
+
+      expect(results).toEqual([existingUser]);
+      const [listQuery] = querySpy.mock.calls.map(([query]) => query);
+      expect(listQuery).not.toContain("LIMIT");
+      expect(listQuery).not.toContain("WHERE");
+      expect(listQuery).toContain("ORDER BY");
+    });
+  });
+
   describe(".create()", () => {
     test("Define a feature inicial e guarda hash da senha", async () => {
       const querySpy = mockQueries([

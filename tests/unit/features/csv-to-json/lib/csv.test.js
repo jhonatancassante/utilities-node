@@ -1,7 +1,7 @@
 import { createJson, parseCsv } from "@/features/csv-to-json/lib/csv.js";
 
 describe("features/csv-to-json/lib/csv.js", () => {
-  describe("parseCsv()", () => {
+  describe(".parseCsv()", () => {
     test("Interpreta CSV separado por ponto e vírgula", () => {
       const result = parseCsv("nome;idade\nAna;30\nBruno;25", ";");
 
@@ -62,7 +62,7 @@ describe("features/csv-to-json/lib/csv.js", () => {
     });
   });
 
-  describe("createJson()", () => {
+  describe(".createJson()", () => {
     test("Gera JSON somente com as colunas selecionadas", () => {
       const json = createJson(
         [

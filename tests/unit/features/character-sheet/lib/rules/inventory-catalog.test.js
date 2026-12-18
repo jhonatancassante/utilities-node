@@ -24,9 +24,7 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
           .every(({ spaces }) => Number.isFinite(spaces)),
       ).toBe(true);
     });
-  });
 
-  describe("inventoryOptions (armaduras)", () => {
     test("Inclui armaduras e escudos com a categoria correta", () => {
       const byId = Object.fromEntries(
         inventoryOptions

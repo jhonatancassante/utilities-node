@@ -7,7 +7,7 @@ import {
 } from "@/features/json-to-csv/lib/json.js";
 
 describe("features/json-to-csv/lib/json.js", () => {
-  describe("normalizeToRows()", () => {
+  describe(".normalizeToRows()", () => {
     test("Mantém uma lista de objetos como registros", () => {
       const rows = normalizeToRows([
         { nome: "Ana", idade: 30 },
@@ -51,7 +51,7 @@ describe("features/json-to-csv/lib/json.js", () => {
     });
   });
 
-  describe("collectOrderedFields()", () => {
+  describe(".collectOrderedFields()", () => {
     test("Preserva a ordem em que as propriedades aparecem pela primeira vez", () => {
       expect(
         collectOrderedFields([
@@ -62,7 +62,7 @@ describe("features/json-to-csv/lib/json.js", () => {
     });
   });
 
-  describe("cellToText()", () => {
+  describe(".cellToText()", () => {
     test("Converte valores simples, nulos e estruturas em texto", () => {
       expect(cellToText("Ana")).toBe("Ana");
       expect(cellToText(30)).toBe("30");
@@ -74,7 +74,7 @@ describe("features/json-to-csv/lib/json.js", () => {
     });
   });
 
-  describe("createCsv()", () => {
+  describe(".createCsv()", () => {
     test("Gera CSV com ponto e vírgula e cabeçalho", () => {
       expect(
         createCsv(
@@ -131,7 +131,7 @@ describe("features/json-to-csv/lib/json.js", () => {
     });
   });
 
-  describe("stringToLatin1Bytes()", () => {
+  describe(".stringToLatin1Bytes()", () => {
     test("Codifica caracteres ISO-8859-1 e substitui os não suportados", () => {
       expect(Array.from(stringToLatin1Bytes("Ação € 😀"))).toEqual([
         65, 231, 227, 111, 32, 63, 32, 63,
