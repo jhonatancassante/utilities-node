@@ -924,6 +924,18 @@ export function getCharacterMoney({ initialMoney, originMoneyBonus } = {}) {
     : null;
 }
 
+// No 1º nível o dinheiro inicial vem de uma rolagem de 4d6. Sem ela (por
+// exemplo, ao cancelar uma subida de nível), a ficha oferece a rolagem.
+export function needsInitialMoneyRoll({
+  progressionSummary,
+  initialMoneyState,
+} = {}) {
+  return (
+    (progressionSummary?.characterLevel ?? 1) === 1 &&
+    typeof initialMoneyState?.value !== "number"
+  );
+}
+
 const COMPANION_SIZE_LABELS = {
   ...Object.fromEntries(
     Object.values(trainerCompanionSizes).map(({ id, name }) => [id, name]),

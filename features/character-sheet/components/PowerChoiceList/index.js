@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import FieldError from "@/components/FieldError";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import { findFirstSelectable } from "@/features/character-sheet/lib/option-search.js";
 import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 import styles from "./index.module.css";
@@ -76,6 +77,25 @@ function PowerChoiceList({
     setOpen(false);
     setQuery("");
     triggerRef.current?.focus();
+  }
+
+  // Enter na busca escolhe a primeira opção da lista (ou cria o valor digitado,
+  // quando a lista aceita valores próprios).
+  function handleSearchKeyDown(event) {
+    if (event.key !== "Enter") {
+      return;
+    }
+
+    event.preventDefault();
+    const first = findFirstSelectable(visibleOptions, { selected, disabled });
+
+    if (first) {
+      onChange(first.id);
+      close();
+    } else if (canCreate) {
+      onChange(customName);
+      close();
+    }
   }
 
   // Setas percorrem as opções (o campo de busca vem primeiro, se houver).
@@ -174,6 +194,7 @@ function PowerChoiceList({
               value={query}
               autoFocus
               onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={handleSearchKeyDown}
             />
           )}
           {allowEmpty && (

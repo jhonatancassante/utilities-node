@@ -10,6 +10,7 @@ import {
   getLevelExperience,
   getPowerDescription,
   metersToSquares,
+  needsInitialMoneyRoll,
 } from "@/features/character-sheet/lib/sheet-view.js";
 
 describe("features/character-sheet/lib/sheet-view.js", () => {
@@ -157,6 +158,35 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       expect(
         getCharacterMoney({ initialMoney: null, originMoneyBonus: 12 }),
       ).toBe(12);
+    });
+  });
+
+  describe(".needsInitialMoneyRoll()", () => {
+    test("No 1º nível sem saldo rolado pede a rolagem", () => {
+      expect(
+        needsInitialMoneyRoll({
+          progressionSummary: { characterLevel: 1 },
+          initialMoneyState: null,
+        }),
+      ).toBe(true);
+    });
+
+    test("No 1º nível com saldo rolado não pede", () => {
+      expect(
+        needsInitialMoneyRoll({
+          progressionSummary: { characterLevel: 1 },
+          initialMoneyState: { level: 1, value: 12 },
+        }),
+      ).toBe(false);
+    });
+
+    test("Acima do 1º nível não pede (vale a Tabela 3-1)", () => {
+      expect(
+        needsInitialMoneyRoll({
+          progressionSummary: { characterLevel: 3 },
+          initialMoneyState: { level: 3, value: 600 },
+        }),
+      ).toBe(false);
     });
   });
 
