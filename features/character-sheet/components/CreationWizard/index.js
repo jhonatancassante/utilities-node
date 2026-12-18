@@ -24,12 +24,14 @@ import {
   groupErrorsByStep,
 } from "@/features/character-sheet/lib/creation-steps.js";
 
+import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.js";
+
 import styles from "./index.module.css";
 
-function PartnersStep({ character, startLevel }) {
+function PartnersStep({ character, creationLevel }) {
   const { draft, actions } = character;
   const classLevels = character.progression?.classLevels || {};
-  const level = character.progressionSummary?.characterLevel || startLevel || 1;
+  const level = creationLevel;
 
   return (
     <>
@@ -63,7 +65,14 @@ function PartnersStep({ character, startLevel }) {
   );
 }
 
-function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
+function StepContent({
+  stepId,
+  character,
+  startLevel,
+  creationLevel,
+  editing,
+  onStartLevelChange,
+}) {
   switch (stepId) {
     case "basics":
       return (
@@ -115,9 +124,17 @@ function StepContent({ stepId, character, startLevel, onStartLevelChange }) {
     case "deity":
       return <DeitySection character={character} />;
     case "equipment":
-      return <EquipmentSection character={character} />;
+      return (
+        <EquipmentSection
+          character={character}
+          level={creationLevel}
+          editing={editing}
+        />
+      );
     case "partners":
-      return <PartnersStep character={character} startLevel={startLevel} />;
+      return (
+        <PartnersStep character={character} creationLevel={creationLevel} />
+      );
     default:
       return <CharacterSummary character={character} />;
   }
@@ -174,6 +191,21 @@ function CreationWizard({
   }, []);
 
   const errors = validation.errors;
+  const creationLevel = getCreationLevel({
+    startLevel,
+    ageBracket: character.draft.ageBracket,
+    progressionLevel: character.progressionSummary?.characterLevel,
+    editing,
+  });
+  // No 1º nível o dinheiro inicial vem de uma rolagem de 4d6, obrigatória
+  // para concluir a criação; do 2º em diante vale a Tabela 3-1.
+  const needsMoneyRoll =
+    !editing &&
+    creationLevel === 1 &&
+    !(
+      character.initialMoneyState?.level === 1 &&
+      typeof character.initialMoneyState.value === "number"
+    );
   // Pendências que não vêm da validação textual: magias iniciais (etapa de
   // classe) e equipamento da origem.
   const forced = useMemo(
@@ -181,14 +213,24 @@ function CreationWizard({
       basics: initialSpellcastingValidation.valid
         ? []
         : initialSpellcastingValidation.errors,
-      equipment: originEquipmentValid
-        ? []
-        : ["Conclua as escolhas do equipamento inicial da origem."],
+      equipment: [
+        ...(originEquipmentValid
+          ? []
+          : ["Conclua as escolhas do equipamento inicial da origem."]),
+        ...(needsMoneyRoll
+          ? ["Role os 4d6 do dinheiro inicial para continuar."]
+          : []),
+      ],
       partners: progressionErrors.filter((error) =>
         /parceiro|montaria/i.test(error),
       ),
     }),
-    [initialSpellcastingValidation, originEquipmentValid, progressionErrors],
+    [
+      initialSpellcastingValidation,
+      originEquipmentValid,
+      needsMoneyRoll,
+      progressionErrors,
+    ],
   );
   const groups = useMemo(
     () => groupErrorsByStep(errors, forced),
@@ -311,6 +353,8 @@ function CreationWizard({
             stepId={step.id}
             character={character}
             startLevel={startLevel}
+            creationLevel={creationLevel}
+            editing={editing}
             onStartLevelChange={editing ? undefined : onStartLevelChange}
           />
           {!canAdvance && !isLast && (

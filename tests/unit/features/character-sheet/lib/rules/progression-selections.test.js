@@ -2,6 +2,7 @@ import {
   getClassLevels,
   getSelectedKnownSpellIds,
   getSelectedPowers,
+  getStartingGeneralPowers,
   getSpellChoicesForClass,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 
@@ -47,6 +48,33 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
         distinction: [],
         gift: [],
       });
+    });
+
+    test("Parte dos poderes gerais recebidos na criação", () => {
+      expect(getSelectedPowers([], ["estilo-de-uma-arma"]).general).toEqual([
+        "estilo-de-uma-arma",
+      ]);
+    });
+  });
+
+  describe(".getStartingGeneralPowers()", () => {
+    test("Reúne os poderes gerais recebidos na criação, sem repetir", () => {
+      expect(
+        getStartingGeneralPowers({
+          originSelections: { combatPower: "estilo-de-uma-arma" },
+          raceChoices: { generalPower: "esquiva" },
+          startingPowerIds: ["ataque-preciso", "esquiva"],
+        }),
+      ).toEqual(["estilo-de-uma-arma", "esquiva", "ataque-preciso"]);
+    });
+
+    test("Ignora o que não é poder geral", () => {
+      expect(
+        getStartingGeneralPowers({
+          originSelections: { combatPower: "nao-existe" },
+          startingPowerIds: ["", null],
+        }),
+      ).toEqual([]);
     });
   });
 

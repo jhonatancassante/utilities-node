@@ -24,6 +24,7 @@ import {
   getClassLevels,
   getSelectedKnownSpellIds,
   getSelectedPowers,
+  getStartingGeneralPowers,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { isAgeSmaller } from "@/features/character-sheet/lib/rules/age.js";
@@ -104,10 +105,18 @@ function useCharacterProgression({
   const worshipGood = Boolean(draft.worshipGood);
   const worshipPantheon = Boolean(draft.worshipPantheon);
   const worshipArton = Boolean(draft.worshipArton);
-  const craftSkillIds = toCraftSkillIds([
-    ...Object.values(draft.skillSpecializations || {}).flatMap(toCraftList),
-    draft.originSpecialSelections?.craftSpecialization,
-  ]);
+  // Memoizado: um array novo a cada renderização refaz toda a validação da
+  // evolução, que reenvia o resumo ao rascunho e renderiza de novo, sem fim.
+  const craftSpecialization =
+    draft.originSpecialSelections?.craftSpecialization;
+  const craftSkillIds = useMemo(
+    () =>
+      toCraftSkillIds([
+        ...Object.values(draft.skillSpecializations || {}).flatMap(toCraftList),
+        craftSpecialization,
+      ]),
+    [draft.skillSpecializations, craftSpecialization],
+  );
   const fundamentalist = Boolean(draft.fundamentalist);
   const fundamentalistDogmaKind = draft.fundamentalistDogmaKind || "";
   const fundamentalistPowerId = draft.fundamentalistPowerId || "";
@@ -117,6 +126,15 @@ function useCharacterProgression({
   const originPartners = draft.originPartners;
   const originPowers = draft.originPowers;
   const grantedPartners = draft.grantedPartners;
+  // Poderes que o personagem já tem desde a criação (Versátil, deformidade,
+  // idade): contam como já escolhidos e como pré-requisito nos níveis.
+  const startingPowerIds = useMemo(
+    () =>
+      [draft.versatilityPower, draft.deformityPower, draft.agePower].filter(
+        Boolean,
+      ),
+    [draft.versatilityPower, draft.deformityPower, draft.agePower],
+  );
   const distinctionIds = useMemo(
     () => getEffectiveDistinctionIds(levels),
     [levels],
@@ -194,6 +212,7 @@ function useCharacterProgression({
         originPartners,
         originPowers,
         grantedPartners,
+        startingPowerIds,
       }),
     [
       distinctionIds,
@@ -202,6 +221,7 @@ function useCharacterProgression({
       originPartners,
       originPowers,
       grantedPartners,
+      startingPowerIds,
       draft.originId,
       draft.originSpecialSelections,
       levels,
@@ -303,7 +323,14 @@ function useCharacterProgression({
   function getLevelContext(index) {
     const previousLevels = levels.slice(0, index + 1);
     const currentClassLevels = getClassLevels(previousLevels);
-    const currentSelectedPowers = getSelectedPowers(levels.slice(0, index));
+    const currentSelectedPowers = getSelectedPowers(
+      levels.slice(0, index),
+      getStartingGeneralPowers({
+        originSelections: draft.originSpecialSelections || {},
+        raceChoices: draft.raceSelections || {},
+        startingPowerIds,
+      }),
+    );
     const currentClassId = levels[index].classId;
     const classLevel = currentClassLevels[currentClassId] || 0;
     const prefixLevels = previousLevels.map((entry, entryIndex) =>
@@ -348,6 +375,7 @@ function useCharacterProgression({
       originPartners,
       originPowers,
       grantedPartners,
+      startingPowerIds,
     });
     const classProgression = (() => {
       try {

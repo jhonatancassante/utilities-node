@@ -3,6 +3,71 @@ import { validateCharacterProgression } from "@/features/character-sheet/lib/rul
 
 describe("features/character-sheet/lib/rules/progression-validation.js", () => {
   describe(".validateCharacterProgression()", () => {
+    describe("Poderes recebidos na criação", () => {
+      const base = {
+        attributes: { strength: 3, constitution: 1, dexterity: 1 },
+        raceId: "human",
+        trainedSkills: ["fight"],
+        originId: "soldier",
+        originSelections: { combatPower: "estilo-de-uma-arma" },
+      };
+
+      test("Poder de combate da origem não pode ser escolhido de novo", () => {
+        const result = validateCharacterProgression({
+          ...base,
+          levels: [
+            { classId: "warrior" },
+            {
+              classId: "warrior",
+              power: { type: "general", id: "estilo-de-uma-arma" },
+            },
+          ],
+        });
+
+        expect(result.errors).toContain(
+          "Nível 2: Estilo de Uma Arma não pode ser escolhido mais de uma vez.",
+        );
+      });
+
+      test("Poder de combate da origem vale como pré-requisito", () => {
+        const result = validateCharacterProgression({
+          ...base,
+          levels: [
+            { classId: "warrior" },
+            {
+              classId: "warrior",
+              power: { type: "general", id: "ataque-preciso" },
+            },
+          ],
+        });
+
+        expect(result.errors.join(" ")).not.toContain("Ataque Preciso");
+        expect(result.selectedPowers.general).toEqual([
+          "estilo-de-uma-arma",
+          "ataque-preciso",
+        ]);
+      });
+
+      test("Poder escolhido no Versátil também conta como já escolhido", () => {
+        const result = validateCharacterProgression({
+          ...base,
+          originSelections: {},
+          startingPowerIds: ["estilo-de-uma-arma"],
+          levels: [
+            { classId: "warrior" },
+            {
+              classId: "warrior",
+              power: { type: "general", id: "estilo-de-uma-arma" },
+            },
+          ],
+        });
+
+        expect(result.errors).toContain(
+          "Nível 2: Estilo de Uma Arma não pode ser escolhido mais de uma vez.",
+        );
+      });
+    });
+
     test("Aceita personagem de 1º nível na classe inicial", () => {
       const result = validateCharacterProgression({
         levels: [{ classId: "warrior" }],
