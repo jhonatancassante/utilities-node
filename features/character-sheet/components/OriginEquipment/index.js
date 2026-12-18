@@ -7,6 +7,7 @@ import WarningList from "@/components/WarningList";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { getWeaponOptions } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 
+import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import DiceRoller from "@/features/character-sheet/components/DiceRoller";
 import InventorySection, {
   InventoryNote,
@@ -26,20 +27,20 @@ function WeaponChoiceField({
   const selectedId = originChoices[index]?.weaponId || options[0].id;
 
   return (
-    <SelectField
+    <PowerChoiceList
       label="Escolha a arma"
+      name="Escolha a arma"
       compact
-      value={selectedId}
-      onChange={(event) =>
-        updateOriginChoice(index, { weaponId: event.target.value })
-      }
-    >
-      {options.map((weapon) => (
-        <option value={weapon.id} key={weapon.id}>
-          {weapon.name} — {weapon.damage}, {weapon.spaces} espaço(s)
-        </option>
-      ))}
-    </SelectField>
+      allowEmpty={false}
+      options={options.map((weapon) => ({
+        id: weapon.id,
+        name: weapon.name,
+        source: weapon.source,
+        description: `${weapon.damage}, ${weapon.spaces} espaço(s)`,
+      }))}
+      selected={selectedId}
+      onChange={(weaponId) => updateOriginChoice(index, { weaponId })}
+    />
   );
 }
 
@@ -66,23 +67,20 @@ function OriginEquipment({
             </strong>
             {entry.chooseOne && (
               <>
-                <SelectField
+                <PowerChoiceList
                   label="Escolha uma opção"
+                  name="Escolha uma opção"
                   compact
-                  value={choice.selection || entry.chooseOne[0]}
-                  onChange={(event) =>
-                    updateOriginChoice(index, {
-                      selection: event.target.value,
-                      weaponId: "",
-                    })
+                  allowEmpty={false}
+                  options={entry.chooseOne.map((option) => ({
+                    id: option,
+                    name: option,
+                  }))}
+                  selected={choice.selection || entry.chooseOne[0]}
+                  onChange={(selection) =>
+                    updateOriginChoice(index, { selection, weaponId: "" })
                   }
-                >
-                  {entry.chooseOne.map((option) => (
-                    <option value={option} key={option}>
-                      {option}
-                    </option>
-                  ))}
-                </SelectField>
+                />
                 <WeaponChoiceField
                   label={choice.selection || entry.chooseOne[0]}
                   index={index}
