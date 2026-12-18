@@ -56,8 +56,8 @@ const validate = (originId, overrides = {}) =>
     ),
   );
 
-describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos do Atlas)", () => {
-  describe("Armas do Ameaças de Arton", () => {
+describe("features/character-sheet/lib/rules/origin-effects.js", () => {
+  describe(".findCatalogItem()", () => {
     test("Os itens iniciais de origem encontram o gládio no catálogo", () => {
       expect(findCatalogItem("Gládio")).toMatchObject({
         type: "weapon",
@@ -66,7 +66,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Resistências e redução de dano", () => {
+  describe(".getOriginEffects()", () => {
     test.each([
       ["bandoleiro-da-fortaleza", { fear: 5 }, {}],
       ["cativo-das-fadas", { spirits: 2, magic: 2 }, {}],
@@ -142,9 +142,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
         "+2 em rolagens de dano com armas naturais e ataques desarmados.",
       ]);
     });
-  });
 
-  describe("Querido Filho", () => {
     test("Quem não tem visão no escuro a recebe; quem já tem ganha +2 em Percepção", () => {
       const human = getOriginEffects("querido-filho", {}, { raceId: "human" });
       const dwarf = getOriginEffects("querido-filho", {}, { raceId: "dwarf" });
@@ -158,7 +156,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Bônus por arma", () => {
+  describe(".getOriginWeaponBonuses()", () => {
     test("Anão de Armas soma +2 só nas armas tradicionais anãs", () => {
       const effects = getOriginEffects("anao-de-armas");
 
@@ -301,7 +299,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("No motor de criação", () => {
+  describe(".getOriginEffects() — No motor de criação", () => {
     const items = [{ type: "weapon", id: "gladius", quantity: 1 }];
 
     test("Legionário soma +1 na Defesa só com gládio e escudo pesado", () => {
@@ -328,7 +326,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Cobertura", () => {
+  describe("weapons", () => {
     test("Todo efeito de combate declarado referencia armas existentes", () => {
       const ids = new Set(weapons.map(({ id }) => id));
 
@@ -348,7 +346,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Cosmopolita: poder de classe", () => {
+  describe(".validateOriginChoices()", () => {
     const own = { classId: "warrior" };
 
     test("Aceita um poder da própria classe no lugar do poder geral", () => {
@@ -398,7 +396,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos
     });
   });
 
-  describe("Itens de origem com valor e espaços", () => {
+  describe(".getOriginStartingItems()", () => {
     test("Itens com valor em T$ e espaços do livro chegam ao inventário", () => {
       const fisherman = getOriginStartingItems("pescador-parrudo", {});
       const baron = getOriginStartingItems("barao-arruinado", {});

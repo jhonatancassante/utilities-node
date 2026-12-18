@@ -27,7 +27,7 @@ async function countPages(bytes) {
 }
 
 describe("features/pdf-splitter/lib/pdf.js", () => {
-  describe("validateRange()", () => {
+  describe(".validateRange()", () => {
     test("Valores válidos, inclusive como texto", () => {
       expect(validateRange({ pageInit: "2", pageCount: 3 })).toEqual({
         ok: true,
@@ -57,7 +57,7 @@ describe("features/pdf-splitter/lib/pdf.js", () => {
     );
   });
 
-  describe("addPdfFiles()", () => {
+  describe(".addPdfFiles()", () => {
     test("Aceita só .pdf, em qualquer caixa", () => {
       const result = addPdfFiles(
         [],
@@ -85,13 +85,13 @@ describe("features/pdf-splitter/lib/pdf.js", () => {
     });
   });
 
-  describe("buildOutputName()", () => {
+  describe(".buildOutputName()", () => {
     test("Monta o nome do arquivo gerado", () => {
       expect(buildOutputName("doc.pdf", 2, 4)).toBe("4_pages_from_2_doc.pdf");
     });
   });
 
-  describe("extractPages()", () => {
+  describe(".extractPages()", () => {
     test("Extrai o intervalo pedido", async () => {
       const file = await createPdfFile("doc.pdf", 10);
       const result = await extractPages(file, 3, 4);
@@ -148,7 +148,7 @@ describe("features/pdf-splitter/lib/pdf.js", () => {
     });
   });
 
-  describe("splitPdfFiles()", () => {
+  describe(".splitPdfFiles()", () => {
     test("Um arquivo gera um PDF", async () => {
       const file = await createPdfFile("doc.pdf", 6);
       const result = await splitPdfFiles([file], { pageInit: 2, pageCount: 3 });

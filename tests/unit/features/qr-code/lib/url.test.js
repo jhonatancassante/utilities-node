@@ -1,7 +1,7 @@
 import { normalizeUrl } from "@/features/qr-code/lib/url.js";
 
 describe("features/qr-code/lib/url.js", () => {
-  describe("normalizeUrl()", () => {
+  describe(".normalizeUrl()", () => {
     test("Link vazio", () => {
       expect(normalizeUrl("   ")).toEqual({
         ok: false,

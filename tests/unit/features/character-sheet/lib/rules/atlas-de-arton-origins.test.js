@@ -76,8 +76,8 @@ const validate = (originId, selections, overrides) =>
 // Origem sem efeitos numéricos nem perícias, usada como base de comparação.
 const baseline = () => validate("iniciado-dos-caca-monstros");
 
-describe("features/character-sheet/lib/rules/origin-effects.js (Atlas de Arton)", () => {
-  describe("Catálogo das origens regionais", () => {
+describe("features/character-sheet/lib/rules/origin-effects.js", () => {
+  describe("atlasOrigins", () => {
     test("Entram no catálogo geral com benefício, poder de origem e itens", () => {
       for (const origin of atlasOrigins) {
         const merged = origins.find(({ id }) => id === origin.id);
@@ -151,7 +151,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (Atlas de Arton)"
     });
   });
 
-  describe("Efeitos numéricos no motor (criação)", () => {
+  describe(".getOriginEffects()", () => {
     test("Toda origem regional gera uma ficha válida com as escolhas extras", () => {
       const extras = {
         "aspirante-a-heroi": { attribute: "dexterity" },
@@ -424,7 +424,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (Atlas de Arton)"
     });
   });
 
-  describe("Escolhas e trocas de perícia", () => {
+  describe(".validateOriginChoices()", () => {
     test("Perícia já treinada por outra fonte pode ser trocada por outra perícia de classe", () => {
       // Guerra vem do Legionário e da Versatilidade humana.
       const conflict = validateCharacterCreation(
@@ -556,7 +556,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js (Atlas de Arton)"
     });
   });
 
-  describe("Progressão de níveis", () => {
+  describe(".validateCharacterProgression()", () => {
     const levels = (count) =>
       Array.from({ length: count }, () => ({ classId: "warrior" }));
 

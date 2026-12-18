@@ -70,120 +70,132 @@ function makeCharacter(overrides = {}) {
   };
 }
 
-describe("character-pdf", () => {
-  test("o modelo traz atributos, perícias, ataques e equipamento", () => {
-    const model = buildCharacterPdfModel(makeCharacter());
+describe("features/character-sheet/lib/character-pdf.js", () => {
+  describe(".buildCharacterPdfModel()", () => {
+    test("o modelo traz atributos, perícias, ataques e equipamento", () => {
+      const model = buildCharacterPdfModel(makeCharacter());
 
-    expect(model.name).toBe("Aelindra");
-    expect(model.attributes).toHaveLength(6);
-    expect(model.attributes.find(({ id }) => id === "intelligence").value).toBe(
-      4,
-    );
-    expect(model.skills.length).toBeGreaterThanOrEqual(28);
-    expect(model.attacks).toEqual([
-      expect.objectContaining({ name: "Adaga", damage: "1d4", critical: "19" }),
-    ]);
-    expect(model.proficiencies).toContain("Armas Simples");
+      expect(model.name).toBe("Aelindra");
+      expect(model.attributes).toHaveLength(6);
+      expect(
+        model.attributes.find(({ id }) => id === "intelligence").value,
+      ).toBe(4);
+      expect(model.skills.length).toBeGreaterThanOrEqual(28);
+      expect(model.attacks).toEqual([
+        expect.objectContaining({
+          name: "Adaga",
+          damage: "1d4",
+          critical: "19",
+        }),
+      ]);
+      expect(model.proficiencies).toContain("Armas Simples");
 
-    const fortitude = model.skills.find(({ id }) => id === "fortitude");
-    expect(fortitude.total).toBe(
-      fortitude.halfLevel +
-        fortitude.attributeBonus +
-        fortitude.training +
-        fortitude.other,
-    );
-  });
-
-  test("ataques somam os bônus de armas mágicas e de encantos", () => {
-    const character = makeCharacter();
-
-    character.draft = {
-      ...character.draft,
-      equipment: {
-        ...character.draft.equipment,
-        items: [
-          {
-            type: "weapon",
-            id: "longsword",
-            quantity: 1,
-            enchantmentIds: ["formidavel"],
-          },
-          { type: "weapon", id: "cajado-do-poder", quantity: 1 },
-        ],
-      },
-    };
-    const [enchanted, staff] = buildCharacterPdfModel(character).attacks;
-    const [plain] = buildCharacterPdfModel(makeCharacter()).attacks;
-
-    expect(enchanted.damage).toBe("1d8+2");
-    expect(staff.damage).toBe("1d6+4/1d6+4");
-    expect(staff.bonus - enchanted.bonus).toBe(2);
-    expect(plain.damage).toBe("1d4");
-  });
-
-  test("gera um PDF A4 com poucas informações", async () => {
-    const bytes = await generateCharacterPdf(
-      buildCharacterPdfModel(makeCharacter()),
-    );
-    const pdf = await PDFDocument.load(bytes);
-
-    expect(pdf.getPageCount()).toBeGreaterThanOrEqual(1);
-    expect(pdf.getPage(0).getSize().width).toBeCloseTo(595.28, 1);
-    expect(pdf.getTitle()).toBe("Ficha de Aelindra");
-  });
-
-  test("com muitas magias e itens, continua em novas páginas", async () => {
-    const arcane = spells
-      .filter(({ type }) => type === "arcane")
-      .map(({ id }) => id);
-    const character = makeCharacter({
-      knownSpellsByClass: { arcanist: arcane },
+      const fortitude = model.skills.find(({ id }) => id === "fortitude");
+      expect(fortitude.total).toBe(
+        fortitude.halfLevel +
+          fortitude.attributeBonus +
+          fortitude.training +
+          fortitude.other,
+      );
     });
-    const bytes = await generateCharacterPdf(buildCharacterPdfModel(character));
-    const pdf = await PDFDocument.load(bytes);
 
-    expect(pdf.getPageCount()).toBeGreaterThan(5);
+    test("ataques somam os bônus de armas mágicas e de encantos", () => {
+      const character = makeCharacter();
+
+      character.draft = {
+        ...character.draft,
+        equipment: {
+          ...character.draft.equipment,
+          items: [
+            {
+              type: "weapon",
+              id: "longsword",
+              quantity: 1,
+              enchantmentIds: ["formidavel"],
+            },
+            { type: "weapon", id: "cajado-do-poder", quantity: 1 },
+          ],
+        },
+      };
+      const [enchanted, staff] = buildCharacterPdfModel(character).attacks;
+      const [plain] = buildCharacterPdfModel(makeCharacter()).attacks;
+
+      expect(enchanted.damage).toBe("1d8+2");
+      expect(staff.damage).toBe("1d6+4/1d6+4");
+      expect(staff.bonus - enchanted.bonus).toBe(2);
+      expect(plain.damage).toBe("1d4");
+    });
   });
 
-  test("a ficha resumida usa menos páginas que a completa, com custo em PM", async () => {
-    const arcane = spells
-      .filter(({ type }) => type === "arcane")
-      .map(({ id }) => id);
-    const model = buildCharacterPdfModel(
-      makeCharacter({ knownSpellsByClass: { arcanist: arcane } }),
-    );
-    const compact = await PDFDocument.load(
-      await generateCharacterPdf(model, { mode: "compact" }),
-    );
-    const full = await PDFDocument.load(await generateCharacterPdf(model));
+  describe(".generateCharacterPdf()", () => {
+    test("gera um PDF A4 com poucas informações", async () => {
+      const bytes = await generateCharacterPdf(
+        buildCharacterPdfModel(makeCharacter()),
+      );
+      const pdf = await PDFDocument.load(bytes);
 
-    expect(compact.getPageCount()).toBeLessThan(full.getPageCount());
-    expect(compact.getPageCount()).toBeLessThanOrEqual(3);
-    model.spells[0].spells.forEach((spell) =>
-      expect(spell.manaCost).toBe(
-        { 1: 1, 2: 3, 3: 6, 4: 10, 5: 15 }[spell.circle],
-      ),
-    );
+      expect(pdf.getPageCount()).toBeGreaterThanOrEqual(1);
+      expect(pdf.getPage(0).getSize().width).toBeCloseTo(595.28, 1);
+      expect(pdf.getTitle()).toBe("Ficha de Aelindra");
+    });
+
+    test("com muitas magias e itens, continua em novas páginas", async () => {
+      const arcane = spells
+        .filter(({ type }) => type === "arcane")
+        .map(({ id }) => id);
+      const character = makeCharacter({
+        knownSpellsByClass: { arcanist: arcane },
+      });
+      const bytes = await generateCharacterPdf(
+        buildCharacterPdfModel(character),
+      );
+      const pdf = await PDFDocument.load(bytes);
+
+      expect(pdf.getPageCount()).toBeGreaterThan(5);
+    });
+
+    test("a ficha resumida usa menos páginas que a completa, com custo em PM", async () => {
+      const arcane = spells
+        .filter(({ type }) => type === "arcane")
+        .map(({ id }) => id);
+      const model = buildCharacterPdfModel(
+        makeCharacter({ knownSpellsByClass: { arcanist: arcane } }),
+      );
+      const compact = await PDFDocument.load(
+        await generateCharacterPdf(model, { mode: "compact" }),
+      );
+      const full = await PDFDocument.load(await generateCharacterPdf(model));
+
+      expect(compact.getPageCount()).toBeLessThan(full.getPageCount());
+      expect(compact.getPageCount()).toBeLessThanOrEqual(3);
+      model.spells[0].spells.forEach((spell) =>
+        expect(spell.manaCost).toBe(
+          { 1: 1, 2: 3, 3: 6, 4: 10, 5: 15 }[spell.circle],
+        ),
+      );
+    });
+
+    test("aceita nomes e itens com caracteres fora da fonte padrão", async () => {
+      const model = buildCharacterPdfModel(
+        makeCharacter({ name: "Ünïçødé ⚔ 魔法" }),
+      );
+      const bytes = await generateCharacterPdf(model);
+
+      expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(0);
+    });
   });
 
-  test("aceita nomes e itens com caracteres fora da fonte padrão", async () => {
-    const model = buildCharacterPdfModel(
-      makeCharacter({ name: "Ünïçødé ⚔ 魔法" }),
-    );
-    const bytes = await generateCharacterPdf(model);
-
-    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThan(0);
+  describe(".getCharacterPdfFileName()", () => {
+    test("nome de arquivo", () => {
+      expect(getCharacterPdfFileName("Jhôw da Silva")).toBe(
+        "ficha-jhow-da-silva-completa.pdf",
+      );
+      expect(getCharacterPdfFileName("")).toBe("ficha-personagem-completa.pdf");
+      expect(getCharacterPdfFileName("Ana", "compact")).toBe("ficha-ana.pdf");
+    });
   });
 
-  test("nome de arquivo", () => {
-    expect(getCharacterPdfFileName("Jhôw da Silva")).toBe(
-      "ficha-jhow-da-silva-completa.pdf",
-    );
-    expect(getCharacterPdfFileName("")).toBe("ficha-personagem-completa.pdf");
-    expect(getCharacterPdfFileName("Ana", "compact")).toBe("ficha-ana.pdf");
-  });
-
-  describe("experiência, parceiros e montarias", () => {
+  describe(".generateCharacterPdf() — experiência, parceiros e montarias", () => {
     const withPartners = () => ({
       ...makeCharacter(),
       progressionSummary: {

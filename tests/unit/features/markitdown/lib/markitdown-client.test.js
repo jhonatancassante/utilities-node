@@ -17,8 +17,8 @@ function jsonResponse(body, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
 
-describe("features/markitdown/lib/markitdown-client", () => {
-  describe("getServiceUrl", () => {
+describe("features/markitdown/lib/markitdown-client.js", () => {
+  describe(".getServiceUrl()", () => {
     test("remove espaços e barras finais", () => {
       expect(getServiceUrl(" https://md.exemplo.com// ")).toBe(
         "https://md.exemplo.com",
@@ -33,7 +33,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
     });
   });
 
-  describe("getMarkdownFilename", () => {
+  describe(".getMarkdownFilename()", () => {
     test.each([
       ["relatorio.docx", "relatorio.md"],
       ["dados.2024.final.xlsx", "dados.2024.final.md"],
@@ -46,7 +46,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
     });
   });
 
-  describe("formatFileSize", () => {
+  describe(".formatFileSize()", () => {
     test("usa B, KB e MB", () => {
       expect(formatFileSize(512)).toBe("512 B");
       expect(formatFileSize(1536)).toBe("1,5 KB");
@@ -54,7 +54,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
     });
   });
 
-  describe("fetchServiceInfo", () => {
+  describe(".fetchServiceInfo()", () => {
     test("lê o limite de tamanho e as extensões aceitas", async () => {
       const fetchImpl = jest.fn(async () =>
         jsonResponse({
@@ -82,7 +82,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
     });
   });
 
-  describe("convertFile", () => {
+  describe(".convertFile()", () => {
     const file = new File(["a,b\n1,2"], "dados.csv", { type: "text/csv" });
 
     test("Com tíquete de envio", async () => {
@@ -157,7 +157,8 @@ describe("features/markitdown/lib/markitdown-client", () => {
       ).rejects.toBe(abort);
     });
   });
-  describe("fetchQuota", () => {
+
+  describe(".fetchQuota()", () => {
     afterEach(() => {
       delete global.fetch;
     });
@@ -190,7 +191,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
     });
   });
 
-  describe("requestUploadTicket", () => {
+  describe(".requestUploadTicket()", () => {
     afterEach(() => {
       delete global.fetch;
     });
@@ -232,7 +233,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
     });
   });
 
-  describe("describeApiError", () => {
+  describe(".describeApiError()", () => {
     test("Com mensagem e ação", () => {
       expect(
         describeApiError({ message: "Erro.", action: "Tente de novo." }),
@@ -248,7 +249,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
     });
   });
 
-  describe("formatResetDate", () => {
+  describe(".formatResetDate()", () => {
     test("Primeiro dia do mês usa ordinal", () => {
       expect(formatResetDate("2027-01-01T03:00:00.000Z")).toBe(
         "1º de janeiro de 2027",
@@ -262,7 +263,7 @@ describe("features/markitdown/lib/markitdown-client", () => {
     });
   });
 
-  describe("getQuotaUsagePercent", () => {
+  describe(".getQuotaUsagePercent()", () => {
     test("Com uso parcial", () => {
       expect(getQuotaUsagePercent({ used_bytes: 200, limit_bytes: 800 })).toBe(
         25,

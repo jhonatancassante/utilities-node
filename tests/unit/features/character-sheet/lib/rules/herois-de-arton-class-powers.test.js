@@ -8,7 +8,7 @@ import { evaluateClassPowerRequirements } from "features/character-sheet/lib/rul
 
 const allSpellIds = new Set(spells.map((spell) => spell.id));
 
-describe("poderes de classe de Heróis de Arton", () => {
+describe("features/character-sheet/lib/rules/herois-de-arton-class-powers.js", () => {
   it("não repete ids dentro de cada classe", () => {
     for (const classId of Object.keys(heroesClassPowers)) {
       const ids = getClassPowers(classId).map((power) => power.id);

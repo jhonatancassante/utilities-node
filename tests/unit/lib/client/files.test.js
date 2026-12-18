@@ -7,7 +7,7 @@ import {
 } from "@/lib/client/files.js";
 
 describe("lib/client/files.js", () => {
-  describe("getFormattedTimestamp()", () => {
+  describe(".getFormattedTimestamp()", () => {
     test("Formata como AAAAMMDDHHmmSS", () => {
       expect(getFormattedTimestamp(new Date(2026, 6, 30, 14, 5, 9))).toBe(
         "20260730140509",
@@ -15,7 +15,7 @@ describe("lib/client/files.js", () => {
     });
   });
 
-  describe("downloadBlob()", () => {
+  describe(".downloadBlob()", () => {
     afterEach(() => {
       jest.useRealTimers();
       delete globalThis.document;
@@ -46,7 +46,7 @@ describe("lib/client/files.js", () => {
     });
   });
 
-  describe("hasFileExtension()", () => {
+  describe(".hasFileExtension()", () => {
     test("Compara a extensão sem diferenciar maiúsculas", () => {
       expect(hasFileExtension({ name: "DADOS.CSV" }, ".csv")).toBe(true);
       expect(hasFileExtension({ name: "dados.json" }, ".csv")).toBe(false);
@@ -58,7 +58,7 @@ describe("lib/client/files.js", () => {
     });
   });
 
-  describe("readTextFile()", () => {
+  describe(".readTextFile()", () => {
     class FakeReader {
       readAsText(file, encoding) {
         this.encoding = encoding;

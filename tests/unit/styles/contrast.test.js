@@ -87,17 +87,19 @@ const pairs = [
   ["--input-border", "--bg-primary", 3],
 ];
 
-describe("styles/globals.css: contraste mínimo (WCAG 2.2 AA)", () => {
-  for (const [theme, tokens] of Object.entries(themes)) {
-    test.each(pairs)(
-      `tema ${theme}: %s sobre %s ≥ %s:1`,
-      (foreground, background, minimum) => {
-        expect(tokens[foreground]).toBeDefined();
-        expect(tokens[background]).toBeDefined();
-        expect(
-          contrast(resolve(tokens, foreground), resolve(tokens, background)),
-        ).toBeGreaterThanOrEqual(minimum);
-      },
-    );
-  }
+describe("styles/globals.css", () => {
+  describe("Contraste mínimo (WCAG 2.2 AA)", () => {
+    for (const [theme, tokens] of Object.entries(themes)) {
+      test.each(pairs)(
+        `tema ${theme}: %s sobre %s ≥ %s:1`,
+        (foreground, background, minimum) => {
+          expect(tokens[foreground]).toBeDefined();
+          expect(tokens[background]).toBeDefined();
+          expect(
+            contrast(resolve(tokens, foreground), resolve(tokens, background)),
+          ).toBeGreaterThanOrEqual(minimum);
+        },
+      );
+    }
+  });
 });

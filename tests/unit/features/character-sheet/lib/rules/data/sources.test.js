@@ -24,12 +24,14 @@ import {
 } from "@/features/character-sheet/lib/rules/data/index.js";
 
 describe("features/character-sheet/lib/rules/data/sources.js", () => {
-  test("Retorna texto vazio para fonte desconhecida", () => {
-    expect(getSourceName("outra")).toBe("");
-    expect(getSourceName(undefined)).toBe("");
+  describe(".getSourceName()", () => {
+    test("Retorna texto vazio para fonte desconhecida", () => {
+      expect(getSourceName("outra")).toBe("");
+      expect(getSourceName(undefined)).toBe("");
+    });
   });
 
-  describe("Campo source nos catálogos", () => {
+  describe("classes", () => {
     const catalogs = {
       raças: Object.values(races),
       classes: Object.values(classes),
@@ -58,7 +60,7 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
     );
   });
 
-  describe("Filtro por livro", () => {
+  describe(".filterBySource()", () => {
     const entries = [
       { id: "a", source: SOURCE_BASE_BOOK },
       { id: "b", source: SOURCE_THREATS_OF_ARTON },

@@ -6,7 +6,7 @@ describe("lib/client/activation.js", () => {
     jest.restoreAllMocks();
   });
 
-  describe("activateAccount()", () => {
+  describe(".activateAccount()", () => {
     test("Ativa a conta utilizando o token recebido por parâmetro", async () => {
       const responseBody = { id: "activation-token-id" };
       jest.spyOn(globalThis, "fetch").mockResolvedValue({

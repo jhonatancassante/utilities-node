@@ -21,7 +21,7 @@ const collect = (requirement, found = []) => {
   return found;
 };
 
-describe("poderes gerais de Heróis de Arton", () => {
+describe("features/character-sheet/lib/rules/herois-de-arton-general-powers.js", () => {
   it("os pré-requisitos de poder, raça e magia apontam para ids existentes", () => {
     const missing = [];
     for (const power of [

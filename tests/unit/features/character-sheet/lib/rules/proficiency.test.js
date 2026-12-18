@@ -17,7 +17,7 @@ const armor = (id) => armors.find((entry) => entry.id === id);
 const prof = (options) => collectProficiencies(options);
 
 describe("features/character-sheet/lib/rules/proficiency.js", () => {
-  describe("Armas", () => {
+  describe(".isWeaponProficient()", () => {
     test("Todos sabem usar armas simples; marciais, exóticas e de fogo exigem proficiência", () => {
       const none = prof({ base: [] });
 
@@ -73,9 +73,7 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
         ),
       ).toBe(true);
     });
-  });
 
-  describe("Fontes de proficiência", () => {
     test("Origem regional concede armas específicas", () => {
       const effects = getOriginEffects("guardiao-glacial");
       const result = prof({ base: [], originEffects: effects });
@@ -146,7 +144,7 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
     });
   });
 
-  describe("Poder Proficiência", () => {
+  describe(".getChoosableProficiencies()", () => {
     test("Oferece marciais, fogo, armadura pesada e escudos; exóticas só com marciais", () => {
       expect(getChoosableProficiencies([])).toEqual([
         "martial-weapons",
@@ -160,7 +158,7 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
     });
   });
 
-  describe("Armaduras e escudos", () => {
+  describe(".isArmorProficient()", () => {
     test("Armadura leve é para todos; pesada e escudo exigem proficiência", () => {
       const none = prof({ base: [] });
 
@@ -185,7 +183,7 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
     });
   });
 
-  describe("No inventário", () => {
+  describe(".calculateEquipmentLoad()", () => {
     const equipment = {
       armorId: "scale-mail",
       shieldId: "light-shield",
@@ -241,7 +239,7 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
     });
   });
 
-  describe("Perícias de Força e Destreza", () => {
+  describe(".calculateSkillBonus()", () => {
     const base = {
       attributes: { strength: 2, dexterity: 2, intelligence: 2 },
       level: 1,
@@ -281,7 +279,7 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
     });
   });
 
-  describe("No motor de criação e progressão", () => {
+  describe(".validateCharacterProgression()", () => {
     const attributes = { constitution: 1, dexterity: 1, strength: 1 };
     const equipment = {
       armorId: "",

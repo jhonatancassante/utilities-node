@@ -39,7 +39,7 @@ async function loadPages(bytes) {
 }
 
 describe("lib/client/generate-certificate-pdf.js", () => {
-  describe("createCertificateFileName()", () => {
+  describe(".createCertificateFileName()", () => {
     test("Gera o nome individual com timestamp no horário de São Paulo", () => {
       expect(
         createCertificateFileName(
@@ -59,7 +59,7 @@ describe("lib/client/generate-certificate-pdf.js", () => {
     });
   });
 
-  describe("wrapText()", () => {
+  describe(".wrapText()", () => {
     let font;
 
     beforeAll(async () => {
@@ -92,7 +92,7 @@ describe("lib/client/generate-certificate-pdf.js", () => {
     });
   });
 
-  describe("buildCertificatePdf()", () => {
+  describe(".buildCertificatePdf()", () => {
     test("Sem certidões", async () => {
       await expect(buildCertificatePdf([])).rejects.toThrow(
         "Selecione ao menos uma certidão para gerar o PDF.",

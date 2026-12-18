@@ -56,7 +56,7 @@ afterEach(() => {
 });
 
 describe("lib/client/real-estate-property-import-draft.js", () => {
-  describe("Navegador sem suporte a IndexedDB", () => {
+  describe(".saveRealEstatePropertyImportDraft()", () => {
     test("Salvando o rascunho", async () => {
       globalThis.window = {};
 
@@ -72,7 +72,7 @@ describe("lib/client/real-estate-property-import-draft.js", () => {
     });
   });
 
-  describe("Com IndexedDB", () => {
+  describe(".getRealEstatePropertyImportDraft()", () => {
     test("Salva, lê e exclui o rascunho", async () => {
       const indexedDB = createIndexedDbStub();
       globalThis.window = { indexedDB };

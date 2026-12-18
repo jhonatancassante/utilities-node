@@ -42,8 +42,8 @@ function collectRequirementReferences(requirement, found = []) {
   return found;
 }
 
-describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", () => {
-  describe("catálogo", () => {
+describe("features/character-sheet/lib/rules/distinctions.js", () => {
+  describe("distinctionPowers", () => {
     test("ids são únicos e não colidem com outros catálogos de poderes", () => {
       const ids = distinctionList.flatMap(({ powers }) =>
         powers.map(([id]) => id),
@@ -122,7 +122,7 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", (
     });
   });
 
-  describe("requisitos novos", () => {
+  describe(".evaluateRequirements()", () => {
     test("distinction, distinctionPowers e hasDeity", () => {
       const base = { level: 6, powers: [], distinctionIds: [] };
 
@@ -194,7 +194,7 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", (
     });
   });
 
-  describe("progressão", () => {
+  describe(".validateCharacterProgression()", () => {
     // Cada nível acima do 1º exige um poder: os níveis 2 a 4 usam poderes
     // gerais sem pré-requisito relevante.
     const fillers = {
@@ -322,7 +322,7 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", (
     });
   });
 
-  describe("efeitos", () => {
+  describe(".getDistinctionEffects()", () => {
     test("Evolução Espiritual soma PV e PM por poder da distinção", () => {
       const effects = getDistinctionEffects({
         distinctionIds: ["high-priest"],
@@ -359,7 +359,7 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", (
     });
   });
 
-  describe("Exegeta do Akzath", () => {
+  describe(".validateDistinctionPowerOptions()", () => {
     const outer = distinctionPowers["exegeta-circulo-externo"];
     const inner = distinctionPowers["exegeta-circulo-interno"];
     const pick = (id, conceptId) => ({ id, options: { conceptId } });

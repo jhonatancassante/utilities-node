@@ -31,7 +31,7 @@ function makeRecord(index) {
 
 // prettier-ignore
 describe("features/ar-generator/lib/pdf.js", () => {
-  describe("encodeCode128B()", () => {
+describe(".encodeCode128C()", () => {
     test("Codifica CEP em Code 128 conjunto B com checksum", () => {
       expect(encodeCode128B("13380017")).toEqual([
         104, 17, 19, 19, 24, 16, 16, 17, 23, 70, 106,
@@ -54,7 +54,7 @@ describe("features/ar-generator/lib/pdf.js", () => {
     });
   });
 
-  describe("generateArPdf()", () => {
+describe(".generateArPdf()", () => {
     test("Gera ARs e etiquetas em páginas A4, incluindo etiqueta do remetente", async () => {
       const records = Array.from({ length: 5 }, (_, index) => makeRecord(index + 1));
       const result = await generateArPdf(
