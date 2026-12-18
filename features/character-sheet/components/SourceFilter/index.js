@@ -17,7 +17,7 @@ function SourceFilter() {
   return (
     <SheetSection
       title="Livros"
-      description="Escolha de quais livros aparecem as raças, itens e magias nas listas."
+      description="Escolha de quais livros aparecem as raças, itens, magias e poderes nas listas."
     >
       <div className={styles.list}>
         {Object.values(bookSources).map(({ id, name }) => (

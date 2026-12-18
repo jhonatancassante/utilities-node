@@ -1,6 +1,8 @@
 import { Fragment, useState } from "react";
 
 import CheckboxField from "@/components/CheckboxField";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.js";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import PowerInfoModal from "@/features/character-sheet/components/PowerInfoModal";
@@ -20,6 +22,9 @@ function ToggleList({
   craft,
 }) {
   const [infoSkillId, setInfoSkillId] = useState(null);
+  const { enabledSources } = useSourceFilter();
+  // Respeita o filtro de livros (o que já foi escolhido nunca some).
+  const visibleOptions = filterBySource(options, enabledSources, selected);
   const selectedCounts = selected.reduce((counts, id) => {
     counts.set(id, (counts.get(id) || 0) + 1);
     return counts;
@@ -27,7 +32,7 @@ function ToggleList({
 
   return (
     <div className={styles.optionGrid}>
-      {options.map((option) => {
+      {visibleOptions.map((option) => {
         const selectedCount = selectedCounts.get(option.id) || 0;
         const isSelected = selectedCount > 0;
         const unavailable = disabledIds.includes(option.id) && !isSelected;
@@ -157,7 +162,7 @@ function ToggleList({
           </div>
         );
       })}
-      {options.length === 0 && (
+      {visibleOptions.length === 0 && (
         <p className={styles.muted}>Não há opções disponíveis.</p>
       )}
       <span className={styles.srOnly}>{name}</span>
