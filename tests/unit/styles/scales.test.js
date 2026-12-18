@@ -21,7 +21,7 @@ function listCss(dir) {
   return fs
     .readdirSync(path.join(root, dir), { withFileTypes: true })
     .flatMap((entry) => {
-      const relative = path.join(dir, entry.name);
+      const relative = `${dir}/${entry.name}`;
       if (entry.isDirectory()) {
         return listCss(relative);
       }

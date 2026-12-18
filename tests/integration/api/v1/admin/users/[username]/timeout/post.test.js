@@ -50,53 +50,6 @@ async function createLegacyAdminSession() {
   return { legacyAdmin, sessionObject };
 }
 
-describe("GET /api/v1/admin/users/[username]/timeout", () => {
-  describe("Usuário com permissão", () => {
-    test("permite abrir o modal quando o usuário pode receber suspensão", async () => {
-      const { sessionObject } = await createStatusManagerSession();
-      const targetUser = await orchestrator.createUser();
-
-      const response = await fetch(adminUserTimeoutUrl(targetUser.username), {
-        headers: { Cookie: "session_id=" + sessionObject.token },
-      });
-
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ allowed: true });
-    });
-
-    test("impede abrir o modal para o último administrador com permissões protegidas", async () => {
-      const { statusManager, sessionObject } =
-        await createStatusManagerSession();
-      const protectedFeatures = (await feature.findAll())
-        .filter((item) => item.is_protected)
-        .map((item) => item.name);
-      expect(protectedFeatures.length).toBeGreaterThan(0);
-      const statusManagerData = await user.findOneById(statusManager.id);
-      expect(statusManagerData.features).not.toEqual(
-        expect.arrayContaining(protectedFeatures),
-      );
-      const lastPrivilegedUser = await orchestrator.createUser();
-      await orchestrator.addFeaturesToUser(
-        lastPrivilegedUser,
-        protectedFeatures,
-      );
-
-      const response = await fetch(
-        adminUserTimeoutUrl(lastPrivilegedUser.username),
-        { headers: { Cookie: "session_id=" + sessionObject.token } },
-      );
-
-      expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({
-        name: "ConflictError",
-      });
-
-      // Evita que este administrador afete os testes seguintes da mesma suíte.
-      await user.setFeatures(lastPrivilegedUser.id, []);
-    });
-  });
-});
-
 describe("POST /api/v1/admin/users/[username]/timeout", () => {
   describe("Usuário anônimo", () => {
     test("libera novo login automaticamente quando o prazo já terminou", async () => {
@@ -295,71 +248,6 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
 
       expect(response.status).toBe(403);
       expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
-    });
-  });
-});
-
-describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
-  describe("Usuário anônimo", () => {
-    test("exige as permissões de gerenciamento de status e leitura administrativa", async () => {
-      const targetUser = await orchestrator.createUser();
-      const response = await fetch(adminUserTimeoutUrl(targetUser.username), {
-        method: "DELETE",
-      });
-
-      expect(response.status).toBe(403);
-    });
-  });
-
-  describe("Usuário com permissão", () => {
-    test("remove timeout e não reativa sessões encerradas", async () => {
-      const { sessionObject } = await createStatusManagerSession();
-      const targetUser = await orchestrator.createUser({
-        password: "Senha_Padrao_V@l1d@_1234",
-      });
-      await orchestrator.activateUser(targetUser);
-      const targetSession = await orchestrator.createSession(targetUser);
-
-      const applyResponse = await fetch(
-        adminUserTimeoutUrl(targetUser.username),
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Cookie: "session_id=" + sessionObject.token,
-          },
-          body: JSON.stringify({
-            timeout_until: getFutureTimeout(),
-          }),
-        },
-      );
-      expect(applyResponse.status).toBe(200);
-
-      const removeResponse = await fetch(
-        adminUserTimeoutUrl(targetUser.username),
-        {
-          method: "DELETE",
-          headers: { Cookie: "session_id=" + sessionObject.token },
-        },
-      );
-
-      expect(removeResponse.status).toBe(200);
-      expect((await removeResponse.json()).timeout_until).toBeNull();
-      expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
-
-      await expect(
-        session.findOneValidByToken(targetSession.token),
-      ).rejects.toThrow("Usuário não possui sessão ativa.");
-
-      const loginResponse = await fetch(orchestrator.API_URL + "/sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: targetUser.email,
-          password: "Senha_Padrao_V@l1d@_1234",
-        }),
-      });
-      expect(loginResponse.status).toBe(201);
     });
   });
 });

@@ -1,6 +1,5 @@
 import orchestrator from "tests/orchestrator.js";
 import database from "@/infra/database.js";
-import certificate from "@/models/certificate.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 import assessedValue from "@/models/assessed-value.js";
 
@@ -45,67 +44,6 @@ async function createProperty(overrides = {}) {
 function collectionEndpoint() {
   return `${orchestrator.API_URL}/certificates`;
 }
-
-function itemEndpoint(id) {
-  return `${collectionEndpoint()}/${id}`;
-}
-
-async function createCertificate(overrides = {}, userId) {
-  const property = await createProperty();
-  return certificate.create(
-    {
-      protocol_number: 123,
-      protocol_year: 2026,
-      applicant_name: "Requerente de teste",
-      purpose: "Valor venal",
-      physical_property_id: property.physical_property_id,
-      physical_registration: property.physical_registration,
-      owner_name: property.owner_name,
-      promissory_buyer: property.promissory_buyer,
-      property_street: property.property_street,
-      property_number: 123,
-      property_neighborhood: property.property_neighborhood,
-      property_block: null,
-      property_lots: null,
-      property_complement: null,
-      owner_rg: null,
-      land_area: 250,
-      built_area: 100,
-      land_value: 50000,
-      building_value: 120000,
-      total_value: 170000,
-      observations: "Certidão emitida para teste.",
-      ...overrides,
-    },
-    userId ?? (await orchestrator.createUser()).id,
-  );
-}
-
-describe("GET /api/v1/certificates", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando consulta sem a feature correspondente", async () => {
-      const session = await createSessionWithFeatures([]);
-      const response = await fetch(collectionEndpoint(), {
-        headers: { Cookie: `session_id=${session.token}` },
-      });
-      expect(response.status).toBe(403);
-    });
-  });
-
-  describe("Usuário com permissão", () => {
-    test("Consultando certidões ativas com saída filtrada", async () => {
-      const session = await createSessionWithFeatures(["read:certificate"]);
-      const record = await createCertificate();
-      const response = await fetch(collectionEndpoint(), {
-        headers: { Cookie: `session_id=${session.token}` },
-      });
-      expect(response.status).toBe(200);
-      const body = await response.json();
-      expect(body.map((item) => item.id)).toContain(record.id);
-      expect(body[0]).not.toHaveProperty("deleted_at");
-    });
-  });
-});
 
 describe("POST /api/v1/certificates", () => {
   describe("Usuário sem permissão", () => {
@@ -706,112 +644,6 @@ describe("POST /api/v1/certificates", () => {
         building_value: "50000.00",
         total_value: "75000.00",
       });
-    });
-  });
-});
-
-describe("GET /api/v1/certificates/[id]", () => {
-  describe("Usuário com permissão", () => {
-    test("Consultando uma certidão", async () => {
-      const session = await createSessionWithFeatures(["read:certificate"]);
-      const record = await createCertificate();
-      const response = await fetch(itemEndpoint(record.id), {
-        headers: { Cookie: `session_id=${session.token}` },
-      });
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        id: record.id,
-        applicant_name: "Requerente de teste",
-      });
-    });
-  });
-});
-
-describe("PATCH /api/v1/certificates/[id]", () => {
-  describe("Usuário com permissão", () => {
-    test("Atualizando uma única certidão", async () => {
-      const session = await createSessionWithFeatures([
-        "update:certificate",
-        "read:certificate",
-      ]);
-      const record = await createCertificate({}, session.userId);
-      const response = await fetch(itemEndpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${session.token}`,
-        },
-        body: JSON.stringify({ applicant_name: "Requerente atualizado" }),
-      });
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        id: record.id,
-        applicant_name: "Requerente atualizado",
-      });
-    });
-
-    test("Atualizando e limpando número e ano opcionais do protocolo", async () => {
-      const session = await createSessionWithFeatures([
-        "update:certificate",
-        "read:certificate",
-      ]);
-      const record = await createCertificate({}, session.userId);
-
-      const updateResponse = await fetch(itemEndpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${session.token}`,
-        },
-        body: JSON.stringify({
-          protocol_number: 456,
-          protocol_year: 2026,
-        }),
-      });
-
-      expect(updateResponse.status).toBe(200);
-      expect(await updateResponse.json()).toMatchObject({
-        protocol_number: 456,
-        protocol_year: 2026,
-      });
-
-      const clearResponse = await fetch(itemEndpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${session.token}`,
-        },
-        body: JSON.stringify({
-          protocol_number: null,
-          protocol_year: null,
-        }),
-      });
-
-      expect(clearResponse.status).toBe(200);
-      expect(await clearResponse.json()).toMatchObject({
-        protocol_number: null,
-        protocol_year: null,
-      });
-    });
-  });
-});
-
-describe("DELETE /api/v1/certificates/[id]", () => {
-  describe("Usuário com permissão", () => {
-    test("Excluindo logicamente uma única certidão", async () => {
-      const session = await createSessionWithFeatures([
-        "delete:certificate",
-        "read:certificate",
-      ]);
-      const record = await createCertificate();
-      const response = await fetch(itemEndpoint(record.id), {
-        method: "DELETE",
-        headers: { Cookie: `session_id=${session.token}` },
-      });
-      expect(response.status).toBe(200);
-      await expect(certificate.findOneById(record.id)).rejects.toThrow(
-        "A certidão informada não foi encontrada.",
-      );
     });
   });
 });

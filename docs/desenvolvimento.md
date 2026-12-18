@@ -199,7 +199,7 @@ Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm 
 
 ### Organização dos testes
 
-- `tests/integration/api/v1/`: testes dos endpoints, organizados por rota (`<verbo>.test.js` ou `index.test.js`): usuários, sessões, ativação, recuperação de senha, administração (usuários, features, cargos, valores venais, imóveis, auditoria), certidões e Pokémon TCG Pocket. Seguem o padrão `describe("VERBO /api/v1/rota")` → `describe("Usuário anônimo/padrão/…")` → `test("Caso")`, comparando o corpo completo dos erros.
+- `tests/integration/api/v1/`: testes dos endpoints, organizados por rota, com **um arquivo por verbo** (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.test.js`), na pasta que espelha a rota (ex.: `admin/users/[username]/ban/post.test.js`): usuários, sessões, ativação, recuperação de senha, administração (usuários, features, cargos, valores venais, imóveis, auditoria), certidões e Pokémon TCG Pocket. Seguem o padrão `describe("VERBO /api/v1/rota")` → `describe("Usuário anônimo/padrão/…")` → `test("Caso")`, comparando o corpo completo dos erros.
 - `tests/integration/infra/email.test.js`: integração do serviço de e-mail.
 - `tests/integration/_use-cases/registration-flow.test.js`: fluxo completo de cadastro, recebimento do e-mail, ativação, login e consulta do usuário.
 - `tests/unit/models/`: testes unitários de `user`, `audit`, `password`, `session`, `activation`, `authentication` (hash falso contra timing attack) e `authorization`, sem banco de dados (as consultas são simuladas).

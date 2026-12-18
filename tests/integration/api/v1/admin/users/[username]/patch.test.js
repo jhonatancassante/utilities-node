@@ -50,51 +50,6 @@ async function createPrivilegedSession() {
   return { privilegedUser, sessionObject, protectedFeatures };
 }
 
-describe("GET /api/v1/admin/users/[username]", () => {
-  describe("Usuário anônimo", () => {
-    test("Consultando um usuário", async () => {
-      const targetUser = await orchestrator.createUser();
-      const response = await fetch(adminUserUrl(targetUser.username));
-      expect(response.status).toBe(403);
-    });
-  });
-
-  describe("Usuário padrão", () => {
-    test("Consultando outro usuário", async () => {
-      const standardUser = await orchestrator.createUser();
-      await orchestrator.activateUser(standardUser);
-      const sessionObject = await orchestrator.createSession(standardUser);
-      const targetUser = await orchestrator.createUser();
-
-      const response = await fetch(adminUserUrl(targetUser.username), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
-      expect(response.status).toBe(403);
-    });
-  });
-
-  describe("Usuário privilegiado", () => {
-    test("Consultando outro usuário sem expor a senha", async () => {
-      const { sessionObject } = await createPrivilegedSession();
-      const targetUser = await orchestrator.createUser();
-
-      const response = await fetch(adminUserUrl(targetUser.username), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
-      expect(response.status).toBe(200);
-      const responseBody = await response.json();
-      expect(responseBody).toMatchObject({
-        id: targetUser.id,
-        username: targetUser.username,
-        email: targetUser.email,
-        features: targetUser.features,
-      });
-      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
-    });
-  });
-});
-
 describe("PATCH /api/v1/admin/users/[username]", () => {
   describe("Usuário anônimo", () => {
     test("Alterando os dados e as permissões de um usuário", async () => {
@@ -190,6 +145,9 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
     });
 
     test("update:user:features permite alterar features sem update:user:others", async () => {
+      // Garante um administrador com todas as permissões protegidas, senão a
+      // trava de "último administrador" bloqueia a alteração.
+      await createPrivilegedSession();
       const { sessionObject } = await createFeatureManagerSession();
       const targetUser = await orchestrator.createUser();
 
@@ -212,6 +170,9 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
     });
 
     test("Permite alterar features de usuário cujo e-mail contém sublinhado", async () => {
+      // Garante um administrador com todas as permissões protegidas, senão a
+      // trava de "último administrador" bloqueia a alteração.
+      await createPrivilegedSession();
       const { sessionObject } = await createFeatureManagerSession();
       const targetUser = await orchestrator.createUser({
         email: "usuario_teste@exemplo.com",
