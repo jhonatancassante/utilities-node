@@ -42,6 +42,7 @@ import { classes } from "./data/classes.js";
 import { getDevotionClassId } from "./data/class-variants.js";
 import { deities } from "./data/deities.js";
 import { generalPowers } from "./data/general-powers.js";
+import { getStartingGeneralPowers } from "./progression-selections.js";
 import { grantedPowers } from "./data/granted-powers.js";
 import {
   BROAD_DEVOTION_CLASS_IDS,
@@ -572,6 +573,7 @@ export function validateCharacterProgression({
   originPartners = {},
   originPowers = [],
   grantedPartners = {},
+  startingPowerIds = [],
 } = {}) {
   const errors = [];
 
@@ -646,6 +648,15 @@ export function validateCharacterProgression({
   };
   const racePowerChoices = [];
   const selectedClassPowersByClass = {};
+
+  // Poderes gerais recebidos na criação entram como já escolhidos.
+  selectedPowers.general.push(
+    ...getStartingGeneralPowers({
+      originSelections,
+      raceChoices,
+      startingPowerIds,
+    }),
+  );
 
   // Futura Lenda: o poder de classe da origem já pertence ao personagem.
   const originClassPower =

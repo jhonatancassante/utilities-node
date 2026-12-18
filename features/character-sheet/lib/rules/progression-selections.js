@@ -1,3 +1,4 @@
+import { generalPowers } from "./data/general-powers.js";
 import { barbarianTotems, classPowers } from "./data/class-powers/index.js";
 import { getBloodlineSpellAccess, getBloodlineTier } from "./bloodlines.js";
 import { classes } from "./data/classes.js";
@@ -98,7 +99,29 @@ export function getSelectedKnownSpellIds(
   ];
 }
 
-export function getSelectedPowers(levels) {
+// Poderes gerais que o personagem já tem desde a criação (poder de combate ou
+// geral da origem, poder geral da raça, Versátil, deformidade, idade). Contam
+// como já escolhidos e valem de pré-requisito nos níveis.
+export function getStartingGeneralPowers({
+  originSelections = {},
+  raceChoices = {},
+  startingPowerIds = [],
+} = {}) {
+  const memory = raceChoices.posthumousMemory;
+  const ids = [
+    originSelections.combatPower,
+    originSelections.generalPower,
+    raceChoices.generalPower,
+    memory?.type === "general-power" ? memory.id : null,
+    ...startingPowerIds,
+  ];
+
+  return [
+    ...new Set(ids.filter((id) => id && Object.hasOwn(generalPowers, id))),
+  ];
+}
+
+export function getSelectedPowers(levels, startingGeneralPowers = []) {
   return levels.reduce(
     (result, entry) => {
       if (entry?.power?.type && entry.power.id) {
@@ -108,7 +131,7 @@ export function getSelectedPowers(levels) {
     },
     {
       class: [],
-      general: [],
+      general: [...startingGeneralPowers],
       tormenta: [],
       race: [],
       distinction: [],
