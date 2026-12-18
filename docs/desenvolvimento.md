@@ -190,6 +190,13 @@ O script sobe os containers, inicia `next dev` e executa Jest com `--runInBand -
 
 Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm run test:watch`.
 
+### Padrão obrigatório dos testes
+
+- **Integração:** primeiro `describe` = verbo + rota (`"PATCH /api/v1/users/[username]"`); segundo = quem chama (`"Usuário anônimo"`, `"Usuário padrão"`…); `test` = o que acontece (`"Alterando um usuário"`, `"Com nome de usuário inexistente"`). Usa o `orchestrator`, `fetch(\`${orchestrator.API_URL}/…\`)` e compara status e corpo completo (`name`, `message`, `action`, `status_code`).
+- **Unitário:** primeiro `describe` = arquivo testado (`"models/authorization.js"`); segundo = função (`".can()"`; para dados/constantes, o nome do export); `test` = o cenário (`"Sem usuário"`).
+- Não se testa dado fixo que nunca muda (ex.: "o paladino vem com Golpe Divino", "a lista tem 66 origens"): teste regras e integridade (ex.: "Paladino pode seguir Khalmyr", "Paladino não pode seguir Megalokk", ids únicos, referências válidas entre catálogos).
+- Não se testa o texto-fonte de código ou CSS por `readFileSync` + `toContain`; para isso existem ESLint e o build.
+
 ### Organização dos testes
 
 - `tests/integration/api/v1/`: testes dos endpoints, organizados por rota (`<verbo>.test.js` ou `index.test.js`): usuários, sessões, ativação, recuperação de senha, administração (usuários, features, cargos, valores venais, imóveis, auditoria), certidões e Pokémon TCG Pocket. Seguem o padrão `describe("VERBO /api/v1/rota")` → `describe("Usuário anônimo/padrão/…")` → `test("Caso")`, comparando o corpo completo dos erros.

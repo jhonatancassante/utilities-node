@@ -40,8 +40,8 @@ async function createActiveUser(email) {
   return createdUser;
 }
 
-describe("/api/v1/password-resets/[token_id]", () => {
-  describe("GET", () => {
+describe("GET /api/v1/password-resets/[token_id]", () => {
+  describe("Usuário anônimo", () => {
     test("Com token válido", async () => {
       const createdUser = await createActiveUser("get-valido@example.com");
       const token = await passwordReset.create(createdUser.id);
@@ -62,8 +62,10 @@ describe("/api/v1/password-resets/[token_id]", () => {
       expect((await response.json()).message).toBe(INVALID_TOKEN_MESSAGE);
     });
   });
+});
 
-  describe("PATCH", () => {
+describe("PATCH /api/v1/password-resets/[token_id]", () => {
+  describe("Usuário anônimo", () => {
     test("Redefine a senha, encerra sessões e consome o token", async () => {
       const createdUser = await createActiveUser("patch-ok@example.com");
       const oldSession = await session.create(createdUser.id);

@@ -687,6 +687,42 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
   });
 
   describe(".canChooseDeity()", () => {
+    test("Paladino humano pode seguir Khalmyr", () => {
+      const result = canChooseDeity({
+        deityId: "khalmyr",
+        raceId: "human",
+        classIds: ["paladin"],
+      });
+
+      expect(result.eligible).toBe(true);
+    });
+
+    test("Paladino humano não pode seguir Megalokk", () => {
+      const result = canChooseDeity({
+        deityId: "megalokk",
+        raceId: "human",
+        classIds: ["paladin"],
+      });
+
+      expect(result.eligible).toBe(false);
+      expect(typeof result.reason).toBe("string");
+    });
+
+    test("Druida humano pode seguir Megalokk, mas não Khalmyr", () => {
+      const druidCan = (deityId) =>
+        canChooseDeity({ deityId, raceId: "human", classIds: ["druid"] })
+          .eligible;
+
+      expect(druidCan("megalokk")).toBe(true);
+      expect(druidCan("khalmyr")).toBe(false);
+    });
+
+    test("Divindade inexistente nunca é elegível", () => {
+      expect(
+        canChooseDeity({ deityId: "nao-existe", raceId: "human" }),
+      ).toEqual({ eligible: false, reason: "Divindade não encontrada." });
+    });
+
     test("Permite que humanos escolham qualquer divindade", () => {
       expect(
         canChooseDeity({ deityId: "wynna", raceId: "human" }).eligible,
