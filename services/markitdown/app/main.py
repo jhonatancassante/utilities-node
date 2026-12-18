@@ -34,6 +34,8 @@ from fastapi.responses import JSONResponse
 from markitdown import MarkItDown, StreamInfo
 from markitdown import __version__ as MARKITDOWN_VERSION
 
+from app.pdf_columns import extract_columns_markdown
+
 CHUNK_SIZE = 1024 * 1024
 # Folga do corpo multipart (cabeçalhos e delimitadores) além do arquivo em si.
 MULTIPART_OVERHEAD = CHUNK_SIZE
@@ -309,6 +311,15 @@ def create_app(
             )
 
         try:
+            columns_markdown = read_pdf_columns(source) if extension == ".pdf" else None
+
+            if columns_markdown is not None:
+                return {
+                    "filename": filename,
+                    "title": None,
+                    "markdown": columns_markdown,
+                }
+
             result = converter.convert_stream(source, stream_info=stream_info)
         except HTTPException:
             raise
@@ -345,6 +356,20 @@ def create_app(
         }
 
     return app
+
+
+def read_pdf_columns(source: Any) -> str | None:
+    """Lê PDFs de várias colunas na ordem certa; ``None`` se não houver colunas.
+
+    Qualquer falha devolve ``None`` e o MarkItDown converte o arquivo como
+    sempre.
+    """
+    try:
+        return extract_columns_markdown(source)
+    except Exception:  # noqa: BLE001 - o MarkItDown assume a conversão
+        return None
+    finally:
+        source.seek(0)
 
 
 def normalize_csv(data: bytes) -> bytes:

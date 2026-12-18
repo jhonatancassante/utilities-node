@@ -11,6 +11,14 @@ XML, EPUB, e-mails do Outlook (`.msg`), notebooks, TXT/Markdown e ZIP. Não há
 OCR, áudio, vídeo nem imagens: isso exigiria `ffmpeg`/`exiftool` ou um modelo
 de visão pago. Nada sai do servidor para terceiros e não há custo por uso.
 
+**PDFs em colunas:** o MarkItDown lê o PDF linha por linha, o que mistura
+colunas lado a lado. Antes dele, `app/pdf_columns.py` detecta colunas de texto
+corrido (vão vertical em branco com pelo menos 6 linhas de 4+ palavras de cada
+lado) e lê uma coluna inteira por vez. Tabelas e formulários não são
+divididos, e PDFs sem colunas seguem direto para o MarkItDown. É uma
+heurística: layouts muito irregulares (colunas de alturas ou fluxos
+diferentes, texto sobre imagens) podem sair fora de ordem.
+
 ## Rotas
 
 - `GET /health` → `{ status, markitdownVersion, maxUploadMb, extensions }`
