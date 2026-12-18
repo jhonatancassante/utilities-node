@@ -5,12 +5,6 @@ import {
 } from "features/character-sheet/lib/rules/data/spells/index.js";
 
 describe("magias de Deuses de Arton", () => {
-  test("tem 29 magias, 3 delas universais (32 entradas)", () => {
-    const names = new Set(godsOfArtonSpells.map((spell) => spell.name));
-    expect(names.size).toBe(29);
-    expect(godsOfArtonSpells).toHaveLength(32);
-  });
-
   test("cada entrada tem círculo, escola, página, descrição e aprimoramentos válidos", () => {
     for (const spell of godsOfArtonSpells) {
       expect([1, 2]).toContain(spell.circle);

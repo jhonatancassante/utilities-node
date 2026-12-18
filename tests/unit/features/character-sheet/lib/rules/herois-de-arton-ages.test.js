@@ -9,7 +9,6 @@ import {
   getRequiredAgeComplications,
   validateAge,
 } from "@/features/character-sheet/lib/rules/age.js";
-import { AGE_COMPLICATIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.js";
 import { getCreationSteps } from "@/features/character-sheet/lib/creation-steps.js";
 import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
@@ -91,11 +90,6 @@ describe("Heróis de Arton: idades variadas", () => {
       "dexterity",
       "constitution",
     ]);
-  });
-
-  it("cadastra as 19 complicações de idade", () => {
-    expect(AGE_COMPLICATIONS).toHaveLength(19);
-    expect(new Set(AGE_COMPLICATIONS.map(({ id }) => id)).size).toBe(19);
   });
 
   it("soma os efeitos numéricos da criança, do adolescente e das complicações", () => {

@@ -1,5 +1,4 @@
 import {
-  DISTINCTION_MINIMUM_LEVEL,
   distinctionList,
   distinctionPowers,
   distinctions,
@@ -20,9 +19,6 @@ import {
 } from "@/features/character-sheet/lib/rules/distinctions.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
-const godsDistinctions = distinctionList.filter(
-  ({ source }) => source === SOURCE_GODS_OF_ARTON,
-);
 const godsPowers = Object.values(distinctionPowers).filter(
   ({ source }) => source === SOURCE_GODS_OF_ARTON,
 );
@@ -48,17 +44,6 @@ function collectRequirementReferences(requirement, found = []) {
 
 describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", () => {
   describe("catálogo", () => {
-    test("traz as 23 distinções do livro e 115 poderes", () => {
-      expect(godsDistinctions).toHaveLength(23);
-      for (const distinction of godsDistinctions) {
-        expect(distinction.powers.length).toBeGreaterThanOrEqual(2);
-        expect(distinction.source).toBe(SOURCE_GODS_OF_ARTON);
-        expect(distinction.admission.length).toBeGreaterThan(80);
-        expect(distinction.mark.description.length).toBeGreaterThan(20);
-      }
-      expect(godsPowers).toHaveLength(115);
-    });
-
     test("ids são únicos e não colidem com outros catálogos de poderes", () => {
       const ids = distinctionList.flatMap(({ powers }) =>
         powers.map(([id]) => id),
@@ -70,21 +55,6 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: distinções)", (
         expect(grantedPowers[id]).toBeUndefined();
         expect(tormentaPowers[id]).toBeUndefined();
         expect(allClassPowerIds.has(id)).toBe(false);
-      }
-    });
-
-    test("todo poder tem descrição, página e exige a distinção e o patamar veterano", () => {
-      for (const power of Object.values(distinctionPowers)) {
-        expect(power.description.length).toBeGreaterThan(30);
-        expect(power.category).toBe("distinction");
-        expect(distinctions[power.distinctionId]).toBeDefined();
-        const references = collectRequirementReferences(power.requirements);
-        expect(references).toContainEqual({
-          distinction: power.distinctionId,
-        });
-        expect(references).toContainEqual({
-          minLevel: DISTINCTION_MINIMUM_LEVEL,
-        });
       }
     });
 

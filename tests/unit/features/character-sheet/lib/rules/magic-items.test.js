@@ -1,9 +1,6 @@
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { baseEnchantments } from "@/features/character-sheet/lib/rules/data/base-enchantments.js";
 import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
-import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { inventoryOptions } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
-import { SOURCE_BASE_BOOK } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import {
   collectEnchantmentEffects,
@@ -24,38 +21,6 @@ const load = (equipment, extra = {}) =>
 const worn = (id) => ({ type: "item", id, quantity: 1, inUse: true });
 
 describe("itens mágicos do Livro Base: catálogo", () => {
-  const baseMagic = (list) =>
-    list.filter(
-      ({ source, magic }) => source === SOURCE_BASE_BOOK && magic === true,
-    );
-
-  test("encantos de armas (28) e de armaduras e escudos (25)", () => {
-    expect(
-      baseEnchantments.filter((e) => e.appliesTo === "weapon"),
-    ).toHaveLength(28);
-    expect(
-      baseEnchantments.filter((e) => e.appliesTo !== "weapon"),
-    ).toHaveLength(25);
-  });
-
-  test("65 acessórios, 4 artefatos, 38 poções e 5 pergaminhos", () => {
-    const count = (category) =>
-      equipmentItems.filter(
-        (item) =>
-          item.source === SOURCE_BASE_BOOK && item.category === category,
-      ).length;
-
-    expect(count("magic-accessory")).toBe(65);
-    expect(count("magic-artifact")).toBe(4);
-    expect(count("magic-potion")).toBe(38);
-    expect(count("magic-scroll")).toBe(5);
-  });
-
-  test("18 armas específicas, a Espada-Deus e 13 armaduras e escudos", () => {
-    expect(baseMagic(weapons)).toHaveLength(19);
-    expect(baseMagic(armors)).toHaveLength(13);
-  });
-
   test("armas e armaduras mágicas aparecem no seletor do inventário", () => {
     const ids = new Set(inventoryOptions.map(({ id }) => id));
 

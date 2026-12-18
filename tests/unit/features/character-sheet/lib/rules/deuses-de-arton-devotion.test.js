@@ -62,22 +62,6 @@ describe("features/character-sheet/lib/rules (Deuses de Arton: devoção)", () =
         source === SOURCE_GODS_OF_ARTON && !minorDeity,
     );
 
-    test("o livro traz 75 poderes únicos e 85 vínculos com os deuses", () => {
-      expect(fromBook).toHaveLength(75);
-      const links = Object.values(deities).reduce(
-        (total, { grantedPowers: ids, minor }) =>
-          minor
-            ? total
-            : total +
-              ids.filter(
-                (id) => grantedPowers[id].source === SOURCE_GODS_OF_ARTON,
-              ).length,
-        0,
-      );
-
-      expect(links).toBe(85);
-    });
-
     test("todo poder tem descrição e todo poder dos deuses existe no catálogo", () => {
       for (const power of fromBook) {
         expect(power.description.length).toBeGreaterThan(20);

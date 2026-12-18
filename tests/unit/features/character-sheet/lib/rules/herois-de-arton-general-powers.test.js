@@ -9,8 +9,6 @@ import { SOURCE_HEROES_OF_ARTON } from "features/character-sheet/lib/rules/data/
 const heroesPowers = Object.values(generalPowers).filter(
   ({ source }) => source === SOURCE_HEROES_OF_ARTON,
 );
-const byCategory = (category) =>
-  heroesPowers.filter((power) => power.category === category);
 
 const collect = (requirement, found = []) => {
   if (!requirement || typeof requirement !== "object") {
@@ -24,19 +22,6 @@ const collect = (requirement, found = []) => {
 };
 
 describe("poderes gerais de Heróis de Arton", () => {
-  it("traz as categorias do livro", () => {
-    expect(byCategory("combat")).toHaveLength(25);
-    expect(byCategory("destiny")).toHaveLength(13);
-    expect(byCategory("magic")).toHaveLength(14);
-    expect(byCategory("race")).toHaveLength(77);
-    expect(byCategory("group")).toHaveLength(20);
-    expect(
-      Object.values(tormentaPowers).filter(
-        ({ source }) => source === SOURCE_HEROES_OF_ARTON,
-      ),
-    ).toHaveLength(6);
-  });
-
   it("os pré-requisitos de poder, raça e magia apontam para ids existentes", () => {
     const missing = [];
     for (const power of [

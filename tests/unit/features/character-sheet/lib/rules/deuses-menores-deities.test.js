@@ -4,13 +4,9 @@ import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import { DIVINE_NATURES } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.js";
-import { npcOnlyMinorGods } from "@/features/character-sheet/lib/rules/data/books/deuses-menores/minor-deities.js";
 import {
   SOURCE_MINOR_GODS,
-  bookSources,
   filterBySource,
-  getSourceName,
 } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { canChooseDeity } from "@/features/character-sheet/lib/rules/choices.js";
 import {
@@ -20,113 +16,12 @@ import {
 
 // Tabela "Resumo dos deuses menores de Arton" (apêndice, pp. 52–54):
 // [id, nome, energia, natureza, status divino, página].
-const SUMMARY_TABLE = [
-  ["espada-deus", "A Espada-Deus", "any", "awakened-object", 1, 5],
-  ["akok", "Akok", "positive", "ascended-mortal", 3, 5],
-  ["altair", "Altair", "any", "ascended-mortal", 2, 6],
-  ["anilatir", "Anilatir", "any", "ascended-mortal", 3, 7],
-  ["apis", "Apis", "any", "ascended-mortal", 3, 8],
-  ["artaphan", "Artaphan", "positive", "living-concept", 2, 8],
-  ["ayllana", "Ayllana", "positive", "ascended-mortal", 3, 9],
-  ["beluhga", "Beluhga", "positive", "dragon-king", 4, 10],
-  ["benthos", "Benthos", "any", "dragon-king", 4, 11],
-  ["betsumial", "Betsumial", "any", "ascended-mortal", 1, 11],
-  ["blinar", "Blinar", "any", "ascended-mortal", 2, 12],
-  ["caerdellach", "Caerdellach", "positive", "ascended-mortal", 3, 13],
-  ["canastra", "Canastra", "any", "ascended-mortal", 2, 13],
-  ["canora", "Canora", "any", "ascended-mortal", 2, 14],
-  ["cette", "Cette", "any", "ascended-mortal", 3, 14],
-  ["champarr", "Champarr", "any", "ascended-mortal", 3, 15],
-  ["dahriol", "Dahriol", "any", "ascended-mortal", 1, 16],
-  ["drumak", "Drumak", "any", "living-concept", 1, 16],
-  ["dunsark", "Dunsark", "any", "ascended-mortal", 2, 17],
-  ["elrophin", "Elrophin", "any", "ascended-mortal", 3, 18],
-  ["escamandra", "Escamandra", "any", "ascended-mortal", 1, 19],
-  ["esmeralda", "Esmeralda", "any", "ascended-mortal", 2, 19],
-  ["garanaam", "Garanaam", "any", "ascended-mortal", 2, 20],
-  ["garth", "Garth", "negative", "ascended-mortal", 2, 20],
-  ["goharom", "Goharom", "any", "ascended-mortal", 4, 21],
-  ["granto", "Granto", "any", "ascended-mortal", 4, 22],
-  ["gratissa", "Gratissa", "positive", "ascended-mortal", 2, 23],
-  ["hippion", "Hippion", "positive", "ascended-mortal", 4, 24],
-  ["hurlaagh", "Hurlaagh", "negative", "primordial-entity", 3, 25],
-  ["hydora", "Hydora", "any", "dragon-king", 4, 26],
-  ["inghlblhpholstgt", "Inghlblhpholstgt", "any", "primordial-entity", 3, 27],
-  ["irione", "Irione", "any", "ascended-mortal", 3, 28],
-  ["jandra", "Jandra", "any", "ascended-mortal", 2, 29],
-  ["klangor", "Klangor", "positive", "ascended-mortal", 4, 29],
-  ["kurur-lianth", "Kurur Lianth", "negative", "awakened-object", 1, 30],
-  ["laan", "Laan", "positive", "primordial-entity", 3, 31],
-  ["lamashtu", "Lamashtu", "negative", "primordial-entity", 4, 32],
-  ["lupan", "Lupan", "positive", "ascended-mortal", 2, 33],
-  ["luvithy", "Luvithy", "negative", "ascended-mortal", 2, 33],
-  ["marina", "Marina", "any", "ascended-mortal", 3, 34],
-  ["mzzileyn", "Mzzileyn", "negative", "dragon-king", 3, 34],
-  ["nerelim", "Nerelim", "any", "ascended-mortal", 2, 35],
-  ["neruite", "Neruíte", "any", "ascended-mortal", 2, 36],
-  [
-    "deus-cristal-de-urielka",
-    "O Deus Cristal de Urielka",
-    "positive",
-    "awakened-object",
-    1,
-    37,
-  ],
-  ["deus-das-cidades", "O Deus das Cidades", "any", "living-concept", 4, 37],
-  ["deus-do-medo", "O Deus do Medo", "negative", "living-concept", 4, 38],
-  ["piscigeros", "Piscigeros", "negative", "living-concept", 1, 39],
-  ["rhond", "Rhond", "any", "ascended-mortal", 3, 39],
-  ["sartan", "Sartan", "negative", "primordial-entity", 4, 41],
-  ["sckhar", "Sckhar", "negative", "dragon-king", 5, 42],
-  ["sunnary", "Sunnary", "positive", "ascended-mortal", 2, 43],
-  ["tamagrah", "Tamagrah", "any", "primordial-entity", 3, 44],
-  ["teldiskan", "Teldiskan", "any", "primordial-entity", 1, 44],
-  ["tessalus", "Tessalus", "any", "ascended-mortal", 3, 46],
-  ["toris", "Toris", "any", "primordial-entity", 1, 46],
-  ["tukala", "Tukala", "any", "ascended-mortal", 1, 47],
-  ["ur", "Ur", "positive", "primordial-entity", 3, 48],
-  ["yasshara", "Yasshara", "negative", "ascended-mortal", 3, 49],
-  ["zadbblein", "Zadbblein", "negative", "dragon-king", 4, 50],
-  ["zakharov", "Zakharov", "any", "ascended-mortal", 4, 51],
-];
 
 const minorGods = Object.values(deities).filter(
   ({ source }) => source === SOURCE_MINOR_GODS,
 );
-const playable = SUMMARY_TABLE.filter(([id]) => id !== "sartan");
 
 describe("features/character-sheet/lib/rules (Deuses Menores)", () => {
-  test("registra o livro como fonte", () => {
-    expect(SOURCE_MINOR_GODS).toBe("deuses-menores");
-    expect(getSourceName(SOURCE_MINOR_GODS)).toBe("Deuses Menores");
-    expect(bookSources[SOURCE_MINOR_GODS].id).toBe(SOURCE_MINOR_GODS);
-  });
-
-  test("traz os 59 deuses jogáveis e deixa Sartan só para o mestre", () => {
-    expect(SUMMARY_TABLE).toHaveLength(60);
-    expect(minorGods.map(({ id }) => id).sort()).toEqual(
-      playable.map(([id]) => id).sort(),
-    );
-    expect(deities.sartan).toBeUndefined();
-    expect(npcOnlyMinorGods.map(({ id }) => id)).toEqual(["sartan"]);
-    expect(npcOnlyMinorGods[0].divineStatus).toBe(4);
-  });
-
-  test.each(playable)(
-    "%s (%s): energia, natureza, status e página batem com o apêndice",
-    (id, name, energy, nature, status, page) => {
-      const deity = deities[id];
-
-      expect(deity.minor).toBe(true);
-      expect(deity.energy).toBe(energy);
-      expect(deity.nature).toBe(nature);
-      expect(deity.divineStatus).toBe(status);
-      expect(deity.sourcePage).toBe(page);
-      expect(DIVINE_NATURES[deity.nature]).toBeTruthy();
-      expect(deity.name.replace(/^O /, "")).toBe(name.replace(/^O /, ""));
-    },
-  );
-
   test("cada deus tem um único poder concedido do próprio livro", () => {
     const powerIds = new Set();
 

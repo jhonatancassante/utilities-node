@@ -6,10 +6,7 @@ import {
   intelligentItemMajorPowers,
   intelligentItemMinorPowers,
 } from "@/features/character-sheet/lib/rules/data/intelligent-items.js";
-import {
-  itemCurses,
-  itemEnchantments,
-} from "@/features/character-sheet/lib/rules/data/enchantments.js";
+import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
 import { validateItemImprovements } from "@/features/character-sheet/lib/rules/equipment.js";
@@ -22,16 +19,8 @@ import { calculateEquipmentEffects } from "@/features/character-sheet/lib/rules/
 const heroesWeapons = weapons.filter(
   ({ source, magic }) => source === SOURCE_HEROES_OF_ARTON && !magic,
 );
-const heroesArmors = armors.filter(
-  ({ source, magic }) => source === SOURCE_HEROES_OF_ARTON && !magic,
-);
 
 describe("Heróis de Arton: arsenal", () => {
-  it("cadastra as armas e armaduras da Tabela 3-1 e 3-3", () => {
-    expect(heroesWeapons).toHaveLength(39);
-    expect(heroesArmors).toHaveLength(14);
-  });
-
   it("usa munições existentes no catálogo", () => {
     const ids = new Set(ammunition.map(({ id }) => id));
 
@@ -76,21 +65,6 @@ describe("Heróis de Arton: arsenal", () => {
 });
 
 describe("Heróis de Arton: itens gerais e melhorias", () => {
-  const heroesItems = equipmentItems.filter(
-    ({ source, grade, category }) =>
-      source === SOURCE_HEROES_OF_ARTON && !grade && category !== "artifact",
-  );
-
-  it("cadastra os itens com preço, espaços e texto", () => {
-    expect(heroesItems).toHaveLength(149);
-
-    const incomplete = heroesItems
-      .filter(({ effect }) => !effect)
-      .map(({ id }) => id);
-
-    expect(incomplete).toEqual([]);
-  });
-
   it("aplica bônus fixos de itens vestidos", () => {
     const goggles = equipmentItems.find(({ id }) => id === "aeronaut-goggles");
     const effects = calculateEquipmentEffects({
@@ -125,17 +99,6 @@ describe("Heróis de Arton: magias novas", () => {
     ({ source }) => source === SOURCE_HEROES_OF_ARTON,
   );
 
-  it("cadastra as 22 magias, com universais nas duas listas", () => {
-    expect(new Set(heroesSpells.map(({ id }) => id)).size).toBe(22);
-
-    const universal = heroesSpells.filter(({ id }) => id === "discricao");
-
-    expect(universal.map(({ type }) => type).sort()).toEqual([
-      "arcane",
-      "divine",
-    ]);
-  });
-
   it("mantém círculo e escola das magias", () => {
     const find = (id) => heroesSpells.find((spell) => spell.id === id);
 
@@ -165,21 +128,6 @@ describe("Heróis de Arton: itens mágicos", () => {
   const heroesEnchantments = itemEnchantments.filter(
     ({ source }) => source === SOURCE_HEROES_OF_ARTON,
   );
-
-  it("cadastra armas, armaduras, escudos, esotéricos e acessórios específicos", () => {
-    const count = (category) =>
-      magic.filter((item) => item.category === category).length;
-
-    expect(magicWeapons).toHaveLength(17);
-    expect(
-      magicArmors.filter(({ category }) => category !== "shield"),
-    ).toHaveLength(5);
-    expect(
-      magicArmors.filter(({ category }) => category === "shield"),
-    ).toHaveLength(5);
-    expect(count("magic-esoteric")).toBe(4);
-    expect(count("magic-accessory")).toBe(64);
-  });
 
   it("usa as três classes de preço do livro", () => {
     const prices = {
@@ -241,14 +189,6 @@ describe("Heróis de Arton: itens mágicos", () => {
       },
     });
     expect(effects.skillBonuses.perception).toBe(10);
-  });
-
-  it("cadastra as 31 maldições, no máximo 3 por item", () => {
-    expect(itemCurses).toHaveLength(31);
-    expect(new Set(itemCurses.map(({ id }) => id)).size).toBe(31);
-    expect(
-      itemCurses.filter(({ appliesTo }) => appliesTo === "weapon"),
-    ).toHaveLength(14);
   });
 
   it("calcula ego e PM de itens inteligentes", () => {

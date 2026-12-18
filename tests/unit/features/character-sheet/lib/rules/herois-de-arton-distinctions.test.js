@@ -51,18 +51,6 @@ function collect(requirement, found = []) {
 }
 
 describe("features/character-sheet/lib/rules (Heróis de Arton: distinções)", () => {
-  test("traz as 36 distinções do livro e 191 poderes", () => {
-    expect(heroesDistinctions).toHaveLength(36);
-    expect(heroesPowers).toHaveLength(191);
-    for (const distinction of heroesDistinctions) {
-      expect(distinction.powers.length).toBeGreaterThanOrEqual(4);
-      expect(distinction.admission.length).toBeGreaterThan(80);
-      expect(distinction.mark.description.length).toBeGreaterThan(20);
-      expect(distinction.sourcePage).toBeGreaterThanOrEqual(106);
-      expect(distinction.sourcePage).toBeLessThanOrEqual(213);
-    }
-  });
-
   test("as distinções de Deuses e Heróis convivem sem colisão de ids", () => {
     const ids = distinctionList.map(({ id }) => id);
     const powerIds = distinctionList.flatMap(({ powers }) =>

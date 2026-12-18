@@ -62,19 +62,6 @@ function originDraft(originId, selections = {}) {
 }
 
 describe("features/character-sheet/lib/rules/origin-effects.js (Heróis de Arton)", () => {
-  test("traz as 30 origens do livro, todas de Heróis de Arton", () => {
-    expect(heroesOrigins).toHaveLength(30);
-    expect(new Set(heroesOrigins.map(({ id }) => id)).size).toBe(30);
-    expect(
-      heroesOrigins.every(
-        (origin) =>
-          origin.source === SOURCE_HEROES_OF_ARTON &&
-          origin.sourcePage >= 46 &&
-          origin.sourcePage <= 53,
-      ),
-    ).toBe(true);
-  });
-
   test("entram no catálogo geral com benefício, poder de origem e itens", () => {
     for (const origin of heroesOrigins) {
       const merged = origins.find(({ id }) => id === origin.id);

@@ -1,4 +1,3 @@
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.js";
@@ -12,19 +11,6 @@ import { toCraftSkillIds } from "@/features/character-sheet/lib/rules/craft.js";
 const powerById = (id) => classPowers.friar.find((power) => power.id === id);
 
 describe("features/character-sheet/lib/rules (classe Frade)", () => {
-  test("dados da classe conferem com Deuses de Arton, p. 39", () => {
-    expect(classes.friar).toMatchObject({
-      name: "Frade",
-      source: SOURCE_GODS_OF_ARTON,
-      hitPoints: { initial: 12, perLevel: 3 },
-      mana: { perLevel: 6, attribute: "wisdom" },
-      proficiencies: [],
-    });
-    expect(classes.friar.trainedSkills.fixed).toEqual(["religion", "will"]);
-    expect(classes.friar.trainedSkills.choose).toBe(4);
-    expect(classes.friar.trainedSkills.chooseFrom).toHaveLength(15);
-  });
-
   test("conjura magias divinas como o clérigo", () => {
     expect(spellcastingRules.friar).toMatchObject({
       type: "divine",

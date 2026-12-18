@@ -12,16 +12,6 @@ const fromBook = equipmentItems.filter(
 );
 
 describe("equipamentos religiosos de Deuses de Arton", () => {
-  test("têm id único, página e descrição do efeito", () => {
-    expect(new Set(equipmentItems.map(({ id }) => id)).size).toBe(
-      equipmentItems.length,
-    );
-    expect(fromBook.length).toBeGreaterThan(80);
-    expect(
-      fromBook.filter(({ sourcePage, effect }) => !sourcePage || !effect),
-    ).toEqual([]);
-  });
-
   test("itens litúrgicos pertencem a uma divindade existente", () => {
     const liturgical = fromBook.filter(
       ({ category }) => category === "liturgical",

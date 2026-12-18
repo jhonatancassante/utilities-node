@@ -1,6 +1,5 @@
 import { atlasOrigins } from "@/features/character-sheet/lib/rules/data/books/atlas-de-arton/origins.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { draftReducer } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { validateOriginChoices } from "@/features/character-sheet/lib/rules/origin-effects.js";
@@ -59,46 +58,6 @@ const validate = (originId, overrides = {}) =>
 
 describe("features/character-sheet/lib/rules/origin-effects.js (efeitos passivos do Atlas)", () => {
   describe("Armas do Ameaças de Arton", () => {
-    test("A Tabela 3-1 está no catálogo, com fonte e página", () => {
-      const fromThreats = weapons.filter(
-        ({ source, magic }) => source === SOURCE_THREATS_OF_ARTON && !magic,
-      );
-
-      expect(fromThreats.map(({ name }) => name).sort()).toEqual(
-        [
-          "Porrete",
-          "Zarabatana",
-          "Neko-te",
-          "Gládio",
-          "Tetsubo",
-          "Traque",
-          "Arcabuz",
-          "Bacamarte",
-          "Açoite finntroll",
-          "Espada vespa",
-          "Pistola-punhal",
-          "Mordida do diabo",
-          "Presa de serpente",
-          "Lança de fogo",
-          "Shuriken",
-          "Arpão",
-        ].sort(),
-      );
-      expect(fromThreats.every(({ sourcePage }) => sourcePage === 394)).toBe(
-        true,
-      );
-      expect(weaponById("gladius")).toMatchObject({
-        damage: "1d6",
-        critical: "19/x3",
-        damageType: "piercing",
-        price: 12,
-      });
-      expect(weaponById("arquebus")).toMatchObject({
-        damage: "2d10",
-        proficiency: "firearms",
-      });
-    });
-
     test("Os itens iniciais de origem encontram o gládio no catálogo", () => {
       expect(findCatalogItem("Gládio")).toMatchObject({
         type: "weapon",

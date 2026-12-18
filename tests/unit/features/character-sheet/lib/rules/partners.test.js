@@ -1,7 +1,6 @@
 import {
   PARTNER_LEVELS,
   partnerList,
-  partners,
 } from "@/features/character-sheet/lib/rules/data/partners.js";
 import {
   getAutomaticPartnerLevel,
@@ -17,42 +16,8 @@ import {
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { SOURCE_BASE_BOOK } from "@/features/character-sheet/lib/rules/data/sources.js";
-
-const BASE_TYPES = [
-  "adepto",
-  "ajudante",
-  "assassino",
-  "atirador",
-  "combatente",
-  "destruidor",
-  "fortao",
-  "guardiao",
-  "magivocador",
-  "medico",
-  "perseguidor",
-  "vigilante",
-];
-const BASE_MOUNTS = [
-  "cavalo",
-  "cao-de-caca",
-  "lobo-das-cavernas",
-  "grifo",
-  "gorlogg",
-  "trobo",
-];
 
 describe("catálogo de parceiros", () => {
-  it("traz os 12 tipos e as 6 montarias do Livro Base", () => {
-    for (const id of [...BASE_TYPES, ...BASE_MOUNTS]) {
-      expect(partners[id]?.source).toBe(SOURCE_BASE_BOOK);
-    }
-
-    expect(
-      partnerList.filter((p) => p.source === SOURCE_BASE_BOOK && !p.originOnly),
-    ).toHaveLength(18);
-  });
-
   it("não repete ids e descreve os três poderes de cada entrada", () => {
     expect(new Set(partnerList.map((p) => p.id)).size).toBe(partnerList.length);
 

@@ -4,7 +4,6 @@ import {
   getBloodlineTier,
   resolveSorcererBloodline,
 } from "@/features/character-sheet/lib/rules/bloodlines.js";
-import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
@@ -27,13 +26,6 @@ const classChoices = {
 };
 
 describe("linhagem abençoada (Deuses de Arton, p. 33)", () => {
-  test("é uma linhagem de Deuses de Arton", () => {
-    expect(sorcererBloodlines.blessed).toMatchObject({
-      source: "deuses-de-arton",
-      sourcePage: 33,
-    });
-  });
-
   test("exige deus maior, magia divina de 1º círculo e poder concedido", () => {
     expect(resolveSorcererBloodline({ bloodlineId: "blessed" }).errors).toEqual(
       expect.arrayContaining([

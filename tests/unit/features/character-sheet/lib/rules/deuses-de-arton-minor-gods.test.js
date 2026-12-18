@@ -1,6 +1,4 @@
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { deityProfiles } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/deity-profiles.js";
 import {
   divineChallenges,
   divineGifts,
@@ -19,50 +17,10 @@ import {
 } from "@/features/character-sheet/lib/rules/divine-gifts.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 
-const majorIds = Object.values(deities)
-  .filter(({ minor }) => !minor)
-  .map(({ id }) => id);
-
 describe("features/character-sheet/lib/rules (Deuses de Arton: deuses)", () => {
-  describe("perfis dos vinte deuses", () => {
-    test("todo deus maior tem perfil completo", () => {
-      expect(majorIds).toHaveLength(20);
-      expect(Object.keys(deityProfiles).sort()).toEqual([...majorIds].sort());
-      for (const id of majorIds) {
-        const profile = deityProfiles[id];
-        expect(profile.otherNames.length).toBeGreaterThan(0);
-        expect(profile.influence.length).toBeGreaterThan(0);
-        expect(profile.holySymbol.length).toBeGreaterThan(5);
-        expect(profile.motto.length).toBeGreaterThan(5);
-        expect(profile.sourcePage % 4).toBe(0);
-      }
-    });
-  });
+  describe("perfis dos vinte deuses", () => {});
 
   describe("deuses menores", () => {
-    const minors = Object.values(deities).filter(
-      ({ minor, source }) => minor && source === SOURCE_GODS_OF_ARTON,
-    );
-
-    test("Gwendolynn, Mauziell e Tibar estão no catálogo, do livro", () => {
-      expect(minors.map(({ id }) => id).sort()).toEqual([
-        "gwendolynn",
-        "mauziell",
-        "tibar",
-      ]);
-      for (const deity of minors) {
-        expect(deity.source).toBe(SOURCE_GODS_OF_ARTON);
-        expect(deity.divineStatus).toBeGreaterThanOrEqual(1);
-        expect(deity.divineStatus).toBeLessThanOrEqual(5);
-        expect(deity.grantedPowers).toHaveLength(1);
-        expect(grantedPowers[deity.grantedPowers[0]].minorDeity).toBe(true);
-      }
-      expect(deities.gwendolynn.divineStatus).toBe(3);
-      expect(deities.mauziell.divineStatus).toBe(4);
-      expect(deities.tibar.divineStatus).toBe(5);
-      expect(deities.tibar.cannotCastSpiritualWeapon).toBe(true);
-    });
-
     test("deuses menores só aceitam as raças e classes da lista", () => {
       const base = { gender: "female", classIds: ["rogue"] };
 

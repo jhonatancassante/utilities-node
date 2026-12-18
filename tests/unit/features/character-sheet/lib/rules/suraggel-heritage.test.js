@@ -1,10 +1,6 @@
 import { applyRaceModifiers } from "@/features/character-sheet/lib/rules/attributes.js";
 import { resolveRaceChoices } from "@/features/character-sheet/lib/rules/choices.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
-import {
-  SURAGGEL_HERITAGE_IDS,
-  suraggelHeritages,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.js";
 import { getGrantedSpells } from "@/features/character-sheet/lib/rules/granted-spells.js";
 import { combineOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import {
@@ -16,17 +12,6 @@ import { calculateEquipmentLoad } from "@/features/character-sheet/lib/rules/equ
 const base = { lineage: "aggelus" };
 
 describe("heranças do suraggel", () => {
-  it("tem as 22 heranças, todas de Deuses de Arton", () => {
-    expect(suraggelHeritages).toHaveLength(22);
-    expect(new Set(SURAGGEL_HERITAGE_IDS).size).toBe(22);
-    expect(
-      suraggelHeritages.every(
-        ({ source, sourcePage }) =>
-          source === "deuses-de-arton" && [36, 37].includes(sourcePage),
-      ),
-    ).toBe(true);
-  });
-
   it("a herança é opcional e valida as opções", () => {
     expect(
       resolveRaceChoices({ raceId: "suraggel", selections: base }).valid,

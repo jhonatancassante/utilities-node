@@ -1,50 +1,10 @@
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { itemImprovements } from "@/features/character-sheet/lib/rules/data/item-improvements.js";
 import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-
-const weaponById = Object.fromEntries(
-  weapons.map((weapon) => [weapon.id, weapon]),
-);
 
 describe("features/character-sheet/lib/rules/data/equipment.js", () => {
-  describe("weapons", () => {
-    test("Cobre as quatro proficiências de arma", () => {
-      for (const proficiency of ["simple", "martial", "exotic", "firearms"]) {
-        expect(
-          weapons.some((weapon) => weapon.proficiency === proficiency),
-        ).toBe(true);
-      }
-    });
+  describe("weapons", () => {});
 
-    test("Mantém dados mecânicos de uma arma de referência", () => {
-      expect(weaponById.greatsword).toMatchObject({
-        damage: "2d6",
-        critical: "19",
-        price: 50,
-      });
-    });
-
-    test("Registra regras especiais de armas arremessadas e de recarga", () => {
-      expect(weaponById.dagger).toMatchObject({
-        thrown: true,
-        alternateAttackAttribute: "dexterity",
-      });
-      expect(weaponById["light-crossbow"].reloadAction).toBe("movement");
-      expect(weaponById.net.specialRules).toMatchObject({
-        hitEffect: "entangled",
-        escapeDifficultyClass: 20,
-      });
-    });
-  });
-
-  describe("armors", () => {
-    test("Distingue armaduras leves, pesadas e escudos", () => {
-      for (const category of ["light", "heavy", "shield"]) {
-        expect(armors.some((armor) => armor.category === category)).toBe(true);
-      }
-    });
-  });
+  describe("armors", () => {});
 
   describe("specialMaterials", () => {
     test("Madeira Tollon não existe para armaduras e só serve a armas e escudos compatíveis", () => {

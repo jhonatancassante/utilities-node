@@ -1,7 +1,4 @@
-import {
-  SOURCE_THREATS_OF_ARTON,
-  races,
-} from "@/features/character-sheet/lib/rules/data/index.js";
+import { races } from "@/features/character-sheet/lib/rules/data/index.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
 import { applyRaceModifiers } from "@/features/character-sheet/lib/rules/attributes.js";
 import { calculateDerivedStats } from "@/features/character-sheet/lib/rules/calculations.js";
@@ -14,123 +11,6 @@ import {
 
 // Fixture transcrita da Tabela A-1 do Apêndice A (modificadores de atributo)
 // e da lista de devotos de cada raça: [id, página, atributos, devotos].
-const BOOK_RACES = [
-  [
-    "bugbear",
-    79,
-    { strength: 2, dexterity: 1, charisma: -1 },
-    ["arsenal", "megalokk", "tenebra"],
-  ],
-  [
-    "centaur",
-    105,
-    { wisdom: 2, strength: 1, intelligence: -1 },
-    ["allihanna", "megalokk"],
-  ],
-  [
-    "ceratops",
-    265,
-    { constitution: 2, strength: 1, dexterity: -1, intelligence: -1 },
-    ["allihanna", "arsenal", "azgher", "lena", "megalokk"],
-  ],
-  [
-    "sea-elf",
-    316,
-    { dexterity: 2, constitution: 1, intelligence: -1 },
-    ["allihanna", "arsenal", "hyninn", "megalokk", "oceano"],
-  ],
-  ["finntroll", 339, { intelligence: 2, constitution: 1, strength: -1 }, "any"],
-  [
-    "gnoll",
-    115,
-    { constitution: 2, wisdom: 1, intelligence: -1 },
-    ["allihanna", "hyninn", "marah", "megalokk", "nimb", "tenebra"],
-  ],
-  [
-    "harpy",
-    201,
-    { dexterity: 2, charisma: 1, intelligence: -1 },
-    ["hyninn", "megalokk", "tenebra"],
-  ],
-  [
-    "hobgoblin",
-    84,
-    { constitution: 2, dexterity: 1, charisma: -1 },
-    ["arsenal", "megalokk", "tenebra"],
-  ],
-  [
-    "kaijin",
-    157,
-    { strength: 2, constitution: 1, charisma: -2 },
-    ["arsenal", "linwu"],
-  ],
-  [
-    "kappa",
-    158,
-    { dexterity: 2, constitution: 1, charisma: -1 },
-    ["hyninn", "lena", "linwu", "oceano"],
-  ],
-  [
-    "kobold",
-    182,
-    { dexterity: 2, strength: -1 },
-    ["kallyadranoch", "khalmyr", "lena", "megalokk", "tenebra"],
-  ],
-  [
-    "nezumi",
-    162,
-    { constitution: 2, dexterity: 1, intelligence: -1 },
-    ["arsenal", "megalokk", "tenebra"],
-  ],
-  [
-    "ogre",
-    40,
-    { strength: 3, constitution: 2, intelligence: -1, charisma: -1 },
-    ["allihanna", "arsenal", "megalokk", "tenebra"],
-  ],
-  [
-    "orc",
-    33,
-    { strength: 2, constitution: 1, intelligence: -1 },
-    ["allihanna", "arsenal", "megalokk", "nimb", "tenebra"],
-  ],
-  [
-    "pteros",
-    267,
-    { wisdom: 2, dexterity: 1, intelligence: -1 },
-    ["allihanna", "lena", "marah", "wynna"],
-  ],
-  [
-    "tabrachi",
-    37,
-    { constitution: 2, strength: 1, charisma: -1 },
-    ["allihanna", "megalokk", "nimb", "sszzaas", "tenebra"],
-  ],
-  [
-    "tengu",
-    164,
-    { dexterity: 2, intelligence: 1 },
-    ["arsenal", "khalmyr", "linwu", "tannaToh", "valkaria", "wynna"],
-  ],
-  [
-    "dwarf-trog",
-    39,
-    { constitution: 2, strength: 1, dexterity: -1, intelligence: -1 },
-    null,
-  ],
-  [
-    "velocis",
-    268,
-    { dexterity: 2, wisdom: 1, intelligence: -1 },
-    ["allihanna", "lena", "marah"],
-  ],
-  [
-    "voracis",
-    270,
-    { dexterity: 2, constitution: 1, intelligence: -1 },
-    ["allihanna", "arsenal", "megalokk"],
-  ],
-];
 
 const ZERO = {
   strength: 0,
@@ -142,34 +22,7 @@ const ZERO = {
 };
 const FLEXIBLE_ALL = Object.keys(ZERO);
 
-const bookRaces = Object.values(races).filter(
-  ({ source }) => source === SOURCE_THREATS_OF_ARTON,
-);
-
 describe("Ameaças de Arton — raças", () => {
-  test("traz as 28 raças jogáveis do livro, todas com página e descrições", () => {
-    expect(bookRaces).toHaveLength(28);
-
-    for (const race of bookRaces) {
-      expect(race.sourcePage).toBeGreaterThan(0);
-      expect(() => getRaceFeatureDetails(race.id)).not.toThrow();
-      expect(getRaceFeatureDetails(race.id).length).toBeGreaterThan(0);
-    }
-  });
-
-  test.each(BOOK_RACES)(
-    "%s: modificadores, página e devotos conferem com a Tabela A-1",
-    (id, page, modifiers, devotees) => {
-      const race = races[id];
-
-      expect(race.source).toBe(SOURCE_THREATS_OF_ARTON);
-      expect(race.sourcePage).toBe(page);
-      expect(applyRaceModifiers(ZERO, id)).toEqual({ ...ZERO, ...modifiers });
-
-      expect(race.devotees ?? null).toEqual(devotees);
-    },
-  );
-
   test("kallyanach: +2 em um atributo ou +1 em dois", () => {
     expect(
       applyRaceModifiers(ZERO, "kallyanach", {

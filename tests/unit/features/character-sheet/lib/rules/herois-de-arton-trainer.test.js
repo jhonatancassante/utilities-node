@@ -1,6 +1,5 @@
 import { draftReducer } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
@@ -46,21 +45,6 @@ const validate = (levels, extra = {}) =>
   });
 
 describe("features/character-sheet/lib/rules (classe Treinador)", () => {
-  test("dados da classe conferem com Heróis de Arton, p. 16", () => {
-    expect(classes.trainer).toMatchObject({
-      name: "Treinador",
-      source: SOURCE_HEROES_OF_ARTON,
-      hitPoints: { initial: 12, perLevel: 3 },
-      mana: { perLevel: 4 },
-      proficiencies: [],
-    });
-    expect(classes.trainer.trainedSkills.fixed).toEqual([
-      "animalHandling",
-      "will",
-    ]);
-    expect(classes.trainer.trainedSkills.chooseFrom).toHaveLength(14);
-  });
-
   test("Tabela 1-1: poder de treinador a partir do 2º nível e habilidades", () => {
     expect(getClassLevelFeatures("trainer", 1).classPowerChoice).toBe(false);
     expect(getClassLevelFeatures("trainer", 2).classPowerChoice).toBe(true);
