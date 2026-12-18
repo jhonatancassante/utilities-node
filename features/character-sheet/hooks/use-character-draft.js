@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useReducer, useState } from "react";
+import { useCallback, useMemo, useReducer, useRef, useState } from "react";
 
 import { buildCreationView } from "@/features/character-sheet/lib/creation-view.js";
 import { rollAttributeSet } from "@/features/character-sheet/lib/rules/attribute-rolling.js";
@@ -18,6 +18,7 @@ import {
 } from "@/features/character-sheet/lib/rules/spellcasting.js";
 import {
   initialMoneyByLevel,
+  resolveMoneyForLevel,
   rollInitialMoneyDetailed,
 } from "@/features/character-sheet/lib/rules/starting-money.js";
 
@@ -31,6 +32,9 @@ function useCharacterDraft() {
   const [hasStarted, setHasStarted] = useState(false);
   const [progressionSummary, setProgressionSummary] = useState(null);
   const [initialMoneyState, setInitialMoneyState] = useState(null);
+  // Saldo definido em cada nível (rolagem ou ajuste manual). Ao voltar a um
+  // nível, por exemplo ao cancelar uma subida, o saldo daquele nível volta.
+  const moneyByLevel = useRef({});
   const [originMoneyBonus, setOriginMoneyBonus] = useState(0);
   const [originEquipmentValid, setOriginEquipmentValid] = useState(true);
 
@@ -191,6 +195,7 @@ function useCharacterDraft() {
         setSubmitted(false);
         setHasStarted(false);
         setInitialMoneyState(null);
+        moneyByLevel.current = {};
         setOriginMoneyBonus(0);
         setOriginEquipmentValid(true);
       },
@@ -205,14 +210,21 @@ function useCharacterDraft() {
         setHasStarted(true);
         setProgressionSummary(null);
         setInitialMoneyState(money ?? null);
+        moneyByLevel.current = money ? { [money.level]: money } : {};
         setOriginMoneyBonus(bonus ?? 0);
         setOriginEquipmentValid(true);
       },
       rollInitialMoney: () => {
         const { dice, total } = rollInitialMoneyDetailed();
-        setInitialMoneyState({ level: 1, value: total, dice });
+        const rolled = { level: 1, value: total, dice };
+        moneyByLevel.current[1] = rolled;
+        setInitialMoneyState(rolled);
       },
-      setInitialMoney: (level, value) => setInitialMoneyState({ level, value }),
+      setInitialMoney: (level, value) => {
+        const next = { level, value };
+        moneyByLevel.current[level] = next;
+        setInitialMoneyState(next);
+      },
       // Chamadas pelos componentes filhos (equipamento e evolução).
       applyStartingEquipment: (equipment) =>
         dispatch({ type: "applyStartingEquipment", ...equipment }),
@@ -230,9 +242,7 @@ function useCharacterDraft() {
             return current;
           }
 
-          return level === 1
-            ? null
-            : { level, value: initialMoneyByLevel[level] };
+          return resolveMoneyForLevel(moneyByLevel.current, level);
         });
       },
     }),

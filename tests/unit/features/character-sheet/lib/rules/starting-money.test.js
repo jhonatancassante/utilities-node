@@ -1,5 +1,6 @@
 import {
   initialMoneyByLevel,
+  resolveMoneyForLevel,
   rollInitialMoney,
   rollInitialMoneyDetailed,
 } from "@/features/character-sheet/lib/rules/starting-money.js";
@@ -36,6 +37,28 @@ describe("features/character-sheet/lib/rules/starting-money.js", () => {
         dice: [6, 4, 4, 1],
         total: 15,
       });
+    });
+  });
+
+  describe(".resolveMoneyForLevel()", () => {
+    test("No 1º nível sem rolagem devolve null", () => {
+      expect(resolveMoneyForLevel({}, 1)).toBe(null);
+    });
+
+    test("Sem registro, usa o valor da Tabela 3-1 do nível", () => {
+      expect(resolveMoneyForLevel({}, 5)).toEqual({ level: 5, value: 2000 });
+    });
+
+    test("Volta ao saldo rolado no 1º nível depois de passar por outros níveis", () => {
+      const rolled = { level: 1, value: 14, dice: [3, 4, 3, 4] };
+
+      expect(resolveMoneyForLevel({ 1: rolled }, 1)).toBe(rolled);
+    });
+
+    test("Volta ao saldo ajustado de um nível intermediário", () => {
+      const adjusted = { level: 3, value: 777 };
+
+      expect(resolveMoneyForLevel({ 3: adjusted }, 3)).toBe(adjusted);
     });
   });
 });

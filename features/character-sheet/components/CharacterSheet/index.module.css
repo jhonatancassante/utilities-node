@@ -326,6 +326,16 @@
   font-weight: 650;
 }
 
+.moneyRoll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-size: var(--fs-14);
+}
+
 .alertText {
   color: var(--danger);
   font-weight: 650;

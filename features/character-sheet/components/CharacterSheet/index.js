@@ -12,7 +12,10 @@ import {
 } from "@/features/character-sheet/lib/partner-options.js";
 import { getProficiencyLabel } from "@/features/character-sheet/lib/labels.js";
 import { canLevelUp } from "@/features/character-sheet/lib/level-up.js";
-import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
+import {
+  buildSheetView,
+  needsInitialMoneyRoll,
+} from "@/features/character-sheet/lib/sheet-view.js";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
@@ -262,7 +265,7 @@ function PartnersPanel({ sheet, character, onPartnersChange }) {
   );
 }
 
-function EquipmentTab({ sheet }) {
+function EquipmentTab({ sheet, needsMoneyRoll = false, onRollMoney }) {
   const { equipment, money } = sheet;
 
   return (
@@ -298,6 +301,16 @@ function EquipmentTab({ sheet }) {
           Dinheiro: T$ {(money ?? 0).toLocaleString("pt-BR")}
         </span>
       </div>
+      {needsMoneyRoll && (
+        <div className={styles.moneyRoll}>
+          <span>
+            O dinheiro inicial do 1º nível ainda não foi rolado (4d6 T$).
+          </span>
+          <Button variant="outline" onClick={onRollMoney}>
+            Rolar dinheiro inicial
+          </Button>
+        </div>
+      )}
     </>
   );
 }
@@ -448,7 +461,13 @@ function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
               {tab === "powers" && <PowersTab sheet={sheet} />}
               {tab === "spells" && <SpellsTab sheet={sheet} />}
               {tab === "companion" && <CompanionTab sheet={sheet} />}
-              {tab === "equipment" && <EquipmentTab sheet={sheet} />}
+              {tab === "equipment" && (
+                <EquipmentTab
+                  sheet={sheet}
+                  needsMoneyRoll={needsInitialMoneyRoll(character)}
+                  onRollMoney={character.actions.rollInitialMoney}
+                />
+              )}
             </div>
           </section>
           <PartnersPanel
