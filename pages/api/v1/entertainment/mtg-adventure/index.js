@@ -2,7 +2,16 @@ import controller from "@/infra/controller.js";
 import { getAdventureCards } from "@/features/mtg-adventure-creator/lib/scryfall.js";
 
 export default controller.createController(
-  { GET: getHandler },
+  {
+    // Cada aventura faz várias consultas à Scryfall, que limita por IP do site.
+    GET: [
+      controller.limitRequests("mtg-adventure", {
+        limit: 20,
+        windowInSeconds: 60,
+      }),
+      getHandler,
+    ],
+  },
   { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
 );
 

@@ -2870,7 +2870,8 @@ paths:
         Rota pública. Consulta a API da Scryfall e devolve cinco cartas, nesta
         ordem: problema, cenário, solução, ajudante e antagonista. Prioriza
         impressões em português e usa inglês quando não há resultado. Uma
-        falha da Scryfall resulta em erro 500.
+        falha da Scryfall resulta em erro 500. Aceita até 20 pedidos por minuto
+        de cada IP.
       responses:
         "200":
           description: Cartas sorteadas.
@@ -2885,8 +2886,12 @@ paths:
                       $ref: "#/components/schemas/MtgAdventureCard"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/markitdown/quota:
     get:
