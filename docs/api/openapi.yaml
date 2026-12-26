@@ -2323,7 +2323,9 @@ paths:
       operationId: finalizeRealEstatePropertyImport
       summary: Finaliza a importação e grava os imóveis
       description: |
-        Grava todos os lotes em uma transação. Com registros já existentes para o mesmo ano e código físico, responde 409, a menos que overwriteExisting seja true.
+        Grava todos os lotes em uma transação. O imóvel que já existe é atualizado, o que não existe é incluído e o que não está no arquivo não muda. A comparação usa o código físico e, no cadastro anual, também o ano.
+        Um exercício mais novo que todos os cadastrados é gravado no anual e no atualizado, e substitui todo o atualizado anterior.
+        Quando há imóveis para atualizar ou substituir, responde 409, a menos que overwriteExisting seja true.
       x-required-feature: create:real_estate_property
       security:
         - SessionCookie: []
