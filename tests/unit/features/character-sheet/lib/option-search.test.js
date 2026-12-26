@@ -1,4 +1,7 @@
-import { findFirstSelectable } from "@/features/character-sheet/lib/option-search.js";
+import {
+  chooseOnEnter,
+  findFirstSelectable,
+} from "@/features/character-sheet/lib/option-search.js";
 
 describe("features/character-sheet/lib/option-search.js", () => {
   describe(".findFirstSelectable()", () => {
@@ -34,6 +37,40 @@ describe("features/character-sheet/lib/option-search.js", () => {
 
     test("Lista vazia devolve undefined", () => {
       expect(findFirstSelectable([], { selected: "" })).toBeUndefined();
+    });
+  });
+
+  describe(".chooseOnEnter()", () => {
+    const options = [
+      { id: "couraca", name: "Couraça de ferro" },
+      { id: "ferro", name: "Ferro" },
+    ];
+    const choose = (customName, overrides) =>
+      chooseOnEnter(options, {
+        customName,
+        canCreate: false,
+        isSameName: (name) => name === customName,
+        selected: "",
+        ...overrides,
+      });
+
+    test("Busca vazia não escolhe nada", () => {
+      expect(choose("")).toBeUndefined();
+    });
+
+    test("Valor próprio vence a primeira opção parecida", () => {
+      expect(choose("Fer", { canCreate: true })).toBe("Fer");
+      expect(
+        choose("Fer", { canCreate: true, disabled: true }),
+      ).toBeUndefined();
+    });
+
+    test("Nome igual vence a primeira da lista", () => {
+      expect(choose("Ferro")).toBe("ferro");
+    });
+
+    test("Sem valor próprio, escolhe a primeira opção", () => {
+      expect(choose("Fer")).toBe("couraca");
     });
   });
 });

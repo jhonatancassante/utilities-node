@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import FieldError from "@/components/FieldError";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
-import { findFirstSelectable } from "@/features/character-sheet/lib/option-search.js";
+import { chooseOnEnter } from "@/features/character-sheet/lib/option-search.js";
 import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 import styles from "./index.module.css";
@@ -79,21 +79,28 @@ function PowerChoiceList({
     triggerRef.current?.focus();
   }
 
-  // Enter na busca escolhe a primeira opção da lista (ou cria o valor digitado,
-  // quando a lista aceita valores próprios).
+  // Enter na busca cria o valor digitado (quando a lista aceita valores
+  // próprios) ou escolhe a primeira opção; sem texto, só fecha.
   function handleSearchKeyDown(event) {
     if (event.key !== "Enter") {
       return;
     }
 
     event.preventDefault();
-    const first = findFirstSelectable(visibleOptions, { selected, disabled });
+    const chosen = chooseOnEnter(visibleOptions, {
+      customName,
+      canCreate,
+      isSameName: (optionName) =>
+        normalizeSearch(optionName) === normalizeSearch(customName),
+      selected,
+      disabled,
+    });
 
-    if (first) {
-      onChange(first.id);
-      close();
-    } else if (canCreate) {
-      onChange(customName);
+    if (chosen) {
+      onChange(chosen);
+    }
+
+    if (chosen || !customName) {
       close();
     }
   }

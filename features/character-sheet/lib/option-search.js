@@ -11,3 +11,26 @@ export function findFirstSelectable(options, { selected, disabled = false }) {
       ),
   );
 }
+
+// O que um Enter na busca escolhe: o valor digitado, se puder ser criado; a
+// opção de nome igual; ou a primeira opção. Devolve undefined quando não há o
+// que escolher (busca vazia, por exemplo).
+export function chooseOnEnter(
+  options,
+  { customName, canCreate, isSameName, selected, disabled },
+) {
+  if (!customName) {
+    return undefined;
+  }
+
+  if (canCreate) {
+    return disabled ? undefined : customName;
+  }
+
+  const exact = options.filter((option) => isSameName(option.name));
+
+  return findFirstSelectable(exact.length > 0 ? exact : options, {
+    selected,
+    disabled,
+  })?.id;
+}
