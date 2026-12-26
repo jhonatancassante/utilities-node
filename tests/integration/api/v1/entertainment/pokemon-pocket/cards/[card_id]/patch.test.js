@@ -37,8 +37,8 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
     });
   });
 
-  describe("Usuário somente com leitura", () => {
-    test("Marcando uma carta", async () => {
+  describe("Usuário padrão", () => {
+    test("Com acesso somente de leitura", async () => {
       const { user: createdUser, session } =
         await orchestrator.createUserWithFeatures([]);
       await user.setFeatures(createdUser.id, [
@@ -53,15 +53,17 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
       });
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:pocket_collection".',
+        status_code: 403,
+      });
     });
-  });
 
-  describe("Usuário com acesso à coleção", () => {
     test("Marcando e desmarcando uma carta", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "read:pocket_collection",
-        "update:pocket_collection",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures([]);
 
       const marked = await patchCard("T1-003", session.token, {
         collected: true,
@@ -85,10 +87,7 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
     });
 
     test("Marcando a mesma carta duas vezes", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "read:pocket_collection",
-        "update:pocket_collection",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures([]);
 
       const first = await (
         await patchCard("T1-002", session.token, { collected: true })
@@ -102,9 +101,7 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
     });
 
     test("Com carta inexistente", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:pocket_collection",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures([]);
 
       const response = await patchCard("T1-999", session.token, {
         collected: true,
@@ -120,9 +117,7 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
     });
 
     test("Com o campo collected inválido", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:pocket_collection",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures([]);
 
       const response = await patchCard("T1-001", session.token, {
         collected: "sim",
@@ -138,13 +133,17 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
     });
 
     test("Com corpo que não é um objeto", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:pocket_collection",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures([]);
 
       const response = await patchCard("T1-001", session.token, []);
 
       expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "O corpo da requisição deve ser um objeto JSON.",
+        action: "Envie um objeto com o campo collected.",
+        status_code: 400,
+      });
     });
   });
 });

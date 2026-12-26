@@ -35,27 +35,18 @@ describe("POST /api/v1/characters", () => {
       const response = await post(null, { content: makeCharacterContent() });
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:character".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário ativado (features padrão)", () => {
-    test("A conta ativada já tem as features de personagens e do Pokémon TCG Pocket", async () => {
-      const { user: logged } = await createLoggedUser();
-      const stored = await user.findOneById(logged.id);
-
-      expect(stored.features).toEqual(
-        expect.arrayContaining([
-          "create:character",
-          "read:character",
-          "update:character",
-          "delete:character",
-          "read:pocket_collection",
-          "update:pocket_collection",
-        ]),
-      );
-    });
-
-    test("Salvando um personagem válido", async () => {
+  describe("Usuário padrão", () => {
+    test("Com uma ficha válida", async () => {
       const { user: logged, cookie } = await createLoggedUser();
 
       const response = await post(cookie, {
@@ -80,7 +71,7 @@ describe("POST /api/v1/characters", () => {
       expect(row.rows[0]).toEqual({ user_id: logged.id, deleted_at: null });
     });
 
-    test("Ignora `sources` e `summary` enviados pelo cliente", async () => {
+    test("Com `sources` e `summary` adulterados, recalcula os dois", async () => {
       const { cookie } = await createLoggedUser();
       const content = makeCharacterContent({ name: "Real" });
       content.summary = { name: "Falso", level: 99 };
@@ -97,35 +88,52 @@ describe("POST /api/v1/characters", () => {
       expect(body.content).not.toHaveProperty("campoQualquer");
     });
 
-    test("Rejeita ficha com versão desconhecida ou id inexistente", async () => {
-      const { cookie } = await createLoggedUser();
-
-      const newer = makeCharacterContent();
-      newer.schemaVersion = 99;
-      const unknownRace = makeCharacterContent({
-        draft: { raceId: "raca-que-nao-existe" },
-      });
-
-      for (const content of [newer, unknownRace]) {
-        const response = await post(cookie, { content });
-        expect(response.status).toBe(400);
-        expect((await response.json()).name).toBe("ValidationError");
-      }
-    });
-
     test.each([
-      [{}],
-      [{ content: "texto" }],
-      [{ content: [] }],
-      [{ content: { format: "outro" } }],
-    ])("Rejeita corpo sem uma ficha válida (%j)", async (body) => {
+      [
+        "de uma versão desconhecida",
+        { ...makeCharacterContent(), schemaVersion: 99 },
+        "A ficha é inválida: Versão 99 do formato é mais nova que a suportada (1). Atualize o site.",
+      ],
+      [
+        "com raça inexistente",
+        makeCharacterContent({ draft: { raceId: "raca-que-nao-existe" } }),
+        expect.stringContaining('"raca-que-nao-existe"'),
+      ],
+      [
+        "de outro formato",
+        { format: "outro" },
+        "A ficha é inválida: O arquivo não é uma ficha de Tormenta20.",
+      ],
+    ])("Com uma ficha %s", async (_, content, problem) => {
       const { cookie } = await createLoggedUser();
-      const response = await post(cookie, body);
 
+      const response = await post(cookie, { content });
       expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: problem,
+        action: "Exporte a ficha novamente pelo site e tente salvar de novo.",
+        status_code: 400,
+      });
     });
 
-    test("Rejeita ficha acima do tamanho máximo", async () => {
+    test.each([[{}], [{ content: "texto" }], [{ content: [] }]])(
+      "Com o corpo sem o JSON da ficha (%j)",
+      async (body) => {
+        const { cookie } = await createLoggedUser();
+        const response = await post(cookie, body);
+
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({
+          name: "ValidationError",
+          message: 'O campo "content" deve ser o JSON da ficha.',
+          action: "Envie o conteúdo exportado pelo site no campo content.",
+          status_code: 400,
+        });
+      },
+    );
+
+    test("Com uma ficha acima do tamanho máximo", async () => {
       const { cookie } = await createLoggedUser();
       const huge = makeCharacterContent({
         draft: { imageUrl: `data:image/png;base64,${"A".repeat(1_100_000)}` },
@@ -133,12 +141,16 @@ describe("POST /api/v1/characters", () => {
       const response = await post(cookie, { content: huge });
 
       expect(response.status).toBe(400);
-      expect((await response.json()).message).toBe(
-        "A ficha é grande demais para ser salva.",
-      );
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "A ficha é grande demais para ser salva.",
+        action:
+          "O limite é de 1024 KB. Remova imagens ou itens e tente novamente.",
+        status_code: 400,
+      });
     });
 
-    test("Limite de 10 personagens por conta, inclusive com requisições simultâneas", async () => {
+    test("Com requisições simultâneas acima do limite de 10 personagens", async () => {
       const { cookie } = await createLoggedUser();
       const other = await createLoggedUser();
 
@@ -155,9 +167,12 @@ describe("POST /api/v1/characters", () => {
       expect(statuses.filter((status) => status === 409)).toHaveLength(3);
 
       const blocked = responses.find((response) => response.status === 409);
-      expect((await blocked.json()).message).toBe(
-        "Você já salvou 10 personagens, que é o limite por conta.",
-      );
+      expect(await blocked.json()).toEqual({
+        name: "ConflictError",
+        message: "Você já salvou 10 personagens, que é o limite por conta.",
+        action: "Exclua um personagem salvo para poder salvar outro.",
+        status_code: 409,
+      });
 
       // O limite é por conta: outra conta continua podendo salvar.
       const otherResponse = await post(other.cookie, {
@@ -178,10 +193,8 @@ describe("POST /api/v1/characters", () => {
       const again = await post(cookie, { content: makeCharacterContent() });
       expect(again.status).toBe(201);
     });
-  });
 
-  describe("Usuário sem as features de personagens", () => {
-    test("Salvando um personagem", async () => {
+    test("Sem a feature correspondente", async () => {
       const { user: logged, cookie } = await createLoggedUser();
       await user.setFeatures(logged.id, [
         "create:session",
@@ -192,6 +205,13 @@ describe("POST /api/v1/characters", () => {
       const response = await post(cookie, { content: makeCharacterContent() });
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:character".',
+        status_code: 403,
+      });
     });
   });
 });

@@ -8,80 +8,105 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function endpoint(id) {
-  return `${orchestrator.API_URL}/admin/assessed-values/${id}`;
-}
-
-async function createRecord(overrides = {}) {
-  return await assessedValue.create({
-    year: 2028,
-    decree: "98765",
-    sector_1: 100,
-    ...overrides,
-  });
-}
-
 describe("DELETE /api/v1/admin/assessed-values/[id]", () => {
-  describe("Usuário com permissão", () => {
-    test("Com ID malformado", async () => {
-      const method = "DELETE";
-      const feature = "delete:assessed_value";
-      const sessionObject = await createSessionWithFeatures([feature]);
-      const response = await fetch(endpoint("id-que-nao-e-uuid"), {
-        method,
-        headers: { Cookie: `session_id=${sessionObject.token}` },
+  describe("Usuário anônimo", () => {
+    test("Excluindo um registro", async () => {
+      const record = await assessedValue.create({ year: 2026 });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/${record.id}`,
+        { method: "DELETE" },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "delete:assessed_value".',
+        status_code: 403,
       });
-
-      expect(response.status).toBe(404);
     });
+  });
 
-    test("Excluindo logicamente sem remover a linha do banco", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "delete:assessed_value",
+  describe("Usuário privilegiado", () => {
+    test("Excluindo um registro com apenas a feature de leitura", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "read:assessed_value",
       ]);
-      const record = await createRecord();
-      const response = await fetch(endpoint(record.id), {
-        method: "DELETE",
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        id: record.id,
-        year: 2028,
-      });
-      await expect(assessedValue.findOneById(record.id)).rejects.toThrow(
-        "O registro de valores venais informado não foi encontrado.",
+      const record = await assessedValue.create({ year: 2027 });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/${record.id}`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
       );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "delete:assessed_value".',
+        status_code: 403,
+      });
+    });
+
+    test("Excluindo logicamente um registro, sem remover a linha do banco", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:assessed_value",
+      ]);
+      const record = await assessedValue.create({ year: 2028 });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/${record.id}`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({ id: record.id, year: 2028 });
+      expect(responseBody).not.toHaveProperty("deleted_at");
+
       const result = await database.query({
         text: "SELECT deleted_at FROM assessed_values WHERE id = $1;",
         values: [record.id],
       });
-      expect(result.rowCount).toBe(1);
-      expect(result.rows[0].deleted_at).not.toBeNull();
+      expect(result.rows).toEqual([{ deleted_at: expect.any(Date) }]);
     });
-  });
 
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando usuário sem a feature correspondente", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "read:assessed_value",
+    test("Com ID malformado", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:assessed_value",
       ]);
-      const record = await createRecord();
-      const response = await fetch(endpoint(record.id), {
-        method: "DELETE",
-        headers: { Cookie: `session_id=${sessionObject.token}` },
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/id-que-nao-e-uuid`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message: "O registro de valores venais informado não foi encontrado.",
+        action: "Atualize a lista e tente novamente.",
+        status_code: 404,
       });
-      expect(response.status).toBe(403);
     });
   });
 });

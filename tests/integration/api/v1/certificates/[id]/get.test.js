@@ -8,17 +8,6 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  const session = await orchestrator.createSession(testUser);
-  session.userId = testUser.id;
-  return session;
-}
-
 async function createProperty(overrides = {}) {
   return realEstateProperty.create({
     year: 2026,
@@ -80,9 +69,30 @@ async function createCertificate(overrides = {}, userId) {
 }
 
 describe("GET /api/v1/certificates/[id]", () => {
-  describe("Usuário com permissão", () => {
+  describe("Usuário padrão", () => {
+    test("Sem a feature correspondente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+      const record = await createCertificate();
+
+      const response = await fetch(itemEndpoint(record.id), {
+        headers: { Cookie: `session_id=${session.token}` },
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:certificate".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
     test("Consultando uma certidão", async () => {
-      const session = await createSessionWithFeatures(["read:certificate"]);
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:certificate",
+      ]);
       const record = await createCertificate();
       const response = await fetch(itemEndpoint(record.id), {
         headers: { Cookie: `session_id=${session.token}` },
@@ -93,5 +103,25 @@ describe("GET /api/v1/certificates/[id]", () => {
         applicant_name: "Requerente de teste",
       });
     });
+
+    test.each(["00000000-0000-4000-8000-000000000000", "nao-e-uuid"])(
+      "Com o identificador inexistente %s",
+      async (id) => {
+        const { session } = await orchestrator.createUserWithFeatures([
+          "read:certificate",
+        ]);
+
+        const response = await fetch(itemEndpoint(id), {
+          headers: { Cookie: `session_id=${session.token}` },
+        });
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({
+          name: "NotFoundError",
+          message: "A certidão informada não foi encontrada.",
+          action: "Verifique o ID e tente novamente.",
+          status_code: 404,
+        });
+      },
+    );
   });
 });

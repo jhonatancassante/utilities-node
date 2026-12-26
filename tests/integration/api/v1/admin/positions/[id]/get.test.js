@@ -1,10 +1,5 @@
-import { randomUUID } from "node:crypto";
 import orchestrator from "tests/orchestrator.js";
 import position from "@/models/position.js";
-
-function uniquePositionName() {
-  return `Cargo ${randomUUID()}`;
-}
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -12,75 +7,119 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function endpoint(id) {
-  return `${orchestrator.API_URL}/admin/positions/${id}`;
-}
-
 describe("GET /api/v1/admin/positions/[id]", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando usuário sem a feature correspondente", async () => {
-      const sessionObject = await createSessionWithFeatures([]);
-      const record = await position.create({ name: uniquePositionName() });
-      const response = await fetch(endpoint(record.id), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
+  describe("Usuário anônimo", () => {
+    test("Consultando um cargo", async () => {
+      const record = await position.create({ name: "Escriturário" });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:position".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Consultando cargo com saída filtrada", async () => {
-      const sessionObject = await createSessionWithFeatures(["read:position"]);
-      const record = await position.create({ name: uniquePositionName() });
-      const response = await fetch(endpoint(record.id), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
+  describe("Usuário padrão", () => {
+    test("Consultando um cargo", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+      const record = await position.create({ name: "Fiscal" });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:position".',
+        status_code: 403,
       });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
+    test("Consultando um cargo com saída filtrada", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:position",
+      ]);
+      const record = await position.create({ name: "Analista" });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(200);
-      const body = await response.json();
-      expect(body).toMatchObject({ id: record.id, name: record.name });
-      expect(body).not.toHaveProperty("deleted_at");
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        id: record.id,
+        name: "Analista",
+        created_at: record.created_at.toISOString(),
+        updated_at: record.updated_at.toISOString(),
+      });
     });
 
-    test("Retornando 404 para cargo inexistente", async () => {
-      const sessionObject = await createSessionWithFeatures(["read:position"]);
+    test("Com ID inexistente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:position",
+      ]);
+
       const response = await fetch(
-        endpoint("99999999-9999-4999-8999-999999999999"),
+        `${orchestrator.API_URL}/admin/positions/99999999-9999-4999-8999-999999999999`,
         {
-          headers: { Cookie: `session_id=${sessionObject.token}` },
+          headers: { Cookie: `session_id=${session.token}` },
         },
       );
       expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message: "O cargo informado não foi encontrado.",
+        action: "Verifique o ID e tente novamente.",
+        status_code: 404,
+      });
     });
 
     test("Com ID malformado", async () => {
-      const method = "GET";
-      const feature = "read:position";
-      const sessionObject = await createSessionWithFeatures([feature]);
-      const response = await fetch(endpoint("id-que-nao-e-uuid"), {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body:
-          method === "PATCH"
-            ? JSON.stringify({ name: "Novo nome" })
-            : undefined,
-      });
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:position",
+      ]);
 
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/id-que-nao-e-uuid`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(404);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "NotFoundError",
         message: "O cargo informado não foi encontrado.",
+        action: "Verifique o ID e tente novamente.",
+        status_code: 404,
       });
     });
   });

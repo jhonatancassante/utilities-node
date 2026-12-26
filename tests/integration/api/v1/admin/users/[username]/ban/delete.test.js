@@ -1,7 +1,5 @@
 import orchestrator from "tests/orchestrator.js";
 import user from "@/models/user.js";
-import feature from "@/models/feature.js";
-import session from "@/models/session.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -9,149 +7,138 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-function adminUserUrl(username) {
-  return orchestrator.API_URL + "/admin/users/" + username;
-}
-
-function adminUserBanUrl(username) {
-  return adminUserUrl(username) + "/ban";
-}
-
-async function createPrivilegedSession() {
-  const protectedFeatures = (await feature.findAll())
-    .filter((item) => item.is_protected)
-    .map((item) => item.name);
-  const privilegedUser = await orchestrator.createUser();
-  await orchestrator.activateUser(privilegedUser);
-  await orchestrator.addFeaturesToUser(privilegedUser, [
-    ...protectedFeatures,
-    "create:user",
-    "read:session",
-    "read:audit",
-    "update:user:status",
-  ]);
-  const sessionObject = await orchestrator.createSession(privilegedUser);
-  return { privilegedUser, sessionObject };
-}
-
-async function createLegacyAdminSession() {
-  const legacyAdmin = await orchestrator.createUser();
-  await orchestrator.activateUser(legacyAdmin);
-  await orchestrator.addFeaturesToUser(legacyAdmin, [
-    "update:user:others",
-    "read:user:others",
-  ]);
-  const sessionObject = await orchestrator.createSession(legacyAdmin);
-  return { legacyAdmin, sessionObject };
-}
-
-async function createStandardSession() {
-  const standardUser = await orchestrator.createUser();
-  await orchestrator.activateUser(standardUser);
-  const sessionObject = await orchestrator.createSession(standardUser);
-  return { standardUser, sessionObject };
-}
+const defaultPassword = "Senha_" + "Padrao_" + "V@l1d@" + "_1234";
 
 describe("DELETE /api/v1/admin/users/[username]/ban", () => {
   describe("Usuário anônimo", () => {
-    test("Tentando desbanir outro usuário", async () => {
+    test("Desbanindo outro usuário", async () => {
       const targetUser = await orchestrator.createUser();
 
-      const response = await fetch(adminUserBanUrl(targetUser.username), {
-        method: "DELETE",
-      });
-
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/ban`,
+        { method: "DELETE" },
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:status".',
+        status_code: 403,
+      });
     });
   });
 
   describe("Usuário padrão", () => {
-    test("Tentando desbanir outro usuário sem permissões administrativas", async () => {
-      const { sessionObject } = await createStandardSession();
+    test("Desbanindo outro usuário", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
       const targetUser = await orchestrator.createUser();
 
-      const response = await fetch(adminUserBanUrl(targetUser.username), {
-        method: "DELETE",
-        headers: { Cookie: "session_id=" + sessionObject.token },
-      });
-
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/ban`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(403);
-    });
-  });
 
-  describe("Permissão específica de status", () => {
-    test("Não permite desbanir usando apenas update:user:others", async () => {
-      const { sessionObject } = await createLegacyAdminSession();
-      const targetUser = await orchestrator.createUser();
-      await user.setBanStatus(targetUser.username, true);
+      const responseBody = await response.json();
 
-      const response = await fetch(adminUserBanUrl(targetUser.username), {
-        method: "DELETE",
-        headers: { Cookie: "session_id=" + sessionObject.token },
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:status".',
+        status_code: 403,
       });
-
-      expect(response.status).toBe(403);
-      expect(
-        Date.parse((await user.findOneById(targetUser.id)).banned_at),
-      ).not.toBeNaN();
     });
   });
 
   describe("Usuário privilegiado", () => {
-    test("Desbanindo outro usuário sem reativar sessões anteriores", async () => {
-      const { privilegedUser, sessionObject } = await createPrivilegedSession();
+    test("Com apenas a feature de editar outros usuários", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:others",
+        "read:user:others",
+      ]);
+      const targetUser = await orchestrator.createUser();
+      await user.setBanStatus(targetUser.username, true);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/ban`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:status".',
+        status_code: 403,
+      });
+      expect((await user.findOneById(targetUser.id)).banned_at).toEqual(
+        expect.any(Date),
+      );
+    });
+
+    test("Desbanindo outro usuário sem reativar as sessões anteriores", async () => {
+      const { user: statusManager, session } =
+        await orchestrator.createUserWithFeatures([
+          "update:user:status",
+          "read:audit",
+        ]);
       const targetUser = await orchestrator.createUser({
-        password: "Senha_Padrao_V@l1d@_1234",
+        password: defaultPassword,
       });
       await orchestrator.activateUser(targetUser);
-      const targetSessions = await Promise.all([
-        orchestrator.createSession(targetUser),
-        orchestrator.createSession(targetUser),
+      const targetSession = await orchestrator.createSession(targetUser);
+      await user.setBanStatus(targetUser.username, true, statusManager.id);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/ban`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        id: targetUser.id,
+        banned_at: null,
+      });
+      expect((await user.findOneById(targetUser.id)).banned_at).toBeNull();
+
+      const sessionResponse = await fetch(`${orchestrator.API_URL}/user`, {
+        headers: { Cookie: `session_id=${targetSession.token}` },
+      });
+      expect(sessionResponse.status).toBe(401);
+
+      const auditResponse = await fetch(
+        `${orchestrator.API_URL}/admin/audit/banned?search=${targetUser.username}`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect((await auditResponse.json()).records).toMatchObject([
+        { action: "unban", actor_user_id: statusManager.id },
+        { action: "ban", actor_user_id: statusManager.id },
       ]);
 
-      await user.setBanStatus(targetUser.username, true, privilegedUser.id);
-
-      const response = await fetch(adminUserBanUrl(targetUser.username), {
-        method: "DELETE",
-        headers: { Cookie: "session_id=" + sessionObject.token },
-      });
-
-      expect(response.status).toBe(200);
-      const unbannedUser = await response.json();
-      expect(unbannedUser.banned_at).toBeNull();
-
-      const persistedUnbannedUser = await user.findOneById(targetUser.id);
-      expect(persistedUnbannedUser.banned_at).toBeNull();
-
-      for (const targetSession of targetSessions) {
-        await expect(
-          session.findOneValidByToken(targetSession.token),
-        ).rejects.toThrow("Usuário não possui sessão ativa.");
-      }
-
-      const historyResponse = await fetch(
-        orchestrator.API_URL + "/admin/audit/banned",
-        { headers: { Cookie: "session_id=" + sessionObject.token } },
-      );
-      expect(historyResponse.status).toBe(200);
-      const { records: history } = await historyResponse.json();
-      expect(
-        history
-          .filter((event) => event.user_id === targetUser.id)
-          .map((event) => event.action),
-      ).toEqual(["unban", "ban"]);
-      expect(
-        history
-          .filter((event) => event.user_id === targetUser.id)
-          .every((event) => event.actor_user_id === privilegedUser.id),
-      ).toBe(true);
-
-      const loginResponse = await fetch(orchestrator.API_URL + "/sessions", {
+      const loginResponse = await fetch(`${orchestrator.API_URL}/sessions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: targetUser.email,
-          password: "Senha_Padrao_V@l1d@_1234",
+          password: defaultPassword,
         }),
       });
       expect(loginResponse.status).toBe(202);

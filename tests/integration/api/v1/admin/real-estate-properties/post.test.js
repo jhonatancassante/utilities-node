@@ -7,19 +7,6 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function collectionEndpoint() {
-  return `${orchestrator.API_URL}/admin/real-estate-properties`;
-}
-
 function createPropertyInput(overrides = {}) {
   return {
     year: 2026,
@@ -40,82 +27,140 @@ function createPropertyInput(overrides = {}) {
 
 describe("POST /api/v1/admin/real-estate-properties", () => {
   describe("Usuário anônimo", () => {
-    test("Normalizando o CTM para o formato 12.12345.1234", async () => {
-      const record = await realEstateProperty.create(
-        createPropertyInput({
-          physical_property_id: 12348,
-          ctm: "13.005.640.228",
-        }),
+    test("Cadastrando um imóvel", async () => {
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(createPropertyInput()),
+        },
       );
-      expect(record.ctm).toBe("13.00564.0228");
-    });
+      expect(response.status).toBe(403);
 
-    test("Aceitando bairro com até 70 caracteres", async () => {
-      const input = createPropertyInput({
-        property_neighborhood: "B".repeat(70),
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:real_estate_property".',
+        status_code: 403,
       });
-      const record = await realEstateProperty.create(input);
-      expect(record.property_neighborhood).toBe("B".repeat(70));
-    });
-
-    test("Rejeitando bairro com mais de 70 caracteres", async () => {
-      await expect(
-        realEstateProperty.create(
-          createPropertyInput({
-            property_neighborhood: "B".repeat(71),
-          }),
-        ),
-      ).rejects.toThrow(
-        "O campo property_neighborhood deve ser um texto válido de até 70 caracteres.",
-      );
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Cadastrando imóvel e filtrando a resposta", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "create:real_estate_property",
+  describe("Usuário privilegiado", () => {
+    test("Cadastrando um imóvel com apenas a feature de leitura", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "read:real_estate_property",
       ]);
-      const input = createPropertyInput({ land_sector: "0001" });
-      const response = await fetch(collectionEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(createPropertyInput()),
         },
-        body: JSON.stringify(input),
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:real_estate_property".',
+        status_code: 403,
       });
+    });
+
+    test("Cadastrando um imóvel e filtrando a resposta", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:real_estate_property",
+      ]);
+      const input = createPropertyInput({
+        land_sector: "0001",
+        ctm: "13.00564.0228",
+      });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(input),
+        },
+      );
       expect(response.status).toBe(201);
-      const body = await response.json();
-      expect(body).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
         ...input,
+        id: expect.any(String),
         land_area: "250.50",
         built_area: "100.00",
+        annual: false,
       });
-      expect(body.id).toBeDefined();
-      expect(body).not.toHaveProperty("deleted_at");
+      expect(responseBody).not.toHaveProperty("deleted_at");
+    });
+
+    test("Normalizando o CTM para o formato 12.12345.1234", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(
+            createPropertyInput({
+              physical_property_id: 12348,
+              ctm: "13.005.640.228",
+            }),
+          ),
+        },
+      );
+      expect(response.status).toBe(201);
+      expect((await response.json()).ctm).toBe("13.00564.0228");
     });
 
     test("Preenchendo a fração ideal com a área do terreno quando não informada", async () => {
-      const sessionObject = await createSessionWithFeatures([
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:real_estate_property",
-        "read:real_estate_property",
       ]);
-      const response = await fetch(collectionEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(
+            createPropertyInput({
+              physical_property_id: 12347,
+              ideal_fraction: null,
+              land_area: 375.25,
+            }),
+          ),
         },
-        body: JSON.stringify(
-          createPropertyInput({
-            physical_property_id: 12347,
-            ideal_fraction: null,
-            land_area: 375.25,
-          }),
-        ),
-      });
+      );
       expect(response.status).toBe(201);
       expect(await response.json()).toMatchObject({
         land_area: "375.25",
@@ -123,79 +168,191 @@ describe("POST /api/v1/admin/real-estate-properties", () => {
       });
     });
 
-    test("Rejeitando cadastro sem campo obrigatório", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Mantendo a fração ideal informada", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:real_estate_property",
-        "read:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(
+            createPropertyInput({
+              physical_property_id: 12349,
+              ideal_fraction: 80.5,
+              land_area: 375.25,
+            }),
+          ),
+        },
+      );
+      expect(response.status).toBe(201);
+      expect(await response.json()).toMatchObject({
+        land_area: "375.25",
+        ideal_fraction: "80.50",
+      });
+    });
+
+    test("Com bairro de 70 caracteres", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(
+            createPropertyInput({
+              physical_property_id: 12350,
+              property_neighborhood: "B".repeat(70),
+            }),
+          ),
+        },
+      );
+      expect(response.status).toBe(201);
+      expect((await response.json()).property_neighborhood).toBe(
+        "B".repeat(70),
+      );
+    });
+
+    test("Com bairro acima de 70 caracteres", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(
+            createPropertyInput({ property_neighborhood: "B".repeat(71) }),
+          ),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message:
+          "O campo property_neighborhood deve ser um texto válido de até 70 caracteres.",
+        action: "Revise o texto informado.",
+        status_code: 400,
+      });
+    });
+
+    test("Sem um campo obrigatório", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:real_estate_property",
       ]);
       const input = createPropertyInput();
       delete input.owner_name;
-      const response = await fetch(collectionEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(input),
         },
-        body: JSON.stringify(input),
-      });
+      );
       expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Os campos obrigatórios não foram informados: owner_name.",
+        action: "Preencha os dados cadastrais obrigatórios do imóvel.",
+        status_code: 400,
+      });
     });
 
-    test("Atualizando o cadastro annual=false pelo código físico", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Atualizando o cadastro atualizado que já existe, mesmo em outro ano", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:real_estate_property",
-        "read:real_estate_property",
       ]);
-      const first = await realEstateProperty.create(
+      const existing = await realEstateProperty.create(
         createPropertyInput({ physical_property_id: 41001, annual: false }),
       );
-      const response = await fetch(collectionEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(
+            createPropertyInput({
+              physical_property_id: 41001,
+              year: 2027,
+              owner_name: "Proprietário atualizado",
+              annual: false,
+            }),
+          ),
         },
-        body: JSON.stringify(
-          createPropertyInput({
-            physical_property_id: 41001,
-            year: 2027,
-            owner_name: "Proprietário atualizado",
-            annual: false,
-          }),
-        ),
-      });
+      );
       expect(response.status).toBe(201);
-      const body = await response.json();
-      expect(body.id).toBe(first.id);
-      expect(body.year).toBe(2027);
-      expect(body.owner_name).toBe("Proprietário atualizado");
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
+        id: existing.id,
+        year: 2027,
+        owner_name: "Proprietário atualizado",
+      });
     });
 
-    test("Rejeitando cadastro annual=true quando o código físico e o ano já existem", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Com um cadastro anual que já existe no mesmo ano", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:real_estate_property",
-        "read:real_estate_property",
       ]);
       await realEstateProperty.create(
         createPropertyInput({ physical_property_id: 41002, annual: true }),
       );
-      const response = await fetch(collectionEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(
+            createPropertyInput({ physical_property_id: 41002, annual: true }),
+          ),
         },
-        body: JSON.stringify(
-          createPropertyInput({
-            physical_property_id: 41002,
-            year: 2026,
-            annual: true,
-          }),
-        ),
-      });
+      );
       expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ConflictError",
+        message:
+          "Já existe um cadastro para este código de imóvel. Para alterá-lo, pesquise o registro e utilize a opção Alterar.",
+        action: "Cancele o cadastro e localize o imóvel existente na listagem.",
+        status_code: 409,
       });
     });
   });

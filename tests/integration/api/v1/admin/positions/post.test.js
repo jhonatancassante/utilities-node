@@ -1,10 +1,5 @@
-import { randomUUID } from "node:crypto";
 import orchestrator from "tests/orchestrator.js";
 import position from "@/models/position.js";
-
-function uniquePositionName() {
-  return `Cargo ${randomUUID()}`;
-}
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -12,97 +7,131 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function endpoint() {
-  return `${orchestrator.API_URL}/admin/positions`;
-}
-
 describe("POST /api/v1/admin/positions", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando usuário sem a feature correspondente", async () => {
-      const sessionObject = await createSessionWithFeatures(["read:position"]);
-      const response = await fetch(endpoint(), {
+  describe("Usuário anônimo", () => {
+    test("Cadastrando um cargo", async () => {
+      const response = await fetch(`${orchestrator.API_URL}/admin/positions`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body: JSON.stringify({ name: uniquePositionName() }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: "Escriturário" }),
       });
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:position".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Cadastrando cargo com apenas a feature de criação", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "create:position",
+  describe("Usuário privilegiado", () => {
+    test("Cadastrando um cargo com apenas a feature de leitura", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:position",
       ]);
-      const name = uniquePositionName();
-      const response = await fetch(endpoint(), {
+
+      const response = await fetch(`${orchestrator.API_URL}/admin/positions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+          Cookie: `session_id=${session.token}`,
         },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name: "Escriturário" }),
       });
+      expect(response.status).toBe(403);
 
-      expect(response.status).toBe(201);
-      const body = await response.json();
-      expect(body).toMatchObject({ name });
-      expect(body.id).toBeDefined();
-      expect(body).not.toHaveProperty("deleted_at");
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:position".',
+        status_code: 403,
+      });
     });
 
-    test("Rejeitando nome duplicado sem diferenciar maiúsculas", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Cadastrando um cargo com apenas a feature de criação", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:position",
       ]);
-      const duplicateName = uniquePositionName();
-      await position.create({ name: duplicateName });
 
-      const response = await fetch(endpoint(), {
+      const response = await fetch(`${orchestrator.API_URL}/admin/positions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+          Cookie: `session_id=${session.token}`,
         },
-        body: JSON.stringify({ name: duplicateName.toLowerCase() }),
+        body: JSON.stringify({ name: "  Analista Administrativo  " }),
       });
+      expect(response.status).toBe(201);
 
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        id: expect.any(String),
+        name: "Analista Administrativo",
+        created_at: expect.any(String),
+        updated_at: expect.any(String),
+      });
+      expect((await position.findOneById(responseBody.id)).name).toBe(
+        "Analista Administrativo",
+      );
+    });
+
+    test("Com nome já cadastrado, sem diferenciar maiúsculas", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:position",
+      ]);
+      await position.create({ name: "Fiscal de Tributos" });
+
+      const response = await fetch(`${orchestrator.API_URL}/admin/positions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({ name: "fiscal de tributos" }),
+      });
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ValidationError",
         message: "Já existe um cargo cadastrado com este nome.",
+        action: "Escolha outro nome para o cargo.",
+        status_code: 400,
       });
     });
 
-    test("Rejeitando nome acima de 60 caracteres", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Com nome acima de 60 caracteres", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:position",
       ]);
-      const response = await fetch(endpoint(), {
+
+      const response = await fetch(`${orchestrator.API_URL}/admin/positions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+          Cookie: `session_id=${session.token}`,
         },
         body: JSON.stringify({ name: "C".repeat(61) }),
       });
-
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ValidationError",
         message: "O campo name deve ser um texto entre 1 e 60 caracteres.",
+        action: "Informe um nome de cargo válido, com até 60 caracteres.",
+        status_code: 400,
       });
     });
   });

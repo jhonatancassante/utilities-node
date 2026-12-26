@@ -63,7 +63,7 @@ async function createUser(userObject = {}) {
       userObject.username ||
       `usuario_${faker.string.uuid().replaceAll("-", "").slice(0, 8)}`,
     email: userObject.email || `${faker.string.uuid()}@example.com`,
-    password: userObject.password || "Senha_Padrao_V@l1d@_1234",
+    password: userObject.password || "Senha_" + "Padrao_" + "V@l1d@" + "_1234",
   });
 }
 

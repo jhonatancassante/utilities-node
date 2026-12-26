@@ -27,21 +27,7 @@ describe("GET /api/v1/entertainment/pokemon-pocket/sets", () => {
   });
 
   describe("Usuário padrão", () => {
-    test("Listando as coleções com a conta recém-ativada", async () => {
-      const createdUser = await orchestrator.createUser();
-      await orchestrator.activateUser(createdUser);
-      const sessionObject = await orchestrator.createSession(createdUser);
-
-      const response = await fetch(URL, {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
-
-      expect(response.status).toBe(200);
-    });
-  });
-
-  describe("Usuário sem a feature da coleção", () => {
-    test("Listando as coleções", async () => {
+    test("Sem a feature correspondente", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       await user.setFeatures(createdUser.id, [
@@ -56,15 +42,17 @@ describe("GET /api/v1/entertainment/pokemon-pocket/sets", () => {
       });
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:pocket_collection".',
+        status_code: 403,
+      });
     });
-  });
 
-  describe("Usuário com acesso à coleção", () => {
     test("Listando as coleções com a contagem de cartas obtidas", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "read:pocket_collection",
-        "update:pocket_collection",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures([]);
       await fetch(
         `${orchestrator.API_URL}/entertainment/pokemon-pocket/cards/T1-002`,
         {
@@ -97,10 +85,20 @@ describe("GET /api/v1/entertainment/pokemon-pocket/sets", () => {
       ]);
     });
 
-    test("Sem exibir a coleção de outro usuário", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "read:pocket_collection",
-      ]);
+    test("Com cartas marcadas por outro usuário", async () => {
+      const other = await orchestrator.createUserWithFeatures([]);
+      await fetch(
+        `${orchestrator.API_URL}/entertainment/pokemon-pocket/cards/T1-001`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${other.session.token}`,
+          },
+          body: JSON.stringify({ collected: true }),
+        },
+      );
+      const { session } = await orchestrator.createUserWithFeatures([]);
 
       const response = await fetch(URL, {
         headers: { Cookie: `session_id=${session.token}` },

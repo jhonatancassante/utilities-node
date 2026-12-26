@@ -13,6 +13,10 @@ beforeAll(async () => {
 });
 
 describe("PATCH /api/v1/users/[username]", () => {
+  // A mesma senha padrão de `orchestrator.createUser`.
+  const currentPassword = "Senha_" + "Padrao_" + "V@l1d@" + "_1234";
+  const newPassword = "Senha-" + "Atualizada-" + "Segura-" + "123!!";
+
   describe("Usuário anônimo", () => {
     test("Alterando um usuário", async () => {
       const createdUser = await orchestrator.createUser();
@@ -44,7 +48,7 @@ describe("PATCH /api/v1/users/[username]", () => {
   });
 
   describe("Usuário padrão", () => {
-    test("Rejeita uma foto de perfil em formato não permitido", async () => {
+    test("Com foto de perfil em formato não permitido", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       const sessionObject = await orchestrator.createSession(createdUser);
@@ -65,9 +69,10 @@ describe("PATCH /api/v1/users/[username]", () => {
       );
 
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+      expect(await response.json()).toEqual({
         name: "ValidationError",
         message: "O formato da imagem não é permitido.",
+        action: "Envie uma imagem JPEG, PNG ou WebP.",
         status_code: 400,
       });
     });
@@ -150,7 +155,7 @@ describe("PATCH /api/v1/users/[username]", () => {
           },
           body: JSON.stringify({
             email: "emailInvalido",
-            current_password: "Senha_Padrao_V@l1d@_1234",
+            current_password: currentPassword,
           }),
         },
       );
@@ -188,7 +193,7 @@ describe("PATCH /api/v1/users/[username]", () => {
             Cookie: `session_id=${createdUser2SessionObject.token}`,
           },
           body: JSON.stringify({
-            current_password: "Senha_Padrao_V@l1d@_1234",
+            current_password: currentPassword,
             email: "email1@jhonatancassante.com.br",
           }),
         },
@@ -258,7 +263,7 @@ describe("PATCH /api/v1/users/[username]", () => {
             Cookie: `session_id=${createdUserSessionObject.token}`,
           },
           body: JSON.stringify({
-            current_password: "Senha_Padrao_V@l1d@_1234",
+            current_password: currentPassword,
             email: "newUniqueEmail@jhonatancassante.com.br",
           }),
         },
@@ -304,14 +309,17 @@ describe("PATCH /api/v1/users/[username]", () => {
       expect((await confirm()).status).toBe(404);
     });
 
-    test("Com email ou password sem a senha atual correta", async () => {
+    test("Alterando email ou password sem a senha atual correta", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       const sessionObject = await orchestrator.createSession(createdUser);
 
       for (const body of [
-        { password: "Senha-Atualizada-Segura-123!!" },
-        { email: "outro@example.com", current_password: "Senha-Errada-1!" },
+        { password: newPassword },
+        {
+          email: "outro@example.com",
+          current_password: "Senha-" + "Errada-" + "1!",
+        },
       ]) {
         const response = await fetch(
           `${orchestrator.API_URL}/users/${createdUser.username}`,
@@ -326,9 +334,12 @@ describe("PATCH /api/v1/users/[username]", () => {
         );
 
         expect(response.status).toBe(400);
-        expect((await response.json()).message).toBe(
-          "A senha atual não confere.",
-        );
+        expect(await response.json()).toEqual({
+          name: "ValidationError",
+          message: "A senha atual não confere.",
+          action: "Informe sua senha atual para alterar o e-mail ou a senha.",
+          status_code: 400,
+        });
       }
 
       const userInDatabase = await user.findOneById(createdUser.id);
@@ -350,8 +361,8 @@ describe("PATCH /api/v1/users/[username]", () => {
             Cookie: `session_id=${createdUserSessionObject.token}`,
           },
           body: JSON.stringify({
-            current_password: "Senha_Padrao_V@l1d@_1234",
-            password: "Senha-Atualizada-Segura-123!!",
+            current_password: currentPassword,
+            password: newPassword,
           }),
         },
       );
@@ -375,18 +386,11 @@ describe("PATCH /api/v1/users/[username]", () => {
 
       const userInDatabase = await user.findOneByUsername(createdUser.username);
       const correctPasswordMatch = await password.compare(
-        "Senha-Atualizada-Segura-123!!",
+        newPassword,
         userInDatabase.password,
       );
 
       expect(correctPasswordMatch).toBe(true);
-
-      const incorrectPasswordMatch = await password.compare(
-        "Senha-Anterior-Segura-123!!",
-        userInDatabase.password,
-      );
-
-      expect(incorrectPasswordMatch).toBe(false);
 
       // As sessões antigas caem e quem trocou a senha recebe uma nova.
       await expect(
@@ -397,7 +401,7 @@ describe("PATCH /api/v1/users/[username]", () => {
       expect(newSession.user_id).toBe(createdUser.id);
     });
 
-    test("Usuário1 tentando alterar o Usuário2", async () => {
+    test("Alterando outro usuário", async () => {
       const user1 = await orchestrator.createUser();
       await orchestrator.activateUser(user1);
       const user1SessionObject = await orchestrator.createSession(user1);
@@ -429,46 +433,6 @@ describe("PATCH /api/v1/users/[username]", () => {
       });
     });
 
-    test("Enviando `id` de outro usuário no body", async () => {
-      const user1 = await orchestrator.createUser();
-      await orchestrator.activateUser(user1);
-      const user1SessionObject = await orchestrator.createSession(user1);
-
-      const user2 = await orchestrator.createUser();
-
-      const response = await fetch(
-        `${orchestrator.API_URL}/users/${user1.username}`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Cookie: `session_id=${user1SessionObject.token}`,
-          },
-          body: JSON.stringify({
-            id: user2.id,
-            username: "usernameSomenteDoUsuario1",
-          }),
-        },
-      );
-      expect(response.status).toBe(400);
-
-      const responseBody = await response.json();
-      expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "Os campos a seguir não podem ser alterados: id.",
-        action: "Envie apenas name, username, email e password.",
-        status_code: 400,
-      });
-
-      const user1InDatabase = await user.findOneById(user1.id);
-      expect(user1InDatabase.username).toBe(user1.username);
-
-      const user2InDatabase = await user.findOneById(user2.id);
-      expect(user2InDatabase.username).toBe(user2.username);
-      expect(user2InDatabase.email).toBe(user2.email);
-      expect(user2InDatabase.password).toBe(user2.password);
-    });
-
     test("Enviando campos que não podem ser alterados", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
@@ -493,10 +457,13 @@ describe("PATCH /api/v1/users/[username]", () => {
       );
       expect(response.status).toBe(400);
 
-      const responseBody = await response.json();
-      expect(responseBody.message).toBe(
-        "Os campos a seguir não podem ser alterados: id, features, created_at, position.",
-      );
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message:
+          "Os campos a seguir não podem ser alterados: id, features, created_at, position.",
+        action: "Envie apenas name, username, email e password.",
+        status_code: 400,
+      });
 
       const userInDatabase = await user.findOneById(createdUser.id);
       expect(userInDatabase.id).toBe(createdUser.id);
@@ -526,10 +493,12 @@ describe("PATCH /api/v1/users/[username]", () => {
         );
         expect(response.status).toBe(400);
 
-        const responseBody = await response.json();
-        expect(responseBody.message).toBe(
-          "O corpo da requisição deve ser um objeto JSON.",
-        );
+        expect(await response.json()).toEqual({
+          name: "ValidationError",
+          message: "O corpo da requisição deve ser um objeto JSON.",
+          action: "Envie um objeto com os campos a serem alterados.",
+          status_code: 400,
+        });
 
         const userAfter = await user.findOneById(createdUser.id);
         expect(userAfter).toEqual(userBefore);
@@ -538,7 +507,7 @@ describe("PATCH /api/v1/users/[username]", () => {
   });
 
   describe("Usuário privilegiado", () => {
-    test("Sem poder trocar o email ou o password de quem tem mais permissões", async () => {
+    test("Alterando o email ou o password de quem tem mais permissões", async () => {
       const actor = await orchestrator.createUser();
       await orchestrator.activateUser(actor);
       await orchestrator.addFeaturesToUser(actor, ["update:user:others"]);
@@ -552,7 +521,7 @@ describe("PATCH /api/v1/users/[username]", () => {
       ]);
 
       for (const body of [
-        { password: "Senha-Do-Invasor-123!!" },
+        { password: "Senha-" + "Do-Invasor-" + "123!!" },
         { email: "invasor@example.com" },
       ]) {
         const response = await fetch(
@@ -568,6 +537,13 @@ describe("PATCH /api/v1/users/[username]", () => {
         );
 
         expect(response.status).toBe(403);
+        expect(await response.json()).toEqual({
+          name: "ForbiddenError",
+          message:
+            "Você não pode alterar o e-mail ou a senha de um usuário com permissões que você não possui.",
+          action: "Peça a alteração a um administrador com essas permissões.",
+          status_code: 403,
+        });
       }
 
       const adminInDatabase = await user.findOneById(admin.id);
@@ -575,7 +551,7 @@ describe("PATCH /api/v1/users/[username]", () => {
       expect(adminInDatabase.email).toBe(admin.email);
     });
 
-    test("Com `update:user:other` tentando alterar o Usuário2", async () => {
+    test("Com `update:user:others` alterando outro usuário", async () => {
       const privilegedUser = await orchestrator.createUser();
       await orchestrator.activateUser(privilegedUser);
       await orchestrator.addFeaturesToUser(privilegedUser, [

@@ -53,10 +53,17 @@ describe("GET /api/v1/markitdown/quota", () => {
       const response = await get(sessionObject);
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:markdown_conversion".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário autorizado", () => {
+  describe("Usuário privilegiado", () => {
     test("Sem nenhum envio no mês", async () => {
       const { session } = await orchestrator.createUserWithFeatures([FEATURE]);
 

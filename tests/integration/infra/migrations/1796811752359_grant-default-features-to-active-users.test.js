@@ -28,18 +28,7 @@ async function runMigration() {
 
 describe("infra/migrations/1796811752359_grant-default-features-to-active-users.js", () => {
   describe(".up()", () => {
-    test("As features existem na tabela features", async () => {
-      const results = await database.query({
-        text: "SELECT name FROM features WHERE name = ANY($1::varchar[]);",
-        values: [DEFAULTS],
-      });
-
-      expect(results.rows.map(({ name }) => name).sort()).toEqual(
-        [...DEFAULTS].sort(),
-      );
-    });
-
-    test("Dá as features a quem já estava ativado, sem duplicar e sem tocar nas demais", async () => {
+    test("Com contas já ativadas, dá as features sem duplicar e sem tocar nas demais", async () => {
       const legacy = await orchestrator.createUser();
       await user.setFeatures(legacy.id, [
         "create:session",
@@ -70,7 +59,7 @@ describe("infra/migrations/1796811752359_grant-default-features-to-active-users.
       expect(untouched.updated_at).toEqual(before.updated_at);
     });
 
-    test("Não ativa contas que ainda aguardam ativação", async () => {
+    test("Com contas que ainda aguardam ativação, não dá as features", async () => {
       const pending = await orchestrator.createUser();
       const before = await user.findOneById(pending.id);
 

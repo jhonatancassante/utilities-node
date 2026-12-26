@@ -7,23 +7,6 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function collectionEndpoint() {
-  return `${orchestrator.API_URL}/admin/real-estate-properties`;
-}
-
-function itemEndpoint(id) {
-  return collectionEndpoint() + "/" + id;
-}
-
 function createPropertyInput(overrides = {}) {
   return {
     year: 2026,
@@ -43,19 +26,96 @@ function createPropertyInput(overrides = {}) {
 }
 
 describe("GET /api/v1/admin/real-estate-properties/[id]", () => {
-  describe("Usuário com permissão", () => {
+  describe("Usuário anônimo", () => {
     test("Consultando um imóvel", async () => {
-      const sessionObject = await createSessionWithFeatures([
+      const record = await realEstateProperty.create(createPropertyInput());
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:real_estate_property".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário padrão", () => {
+    test("Consultando um imóvel", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+      const record = await realEstateProperty.create(createPropertyInput());
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:real_estate_property".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
+    test("Consultando um imóvel com saída filtrada", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "read:real_estate_property",
       ]);
       const record = await realEstateProperty.create(createPropertyInput());
-      const response = await fetch(itemEndpoint(record.id), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
         id: record.id,
         physical_registration: "001.002.003",
+      });
+      expect(responseBody).not.toHaveProperty("deleted_at");
+    });
+
+    test("Com ID inexistente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/99999999-9999-4999-8999-999999999999`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message: "O imóvel informado não foi encontrado.",
+        action: "Verifique o ID e tente novamente.",
+        status_code: 404,
       });
     });
   });

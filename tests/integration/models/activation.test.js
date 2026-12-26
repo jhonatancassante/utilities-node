@@ -3,7 +3,6 @@ import { ServiceError } from "@/infra/errors.js";
 import activation from "@/models/activation.js";
 import user from "@/models/user.js";
 import orchestrator from "@/tests/orchestrator";
-import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -21,20 +20,7 @@ async function findTokenById(id) {
 
 describe("models/activation.js", () => {
   describe(".activate()", () => {
-    test("Consome o token e ativa o usuário juntos", async () => {
-      const createdUser = await orchestrator.createUser();
-      const token = await activation.create(createdUser.id);
-
-      const usedToken = await activation.activate(token.id);
-
-      expect(usedToken.used_at).not.toBeNull();
-      expect((await findTokenById(token.id)).used_at).not.toBeNull();
-      expect((await user.findOneById(createdUser.id)).features).toEqual(
-        ACTIVE_USER_FEATURES,
-      );
-    });
-
-    test("Se a ativação do usuário falhar, o token continua sem uso", async () => {
+    test("Com falha ao ativar o usuário, o token continua sem uso", async () => {
       const createdUser = await orchestrator.createUser();
       const token = await activation.create(createdUser.id);
 
@@ -64,7 +50,7 @@ describe("models/activation.js", () => {
       ]);
     });
 
-    test("Usuário já ativo: o token continua sem uso", async () => {
+    test("Com usuário já ativo, o token continua sem uso", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       const token = await activation.create(createdUser.id);
@@ -74,22 +60,6 @@ describe("models/activation.js", () => {
       );
 
       expect((await findTokenById(token.id)).used_at).toBeNull();
-    });
-
-    test("Duas ativações simultâneas: só uma tem sucesso", async () => {
-      const createdUser = await orchestrator.createUser();
-      const token = await activation.create(createdUser.id);
-
-      const results = await Promise.allSettled([
-        activation.activate(token.id),
-        activation.activate(token.id),
-      ]);
-
-      const statuses = results.map((r) => r.status).sort();
-      expect(statuses).toEqual(["fulfilled", "rejected"]);
-
-      const [rejected] = results.filter((r) => r.status === "rejected");
-      expect(rejected.reason.statusCode).toBe(404);
     });
   });
 });

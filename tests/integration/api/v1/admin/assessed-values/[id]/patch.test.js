@@ -1,5 +1,4 @@
 import orchestrator from "tests/orchestrator.js";
-import database from "@/infra/database.js";
 import assessedValue from "@/models/assessed-value.js";
 
 beforeAll(async () => {
@@ -8,94 +7,183 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-// Só pode existir um registro de valores venais por exercício.
-beforeEach(async () => {
-  await database.query("DELETE FROM assessed_values;");
-});
-
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function endpoint(id) {
-  return `${orchestrator.API_URL}/admin/assessed-values/${id}`;
-}
-
-async function createRecord(overrides = {}) {
-  return await assessedValue.create({
-    year: 2028,
-    decree: "98765",
-    sector_1: 100,
-    ...overrides,
-  });
-}
-
 describe("PATCH /api/v1/admin/assessed-values/[id]", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando usuário sem a feature correspondente", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "read:assessed_value",
-      ]);
-      const record = await createRecord();
-      const response = await fetch(endpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+  describe("Usuário anônimo", () => {
+    test("Alterando um registro", async () => {
+      const record = await assessedValue.create({ year: 2020 });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/${record.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sector_1: 200 }),
         },
-        body: JSON.stringify({ sector_1: 200 }),
-      });
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:assessed_value".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Atualizando registro", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "update:assessed_value",
+  describe("Usuário privilegiado", () => {
+    test("Alterando um registro com apenas a feature de leitura", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "read:assessed_value",
       ]);
-      const record = await createRecord();
-      const response = await fetch(endpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+      const record = await assessedValue.create({ year: 2021 });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ sector_1: 200 }),
         },
-        body: JSON.stringify({ year: 2029, decree: null, sector_1: 250.25 }),
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:assessed_value".',
+        status_code: 403,
       });
+    });
+
+    test("Alterando um registro e limpando um campo opcional", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:assessed_value",
+      ]);
+      const record = await assessedValue.create({
+        year: 2028,
+        decree: "98765",
+        sector_1: 100,
+        sector_2: 50,
+      });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ year: 2029, decree: null, sector_1: 250.25 }),
+        },
+      );
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
         id: record.id,
         year: 2029,
         decree: null,
         sector_1: "250.25",
+        sector_2: "50.00",
       });
     });
 
-    test("Rejeitando atualização sem campos", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Com o exercício de outro registro", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "update:assessed_value",
-        "read:assessed_value",
       ]);
-      const record = await createRecord();
-      const response = await fetch(endpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+      await assessedValue.create({ year: 2022 });
+      const record = await assessedValue.create({ year: 2023 });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ year: 2022 }),
         },
-        body: JSON.stringify({}),
-      });
+      );
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Já existem valores venais cadastrados para este exercício.",
+        action: "Edite o registro existente ou informe outro exercício.",
+        status_code: 400,
+      });
+    });
+
+    test("Sem nenhum campo", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:assessed_value",
+      ]);
+      const record = await assessedValue.create({ year: 2024 });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({}),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ValidationError",
         message: "Nenhum dado foi informado para atualização.",
+        action: "Informe ao menos um campo que deseja alterar.",
+        status_code: 400,
+      });
+    });
+
+    test("Com ID inexistente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:assessed_value",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/assessed-values/99999999-9999-4999-8999-999999999999`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ sector_1: 200 }),
+        },
+      );
+      expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message: "O registro de valores venais informado não foi encontrado.",
+        action: "Atualize a lista e tente novamente.",
+        status_code: 404,
       });
     });
   });

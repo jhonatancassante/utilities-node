@@ -53,11 +53,18 @@ describe("PATCH /api/v1/characters/[id]", () => {
       });
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:character".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Dono do personagem", () => {
-    test("Edita o personagem e atualiza `updated_at`", async () => {
+  describe("Usuário padrão", () => {
+    test("Com o próprio personagem", async () => {
       const owner = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie, "Antes");
 
@@ -69,13 +76,13 @@ describe("PATCH /api/v1/characters/[id]", () => {
 
       expect(body.name).toBe("Depois");
       expect(body.content.draft.name).toBe("Depois");
-      expect(Date.parse(body.updated_at)).toBeGreaterThanOrEqual(
+      expect(Date.parse(body.updated_at)).toBeGreaterThan(
         Date.parse(saved.updated_at),
       );
       expect(body.created_at).toBe(saved.created_at);
     });
 
-    test("Edição com ficha inválida não altera o salvo", async () => {
+    test("Com uma ficha inválida, sem alterar a que está salva", async () => {
       const owner = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie, "Intacta");
       const invalid = makeCharacterContent({
@@ -86,12 +93,18 @@ describe("PATCH /api/v1/characters/[id]", () => {
         content: invalid,
       });
       expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: expect.stringContaining('"classe-que-nao-existe"'),
+        action: "Exporte a ficha novamente pelo site e tente salvar de novo.",
+        status_code: 400,
+      });
 
       const after = await (await get(saved.id, owner.cookie)).json();
       expect(after.name).toBe("Intacta");
     });
 
-    test("Personagem excluído responde 404", async () => {
+    test("Com um personagem excluído", async () => {
       const owner = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie);
       await fetch(`${base()}/${saved.id}`, {
@@ -104,11 +117,15 @@ describe("PATCH /api/v1/characters/[id]", () => {
       });
 
       expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        name: "NotFoundError",
+        message: "O personagem informado não foi encontrado.",
+        action: "Verifique o identificador do personagem e tente novamente.",
+        status_code: 404,
+      });
     });
-  });
 
-  describe("Acesso cruzado entre contas", () => {
-    test("Outra conta não edita e recebe 404", async () => {
+    test("Com o personagem de outra conta", async () => {
       const owner = await createLoggedUser();
       const intruder = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie, "Do dono");
@@ -118,9 +135,12 @@ describe("PATCH /api/v1/characters/[id]", () => {
       });
 
       expect(response.status).toBe(404);
-      expect((await response.json()).message).toBe(
-        "O personagem informado não foi encontrado.",
-      );
+      expect(await response.json()).toEqual({
+        name: "NotFoundError",
+        message: "O personagem informado não foi encontrado.",
+        action: "Verifique o identificador do personagem e tente novamente.",
+        status_code: 404,
+      });
 
       const row = await database.query({
         text: "SELECT name, deleted_at FROM characters WHERE id = $1;",
@@ -128,10 +148,8 @@ describe("PATCH /api/v1/characters/[id]", () => {
       });
       expect(row.rows[0]).toEqual({ name: "Do dono", deleted_at: null });
     });
-  });
 
-  describe("Usuário sem as features de personagens", () => {
-    test("O próprio dono é recusado (403)", async () => {
+    test("Sem a feature correspondente, mesmo sendo o dono", async () => {
       const owner = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie);
       await user.setFeatures(owner.user.id, [
@@ -145,6 +163,13 @@ describe("PATCH /api/v1/characters/[id]", () => {
       });
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:character".',
+        status_code: 403,
+      });
     });
   });
 });

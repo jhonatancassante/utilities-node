@@ -8,17 +8,6 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  const session = await orchestrator.createSession(testUser);
-  session.userId = testUser.id;
-  return session;
-}
-
 async function createProperty(overrides = {}) {
   return realEstateProperty.create({
     year: 2026,
@@ -80,13 +69,37 @@ async function createCertificate(overrides = {}, userId) {
 }
 
 describe("PATCH /api/v1/certificates/[id]", () => {
-  describe("Usuário com permissão", () => {
-    test("Atualizando uma única certidão", async () => {
-      const session = await createSessionWithFeatures([
+  describe("Usuário padrão", () => {
+    test("Sem a feature correspondente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+      const record = await createCertificate();
+
+      const response = await fetch(itemEndpoint(record.id), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({ applicant_name: "Outro requerente" }),
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para alterar certidões.",
+        action:
+          'Solicite a feature "update:certificate" ou "update:certificate:others".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
+    test("Alterando a própria certidão", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
         "update:certificate",
         "read:certificate",
       ]);
-      const record = await createCertificate({}, session.userId);
+      const record = await createCertificate({}, user.id);
       const response = await fetch(itemEndpoint(record.id), {
         method: "PATCH",
         headers: {
@@ -102,12 +115,12 @@ describe("PATCH /api/v1/certificates/[id]", () => {
       });
     });
 
-    test("Rejeitando a troca dos valores e do imóvel depois da emissão", async () => {
-      const session = await createSessionWithFeatures([
+    test("Com campos que não mudam depois da emissão", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
         "update:certificate",
         "read:certificate",
       ]);
-      const record = await createCertificate({}, session.userId);
+      const record = await createCertificate({}, user.id);
       const response = await fetch(itemEndpoint(record.id), {
         method: "PATCH",
         headers: {
@@ -117,17 +130,22 @@ describe("PATCH /api/v1/certificates/[id]", () => {
         body: JSON.stringify({ total_value: 1, owner_name: "Outra pessoa" }),
       });
       expect(response.status).toBe(400);
-      expect((await response.json()).message).toBe(
-        "Os campos a seguir não podem ser alterados: total_value, owner_name.",
-      );
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message:
+          "Os campos a seguir não podem ser alterados: total_value, owner_name.",
+        action:
+          "Envie apenas os campos: applicant_name, purpose, protocol_number, protocol_year, observations, validity_days.",
+        status_code: 400,
+      });
     });
 
-    test("Atualizando e limpando número e ano opcionais do protocolo", async () => {
-      const session = await createSessionWithFeatures([
+    test("Preenchendo e limpando o número e o ano do protocolo", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
         "update:certificate",
         "read:certificate",
       ]);
-      const record = await createCertificate({}, session.userId);
+      const record = await createCertificate({}, user.id);
 
       const updateResponse = await fetch(itemEndpoint(record.id), {
         method: "PATCH",
@@ -164,6 +182,54 @@ describe("PATCH /api/v1/certificates/[id]", () => {
         protocol_number: null,
         protocol_year: null,
       });
+    });
+
+    test("Com a certidão de outro usuário sem `update:certificate:others`", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:certificate",
+      ]);
+      const record = await createCertificate();
+
+      const response = await fetch(itemEndpoint(record.id), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({ applicant_name: "Outro requerente" }),
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para alterar esta certidão.",
+        action:
+          "Para alterar esta certidão, solicite a permissão adequada ao administrador.",
+        status_code: 403,
+      });
+
+      const stored = await certificate.findOneById(record.id);
+      expect(stored.applicant_name).toBe("Requerente de teste");
+    });
+
+    test("Com a certidão de outro usuário e `update:certificate:others`", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:certificate:others",
+        "read:certificate",
+      ]);
+      const record = await createCertificate();
+
+      const response = await fetch(itemEndpoint(record.id), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({ applicant_name: "Requerente corrigido" }),
+      });
+      expect(response.status).toBe(200);
+      expect((await response.json()).applicant_name).toBe(
+        "Requerente corrigido",
+      );
     });
   });
 });

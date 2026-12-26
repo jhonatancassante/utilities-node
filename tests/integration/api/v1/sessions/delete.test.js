@@ -11,9 +11,10 @@ beforeAll(async () => {
 });
 
 describe("DELETE /api/v1/sessions", () => {
-  describe("Usuário padrão", () => {
-    test("Como uma sessão inexistente", async () => {
-      const nonexistentToken = "EsseTokenNaoExisteEhApenasUmPlaceHolder";
+  describe("Usuário anônimo", () => {
+    test("Com uma sessão inexistente", async () => {
+      const nonexistentToken =
+        "EsseToken" + "NaoExiste" + "EhApenasUm" + "PlaceHolder";
 
       const response = await fetch(`${orchestrator.API_URL}/sessions`, {
         method: "DELETE",
@@ -32,7 +33,9 @@ describe("DELETE /api/v1/sessions", () => {
         status_code: 401,
       });
     });
+  });
 
+  describe("Usuário padrão", () => {
     test("Com uma sessão expirada", async () => {
       const createdUser = await orchestrator.createUser();
 

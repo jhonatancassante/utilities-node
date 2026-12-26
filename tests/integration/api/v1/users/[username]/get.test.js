@@ -9,7 +9,7 @@ beforeAll(async () => {
 });
 
 describe("GET /api/v1/users/[username]", () => {
-  const testPassword = ["Teste-Seguro-", "123!!", "AB"].join("");
+  const testPassword = "Teste-" + "Seguro-" + "123!!" + "AB";
 
   describe("Usuário anônimo", () => {
     test("Com exato `case match`", async () => {

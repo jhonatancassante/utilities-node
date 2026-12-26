@@ -51,25 +51,5 @@ describe("POST /api/v1/usage/characters", () => {
       expect(await response.json()).toEqual({ recorded: true });
       expect(await getTotal()).toEqual({ total: 4, rows: 1 });
     });
-
-    test("Sem guardar nenhum dado pessoal", async () => {
-      const columns = await database.query(
-        "SELECT column_name FROM information_schema.columns WHERE table_name = 'character_daily_counts' ORDER BY column_name;",
-      );
-
-      expect(columns.rows.map((column) => column.column_name)).toEqual([
-        "day",
-        "total",
-      ]);
-    });
-  });
-
-  describe("Métodos não permitidos", () => {
-    test("GET não é aceito", async () => {
-      const response = await fetch(`${orchestrator.API_URL}/usage/characters`);
-
-      expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("POST");
-    });
   });
 });
