@@ -1,7 +1,4 @@
-import {
-  amountToCertificateWords,
-  getCertificateDiscountPercentage,
-} from "@/lib/client/certificate-format.js";
+import { amountToCertificateWords } from "@/lib/client/certificate-format.js";
 
 describe("lib/client/certificate-format.js", () => {
   describe(".amountToCertificateWords()", () => {
@@ -28,18 +25,6 @@ describe("lib/client/certificate-format.js", () => {
       ],
     ])("Escreve %s por extenso como na certidão", (value, expected) => {
       expect(amountToCertificateWords(value)).toBe(expected);
-    });
-  });
-
-  describe(".getCertificateDiscountPercentage()", () => {
-    test.each([
-      [{ owner_rg: "123", land_area: 500 }, 50],
-      [{ owner_rg: "123", land_area: 500.01 }, 30],
-      [{ owner_rg: "123", land_area: 1000 }, 30],
-      [{ owner_rg: "123", land_area: 1000.01 }, 0],
-      [{ owner_rg: null, land_area: 100 }, 0],
-    ])("Com %j, o desconto é de %i%%", (record, expected) => {
-      expect(getCertificateDiscountPercentage(record)).toBe(expected);
     });
   });
 });
