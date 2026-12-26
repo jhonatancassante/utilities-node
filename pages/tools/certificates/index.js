@@ -64,9 +64,9 @@ function CertificatesPage() {
     setDialog({
       ids,
       message:
-        "Deseja excluir " +
+        "Excluir as certidões selecionadas (" +
         ids.length +
-        " certidão(ões) selecionada(s)? A exclusão será lógica.",
+        ")? Essa ação não pode ser desfeita.",
     });
   }
 
@@ -365,6 +365,7 @@ function CertificatesPage() {
       {dialog && (
         <StatusMessage
           type="confirmation"
+          confirmLabel="Excluir"
           resetKey={"delete-certificates-" + dialog.ids.join(",")}
           onConfirm={confirmDelete}
           onCancel={() => setDialog(null)}

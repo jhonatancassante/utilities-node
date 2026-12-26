@@ -21,7 +21,7 @@ function Home() {
 
   return (
     <>
-      <AppHead description="Utilitários de apoio ao trabalho (QR Code, PDF, conversores de arquivos e mais) e aplicações para se divertir." />
+      <AppHead description="Ferramentas de apoio ao trabalho (QR Code, PDF, conversores de arquivos e mais) e aplicações para se divertir." />
 
       <Layout>
         <main id="conteudo" tabIndex={-1} className={styles.main}>
@@ -29,12 +29,12 @@ function Home() {
             <span className={styles.eyebrow}>Utilities</span>
             <h1>Ferramentas simples para o dia a dia</h1>
             <p>
-              Utilitários de apoio ao trabalho e aplicações para se divertir,
+              Ferramentas de apoio ao trabalho e aplicações para se divertir,
               todos em um só lugar e direto no navegador.
             </p>
             <div className={styles.actions}>
               <Link href="/tools" className={styles.primaryLink}>
-                Ver utilitários
+                Ver ferramentas
               </Link>
               <Link href="/entertainment" className={styles.secondaryLink}>
                 Ver entretenimento
@@ -46,9 +46,9 @@ function Home() {
 
           <section className={styles.section} aria-labelledby="tools-title">
             <div className={styles.sectionHeading}>
-              <h2 id="tools-title">Utilitários</h2>
+              <h2 id="tools-title">Ferramentas</h2>
               <Link href="/tools" className={styles.sectionLink}>
-                Ver todos
+                Ver todas
               </Link>
             </div>
             <ul className={styles.grid}>

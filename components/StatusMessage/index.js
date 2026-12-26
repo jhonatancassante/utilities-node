@@ -145,9 +145,7 @@ function StatusMessage({
               }
               aria-hidden="true"
             ></i>
-            <span>
-              {isWarning ? "Atenção" : name || "Não foi possível concluir"}
-            </span>
+            <span>{isWarning ? "Atenção" : "Não foi possível concluir"}</span>
           </span>
         }
         onClose={type === "confirmation" ? onCancel : closeDialog}

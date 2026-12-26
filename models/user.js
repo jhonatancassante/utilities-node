@@ -128,8 +128,8 @@ async function findOneByUsername(username) {
 
 async function findOneByEmail(email) {
   return findOneBy("LOWER(users.email) = LOWER($1)", email, {
-    message: "O email informado não foi encontrado no sistema.",
-    action: "Verifique se digitou o email corretamente e tente novamente.",
+    message: "O e-mail informado não foi encontrado no sistema.",
+    action: "Verifique se digitou o e-mail corretamente e tente novamente.",
   });
 }
 
@@ -705,8 +705,8 @@ const USERNAME_IN_USE = {
   action: "Utilize outro nome de usuário para realizar esta operação.",
 };
 const EMAIL_IN_USE = {
-  message: "O email informado já está sendo utilizado.",
-  action: "Utilize outro email para realizar esta operação.",
+  message: "O e-mail informado já está sendo utilizado.",
+  action: "Utilize outro e-mail para realizar esta operação.",
 };
 
 function toUniqueViolationError(constraint) {

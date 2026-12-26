@@ -6,9 +6,9 @@ function MonthlyBars({ items, ariaLabel }) {
   const max = Math.max(...items.map((item) => item.value), 1);
 
   return (
-    <ul className={styles.chart} role="img" aria-label={ariaLabel}>
+    <div className={styles.chart} role="img" aria-label={ariaLabel}>
       {items.map((item) => (
-        <li key={item.key} className={styles.column}>
+        <div key={item.key} className={styles.column}>
           <span className={styles.value}>{item.value}</span>
           <div className={styles.barArea}>
             <div
@@ -17,9 +17,9 @@ function MonthlyBars({ items, ariaLabel }) {
             />
           </div>
           <span className={styles.label}>{item.label}</span>
-        </li>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 

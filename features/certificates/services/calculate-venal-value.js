@@ -7,8 +7,15 @@ import {
   roundMoney,
 } from "@/features/certificates/services/calculators/calculate-simple.js";
 
+// Maior valor da coluna `integer` do Postgres; acima disso a consulta falha.
+const MAX_INTEGER = 2147483647;
+
 function validateRequest(physicalPropertyId, requestedYear) {
-  if (!Number.isInteger(physicalPropertyId) || physicalPropertyId < 1) {
+  if (
+    !Number.isInteger(physicalPropertyId) ||
+    physicalPropertyId < 1 ||
+    physicalPropertyId > MAX_INTEGER
+  ) {
     throw new ValidationError({
       message: "O código físico do imóvel deve ser um número inteiro positivo.",
       action: "Informe um código físico válido.",

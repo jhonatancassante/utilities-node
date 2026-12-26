@@ -173,6 +173,12 @@ describe("POST /api/v1/certificates/calculate", () => {
         "Informe um código físico válido.",
       ],
       [
+        "código físico maior que o limite do banco",
+        { physical_property_id: 2147483648, year: 2026 },
+        "O código físico do imóvel deve ser um número inteiro positivo.",
+        "Informe um código físico válido.",
+      ],
+      [
         "exercício inválido",
         { physical_property_id: 987654, year: 0 },
         "O exercício da certidão deve ser um ano válido.",

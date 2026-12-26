@@ -68,9 +68,9 @@ async function getUser(providedEmail, providedPassword) {
           await password.compare(providedPassword, dummyHash);
         }
         throw new UnauthorizedError({
-          message: "Email não confere.",
+          message: "E-mail não confere.",
           action:
-            "Verifique se digitou o email corretamente e tente novamente.",
+            "Verifique se digitou o e-mail corretamente e tente novamente.",
           cause: error,
         });
       }

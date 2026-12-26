@@ -403,7 +403,7 @@ describe("models/user.js", () => {
           email: "novo@example.com",
           password: VALID_PASSWORD,
         }),
-      ).rejects.toThrow("O email informado já está sendo utilizado.");
+      ).rejects.toThrow("O e-mail informado já está sendo utilizado.");
     });
   });
 
@@ -441,7 +441,7 @@ describe("models/user.js", () => {
 
       expect(error).toBeInstanceOf(NotFoundError);
       expect(error.message).toBe(
-        "O email informado não foi encontrado no sistema.",
+        "O e-mail informado não foi encontrado no sistema.",
       );
     });
   });

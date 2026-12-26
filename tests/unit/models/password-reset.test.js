@@ -14,7 +14,7 @@ describe("models/password-reset.js", () => {
   describe(".requestByEmail()", () => {
     test("Com falha no envio do e-mail, registra o erro sem revelar a conta", async () => {
       const failure = new ServiceError({
-        message: "Não foi possível enviar o email.",
+        message: "Não foi possível enviar o e-mail.",
       });
       const token = { id: "token-1" };
       jest.spyOn(user, "findOneByEmail").mockResolvedValue({

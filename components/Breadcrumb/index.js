@@ -2,82 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
-import { getToolBySlug } from "@/configs/tools.js";
-import { getEntertainmentAppBySlug } from "@/configs/entertainment.js";
+import { buildBreadcrumb } from "@/lib/client/breadcrumb.js";
 import styles from "./index.module.css";
-
-const ROUTE_LABELS = Object.freeze({
-  "/": "Início",
-  "/cadastro": "Criar conta",
-  "/login": "Entrar",
-  "/perfil": "Meu perfil",
-  "/perfil/confirmar-email": "Confirmar e-mail",
-  "/status": "Status",
-  "/admin": "Administração",
-  "/admin/audit": "Auditoria",
-  "/admin/audit/banned": "Contas banidas",
-  "/admin/features": "Gerenciar features",
-  "/admin/users": "Gerenciar usuários",
-  "/admin/usage": "Uso do site",
-  "/login/recover": "Recuperar senha",
-  "/tools": "Ferramentas",
-  "/entertainment": "Entretenimento",
-  "/diario-oficial": "Diário Oficial",
-});
-
-function getRouteLabel(path, segment) {
-  if (ROUTE_LABELS[path]) {
-    return ROUTE_LABELS[path];
-  }
-
-  if (path.startsWith("/login/recover/")) {
-    return "Redefinir senha";
-  }
-
-  if (path.startsWith("/perfil/confirmar-email/")) {
-    return "Alteração de e-mail";
-  }
-
-  if (path.startsWith("/tools/")) {
-    const tool = getToolBySlug(segment);
-    if (tool) {
-      return tool.title;
-    }
-  }
-
-  if (path.startsWith("/entertainment/")) {
-    const app = getEntertainmentAppBySlug(segment);
-    if (app) {
-      return app.title;
-    }
-  }
-
-  return decodeURIComponent(segment)
-    .split("-")
-    .map((part) => part.charAt(0).toLocaleUpperCase("pt-BR") + part.slice(1))
-    .join(" ");
-}
 
 function Breadcrumb() {
   const router = useRouter();
   const menuRef = useRef(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const items = useMemo(() => {
-    const pathname = router.asPath.split(/[?#]/)[0];
-    const segments = pathname.split("/").filter(Boolean);
-    if (segments.length === 0) {
-      return [];
-    }
-
-    return [
-      { href: "/", label: "Início" },
-      ...segments.map((segment, index) => {
-        const href = `/${segments.slice(0, index + 1).join("/")}`;
-        return { href, label: getRouteLabel(href, segment) };
-      }),
-    ];
-  }, [router.asPath]);
+  const items = useMemo(() => buildBreadcrumb(router.asPath), [router.asPath]);
 
   const hiddenItems = items.slice(1, -2);
   const visibleItems =

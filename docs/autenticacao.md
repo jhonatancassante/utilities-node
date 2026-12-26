@@ -130,6 +130,7 @@ Contado no banco (tabela `rate_limits`) por `controller.limitRequests`. Acima do
 | `POST /users`                             | 20 por hora                                    |
 | `POST /password-resets`                   | 10 por hora                                    |
 | `POST /usage/events`, `/usage/characters` | 120 por minuto, somando as duas                |
+| `GET /entertainment/mtg-adventure`        | 20 por minuto                                  |
 
 Dois limites são por conta: 10 envios do código de acesso por hora e 10 trocas de e-mail ou senha a cada 15 minutos.
 

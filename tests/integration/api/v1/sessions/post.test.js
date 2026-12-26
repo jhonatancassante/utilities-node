@@ -136,7 +136,7 @@ describe("POST /api/v1/sessions", () => {
 
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "Email e senha são obrigatórios para fazer login.",
+        message: "E-mail e senha são obrigatórios para fazer login.",
         action:
           "Verifique se você enviou os campos corretamente e tente novamente.",
         status_code: 400,

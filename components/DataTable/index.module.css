@@ -37,6 +37,11 @@
 .tableWrapper td strong {
   color: var(--text-primary);
 }
+.tableWrapper input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+}
 .actionCell {
   width: 1%;
   min-width: 0;
