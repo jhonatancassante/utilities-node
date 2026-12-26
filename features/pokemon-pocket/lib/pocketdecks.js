@@ -57,29 +57,49 @@ function toPackId(name) {
     .replace(/^-|-$/g, "");
 }
 
+// A origem chama de "Booster" o pacote único de uma coleção e, na Promo-A, lista
+// como pacotes as formas de obter as cartas (loja, missões...). Nos dois casos
+// existe um pacote só, que recebe o nome da coleção.
+function normalizeBoosters(expansion) {
+  const packs = (expansion.packs || [])
+    .filter((pack) => pack?.id)
+    .map((pack) => ({
+      id: String(pack.id),
+      name: String(pack.name || pack.id),
+    }));
+  const isUnnamed = packs.length === 1 && packs[0].name === "Booster";
+  const isPromo = packs.length > 0 && /^promo-/i.test(expansion.name);
+
+  return isUnnamed || isPromo
+    ? [{ id: `${expansion.id}-booster`, name: expansion.name }]
+    : packs;
+}
+
 export function normalizeSet(expansion) {
   return {
     id: expansion.id,
     name: expansion.name,
     card_total: expansion.total_cards ?? 0,
     release_date: expansion.release_date || null,
-    boosters: (expansion.packs || [])
-      .filter((pack) => pack?.id)
-      .map((pack) => ({
-        id: String(pack.id),
-        name: String(pack.name || pack.id),
-      })),
+    boosters: normalizeBoosters(expansion),
   };
 }
 
+// A origem usa ☆ também nas shiny e as separa só pelo campo `shiny`; no jogo
+// elas são outra raridade, com símbolo próprio.
+function normalizeRarity({ rarity, shiny }) {
+  return (shiny ? rarity?.replaceAll("☆", "✹") : rarity) || null;
+}
+
 // `Shared(<coleção>)` significa que a carta vem em todos os pacotes da
-// coleção; nesse caso devolvemos lista vazia e a tela usa os pacotes da coleção.
+// coleção; nesse caso, e quando a coleção tem um pacote só, devolvemos lista
+// vazia e a tela usa os pacotes da coleção.
 export function normalizeCard(card, set) {
   const packName = typeof card.pack === "string" ? card.pack.trim() : "";
-  const isShared = !packName || SHARED_PACK_PATTERN.test(packName);
-  const knownPack = (set.boosters || []).find(
-    (booster) => booster.name === packName,
-  );
+  const setBoosters = set.boosters || [];
+  const isShared =
+    !packName || SHARED_PACK_PATTERN.test(packName) || setBoosters.length === 1;
+  const knownPack = setBoosters.find((booster) => booster.name === packName);
   const localId = String(card.id).slice(String(set.id).length + 1);
 
   return {
@@ -88,7 +108,7 @@ export function normalizeCard(card, set) {
     local_id: localId,
     name: card.name || card.id,
     image: card.image || null,
-    rarity: card.rarity || null,
+    rarity: normalizeRarity(card),
     boosters: isShared
       ? []
       : [{ id: knownPack?.id || toPackId(packName), name: packName }],

@@ -62,6 +62,12 @@
   cursor: pointer;
 }
 
+.collapseAll {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
 .loading {
   margin: 40px 0;
   color: var(--text-secondary);

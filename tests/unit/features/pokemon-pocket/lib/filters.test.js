@@ -80,15 +80,24 @@ describe("features/pokemon-pocket/lib/filters.js", () => {
     });
 
     test("Símbolos do mais comum ao mais raro, desconhecidas no fim", () => {
-      const rarityCards = ["Crown Rare", "☆", "Promo", "◊◊", "◊", "☆☆"].map(
-        (rarity) => ({ rarity }),
-      );
+      const rarityCards = [
+        "Crown Rare",
+        "✹✹",
+        "☆",
+        "Promo",
+        "✹",
+        "◊◊",
+        "◊",
+        "☆☆",
+      ].map((rarity) => ({ rarity }));
 
       expect(getRarities(rarityCards)).toEqual([
         "◊",
         "◊◊",
         "☆",
         "☆☆",
+        "✹",
+        "✹✹",
         "Crown Rare",
         "Promo",
       ]);

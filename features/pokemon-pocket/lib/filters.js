@@ -26,7 +26,18 @@ export function getCardImageUrl(card) {
 }
 
 // Do mais comum ao mais raro; raridades desconhecidas ficam no fim.
-const RARITY_ORDER = ["◊", "◊◊", "◊◊◊", "◊◊◊◊", "☆", "☆☆", "☆☆☆", "Crown Rare"];
+const RARITY_ORDER = [
+  "◊",
+  "◊◊",
+  "◊◊◊",
+  "◊◊◊◊",
+  "☆",
+  "☆☆",
+  "☆☆☆",
+  "✹",
+  "✹✹",
+  "Crown Rare",
+];
 
 function getRarityPosition(rarity) {
   const position = RARITY_ORDER.indexOf(rarity);
