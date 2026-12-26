@@ -50,6 +50,11 @@
   gap: 16px;
 }
 
+/* Chave (CheckboxField) logo acima dos campos. */
+.section > label + .fieldGrid {
+  margin-top: 16px;
+}
+
 .subsection {
   margin-top: 22px;
   padding-top: 20px;

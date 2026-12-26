@@ -2,6 +2,11 @@ import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ClassSection from "@/features/character-sheet/components/ClassSection";
+import {
+  getClassGuide,
+  getOriginGuide,
+  getRaceGuide,
+} from "@/features/character-sheet/lib/choice-guide.js";
 import { sortedOptions } from "@/features/character-sheet/lib/creation-view.js";
 import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.js";
@@ -14,13 +19,26 @@ import SheetSection, {
   SheetFieldGrid,
 } from "@/features/character-sheet/components/SheetSection";
 
+const raceOptions = sortedOptions(races).map((race) => ({
+  ...race,
+  guide: getRaceGuide(race.id),
+}));
+
+const classOptions = sortedOptions(classes).map((characterClass) => ({
+  ...characterClass,
+  guide: getClassGuide(characterClass.id),
+}));
+
 // Origens regionais mostram a região no nome (também vale para a busca).
 const originOptions = origins
-  .map((origin) =>
-    origin.regional && origin.regions.length
-      ? { ...origin, name: `${origin.name} (${origin.regions.join(", ")})` }
-      : origin,
-  )
+  .map((origin) => ({
+    ...origin,
+    name:
+      origin.regional && origin.regions.length
+        ? `${origin.name} (${origin.regions.join(", ")})`
+        : origin.name,
+    guide: getOriginGuide(origin.id),
+  }))
   .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
 function RaceClassOriginSection({ character }) {
@@ -45,9 +63,7 @@ function RaceClassOriginSection({ character }) {
           allowEmpty={false}
           errorId="race-selection-error"
           error={getFieldErrors("escolha uma raça").join(" ")}
-          options={Object.values(races).sort((a, b) =>
-            a.name.localeCompare(b.name, "pt-BR"),
-          )}
+          options={raceOptions}
           selected={draft.raceId}
           onChange={actions.changeRace}
         />
@@ -55,7 +71,7 @@ function RaceClassOriginSection({ character }) {
           label="Classe"
           name="Classe"
           allowEmpty={false}
-          options={sortedOptions(classes)}
+          options={classOptions}
           selected={draft.classId}
           onChange={actions.changeClass}
         />

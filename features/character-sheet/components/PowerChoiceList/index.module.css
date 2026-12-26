@@ -82,13 +82,24 @@
   box-shadow: var(--shadow-md);
 }
 
+.optionRow {
+  display: flex;
+  align-items: center;
+  padding-right: 11px;
+}
+
+.optionRow,
+.powerChoiceMenu > .powerChoiceOption {
+  border-bottom: 1px solid var(--border-color);
+}
+
 .powerChoiceOption {
   display: flex;
   width: 100%;
+  min-width: 0;
   align-items: flex-start;
   padding: 9px 11px;
   border: 0;
-  border-bottom: 1px solid var(--border-color);
   background: transparent;
   color: var(--text-primary);
   cursor: pointer;
@@ -96,10 +107,11 @@
   text-align: left;
 }
 
-.powerChoiceOption:last-child {
+.powerChoiceMenu > :last-child {
   border-bottom: 0;
 }
 
+.optionRow:hover:has(.powerChoiceOption:enabled),
 .powerChoiceOption:hover:not(:disabled) {
   background: var(--bg-primary);
 }
@@ -122,6 +134,45 @@
 .powerChoiceSearch:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
   outline-offset: -2px;
+}
+
+.optionSummary {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+/* Opções com guia são mais altas: a lista cresce para caber a comparação. */
+.powerChoiceMenu:has(.optionSummary) {
+  max-height: min(440px, 60vh);
+}
+
+.selectedGuide {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--fs-13);
+  line-height: 1.5;
+}
+
+.selectedGuide button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+}
+
+.selectedGuide button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .optionDescription {
