@@ -1,6 +1,6 @@
 # API
 
-Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](openapi.yaml), que cobre todos os endpoints deste guia (63 operações em 40 caminhos).
+Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](openapi.yaml), que cobre todos os endpoints deste guia.
 
 ## Convenções
 
@@ -24,10 +24,12 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `GET`    | `/api/v1/admin/users?search=...`                                  | Feature `read:user:others`; sem `search`, lista todas as contas                 |
 | `GET`    | `/api/v1/admin/users/{username}`                                  | Feature `read:user:others`                                                      |
 | `PATCH`  | `/api/v1/admin/users/{username}`                                  | `update:user:others`; features exigem também `update:user:features`             |
-| `POST`   | `/api/v1/admin/users/{username}/ban`                              | Features `update:user:status` e `read:user:others`; bane a conta                |
-| `DELETE` | `/api/v1/admin/users/{username}/ban`                              | Features `update:user:status` e `read:user:others`; desbane a conta             |
-| `POST`   | `/api/v1/admin/users/{username}/timeout`                          | Features `update:user:status` e `read:user:others`; aplica suspensão temporária |
-| `DELETE` | `/api/v1/admin/users/{username}/timeout`                          | Features `update:user:status` e `read:user:others`; remove suspensão temporária |
+| `POST`   | `/api/v1/admin/users/{username}/ban`                              | Feature `update:user:status`; bane a conta                                      |
+| `DELETE` | `/api/v1/admin/users/{username}/ban`                              | Feature `update:user:status`; desbane a conta                                   |
+| `GET`    | `/api/v1/admin/users/{username}/timeout`                          | Feature `read:user:others`; verifica se a conta pode ser banida ou suspensa     |
+| `POST`   | `/api/v1/admin/users/{username}/timeout`                          | Feature `update:user:status`; aplica suspensão temporária                       |
+| `DELETE` | `/api/v1/admin/users/{username}/timeout`                          | Feature `update:user:status`; remove suspensão temporária                       |
+| `DELETE` | `/api/v1/admin/users/{username}/photo`                            | Feature `update:user:others`; remove a foto de perfil                           |
 | `GET`    | `/api/v1/admin/audit/banned`                                      | Feature `read:audit`; consulta a trilha de auditoria                            |
 | `GET`    | `/api/v1/admin/audit/migrations`                                  | Feature `read:audit`; consulta migrations aplicadas                             |
 | `PATCH`  | `/api/v1/users/{username}`                                        | Feature `update:user`; próprio usuário ou `update:user:others`                  |
@@ -87,12 +89,13 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `GET`    | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                              |
 | `PATCH`  | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                              |
 | `POST`   | `/api/v1/sessions`                                                | Feature `create:session`                                                        |
+| `DELETE` | `/api/v1/sessions`                                                | Sessão válida; encerra a sessão atual                                           |
 | `POST`   | `/api/v1/login-codes/{login_code_id}`                             | Feature `create:session`                                                        |
 | `GET`    | `/api/v1/user`                                                    | Sessão válida e feature `read:session`                                          |
 
 ## Autorização e erros
 
-O middleware `injectAnonymousOrUser` injeta o visitante quando não há cookie ou carrega o usuário associado a uma sessão válida; se um cookie for inválido ou expirado, a requisição termina em `401`. O middleware `injectUserOrAnonymousOnInvalidSession` é mais tolerante: em `POST /api/v1/sessions`, `POST /api/v1/users`, `PATCH /api/v1/activations/{token_id}` e `GET /api/v1/status`, limpa o cookie inválido e continua como visitante anônimo. Essa tolerância não transforma o logout em operação pública: `DELETE /api/v1/sessions` ainda exige uma sessão válida. O middleware `canRequest(feature)` verifica a permissão exigida pelo endpoint. A autorização de atualização também compara o identificador do usuário autenticado com o recurso solicitado.
+O middleware `injectAnonymousOrUser` injeta o visitante quando não há cookie ou carrega o usuário associado a uma sessão válida; se um cookie for inválido ou expirado, a requisição termina em `401`. O middleware `injectUserOrAnonymousOnInvalidSession` é mais tolerante: em `POST /api/v1/sessions`, `DELETE /api/v1/sessions`, `POST /api/v1/login-codes/{login_code_id}`, `POST /api/v1/users`, `GET /api/v1/users/{username}`, `PATCH /api/v1/activations/{token_id}`, `/api/v1/password-resets` (todas), `GET /api/v1/status`, `GET /api/v1/entertainment/mtg-adventure`, `POST /api/v1/usage/*` e `GET /api/v1/usage/summary`, limpa o cookie inválido e continua como visitante anônimo. Essa tolerância não transforma o logout em operação pública: `DELETE /api/v1/sessions` ainda exige uma sessão válida. O middleware `canRequest(feature)` verifica a permissão exigida pelo endpoint. A autorização de atualização também compara o identificador do usuário autenticado com o recurso solicitado.
 
 Os erros seguem o formato:
 
@@ -105,20 +108,21 @@ Os erros seguem o formato:
 }
 ```
 
-| Código | Erro                    | Significado                                               |
-| ------ | ----------------------- | --------------------------------------------------------- |
-| `400`  | `ValidationError`       | Dados inválidos ou duplicados                             |
-| `401`  | `UnauthorizedError`     | Credenciais inválidas ou sessão inválida/expirada         |
-| `403`  | `ForbiddenError`        | Feature necessária não concedida                          |
-| `403`  | `BannedUserError`       | Conta banida                                              |
-| `403`  | `TimedOutUserError`     | Conta suspensa temporariamente                            |
-| `409`  | `ConflictError`         | Operação incompatível em andamento                        |
-| `404`  | `NotFoundError`         | Usuário ou token não encontrado, expirado ou já utilizado |
-| `405`  | `MethodNotAllowedError` | Método não aceito; a resposta informa `Allow`             |
-| `429`  | `QuotaExceededError`    | Limite de tentativas ou cota atingida; veja `Retry-After` |
-| `500`  | `InternalServerError`   | Falha inesperada; detalhes ficam no log                   |
+| Código | Erro                    | Significado                                                                                                                                                                   |
+| ------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `ValidationError`       | Dados inválidos ou valor único já usado (usuário, e-mail, cargo, feature ou ano)                                                                                              |
+| `401`  | `UnauthorizedError`     | Credenciais inválidas ou sessão inválida/expirada                                                                                                                             |
+| `403`  | `ForbiddenError`        | Feature necessária não concedida                                                                                                                                              |
+| `403`  | `BannedUserError`       | Conta banida                                                                                                                                                                  |
+| `403`  | `TimedOutUserError`     | Conta suspensa temporariamente                                                                                                                                                |
+| `409`  | `ConflictError`         | Operação incompatível com o estado atual: migrations em execução, imóvel anual já cadastrado, importação que exige confirmação, limite de personagens ou último administrador |
+| `404`  | `NotFoundError`         | Registro, usuário ou token não encontrado, expirado ou já utilizado                                                                                                           |
+| `405`  | `MethodNotAllowedError` | Método não aceito; a resposta informa `Allow`                                                                                                                                 |
+| `429`  | `QuotaExceededError`    | Limite de tentativas ou cota atingida; veja `Retry-After`                                                                                                                     |
+| `500`  | `InternalServerError`   | Falha inesperada; detalhes ficam no log                                                                                                                                       |
+| `503`  | `InternalServerError`   | Banco, e-mail ou PocketDecks (sem catálogo salvo) indisponível; mesmo corpo do `500`, com `status_code: 503`                                                                  |
 
-O controller limpa o cookie `session_id` em qualquer resposta `401`. O cookie inválido ou expirado é tolerado e removido em `POST /api/v1/sessions`, `POST /api/v1/users`, `PATCH /api/v1/activations/{token_id}` e `GET /api/v1/status`; nessas operações, a requisição continua como visitante anônimo. Nas demais rotas, um cookie inválido pode resultar em `401`. Em particular, `DELETE /api/v1/sessions` continua exigindo uma sessão válida, mesmo que use o middleware tolerante antes de executar o handler. As respostas que definem ou removem o cookie também usam `Cache-Control: no-store, no-cache, max-age=0, must-revalidate`.
+O controller limpa o cookie `session_id` em qualquer resposta `401`. O cookie inválido ou expirado é tolerado e removido nas rotas do middleware tolerante, listadas acima; nelas, a requisição continua como visitante anônimo. Nas demais rotas, um cookie inválido pode resultar em `401`. Em particular, `DELETE /api/v1/sessions` continua exigindo uma sessão válida, mesmo que use o middleware tolerante antes de executar o handler. As respostas que definem ou removem o cookie também usam `Cache-Control: no-store, no-cache, max-age=0, must-revalidate`.
 
 ## `GET /api/v1/status`
 
@@ -138,7 +142,7 @@ Verifica a conectividade com o banco de dados. A página `/status` consulta o en
 }
 ```
 
-Com `read:status:all`, a resposta inclui também `dependencies.database.version`. A rota é pública e não exige a feature `read:status`; essa feature consta no catálogo, mas não é verificada por middleware. Se a requisição trouxer um cookie `session_id` inválido ou expirado, a API o remove e continua como visitante anônimo. Se a consulta ao banco falhar, a API responde `500`.
+Com `read:status:all`, a resposta inclui também `dependencies.database.version`. A rota é pública e não exige a feature `read:status`; essa feature consta no catálogo, mas não é verificada por middleware. Se a requisição trouxer um cookie `session_id` inválido ou expirado, a API o remove e continua como visitante anônimo. Se a consulta ao banco falhar, a API responde `503`.
 
 ## `GET /api/v1/migrations`
 
@@ -162,34 +166,35 @@ Exige `create:user`, concedida ao visitante padrão. Recebe:
 {
   "username": "jhow",
   "email": "jhow@example.com",
-  "password": "uma-senha"
+  "password": "<senha com 16 a 64 caracteres>"
 }
 ```
 
 O nome de usuário deve ter de 3 a 30 caracteres e aceitar somente letras sem acento, números, hífen e sublinhado. O e-mail deve ter formato válido e até 254 caracteres. Nome de usuário e e-mail precisam ser únicos, sem diferenciar maiúsculas de minúsculas. A senha deve ter de 16 a 64 caracteres, incluir pelo menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, e não pode conter termos comuns conhecidos (`password`, `admin`, `qwerty`, `letmein` ou `welcome`). Antes de armazená-la, a senha é normalizada em NFC, processada com HMAC-SHA256 e bcrypt.
 
-O campo opcional `profile_photo` recebe uma imagem em Data URL. São aceitos JPEG, PNG e WebP estáticos, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A validação do conteúdo é feita também no servidor; o arquivo é enviado ao Cloudinary antes da criação da conta e removido caso a gravação falhe.
+O campo opcional `name` (1 a 150 caracteres) é o nome exibido; sem ele, vale o `username`. O campo opcional `profile_photo` recebe uma imagem em Data URL. São aceitos JPEG, PNG e WebP estáticos, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A validação do conteúdo é feita também no servidor; o arquivo é enviado ao Cloudinary antes da criação da conta e removido caso a gravação falhe.
 
-O cadastro cria um token de ativação e envia um e-mail com o link correspondente. A resposta `201` contém apenas os campos públicos; quando há imagem, inclui também `profile_photo_url`:
+Um cadastro nunca ativado, com o link vencido, é apagado quando alguém se cadastra com o mesmo nome de usuário ou e-mail. O cadastro cria um token de ativação e envia um e-mail com o link correspondente. A resposta `201` contém apenas os campos públicos; quando há imagem, inclui também `profile_photo_url`:
 
 ```json
 {
   "id": "5c5b0c0e-2f6e-4a39-9a4a-0d0d9d0a6f10",
   "username": "jhow",
+  "name": "jhow",
   "created_at": "2026-11-16T13:06:00.000Z",
   "updated_at": "2026-11-16T13:06:00.000Z"
 }
 ```
 
-Respostas relevantes: `201` criado; `400` dados obrigatórios ausentes, username/e-mail/senha inválidos ou duplicados; `500` falha inesperada, inclusive falha no envio do e-mail.
+Respostas relevantes: `201` criado; `400` dados obrigatórios ausentes, username/e-mail/senha inválidos ou duplicados; `429` mais de 20 cadastros por hora no mesmo IP; `500` falha inesperada; `503` falha no banco ou no envio do e-mail.
 
 ## Administração de usuários
 
-Os endpoints administrativos de consulta exigem uma sessão válida e a feature `read:user:others`. A edição de dados gerais exige `update:user:others`. A alteração do campo `features` exige `update:user:features` e `read:user:others`; quando a mesma requisição altera dados gerais e features, exige também `update:user:others`. O banimento, o desbanimento e o gerenciamento de timeout são operações separadas: exigem `update:user:status` e `read:user:others`. A autorização é sempre verificada no servidor; ocultar controles na interface não substitui essa validação.
+Os endpoints administrativos de consulta exigem uma sessão válida e a feature `read:user:others`. A edição de dados gerais exige `update:user:others`. A alteração do campo `features` exige `update:user:features`; quando a mesma requisição altera dados gerais e features, exige também `update:user:others`. O banimento, o desbanimento e o gerenciamento de timeout são operações separadas: exigem `update:user:status`. A autorização é sempre verificada no servidor; ocultar controles na interface não substitui essa validação.
 
 ### `GET /api/v1/admin/users`
 
-Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) com `id`, `username`, `name`, `email`, `features`, `privileged_features`, `banned_at`, `timeout_until`, `created_at` e `updated_at`. A pesquisa procura no nome de usuário, no nome e no e-mail. Nunca inclui o hash de senha.
+Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) com `id`, `username`, `name`, `email`, `features`, `banned_at`, `timeout_until`, `created_at` e `updated_at` (e `profile_photo_url`, quando há foto). A pesquisa procura no nome de usuário, no nome e no e-mail. Nunca inclui o hash de senha.
 
 ### `GET /api/v1/admin/users/{username}`
 
@@ -197,29 +202,31 @@ Consulta os dados administrativos de uma conta, incluindo e-mail e features, mas
 
 ### `PATCH /api/v1/admin/users/{username}`
 
-Permite alterar `username`, `email`, `password` e, com a autorização específica, `features` de qualquer conta, inclusive a própria conta do administrador. Os campos gerais exigem `update:user:others`; o campo `features` exige `update:user:features` e `read:user:others`. Requisições que misturam os dois tipos de alteração exigem ambas as permissões de atualização. Também aceita `profile_photo` com uma imagem em Data URL nos formatos JPEG, PNG ou WebP, estática, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A imagem é enviada ao Cloudinary com o identificador estável `profile-photos/{user_id}` e `overwrite: true`, substituindo a foto anterior e invalidando o cache. Quando a conta ainda possui uma foto legada com identificador aleatório, ela é excluída após a persistência da nova referência. A senha segue as mesmas regras de validação e hash do fluxo de edição do perfil. A lista de features é validada contra o catálogo da tabela `features`; valores desconhecidos são rejeitados com `400 ValidationError`. A lista enviada substitui integralmente as permissões atuais, inclusive quando vazia. Campos omitidos permanecem inalterados.
+Permite alterar `name`, `username`, `email`, `password`, `position` (cargo) e, com a autorização específica, `features` de qualquer conta, inclusive a própria conta do administrador. Os campos gerais exigem `update:user:others`; o campo `features` exige `update:user:features`. Requisições que misturam os dois tipos de alteração exigem ambas as permissões de atualização. Também aceita `profile_photo` com uma imagem em Data URL nos formatos JPEG, PNG ou WebP, estática, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A imagem é enviada ao Cloudinary com o identificador estável `{CLOUDINARY_PROFILE_PHOTOS_FOLDER}/{user_id}` e `overwrite: true`, substituindo a foto anterior e invalidando o cache. Quando a conta ainda possui uma foto legada com identificador aleatório, ela é excluída após a persistência da nova referência. A senha segue as mesmas regras de validação e hash do fluxo de edição do perfil. A lista de features é validada contra o catálogo da tabela `features`; valores desconhecidos são rejeitados com `400 ValidationError`. A lista enviada substitui integralmente as permissões atuais, inclusive quando vazia. Campos omitidos permanecem inalterados.
 
-Os endpoints de consulta e edição de dados gerais retornam `403` quando falta `update:user:others`; alterações de features retornam `403` quando falta `update:user:features` ou `read:user:others`. Requisições mistas exigem ambas as permissões de atualização. Os endpoints de banimento, desbanimento e timeout retornam `403` quando falta `update:user:status` ou `read:user:others`. As operações retornam `404` quando o usuário alvo não existe e `400` quando a pesquisa ou os dados enviados são inválidos.
+A consulta retorna `403` quando falta `read:user:others`; a edição de dados gerais, quando falta `update:user:others`; a alteração de features, quando falta `update:user:features`. Requisições mistas exigem ambas as permissões de atualização. Os endpoints de banimento, desbanimento e timeout retornam `403` quando falta `update:user:status`, para a própria conta e, no timeout, para conta já banida. Tirar uma permissão protegida, banir ou suspender o último administrador com todas elas retorna `409`. As operações retornam `404` quando o usuário alvo não existe e `400` quando a pesquisa ou os dados enviados são inválidos.
 
 ### `DELETE /api/v1/admin/users/{username}/photo`
 
-Remove a foto de perfil do usuário. Exige simultaneamente `update:user:others` e `read:user:others`. A URL e o identificador do ativo são removidos do banco; a aplicação solicita ao Cloudinary a exclusão do arquivo e a invalidação do cache. Se o Cloudinary não confirmar a exclusão, a aplicação tenta restaurar a referência no banco e retorna erro. A operação não altera os demais dados da conta.
+Remove a foto de perfil do usuário. Exige `update:user:others`. A URL e o identificador do ativo são removidos do banco; a aplicação solicita ao Cloudinary a exclusão do arquivo e a invalidação do cache. Se o Cloudinary não confirmar a exclusão, a aplicação tenta restaurar a referência no banco e retorna erro. A operação não altera os demais dados da conta.
 
 ### Banimento e desbanimento
 
-`POST /api/v1/admin/users/{username}/ban` exige `update:user:status` e `read:user:others` e bane a conta indicada. O próprio administrador não pode banir a própria conta. A operação atualiza `users.banned_at`, expira todas as sessões existentes e registra o evento na mesma transação. Operações repetidas que não alteram o estado não criam eventos duplicados.
+`POST /api/v1/admin/users/{username}/ban` exige `update:user:status` e bane a conta indicada. O próprio administrador não pode banir a própria conta. A operação atualiza `users.banned_at`, expira todas as sessões existentes e registra o evento na mesma transação. Operações repetidas que não alteram o estado não criam eventos duplicados.
 
-`DELETE /api/v1/admin/users/{username}/ban` exige as mesmas features e remove o banimento, registrando o evento de desbanimento. Sessões expiradas pelo banimento não são reativadas; o usuário precisa entrar novamente. Ambos os endpoints retornam `200` com os dados administrativos atualizados, sem hash de senha.
+`DELETE /api/v1/admin/users/{username}/ban` exige a mesma feature e remove o banimento, registrando o evento de desbanimento. Sessões expiradas pelo banimento não são reativadas; o usuário precisa entrar novamente. Ambos os endpoints retornam `200` com os dados administrativos atualizados, sem hash de senha.
 
 ### Suspensão temporária
 
-`POST /api/v1/admin/users/{username}/timeout` exige `update:user:status` e `read:user:others`. Recebe `timeout_until` como data/hora ISO 8601 futura. A operação não permite suspender a própria conta nem uma conta já banida. O prazo é armazenado em `users.timeout_until`, as sessões existentes são encerradas e o sistema bloqueia novos logins, a renovação e o uso de sessões enquanto o prazo estiver ativo. Ao atingir a data, o acesso é liberado automaticamente; por segurança, o usuário precisa iniciar uma nova sessão.
+`POST /api/v1/admin/users/{username}/timeout` exige `update:user:status`. Recebe `timeout_until` como data/hora ISO 8601 futura. A operação não permite suspender a própria conta nem uma conta já banida. O prazo é armazenado em `users.timeout_until`, as sessões existentes são encerradas e o sistema bloqueia novos logins, a renovação e o uso de sessões enquanto o prazo estiver ativo. Ao atingir a data, o acesso é liberado automaticamente; por segurança, o usuário precisa iniciar uma nova sessão.
 
-`DELETE /api/v1/admin/users/{username}/timeout` exige as mesmas features e remove a suspensão antes do prazo. Sessões encerradas não são reativadas. A suspensão temporária não altera `banned_at`; uma conta banida continua banida mesmo que a suspensão seja removida.
+`DELETE /api/v1/admin/users/{username}/timeout` exige a mesma feature e remove a suspensão antes do prazo. Sessões encerradas não são reativadas. A suspensão temporária não altera `banned_at`; uma conta banida continua banida mesmo que a suspensão seja removida.
+
+`GET /api/v1/admin/users/{username}/timeout` exige `read:user:others` e confere, sem alterar nada, se banir ou suspender a conta deixaria o sistema sem administrador: responde `200` com `{ "allowed": true }`, `409` para o último administrador com todas as permissões protegidas ou `404`.
 
 ### `GET /api/v1/admin/audit/banned`
 
-Exige sessão válida e `read:audit`. Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) em ordem cronológica decrescente, com snapshots do usuário e do responsável pela ação quando disponíveis, data de criação da conta, data do evento e situação atual. Eventos anteriores à implantação da auditoria podem não identificar o responsável. A resposta usa `Cache-Control: no-store` e a saída é filtrada para expor somente os campos previstos. Os snapshots preservam o histórico mesmo após a exclusão da conta.
+Exige sessão válida e `read:audit`. Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) em ordem cronológica decrescente, com snapshots do usuário e do responsável pela ação quando disponíveis, data de criação da conta, data do evento e situação atual. Traz também `summary`, com os totais `bans`, `unbans` e `currently_banned`. Eventos anteriores à implantação da auditoria podem não identificar o responsável. A resposta usa `Cache-Control: no-store` e a saída é filtrada para expor somente os campos previstos. Os snapshots preservam o histórico mesmo após a exclusão da conta.
 
 ### `GET /api/v1/admin/audit/migrations`
 
@@ -255,7 +262,7 @@ Devolve `generated_at`, `certificates` (`current_month` e `by_month` dos último
 
 ### `GET /api/v1/admin/usage`
 
-Exige `read:usage`. Parâmetros opcionais: `days` (1 a 365, padrão 30) e `kind` + `slug` juntos para filtrar um item. Devolve `period_days`, `kind` e `slug` (do filtro, ou `null`), `total`, `by_item` (todas as ferramentas e aplicações, inclusive com zero, da mais para a menos usada) e `by_day` (um item por dia do período, do mais recente ao mais antigo, com `day` no formato `AAAA-MM-DD`, no fuso de São Paulo). `by_item` ignora o filtro de item; `total`, `by_day` e `usage_by_month` (acessos dos últimos 12 meses) respeitam. Também devolve `certificates` (`current_month`, `period_total` e `by_month` dos últimos 12 meses), `users` (`total` e `new_in_period`) `pocket` (`cards_total` e `users_total`, os usuários que marcaram ao menos uma carta) e `characters` (`current_month`, `period_total` e `by_month` dos últimos 12 meses), os mesmos números da página inicial com mais detalhe. Período fora de 1 a 365 ou item inexistente respondem `400`.
+Exige `read:usage`. Parâmetros opcionais: `days` (1 a 365, padrão 30) e `kind` + `slug` juntos para filtrar um item. Devolve `period_days`, `kind` e `slug` (do filtro, ou `null`), `total`, `by_item` (todas as ferramentas e aplicações, inclusive com zero, da mais para a menos usada) e `by_day` (um item por dia do período, do mais recente ao mais antigo, com `day` no formato `AAAA-MM-DD`, no fuso de São Paulo). `by_item` ignora o filtro de item; `total`, `by_day` e `usage_by_month` (acessos dos últimos 12 meses) respeitam. Também devolve `certificates` (`current_month`, `period_total` e `by_month` dos últimos 12 meses), `users` (`total` e `new_in_period`), `pocket` (`cards_total` e `users_total`, os usuários que marcaram ao menos uma carta) e `characters` (`current_month`, `period_total` e `by_month` dos últimos 12 meses), os mesmos números da página inicial com mais detalhe. Período fora de 1 a 365 ou item inexistente respondem `400`.
 
 ## Coleção do Pokémon TCG Pocket
 
@@ -272,6 +279,8 @@ Exige `read:pocket_collection`. Devolve `{ set, cards }`. Cada carta traz `id` (
 ### `PATCH /api/v1/entertainment/pokemon-pocket/cards/{card_id}`
 
 Exige `update:pocket_collection`. Recebe `{ "collected": true | false }` e responde `{ id, collected, collected_at }`. Marcar uma carta já marcada mantém a data original. Carta inexistente responde `404`; `collected` que não seja booleano responde `400`.
+
+## Personagens de Tormenta20
 
 ### `/api/v1/characters`
 
@@ -316,26 +325,26 @@ Respostas: `200` encontrado; `404` usuário inexistente.
 
 Exige `update:user`. O usuário pode atualizar a própria conta; para alterar outra conta, precisa também de `update:user:others`.
 
-O corpo deve ser um objeto JSON e aceita os campos `username`, `email`, `password` e o campo opcional `profile_photo` (Data URL de imagem JPEG, PNG ou WebP estática, até 2 MB, dimensões de 128 a 2048 pixels por lado):
+O corpo deve ser um objeto JSON e aceita os campos `name`, `username`, `email`, `password`, `current_password` e `profile_photo` (Data URL de imagem JPEG, PNG ou WebP estática, até 2 MB, dimensões de 128 a 2048 pixels por lado).
 
-Na própria conta, `email` e `password` exigem também `current_password`. Trocar a senha encerra as outras sessões. O novo e-mail não é gravado na hora: a API envia um link de confirmação para ele (veja `PATCH /api/v1/email-changes/{token_id}`). Para trocar e-mail ou senha de outra conta, é preciso ter todas as features privilegiadas dela.
+Na própria conta, `email` e `password` exigem também `current_password`. São no máximo 10 trocas de e-mail ou senha a cada 15 minutos por conta (`429`). Trocar a senha encerra as outras sessões e devolve um novo cookie. O novo e-mail não é gravado na hora: a API envia um link de confirmação para ele (veja `PATCH /api/v1/email-changes/{token_id}`). A exceção é mudar só maiúsculas e minúsculas do e-mail atual, que não precisa de confirmação. Para trocar e-mail ou senha de outra conta, é preciso ter todas as features privilegiadas dela.
 
 ```json
 {
   "email": "novo@example.com",
   "username": "novo-nome",
-  "password": "nova-senha",
-  "current_password": "senha-atual"
+  "password": "<nova senha com 16 a 64 caracteres>",
+  "current_password": "<senha atual>"
 }
 ```
 
-Campos protegidos ou desconhecidos (como `id`, `features` e `created_at`) fazem a requisição inteira ser rejeitada com `400 ValidationError`; eles não são ignorados. Corpos que não sejam objetos JSON também retornam `400`. Os campos não enviados permanecem inalterados. A senha, quando enviada, é novamente processada com HMAC e bcrypt. A resposta `200` usa a representação pública do usuário e não expõe e-mail nem hash.
+Campos protegidos ou desconhecidos (como `id`, `features` e `created_at`) fazem a requisição inteira ser rejeitada com `400 ValidationError`; eles não são ignorados. Corpos que não sejam objetos JSON também retornam `400`. Os campos não enviados permanecem inalterados. A senha, quando enviada, é novamente processada com HMAC e bcrypt. A resposta `200` usa a representação pública do usuário (com `features`, quando é a própria conta) e não expõe e-mail nem hash.
 
-Respostas: `200` atualizado; `400` validação ou duplicidade; `403` permissão insuficiente; `404` usuário inexistente.
+Respostas: `200` atualizado; `400` validação ou duplicidade; `401` sessão inválida; `403` permissão insuficiente; `404` usuário inexistente; `429` limite de trocas de e-mail ou senha.
 
 ## `PATCH /api/v1/email-changes/{token_id}`
 
-Confirma a troca de e-mail pedida em `PATCH /api/v1/users/{username}`. Não exige login nem corpo: quem recebeu o link no novo endereço está autorizado. Responde `200` com `{ "confirmed": true }`; link inexistente, expirado ou já utilizado responde `404`.
+Confirma a troca de e-mail pedida em `PATCH /api/v1/users/{username}`. Não exige login nem corpo: quem recebeu o link no novo endereço está autorizado. O link vale 30 minutos e serve uma vez. Responde `200` com `{ "confirmed": true }`; link inexistente, expirado ou já utilizado responde `404`; e-mail que outra conta passou a usar responde `400`.
 
 ## `POST /api/v1/sessions`
 
@@ -344,7 +353,7 @@ Exige `create:session`, portanto contas ainda não ativadas não podem iniciar s
 ```json
 {
   "email": "jhow@example.com",
-  "password": "uma-senha"
+  "password": "<senha com 16 a 64 caracteres>"
 }
 ```
 
@@ -393,7 +402,7 @@ Sessão inexistente ou expirada resulta em `401`.
 
 ## `GET /api/v1/user`
 
-Exige sessão válida e `read:session`. Retorna os dados privados do próprio usuário (`id`, `username`, `email`, `features`, `created_at`, `updated_at`), sem senha. Quando cadastrada, a resposta também inclui `profile_photo_url`.
+Exige sessão válida e `read:session`. Retorna os dados privados do próprio usuário (`id`, `username`, `name`, `email`, `features`, `privileged_features`, `created_at`, `updated_at`), sem senha. Quando preenchidos, inclui também `position` e `profile_photo_url`.
 
 A cada consulta, renova a sessão para mais 30 dias, reenvia o cookie e aplica cabeçalho `Cache-Control` para impedir armazenamento em cache. Sem cookie, o visitante anônimo não possui `read:session` e recebe `403`; com cookie inválido ou sessão expirada, recebe `401`.
 
@@ -405,46 +414,50 @@ Os módulos abaixo seguem o mesmo padrão: features, cargos e valores venais dev
 
 `GET /admin/users`, `GET /admin/audit/banned`, `GET /admin/real-estate-properties` e `GET /certificates` devolvem `{ records, total, page }`. Parâmetros, todos opcionais:
 
-| Parâmetro           | Significado                                                      |
-| ------------------- | ---------------------------------------------------------------- |
-| `page`, `page_size` | Página (padrão 1) e registros por página (padrão 10, até 500)    |
-| `search`            | Trecho a procurar, sem diferenciar maiúsculas nem acentos        |
-| `sort`, `direction` | Coluna e sentido (`asc` ou `desc`); coluna desconhecida dá `400` |
+| Parâmetro           | Significado                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------- |
+| `page`, `page_size` | Página (padrão 1) e registros por página (padrão 10, até 500)                                             |
+| `search`            | Trecho a procurar, sem diferenciar maiúsculas nem acentos                                                 |
+| `sort`, `direction` | Coluna e sentido (`asc` ou `desc`); coluna desconhecida dá `400`; `GET /admin/users` não aceita ordenação |
 
-Se a página pedida não existir mais, a API devolve a última e informa qual em `page`. Os filtros próprios de cada lista estão no [openapi.yaml](openapi.yaml).
+Se a página pedida não existir mais, a API devolve a última e informa qual em `page`. Imóveis e certidões trazem também `years`, os exercícios existentes. Os filtros próprios de cada lista estão no [openapi.yaml](openapi.yaml).
 
 ### Features (`/admin/features`)
 
-Gerencia o catálogo da tabela `features` (`name`, `label`, `group_name`, `description`, `is_self_removable`, `is_privileged`, `is_protected`). Features protegidas não podem ser alteradas ou excluídas, e `name` é único.
+Gerencia o catálogo da tabela `features` (`name`, `label`, `group_name`, `description`, `is_self_removable`, `is_privileged`, `is_protected`). Features protegidas não podem ser alteradas ou excluídas, e `name` é único. No `POST`, `name`, `label`, `group_name` e `description` são obrigatórios. As features exigidas pelo próprio sistema (`REQUIRED_FEATURES`) não podem ser renomeadas nem excluídas.
 
 ### Cargos (`/admin/positions`)
 
-Cadastro de cargos usados no perfil e nas certidões (`name`). `DELETE /admin/positions/bulk` recebe `{ "ids": [...] }`.
+Cadastro de cargos usados no perfil e nas certidões (`name`, único, de 1 a 60 caracteres). `DELETE /admin/positions/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs).
 
 ### Valores venais (`/admin/assessed-values`)
 
-Valores por ano (`year`, `decree`, setores, tipo e padrão construtivo, limpeza, lixo e rural). `POST /bulk` cria vários registros (`{ "records": [...] }`) e `DELETE /bulk` exclui vários (`{ "ids": [...] }`).
+Valores por ano (`year`, `decree`, setores, tipo e padrão construtivo, limpeza, lixo e rural). `year` é obrigatório e único. `POST /bulk` cria de 1 a 500 registros (`{ "records": [...] }`) e `DELETE /bulk` exclui vários (`{ "ids": [...] }`).
 
 ### Imóveis (`/admin/real-estate-properties`)
 
-Cadastro de imóveis por ano. `DELETE /bulk` exclui vários (`{ "ids": [...] }`). Para gravar vários há a **importação em lotes temporários**: `POST /bulk/imports` (`{ totalRecords, totalChunks }`, até 1000 lotes) abre a importação; `POST /bulk/imports/{id}/chunks` envia cada lote (`{ chunkIndex, records }`, até 1 MB por lote); `POST /bulk/imports/{id}/finalize` (`{ overwriteExisting }`) grava tudo em uma transação; `DELETE /bulk/imports/{id}` cancela. Importações expiram e pertencem a quem as abriu. A comparação com o banco é feita por `physical_property_id` (e por `year`, no anual): o imóvel que já existe é atualizado, o que não existe é incluído e o que não está no arquivo não muda. O cadastro atualizado (`annual: false`) é um só, sem separação por ano. Um exercício mais novo que todos os cadastrados é gravado no anual e no atualizado, qualquer que seja o `annual` enviado, e substitui todo o atualizado anterior. Quando há imóveis para atualizar ou substituir, `finalize` responde `409` com as quantidades até receber `overwriteExisting: true`.
+Cadastro de imóveis por ano. `DELETE /bulk` exclui vários (`{ "ids": [...] }`). Para gravar vários há a **importação em lotes temporários**: `POST /bulk/imports` (`{ totalRecords, totalChunks }`, até 100.000 imóveis e 1000 lotes) abre a importação; `POST /bulk/imports/{id}/chunks` envia cada lote (`{ chunkIndex, records }`, até 1 MB por lote); `POST /bulk/imports/{id}/finalize` (`{ overwriteExisting }`) grava tudo em uma transação e responde `201` com `{ importedCount }`; `DELETE /bulk/imports/{id}` cancela. Importações expiram em 24 horas e pertencem a quem as abriu. A comparação com o banco é feita por `physical_property_id` (e por `year`, no anual): o imóvel que já existe é atualizado, o que não existe é incluído e o que não está no arquivo não muda. O cadastro atualizado (`annual: false`) é um só, sem separação por ano. Um exercício mais novo que todos os cadastrados é gravado no anual e no atualizado, qualquer que seja o `annual` enviado, e substitui todo o atualizado anterior. Quando há imóveis para atualizar ou substituir, `finalize` responde `409` com as quantidades até receber `overwriteExisting: true`. No cadastro individual (`POST`), um imóvel anual já existente no mesmo ano responde `409`; no atualizado, o registro existente é atualizado.
 
 ### Certidões (`/certificates`)
 
-`POST /certificates/calculate` calcula o valor venal (terreno e construção) para um imóvel e ano sem gravar nada; `POST /certificates` calcula e grava a certidão, guardando o emissor (`issuer_name`, `issuer_position`). A alteração exige `update:certificate` ou `update:certificate:others` e só aceita os campos de texto da certidão (requerente, finalidade, protocolo, observações e validade); os dados do imóvel e os valores calculados não mudam depois da emissão. `DELETE /certificates/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs únicos) e responde `404` se algum não existir ou já tiver sido excluído.
+`POST /certificates/calculate` calcula o valor venal (terreno e construção) para um imóvel e ano sem gravar nada, pelo cadastro atualizado (`is_updated: true`, o padrão) ou pelo lançamento anual (`false`); com `owner_rg`, aplica desconto de 50% em terrenos de até 500 m² e de 30% acima de 500 até 1000 m²; `POST /certificates` calcula e grava a certidão, guardando o emissor (`issuer_name`, `issuer_position`). A alteração exige `update:certificate` ou `update:certificate:others` e só aceita os campos de texto da certidão (requerente, finalidade, protocolo, observações e validade); os dados do imóvel e os valores calculados não mudam depois da emissão. `DELETE /certificates/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs únicos) e responde `404` se algum não existir ou já tiver sido excluído.
 
 ### Criador de Aventuras de Magic
 
 `GET /api/v1/entertainment/mtg-adventure` devolve `{ cards }` com as cartas sorteadas na Scryfall (ver [Adicionando entretenimento](../adicionando-entretenimento.md)). A rota é pública e depende do serviço externo.
 
+### Conversor de Arquivos para Markdown
+
+As duas rotas exigem `create:markdown_conversion`. `GET /api/v1/markitdown/quota` devolve a cota mensal, o uso e as extensões aceitas. `POST /api/v1/markitdown/tickets` valida o arquivo, reserva o tamanho na cota e responde `201` com o tíquete que o navegador envia ao serviço; cota esgotada responde `429`. Veja [Adicionando ferramentas](../adicionando-ferramentas.md#referência-conversor-de-arquivos-para-markdown).
+
 ## Limitações conhecidas e observações de segurança
 
-- O limite de tentativas é por IP (veja [Autenticação](../autenticacao.md#limite-de-tentativas)); não há captcha.
+- O limite de tentativas é por IP e, em alguns casos, por IP e e-mail ou por conta (veja [Autenticação](../autenticacao.md#limite-de-tentativas)); não há captcha.
 - A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.js`; não há verificação de vazamento em bases de senhas comprometidas.
 - No cadastro, o e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
 - Um JSON sintaticamente inválido pode ser rejeitado pelo parser de corpo do Next.js antes de chegar ao controller; nesse caso, a resposta `400` pode não usar o envelope JSON padronizado da API.
 - A feature `read:status` consta no catálogo e é usada nos testes, mas a rota de status não possui middleware `canRequest`; o acesso ao endpoint permanece público. A feature `read:status:all` controla apenas a inclusão da versão do banco.
-- A administração de features exige `update:user:features` (além de `read:user:others`); a edição de dados gerais continua exigindo `update:user:others`. O catálogo da tabela `features` alimenta a validação do backend e a interface de seleção.
+- A administração de features exige `update:user:features`; a edição de dados gerais continua exigindo `update:user:others`. O catálogo da tabela `features` alimenta a validação do backend e a interface de seleção.
 - Contas banidas não conseguem iniciar sessão; sessões existentes são expiradas no banimento. O desbanimento não restaura sessões anteriores.
 - `read:audit` permite consultar os eventos de banimento e desbanimento e o histórico de migrations aplicadas, sem conceder acesso às demais operações administrativas.
 

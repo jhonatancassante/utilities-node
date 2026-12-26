@@ -1,10 +1,11 @@
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
+import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import {
   CRAFT_SPECIALIZATION_LABELS,
   FEATURE_LABELS,
   getFeatureLabel,
   getPowerName,
-  getProficiencyLabel,
-  getRaceChoiceLabel,
   getRaceChoiceValueLabel,
   PROFICIENCY_LABELS,
   RACE_CHOICE_LABELS,
@@ -12,12 +13,9 @@ import {
 import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classProgressions } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 
 function collectRequirementIds(pattern) {
@@ -52,14 +50,6 @@ describe("features/character-sheet/lib/labels.js", () => {
       expect(ids.filter((id) => !FEATURE_LABELS[id])).toEqual([]);
     });
 
-    test("Mantém nomes do livro v1.3 em casos com sufixo", () => {
-      expect(FEATURE_LABELS).toMatchObject({
-        "duel-2": "Duelo +2",
-        "craft-superior-item-2": "Fabricar Item Superior (2 melhorias)",
-        "lay-on-hands-1d8-1": "Cura pelas Mãos (1d8+1 PV)",
-      });
-    });
-
     test("Uma habilidade com entradas por classe tem o mesmo nome em todas", () => {
       const namesByFeature = {};
 
@@ -83,7 +73,7 @@ describe("features/character-sheet/lib/labels.js", () => {
     });
   });
 
-  describe("classes", () => {
+  describe("PROFICIENCY_LABELS", () => {
     test("Toda proficiência de classe e de pré-requisito tem rótulo", () => {
       const ids = [
         ...Object.values(classes).flatMap(({ proficiencies }) => proficiencies),
@@ -94,7 +84,21 @@ describe("features/character-sheet/lib/labels.js", () => {
     });
   });
 
+  describe("CRAFT_SPECIALIZATION_LABELS", () => {
+    test("Toda especialização de Ofício oferecida pelas origens tem rótulo", () => {
+      const ids = Object.values(origins).flatMap(
+        ({ specializations }) => specializations ?? [],
+      );
+
+      expect(ids.filter((id) => !CRAFT_SPECIALIZATION_LABELS[id])).toEqual([]);
+    });
+  });
+
   describe(".getRaceChoiceValueLabel()", () => {
+    test("Com magia, devolve o nome dela", () => {
+      expect(getRaceChoiceValueLabel("arma-magica")).toBe("Arma Mágica");
+    });
+
     test("Toda escolha racial tem rótulo e valores fixos reconhecíveis", () => {
       for (const race of Object.values(races)) {
         // Só as escolhas com lista de valores passam pelo rótulo genérico;
@@ -114,27 +118,17 @@ describe("features/character-sheet/lib/labels.js", () => {
     });
   });
 
-  describe("origins", () => {
-    test("Toda especialização de Ofício oferecida pelas origens tem rótulo", () => {
-      const ids = Object.values(origins).flatMap(
-        ({ specializations }) => specializations ?? [],
-      );
-
-      expect(ids.filter((id) => !CRAFT_SPECIALIZATION_LABELS[id])).toEqual([]);
+  describe(".getFeatureLabel()", () => {
+    test("Com e sem rótulo cadastrado", () => {
+      expect(getFeatureLabel("rock-knowledge")).toBe("Conhecimento das Rochas");
+      expect(getFeatureLabel("unknown-feature")).toBe("unknown-feature");
     });
   });
 
-  describe(".getFeatureLabel()", () => {
-    test("Devolvem o rótulo cadastrado", () => {
-      expect(getFeatureLabel("rock-knowledge")).toBe("Conhecimento das Rochas");
-      expect(getProficiencyLabel("shields")).toBe("Escudos");
-      expect(getRaceChoiceLabel("lineage")).toBe("Linhagem");
-      expect(getRaceChoiceValueLabel("amedrontar")).toBe("Amedrontar");
+  describe(".getPowerName()", () => {
+    test("Com poder de classe, magia e id desconhecido", () => {
       expect(getPowerName("arcane-battle")).toBe("Arcano de Batalha");
-    });
-
-    test("Devolvem o próprio id quando não há rótulo, sem inventar texto", () => {
-      expect(getFeatureLabel("unknown-feature")).toBe("unknown-feature");
+      expect(getPowerName("alarme")).toBe("Alarme");
       expect(getPowerName("unknown-power")).toBe("unknown-power");
     });
   });

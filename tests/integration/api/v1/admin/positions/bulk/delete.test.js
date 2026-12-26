@@ -1,10 +1,5 @@
-import { randomUUID } from "node:crypto";
 import orchestrator from "tests/orchestrator.js";
 import position from "@/models/position.js";
-
-function uniquePositionName() {
-  return `Cargo ${randomUUID()}`;
-}
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -12,107 +7,166 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function endpoint() {
-  return `${orchestrator.API_URL}/admin/positions`;
-}
-
 describe("DELETE /api/v1/admin/positions/bulk", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando usuário sem a feature correspondente", async () => {
-      const sessionObject = await createSessionWithFeatures(["read:position"]);
-      const first = await position.create({ name: uniquePositionName() });
-      const second = await position.create({ name: uniquePositionName() });
+  describe("Usuário anônimo", () => {
+    test("Excluindo cargos", async () => {
+      const record = await position.create({ name: "Escriturário" });
 
-      const response = await fetch(endpoint() + "/bulk", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/bulk`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: [record.id] }),
         },
-        body: JSON.stringify({ ids: [first.id, second.id] }),
-      });
-
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "delete:position".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Excluindo logicamente vários cargos com a feature correspondente", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "delete:position",
+  describe("Usuário privilegiado", () => {
+    test("Excluindo cargos com apenas a feature de leitura", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:position",
       ]);
-      const first = await position.create({ name: uniquePositionName() });
-      const second = await position.create({ name: uniquePositionName() });
+      const record = await position.create({ name: "Fiscal" });
 
-      const response = await fetch(endpoint() + "/bulk", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/bulk`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ ids: [record.id] }),
         },
-        body: JSON.stringify({ ids: [first.id, second.id] }),
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "delete:position".',
+        status_code: 403,
       });
-
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({ id: first.id, name: first.name }),
-          expect.objectContaining({ id: second.id, name: second.name }),
-        ]),
-      );
-
-      await expect(position.findOneById(first.id)).rejects.toThrow(
-        "O cargo informado não foi encontrado.",
-      );
-      await expect(position.findOneById(second.id)).rejects.toThrow(
-        "O cargo informado não foi encontrado.",
-      );
     });
 
-    test("Rejeitando seleção vazia", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Excluindo logicamente vários cargos", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "delete:position",
       ]);
-      const response = await fetch(endpoint() + "/bulk", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body: JSON.stringify({ ids: [] }),
-      });
+      const first = await position.create({ name: "Analista" });
+      const second = await position.create({ name: "Contador" });
 
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/bulk`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ ids: [first.id, second.id] }),
+        },
+      );
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toHaveLength(2);
+      expect(responseBody).toEqual(
+        expect.arrayContaining(
+          [first, second].map((record) => ({
+            id: record.id,
+            name: record.name,
+            created_at: record.created_at.toISOString(),
+            updated_at: expect.any(String),
+          })),
+        ),
+      );
+      for (const record of [first, second]) {
+        await expect(position.findOneById(record.id)).rejects.toThrow(
+          "O cargo informado não foi encontrado.",
+        );
+      }
+    });
+
+    test("Com um dos IDs inexistente, sem excluir nada", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:position",
+      ]);
+      const record = await position.create({ name: "Motorista" });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/bulk`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({
+            ids: [record.id, "99999999-9999-4999-8999-999999999999"],
+          }),
+        },
+      );
+      expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message:
+          "Um ou mais cargos selecionados não foram encontrados ou já foram excluídos.",
+        action: "Atualize a listagem e confira os cargos selecionados.",
+        status_code: 404,
+      });
+      expect((await position.findOneById(record.id)).id).toBe(record.id);
+    });
+
+    test.each([
+      ["vazia", []],
+      ["com ID que não é UUID", ["id-que-nao-e-uuid"]],
+    ])("Com a seleção %s", async (situation, ids) => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:position",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/bulk`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ ids }),
+        },
+      );
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ValidationError",
         message: "A exclusão em lote deve conter entre 1 e 500 IDs únicos.",
+        action: "Revise a seleção de cargos e tente novamente.",
+        status_code: 400,
       });
-    });
-
-    test("Rejeitando ID que não é UUID", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "delete:position",
-      ]);
-      const response = await fetch(endpoint() + "/bulk", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body: JSON.stringify({ ids: ["id-que-nao-e-uuid"] }),
-      });
-
-      expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({ name: "ValidationError" });
     });
   });
 });

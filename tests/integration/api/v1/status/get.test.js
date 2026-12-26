@@ -31,10 +31,8 @@ describe("GET /api/v1/status", () => {
       expectPooledConnections(responseBody);
       expect(responseBody.dependencies.database).not.toHaveProperty("version");
     });
-  });
 
-  describe("Respostas da API", () => {
-    test("Nunca são armazenadas em cache", async () => {
+    test("Sem permitir o armazenamento da resposta em cache", async () => {
       const response = await fetch(`${orchestrator.API_URL}/status`);
 
       expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -46,7 +44,6 @@ describe("GET /api/v1/status", () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       const sessionObject = await orchestrator.createSession(createdUser);
-      await orchestrator.addFeaturesToUser(createdUser, ["read:status"]);
 
       const response = await fetch(`${orchestrator.API_URL}/status`, {
         headers: {
@@ -89,8 +86,6 @@ describe("GET /api/v1/status", () => {
       const sessionObject = await orchestrator.createSession(createdUser);
 
       jest.useRealTimers();
-
-      await orchestrator.addFeaturesToUser(createdUser, ["read:status"]);
 
       const response = await fetch(`${orchestrator.API_URL}/status`, {
         headers: {
@@ -181,6 +176,8 @@ describe("GET /api/v1/status", () => {
 
       expect(responseBody.dependencies.database.max_connections).toEqual(100);
       expectPooledConnections(responseBody);
+      // Sem sessão válida, a resposta é a de um anônimo.
+      expect(responseBody.dependencies.database).not.toHaveProperty("version");
     });
   });
 });

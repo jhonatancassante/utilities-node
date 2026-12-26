@@ -2,7 +2,7 @@ import { getNextSortState, sortRecords } from "@/lib/client/sort-records.js";
 
 describe("lib/client/sort-records.js", () => {
   describe(".sortRecords()", () => {
-    test("ordena números como números", () => {
+    test("Ordena números como números", () => {
       const records = [{ value: "100" }, { value: "20" }, { value: "3" }];
       expect(sortRecords(records, { key: "value", direction: "asc" })).toEqual([
         { value: "3" },
@@ -11,7 +11,7 @@ describe("lib/client/sort-records.js", () => {
       ]);
     });
 
-    test("reconhece números no formato brasileiro", () => {
+    test("Reconhece números no formato brasileiro", () => {
       const records = [
         { value: "1.250,50" },
         { value: "20,00" },
@@ -24,7 +24,7 @@ describe("lib/client/sort-records.js", () => {
       ]);
     });
 
-    test("ordena datas cronologicamente", () => {
+    test("Ordena datas cronologicamente", () => {
       const records = [
         { date: "2026-11-20T10:00:00.000Z" },
         { date: "2025-01-10T10:00:00.000Z" },
@@ -37,7 +37,7 @@ describe("lib/client/sort-records.js", () => {
       ]);
     });
 
-    test("ordena textos com comparação numérica natural", () => {
+    test("Ordena textos com comparação numérica natural", () => {
       const records = [{ value: "Cadastro 10" }, { value: "Cadastro 2" }];
       expect(sortRecords(records, { key: "value", direction: "asc" })).toEqual([
         records[1],
@@ -45,21 +45,21 @@ describe("lib/client/sort-records.js", () => {
       ]);
     });
 
-    test("mantém valores vazios no final em ordem decrescente", () => {
+    test("Mantém valores vazios no final em ordem decrescente", () => {
       const records = [{ value: null }, { value: 2 }, { value: 10 }];
       expect(sortRecords(records, { key: "value", direction: "desc" })).toEqual(
         [records[2], records[1], records[0]],
       );
     });
 
-    test("restaura a ordem original quando não há ordenação", () => {
+    test("Restaura a ordem original quando não há ordenação", () => {
       const records = [{ value: 3 }, { value: 1 }, { value: 2 }];
       expect(sortRecords(records, null)).toBe(records);
     });
   });
 
   describe(".getNextSortState()", () => {
-    test("alterna crescente, decrescente e sem ordenação", () => {
+    test("Alterna crescente, decrescente e sem ordenação", () => {
       expect(getNextSortState(null, "year")).toEqual({
         key: "year",
         direction: "asc",
@@ -75,7 +75,7 @@ describe("lib/client/sort-records.js", () => {
       ).toBeNull();
     });
 
-    test("inicia outra coluna em ordem crescente", () => {
+    test("Inicia outra coluna em ordem crescente", () => {
       expect(
         getNextSortState({ key: "year", direction: "desc" }, "decree"),
       ).toEqual({

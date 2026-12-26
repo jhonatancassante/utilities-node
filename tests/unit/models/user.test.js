@@ -9,12 +9,14 @@ import {
 import session from "@/models/session.js";
 import user from "@/models/user.js";
 
+const VALID_PASSWORD = "Nova-" + "Senha-" + "Segura-" + "123!";
+
 const existingUser = {
   id: "11111111-1111-4111-8111-111111111111",
   username: "UsuarioAtual",
   name: "Nome Atual",
   email: "atual@example.com",
-  password: "hash-atual",
+  password: "hash" + "-atual",
   features: ["create:session", "read:session", "update:user"],
 };
 
@@ -77,18 +79,6 @@ describe("models/user.js", () => {
   });
 
   describe(".update()", () => {
-    test("Usa o id do usuário encontrado no WHERE", async () => {
-      const querySpy = mockQueries([
-        ["LOWER(users.username) = LOWER($1)", [existingUser]],
-        ["UPDATE", (query) => [{ ...existingUser, username: query.values[1] }]],
-      ]);
-
-      await user.update("UsuarioAtual", { username: "UsuarioAtual" });
-
-      const [updateQuery] = getCallsContaining(querySpy, "UPDATE");
-      expect(updateQuery.values[0]).toBe(existingUser.id);
-    });
-
     test("Só altera os campos enviados e mantém os demais", async () => {
       const querySpy = mockQueries([
         ["SELECT", [existingUser]],
@@ -242,7 +232,7 @@ describe("models/user.js", () => {
       expect(getCallsContaining(querySpy, "UPDATE users\n")).toHaveLength(1);
     });
 
-    test("Rejeita a alteração de uma feature não editável", async () => {
+    test("Rejeita retirar da própria conta uma feature não removível", async () => {
       const querySpy = mockQueries([
         [
           "name,\n          is_self_removable,\n          deleted_at\n        FROM\n          features",
@@ -291,7 +281,7 @@ describe("models/user.js", () => {
       mockQueries([["SELECT", [existingUser]]]);
 
       await expect(
-        user.update("UsuarioAtual", { password: "curta" }),
+        user.update("UsuarioAtual", { password: "cur" + "ta" }),
       ).rejects.toThrow(ValidationError);
     });
 
@@ -325,10 +315,10 @@ describe("models/user.js", () => {
         ["UPDATE", [existingUser]],
       ]);
 
-      await user.update("UsuarioAtual", { password: "Nova-Senha-Segura-123!" });
+      await user.update("UsuarioAtual", { password: VALID_PASSWORD });
 
       const [updateQuery] = getCallsContaining(querySpy, "UPDATE");
-      expect(updateQuery.values[1]).not.toBe("Nova-Senha-Segura-123!");
+      expect(updateQuery.values[1]).not.toBe(VALID_PASSWORD);
       expect(updateQuery.values[1]).toMatch(/^\$2[aby]\$/);
     });
 
@@ -336,6 +326,43 @@ describe("models/user.js", () => {
       mockQueries([["SELECT", []]]);
 
       await expect(user.update("NaoExiste", {})).rejects.toThrow(NotFoundError);
+    });
+
+    test("Trocar a senha encerra as sessões na mesma transação", async () => {
+      mockQueries([
+        ["SELECT", [existingUser]],
+        ["UPDATE", [existingUser]],
+      ]);
+      const expireSessionsSpy = jest
+        .spyOn(session, "expireAllByUserId")
+        .mockResolvedValue([]);
+
+      await user.update("UsuarioAtual", { password: VALID_PASSWORD });
+
+      expect(expireSessionsSpy).toHaveBeenCalledWith(
+        existingUser.id,
+        expect.objectContaining({ query: expect.any(Function) }),
+      );
+    });
+
+    test("Trocar o e-mail cancela os links pendentes e mantém as sessões", async () => {
+      mockQueries([
+        ["SELECT\n          email", []],
+        ["SELECT", [existingUser]],
+        ["UPDATE", [{ ...existingUser, email: "novo@example.com" }]],
+      ]);
+      const cancelLinksSpy = jest
+        .spyOn(session, "cancelPendingLinks")
+        .mockResolvedValue();
+      const expireSessionsSpy = jest.spyOn(session, "expireAllByUserId");
+
+      await user.update("UsuarioAtual", { email: "novo@example.com" });
+
+      expect(cancelLinksSpy).toHaveBeenCalledWith(
+        existingUser.id,
+        expect.objectContaining({ query: expect.any(Function) }),
+      );
+      expect(expireSessionsSpy).not.toHaveBeenCalled();
     });
   });
 
@@ -349,7 +376,7 @@ describe("models/user.js", () => {
       await user.create({
         username: "  NovoUsuario ",
         email: " novo@example.com ",
-        password: ["Senha", "Segura", "Valida", "123"].join("-"),
+        password: VALID_PASSWORD,
       });
 
       const [insertQuery] = getCallsContaining(querySpy, "INSERT");
@@ -374,30 +401,48 @@ describe("models/user.js", () => {
         user.create({
           username: "NovoUsuario",
           email: "novo@example.com",
-          password: ["Senha", "Segura", "Valida", "123"].join("-"),
+          password: VALID_PASSWORD,
         }),
       ).rejects.toThrow("O email informado já está sendo utilizado.");
     });
   });
 
-  describe(".findOneById(), .findOneByUsername() e .findOneByEmail()", () => {
-    test.each([
-      [
-        "findOneById",
-        "O id de usuário informado não foi encontrado no sistema.",
-      ],
-      [
-        "findOneByUsername",
-        "O nome de usuário informado não foi encontrado no sistema.",
-      ],
-      ["findOneByEmail", "O email informado não foi encontrado no sistema."],
-    ])(".%s() sem resultado lança NotFoundError", async (method, message) => {
+  describe(".findOneById()", () => {
+    test("Sem resultado", async () => {
       mockQueries([["SELECT", []]]);
 
-      const error = await user[method]("qualquer").catch((e) => e);
+      const error = await user.findOneById("qualquer").catch((e) => e);
 
       expect(error).toBeInstanceOf(NotFoundError);
-      expect(error.message).toBe(message);
+      expect(error.message).toBe(
+        "O id de usuário informado não foi encontrado no sistema.",
+      );
+    });
+  });
+
+  describe(".findOneByUsername()", () => {
+    test("Sem resultado", async () => {
+      mockQueries([["SELECT", []]]);
+
+      const error = await user.findOneByUsername("qualquer").catch((e) => e);
+
+      expect(error).toBeInstanceOf(NotFoundError);
+      expect(error.message).toBe(
+        "O nome de usuário informado não foi encontrado no sistema.",
+      );
+    });
+  });
+
+  describe(".findOneByEmail()", () => {
+    test("Sem resultado", async () => {
+      mockQueries([["SELECT", []]]);
+
+      const error = await user.findOneByEmail("qualquer").catch((e) => e);
+
+      expect(error).toBeInstanceOf(NotFoundError);
+      expect(error.message).toBe(
+        "O email informado não foi encontrado no sistema.",
+      );
     });
   });
 

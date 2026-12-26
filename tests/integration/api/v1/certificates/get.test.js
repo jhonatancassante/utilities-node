@@ -8,17 +8,6 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  const session = await orchestrator.createSession(testUser);
-  session.userId = testUser.id;
-  return session;
-}
-
 async function createProperty(overrides = {}) {
   return realEstateProperty.create({
     year: 2026,
@@ -50,6 +39,7 @@ async function createCertificate(overrides = {}, userId) {
     {
       protocol_number: 123,
       protocol_year: 2026,
+      year: 2026,
       applicant_name: "Requerente de teste",
       purpose: "Valor venal",
       physical_property_id: property.physical_property_id,
@@ -76,19 +66,28 @@ async function createCertificate(overrides = {}, userId) {
 }
 
 describe("GET /api/v1/certificates", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando consulta sem a feature correspondente", async () => {
-      const session = await createSessionWithFeatures([]);
+  describe("Usuário padrão", () => {
+    test("Sem a feature correspondente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
       const response = await fetch(collectionEndpoint(), {
         headers: { Cookie: `session_id=${session.token}` },
       });
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:certificate".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Consultando certidões ativas com saída filtrada", async () => {
-      const session = await createSessionWithFeatures(["read:certificate"]);
+  describe("Usuário privilegiado", () => {
+    test("Listando as certidões sem os campos internos", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:certificate",
+      ]);
       const record = await createCertificate();
       const response = await fetch(collectionEndpoint(), {
         headers: { Cookie: `session_id=${session.token}` },
@@ -98,6 +97,13 @@ describe("GET /api/v1/certificates", () => {
       expect(body).toMatchObject({ total: 1, page: 1, years: [2026] });
       expect(body.records[0].id).toBe(record.id);
       expect(body.records[0]).not.toHaveProperty("deleted_at");
+    });
+
+    test("Com busca ignorando acentos e sem tratar `%` como curinga", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:certificate",
+      ]);
+      await createCertificate({ applicant_name: "Requerente José" });
 
       const search = async (term) =>
         (
@@ -106,7 +112,7 @@ describe("GET /api/v1/certificates", () => {
             { headers: { Cookie: `session_id=${session.token}` } },
           )
         ).json();
-      expect((await search("proprietario")).total).toBe(1);
+      expect((await search("requerente jose")).total).toBe(1);
       expect((await search("%")).total).toBe(0);
     });
   });

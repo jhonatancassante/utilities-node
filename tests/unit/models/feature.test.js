@@ -147,7 +147,7 @@ describe("models/feature.js", () => {
       ["label", "a".repeat(51)],
       ["group_name", "a".repeat(51)],
       ["name", "a".repeat(51)],
-    ])("Com valor inválido no campo %s", async (field, value) => {
+    ])("Com valor inválido no campo %s (%p)", async (field, value) => {
       await expect(
         feature.create(createFeatureInput({ [field]: value })),
       ).rejects.toThrow(ValidationError);
@@ -311,6 +311,19 @@ describe("models/feature.js", () => {
       expect(usersUpdate.values).toEqual(["read:reports", "read:documents"]);
       expect(usersUpdate.text).toContain("array_replace(features, $1, $2)");
     });
+
+    test("Rejeita renomear feature da qual o acesso ao site depende", async () => {
+      const querySpy = mockQueries([
+        ["FOR UPDATE", [{ ...existingFeature, name: "create:session" }]],
+      ]);
+
+      await expect(
+        feature.update(existingFeature.id, { name: "create:login" }),
+      ).rejects.toThrow(
+        "O nome desta feature não pode ser alterado porque o acesso ao site depende dele.",
+      );
+      expect(querySpy).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe(".delete()", () => {
@@ -389,6 +402,17 @@ describe("models/feature.js", () => {
       expect(
         getCallsContaining(querySpy, "array_remove(features, $1)"),
       ).toHaveLength(1);
+    });
+
+    test("Rejeita exclusão de feature da qual o acesso ao site depende", async () => {
+      const querySpy = mockQueries([
+        ["FOR UPDATE", [{ ...existingFeature, name: "create:session" }]],
+      ]);
+
+      await expect(feature.delete(existingFeature.id)).rejects.toThrow(
+        "Esta feature não pode ser excluída porque o acesso ao site depende dela.",
+      );
+      expect(querySpy).toHaveBeenCalledTimes(1);
     });
   });
 });

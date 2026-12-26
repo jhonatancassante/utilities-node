@@ -1,6 +1,7 @@
 import {
   describeClassPowerRequirement,
   formatGeneralPowerRequirement,
+  formatMissingPowerRequirement,
 } from "@/features/character-sheet/lib/requirement-descriptions.js";
 
 describe("features/character-sheet/lib/requirement-descriptions.js", () => {
@@ -66,6 +67,9 @@ describe("features/character-sheet/lib/requirement-descriptions.js", () => {
       expect(formatGeneralPowerRequirement("proficiência: shields")).toBe(
         "Proficiência em escudos",
       );
+      expect(formatGeneralPowerRequirement("devoção a khalmyr")).toBe(
+        "Devoção a Khalmyr",
+      );
       expect(formatGeneralPowerRequirement("classe cleric")).toBe("Clérigo");
     });
 
@@ -77,6 +81,24 @@ describe("features/character-sheet/lib/requirement-descriptions.js", () => {
       ).toBe("Destreza 13 ou Ladino");
     });
 
+    test("Descreve raça, caminho, atributo máximo e poderes de distinção", () => {
+      expect(formatGeneralPowerRequirement("raça dwarf ou goblin")).toBe(
+        "Raça: Anão ou Goblin",
+      );
+      expect(formatGeneralPowerRequirement("raça diferente de golem")).toBe(
+        "Raça diferente de Golem",
+      );
+      expect(
+        formatGeneralPowerRequirement("caminho arcanist: wizard ou witch"),
+      ).toBe("Caminho do Arcanista: Mago ou Bruxo");
+      expect(formatGeneralPowerRequirement("charisma -1 ou menor")).toBe(
+        "Carisma -1 ou menor",
+      );
+      expect(
+        formatGeneralPowerRequirement("3 poderes da distinção master-chef"),
+      ).toBe("3 poderes da distinção Mestre Cozinheiro");
+    });
+
     test("Descreve poderes da Tormenta e devolve o texto desconhecido", () => {
       expect(formatGeneralPowerRequirement("2 poderes da Tormenta")).toBe(
         "2 poderes da Tormenta",
@@ -84,6 +106,34 @@ describe("features/character-sheet/lib/requirement-descriptions.js", () => {
       expect(formatGeneralPowerRequirement("qualquer coisa")).toBe(
         "qualquer coisa",
       );
+    });
+
+    test("Descreve povo", () => {
+      expect(formatGeneralPowerRequirement("povo duyshidakk")).toBe(
+        "Povo Duyshidakk",
+      );
+    });
+  });
+
+  describe(".formatMissingPowerRequirement()", () => {
+    test("Descreve nível, poder, perícia, atributo, proficiência e texto desconhecido", () => {
+      expect(
+        [
+          "nível de personagem 6",
+          "poder esquiva",
+          "treinamento em fight",
+          "dexterity 2",
+          "proficiência: shields",
+          "qualquer coisa",
+        ].map(formatMissingPowerRequirement),
+      ).toEqual([
+        "6º nível de personagem",
+        "Esquiva",
+        "Luta",
+        "Destreza 2",
+        "proficiência em escudos",
+        "qualquer coisa",
+      ]);
     });
   });
 });

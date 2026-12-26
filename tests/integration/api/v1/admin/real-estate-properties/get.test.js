@@ -1,4 +1,5 @@
 import orchestrator from "tests/orchestrator.js";
+import database from "@/infra/database.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
 beforeAll(async () => {
@@ -7,18 +8,9 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function collectionEndpoint() {
-  return `${orchestrator.API_URL}/admin/real-estate-properties`;
-}
+beforeEach(async () => {
+  await database.query("DELETE FROM real_estate_properties;");
+});
 
 function createPropertyInput(overrides = {}) {
   return {
@@ -39,46 +31,88 @@ function createPropertyInput(overrides = {}) {
 }
 
 describe("GET /api/v1/admin/real-estate-properties", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando usuário sem a feature correspondente", async () => {
-      const sessionObject = await createSessionWithFeatures([]);
-      const response = await fetch(collectionEndpoint(), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
+  describe("Usuário anônimo", () => {
+    test("Consultando os imóveis", async () => {
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:real_estate_property".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Consultando imóveis ativos com saída filtrada", async () => {
-      const sessionObject = await createSessionWithFeatures([
+  describe("Usuário padrão", () => {
+    test("Consultando os imóveis", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:real_estate_property".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
+    test("Consultando os imóveis ativos com saída filtrada", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "read:real_estate_property",
       ]);
       const created = await realEstateProperty.create(createPropertyInput());
       const removed = await realEstateProperty.create(
-        createPropertyInput({
-          physical_property_id: 12346,
-          physical_registration: "001.002.004",
-          ctm: "01.002.004.0001",
-        }),
+        createPropertyInput({ physical_property_id: 12346 }),
       );
       await realEstateProperty.delete(removed.id);
 
-      const response = await fetch(collectionEndpoint(), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(200);
-      const body = await response.json();
-      expect(body.total).toBe(1);
-      expect(body.records[0].id).toBe(created.id);
-      expect(body.records[0]).not.toHaveProperty("deleted_at");
-      expect(body.records[0]).toHaveProperty("physical_registration");
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        total: 1,
+        page: 1,
+        years: [2026],
+        records: [expect.any(Object)],
+      });
+      expect(responseBody.records[0]).toMatchObject({
+        id: created.id,
+        physical_registration: "001.002.003",
+      });
+      expect(responseBody.records[0]).not.toHaveProperty("deleted_at");
     });
 
-    test("Paginando, filtrando e ordenando no servidor", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Paginando, filtrando, pesquisando e ordenando no servidor", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "read:real_estate_property",
       ]);
+      await realEstateProperty.create(createPropertyInput());
       for (let index = 1; index <= 5; index++) {
         await realEstateProperty.create(
           createPropertyInput({
@@ -91,10 +125,14 @@ describe("GET /api/v1/admin/real-estate-properties", () => {
         );
       }
       const list = async (query) => {
-        const response = await fetch(`${collectionEndpoint()}?${query}`, {
-          headers: { Cookie: `session_id=${sessionObject.token}` },
-        });
-        return { status: response.status, ...(await response.json()) };
+        const response = await fetch(
+          `${orchestrator.API_URL}/admin/real-estate-properties?${query}`,
+          {
+            headers: { Cookie: `session_id=${session.token}` },
+          },
+        );
+        expect(response.status).toBe(200);
+        return response.json();
       };
       const ids = (page) =>
         page.records.map((record) => record.physical_property_id - 70000);
@@ -103,8 +141,11 @@ describe("GET /api/v1/admin/real-estate-properties", () => {
         "year=2020&annual=false&page_size=3&sort=property_number&direction=desc",
       );
       expect(ids(firstPage)).toEqual([4, 3, 2]);
-      expect(firstPage).toMatchObject({ total: 4, page: 1 });
-      expect(firstPage.years).toEqual([2026, 2020]);
+      expect(firstPage).toMatchObject({
+        total: 4,
+        page: 1,
+        years: [2026, 2020],
+      });
 
       // Uma página que não existe mais volta para a última.
       const lastPage = await list(
@@ -114,8 +155,55 @@ describe("GET /api/v1/admin/real-estate-properties", () => {
       expect(lastPage.page).toBe(2);
 
       expect(ids(await list("search=070.005"))).toEqual([5]);
-      expect((await list("sort=deleted_at")).status).toBe(400);
-      expect((await list("page_size=501")).status).toBe(400);
+    });
+
+    test("Ordenando por uma coluna não permitida", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties?sort=deleted_at`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "A listagem não pode ser ordenada por esta coluna.",
+        action: expect.stringContaining(
+          "Use uma das colunas: year, physical_property_id",
+        ),
+        status_code: 400,
+      });
+    });
+
+    test("Com o tamanho da página acima do limite", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties?page_size=501`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message:
+          "O parâmetro page_size deve ser um número inteiro entre 1 e 500.",
+        action: "Revise os filtros da listagem e tente novamente.",
+        status_code: 400,
+      });
     });
   });
 });

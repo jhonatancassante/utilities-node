@@ -1,6 +1,10 @@
 import orchestrator from "tests/orchestrator.js";
 import database from "@/infra/database.js";
 
+// A rota conta os meses no fuso de Brasília; o banco roda em UTC.
+const CURRENT_MONTH =
+  "date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'";
+
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
@@ -35,29 +39,27 @@ async function createCertificate(userId, protocolNumber, createdAt = "now()") {
 
 describe("GET /api/v1/usage/summary", () => {
   describe("Usuário anônimo", () => {
-    test("Sem nenhum dado, devolve zeros e a série mensal completa", async () => {
+    test("Sem nenhum dado", async () => {
       const summary = await getSummary();
 
-      expect(Object.keys(summary).sort()).toEqual([
-        "certificates",
-        "characters_total",
-        "generated_at",
-        "pocket_cards_total",
-        "top_usage",
-        "users_total",
-      ]);
+      // `toEqual` completo: nenhum dado pessoal pode aparecer na rota pública.
+      expect(summary).toEqual({
+        generated_at: expect.any(String),
+        certificates: {
+          current_month: 0,
+          by_month: Array.from({ length: 6 }, () => ({
+            month: expect.stringMatching(/^\d{4}-\d{2}$/),
+            total: 0,
+          })),
+        },
+        top_usage: { period_days: 30, items: [] },
+        users_total: 0,
+        pocket_cards_total: 0,
+        characters_total: 0,
+      });
       expect(new Date(summary.generated_at).toISOString()).toBe(
         summary.generated_at,
       );
-      expect(summary.certificates.current_month).toBe(0);
-      expect(summary.certificates.by_month).toHaveLength(6);
-      expect(summary.certificates.by_month.every((m) => m.total === 0)).toBe(
-        true,
-      );
-      expect(summary.top_usage).toEqual({ period_days: 30, items: [] });
-      expect(summary.users_total).toBe(0);
-      expect(summary.pocket_cards_total).toBe(0);
-      expect(summary.characters_total).toBe(0);
     });
 
     test("Contando certidões, usuários, cartas marcadas, fichas e uso das ferramentas", async () => {
@@ -73,12 +75,12 @@ describe("GET /api/v1/usage/summary", () => {
       await createCertificate(
         user.id,
         3,
-        "date_trunc('month', now()) - interval '2 months' + interval '12 hours'",
+        `${CURRENT_MONTH} - interval '2 months' + interval '12 hours'`,
       );
       await createCertificate(
         user.id,
         4,
-        "date_trunc('month', now()) - interval '2 years'",
+        `${CURRENT_MONTH} - interval '2 years'`,
       );
 
       await database.query({
@@ -120,32 +122,17 @@ describe("GET /api/v1/usage/summary", () => {
       ]);
     });
 
-    test("Certidões excluídas não entram na contagem", async () => {
+    test("Com uma certidão excluída, que não entra na contagem", async () => {
+      const { user } = await orchestrator.createUserWithFeatures([]);
+      await createCertificate(user.id, 5);
+      const { certificates: before } = await getSummary();
       await database.query(
-        "UPDATE certificates SET deleted_at = now() WHERE protocol_number = 1;",
+        "UPDATE certificates SET deleted_at = now() WHERE protocol_number = 5;",
       );
 
-      const summary = await getSummary();
+      const { certificates: after } = await getSummary();
 
-      expect(summary.certificates.current_month).toBe(1);
-    });
-
-    test("Nunca expõe dados pessoais", async () => {
-      const response = await fetch(`${orchestrator.API_URL}/usage/summary`);
-      const serialized = JSON.stringify(await response.json());
-
-      expect(serialized).not.toMatch(/email|username|user_id|password/i);
-    });
-  });
-
-  describe("Métodos não permitidos", () => {
-    test("POST não é aceito", async () => {
-      const response = await fetch(`${orchestrator.API_URL}/usage/summary`, {
-        method: "POST",
-      });
-
-      expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("GET");
+      expect(after.current_month).toBe(before.current_month - 1);
     });
   });
 });

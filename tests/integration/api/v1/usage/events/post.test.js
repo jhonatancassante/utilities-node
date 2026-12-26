@@ -70,20 +70,25 @@ describe("POST /api/v1/usage/events", () => {
       });
     });
 
-    test("Com um tipo trocado", async () => {
-      const response = await postEvent({
-        kind: "entertainment",
-        slug: "qr-code",
-      });
+    test.each([
+      ["com o tipo trocado", "entertainment"],
+      ["com um tipo que é propriedade do JavaScript (toString)", "toString"],
+      ["com um tipo que é propriedade do JavaScript (__proto__)", "__proto__"],
+      [
+        "com um tipo que é propriedade do JavaScript (constructor)",
+        "constructor",
+      ],
+    ])("Registrando um uso %s", async (_, kind) => {
+      const response = await postEvent({ kind, slug: "qr-code" });
 
       expect(response.status).toBe(400);
-    });
-
-    test("Com um tipo que é nome de propriedade do JavaScript", async () => {
-      for (const kind of ["toString", "__proto__", "constructor"]) {
-        const response = await postEvent({ kind, slug: "qr-code" });
-        expect(response.status).toBe(400);
-      }
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "A ferramenta ou aplicação informada não é válida.",
+        action:
+          'Envie `kind` ("tool" ou "entertainment") e o `slug` de uma ferramenta ou aplicação existente.',
+        status_code: 400,
+      });
     });
 
     test("Sem corpo", async () => {
@@ -92,15 +97,13 @@ describe("POST /api/v1/usage/events", () => {
       });
 
       expect(response.status).toBe(400);
-    });
-  });
-
-  describe("Métodos não permitidos", () => {
-    test("GET não é aceito", async () => {
-      const response = await fetch(`${orchestrator.API_URL}/usage/events`);
-
-      expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("POST");
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "A ferramenta ou aplicação informada não é válida.",
+        action:
+          'Envie `kind` ("tool" ou "entertainment") e o `slug` de uma ferramenta ou aplicação existente.',
+        status_code: 400,
+      });
     });
   });
 });

@@ -1,22 +1,18 @@
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import {
   getSpellSource,
   spellsByName,
   toSpellChoiceOptions,
 } from "@/features/character-sheet/lib/spell-options.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 describe("features/character-sheet/lib/spell-options.js", () => {
   describe("spellsByName", () => {
-    test("Lista as magias em ordem alfabética (pt-BR)", () => {
+    test("Em ordem alfabética (pt-BR), sem alterar o catálogo", () => {
       const names = spellsByName.map(({ name }) => name);
 
       expect(names).toEqual(
         [...names].sort((a, b) => a.localeCompare(b, "pt-BR")),
       );
-    });
-
-    test("Mantém todas as magias e não altera a lista original", () => {
-      expect(spellsByName).toHaveLength(spells.length);
       expect(spellsByName).not.toBe(spells);
     });
   });

@@ -7,80 +7,76 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-function auditUrl() {
-  return orchestrator.API_URL + "/admin/audit/migrations";
-}
-
-async function createAuditorSession() {
-  const auditor = await orchestrator.createUser();
-  await orchestrator.activateUser(auditor);
-  await orchestrator.addFeaturesToUser(auditor, ["read:audit"]);
-  const sessionObject = await orchestrator.createSession(auditor);
-
-  return sessionObject;
-}
-
-async function createStandardSession() {
-  const standardUser = await orchestrator.createUser();
-  await orchestrator.activateUser(standardUser);
-
-  return orchestrator.createSession(standardUser);
-}
-
 describe("GET /api/v1/admin/audit/migrations", () => {
   describe("Usuário anônimo", () => {
-    test("Consultando o histórico sem autenticação", async () => {
-      const response = await fetch(auditUrl());
-
+    test("Consultando o histórico", async () => {
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/audit/migrations`,
+      );
       expect(response.status).toBe(403);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ForbiddenError",
         message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:audit".',
+        status_code: 403,
       });
     });
   });
 
   describe("Usuário padrão", () => {
-    test("Consultando o histórico sem a feature read:audit", async () => {
-      const sessionObject = await createStandardSession();
+    test("Consultando o histórico", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
 
-      const response = await fetch(auditUrl(), {
-        headers: { Cookie: "session_id=" + sessionObject.token },
-      });
-
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/audit/migrations`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(403);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ForbiddenError",
         message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:audit".',
+        status_code: 403,
       });
     });
   });
 
-  describe("Usuário com permissão de auditoria", () => {
-    test("Consulta o histórico registrado em pgmigrations", async () => {
-      const sessionObject = await createAuditorSession();
-      const expectedMigrations = await database.query({
-        text: "SELECT id, name, run_on AT TIME ZONE 'UTC' AS run_on FROM pgmigrations ORDER BY run_on DESC, id DESC;",
-      });
+  describe("Usuário privilegiado", () => {
+    test("Consultando o histórico, da migration mais nova à mais antiga", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:audit",
+      ]);
+      const expectedMigrations = await database.query(
+        "SELECT id, name, run_on AT TIME ZONE 'UTC' AS run_on FROM pgmigrations ORDER BY run_on DESC, id DESC;",
+      );
 
-      const response = await fetch(auditUrl(), {
-        headers: { Cookie: "session_id=" + sessionObject.token },
-      });
-
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/audit/migrations`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
 
-      const migrations = await response.json();
+      const responseBody = await response.json();
 
-      expect(migrations).toEqual(
+      expect(responseBody.length).toBeGreaterThan(0);
+      expect(responseBody).toEqual(
         expectedMigrations.rows.map((migration) => ({
           id: migration.id,
           name: migration.name,
           run_on: migration.run_on.toISOString(),
         })),
       );
-      expect(migrations.length).toBeGreaterThan(0);
-      expect(migrations[0]).not.toHaveProperty("password");
     });
   });
 });

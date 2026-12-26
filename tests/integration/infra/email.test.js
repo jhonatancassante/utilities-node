@@ -7,7 +7,7 @@ beforeAll(async () => {
 
 describe("infra/email.js", () => {
   describe(".send()", () => {
-    test("Enviando emails e lendo o último recebido", async () => {
+    test("Com dois envios seguidos, entrega remetente, destinatário, assunto e texto", async () => {
       await orchestrator.deleteAllEmail();
       await email.send({
         from: "Dev <dev@jhonatancassante.com.br>",

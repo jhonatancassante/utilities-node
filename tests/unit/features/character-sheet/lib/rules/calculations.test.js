@@ -5,6 +5,15 @@ import {
   getCombatManeuverSizeModifier,
 } from "@/features/character-sheet/lib/rules/calculations.js";
 
+const ZERO = {
+  strength: 0,
+  dexterity: 0,
+  constitution: 0,
+  intelligence: 0,
+  wisdom: 0,
+  charisma: 0,
+};
+
 describe("features/character-sheet/lib/rules/calculations.js", () => {
   describe(".calculateMovement()", () => {
     test("Usa 9 m de deslocamento base e acrescenta o deslocamento adicional", () => {
@@ -235,7 +244,7 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
           classId: "arcanist",
           level: 21,
         }),
-      ).toThrow();
+      ).toThrow("O nível do personagem deve estar entre 1 e 20.");
     });
 
     test("Aplica bônus raciais de PV, PM e Defesa", () => {
@@ -266,9 +275,60 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
 
       expect(golem.defense).toBe(13);
     });
+
+    test("Orc soma a Força aos pontos de vida", () => {
+      const hitPoints = (raceId, strength) =>
+        calculateDerivedStats({
+          attributes: { ...ZERO, strength, constitution: 1 },
+          classId: "warrior",
+          raceId,
+        }).maximumHitPoints;
+
+      expect(hitPoints("orc", 3) - hitPoints("orc", 0)).toBe(3);
+      expect(hitPoints("minotaur", 3) - hitPoints("minotaur", 0)).toBe(0);
+    });
+
+    test("Com raça de tamanho e deslocamento próprios", () => {
+      const derived = (raceId) =>
+        calculateDerivedStats({ attributes: ZERO, classId: "warrior", raceId });
+
+      expect(derived("centaur").size).toBe("large");
+      expect(derived("centaur").movement.land).toBe(12);
+      expect(derived("pteros").movement.flight.movement).toBe(12);
+    });
+
+    test("Golem usa Defesa, tamanho e deslocamento do chassi escolhido", () => {
+      const derived = (raceChoices, extra) =>
+        calculateDerivedStats({
+          attributes: ZERO,
+          classId: "warrior",
+          raceId: "golem",
+          raceChoices,
+          ...extra,
+        });
+      const burdened = { wearingHeavyArmor: true, overloaded: true };
+
+      expect(derived({}).defense).toBe(12);
+      expect(derived({}).movement.land).toBe(6);
+      expect(derived({ chassis: "barro" }).defense).toBe(10);
+      expect(derived({ chassis: "barro" }).movement.land).toBe(9);
+      expect(derived({ chassis: "pedra" }).movement.land).toBe(6);
+      expect(derived({ golemSize: "large" }).size).toBe("large");
+      expect(derived({ golemSize: "medium" }).size).toBe("medium");
+      // Bronze ignora a penalidade de armaduras pesadas e de carga.
+      expect(derived({ chassis: "bronze" }, burdened).movement.land).toBe(9);
+      expect(derived({ chassis: "barro" }, burdened).movement.land).toBe(3);
+    });
   });
 
   describe(".calculateSkillBonus()", () => {
+    const withoutProficiency = {
+      attributes: { strength: 2, dexterity: 2, intelligence: 2 },
+      level: 1,
+      trained: true,
+      raceId: "human",
+    };
+
     test("Calcula bônus de perícia com metade do nível e treinamento", () => {
       expect(
         calculateSkillBonus({
@@ -342,7 +402,7 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
       ).toThrow("Este uso da perícia exige treinamento.");
     });
 
-    test("Aplica os modificadores de tamanho à Furtividade e às manobras", () => {
+    test("Aplica os modificadores de tamanho à Furtividade", () => {
       expect(
         calculateSkillBonus({
           skillId: "stealth",
@@ -359,9 +419,6 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
           raceId: "goblin",
         }),
       ).toBe(2);
-      expect(getCombatManeuverSizeModifier({ raceId: "sylph" })).toBe(-5);
-      expect(getCombatManeuverSizeModifier({ raceId: "goblin" })).toBe(-2);
-      expect(getCombatManeuverSizeModifier({ raceId: "human" })).toBe(0);
     });
 
     test("Usa Destreza em Atletismo para hynne e com o poder Acrobático", () => {
@@ -438,6 +495,81 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
       expect(calculateSkillBonus(common)).toBe(6);
       expect(calculateSkillBonus({ ...common, wearingArmor: true })).toBe(1);
       expect(calculateSkillBonus({ ...common, heavyClothing: true })).toBe(1);
+    });
+
+    test("Kliren recebe o bônus de Ofício só na especialização escolhida", () => {
+      const bonusFor = (skillSpecialization) =>
+        calculateSkillBonus({
+          skillId: "craft",
+          attributes: { intelligence: 2 },
+          level: 1,
+          trained: true,
+          raceId: "kliren",
+          raceChoices: { vanguardCraftSpecialization: "Alquimista" },
+          skillSpecialization,
+        });
+
+      expect(bonusFor("alquimísta")).toBe(6);
+      expect(bonusFor("armeiro")).toBe(4);
+      expect(bonusFor(undefined)).toBe(4);
+    });
+
+    test("Armadura sem proficiência penaliza Força e Destreza, mas não Inteligência", () => {
+      for (const skillId of ["fight", "aim", "reflexes", "initiative"]) {
+        expect(
+          calculateSkillBonus({
+            ...withoutProficiency,
+            skillId,
+            nonProficiencyPenalty: -3,
+          }),
+        ).toBe(calculateSkillBonus({ ...withoutProficiency, skillId }) - 3);
+      }
+
+      expect(
+        calculateSkillBonus({
+          ...withoutProficiency,
+          skillId: "knowledge",
+          nonProficiencyPenalty: -3,
+        }),
+      ).toBe(
+        calculateSkillBonus({ ...withoutProficiency, skillId: "knowledge" }),
+      );
+    });
+
+    test("Perícias que já sofrem a penalidade de armadura não a recebem duas vezes", () => {
+      expect(
+        calculateSkillBonus({
+          ...withoutProficiency,
+          skillId: "acrobatics",
+          armorPenalty: -3,
+          nonProficiencyPenalty: -3,
+        }),
+      ).toBe(
+        calculateSkillBonus({ ...withoutProficiency, skillId: "acrobatics" }) -
+          3,
+      );
+    });
+
+    test("Eiradaan usa Sabedoria em Misticismo", () => {
+      const bonus = (raceId) =>
+        calculateSkillBonus({
+          skillId: "mysticism",
+          attributes: { ...ZERO, wisdom: 3 },
+          level: 1,
+          trained: true,
+          raceId,
+        });
+
+      expect(bonus("eiradaan")).toBe(5);
+      expect(bonus("dwarf")).toBe(2);
+    });
+  });
+
+  describe(".getCombatManeuverSizeModifier()", () => {
+    test("Com raça minúscula, pequena e média", () => {
+      expect(getCombatManeuverSizeModifier({ raceId: "sylph" })).toBe(-5);
+      expect(getCombatManeuverSizeModifier({ raceId: "goblin" })).toBe(-2);
+      expect(getCombatManeuverSizeModifier({ raceId: "human" })).toBe(0);
     });
   });
 });

@@ -42,11 +42,17 @@ describe("GET /api/v1/characters/[id]", () => {
       const response = await get(saved.id, null);
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:character".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Dono do personagem", () => {
-    test("Consulta o personagem com o JSON completo", async () => {
+  describe("Usuário padrão", () => {
+    test("Com o próprio personagem, traz o JSON completo", async () => {
       const owner = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie, "Completa");
 
@@ -62,15 +68,22 @@ describe("GET /api/v1/characters/[id]", () => {
     });
 
     test.each(["nao-e-uuid", MISSING_ID])(
-      "Identificador inexistente ou inválido (%s) responde 404",
+      "Com o identificador inexistente ou inválido %s",
       async (id) => {
         const owner = await createLoggedUser();
 
-        expect((await get(id, owner.cookie)).status).toBe(404);
+        const response = await get(id, owner.cookie);
+        expect(response.status).toBe(404);
+        expect(await response.json()).toEqual({
+          name: "NotFoundError",
+          message: "O personagem informado não foi encontrado.",
+          action: "Verifique o identificador do personagem e tente novamente.",
+          status_code: 404,
+        });
       },
     );
 
-    test("Personagem excluído responde 404", async () => {
+    test("Com um personagem excluído", async () => {
       const owner = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie);
       await fetch(`${base()}/${saved.id}`, {
@@ -78,12 +91,17 @@ describe("GET /api/v1/characters/[id]", () => {
         headers: { Cookie: owner.cookie },
       });
 
-      expect((await get(saved.id, owner.cookie)).status).toBe(404);
+      const response = await get(saved.id, owner.cookie);
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        name: "NotFoundError",
+        message: "O personagem informado não foi encontrado.",
+        action: "Verifique o identificador do personagem e tente novamente.",
+        status_code: 404,
+      });
     });
-  });
 
-  describe("Acesso cruzado entre contas", () => {
-    test("Outra conta não consulta e recebe 404", async () => {
+    test("Com o personagem de outra conta", async () => {
       const owner = await createLoggedUser();
       const intruder = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie, "Do dono");
@@ -91,26 +109,15 @@ describe("GET /api/v1/characters/[id]", () => {
       const response = await get(saved.id, intruder.cookie);
 
       expect(response.status).toBe(404);
-      expect((await response.json()).message).toBe(
-        "O personagem informado não foi encontrado.",
-      );
+      expect(await response.json()).toEqual({
+        name: "NotFoundError",
+        message: "O personagem informado não foi encontrado.",
+        action: "Verifique o identificador do personagem e tente novamente.",
+        status_code: 404,
+      });
     });
 
-    test("A resposta para personagem alheio é igual à de um que não existe", async () => {
-      const owner = await createLoggedUser();
-      const intruder = await createLoggedUser();
-      const saved = await saveCharacter(owner.cookie);
-
-      const alien = await (await get(saved.id, intruder.cookie)).json();
-      const missing = await (await get(MISSING_ID, intruder.cookie)).json();
-
-      expect(alien.message).toBe(missing.message);
-      expect(alien.action).toBe(missing.action);
-    });
-  });
-
-  describe("Usuário sem as features de personagens", () => {
-    test("O próprio dono é recusado (403)", async () => {
+    test("Sem a feature correspondente, mesmo sendo o dono", async () => {
       const owner = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie);
       await user.setFeatures(owner.user.id, [
@@ -122,6 +129,12 @@ describe("GET /api/v1/characters/[id]", () => {
       const response = await get(saved.id, owner.cookie);
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:character".',
+        status_code: 403,
+      });
     });
   });
 });

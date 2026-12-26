@@ -38,19 +38,21 @@ Ao pressionar `Ctrl+C`, o script encerra o processo e executa `npm run services:
 
 O arquivo `.env.development` não é versionado (está no `.gitignore`). Crie-o copiando o `.env.example`, que traz credenciais descartáveis para o ambiente local. Não armazene segredos reais no `.env.example`.
 
-| Variável                                                                              | Finalidade                                                      |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | Configuração do PostgreSQL local e do container                 |
-| `DATABASE_URL`                                                                        | URL montada com as variáveis locais; usada pelo node-pg-migrate |
-| `PASSWORD_PEPPER`                                                                     | Segredo usado no HMAC das senhas                                |
-| `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`                                                  | Host e porta SMTP                                               |
-| `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD`                                              | Credenciais SMTP; no Mailcatcher local podem ficar vazias       |
+| Variável                                                                                                   | Finalidade                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD`                      | Configuração do PostgreSQL local e do container                                                                                   |
+| `DATABASE_URL`                                                                                             | No ambiente local, URL montada com as variáveis acima e usada pelo node-pg-migrate; em preview e produção, a conexão da aplicação |
+| `PASSWORD_PEPPER`                                                                                          | Segredo usado no HMAC das senhas e dos códigos de acesso                                                                          |
+| `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`                                                                       | Host e porta SMTP                                                                                                                 |
+| `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD`                                                                   | Credenciais SMTP; no Mailcatcher local podem ficar vazias                                                                         |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_PROFILE_PHOTOS_FOLDER` | Fotos de perfil; as quatro são necessárias para enviar foto                                                                       |
+| `NEXT_PUBLIC_MARKITDOWN_API_URL`, `MARKITDOWN_SIGNING_SECRET`, `MARKITDOWN_MONTHLY_QUOTA_MB`               | Conversor para Markdown: endereço do serviço, segredo dos tíquetes (32+ caracteres) e cota mensal (padrão 800 MB)                 |
 
 Em `development` e `test`, `infra/database.js` usa as variáveis `POSTGRES_*`. Nos demais ambientes usa `DATABASE_URL`, adicionando `sslmode=verify-full`. A aplicação exige `PASSWORD_PEPPER` para hash e comparação das senhas.
 
 O Nodemailer utiliza as quatro variáveis `EMAIL_SMTP_*`. O Mailcatcher local não exige autenticação. Em produção, configure as credenciais do provedor SMTP e use transporte seguro.
 
-A origem dos links de ativação é determinada em `infra/webserver.js`: localhost em desenvolvimento/teste, `https://${VERCEL_URL}` em preview e `https://jhonatancassante.com.br` nos demais ambientes.
+A origem dos links enviados por e-mail é determinada em `infra/webserver.js`: localhost em desenvolvimento/teste, `https://${VERCEL_URL}` em preview e `https://jhonatancassante.com.br` nos demais ambientes.
 
 ## Interface e ferramentas
 
@@ -66,12 +68,17 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/tools/txt-to-csv`: Conversor de TXT para CSV.
 - `/tools/markitdown`: Conversor de Arquivos para Markdown (restrito à feature `create:markdown_conversion`; exige o serviço em `services/markitdown/` e `MARKITDOWN_SIGNING_SECRET`).
 - `/tools/cpf-tester`: Testador de CPF.
-- `/tools/ar-generator`: Gerador de AR e Etiquetas.
+- `/tools/ar-generator`: Gerador de AR (ARs e etiquetas).
+- `/tools/certificates`: Certidão de Valor Venal; exige `read:certificate`.
+- `/entertainment`: catálogo com a Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`), o Criador de Personagens (`/entertainment/character-sheet`) e o Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`).
+- `/cadastro`, `/login`, `/login/recover`, `/perfil` e `/perfil/confirmar-email/{token_id}`: cadastro, login com código, recuperação de senha, perfil e troca de e-mail.
 - `/status`: painel de monitoramento da conexão com o banco de dados, com botão para voltar à página anterior.
 - `/admin`: painel administrativo, visível para usuários com ao menos uma feature privilegiada.
-- `/admin/users`: pesquisa, edição de dados, gerenciamento de features, remoção e banimento/desbanimento de usuários; exige `update:user:others`.
+- `/admin/users`: pesquisa, edição de dados, gerenciamento de features, remoção da foto, suspensão e banimento/desbanimento de usuários; exige `read:user:others` (cada ação exige a própria feature).
+- `/admin/features`, `/admin/migrations`, `/admin/positions`, `/admin/assessed-values` e `/admin/real-estate-properties`: catálogo de features, migrations, cargos, valores venais e imóveis (com importação e revisão em `/admin/real-estate-properties/import-review`); cada uma exige a feature `read` correspondente.
 - `/admin/audit`: área de auditoria administrativa; exige `read:audit`.
 - `/admin/audit/banned`: histórico de banimentos e desbanimentos.
+- `/admin/audit/migrations`: histórico de migrations aplicadas.
 - `/admin/usage`: uso das ferramentas e aplicações por período, ferramenta e dia; exige `read:usage`.
 - `/diario-oficial/edicao-0012026`: página de leitura e download da edição 001/2026 do Diário Oficial.
 
@@ -91,27 +98,27 @@ O Gerador de AR e Etiquetas consulta CEP pelo ViaCEP e listas de UFs e municípi
 
 ## Scripts npm
 
-| Script                              | Função                                                           |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `npm run dev`                       | Inicia o ambiente completo e encerra os serviços ao sair         |
-| `npm run dev:raw`                   | Sobe serviços, aguarda banco, aplica migrations e inicia Next.js |
-| `npm test`                          | Sobe serviços e Next.js, executa Jest e finaliza com `posttest`  |
-| `npm run test:watch`                | Jest em modo contínuo; requer servidor e banco já ativos         |
-| `npm run test:coverage`             | Executa Jest com cobertura e gera relatórios em `coverage/`      |
-| `npm run services:up`               | Inicia PostgreSQL e Mailcatcher                                  |
-| `npm run services:stop`             | Para os containers sem removê-los                                |
-| `npm run services:down`             | Para e remove os containers                                      |
-| `npm run services:wait:database`    | Aguarda o PostgreSQL aceitar conexões                            |
-| `npm run migrations:create -- nome` | Cria uma migration                                               |
-| `npm run migrations:up`             | Aplica migrations pendentes                                      |
-| `npm run migrations:up:dry`         | Simula migrations sem alterar o banco                            |
-| `npm run build`                     | Gera build de produção                                           |
-| `npm run lint:prettier:check`       | Verifica formatação                                              |
-| `npm run lint:prettier:fix`         | Formata arquivos                                                 |
-| `npm run lint:eslint:check`         | Executa ESLint sem avisos permitidos                             |
-| `npm run secrets:scan`              | Varre arquivos com ggshield                                      |
-| `npm run secrets:history`           | Varre o histórico do repositório com ggshield                    |
-| `npm run commit`                    | Abre o assistente Commitizen                                     |
+| Script                              | Função                                                                                 |
+| ----------------------------------- | -------------------------------------------------------------------------------------- |
+| `npm run dev`                       | Inicia o ambiente completo e encerra os serviços ao sair                               |
+| `npm run dev:raw`                   | Sobe serviços, aguarda banco, aplica migrations e inicia Next.js                       |
+| `npm test`                          | Sobe serviços e Next.js, executa Jest e, se tudo passar, para os serviços (`posttest`) |
+| `npm run test:watch`                | Jest em modo contínuo; requer servidor e banco já ativos                               |
+| `npm run test:coverage`             | Executa Jest com cobertura e gera relatórios em `coverage/`                            |
+| `npm run services:up`               | Inicia PostgreSQL e Mailcatcher                                                        |
+| `npm run services:stop`             | Para os containers sem removê-los                                                      |
+| `npm run services:down`             | Para e remove os containers                                                            |
+| `npm run services:wait:database`    | Aguarda o PostgreSQL aceitar conexões                                                  |
+| `npm run migrations:create -- nome` | Cria uma migration                                                                     |
+| `npm run migrations:up`             | Aplica migrations pendentes                                                            |
+| `npm run migrations:up:dry`         | Simula migrations sem alterar o banco                                                  |
+| `npm run build`                     | Gera build de produção                                                                 |
+| `npm run lint:prettier:check`       | Verifica formatação                                                                    |
+| `npm run lint:prettier:fix`         | Formata arquivos                                                                       |
+| `npm run lint:eslint:check`         | Executa ESLint sem avisos permitidos                                                   |
+| `npm run secrets:scan`              | Varre arquivos com ggshield                                                            |
+| `npm run secrets:history`           | Varre o histórico do repositório com ggshield                                          |
+| `npm run commit`                    | Abre o assistente Commitizen                                                           |
 
 ## Migrations
 
@@ -139,7 +146,7 @@ Migrations existentes na branch principal:
 | `1795270290404_add-audit-feature-and-organize-feature-groups.js` | Cria `read:audit` e reorganiza grupos/permissões                                                 |
 | `1795270639425_create-user-ban-audit-events.js`                  | Cria `user_ban_events` e importa os banimentos existentes                                        |
 | `1795288054014_add-profile-photo-columns.js`                     | Adiciona `users.profile_photo_url` e `profile_photo_public_id`                                   |
-| `1795399846676_add-user-administration-features.js`              | Cria as features de administração de usuários e de features                                      |
+| `1795399846676_add-user-administration-features.js`              | Cria `update:user:features` e `update:user:status`                                               |
 | `1795447185223_add-user-timeout.js`                              | Adiciona `users.timeout_until` (suspensão temporária)                                            |
 | `1795630710671_create-assessed-values.js`                        | Cria `assessed_values` (valores venais)                                                          |
 | `1795630710672_add-deleted-at-to-users.js`                       | Adiciona `users.deleted_at`                                                                      |
@@ -165,7 +172,7 @@ Migrations existentes na branch principal:
 | `1796090512846_add-usage-feature.js`                             | Cria `read:usage`                                                                                |
 | `1796811733418_create-characters.js`                             | Cria `characters` (fichas salvas na conta)                                                       |
 | `1796811741706_add-character-features.js`                        | Cria as features de personagens                                                                  |
-| `1796811752359_grant-default-features-to-active-users.js`        | Concede as features de personagens a quem já estava ativo                                        |
+| `1796811752359_grant-default-features-to-active-users.js`        | Concede as features de personagens e do Pokémon TCG Pocket a quem já estava ativo                |
 | `1797541203454_create-markitdown-monthly-usage.js`               | Cria `markitdown_monthly_usage` (consumo mensal do conversor)                                    |
 | `1797541203455_add-markdown-conversion-feature.js`               | Cria `create:markdown_conversion` (não é concedida sozinha)                                      |
 | `1797552000123_create-character-daily-counts.js`                 | Cria `character_daily_counts` e conta as fichas já salvas                                        |
@@ -185,7 +192,7 @@ SELECT LOWER(email), COUNT(*) FROM users GROUP BY 1 HAVING COUNT(*) > 1;
 SELECT year, COUNT(*) FROM assessed_values WHERE deleted_at IS NULL GROUP BY 1 HAVING COUNT(*) > 1;
 ```
 
-O histórico das execuções fica em `pgmigrations`. As migrations atuais exportam `down = false`; não existe rollback automático.
+O histórico das execuções fica em `pgmigrations`. As migrations exportam `down = false` (exceto `create-real-estate-property-imports`, que não define `down`); não use rollback.
 
 Regras:
 
@@ -202,36 +209,32 @@ Regras:
 npm test
 ```
 
-O script sobe os containers, inicia `next dev` e executa Jest com `--runInBand --verbose`. Os testes compartilham o mesmo banco, por isso são executados em sequência. O `posttest` para os serviços. Para executar com cobertura, use `npm run test:coverage`; são gerados relatórios de texto, LCOV e resumo JSON em `coverage/`, ignorado pelo Git. O percentual cobre os módulos instrumentados de `features/**/lib`, `infra`, `lib` e `models`; as rotas `pages/api` são exercitadas pelos testes de integração, mas não entram no cálculo porque o Next.js executa em processo separado.
+O script sobe os containers, inicia `next dev` e executa Jest com `--runInBand --verbose`. Os testes compartilham o mesmo banco, por isso são executados em sequência. Quando todos os testes passam, o `posttest` para os serviços; se algum falhar, use `npm run services:stop`. Para executar com cobertura, use `npm run test:coverage`; são gerados relatórios de texto, LCOV e resumo JSON em `coverage/`, ignorado pelo Git. O percentual cobre os módulos instrumentados de `features/**/lib`, `infra`, `lib` e `models`; as rotas `pages/api` são exercitadas pelos testes de integração, mas não entram no cálculo porque o Next.js executa em processo separado.
 
 Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm run test:watch`.
 
 ### Padrão obrigatório dos testes
 
-- **Integração:** primeiro `describe` = verbo + rota (`"PATCH /api/v1/users/[username]"`); segundo = quem chama (`"Usuário anônimo"`, `"Usuário padrão"`…); `test` = o que acontece (`"Alterando um usuário"`, `"Com nome de usuário inexistente"`). Usa o `orchestrator`, `fetch(\`${orchestrator.API_URL}/…\`)` e compara status e corpo completo (`name`, `message`, `action`, `status_code`).
-- **Unitário:** primeiro `describe` = arquivo testado (`"models/authorization.js"`); segundo = função (`".can()"`; para dados/constantes, o nome do export); `test` = o cenário (`"Sem usuário"`).
-- Não se testa dado fixo que nunca muda (ex.: "o paladino vem com Golpe Divino", "a lista tem 66 origens"): teste regras e integridade (ex.: "Paladino pode seguir Khalmyr", "Paladino não pode seguir Megalokk", ids únicos, referências válidas entre catálogos).
-- Não se testa o texto-fonte de código ou CSS por `readFileSync` + `toContain`; para isso existem ESLint e o build.
+- **Integração:** primeiro `describe` = método e rota (`"PATCH /api/v1/users/[username]"`); segundo = quem chama (`"Usuário anônimo"`, `"Usuário padrão"` ou `"Usuário privilegiado"`); `test` = o que é feito e como (`"Alterando um usuário"`, `"Com nome de usuário inexistente"`). Há um arquivo por método (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.test.js`), na pasta que espelha a rota em `pages/api`. Usa o `orchestrator`, `fetch` em `orchestrator.API_URL` e compara o status e o corpo completo (`name`, `message`, `action`, `status_code`).
+- **Unitário:** primeiro `describe` = caminho do arquivo testado (`"models/authorization.js"`); segundo = função (`".can()"`; para dados, o nome do export); `test` = a situação (`"Sem usuário"`). O arquivo de teste espelha a pasta do original.
+- **`_use-cases` é a exceção:** cada arquivo testa um fluxo completo, passo a passo.
+- **O que testar:** cálculo, requisito, filtro, permissão, validação e integridade entre catálogos (ids únicos, referências válidas). Não se testa dado fixo: "Paladino não pode seguir Megalokk" é uma regra; "o paladino vem com Golpe Divino" é só uma cópia do catálogo.
+- Não se testa o texto-fonte por `readFileSync` + `toContain`; para isso existem ESLint e o build. As exceções são `tests/unit/styles/globals.test.js` (contraste e uso dos tokens) e `tests/unit/configs/` (registro de uso das ferramentas e aplicações).
+- **Segredos de exemplo** (senhas, tokens, chaves) ficam quebrados com `+`, para não acionar GitGuardian e Gitleaks:
+
+```js
+const segredo = "isso-" + "e-um-segredo" + "d3" + "_" + "3xempl0" + "@_";
+```
 
 ### Organização dos testes
 
-- `tests/integration/api/v1/`: testes dos endpoints, organizados por rota, com **um arquivo por verbo** (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.test.js`), na pasta que espelha a rota (ex.: `admin/users/[username]/ban/post.test.js`): usuários, sessões, ativação, recuperação de senha, administração (usuários, features, cargos, valores venais, imóveis, auditoria), certidões e Pokémon TCG Pocket. Seguem o padrão `describe("VERBO /api/v1/rota")` → `describe("Usuário anônimo/padrão/…")` → `test("Caso")`, comparando o corpo completo dos erros.
-- `tests/integration/infra/email.test.js`: integração do serviço de e-mail.
-- `tests/integration/_use-cases/registration-flow.test.js`: fluxo completo de cadastro, recebimento do e-mail, ativação, login com código e consulta do usuário.
-- `tests/unit/models/`: testes unitários de `user`, `audit`, `password`, `session`, `activation`, `authentication` (hash falso contra timing attack) e `authorization`, sem banco de dados (as consultas são simuladas).
-- `tests/unit/infra/`: testes unitários de `errors`, `database` e `controller`. Os testes de integração de `database.transaction()` e `activation.activate()` ficam em `tests/integration/infra/` e `tests/integration/models/`.
-- `tests/unit/lib/client/`, `tests/unit/lib/server/` e `tests/unit/lib/shared/`: testes unitários do cliente HTTP, sessão, ativação, recuperação de senha, arquivos/download, rascunho de importação (IndexedDB simulado), formatação e cálculo de certidões, e validação de usuário.
-- `tests/unit/features/qr-code/lib/`: testes unitários da normalização de URLs e do download do PNG (`html2canvas` simulado).
-- `tests/unit/features/pokemon-pocket/lib/` e `tests/unit/features/mtg-adventure-creator/lib/`: testes unitários do cliente do PocketDecks (com `fetch` simulado), dos filtros, da API do cliente e da Scryfall.
-- `tests/unit/features/pdf-splitter/lib/`: testes unitários das regras de validação, seleção de arquivos, extração de páginas e geração dos arquivos PDF e ZIP.
-- `tests/unit/features/pdf-merger/lib/`: testes unitários para seleção, ordenação e unificação de PDFs, incluindo a inclusão opcional de páginas em branco.
-- `tests/unit/features/ar-generator/lib/`: testes unitários para os códigos de barras Code 128 e a geração de ARs e etiquetas em PDF.
-- `tests/unit/features/csv-to-json/lib/`: testes unitários da interpretação de CSV e geração de JSON.
-- `tests/unit/features/json-to-csv/lib/`: testes unitários da normalização do JSON, coleta de colunas, conversão de valores, geração do CSV e codificação Latin1.
-- `tests/unit/features/txt-to-csv/lib/`: testes unitários da detecção de codificação, interpretação de colunas de largura fixa, formatação de valores e geração do CSV.
-- `tests/orchestrator.js`: utilitários compartilhados.
+- `tests/integration/api/v1/`: endpoints.
+- `tests/integration/models/`, `tests/integration/infra/` (com `migrations/`) e `tests/integration/lib/server/`: o que depende do banco ou do servidor de e-mail e não é exercitado por uma rota só.
+- `tests/integration/_use-cases/`: fluxos completos.
+- `tests/unit/`: espelha a árvore do código (`configs/`, `features/`, `infra/`, `lib/`, `models/`, `styles/`), sem banco e sem rede; consultas e `fetch` são simulados.
+- `tests/orchestrator.js`: utilitários compartilhados. `tests/fixtures/`: dados de apoio. `tests/close-database-pool.js`: fecha o pool ao fim de cada arquivo.
 
-Os testes de API cobrem status, migrations, cadastro, consulta/atualização de usuários, banimento/suspensão e auditoria, ativação, recuperação de senha, login, logout, sessão, administração de features, cargos, valores venais e imóveis (incluindo importação em lotes), certidões (incluindo exclusão em lote) e a coleção do Pokémon TCG Pocket. A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração porque depende da Scryfall (a lógica é coberta em `tests/unit/features/mtg-adventure-creator/lib/`). Os testes unitários cobrem a validação/normalização de URLs do Gerador de QR Code, a formatação do nome dos arquivos baixados (`lib/client/files.js`), as regras do Divisor e do Unificador de PDF, a geração de ARs e etiquetas, o Testador de CPF e as conversões de CSV para JSON, JSON para CSV e TXT para CSV.
+A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração porque depende da Scryfall; a lógica é coberta em `tests/unit/features/mtg-adventure-creator/lib/`.
 
 ### Orchestrator
 
@@ -252,7 +255,7 @@ Os testes de API cobrem status, migrations, cadastro, consulta/atualização de 
 - `createUserWithFeatures(features, userInputValues)`: cria um usuário ativado com as features informadas e devolve `{ user, session }`.
 - `createPocketCatalog()`: semeia no banco uma coleção de teste (`T1`, com 3 cartas) para os testes do Pokémon TCG Pocket, já que o servidor do Next.js não pode ter o `fetch` simulado.
 
-**Cuidado:** `clearDatabase()` executa `DROP SCHEMA public CASCADE` e recria o schema. Os testes usam as variáveis do ambiente de teste; nunca aponte esse ambiente para um banco com dados que devam ser preservados.
+**Cuidado:** `clearDatabase()` executa `DROP SCHEMA public CASCADE` e recria o schema. O `.env.test` usa o **mesmo banco local** do `.env.example`: rodar os testes apaga os dados de desenvolvimento. Nunca aponte esse ambiente para um banco com dados que devam ser preservados.
 
 O teste de status depende dos valores da imagem PostgreSQL: `max_connections=100` e no máximo 10 conexões abertas (5 do servidor e 5 do processo de testes; `tests/close-database-pool.js` fecha o pool ao fim de cada arquivo).
 
@@ -265,7 +268,7 @@ O Husky instala os hooks durante `npm install` (script `prepare`).
 | `pre-commit` | ggshield secret scan, lint-staged e Gitleaks |
 | `commit-msg` | Commitlint valida a mensagem                 |
 
-O lint-staged executa Prettier e ESLint nos arquivos JavaScript/TypeScript/CSS/Markdown e Prettier nos demais arquivos JSON abrangidos pela configuração.
+O lint-staged executa Prettier e ESLint quando há arquivos JavaScript/TypeScript/CSS/Markdown no commit e só Prettier quando há arquivos JSON. `package.json` e `package-lock.json` não o disparam.
 
 Para escrever commits, use:
 
@@ -307,17 +310,17 @@ npm test
 
 ## Solução de problemas
 
-| Sintoma                                           | Verificação                                                              |
-| ------------------------------------------------- | ------------------------------------------------------------------------ |
-| PostgreSQL não inicia                             | Docker em execução e porta 5432 disponível                               |
-| Mailcatcher não inicia ou testes ficam aguardando | Container `mailcatcher-dev` ativo e portas 1025/1080 disponíveis         |
-| `npm test` falha no início                        | Porta 3000 disponível; encerre outro servidor Next.js                    |
-| Teste de status falha na contagem                 | Nenhuma conexão extra aberta no banco de teste                           |
-| Cadastro/login retorna 500                        | Verifique `PASSWORD_PEPPER` e logs do servidor                           |
-| Cadastro falha ao enviar e-mail                   | Verifique variáveis `EMAIL_SMTP_*` e disponibilidade do SMTP/Mailcatcher |
-| Migration não aparece em produção                 | Verifique `outputFileTracingIncludes` no `next.config.js`                |
-| Nova tabela não existe após deploy                | Execute `POST /api/v1/migrations` com `create:migration`                 |
-| Hook falha no ggshield                            | Instale e autentique ggshield com `ggshield auth login`                  |
-| Hook informa Gitleaks ausente                     | Instale Gitleaks e confira `gitleaks version`                            |
-| Commit é rejeitado                                | Use `npm run commit` e confira o padrão Conventional Commits             |
-| Node em versão diferente                          | Execute `nvm use`                                                        |
+| Sintoma                                           | Verificação                                                                             |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| PostgreSQL não inicia                             | Docker em execução e porta 5432 disponível                                              |
+| Mailcatcher não inicia ou testes ficam aguardando | Container `mailcatcher-dev` ativo e portas 1025/1080 disponíveis                        |
+| `npm test` falha no início                        | Porta 3000 disponível; encerre outro servidor Next.js                                   |
+| Teste de status falha na contagem                 | Nenhuma conexão extra aberta no banco de teste                                          |
+| Resposta 500 ou 503                               | 500: verifique `PASSWORD_PEPPER`; 503: banco e `EMAIL_SMTP_*`. Veja os logs do servidor |
+| Cadastro falha ao enviar e-mail                   | Verifique variáveis `EMAIL_SMTP_*` e disponibilidade do SMTP/Mailcatcher                |
+| Migration não aparece em produção                 | Verifique `outputFileTracingIncludes` no `next.config.js`                               |
+| Nova tabela não existe após deploy                | Execute `POST /api/v1/migrations` com `create:migration`                                |
+| Hook falha no ggshield                            | Instale e autentique ggshield com `ggshield auth login`                                 |
+| Hook informa Gitleaks ausente                     | Instale Gitleaks e confira `gitleaks version`                                           |
+| Commit é rejeitado                                | Use `npm run commit` e confira o padrão Conventional Commits                            |
+| Node em versão diferente                          | Execute `nvm use`                                                                       |

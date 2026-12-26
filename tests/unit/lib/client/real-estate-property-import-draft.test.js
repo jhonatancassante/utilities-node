@@ -26,7 +26,6 @@ function createIndexedDbStub() {
   };
 
   return {
-    rows,
     open: () => {
       const request = {
         result: {
@@ -57,12 +56,31 @@ afterEach(() => {
 
 describe("lib/client/real-estate-property-import-draft.js", () => {
   describe(".saveRealEstatePropertyImportDraft()", () => {
-    test("Salvando o rascunho", async () => {
+    test("Salva e substitui o rascunho anterior", async () => {
+      globalThis.window = { indexedDB: createIndexedDbStub() };
+
+      await saveRealEstatePropertyImportDraft([{ ctm: "01.001" }]);
+      await saveRealEstatePropertyImportDraft([{ ctm: "01.002" }]);
+
+      expect(await getRealEstatePropertyImportDraft()).toEqual([
+        { ctm: "01.002" },
+      ]);
+    });
+
+    test("Em navegador sem armazenamento local", async () => {
       globalThis.window = {};
 
       await expect(saveRealEstatePropertyImportDraft([])).rejects.toThrow(
         "O navegador não oferece suporte ao armazenamento local.",
       );
+    });
+  });
+
+  describe(".getRealEstatePropertyImportDraft()", () => {
+    test("Sem rascunho salvo", async () => {
+      globalThis.window = { indexedDB: createIndexedDbStub() };
+
+      expect(await getRealEstatePropertyImportDraft()).toBeNull();
     });
 
     test("Fora do navegador", async () => {
@@ -72,18 +90,13 @@ describe("lib/client/real-estate-property-import-draft.js", () => {
     });
   });
 
-  describe(".getRealEstatePropertyImportDraft()", () => {
-    test("Salva, lê e exclui o rascunho", async () => {
-      const indexedDB = createIndexedDbStub();
-      globalThis.window = { indexedDB };
-      const records = [{ ctm: "01.001" }];
-
-      expect(await getRealEstatePropertyImportDraft()).toBeNull();
-
-      await saveRealEstatePropertyImportDraft(records);
-      expect(await getRealEstatePropertyImportDraft()).toEqual(records);
+  describe(".deleteRealEstatePropertyImportDraft()", () => {
+    test("Exclui o rascunho salvo", async () => {
+      globalThis.window = { indexedDB: createIndexedDbStub() };
+      await saveRealEstatePropertyImportDraft([{ ctm: "01.001" }]);
 
       await deleteRealEstatePropertyImportDraft();
+
       expect(await getRealEstatePropertyImportDraft()).toBeNull();
     });
   });

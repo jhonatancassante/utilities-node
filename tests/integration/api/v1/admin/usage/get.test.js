@@ -7,18 +7,30 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
+beforeEach(async () => {
+  await database.query(
+    "TRUNCATE usage_daily_counts, character_daily_counts, certificates, user_pocket_cards;",
+  );
+});
+
 // Os dias do sistema seguem o fuso de São Paulo, não o do banco (UTC).
 const TODAY = "(now() AT TIME ZONE 'America/Sao_Paulo')::date";
 
-async function getUsage(query = "", sessionToken = null) {
-  return await fetch(`${orchestrator.API_URL}/admin/usage${query}`, {
-    headers: sessionToken ? { Cookie: `session_id=${sessionToken}` } : {},
+async function getUsage(query, session) {
+  return fetch(`${orchestrator.API_URL}/admin/usage${query}`, {
+    headers: { Cookie: `session_id=${session.token}` },
   });
 }
 
-async function createSessionWithFeatures(features) {
-  const { session } = await orchestrator.createUserWithFeatures(features);
-  return session.token;
+async function createUsage() {
+  await database.query(`
+    INSERT INTO usage_daily_counts (day, kind, slug, total) VALUES
+      (${TODAY}, 'tool', 'qr-code', 7),
+      (${TODAY}, 'tool', 'pdf-merger', 3),
+      (${TODAY} - 1, 'tool', 'qr-code', 2),
+      (${TODAY} - 10, 'entertainment', 'mtg-adventure-creator', 4),
+      (${TODAY} - 60, 'tool', 'qr-code', 50)
+  `);
 }
 
 async function createCertificate(userId, protocolNumber, createdAt = "now()") {
@@ -41,13 +53,54 @@ async function createCertificate(userId, protocolNumber, createdAt = "now()") {
   });
 }
 
+function sumTotals(rows) {
+  return rows.reduce((sum, row) => sum + row.total, 0);
+}
+
 describe("GET /api/v1/admin/usage", () => {
   describe("Usuário anônimo", () => {
     test("Consultando o uso do site", async () => {
-      const response = await getUsage();
+      const response = await fetch(`${orchestrator.API_URL}/admin/usage`);
       expect(response.status).toBe(403);
 
-      expect(await response.json()).toEqual({
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:usage".',
+        status_code: 403,
+      });
+    });
+
+    test("Com método não permitido", async () => {
+      const response = await fetch(`${orchestrator.API_URL}/admin/usage`, {
+        method: "POST",
+      });
+      expect(response.status).toBe(405);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "MethodNotAllowedError",
+        message: "Método não permitido para esse endpoint.",
+        action: "Verifique se o método HTTP é válido para este endpoint.",
+        status_code: 405,
+      });
+      expect(response.headers.get("Allow")).toBe("GET");
+    });
+  });
+
+  describe("Usuário padrão", () => {
+    test("Consultando o uso do site", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+
+      const response = await getUsage("", session);
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ForbiddenError",
         message: "Você não possui permissão para executar esta ação.",
         action: 'Verifique se o seu usuário possui a feature "read:usage".',
@@ -56,220 +109,246 @@ describe("GET /api/v1/admin/usage", () => {
     });
   });
 
-  describe("Usuário padrão", () => {
-    test("Consultando o uso do site sem a feature", async () => {
-      const token = await createSessionWithFeatures([]);
+  describe("Usuário privilegiado", () => {
+    test("Sem nenhum uso, com todos os itens zerados e os 30 dias padrão", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
 
-      const response = await getUsage("", token);
-      expect(response.status).toBe(403);
-    });
-  });
-
-  describe("Usuário com a feature read:usage", () => {
-    test("Sem nenhum uso, lista todos os itens com zero e os 30 dias", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
-
-      const response = await getUsage("", token);
+      const response = await getUsage("", session);
       expect(response.status).toBe(200);
 
-      const body = await response.json();
-      expect(body.period_days).toBe(30);
-      expect(body.kind).toBeNull();
-      expect(body.slug).toBeNull();
-      expect(body.total).toBe(0);
-      expect(body.by_day).toHaveLength(30);
-      expect(body.by_day.every((row) => row.total === 0)).toBe(true);
-      expect(body.by_day[0].day > body.by_day[29].day).toBe(true);
-      expect(body.by_item.every((item) => item.total === 0)).toBe(true);
-      expect(body.by_item).toContainEqual({
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
+        period_days: 30,
+        kind: null,
+        slug: null,
+        total: 0,
+      });
+      expect(responseBody.by_day).toHaveLength(30);
+      expect(sumTotals(responseBody.by_day)).toBe(0);
+      expect(responseBody.by_day[0].day > responseBody.by_day[29].day).toBe(
+        true,
+      );
+      expect(sumTotals(responseBody.by_item)).toBe(0);
+      expect(responseBody.by_item).toContainEqual({
         kind: "tool",
         slug: "qr-code",
         total: 0,
       });
-      expect(body.by_item).toContainEqual({
+      expect(responseBody.by_item).toContainEqual({
         kind: "entertainment",
         slug: "pokemon-pocket",
         total: 0,
       });
     });
 
-    test("Somando os acessos por ferramenta e por dia", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
-      await database.query(`
-        INSERT INTO usage_daily_counts (day, kind, slug, total) VALUES
-          (${TODAY}, 'tool', 'qr-code', 7),
-          (${TODAY}, 'tool', 'pdf-merger', 3),
-          (${TODAY} - 1, 'tool', 'qr-code', 2),
-          (${TODAY} - 10, 'entertainment', 'mtg-adventure-creator', 4),
-          (${TODAY} - 60, 'tool', 'qr-code', 50)
-      `);
+    test("Somando os acessos por ferramenta, por dia e por mês", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
+      await createUsage();
 
-      const body = await (await getUsage("", token)).json();
+      const response = await getUsage("", session);
+      expect(response.status).toBe(200);
 
-      expect(body.total).toBe(16);
-      expect(body.by_item.slice(0, 3)).toEqual([
+      const responseBody = await response.json();
+
+      expect(responseBody.total).toBe(16);
+      expect(responseBody.by_item.slice(0, 3)).toEqual([
         { kind: "tool", slug: "qr-code", total: 9 },
         { kind: "entertainment", slug: "mtg-adventure-creator", total: 4 },
         { kind: "tool", slug: "pdf-merger", total: 3 },
       ]);
-      expect(body.by_day[0].total).toBe(10);
-      expect(body.by_day[1].total).toBe(2);
-      expect(body.by_day[10].total).toBe(4);
+      expect(responseBody.by_day[0].total).toBe(10);
+      expect(responseBody.by_day[1].total).toBe(2);
+      expect(responseBody.by_day[10].total).toBe(4);
+      expect(responseBody.usage_by_month).toHaveLength(12);
+      expect(sumTotals(responseBody.usage_by_month)).toBe(66);
     });
 
-    test("Inclui certidões, usuários e cartas do Pocket, como na página inicial", async () => {
+    test("Somando certidões, usuários e cartas do Pocket", async () => {
       const { user, session } = await orchestrator.createUserWithFeatures([
         "read:usage",
       ]);
+      const currentMonth =
+        "date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'America/Sao_Paulo'";
       await createCertificate(user.id, 1);
       await createCertificate(user.id, 2);
       await createCertificate(
         user.id,
         3,
-        "date_trunc('month', now()) - interval '2 months' + interval '12 hours'",
+        `${currentMonth} - interval '2 months' + interval '12 hours'`,
       );
       await createCertificate(
         user.id,
         4,
-        "date_trunc('month', now()) - interval '18 months'",
+        `${currentMonth} - interval '18 months'`,
       );
       await createCertificate(user.id, 5);
-      await database.query({
-        text: "UPDATE certificates SET deleted_at = now() WHERE protocol_number = 5;",
-      });
+      await database.query(
+        "UPDATE certificates SET deleted_at = now() WHERE protocol_number = 5;",
+      );
       await database.query({
         text: "INSERT INTO user_pocket_cards (user_id, card_id) VALUES ($1, 'a1-001'), ($1, 'a1-002');",
         values: [user.id],
       });
-      const usersTotal = (
-        await database.query(
-          "SELECT COUNT(*)::int AS total FROM users WHERE deleted_at IS NULL;",
-        )
-      ).rows[0].total;
-
-      const body = await (await getUsage("", session.token)).json();
-
-      expect(body.certificates.current_month).toBe(2);
-      expect(body.certificates.period_total).toBe(2);
-      expect(body.certificates.by_month).toHaveLength(12);
-      expect(body.certificates.by_month[9].total).toBe(1);
-      expect(body.certificates.by_month[11].total).toBe(2);
-      expect(body.users).toEqual({
-        total: usersTotal,
-        new_in_period: usersTotal,
+      await database.query({
+        text: "UPDATE users SET created_at = now() - interval '40 days' WHERE id = $1;",
+        values: [(await orchestrator.createUser()).id],
       });
-      expect(body.pocket).toEqual({ cards_total: 2, users_total: 1 });
-      expect(body.usage_by_month).toHaveLength(12);
-      expect(
-        body.usage_by_month.reduce((sum, month) => sum + month.total, 0),
-      ).toBe(66);
+      const users = await database.query(
+        "SELECT COUNT(*)::int AS total FROM users WHERE deleted_at IS NULL;",
+      );
+      const usersTotal = users.rows[0].total;
+
+      const response = await getUsage("", session);
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.certificates).toMatchObject({
+        current_month: 2,
+        period_total: 2,
+      });
+      expect(responseBody.certificates.by_month).toHaveLength(12);
+      expect(responseBody.certificates.by_month[9].total).toBe(1);
+      expect(responseBody.certificates.by_month[11].total).toBe(2);
+      expect(sumTotals(responseBody.certificates.by_month)).toBe(3);
+      expect(responseBody.users).toEqual({
+        total: usersTotal,
+        new_in_period: usersTotal - 1,
+      });
+      expect(responseBody.pocket).toEqual({ cards_total: 2, users_total: 1 });
     });
 
-    test("Inclui as fichas de personagem criadas no período e por mês", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
+    test("Somando as fichas de personagem criadas no período e por mês", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
       await database.query(`
         INSERT INTO character_daily_counts (day, total) VALUES
-          (current_date, 3),
-          (date_trunc('month', current_date) - interval '2 months', 5),
-          (date_trunc('month', current_date) - interval '2 years', 9)
-        ON CONFLICT (day) DO UPDATE SET total = EXCLUDED.total
+          (${TODAY}, 3),
+          (date_trunc('month', ${TODAY}) - interval '2 months', 5),
+          (date_trunc('month', ${TODAY}) - interval '2 years', 9)
       `);
 
-      const body = await (await getUsage("", token)).json();
+      const response = await getUsage("", session);
+      expect(response.status).toBe(200);
 
-      expect(body.characters.current_month).toBe(3);
-      expect(body.characters.period_total).toBe(3);
-      expect(body.characters.by_month).toHaveLength(12);
-      expect(body.characters.by_month[9].total).toBe(5);
-      expect(body.characters.by_month[11].total).toBe(3);
+      const { characters } = await response.json();
 
-      const wider = await (await getUsage("?days=365", token)).json();
+      expect(characters).toMatchObject({ current_month: 3, period_total: 3 });
+      expect(characters.by_month).toHaveLength(12);
+      expect(characters.by_month[9].total).toBe(5);
+      expect(characters.by_month[11].total).toBe(3);
 
-      expect(wider.characters.period_total).toBe(8);
-    });
-
-    test("Os acessos por mês respeitam o filtro de ferramenta", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
-
-      const body = await (
-        await getUsage("?kind=tool&slug=pdf-merger", token)
-      ).json();
-
-      expect(
-        body.usage_by_month.reduce((sum, month) => sum + month.total, 0),
-      ).toBe(3);
+      const yearResponse = await getUsage("?days=365", session);
+      expect((await yearResponse.json()).characters.period_total).toBe(8);
     });
 
     test("Filtrando por período", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
+      await createUsage();
 
-      const body = await (await getUsage("?days=7", token)).json();
+      const response = await getUsage("?days=7", session);
+      expect(response.status).toBe(200);
 
-      expect(body.period_days).toBe(7);
-      expect(body.by_day).toHaveLength(7);
-      expect(body.total).toBe(12);
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({ period_days: 7, total: 12 });
+      expect(responseBody.by_day).toHaveLength(7);
     });
 
-    test("Filtrando por ferramenta", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
+    test("Filtrando os dias e os meses por ferramenta", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
+      await createUsage();
 
-      const body = await (
-        await getUsage("?days=90&kind=tool&slug=qr-code", token)
-      ).json();
+      const response = await getUsage(
+        "?days=30&kind=tool&slug=qr-code",
+        session,
+      );
+      expect(response.status).toBe(200);
 
-      expect(body.kind).toBe("tool");
-      expect(body.slug).toBe("qr-code");
-      expect(body.total).toBe(59);
-      expect(body.by_day).toHaveLength(90);
-      expect(
-        body.by_item.find((item) => item.slug === "pdf-merger").total,
-      ).toBe(3);
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
+        kind: "tool",
+        slug: "qr-code",
+        total: 9,
+      });
+      expect(sumTotals(responseBody.usage_by_month)).toBe(59);
+      // A lista por ferramenta continua completa.
+      expect(responseBody.by_item).toContainEqual({
+        kind: "tool",
+        slug: "pdf-merger",
+        total: 3,
+      });
     });
 
-    test("Com um período inválido", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
+    test.each(["0", "366", "abc", "1.5"])(
+      "Com o período inválido %s",
+      async (days) => {
+        const { session } = await orchestrator.createUserWithFeatures([
+          "read:usage",
+        ]);
 
-      for (const days of ["0", "366", "abc", "1.5"]) {
-        const response = await getUsage(`?days=${days}`, token);
+        const response = await getUsage(`?days=${days}`, session);
         expect(response.status).toBe(400);
-        expect(await response.json()).toEqual({
+
+        const responseBody = await response.json();
+
+        expect(responseBody).toEqual({
           name: "ValidationError",
           message: "O período informado não é válido.",
           action: "Informe `days` com um número inteiro de 1 a 365.",
           status_code: 400,
         });
-      }
-    });
+      },
+    );
 
-    test("Com uma ferramenta inválida ou incompleta", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
+    test.each([
+      ["inexistente", "?kind=tool&slug=nao-existe"],
+      ["sem o slug", "?kind=tool"],
+    ])("Com uma ferramenta %s", async (situation, query) => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
 
-      const invalid = await getUsage("?kind=tool&slug=nao-existe", token);
-      const incomplete = await getUsage("?kind=tool", token);
+      const response = await getUsage(query, session);
+      expect(response.status).toBe(400);
 
-      expect(invalid.status).toBe(400);
-      expect(incomplete.status).toBe(400);
-    });
+      const responseBody = await response.json();
 
-    test("Nunca expõe dados pessoais", async () => {
-      const token = await createSessionWithFeatures(["read:usage"]);
-
-      const serialized = JSON.stringify(
-        await (await getUsage("", token)).json(),
-      );
-
-      expect(serialized).not.toMatch(/email|username|user_id|password/i);
-    });
-  });
-
-  describe("Métodos não permitidos", () => {
-    test("POST não é aceito", async () => {
-      const response = await fetch(`${orchestrator.API_URL}/admin/usage`, {
-        method: "POST",
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "A ferramenta ou aplicação informada não é válida.",
+        action:
+          'Envie `kind` ("tool" ou "entertainment") e o `slug` de uma ferramenta ou aplicação existente.',
+        status_code: 400,
       });
+    });
 
-      expect(response.status).toBe(405);
-      expect(response.headers.get("Allow")).toBe("GET");
+    test("Sem expor dados pessoais", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
+      await createCertificate(user.id, 1);
+
+      const response = await getUsage("", session);
+      expect(response.status).toBe(200);
+
+      const responseText = await response.text();
+
+      expect(responseText).not.toMatch(
+        /email|username|user_id|password|Requerente/i,
+      );
+      expect(responseText).not.toContain(user.id);
     });
   });
 });

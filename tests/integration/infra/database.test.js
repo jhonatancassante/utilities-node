@@ -25,7 +25,7 @@ async function countUsersByEmail(email) {
 
 describe("infra/database.js", () => {
   describe(".transaction()", () => {
-    test("Confirma (COMMIT) quando o callback termina sem erro", async () => {
+    test("Sem erro no callback, confirma (COMMIT)", async () => {
       const result = await database.transaction(async (client) => {
         await insertUser(client, "commit@example.com");
         return "ok";
@@ -35,7 +35,7 @@ describe("infra/database.js", () => {
       expect(await countUsersByEmail("commit@example.com")).toBe(1);
     });
 
-    test("Desfaz (ROLLBACK) e repassa o erro da aplicação como está", async () => {
+    test("Com erro da aplicação no callback, desfaz (ROLLBACK) e repassa o erro", async () => {
       const error = await database
         .transaction(async (client) => {
           await insertUser(client, "rollback@example.com");
@@ -48,7 +48,7 @@ describe("infra/database.js", () => {
       expect(await countUsersByEmail("rollback@example.com")).toBe(0);
     });
 
-    test("Desfaz tudo e lança ServiceError quando o banco falha", async () => {
+    test("Com falha do banco no callback, desfaz tudo e lança ServiceError", async () => {
       const error = await database
         .transaction(async (client) => {
           await insertUser(client, "falha.banco@example.com");

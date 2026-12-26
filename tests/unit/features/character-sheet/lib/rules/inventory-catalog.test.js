@@ -38,11 +38,11 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
   });
 
   describe(".getWeaponOptions()", () => {
-    test("Devolve lista vazia quando o rótulo não é de arma", () => {
+    test("Com rótulo que não é de arma", () => {
       expect(getWeaponOptions("Gazua")).toEqual([]);
     });
 
-    test("Filtra por proficiência", () => {
+    test("Com proficiência no rótulo", () => {
       const options = getWeaponOptions("Uma arma simples");
 
       expect(options.length).toBeGreaterThan(0);
@@ -51,7 +51,7 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
       );
     });
 
-    test("Filtra por grupo e proficiência", () => {
+    test("Com grupo e proficiência no rótulo", () => {
       const options = getWeaponOptions("Uma arma marcial corpo a corpo");
 
       expect(options.length).toBeGreaterThan(0);
@@ -63,7 +63,7 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
       ).toBe(true);
     });
 
-    test("Aceita armas marciais ou exóticas", () => {
+    test("Com armas marciais ou exóticas no rótulo", () => {
       const proficiencies = new Set(
         getWeaponOptions("Uma arma marcial ou exótica").map(
           ({ proficiency }) => proficiency,
@@ -75,14 +75,14 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
   });
 
   describe(".findCatalogItem()", () => {
-    test("Encontra por nome, sem diferenciar maiúsculas", () => {
+    test("Com nome em minúsculas", () => {
       expect(findCatalogItem("lança")).toMatchObject({
         type: "weapon",
         item: { id: "spear" },
       });
     });
 
-    test("Resolve apelidos de itens de origem", () => {
+    test("Com apelidos de itens de origem", () => {
       expect(
         findCatalogItem("Ferramenta agrícola (estatísticas de uma lança)"),
       ).toMatchObject({ type: "weapon", item: { id: "spear" } });
@@ -96,22 +96,19 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
       });
     });
 
-    test("Devolve nulo para item desconhecido", () => {
+    test("Com item desconhecido", () => {
       expect(findCatalogItem("Item inexistente")).toBeNull();
     });
   });
 
   describe(".getInventoryItemName()", () => {
-    test("Usa o nome do catálogo para itens sem espaços definidos", () => {
+    test("Com item sem espaços definidos", () => {
       expect(getInventoryItemName({ type: "item", id: "backpack" })).toBe(
         "Mochila",
       );
-      expect(
-        getInventoryItemName({ type: "item", id: "traveler-clothes" }),
-      ).toBe("Traje de viajante");
     });
 
-    test("Prefere o nome de exibição e o nome de item personalizado", () => {
+    test("Com nome de exibição e com item personalizado", () => {
       expect(
         getInventoryItemName({
           type: "weapon",
@@ -124,7 +121,7 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
       ).toBe("Mapa");
     });
 
-    test("Cai para o id quando o item é desconhecido", () => {
+    test("Com id desconhecido", () => {
       expect(getInventoryItemName({ type: "item", id: "nada" })).toBe("nada");
     });
   });

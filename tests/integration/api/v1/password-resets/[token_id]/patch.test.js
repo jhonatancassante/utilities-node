@@ -10,8 +10,16 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-const NEW_PASSWORD = "Nova-Senha-Recuperada-2026!";
-const OLD_PASSWORD = "Senha_Padrao_V@l1d@_1234";
+const NEW_PASSWORD = "Nova-" + "Senha-" + "Recuperada-" + "2026!";
+const OLD_PASSWORD = "Senha_" + "Padrao_" + "V@l1d@" + "_1234";
+const WEAK_PASSWORD = "cur" + "ta";
+const INVALID_TOKEN_ERROR = {
+  name: "NotFoundError",
+  message:
+    "O link de recuperação de senha não foi encontrado no sistema, já foi utilizado ou expirou.",
+  action: "Solicite um novo link de recuperação de senha.",
+  status_code: 404,
+};
 
 function url(tokenId) {
   return `${orchestrator.API_URL}/password-resets/${tokenId}`;
@@ -88,13 +96,7 @@ describe("PATCH /api/v1/password-resets/[token_id]", () => {
       const response = await resetPassword(token.id, NEW_PASSWORD);
       expect(response.status).toBe(404);
 
-      expect(await response.json()).toEqual({
-        name: "NotFoundError",
-        message:
-          "O link de recuperação de senha não foi encontrado no sistema, já foi utilizado ou expirou.",
-        action: "Solicite um novo link de recuperação de senha.",
-        status_code: 404,
-      });
+      expect(await response.json()).toEqual(INVALID_TOKEN_ERROR);
     });
 
     test("Com token inexistente", async () => {
@@ -104,9 +106,7 @@ describe("PATCH /api/v1/password-resets/[token_id]", () => {
       );
       expect(response.status).toBe(404);
 
-      expect((await response.json()).action).toBe(
-        "Solicite um novo link de recuperação de senha.",
-      );
+      expect(await response.json()).toEqual(INVALID_TOKEN_ERROR);
     });
 
     test("Com token expirado", async () => {
@@ -132,13 +132,15 @@ describe("PATCH /api/v1/password-resets/[token_id]", () => {
       const response = await resetPassword(token.id, NEW_PASSWORD);
 
       expect(response.status).toBe(404);
+
+      expect(await response.json()).toEqual(INVALID_TOKEN_ERROR);
     });
 
     test("Com senha fraca", async () => {
       const createdUser = await createActiveUser("patch-fraca@example.com");
       const token = await passwordReset.create(createdUser.id);
 
-      const response = await resetPassword(token.id, "curta");
+      const response = await resetPassword(token.id, WEAK_PASSWORD);
       expect(response.status).toBe(400);
 
       expect(await response.json()).toEqual({
@@ -153,7 +155,7 @@ describe("PATCH /api/v1/password-resets/[token_id]", () => {
       const createdUser = await createActiveUser("patch-mantem@example.com");
       const token = await passwordReset.create(createdUser.id);
 
-      await resetPassword(token.id, "curta");
+      await resetPassword(token.id, WEAK_PASSWORD);
 
       const results = await database.query({
         text: "SELECT used_at FROM user_password_reset_tokens WHERE id = $1;",

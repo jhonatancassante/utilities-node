@@ -7,23 +7,6 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function collectionEndpoint() {
-  return `${orchestrator.API_URL}/admin/real-estate-properties`;
-}
-
-function itemEndpoint(id) {
-  return collectionEndpoint() + "/" + id;
-}
-
 function createPropertyInput(overrides = {}) {
   return {
     year: 2026,
@@ -43,29 +26,180 @@ function createPropertyInput(overrides = {}) {
 }
 
 describe("PATCH /api/v1/admin/real-estate-properties/[id]", () => {
-  describe("Usuário com permissão", () => {
-    test("Atualizando um imóvel", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "update:real_estate_property",
+  describe("Usuário anônimo", () => {
+    test("Alterando um imóvel", async () => {
+      const record = await realEstateProperty.create(createPropertyInput());
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ owner_name: "Novo proprietário" }),
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:real_estate_property".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
+    test("Alterando um imóvel com apenas a feature de leitura", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "read:real_estate_property",
       ]);
       const record = await realEstateProperty.create(createPropertyInput());
-      const response = await fetch(itemEndpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ owner_name: "Novo proprietário" }),
         },
-        body: JSON.stringify({
-          owner_name: "Novo proprietário",
-          built_area: 125.75,
-        }),
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:real_estate_property".',
+        status_code: 403,
       });
+    });
+
+    test("Alterando um imóvel", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:real_estate_property",
+      ]);
+      const record = await realEstateProperty.create(
+        createPropertyInput({ physical_property_id: 20001 }),
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({
+            owner_name: "Novo proprietário",
+            built_area: 125.75,
+          }),
+        },
+      );
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
         id: record.id,
         owner_name: "Novo proprietário",
         built_area: "125.75",
+        land_area: "250.50",
+      });
+      expect(responseBody).not.toHaveProperty("deleted_at");
+    });
+
+    test("Limpando a fração ideal, que volta a ser a área do terreno", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:real_estate_property",
+      ]);
+      const record = await realEstateProperty.create(
+        createPropertyInput({
+          physical_property_id: 20002,
+          ideal_fraction: 80,
+        }),
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ ideal_fraction: null }),
+        },
+      );
+      expect(response.status).toBe(200);
+      expect((await response.json()).ideal_fraction).toBe("250.50");
+    });
+
+    test("Sem nenhum campo", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:real_estate_property",
+      ]);
+      const record = await realEstateProperty.create(
+        createPropertyInput({ physical_property_id: 20003 }),
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({}),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Nenhum dado foi informado para atualização.",
+        action: "Informe ao menos um campo que deseja alterar.",
+        status_code: 400,
+      });
+    });
+
+    test("Com ID inexistente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/99999999-9999-4999-8999-999999999999`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ owner_name: "Novo proprietário" }),
+        },
+      );
+      expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message: "O imóvel informado não foi encontrado.",
+        action: "Atualize a lista e tente novamente.",
+        status_code: 404,
       });
     });
   });

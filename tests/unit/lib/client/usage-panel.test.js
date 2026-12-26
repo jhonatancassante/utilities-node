@@ -66,13 +66,16 @@ describe("lib/client/usage-panel.js", () => {
 
   describe(".resolveUsageItem()", () => {
     test("Encontra ferramentas e aplicações pelo tipo e código", () => {
-      expect(resolveUsageItem({ kind: "tool", slug: "qr-code" }).title).toBe(
-        "Gerador de QR Code",
+      expect(resolveUsageItem({ kind: "tool", slug: "qr-code" }).slug).toBe(
+        "qr-code",
       );
       expect(
         resolveUsageItem({ kind: "entertainment", slug: "pokemon-pocket" })
-          .title,
-      ).toBe("Coleção do Pokémon TCG Pocket");
+          .slug,
+      ).toBe("pokemon-pocket");
+      expect(
+        resolveUsageItem({ kind: "entertainment", slug: "qr-code" }),
+      ).toBeUndefined();
     });
 
     test("Devolve undefined para itens que não existem", () => {

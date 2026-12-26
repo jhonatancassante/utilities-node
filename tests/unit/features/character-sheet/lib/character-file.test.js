@@ -7,6 +7,7 @@ import {
   serializeCharacter,
   snapshotToState,
   validateSnapshot,
+  MAX_FILE_BYTES,
 } from "@/features/character-sheet/lib/character-file.js";
 import {
   draftReducer,
@@ -54,9 +55,25 @@ function makeState() {
   };
 }
 
+function makeRegionalState(originId, selections = {}) {
+  let draft = draftReducer(initialDraft, { type: "changeOrigin", originId });
+  draft = draftReducer(draft, {
+    type: "setRegionalOriginSelection",
+    values: selections,
+  });
+
+  return {
+    draft,
+    progression: {
+      levels: [{ classId: "warrior", featureChoices: {} }],
+      classChoices: {},
+    },
+  };
+}
+
 describe("features/character-sheet/lib/character-file.js", () => {
-  describe(".parseCharacterFile()", () => {
-    test("snapshot tem formato, versão, origens e resumo", () => {
+  describe(".buildCharacterSnapshot()", () => {
+    test("Com uma ficha de 2º nível, traz formato, versão, fontes e resumo", () => {
       const snapshot = buildCharacterSnapshot(makeState());
       expect(snapshot.format).toBe(CHARACTER_FORMAT);
       expect(snapshot.schemaVersion).toBe(SCHEMA_VERSION);
@@ -70,7 +87,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       });
     });
 
-    test("lista Ameaças de Arton quando a ficha usa itens e materiais do livro", () => {
+    test("Com itens e materiais de Ameaças de Arton", () => {
       const state = makeState();
       state.draft = {
         ...state.draft,
@@ -98,7 +115,49 @@ describe("features/character-sheet/lib/character-file.js", () => {
       expect(validateSnapshot(snapshot).ok).toBe(true);
     });
 
-    test("valida encantos e itens mágicos na ida e volta da ficha", () => {
+    test("Com chassi de Ameaças de Arton em um golem", () => {
+      const base = { ...initialDraft, raceId: "golem" };
+      const sources = (raceSelections) =>
+        buildCharacterSnapshot({
+          draft: { ...base, raceSelections },
+        }).sources.map(({ id }) => id);
+
+      expect(sources({ elementalSource: "fire" })).not.toContain(
+        "ameacas-de-arton",
+      );
+      expect(sources({ elementalSource: "fire", chassis: "barro" })).toContain(
+        "ameacas-de-arton",
+      );
+    });
+
+    test("Com origem regional do Atlas de Arton", () => {
+      const snapshot = buildCharacterSnapshot(
+        makeRegionalState("cria-da-favela"),
+      );
+
+      expect(snapshot.sources.map(({ id }) => id)).toContain("atlas-de-arton");
+      expect(snapshot.summary.originId).toBe("cria-da-favela");
+    });
+  });
+
+  describe(".parseCharacterFile()", () => {
+    test("Com uma ficha exportada, preserva o estado e a validação recalculada", () => {
+      const state = makeState();
+      const result = parseCharacterFile(serializeCharacter(state));
+      expect(result.errors).toEqual([]);
+      expect(result.ok).toBe(true);
+
+      const restored = snapshotToState(result.snapshot);
+      expect(restored.draft).toEqual({ ...initialDraft, ...state.draft });
+      expect(restored.progression).toEqual(state.progression);
+      expect(restored.initialMoneyState).toEqual(state.initialMoneyState);
+      expect(restored.originMoneyBonus).toBe(10);
+      expect(validateCharacterCreation(restored.draft)).toEqual(
+        validateCharacterCreation(state.draft),
+      );
+    });
+
+    test("Com encantos conhecidos e com encanto inexistente", () => {
       const state = makeState();
       state.draft = {
         ...state.draft,
@@ -129,12 +188,12 @@ describe("features/character-sheet/lib/character-file.js", () => {
       const invalid = JSON.parse(serializeCharacter(state));
       invalid.draft.equipment.items.at(-2).enchantmentIds = ["nao-existe"];
 
-      expect(
-        parseCharacterFile(JSON.stringify(invalid)).errors.join(" "),
-      ).toContain("Encanto desconhecido");
+      expect(parseCharacterFile(JSON.stringify(invalid)).errors).toEqual([
+        'Encanto desconhecido: "nao-existe".',
+      ]);
     });
 
-    test("ida e volta de um deus menor com dádivas e artefato lista Deuses de Arton", () => {
+    test("Com um deus menor, dádiva e artefato de Deuses de Arton", () => {
       const state = makeState();
       state.draft = {
         ...state.draft,
@@ -169,41 +228,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       ).toEqual({ type: "gift", id: "dadiva-defesa-divina" });
     });
 
-    test("ida e volta preserva o estado e a validação recalculada", () => {
-      const state = makeState();
-      const result = parseCharacterFile(serializeCharacter(state));
-      expect(result.errors).toEqual([]);
-      expect(result.ok).toBe(true);
-
-      const restored = snapshotToState(result.snapshot);
-      expect(restored.draft).toEqual({ ...initialDraft, ...state.draft });
-      expect(restored.progression).toEqual(state.progression);
-      expect(restored.initialMoneyState).toEqual(state.initialMoneyState);
-      expect(restored.originMoneyBonus).toBe(10);
-      expect(validateCharacterCreation(restored.draft)).toEqual(
-        validateCharacterCreation(state.draft),
-      );
-    });
-
-    test.each([
-      ["JSON inválido", "{oi"],
-      ["formato errado", JSON.stringify({ format: "outro", schemaVersion: 1 })],
-    ])("rejeita %s", (_, text) => {
-      expect(parseCharacterFile(text).ok).toBe(false);
-    });
-
-    test("rejeita versão mais nova, ausente e inválida", () => {
-      const base = buildCharacterSnapshot(makeState());
-      expect(
-        validateSnapshot({ ...base, schemaVersion: SCHEMA_VERSION + 1 }).ok,
-      ).toBe(false);
-      expect(validateSnapshot({ ...base, schemaVersion: undefined }).ok).toBe(
-        false,
-      );
-      expect(validateSnapshot({ ...base, schemaVersion: 0 }).ok).toBe(false);
-    });
-
-    test("ida e volta de parceiros e montaria lista o livro de origem", () => {
+    test("Com parceiro e montaria de Ameaças de Arton", () => {
       const state = makeState();
       state.draft = {
         ...state.draft,
@@ -221,38 +246,23 @@ describe("features/character-sheet/lib/character-file.js", () => {
       );
     });
 
-    test("rejeita parceiro inexistente", () => {
-      const base = buildCharacterSnapshot(makeState());
-      const copy = JSON.parse(JSON.stringify(base));
+    test("Com origem regional e suas escolhas extras", () => {
+      const state = makeRegionalState("cosmopolita", {
+        generalPower: "esquiva",
+      });
+      const text = serializeCharacter(state);
+      const result = parseCharacterFile(text);
+      const restored = snapshotToState(result.snapshot);
 
-      copy.draft.partners = [{ id: "xxx", level: "beginner" }];
-
-      expect(validateSnapshot(copy).ok).toBe(false);
+      expect(result.errors).toEqual([]);
+      expect(restored.draft.originId).toBe("cosmopolita");
+      expect(restored.draft.originPowers).toEqual(["cosmopolita", "esquiva"]);
+      expect(restored.draft.originSpecialSelections).toEqual({
+        generalPower: "esquiva",
+      });
     });
 
-    test("rejeita ids inexistentes", () => {
-      const base = buildCharacterSnapshot(makeState());
-      const bad = (mutate) => {
-        const copy = JSON.parse(JSON.stringify(base));
-        mutate(copy);
-        return validateSnapshot(copy);
-      };
-      expect(bad((s) => (s.draft.raceId = "nao-existe")).ok).toBe(false);
-      expect(bad((s) => (s.draft.originPowers = ["xxx"])).ok).toBe(false);
-      expect(
-        bad((s) => (s.draft.knownSpellsByClass = { arcanist: ["xxx"] })).ok,
-      ).toBe(false);
-      expect(bad((s) => (s.progression.levels[1].power.id = "xxx")).ok).toBe(
-        false,
-      );
-      expect(bad((s) => (s.draft.equipment.items[0].id = "xxx")).ok).toBe(
-        false,
-      );
-      expect(bad((s) => (s.draft.campoNovo = 1)).ok).toBe(false);
-      expect(bad((s) => (s.draft.name = 5)).ok).toBe(false);
-    });
-
-    test("aceita itens personalizados e linhas de origem (sem catálogo)", () => {
+    test("Com itens personalizados, com e sem nome", () => {
       const state = makeState();
       state.draft.equipment.items.push(
         {
@@ -279,84 +289,174 @@ describe("features/character-sheet/lib/character-file.js", () => {
         name: "",
         quantity: 1,
       });
-      expect(parseCharacterFile(serializeCharacter(state)).ok).toBe(false);
+      expect(parseCharacterFile(serializeCharacter(state)).errors).toEqual([
+        "Item personalizado sem nome.",
+      ]);
     });
 
-    test("não repete mensagens de erro iguais", () => {
+    test.each([
+      ["JSON inválido", "{oi", "O arquivo não é um JSON válido."],
+      [
+        "formato errado",
+        JSON.stringify({ format: "outro", schemaVersion: 1 }),
+        "O arquivo não é uma ficha de Tormenta20.",
+      ],
+      [
+        "arquivo acima do tamanho máximo",
+        " ".repeat(MAX_FILE_BYTES + 1),
+        "Arquivo vazio ou grande demais.",
+      ],
+      ["conteúdo ausente", undefined, "Arquivo vazio ou grande demais."],
+    ])("Com %s", (_, text, error) => {
+      expect(parseCharacterFile(text)).toEqual({ ok: false, errors: [error] });
+    });
+
+    test("Com regras opcionais de idade e raça aberta, recusa ids desconhecidos", () => {
+      const parse = (overrides) =>
+        parseCharacterFile(
+          serializeCharacter({
+            draft: {
+              ...initialDraft,
+              name: "Veterana",
+              ageBracket: "mature",
+              ageComplications: ["gout", "cough"],
+              openRaces: true,
+              openRaceAttributes: ["strength", "", "wisdom"],
+              openDevotions: true,
+              attributeMethod: "khalmyr",
+              ...overrides,
+            },
+            progression: { levels: [{ classId: "warrior" }] },
+          }),
+        ).ok;
+
+      expect(parse({})).toBe(true);
+      expect(parse({ ageBracket: "inexistente" })).toBe(false);
+      expect(parse({ ageComplications: ["inexistente"] })).toBe(false);
+      expect(parse({ agePower: "inexistente" })).toBe(false);
+      expect(parse({ openRaceAttributes: ["inexistente"] })).toBe(false);
+    });
+  });
+
+  describe(".validateSnapshot()", () => {
+    test("Com versão mais nova, ausente e inválida", () => {
+      const base = buildCharacterSnapshot(makeState());
+      const errorsOf = (schemaVersion) =>
+        validateSnapshot({ ...base, schemaVersion }).errors;
+
+      expect(errorsOf(SCHEMA_VERSION + 1)).toEqual([
+        expect.stringContaining("é mais nova que a suportada"),
+      ]);
+      expect(errorsOf(undefined)).toEqual([
+        "O arquivo não informa a versão do formato.",
+      ]);
+      expect(errorsOf(0)).toEqual(["Versão de formato desconhecida: 0."]);
+    });
+
+    test.each([
+      [
+        "raça inexistente",
+        (s) => (s.draft.raceId = "xxx"),
+        'Raça desconhecido: "xxx".',
+      ],
+      [
+        "poder de origem inexistente",
+        (s) => (s.draft.originPowers = ["xxx"]),
+        'Poder desconhecido: "xxx".',
+      ],
+      [
+        "magia inexistente",
+        (s) => (s.draft.knownSpellsByClass = { arcanist: ["xxx"] }),
+        'Magia desconhecido: "xxx".',
+      ],
+      [
+        "poder de nível inexistente",
+        (s) => (s.progression.levels[1].power.id = "xxx"),
+        'Nível 2: poder desconhecido: "xxx".',
+      ],
+      [
+        "poder de outra categoria no nível",
+        (s) => (s.progression.levels[1].power.type = "tormenta"),
+        'Nível 2: poder desconhecido: "acuidade-com-arma".',
+      ],
+      [
+        "item inexistente",
+        (s) => (s.draft.equipment.items[0].id = "xxx"),
+        'Item desconhecido: "xxx".',
+      ],
+      [
+        "parceiro inexistente",
+        (s) => (s.draft.partners = [{ id: "xxx", level: "beginner" }]),
+        'Parceiro desconhecido: "xxx".',
+      ],
+      [
+        "campo desconhecido",
+        (s) => (s.draft.campoNovo = 1),
+        "Campo desconhecido na ficha: campoNovo.",
+      ],
+      [
+        "campo de tipo errado",
+        (s) => (s.draft.name = 5),
+        "Tipo inválido no campo name.",
+      ],
+      [
+        "imagem de endereço inseguro",
+        (s) => (s.draft.imageUrl = "javascript:alert(1)"),
+        "A imagem da ficha tem um endereço inválido.",
+      ],
+      [
+        "nenhum nível",
+        (s) => (s.progression.levels = []),
+        "O personagem deve ter entre 1 e 20 níveis.",
+      ],
+      [
+        "21 níveis",
+        (s) => (s.progression.levels = Array(21).fill({ classId: "arcanist" })),
+        "O personagem deve ter entre 1 e 20 níveis.",
+      ],
+    ])("Com %s", (_, mutate, error) => {
+      const snapshot = buildCharacterSnapshot(makeState());
+      mutate(snapshot);
+
+      expect(validateSnapshot(snapshot)).toEqual({
+        ok: false,
+        errors: [error],
+      });
+    });
+
+    test("Com dois itens do mesmo tipo desconhecido, informa o erro uma vez", () => {
       const base = buildCharacterSnapshot(makeState());
       base.draft.equipment.items = [
         { type: "xxx", id: "a", quantity: 1 },
         { type: "xxx", id: "b", quantity: 1 },
       ];
       const { errors } = validateSnapshot(base);
-      expect(errors).toHaveLength(new Set(errors).size);
+      expect(errors).toEqual(['Tipo de item desconhecido: "xxx".']);
     });
+  });
 
-    test("nome de arquivo", () => {
+  describe(".snapshotToState()", () => {
+    test("Com um arquivo antigo, sem dinheiro nem campos novos", () => {
+      const snapshot = buildCharacterSnapshot(makeState());
+      delete snapshot.money;
+      delete snapshot.progression.classChoices;
+      delete snapshot.draft.ageBracket;
+
+      expect(snapshotToState(snapshot)).toMatchObject({
+        draft: { name: "Jhow", ageBracket: "young" },
+        progression: { classChoices: {} },
+        initialMoneyState: null,
+        originMoneyBonus: 0,
+      });
+    });
+  });
+
+  describe(".getCharacterFileName()", () => {
+    test("Com acentos e espaços e sem nome", () => {
       expect(getCharacterFileName("Jhôw da Silva")).toBe(
         "ficha-jhow-da-silva.json",
       );
       expect(getCharacterFileName("")).toBe("ficha-personagem.json");
-    });
-  });
-
-  describe(".buildCharacterSnapshot()", () => {
-    test("chassi do golem lista Ameaças de Arton nas fontes da ficha", () => {
-      const base = { ...initialDraft, raceId: "golem" };
-      const sources = (raceSelections) =>
-        buildCharacterSnapshot({
-          draft: { ...base, raceSelections },
-        }).sources.map(({ id }) => id);
-
-      expect(sources({ elementalSource: "fire" })).not.toContain(
-        "ameacas-de-arton",
-      );
-      expect(sources({ elementalSource: "fire", chassis: "barro" })).toContain(
-        "ameacas-de-arton",
-      );
-    });
-  });
-
-  describe(".buildCharacterSnapshot() — origens regionais do Atlas de Arton", () => {
-    function regionalState(originId, selections = {}) {
-      let draft = draftReducer(initialDraft, {
-        type: "changeOrigin",
-        originId,
-      });
-
-      draft = draftReducer(draft, {
-        type: "setRegionalOriginSelection",
-        values: selections,
-      });
-
-      return {
-        draft,
-        progression: {
-          levels: [{ classId: "warrior", featureChoices: {} }],
-          classChoices: {},
-        },
-      };
-    }
-
-    test("lista o Atlas de Arton nas fontes da ficha", () => {
-      const snapshot = buildCharacterSnapshot(regionalState("cria-da-favela"));
-
-      expect(snapshot.sources.map(({ id }) => id)).toContain("atlas-de-arton");
-      expect(snapshot.summary.originId).toBe("cria-da-favela");
-    });
-
-    test("a ficha com origem regional faz a ida e volta sem erros de catálogo", () => {
-      const state = regionalState("cosmopolita", { generalPower: "esquiva" });
-      const text = serializeCharacter(state);
-      const result = parseCharacterFile(text);
-      const restored = snapshotToState(result.snapshot);
-
-      expect(result.errors).toEqual([]);
-      expect(restored.draft.originId).toBe("cosmopolita");
-      expect(restored.draft.originPowers).toEqual(["cosmopolita", "esquiva"]);
-      expect(restored.draft.originSpecialSelections).toEqual({
-        generalPower: "esquiva",
-      });
     });
   });
 });

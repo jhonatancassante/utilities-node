@@ -46,38 +46,40 @@ describe("lib/shared/user-validation.js", () => {
 
   describe(".validatePassword()", () => {
     test("Aceita senha com 16 caracteres e a composição mínima", () => {
-      const password = ["Aa", "1!", "bbbb", "cccc", "dddd"].join("");
+      const password = "Aa" + "1!" + "bbbb" + "cccc" + "dddd";
       expect(validatePassword(password)).toBeNull();
     });
 
     test("Conta letras Unicode corretamente", () => {
-      expect(validatePassword("Áá1!éééééééééééé")).toBeNull();
+      expect(validatePassword("Áá" + "1!" + "éééééé" + "éééééé")).toBeNull();
     });
 
     test("Rejeita senha menor que 16 caracteres", () => {
-      const password = ["Aa", "1!", "bbbb", "cccc", "ddd"].join("");
+      const password = "Aa" + "1!" + "bbbb" + "cccc" + "ddd";
       expect(validatePassword(password)?.message).toBe(
         "A senha deve ter pelo menos 16 caracteres.",
       );
     });
 
     test("Rejeita senha maior que 64 caracteres", () => {
-      const password = ["Aa", "1!", "x".repeat(61)].join("");
+      const password = "Aa" + "1!" + "x".repeat(61);
       expect(validatePassword(password)).not.toBeNull();
     });
 
     test.each([
-      [["AA", "1!", "BBBB", "CCCC", "DDDD"].join(""), "letra minúscula"],
-      [["aa", "1!", "bbbb", "cccc", "dddd"].join(""), "letra maiúscula"],
-      [["Aa", "!!", "bbbb", "cccc", "dddd"].join(""), "número"],
-      [["Aa", "11", "bbbb", "cccc", "dddd"].join(""), "caractere especial"],
+      ["AA" + "1!" + "BBBB" + "CCCC" + "DDDD", "letra minúscula"],
+      ["aa" + "1!" + "bbbb" + "cccc" + "dddd", "letra maiúscula"],
+      ["Aa" + "!!" + "bbbb" + "cccc" + "dddd", "número"],
+      ["Aa" + "11" + "bbbb" + "cccc" + "dddd", "caractere especial"],
     ])("Rejeita senha sem %s", (password, missing) => {
       expect(validatePassword(password)?.message).toContain(missing);
     });
 
     test("Rejeita senhas comuns conhecidas", () => {
-      const password = ["Password", "Password", "12!!"].join("");
-      expect(validatePassword(password)).not.toBeNull();
+      const password = "Password" + "Password" + "12!!";
+      expect(validatePassword(password)?.message).toBe(
+        "A senha escolhida é muito comum e não pode ser utilizada.",
+      );
     });
   });
 

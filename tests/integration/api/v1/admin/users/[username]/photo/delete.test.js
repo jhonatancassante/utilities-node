@@ -9,44 +9,109 @@ beforeAll(async () => {
 
 describe("DELETE /api/v1/admin/users/[username]/photo", () => {
   describe("Usuário anônimo", () => {
-    test("Bloqueia usuários sem permissão administrativa", async () => {
+    test("Removendo a foto de outro usuário", async () => {
       const targetUser = await orchestrator.createUser();
+
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}/photo`,
         { method: "DELETE" },
       );
-
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:others".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Remove a referência da foto de perfil com permissão administrativa", async () => {
-      const adminUser = await orchestrator.createUser();
-      await orchestrator.activateUser(adminUser);
-      await orchestrator.addFeaturesToUser(adminUser, [
-        "update:user:others",
-        "read:user:others",
-      ]);
-      const sessionObject = await orchestrator.createSession(adminUser);
+  describe("Usuário padrão", () => {
+    test("Removendo a foto de outro usuário", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
       const targetUser = await orchestrator.createUser();
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}/photo`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${sessionObject.token}` },
+          headers: { Cookie: `session_id=${session.token}` },
         },
       );
+      expect(response.status).toBe(403);
 
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:others".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
+    test("Removendo a foto de outro usuário", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:others",
+      ]);
+      const targetUser = await orchestrator.createUser();
+      // Sem publicId não há imagem para apagar no Cloudinary.
+      await user.setProfilePhoto(targetUser.id, {
+        url: "https://example.com/foto.png",
+        publicId: null,
+      });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/photo`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
         id: targetUser.id,
         username: targetUser.username,
       });
-      const updatedUser = await user.findOneById(targetUser.id);
-      expect(updatedUser.profile_photo_url).toBeNull();
-      expect(updatedUser.profile_photo_public_id).toBeNull();
+      expect(responseBody).not.toHaveProperty("profile_photo_url");
+      expect(
+        (await user.findOneById(targetUser.id)).profile_photo_url,
+      ).toBeNull();
+    });
+
+    test("Com nome de usuário inexistente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:others",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/UsuarioInexistente/photo`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message: "O nome de usuário informado não foi encontrado no sistema.",
+        action:
+          "Verifique se digitou o nome de usuário corretamente e tente novamente.",
+        status_code: 404,
+      });
     });
   });
 });

@@ -1,4 +1,6 @@
 import { resolveSummaryAttributes } from "@/features/character-sheet/lib/creation-view.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.js";
 
 const complete = {
   strength: 1,
@@ -25,6 +27,54 @@ describe("features/character-sheet/lib/creation-view.js", () => {
       expect(
         resolveSummaryAttributes({}, undefined, { strength: 1 }),
       ).toBeNull();
+    });
+  });
+
+  describe(".buildCreationView()", () => {
+    test("Com um poder já escolhido em outra fonte, bloqueia a repetição", () => {
+      const isDisabled = (powerId, source) => {
+        const { view } = makeSheetCharacter({ versatilityPower: powerId });
+
+        return view.getPowerOptions([generalPowers[powerId]], source)[0]
+          .disabled;
+      };
+
+      expect(isDisabled("esquiva", "agePower")).toBe(true);
+      expect(isDisabled("esquiva", "versatilityPower")).toBe(false);
+      expect(isDisabled("foco-em-arma", "agePower")).toBe(false);
+    });
+
+    test("Com uma perícia já escolhida em outra fonte, bloqueia só nas demais", () => {
+      const { view } = makeSheetCharacter();
+
+      expect(view.getUnavailableSkillIds("classSkills")).toContain("stealth");
+      expect(view.getUnavailableSkillIds("intelligenceSkills")).not.toContain(
+        "stealth",
+      );
+      expect(view.intelligenceOptions.map(({ id }) => id)).not.toContain(
+        "diplomacy",
+      );
+    });
+
+    test("Com dois Ofícios, o bônus racial do kliren vale só para o escolhido", () => {
+      const { view } = makeSheetCharacter({
+        raceId: "kliren",
+        flexibleAttributes: [],
+        raceSelections: { vanguardCraftSpecialization: "Armeiro" },
+        versatilitySkills: [],
+        racialSkills: ["craft"],
+        classSkills: ["craft", "perception"],
+        skillSpecializations: {
+          racialSkills: "armeiro",
+          classSkills: "alquimista",
+        },
+      });
+      const [armorer, alchemist] = view.skillSummaryRows.filter(({ id }) =>
+        id.startsWith("craft-"),
+      );
+
+      expect(armorer.name).toBe("Ofício (Armeiro)");
+      expect(armorer.score - alchemist.score).toBe(2);
     });
   });
 });

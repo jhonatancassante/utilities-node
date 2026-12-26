@@ -56,11 +56,12 @@ describe("models/activation.js", () => {
     });
 
     test("Sem resultado lança NotFoundError", async () => {
-      mockQuery([]);
+      const querySpy = mockQuery([]);
 
-      await expect(activation.findOneValidById("t1")).rejects.toThrow(
-        NotFoundError,
-      );
+      await expect(
+        activation.findOneValidById("11111111-1111-4111-8111-111111111111"),
+      ).rejects.toThrow(NotFoundError);
+      expect(querySpy).toHaveBeenCalledTimes(1);
     });
   });
 

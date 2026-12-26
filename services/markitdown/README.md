@@ -28,7 +28,7 @@ diferentes, texto sobre imagens) podem sair fora de ordem.
   Erros: `400` (arquivo vazio), `401` (sem tíquete, inválido, expirado ou já
   usado), `403` (extensão diferente da autorizada), `413` (acima do limite do
   tíquete), `422` (formato não suportado, arquivo ilegível ou grande/complexo
-  demais), `503` (servidor ocupado).
+  demais), `500` (falha inesperada na conversão), `503` (servidor ocupado).
 
 ### Tíquete de envio
 
@@ -155,7 +155,7 @@ gcloud run deploy markitdown `
   --concurrency 1 `
   --min-instances 0 --max-instances 1 `
   --timeout 900 `
-  --set-env-vars "ALLOWED_ORIGINS=https://SEU-DOMINIO,MAX_CONCURRENCY=1,MAX_UPLOAD_MB=100,MARKITDOWN_SIGNING_SECRET='SEGREDO-DE-'+'32'+'-OU-MAIS-'+'CARACTERES'"
+  --set-env-vars "ALLOWED_ORIGINS=https://SEU-DOMINIO,MAX_CONCURRENCY=1,MAX_UPLOAD_MB=100,MARKITDOWN_SIGNING_SECRET=SEU_SEGREDO"
 ```
 
 **Codespaces / bash** (na raiz do repositório):
@@ -171,8 +171,10 @@ gcloud run deploy markitdown \
   --concurrency 1 \
   --min-instances 0 --max-instances 1 \
   --timeout 900 \
-  --set-env-vars "ALLOWED_ORIGINS=https://SEU-DOMINIO,MAX_CONCURRENCY=1,MAX_UPLOAD_MB=100,MARKITDOWN_SIGNING_SECRET='SEGREDO-DE-'+'32'+'-OU-MAIS-'+'CARACTERES'"
+  --set-env-vars "ALLOWED_ORIGINS=https://SEU-DOMINIO,MAX_CONCURRENCY=1,MAX_UPLOAD_MB=100,MARKITDOWN_SIGNING_SECRET=SEU_SEGREDO"
 ```
+
+Troque `SEU_SEGREDO` pelo mesmo valor configurado no site, com 32 caracteres ou mais.
 
 O que cada opção faz:
 

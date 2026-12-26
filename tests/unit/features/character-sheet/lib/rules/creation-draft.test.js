@@ -4,21 +4,12 @@ import {
 } from "@/features/character-sheet/lib/rules/creation-draft.js";
 
 describe("features/character-sheet/lib/rules/creation-draft.js", () => {
-  describe("initialDraft", () => {
-    test("Começa com humano guerreiro acólito, compra de pontos e atributos zerados", () => {
-      expect(initialDraft).toMatchObject({
-        raceId: "human",
-        classId: "warrior",
-        originId: "acolyte",
-        attributeMethod: "point-buy",
-      });
-      expect(Object.values(initialDraft.baseAttributes)).toEqual([
-        0, 0, 0, 0, 0, 0,
-      ]);
-    });
-  });
-
   describe(".draftReducer()", () => {
+    const withSkills = {
+      ...initialDraft,
+      intelligenceSkills: ["knowledge", "mysticism"],
+    };
+
     test("Ação desconhecida devolve o mesmo rascunho", () => {
       expect(draftReducer(initialDraft, { type: "nao-existe" })).toBe(
         initialDraft,
@@ -39,14 +30,14 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(initialDraft).toEqual(before);
     });
 
-    test("set altera um campo", () => {
+    test("Set altera um campo", () => {
       expect(
         draftReducer(initialDraft, { type: "set", key: "name", value: "Ayla" })
           .name,
       ).toBe("Ayla");
     });
 
-    test("setNested altera um campo dentro de um objeto", () => {
+    test("SetNested altera um campo dentro de um objeto", () => {
       const draft = draftReducer(initialDraft, {
         type: "setNested",
         key: "originSpecialSelections",
@@ -57,7 +48,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(draft.originSpecialSelections).toEqual({ combatPower: "dodge" });
     });
 
-    test("toggleClassFeatureValue marca e desmarca", () => {
+    test("ToggleClassFeatureValue marca e desmarca", () => {
       const marked = draftReducer(initialDraft, {
         type: "toggleClassFeatureValue",
         key: "specialistSkillIds",
@@ -75,7 +66,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(unmarked.classFeatureChoices.specialistSkillIds).toEqual([]);
     });
 
-    test("setPrototypeItem completa a lista até 10 itens", () => {
+    test("SetPrototypeItem completa a lista até 10 itens", () => {
       const draft = draftReducer(initialDraft, {
         type: "setPrototypeItem",
         itemIndex: 2,
@@ -88,7 +79,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(items[2]).toEqual({ name: "Ácido", price: "" });
     });
 
-    test("setSpellSelection grava a magia na posição", () => {
+    test("SetSpellSelection grava a magia na posição", () => {
       const draft = draftReducer(initialDraft, {
         type: "setSpellSelection",
         key: "knownSpellsByClass",
@@ -100,7 +91,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(draft.knownSpellsByClass.arcanist[1]).toBe("luz");
     });
 
-    test("setSchool respeita o limite de 3 escolas e remove ao desmarcar", () => {
+    test("SetSchool respeita o limite de 3 escolas e remove ao desmarcar", () => {
       let draft = initialDraft;
       for (const schoolId of [
         "abjuration",
@@ -135,7 +126,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       ]);
     });
 
-    test("toggleSchool usa a classe do rascunho", () => {
+    test("ToggleSchool usa a classe do rascunho", () => {
       const on = draftReducer(
         { ...initialDraft, classId: "arcanist" },
         { type: "toggleSchool", schoolId: "abjuration" },
@@ -149,7 +140,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(off.selectedSchoolsByClass.arcanist).toEqual([]);
     });
 
-    test("setRolledResults guarda as rolagens e zera as atribuições", () => {
+    test("SetRolledResults guarda as rolagens e zera as atribuições", () => {
       const assigned = {
         ...initialDraft,
         attributeRolls: { ...initialDraft.attributeRolls, strength: 2 },
@@ -168,7 +159,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(draft.rolledAttributeAssignments.strength).toBe("");
     });
 
-    test("assignRolledAttribute atribui a rolagem e impede repetição", () => {
+    test("AssignRolledAttribute atribui a rolagem e impede repetição", () => {
       const rolled = {
         ...initialDraft,
         rolledAttributeResults: [
@@ -197,7 +188,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(cleared.attributeRolls.strength).toBe(0);
     });
 
-    test("changeArray adiciona, remove uma ocorrência e alterna", () => {
+    test("ChangeArray adiciona, remove uma ocorrência e alterna", () => {
       const added = draftReducer(initialDraft, {
         type: "changeArray",
         key: "originPowers",
@@ -227,7 +218,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(toggled.originPowers).toEqual([]);
     });
 
-    test("changeRace reinicia as escolhas e mantém identidade, classe e atributos", () => {
+    test("ChangeRace reinicia as escolhas e mantém identidade, classe e atributos", () => {
       const filled = {
         ...initialDraft,
         name: "Ayla",
@@ -252,14 +243,14 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       expect(draft.baseAttributes.strength).toBe(2);
     });
 
-    test("changeRace para golem limpa a origem", () => {
+    test("ChangeRace para golem limpa a origem", () => {
       expect(
         draftReducer(initialDraft, { type: "changeRace", raceId: "golem" })
           .originId,
       ).toBe("");
     });
 
-    test("changeClass limpa escolhas da classe e devoção", () => {
+    test("ChangeClass limpa escolhas da classe e devoção", () => {
       const filled = {
         ...initialDraft,
         classSkills: ["fight"],
@@ -283,7 +274,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       });
     });
 
-    test("changeOrigin limpa perícias, poderes e escolhas da origem", () => {
+    test("ChangeOrigin limpa perícias, poderes e escolhas da origem", () => {
       const draft = draftReducer(
         {
           ...initialDraft,
@@ -302,9 +293,14 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       });
     });
 
-    test("changeDeity limpa poderes concedidos e restrições", () => {
+    test("changeDeity limpa poderes concedidos, restrições e o status de deus menor", () => {
       const draft = draftReducer(
-        { ...initialDraft, deityPowers: ["x"], pantheonEnergy: "positive" },
+        {
+          ...initialDraft,
+          deityPowers: ["x"],
+          pantheonEnergy: "positive",
+          divineStatus: 2,
+        },
         { type: "changeDeity", deityId: "khalmyr" },
       );
 
@@ -312,10 +308,11 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
         deityId: "khalmyr",
         deityPowers: [],
         pantheonEnergy: "",
+        divineStatus: 0,
       });
     });
 
-    test("applyStartingEquipment troca só os itens iniciais e mantém os manuais", () => {
+    test("ApplyStartingEquipment troca só os itens iniciais e mantém os manuais", () => {
       const withItems = {
         ...initialDraft,
         equipment: {
@@ -343,18 +340,34 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       });
     });
 
-    test("reset volta ao rascunho inicial", () => {
+    test("setAgeBracket refaz as escolhas que dependem da faixa etária", () => {
+      const draft = draftReducer(
+        { ...withSkills, ageComplications: ["x"], agePower: "esquiva" },
+        { type: "setAgeBracket", ageBracket: "mature" },
+      );
+
+      expect(draft).toMatchObject({
+        ageBracket: "mature",
+        ageComplications: [],
+        agePower: "",
+        intelligenceSkills: [],
+      });
+    });
+
+    test("load completa com o valor padrão os campos ausentes da ficha importada", () => {
+      expect(
+        draftReducer(
+          { ...initialDraft, name: "Antiga", raceId: "elf" },
+          { type: "load", draft: { name: "Ayla" } },
+        ),
+      ).toEqual({ ...initialDraft, name: "Ayla" });
+    });
+
+    test("Reset volta ao rascunho inicial", () => {
       expect(
         draftReducer({ ...initialDraft, name: "Ayla" }, { type: "reset" }),
       ).toBe(initialDraft);
     });
-  });
-
-  describe(".draftReducer() — Escolhas dependentes de atributos", () => {
-    const withSkills = {
-      ...initialDraft,
-      intelligenceSkills: ["knowledge", "mysticism"],
-    };
 
     test("Mudar a rolagem de um atributo limpa as perícias de Inteligência", () => {
       const draft = draftReducer(
@@ -391,6 +404,40 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
         draftReducer(withSkills, { type: "set", key: "name", value: "Ayla" })
           .intelligenceSkills,
       ).toEqual(["knowledge", "mysticism"]);
+    });
+
+    test("changeRace mantém a opção de devoções abertas", () => {
+      expect(
+        draftReducer(
+          { ...initialDraft, openDevotions: true },
+          { type: "changeRace", raceId: "elf" },
+        ).openDevotions,
+      ).toBe(true);
+    });
+
+    test("assignKhalmyr distribui os valores e resetKhalmyr zera todos", () => {
+      let draft = draftReducer(
+        {
+          ...initialDraft,
+          baseAttributes: { ...initialDraft.baseAttributes, strength: 2 },
+        },
+        { type: "setAttributeMethod", attributeMethod: "khalmyr" },
+      );
+      const names = Object.keys(draft.baseAttributes);
+
+      expect(Object.values(draft.baseAttributes)).toEqual([0, 0, 0, 0, 0, 0]);
+
+      [3, 3, 2, 1, -1].forEach((value, index) => {
+        draft = draftReducer(draft, {
+          type: "assignKhalmyr",
+          attribute: names[index],
+          value,
+        });
+      });
+      expect(Object.values(draft.baseAttributes)).toEqual([3, 3, 2, 1, -1, 0]);
+
+      draft = draftReducer(draft, { type: "resetKhalmyr" });
+      expect(Object.values(draft.baseAttributes)).toEqual([0, 0, 0, 0, 0, 0]);
     });
   });
 });

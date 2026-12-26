@@ -26,12 +26,9 @@ describe("lib/client/certificate-format.js", () => {
         726023.83,
         "Setecentos Vinte Seis Mil Vinte Três Reais e Oitenta Três Centavos",
       ],
-    ])(
-      "escreve o valor %s por extenso no padrão da certidão",
-      (value, expected) => {
-        expect(amountToCertificateWords(value)).toBe(expected);
-      },
-    );
+    ])("Escreve %s por extenso como na certidão", (value, expected) => {
+      expect(amountToCertificateWords(value)).toBe(expected);
+    });
   });
 
   describe(".getCertificateDiscountPercentage()", () => {
@@ -41,7 +38,7 @@ describe("lib/client/certificate-format.js", () => {
       [{ owner_rg: "123", land_area: 1000 }, 30],
       [{ owner_rg: "123", land_area: 1000.01 }, 0],
       [{ owner_rg: null, land_area: 100 }, 0],
-    ])("calcula o desconto conforme a área", (record, expected) => {
+    ])("Com %j, o desconto é de %i%%", (record, expected) => {
       expect(getCertificateDiscountPercentage(record)).toBe(expected);
     });
   });

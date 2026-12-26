@@ -116,9 +116,14 @@ describe("features/pokemon-pocket/lib/filters.js", () => {
     });
   });
 
-  describe(".formatCardCode() e .formatSetCode()", () => {
-    test("Mostram os códigos em maiúsculas", () => {
+  describe(".formatCardCode()", () => {
+    test("Mostra o código em maiúsculas", () => {
       expect(formatCardCode({ id: "a1-001" })).toBe("A1-001");
+    });
+  });
+
+  describe(".formatSetCode()", () => {
+    test("Mostra o código em maiúsculas", () => {
       expect(formatSetCode({ id: "a1a" })).toBe("A1A");
     });
   });

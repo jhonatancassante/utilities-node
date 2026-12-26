@@ -11,16 +11,16 @@ const baseRecord = {
   created_at: "2026-11-25T15:00:00Z",
   validity_days: 30,
   year: 2026,
-  issuer_name: "Jhonatan Cassante de Brito",
+  issuer_name: "Servidor de Exemplo",
   issuer_position: "Escriturário",
-  applicant_name: "João Gabriel Val",
+  applicant_name: "João de Exemplo",
   purpose: "lavrar escritura",
   protocol_number: 8871,
   protocol_year: 2026,
   physical_registration: "25.00003.0163.01/02/03/04/05",
   physical_property_id: 5,
-  owner_name: "Antonio Scaliche",
-  promissory_buyer: "Antonio Scaliche",
+  owner_name: "Maria de Exemplo",
+  promissory_buyer: "Maria de Exemplo",
   property_block: "Cadastro 00003",
   property_lots: "Cadastro 0163",
   property_street: "Avenida Carlos Botelho",
@@ -111,7 +111,7 @@ describe("lib/client/generate-certificate-pdf.js", () => {
       const bytes = await buildCertificatePdf([
         baseRecord,
         { ...baseRecord, building_value: 0 },
-        { ...baseRecord, owner_rg: "46817019" },
+        { ...baseRecord, owner_rg: "12345678" },
       ]);
 
       expect(await loadPages(bytes)).toHaveLength(3);
@@ -121,7 +121,7 @@ describe("lib/client/generate-certificate-pdf.js", () => {
       const bytes = await buildCertificatePdf([
         {
           ...baseRecord,
-          owner_rg: "46817019",
+          owner_rg: "12345678",
           observations: "Observação do formulário. ".repeat(12),
         },
       ]);
@@ -133,7 +133,7 @@ describe("lib/client/generate-certificate-pdf.js", () => {
       const bytes = await buildCertificatePdf([
         {
           ...baseRecord,
-          owner_rg: "46817019",
+          owner_rg: "12345678",
           observations: "texto de observação muito longo ".repeat(60),
         },
       ]);

@@ -13,6 +13,9 @@ info:
     endpoint GET /api/v1/user.
 
     Erros seguem o formato { name, message, action, status_code }.
+    Quando o banco, o e-mail ou o PocketDecks (sem catálogo salvo) está
+    indisponível, a resposta é 503, com o mesmo corpo do 500 e status_code
+    503. Falhas da Scryfall e do Cloudinary respondem 500.
   license:
     name: MIT
     identifier: MIT
@@ -107,6 +110,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/migrations:
     get:
@@ -115,6 +120,8 @@ paths:
       summary: Lista migrations pendentes
       description: Exige a feature read:migration. Executa em modo dry-run e não altera o banco.
       x-required-feature: read:migration
+      security:
+        - SessionCookie: []
       responses:
         "200":
           description: Lista de migrations pendentes; array vazio significa que o banco está atualizado.
@@ -132,12 +139,16 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     post:
       tags: [Migrations]
       operationId: runMigrations
       summary: Aplica migrations pendentes
       description: Exige a feature create:migration. Em produção, a execução deve ser feita após o deploy que introduz a migration.
       x-required-feature: create:migration
+      security:
+        - SessionCookie: []
       responses:
         "201":
           description: Uma ou mais migrations foram aplicadas.
@@ -172,6 +183,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/users:
     post:
@@ -180,7 +193,9 @@ paths:
       summary: Cadastra um usuário
       description: |
         Exige create:user, concedida ao visitante padrão. Cria a conta com
-        read:activation_token, gera um token de ativação e envia um e-mail.
+        read:activation_token, gera um token de ativação e envia um e-mail. Um
+        cadastro nunca ativado, com o link vencido, é apagado quando alguém usa o
+        mesmo nome de usuário ou e-mail.
         Username, e-mail e senha são validados antes da criação. A senha tem
         de 16 a 64 caracteres, exige pelo menos 1 letra minúscula, 1 maiúscula,
         1 número e 1 caractere especial e rejeita termos comuns conhecidos.
@@ -196,7 +211,7 @@ paths:
             example:
               username: jhow
               email: jhow@example.com
-              password: uma frase-senha longa e exclusiva
+              password: "<senha com 16 a 64 caracteres>"
       responses:
         "201":
           description: Usuário criado e e-mail de ativação enviado.
@@ -207,6 +222,7 @@ paths:
               example:
                 id: 5c5b0c0e-2f6e-4a39-9a4a-0d0d9d0a6f10
                 username: jhow
+                name: jhow
                 created_at: "2026-11-16T13:06:00.000Z"
                 updated_at: "2026-11-16T13:06:00.000Z"
         "400":
@@ -219,6 +235,8 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/users/{username}:
     parameters:
@@ -241,6 +259,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     patch:
       tags: [Users]
       operationId: updateUser
@@ -248,15 +268,17 @@ paths:
       description: |
         Exige update:user. O usuário pode alterar a própria conta; para
         atualizar outra conta também é necessária a feature update:user:others.
-        O corpo deve ser um objeto JSON e pode conter somente username, email
-        e password. Campos adicionais/protegidos e corpos que não sejam
-        objetos retornam ValidationError (400). Apenas os campos enviados
+        O corpo deve ser um objeto JSON e pode conter somente name, username,
+        email, password, current_password e profile_photo. Campos
+        adicionais/protegidos e corpos que não sejam objetos retornam ValidationError (400). Apenas os campos enviados
         são alterados. A resposta é a representação pública do usuário.
         Na própria conta, email e password exigem current_password; trocar a
-        senha encerra as outras sessões; o novo e-mail só vale depois de
+        senha encerra as outras sessões e devolve um novo cookie; o novo e-mail só vale depois de
         confirmado em /api/v1/email-changes/{token_id}. Para trocar e-mail ou
         senha de outra conta, é preciso ter todas as features privilegiadas dela.
       x-required-feature: update:user
+      security:
+        - SessionCookie: []
       requestBody:
         required: true
         content:
@@ -282,8 +304,12 @@ paths:
           $ref: "#/components/responses/UserNotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/users:
     get:
@@ -325,6 +351,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/users/{username}:
     parameters:
@@ -354,12 +382,14 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     patch:
       tags: [Admin]
       operationId: updateAdminUser
       summary: Atualiza dados e permissões de um usuário
-      description: Exige read:user:others. Alterações de username, email, password e profile_photo exigem update:user:others; alterações de features exigem update:user:features. Requisições que alteram ambos os grupos exigem as duas features. Permite alterar qualquer conta, inclusive a própria conta do administrador. A lista de features enviada substitui as permissões atuais e só aceita valores do catálogo da aplicação.
-      x-required-feature: update:user:others (general fields) / update:user:features (features)
+      description: Alterações de name, username, email, password, position e profile_photo exigem update:user:others; alterações de features exigem update:user:features. Requisições que alteram ambos os grupos exigem as duas features. Permite alterar qualquer conta, inclusive a própria conta do administrador; nela, email e password exigem current_password. A lista de features enviada substitui as permissões atuais e só aceita valores do catálogo da aplicação.
+      x-required-feature: update:user:others (dados gerais) / update:user:features (features)
       security:
         - SessionCookie: []
       requestBody:
@@ -385,8 +415,14 @@ paths:
           $ref: "#/components/responses/UserNotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/users/{username}/ban:
     parameters:
@@ -395,7 +431,7 @@ paths:
       tags: [Admin]
       operationId: banAdminUser
       summary: Bane uma conta
-      description: Exige sessão válida, update:user:status e read:user:others. Não permite auto banimento. Expira sessões e registra o evento na mesma transação.
+      description: Exige sessão válida e update:user:status. Não permite auto banimento. Expira sessões e registra o evento na mesma transação.
       x-required-feature: update:user:status
       security:
         - SessionCookie: []
@@ -414,13 +450,17 @@ paths:
           $ref: "#/components/responses/UserNotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     delete:
       tags: [Admin]
       operationId: unbanAdminUser
       summary: Remove o banimento de uma conta
-      description: Exige sessão válida, update:user:status e read:user:others. Não reativa sessões antigas.
+      description: Exige sessão válida e update:user:status. Não reativa sessões antigas.
       x-required-feature: update:user:status
       security:
         - SessionCookie: []
@@ -441,15 +481,49 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/users/{username}/timeout:
     parameters:
       - $ref: "#/components/parameters/Username"
+    get:
+      tags: [Admin]
+      operationId: checkAdminUserStatusChange
+      summary: Verifica se uma conta pode ser banida ou suspensa
+      description: Exige read:user:others. Não altera nada. Responde 409 para o último administrador com todas as permissões protegidas.
+      x-required-feature: read:user:others
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: A conta pode ser banida ou suspensa.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [allowed]
+                properties:
+                  allowed: { type: boolean, const: true }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/UserNotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     post:
       tags: [Admin]
       operationId: applyAdminUserTimeout
       summary: Aplica suspensão temporária a uma conta
-      description: Exige sessão válida, update:user:status e read:user:others. Recebe timeout_until como data/hora ISO 8601 futura. Não permite suspender a própria conta nem uma conta banida. Encerra as sessões existentes e bloqueia login, renovação e uso de sessões até o prazo. A liberação é automática, mas exige novo login.
+      description: Exige sessão válida e update:user:status. Recebe timeout_until como data/hora ISO 8601 futura. Não permite suspender a própria conta nem uma conta banida. Encerra as sessões existentes e bloqueia login, renovação e uso de sessões até o prazo. A liberação é automática, mas exige novo login.
       x-required-feature: update:user:status
       security:
         - SessionCookie: []
@@ -482,13 +556,17 @@ paths:
           $ref: "#/components/responses/UserNotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     delete:
       tags: [Admin]
       operationId: removeAdminUserTimeout
       summary: Remove suspensão temporária de uma conta
-      description: Exige sessão válida, update:user:status e read:user:others. Não reativa sessões expiradas anteriormente.
+      description: Exige sessão válida e update:user:status. Não reativa sessões expiradas anteriormente.
       x-required-feature: update:user:status
       security:
         - SessionCookie: []
@@ -509,6 +587,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/users/{username}/photo:
     parameters:
@@ -517,7 +597,7 @@ paths:
       tags: [Admin]
       operationId: deleteAdminUserPhoto
       summary: Remove a foto de perfil de um usuário
-      description: Exige sessão válida e as features update:user:others e read:user:others. Remove a referência no banco e solicita a exclusão do ativo no Cloudinary.
+      description: Exige sessão válida e update:user:others. Remove a referência no banco e solicita a exclusão do ativo no Cloudinary.
       x-required-feature: update:user:others
       security:
         - SessionCookie: []
@@ -538,6 +618,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/audit/banned:
     get:
@@ -599,6 +681,10 @@ paths:
                   summary:
                     type: object
                     description: Totais de todos os eventos, sem os filtros.
+                    properties:
+                      bans: { type: integer }
+                      unbans: { type: integer }
+                      currently_banned: { type: integer }
         "400":
           $ref: "#/components/responses/Validation"
         "401":
@@ -609,6 +695,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/audit/migrations:
     get:
@@ -651,6 +739,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/activations/{token_id}:
     parameters:
@@ -668,8 +758,9 @@ paths:
       description: |
         Exige read:activation_token. O token expira em 15 minutos e só pode
         ser utilizado uma vez. O consumo do token e a ativação acontecem na mesma
-        transação. A ativação concede create:session, read:session
-        e update:user ao usuário.
+        transação. A ativação concede create:session, read:session, update:user,
+        read:pocket_collection, update:pocket_collection e as quatro features
+        de personagens (create, read, update e delete:character).
       x-required-feature: read:activation_token
       responses:
         "200":
@@ -690,6 +781,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/characters:
     get:
@@ -719,8 +812,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     post:
       tags: [Characters]
       operationId: createCharacter
@@ -755,8 +852,12 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/characters/{id}:
     parameters:
@@ -788,8 +889,12 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     patch:
       tags: [Characters]
       operationId: updateCharacter
@@ -819,8 +924,12 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     delete:
       tags: [Characters]
       operationId: deleteCharacter
@@ -842,8 +951,12 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/entertainment/pokemon-pocket/sets:
     get:
@@ -852,8 +965,11 @@ paths:
       summary: Lista as coleções do Pokémon TCG Pocket
       description: |
         Exige read:pocket_collection. O catálogo vem do PocketDecks e é atualizado
-        a cada 1 dia. Responde 503 se ele estiver indisponível.
+        a cada 1 dia. Se ele estiver indisponível, devolve o que já está salvo;
+        só responde 503 quando ainda não há nada salvo.
       x-required-feature: read:pocket_collection
+      security:
+        - SessionCookie: []
       responses:
         "200":
           description: Coleções com a quantidade de cartas obtidas pelo usuário.
@@ -865,8 +981,14 @@ paths:
                   $ref: "#/components/schemas/PocketSet"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards:
     parameters:
@@ -882,8 +1004,10 @@ paths:
       summary: Lista as cartas de uma coleção
       description: |
         Exige read:pocket_collection. Na primeira consulta de uma coleção,
-        sincroniza com o PocketDecks em uma única requisição.
+        sincroniza com o PocketDecks em uma única requisição; depois, a cada 1 dia.
       x-required-feature: read:pocket_collection
+      security:
+        - SessionCookie: []
       responses:
         "200":
           description: Coleção e cartas com a marcação do usuário.
@@ -906,8 +1030,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NotFoundError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/entertainment/pokemon-pocket/cards/{card_id}:
     parameters:
@@ -925,6 +1055,8 @@ paths:
         Exige update:pocket_collection. Marcar uma carta já marcada mantém a
         data original.
       x-required-feature: update:pocket_collection
+      security:
+        - SessionCookie: []
       requestBody:
         required: true
         content:
@@ -964,8 +1096,14 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NotFoundError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/email-changes/{token_id}:
     parameters:
@@ -1002,6 +1140,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/password-resets:
     post:
@@ -1049,6 +1189,8 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/password-resets/{token_id}:
     parameters:
@@ -1083,8 +1225,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NotFoundError"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     patch:
       tags: [PasswordResets]
       operationId: resetPassword
@@ -1136,6 +1282,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/sessions:
     post:
@@ -1205,15 +1353,17 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
     delete:
       tags: [Sessions]
       operationId: deleteSession
       summary: Encerra a sessão atual
       description: |
-        Exige uma sessão válida no cookie session_id. Antecipada a expiração
-        do registro no banco, o cookie é removido do navegador com Max-Age=-1.
-        O registro da sessão não é apagado fisicamente. A resposta não inclui o
-        token da sessão encerrada.
+        Exige uma sessão válida no cookie session_id. A expiração do registro no
+        banco é antecipada e o cookie é removido do navegador com Max-Age=-1.
+        O registro da sessão só é apagado na limpeza feita no próximo login. A
+        resposta não inclui o token da sessão encerrada.
       security:
         - SessionCookie: []
       responses:
@@ -1237,6 +1387,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/login-codes/{login_code_id}:
     post:
@@ -1298,6 +1450,8 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/user:
     get:
@@ -1335,6 +1489,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/features:
     get:
@@ -1363,6 +1519,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     post:
       tags: [Features]
@@ -1396,6 +1554,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/features/{id}:
     parameters:
@@ -1411,7 +1571,7 @@ paths:
       operationId: updateFeature
       summary: Atualiza uma feature
       description: |
-        Exige update:feature. Features protegidas (is_protected) não podem ser alteradas.
+        Exige update:feature. Features protegidas (is_protected) não podem ser alteradas, e as exigidas pelo sistema não podem ser renomeadas.
       x-required-feature: update:feature
       security:
         - SessionCookie: []
@@ -1440,13 +1600,15 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     delete:
       tags: [Features]
       operationId: deleteFeature
       summary: Exclui uma feature
       description: |
-        Exige delete:feature. Features protegidas não podem ser excluídas.
+        Exige delete:feature. Features protegidas e as exigidas pelo sistema não podem ser excluídas.
       x-required-feature: delete:feature
       security:
         - SessionCookie: []
@@ -1469,6 +1631,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/users/positions:
     get:
@@ -1499,6 +1663,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/positions:
     get:
@@ -1525,6 +1691,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     post:
       tags: [Positions]
@@ -1558,6 +1726,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/positions/{id}:
     parameters:
@@ -1594,6 +1764,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     patch:
       tags: [Positions]
@@ -1627,6 +1799,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     delete:
       tags: [Positions]
@@ -1654,6 +1828,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/positions/bulk:
     delete:
@@ -1702,6 +1878,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/assessed-values:
     get:
@@ -1728,6 +1906,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     post:
       tags: [AssessedValues]
@@ -1743,7 +1923,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AssessedValueInput"
+              $ref: "#/components/schemas/AssessedValueCreate"
       responses:
         "201":
           description: Registro criado.
@@ -1761,6 +1941,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/assessed-values/{id}:
     parameters:
@@ -1797,6 +1979,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     patch:
       tags: [AssessedValues]
@@ -1830,6 +2014,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     delete:
       tags: [AssessedValues]
@@ -1857,6 +2043,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/assessed-values/bulk:
     post:
@@ -1877,8 +2065,9 @@ paths:
                 records:
                   type: array
                   minItems: 1
+                  maxItems: 500
                   items:
-                    $ref: "#/components/schemas/AssessedValueInput"
+                    $ref: "#/components/schemas/AssessedValueCreate"
       responses:
         "201":
           description: Registros criados.
@@ -1898,6 +2087,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     delete:
       tags: [AssessedValues]
@@ -1945,6 +2136,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/real-estate-properties:
     get:
@@ -1994,13 +2187,15 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     post:
       tags: [RealEstateProperties]
       operationId: createRealEstateProperty
       summary: Cadastra um imóvel
       description: |
-        Se a fração ideal não for informada, usa a área do terreno. Responde 409 se já existir cadastro para o mesmo código físico (no mesmo ano, quando anual).
+        Se a fração ideal não for informada, usa a área do terreno. Sem year, usa o ano corrente. No anual, responde 409 se já existir cadastro para o mesmo código físico no mesmo ano. No cadastro atualizado, o imóvel com o mesmo código físico é atualizado.
       x-required-feature: create:real_estate_property
       security:
         - SessionCookie: []
@@ -2009,7 +2204,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/RealEstatePropertyInput"
+              $ref: "#/components/schemas/RealEstatePropertyCreate"
       responses:
         "201":
           description: Imóvel cadastrado.
@@ -2029,6 +2224,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/real-estate-properties/{id}:
     parameters:
@@ -2065,6 +2262,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     patch:
       tags: [RealEstateProperties]
@@ -2100,6 +2299,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     delete:
       tags: [RealEstateProperties]
@@ -2127,6 +2328,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/real-estate-properties/bulk:
     delete:
@@ -2175,6 +2378,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/real-estate-properties/bulk/imports:
     post:
@@ -2182,7 +2387,7 @@ paths:
       operationId: createRealEstatePropertyImport
       summary: Abre uma importação em lotes
       description: |
-        Abre uma sessão temporária (expira sozinha) para enviar arquivos grandes em lotes. totalChunks deve ser de 1 a 1000 e não pode exceder totalRecords (máximo 100.000).
+        Abre uma sessão temporária (expira em 24 horas) para enviar arquivos grandes em lotes. totalChunks deve ser de 1 a 1000 e não pode exceder totalRecords (máximo 100.000).
       x-required-feature: create:real_estate_property
       security:
         - SessionCookie: []
@@ -2215,6 +2420,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/real-estate-properties/bulk/imports/{id}:
     parameters:
@@ -2251,6 +2458,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/real-estate-properties/bulk/imports/{id}/chunks:
     parameters:
@@ -2283,7 +2492,10 @@ paths:
                   type: array
                   minItems: 1
                   items:
-                    $ref: "#/components/schemas/RealEstatePropertyInput"
+                    allOf:
+                      - $ref: "#/components/schemas/RealEstatePropertyCreate"
+                      - type: object
+                        required: [year]
       responses:
         "200":
           description: Lote recebido.
@@ -2308,6 +2520,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/real-estate-properties/bulk/imports/{id}/finalize:
     parameters:
@@ -2360,6 +2574,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/certificates:
     get:
@@ -2406,6 +2622,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     post:
       tags: [Certificates]
@@ -2441,6 +2659,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/certificates/calculate:
     post:
@@ -2448,7 +2668,7 @@ paths:
       operationId: calculateCertificateValue
       summary: Calcula o valor venal sem gravar
       description: |
-        Procura o imóvel no exercício solicitado e, se não achar, no ano corrente. Com owner_rg informado e terreno de até 500 m², desconto de 50%; de 501 a 1000 m², 30%.
+        Com owner_rg informado e terreno de até 500 m², desconto de 50%; acima de 500 até 1000 m², 30%.
       x-required-feature: create:certificate
       security:
         - SessionCookie: []
@@ -2477,6 +2697,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/certificates/{id}:
     parameters:
@@ -2513,6 +2735,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     patch:
       tags: [Certificates]
@@ -2549,6 +2773,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     delete:
       tags: [Certificates]
@@ -2576,6 +2802,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/certificates/bulk:
     delete:
@@ -2624,6 +2852,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/entertainment/mtg-adventure:
     get:
@@ -2679,6 +2909,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /api/v1/markitdown/tickets:
     post:
       tags: [MarkItDown]
@@ -2742,6 +2974,8 @@ paths:
                 $ref: "#/components/schemas/QuotaExceededError"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
   /api/v1/usage/events:
     post:
       tags: [Usage]
@@ -2776,6 +3010,8 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/usage/characters:
     post:
@@ -2804,6 +3040,8 @@ paths:
           $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/admin/usage:
     get:
@@ -2819,8 +3057,9 @@ paths:
         considerar só aquele item; `by_item` continua com todos. Traz também
         os números gerais da página inicial com mais detalhe: certidões
         emitidas (no período, no mês e por mês nos últimos 12 meses),
-        usuários cadastrados (e novos no período) e cartas do Pokémon TCG
-        Pocket marcadas. Não há dados pessoais.
+        usuários cadastrados (e novos no período), cartas do Pokémon TCG
+        Pocket marcadas e fichas de personagem criadas. Não há dados pessoais.
+      x-required-feature: read:usage
       security:
         - SessionCookie: []
       parameters:
@@ -2853,6 +3092,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
   /api/v1/usage/summary:
     get:
@@ -2863,8 +3104,8 @@ paths:
         Rota pública usada pelo painel da página inicial. Devolve apenas
         totais: certidões emitidas por mês (últimos 6 meses, fuso de São
         Paulo, sem as excluídas), as ferramentas e aplicações mais usadas nos
-        últimos 30 dias, o total de usuários cadastrados e o total de cartas
-        do Pokémon TCG Pocket marcadas. Em produção o resultado é guardado em
+        últimos 30 dias, o total de usuários cadastrados, o total de cartas
+        do Pokémon TCG Pocket marcadas e o de fichas de personagem criadas. Em produção o resultado é guardado em
         memória por 5 minutos.
       responses:
         "200":
@@ -2877,6 +3118,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
           $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
 components:
   securitySchemes:
@@ -2908,7 +3151,7 @@ components:
     Sort:
       name: sort
       in: query
-      description: Coluna da ordenação; coluna desconhecida responde 400.
+      description: Coluna da ordenação; coluna desconhecida responde 400. GET /api/v1/admin/users não aceita ordenação.
       schema: { type: string }
     Direction:
       name: direction
@@ -3048,6 +3291,11 @@ components:
       type: object
       required: [username, email, password]
       properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+          description: Nome exibido; sem ele, vale o username.
         username:
           type: string
           minLength: 3
@@ -3075,6 +3323,10 @@ components:
       type: object
       additionalProperties: false
       properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
         username:
           type: string
           minLength: 3
@@ -3105,6 +3357,16 @@ components:
       type: object
       additionalProperties: false
       properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        position:
+          type: string
+          description: Cargo; um dos nomes de GET /api/v1/admin/users/positions.
+        current_password:
+          type: string
+          description: Obrigatória para trocar e-mail ou senha da própria conta.
         username:
           type: string
           minLength: 3
@@ -3129,13 +3391,18 @@ components:
           description: Data URL de imagem JPEG, PNG ou WebP estática, até 2 MB e dimensões entre 128 e 2048 pixels.
     PublicUser:
       type: object
-      required: [id, username, created_at, updated_at]
+      required: [id, username, name, created_at, updated_at]
       properties:
         id:
           type: string
           format: uuid
         username:
           type: string
+        name:
+          type: string
+        position:
+          type: string
+          description: Cargo, presente quando preenchido.
         features:
           description: Só aparece para o próprio usuário e para a administração.
           type: array
@@ -3160,6 +3427,11 @@ components:
             email:
               type: string
               format: email
+            privileged_features:
+              type: array
+              description: Features da conta que são privilegiadas.
+              items:
+                type: string
     AdminUser:
       allOf:
         - $ref: "#/components/schemas/PrivateUser"
@@ -3258,121 +3530,156 @@ components:
       type: object
       required: [name]
       properties:
-        name: { type: string }
+        name: { type: string, minLength: 1, maxLength: 60 }
     AssessedValue:
       type: object
       properties:
         id: { type: string, format: uuid }
         year: { type: integer }
         decree: { type: [string, "null"] }
-        sector_1: { type: [number, "null"] }
-        sector_2: { type: [number, "null"] }
-        sector_3: { type: [number, "null"] }
-        sector_4: { type: [number, "null"] }
-        sector_5: { type: [number, "null"] }
-        sector_6: { type: [number, "null"] }
-        sector_7: { type: [number, "null"] }
-        sector_8: { type: [number, "null"] }
-        sector_9: { type: [number, "null"] }
-        sector_9a: { type: [number, "null"] }
-        sector_10: { type: [number, "null"] }
-        sector_11: { type: [number, "null"] }
-        sector_11a: { type: [number, "null"] }
-        sector_11b: { type: [number, "null"] }
-        sector_12: { type: [number, "null"] }
-        sector_13: { type: [number, "null"] }
-        sector_14: { type: [number, "null"] }
-        sector_15: { type: [number, "null"] }
-        sector_16: { type: [number, "null"] }
-        sector_17: { type: [number, "null"] }
-        residential_precarious: { type: [number, "null"] }
-        residential_simple: { type: [number, "null"] }
-        residential_regular: { type: [number, "null"] }
-        residential_medium: { type: [number, "null"] }
-        residential_good: { type: [number, "null"] }
-        residential_sophisticated: { type: [number, "null"] }
-        commercial_precarious: { type: [number, "null"] }
-        commercial_simple: { type: [number, "null"] }
-        commercial_regular: { type: [number, "null"] }
-        commercial_medium: { type: [number, "null"] }
-        commercial_good: { type: [number, "null"] }
-        commercial_sophisticated: { type: [number, "null"] }
-        industrial_precarious: { type: [number, "null"] }
-        industrial_simple: { type: [number, "null"] }
-        industrial_regular: { type: [number, "null"] }
-        industrial_medium: { type: [number, "null"] }
-        industrial_good: { type: [number, "null"] }
-        industrial_sophisticated: { type: [number, "null"] }
-        cleaning: { type: [number, "null"] }
-        garbage: { type: [number, "null"] }
-        rural: { type: [number, "null"] }
+        sector_1: { type: [string, "null"] }
+        sector_2: { type: [string, "null"] }
+        sector_3: { type: [string, "null"] }
+        sector_4: { type: [string, "null"] }
+        sector_5: { type: [string, "null"] }
+        sector_6: { type: [string, "null"] }
+        sector_7: { type: [string, "null"] }
+        sector_8: { type: [string, "null"] }
+        sector_9: { type: [string, "null"] }
+        sector_9a: { type: [string, "null"] }
+        sector_10: { type: [string, "null"] }
+        sector_11: { type: [string, "null"] }
+        sector_11a: { type: [string, "null"] }
+        sector_11b: { type: [string, "null"] }
+        sector_12: { type: [string, "null"] }
+        sector_13: { type: [string, "null"] }
+        sector_14: { type: [string, "null"] }
+        sector_15: { type: [string, "null"] }
+        sector_16: { type: [string, "null"] }
+        sector_17: { type: [string, "null"] }
+        residential_precarious: { type: [string, "null"] }
+        residential_simple: { type: [string, "null"] }
+        residential_regular: { type: [string, "null"] }
+        residential_medium: { type: [string, "null"] }
+        residential_good: { type: [string, "null"] }
+        residential_sophisticated: { type: [string, "null"] }
+        commercial_precarious: { type: [string, "null"] }
+        commercial_simple: { type: [string, "null"] }
+        commercial_regular: { type: [string, "null"] }
+        commercial_medium: { type: [string, "null"] }
+        commercial_good: { type: [string, "null"] }
+        commercial_sophisticated: { type: [string, "null"] }
+        industrial_precarious: { type: [string, "null"] }
+        industrial_simple: { type: [string, "null"] }
+        industrial_regular: { type: [string, "null"] }
+        industrial_medium: { type: [string, "null"] }
+        industrial_good: { type: [string, "null"] }
+        industrial_sophisticated: { type: [string, "null"] }
+        cleaning: { type: [string, "null"] }
+        garbage: { type: [string, "null"] }
+        rural: { type: [string, "null"] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    AssessedValueCreate:
+      allOf:
+        - $ref: "#/components/schemas/AssessedValueInput"
+        - type: object
+          required: [year]
     AssessedValueInput:
       type: object
       description: Valores venais por m² por setor, tipo e padrão construtivo, mais limpeza, lixo e rural.
-      required: [year]
       properties:
         year: { type: integer, minimum: 1, maximum: 9999 }
-        decree: { type: [string, "null"] }
-        sector_1: { type: [number, "null"] }
-        sector_2: { type: [number, "null"] }
-        sector_3: { type: [number, "null"] }
-        sector_4: { type: [number, "null"] }
-        sector_5: { type: [number, "null"] }
-        sector_6: { type: [number, "null"] }
-        sector_7: { type: [number, "null"] }
-        sector_8: { type: [number, "null"] }
-        sector_9: { type: [number, "null"] }
-        sector_9a: { type: [number, "null"] }
-        sector_10: { type: [number, "null"] }
-        sector_11: { type: [number, "null"] }
-        sector_11a: { type: [number, "null"] }
-        sector_11b: { type: [number, "null"] }
-        sector_12: { type: [number, "null"] }
-        sector_13: { type: [number, "null"] }
-        sector_14: { type: [number, "null"] }
-        sector_15: { type: [number, "null"] }
-        sector_16: { type: [number, "null"] }
-        sector_17: { type: [number, "null"] }
-        residential_precarious: { type: [number, "null"] }
-        residential_simple: { type: [number, "null"] }
-        residential_regular: { type: [number, "null"] }
-        residential_medium: { type: [number, "null"] }
-        residential_good: { type: [number, "null"] }
-        residential_sophisticated: { type: [number, "null"] }
-        commercial_precarious: { type: [number, "null"] }
-        commercial_simple: { type: [number, "null"] }
-        commercial_regular: { type: [number, "null"] }
-        commercial_medium: { type: [number, "null"] }
-        commercial_good: { type: [number, "null"] }
-        commercial_sophisticated: { type: [number, "null"] }
-        industrial_precarious: { type: [number, "null"] }
-        industrial_simple: { type: [number, "null"] }
-        industrial_regular: { type: [number, "null"] }
-        industrial_medium: { type: [number, "null"] }
-        industrial_good: { type: [number, "null"] }
-        industrial_sophisticated: { type: [number, "null"] }
-        cleaning: { type: [number, "null"] }
-        garbage: { type: [number, "null"] }
-        rural: { type: [number, "null"] }
+        decree: { type: [string, "null"], maxLength: 12 }
+        sector_1: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_2: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_3: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_4: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_5: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_6: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_7: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_8: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_9: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_9a:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_10:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_11:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_11a:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_11b:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_12:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_13:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_14:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_15:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_16:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        sector_17:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        residential_precarious:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        residential_simple:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        residential_regular:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        residential_medium:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        residential_good:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        residential_sophisticated:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        commercial_precarious:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        commercial_simple:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        commercial_regular:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        commercial_medium:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        commercial_good:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        commercial_sophisticated:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        industrial_precarious:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        industrial_simple:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        industrial_regular:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        industrial_medium:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        industrial_good:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        industrial_sophisticated:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        cleaning: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        garbage: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        rural: { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+    RealEstatePropertyCreate:
+      allOf:
+        - $ref: "#/components/schemas/RealEstatePropertyInput"
+        - type: object
+          required:
+            [
+              physical_property_id,
+              physical_registration,
+              ctm,
+              ctm_count,
+              grouping,
+              land_area,
+              property_neighborhood,
+              owner_name,
+              land_sector,
+              property_street,
+            ]
     RealEstatePropertyInput:
       type: object
-      description: No PATCH, apenas os campos enviados são alterados.
-      required:
-        [
-          year,
-          physical_property_id,
-          physical_registration,
-          ctm,
-          ctm_count,
-          grouping,
-          land_area,
-          property_neighborhood,
-          owner_name,
-          land_sector,
-          property_street,
-        ]
       properties:
         year: { type: integer, minimum: 1, maximum: 9999 }
         physical_property_id: { type: integer, minimum: 1 }
@@ -3387,18 +3694,19 @@ components:
           }
         property_block: { type: [string, "null"], maxLength: 20 }
         property_lots: { type: [string, "null"], maxLength: 20 }
-        land_area: { type: number }
-        built_area: { type: number }
+        land_area: { type: number, minimum: 0, maximum: 9999999999.99 }
+        built_area: { type: number, minimum: 0, maximum: 9999999999.99 }
         property_neighborhood: { type: string, maxLength: 70 }
         owner_name: { type: string, maxLength: 150 }
         promissory_buyer: { type: [string, "null"], maxLength: 150 }
         land_sector: { type: string, maxLength: 4 }
         property_street: { type: string, maxLength: 150 }
-        property_number: { type: [number, "null"] }
+        property_number: { type: [number, "null"], minimum: 0 }
         property_complement: { type: [string, "null"], maxLength: 150 }
-        construction_type: { type: [integer, "null"] }
-        ideal_fraction: { type: [number, "null"] }
-        points: { type: [integer, "null"] }
+        construction_type: { type: [integer, "null"], minimum: 0 }
+        ideal_fraction:
+          { type: [number, "null"], minimum: 0, maximum: 9999999999.99 }
+        points: { type: [integer, "null"], minimum: 0 }
         annual:
           {
             type: boolean,
@@ -3422,17 +3730,17 @@ components:
           }
         property_block: { type: [string, "null"], maxLength: 20 }
         property_lots: { type: [string, "null"], maxLength: 20 }
-        land_area: { type: number }
-        built_area: { type: number }
+        land_area: { type: string }
+        built_area: { type: string }
         property_neighborhood: { type: string, maxLength: 70 }
         owner_name: { type: string, maxLength: 150 }
         promissory_buyer: { type: [string, "null"], maxLength: 150 }
         land_sector: { type: string, maxLength: 4 }
         property_street: { type: string, maxLength: 150 }
-        property_number: { type: [number, "null"] }
+        property_number: { type: [string, "null"] }
         property_complement: { type: [string, "null"], maxLength: 150 }
         construction_type: { type: [integer, "null"] }
-        ideal_fraction: { type: [number, "null"] }
+        ideal_fraction: { type: [string, "null"] }
         points: { type: [integer, "null"] }
         annual:
           {
@@ -3444,22 +3752,8 @@ components:
         updated_at: { type: string, format: date-time }
     CertificateInput:
       type: object
-      required:
-        [
-          applicant_name,
-          purpose,
-          physical_property_id,
-          physical_registration,
-          owner_name,
-          promissory_buyer,
-          property_street,
-          property_neighborhood,
-          land_area,
-          built_area,
-          land_value,
-          building_value,
-          total_value,
-        ]
+      description: Os dados do imóvel e os valores são sempre calculados no servidor; se enviados, são substituídos.
+      required: [applicant_name, purpose, physical_property_id]
       properties:
         protocol_number: { type: [integer, "null"] }
         protocol_year: { type: [integer, "null"], minimum: 1900, maximum: 9999 }
@@ -3517,17 +3811,17 @@ components:
         owner_name: { type: string, maxLength: 150 }
         promissory_buyer: { type: string, maxLength: 150 }
         property_street: { type: string, maxLength: 150 }
-        property_number: { type: [number, "null"] }
+        property_number: { type: [string, "null"] }
         property_neighborhood: { type: string, maxLength: 70 }
         property_block: { type: [string, "null"], maxLength: 20 }
         property_lots: { type: [string, "null"], maxLength: 20 }
         property_complement: { type: [string, "null"], maxLength: 150 }
         owner_rg: { type: [string, "null"], maxLength: 20 }
-        land_area: { type: number }
-        built_area: { type: number }
-        land_value: { type: number }
-        building_value: { type: number }
-        total_value: { type: number }
+        land_area: { type: string }
+        built_area: { type: string }
+        land_value: { type: string }
+        building_value: { type: string }
+        total_value: { type: string }
         observations: { type: [string, "null"], maxLength: 150 }
         validity_days: { type: integer, minimum: 1 }
         is_updated: { type: boolean }
@@ -3809,9 +4103,23 @@ components:
               const: InternalServerError
             status_code:
               const: 500
+    ServiceUnavailableError:
+      allOf:
+        - $ref: "#/components/schemas/Error"
+        - type: object
+          properties:
+            name:
+              const: InternalServerError
+            status_code:
+              const: 503
   responses:
     TooManyRequests:
       description: Limite de tentativas atingido; Retry-After traz a espera em segundos.
+      headers:
+        Retry-After:
+          description: Segundos até poder tentar de novo.
+          schema:
+            type: integer
       content:
         application/json:
           schema:
@@ -3860,6 +4168,12 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/InternalServerError"
+    ServiceUnavailable:
+      description: Banco, e-mail ou PocketDecks (sem catálogo salvo) indisponível.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ServiceUnavailableError"
     NotFound:
       description: Registro não encontrado.
       content:

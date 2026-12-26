@@ -56,11 +56,11 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 {
   "username": "jhow",
   "email": "jhow@example.com",
-  "password": "uma-senha"
+  "password": "<senha com 16 a 64 caracteres>"
 }
 ```
 
-O nome de usuário e o e-mail são verificados quanto à unicidade sem diferenciar maiúsculas de minúsculas. O e-mail também passa por validação estrutural. A senha é armazenada com HMAC e bcrypt.
+O nome de usuário e o e-mail são verificados quanto à unicidade sem diferenciar maiúsculas de minúsculas. O e-mail também passa por validação estrutural. A senha é armazenada com HMAC e bcrypt. `name` é opcional (até 150 caracteres); sem ele, vale o nome de usuário. Um cadastro nunca ativado, com o link vencido, é apagado quando alguém se cadastra com o mesmo nome de usuário ou e-mail. Se o e-mail de ativação não puder ser enviado, a resposta é `503` e o token é invalidado.
 
 Uma conta recém-criada recebe somente a feature:
 
@@ -68,7 +68,7 @@ Uma conta recém-criada recebe somente a feature:
 ["read:activation_token"]
 ```
 
-O endpoint cria um token de ativação e envia um e-mail com um link. A resposta de cadastro não inclui e-mail nem hash da senha; contém `id`, `username`, `created_at` e `updated_at`.
+O endpoint cria um token de ativação e envia um e-mail com um link. A resposta de cadastro não inclui e-mail nem hash da senha; contém `id`, `username`, `name`, `created_at` e `updated_at` (e `profile_photo_url`, quando há foto).
 
 ### 2. Token de ativação
 
@@ -116,7 +116,7 @@ As permissões `create:password_reset` e `update:password_reset` pertencem ao vi
 
 - Na própria conta, trocar o e-mail ou a senha exige a senha atual (`current_password` em `PATCH /api/v1/users/{username}`).
 - A troca de senha encerra as outras sessões da conta; a sessão que fez a troca continua ativa.
-- O novo e-mail só passa a valer depois de confirmado: a pessoa recebe um link em `/perfil/confirmar-email/{token_id}` no novo endereço, e `PATCH /api/v1/email-changes/{token_id}` conclui a troca. Quem tem o link está autorizado; não é preciso estar logado.
+- O novo e-mail só passa a valer depois de confirmado: a pessoa recebe um link em `/perfil/confirmar-email/{token_id}` no novo endereço, válido por 30 minutos, e `PATCH /api/v1/email-changes/{token_id}` conclui a troca. Quem tem o link está autorizado; não é preciso estar logado.
 - Um administrador só troca o e-mail ou a senha de outra conta se tiver todas as features privilegiadas dela (`authorization.canChangeCredentials`). Assim, ninguém assume uma conta com mais poder que a própria.
 
 ## Limite de tentativas
@@ -131,7 +131,7 @@ Contado no banco (tabela `rate_limits`) por `controller.limitRequests`. Acima do
 | `POST /password-resets`                   | 10 por hora                                    |
 | `POST /usage/events`, `/usage/characters` | 120 por minuto, somando as duas                |
 
-O envio do código de acesso tem um limite por conta: 10 por hora.
+Dois limites são por conta: 10 envios do código de acesso por hora e 10 trocas de e-mail ou senha a cada 15 minutos.
 
 ## Login
 
@@ -146,7 +146,7 @@ O login é feito em duas etapas, obrigatórias em todo acesso: a senha e um cód
 3. O usuário precisa possuir `create:session`; contas ainda não ativadas não recebem essa permissão.
 4. `models/login-code.js` envia o código por e-mail, e a resposta `202` traz `login_code_id` e `expires_at`. Nenhuma sessão é criada nesta etapa.
 
-Se a requisição trouxer um cookie `session_id` inválido ou expirado, o login o trata como visitante anônimo, segue para a verificação de e-mail e senha e remove o cookie antigo. Assim, ninguém precisa tentar entrar duas vezes. O mesmo comportamento de tolerância a cookies antigos é aplicado ao cadastro (`POST /api/v1/users`), à ativação (`PATCH /api/v1/activations/{token_id}`) e à consulta de status (`GET /api/v1/status`). No status, o usuário anônimo recebe a resposta pública sem a versão do PostgreSQL.
+Se a requisição trouxer um cookie `session_id` inválido ou expirado, o login o trata como visitante anônimo, segue para a verificação de e-mail e senha e remove o cookie antigo. Assim, ninguém precisa tentar entrar duas vezes. O mesmo comportamento de tolerância a cookies antigos vale para o código de acesso, o cadastro, a consulta pública de usuário, a ativação, a recuperação de senha, o status, o registro e o resumo de uso e o Criador de Aventuras de Magic. No status, o usuário anônimo recebe a resposta pública sem a versão do PostgreSQL.
 
 Credenciais incorretas retornam `401 UnauthorizedError` com a mesma mensagem, independentemente de o e-mail não existir ou de a senha estar errada. Quando o e-mail não é encontrado, o fluxo executa uma comparação contra um hash descartável para aproximar o tempo de resposta.
 
@@ -193,11 +193,11 @@ Cache-Control: no-store, no-cache, max-age=0, must-revalidate
 
 ### Consulta e renovação da sessão
 
-`GET /api/v1/user` exige uma sessão válida e a feature `read:session`. Sem cookie, o visitante anônimo não possui essa feature e recebe `403`; com cookie inválido ou sessão expirada, recebe `401`. O endpoint renova a expiração no banco, reenvia o cookie e retorna os dados do próprio usuário: `id`, `username`, `email`, `features`, `created_at` e `updated_at`.
+`GET /api/v1/user` exige uma sessão válida e a feature `read:session`. Sem cookie, o visitante anônimo não possui essa feature e recebe `403`; com cookie inválido ou sessão expirada, recebe `401`. O endpoint renova a expiração no banco, reenvia o cookie e retorna os dados do próprio usuário: `id`, `username`, `name`, `email`, `features`, `privileged_features`, `created_at` e `updated_at` (e `position` e `profile_photo_url`, quando preenchidos).
 
 ### Logout
 
-`DELETE /api/v1/sessions` procura a sessão válida associada ao cookie, antecipa sua expiração e envia um cookie `session_id` inválido com `Max-Age=-1`, removendo-o do navegador. A sessão permanece registrada no banco; não há exclusão física do registro.
+`DELETE /api/v1/sessions` procura a sessão válida associada ao cookie, antecipa sua expiração e envia um cookie `session_id` inválido com `Max-Age=-1`, removendo-o do navegador. O registro só é apagado depois, na limpeza feita no próximo login.
 
 ### Limpeza de cookie em erros 401
 
@@ -251,44 +251,58 @@ A lista de features de um usuário pode ser alterada pelo model `user.setFeature
 | Endpoint                                                                                         | Regra                                                                                                               |
 | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | `GET /status`                                                                                    | Público; a versão do banco só aparece com `read:status:all`                                                         |
-| `POST /admin/users/{username}/ban`                                                               | Exige `update:user:status` e `read:user:others`; bane outra conta                                                   |
-| `DELETE /admin/users/{username}/ban`                                                             | Exige `update:user:status` e `read:user:others`; desbane outra conta                                                |
+| `POST /admin/users/{username}/ban`                                                               | Exige `update:user:status`; bane outra conta                                                                        |
+| `DELETE /admin/users/{username}/ban`                                                             | Exige `update:user:status`; desbane outra conta                                                                     |
+| `POST`, `DELETE /admin/users/{username}/timeout`                                                 | Exige `update:user:status`; suspende e libera outra conta                                                           |
+| `GET /admin/users/{username}/timeout`                                                            | Exige `read:user:others`; verifica se a conta pode ser suspensa                                                     |
+| `GET /admin/users`, `GET /admin/users/{username}`                                                | Exige `read:user:others`                                                                                            |
+| `PATCH /admin/users/{username}`                                                                  | Exige `update:user:others` (dados) e/ou `update:user:features` (features)                                           |
+| `DELETE /admin/users/{username}/photo`, `GET /admin/users/positions`                             | Exige `update:user:others`                                                                                          |
 | `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Exigem a feature `create`, `read`, `update` ou `delete` correspondente ao método (ver [guia da API](api/README.md)) |
 | `/certificates`                                                                                  | Exige `read`, `create` ou `delete:certificate`; alteração exige `update:certificate` ou `update:certificate:others` |
 | `/entertainment/pokemon-pocket/*`                                                                | Exige `read:pocket_collection` (consulta) ou `update:pocket_collection` (marcar cartas)                             |
 | `/characters`, `/characters/{id}`                                                                | Exigem `create`, `read`, `update` ou `delete:character`; só o dono acessa (outra conta recebe `404`)                |
 | `GET /admin/usage`                                                                               | Exige `read:usage`                                                                                                  |
-| `GET /admin/audit/banned`                                                                        | Exige `read:audit`                                                                                                  |
+| `GET /admin/audit/banned`, `GET /admin/audit/migrations`                                         | Exige `read:audit`                                                                                                  |
 | `POST /users`                                                                                    | Exige `create:user`; disponível ao visitante padrão                                                                 |
 | `GET /users/{username}`                                                                          | Público; retorna somente a representação pública                                                                    |
 | `PATCH /users/{username}`                                                                        | Exige `update:user`; o model também verifica se é o próprio usuário ou se há `update:user:others`                   |
 | `PATCH /activations/{token_id}`                                                                  | Exige `read:activation_token`; o token precisa estar válido e não utilizado                                         |
 | `POST /password-resets`                                                                          | Exige `create:password_reset`; disponível ao visitante padrão                                                       |
 | `GET/PATCH /password-resets/{id}`                                                                | Exige `update:password_reset`; disponível ao visitante padrão; o token precisa estar válido                         |
+| `PATCH /email-changes/{token_id}`                                                                | Público; a posse do link é a autorização                                                                            |
 | `POST /sessions`                                                                                 | Exige `create:session`                                                                                              |
+| `POST /login-codes/{login_code_id}`                                                              | Exige `create:session`                                                                                              |
 | `DELETE /sessions`                                                                               | Exige sessão válida na prática; encerra a sessão identificada pelo cookie                                           |
 | `GET /user`                                                                                      | Exige `read:session`                                                                                                |
 | `GET /migrations`                                                                                | Exige `read:migration`                                                                                              |
 | `POST /migrations`                                                                               | Exige `create:migration`                                                                                            |
+| `/markitdown/quota`, `/markitdown/tickets`                                                       | Exige `create:markdown_conversion`                                                                                  |
+| `/usage/events`, `/usage/characters`, `/usage/summary`                                           | Público                                                                                                             |
+| `GET /entertainment/mtg-adventure`                                                               | Público                                                                                                             |
 
 A autorização de saída também é centralizada em `authorization.filterOutput`. Ela define quais campos podem ser devolvidos para cada tipo de recurso. A representação pública de usuário não inclui e-mail ou hash da senha; a representação privada do próprio usuário inclui o e-mail, mas não a senha.
 
 ## Banimento de contas
 
-O campo `users.banned_at` registra quando a conta foi banida. Um administrador com `update:user:status` (e `read:user:others`) pode banir outra conta, mas não a própria. A operação expira todas as sessões existentes e registra o evento em `user_ban_events` dentro da mesma transação.
+O campo `users.banned_at` registra quando a conta foi banida. Um administrador com `update:user:status` pode banir outra conta, mas não a própria, nem a do último administrador com todas as permissões protegidas (`409`). A operação expira todas as sessões existentes e registra o evento em `user_ban_events` dentro da mesma transação.
 
 Uma conta banida não consegue iniciar sessão. A criação e a renovação de sessões também verificam o estado de banimento, e sessões existentes deixam de ser válidas. A tentativa de login com senha correta retorna `403 BannedUserError`; credenciais incorretas continuam recebendo a resposta genérica de autenticação.
 
 O desbanimento remove `banned_at` e registra o evento, mas não reativa sessões anteriores. O usuário precisa autenticar-se novamente. Operações repetidas que não alteram o estado não geram eventos duplicados. A auditoria preserva snapshots mesmo após a exclusão da conta; eventos anteriores à implantação podem não identificar o responsável. A consulta exige `read:audit` e não é armazenável em cache.
 
+## Suspensão temporária
+
+O campo `users.timeout_until` guarda o fim da suspensão. Aplicá-la exige `update:user:status` e uma data futura, encerra as sessões e bloqueia login, renovação e uso de sessões até o prazo, com `403 TimedOutUserError`. Não vale para a própria conta, para uma conta banida nem para o último administrador com todas as permissões protegidas. No fim do prazo o acesso volta sozinho, com novo login.
+
 ## Cuidados e limitações conhecidas
 
 - As senhas devem ter de 16 a 64 caracteres, com pelo menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial. Termos comuns conhecidos também são rejeitados.
-- A validação estrutural do corpo ainda não é uniforme em todos os endpoints. O login e a atualização de usuário retornam `400 ValidationError` para corpo ausente ou que não seja objeto; já `POST /api/v1/users` não verifica explicitamente um corpo de nível superior `null` ou ausente antes de acessar suas propriedades, o que pode resultar em `500`.
+- Corpo ausente, `null` ou sem os campos obrigatórios retorna `400 ValidationError` no login, no cadastro e na atualização de usuário.
 - O e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
-- Cookie `session_id` inválido ou expirado é tolerado em login, cadastro, ativação e consulta de status, onde a requisição segue como visitante anônimo e o cookie é removido. Nas demais rotas, um cookie inválido resulta em `401`; o logout (`DELETE /api/v1/sessions`) também exige sessão válida.
+- Cookie `session_id` inválido ou expirado é tolerado nas rotas listadas em [E-mail e senha](#1-e-mail-e-senha), onde a requisição segue como visitante anônimo e o cookie é removido. Nas demais rotas, um cookie inválido resulta em `401`; o logout (`DELETE /api/v1/sessions`) também exige sessão válida.
 - O controller limpa o cookie `session_id` em qualquer resposta `401`, inclusive em um login com credenciais inválidas: quem já está logado e erra a senha ao tentar entrar de novo perde o cookie no navegador (a sessão continua válida no banco, mas deixa de ser enviada).
 - Um JSON sintaticamente inválido pode ser rejeitado pelo parser de corpo do Next.js antes de chegar ao controller; nesse caso, a resposta `400` pode não seguir o envelope JSON padronizado da API.
-- As sessões encerradas permanecem no banco com data de expiração antecipada; não há rotina de limpeza física documentada ou implementada.
+- A cada novo login, as sessões da conta vencidas há mais de 30 dias são apagadas (inclui as encerradas por logout, cuja expiração é antecipada em 1 ano). Sessões de quem não volta a entrar permanecem no banco.
 
 Consulte também o [guia da API](api/README.md) para exemplos de requisições e respostas.

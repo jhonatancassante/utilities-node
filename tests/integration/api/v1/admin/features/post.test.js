@@ -7,26 +7,6 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createPrivilegedSession(features) {
-  const protectedFeatures =
-    features ??
-    (await feature.findAll())
-      .filter((item) => item.is_protected)
-      .map((item) => item.name);
-  const privilegedUser = await orchestrator.createUser();
-  await orchestrator.activateUser(privilegedUser);
-  await orchestrator.addFeaturesToUser(privilegedUser, [
-    ...protectedFeatures,
-    "read:session",
-  ]);
-  const sessionObject = await orchestrator.createSession(privilegedUser);
-  return { privilegedUser, sessionObject };
-}
-
-function featuresUrl() {
-  return `${orchestrator.API_URL}/admin/features`;
-}
-
 describe("POST /api/v1/admin/features", () => {
   const featureInput = {
     name: "read:reports",
@@ -37,114 +17,130 @@ describe("POST /api/v1/admin/features", () => {
 
   describe("Usuário anônimo", () => {
     test("Cadastrando uma feature", async () => {
-      const response = await fetch(featuresUrl(), {
+      const response = await fetch(`${orchestrator.API_URL}/admin/features`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(featureInput),
       });
-
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "create:feature".',
+        status_code: 403,
+      });
     });
   });
 
   describe("Usuário padrão", () => {
     test("Cadastrando uma feature", async () => {
-      const standardUser = await orchestrator.createUser();
-      await orchestrator.activateUser(standardUser);
-      const sessionObject = await orchestrator.createSession(standardUser);
+      const { session } = await orchestrator.createUserWithFeatures([]);
 
-      const response = await fetch(featuresUrl(), {
+      const response = await fetch(`${orchestrator.API_URL}/admin/features`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+          Cookie: `session_id=${session.token}`,
         },
         body: JSON.stringify(featureInput),
       });
-
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "create:feature".',
+        status_code: 403,
+      });
     });
   });
 
   describe("Usuário privilegiado", () => {
-    test("Cadastrando uma feature com flags padrão", async () => {
-      const { sessionObject } = await createPrivilegedSession();
+    test("Cadastrando uma feature com as opções padrão", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:feature",
+      ]);
 
-      const response = await fetch(featuresUrl(), {
+      const response = await fetch(`${orchestrator.API_URL}/admin/features`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+          Cookie: `session_id=${session.token}`,
         },
         body: JSON.stringify(featureInput),
       });
-
       expect(response.status).toBe(201);
+
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
+      expect(responseBody).toEqual({
         ...featureInput,
+        id: expect.any(String),
         is_self_removable: true,
         is_privileged: false,
         is_protected: false,
+        created_at: expect.any(String),
+        updated_at: expect.any(String),
       });
-      expect(responseBody.id).toBeDefined();
-      expect(responseBody).not.toHaveProperty("deleted_at");
-      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
     });
 
-    test("Rejeitando o cadastro de uma feature com nome duplicado", async () => {
-      const { sessionObject } = await createPrivilegedSession();
+    test("Com um nome já cadastrado", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:feature",
+      ]);
+      await feature.create({ ...featureInput, name: "read:duplicatereports" });
 
-      const firstResponse = await fetch(featuresUrl(), {
+      const response = await fetch(`${orchestrator.API_URL}/admin/features`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+          Cookie: `session_id=${session.token}`,
         },
         body: JSON.stringify({
           ...featureInput,
           name: "read:duplicatereports",
         }),
       });
-      expect(firstResponse.status).toBe(201);
-
-      const response = await fetch(featuresUrl(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body: JSON.stringify({
-          ...featureInput,
-          name: "read:duplicatereports",
-        }),
-      });
-
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ValidationError",
         message: "Já existe uma feature cadastrada com este nome.",
+        action: "Escolha outro nome para a feature.",
+        status_code: 400,
       });
     });
 
-    test("Rejeitando dados inválidos", async () => {
-      const { sessionObject } = await createPrivilegedSession();
+    test("Com o nome em formato inválido", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:feature",
+      ]);
 
-      const response = await fetch(featuresUrl(), {
+      const response = await fetch(`${orchestrator.API_URL}/admin/features`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+          Cookie: `session_id=${session.token}`,
         },
         body: JSON.stringify({ ...featureInput, name: "Read:invalidreports" }),
       });
-
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ValidationError",
         message: "O nome da feature possui um formato inválido.",
+        action:
+          "Utilize letras minúsculas, números e dois-pontos para separar os níveis (ex.: read:user).",
+        status_code: 400,
       });
     });
   });

@@ -1,10 +1,5 @@
-import { randomUUID } from "node:crypto";
 import orchestrator from "tests/orchestrator.js";
 import position from "@/models/position.js";
-
-function uniquePositionName() {
-  return `Cargo ${randomUUID()}`;
-}
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -12,99 +7,203 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function endpoint(id) {
-  return `${orchestrator.API_URL}/admin/positions/${id}`;
-}
-
 describe("PATCH /api/v1/admin/positions/[id]", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando usuário sem a feature correspondente", async () => {
-      const sessionObject = await createSessionWithFeatures(["read:position"]);
-      const record = await position.create({ name: uniquePositionName() });
-      const response = await fetch(endpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+  describe("Usuário anônimo", () => {
+    test("Alterando um cargo", async () => {
+      const record = await position.create({ name: "Escriturário" });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "Cargo alterado" }),
         },
-        body: JSON.stringify({ name: "Analista Administrativo" }),
-      });
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:position".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Atualizando cargo com apenas a feature de atualização", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "update:position",
+  describe("Usuário privilegiado", () => {
+    test("Alterando um cargo com apenas a feature de leitura", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:position",
       ]);
-      const record = await position.create({ name: uniquePositionName() });
-      const response = await fetch(endpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body: JSON.stringify({ name: "Analista Administrativo" }),
-      });
+      const record = await position.create({ name: "Fiscal" });
 
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        id: record.id,
-        name: "Analista Administrativo",
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ name: "Cargo alterado" }),
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:position".',
+        status_code: 403,
       });
     });
 
-    test("Rejeitando atualização sem campos", async () => {
-      const sessionObject = await createSessionWithFeatures([
+    test("Alterando um cargo com apenas a feature de atualização", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "update:position",
       ]);
-      const record = await position.create({ name: uniquePositionName() });
-      const response = await fetch(endpoint(record.id), {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body: JSON.stringify({}),
-      });
+      const record = await position.create({ name: "Analista" });
 
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ name: "Analista Administrativo" }),
+        },
+      );
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        id: record.id,
+        name: "Analista Administrativo",
+        created_at: record.created_at.toISOString(),
+        updated_at: expect.any(String),
+      });
+      expect((await position.findOneById(record.id)).name).toBe(
+        "Analista Administrativo",
+      );
+    });
+
+    test("Mudando apenas as maiúsculas do próprio nome", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:position",
+      ]);
+      const record = await position.create({ name: "assessor jurídico" });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ name: "Assessor Jurídico" }),
+        },
+      );
+      expect(response.status).toBe(200);
+      expect((await position.findOneById(record.id)).name).toBe(
+        "Assessor Jurídico",
+      );
+    });
+
+    test("Com o nome de outro cargo", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:position",
+      ]);
+      await position.create({ name: "Tesoureiro" });
+      const record = await position.create({ name: "Contador" });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ name: "TESOUREIRO" }),
+        },
+      );
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Já existe um cargo cadastrado com este nome.",
+        action: "Escolha outro nome para o cargo.",
+        status_code: 400,
+      });
+    });
+
+    test("Sem nenhum campo", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:position",
+      ]);
+      const record = await position.create({ name: "Motorista" });
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({}),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ValidationError",
         message: "Nenhum dado foi informado para atualização.",
+        action: "Informe ao menos um campo que deseja alterar.",
+        status_code: 400,
       });
     });
 
     test("Com ID malformado", async () => {
-      const method = "PATCH";
-      const feature = "update:position";
-      const sessionObject = await createSessionWithFeatures([feature]);
-      const response = await fetch(endpoint("id-que-nao-e-uuid"), {
-        method,
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body:
-          method === "PATCH"
-            ? JSON.stringify({ name: "Novo nome" })
-            : undefined,
-      });
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:position",
+      ]);
 
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/positions/id-que-nao-e-uuid`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ name: "Novo nome" }),
+        },
+      );
       expect(response.status).toBe(404);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "NotFoundError",
         message: "O cargo informado não foi encontrado.",
+        action: "Verifique o ID e tente novamente.",
+        status_code: 404,
       });
     });
   });

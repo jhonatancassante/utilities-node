@@ -14,18 +14,18 @@ function sequence(...values) {
 
 describe("features/character-sheet/lib/rules/dice.js", () => {
   describe(".rollDie()", () => {
-    test("Converte o sorteio em resultado de 1 até o número de lados", () => {
+    test("Com o menor, o maior e um sorteio intermediário", () => {
       expect(rollDie(6, () => 0)).toBe(1);
       expect(rollDie(6, () => 0.999999)).toBe(6);
       expect(rollDie(20, () => 0.5)).toBe(11);
     });
 
-    test("Rejeita dado com menos de 2 lados", () => {
+    test("Com menos de 2 lados ou lados fracionados", () => {
       expect(() => rollDie(1)).toThrow("pelo menos 2 lados");
       expect(() => rollDie(2.5)).toThrow("pelo menos 2 lados");
     });
 
-    test("Com o sorteio padrão, fica sempre dentro do intervalo", () => {
+    test("Com o sorteio padrão, sempre dentro do intervalo", () => {
       for (let attempt = 0; attempt < 200; attempt += 1) {
         const result = rollDie(8);
 
@@ -36,29 +36,29 @@ describe("features/character-sheet/lib/rules/dice.js", () => {
   });
 
   describe(".rollDice()", () => {
-    test("Rola a quantidade pedida usando o sorteio injetado", () => {
+    test("Com a quantidade pedida e o sorteio injetado", () => {
       expect(rollDice(3, 6, sequence(0, 0.5, 0.999))).toEqual([1, 4, 6]);
     });
 
-    test("Rejeita quantidade inválida", () => {
+    test("Com quantidade inválida", () => {
       expect(() => rollDice(0, 6)).toThrow("quantidade de dados");
     });
   });
 
   describe(".sumDice()", () => {
-    test("Soma os dados", () => {
+    test("Com dados e com lista vazia", () => {
       expect(sumDice([1, 4, 6])).toBe(11);
       expect(sumDice([])).toBe(0);
     });
   });
 
   describe(".parseDiceNotation()", () => {
-    test("Lê notações como 2d6", () => {
+    test("Com notação válida", () => {
       expect(parseDiceNotation("2d6")).toEqual({ count: 2, sides: 6 });
       expect(parseDiceNotation(" 10d10 ")).toEqual({ count: 10, sides: 10 });
     });
 
-    test("Rejeita notações inválidas", () => {
+    test("Com notação inválida", () => {
       expect(() => parseDiceNotation("d6")).toThrow(
         "Notação de dados inválida",
       );
@@ -69,7 +69,7 @@ describe("features/character-sheet/lib/rules/dice.js", () => {
   });
 
   describe(".rollNotation()", () => {
-    test("Devolve os dados e o total", () => {
+    test("Com os dados e o total", () => {
       expect(rollNotation("2d6", sequence(0, 0.999))).toEqual({
         dice: [1, 6],
         total: 7,

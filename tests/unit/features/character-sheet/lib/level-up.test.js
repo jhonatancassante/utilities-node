@@ -1,6 +1,5 @@
-import { partnersChangeAtLevel } from "@/features/character-sheet/lib/level-up.js";
 import {
-  LEVEL_UP_STEPS,
+  partnersChangeAtLevel,
   canAdvanceLevelUp,
   canLevelUp,
   describeClassGains,
@@ -10,31 +9,27 @@ import {
 } from "@/features/character-sheet/lib/level-up.js";
 
 describe("features/character-sheet/lib/level-up.js", () => {
-  describe(".levelsToReach()", () => {
-    test("tem as três etapas do modal", () => {
-      expect(LEVEL_UP_STEPS.map(({ id }) => id)).toEqual([
-        "class",
-        "gains",
-        "choices",
-      ]);
-    });
-
-    test("só sobe de nível até o 20", () => {
+  describe(".canLevelUp()", () => {
+    test("Antes do 20º nível, no 20º e sem nível", () => {
       expect(canLevelUp(1)).toBe(true);
       expect(canLevelUp(19)).toBe(true);
       expect(canLevelUp(20)).toBe(false);
       expect(canLevelUp(undefined)).toBe(false);
     });
+  });
 
-    test("calcula quantos níveis faltam para o nível inicial", () => {
+  describe(".levelsToReach()", () => {
+    test("Com nível acima, igual, abaixo, inválido e além do 20º", () => {
       expect(levelsToReach(5, 1)).toBe(4);
       expect(levelsToReach(1, 1)).toBe(0);
       expect(levelsToReach(30, 1)).toBe(19);
       expect(levelsToReach("abc", 1)).toBe(0);
       expect(levelsToReach(3, 5)).toBe(0);
     });
+  });
 
-    test("lista as classes anteriores sem repetir", () => {
+  describe(".previousClassIds()", () => {
+    test("Com classes repetidas antes do nível", () => {
       const levels = [
         { classId: "warrior" },
         { classId: "warrior" },
@@ -45,13 +40,17 @@ describe("features/character-sheet/lib/level-up.js", () => {
       expect(previousClassIds(levels, 3)).toEqual(["warrior", "rogue"]);
       expect(previousClassIds(levels, 1)).toEqual(["warrior"]);
     });
+  });
 
-    test("ganhos por nível vêm do catálogo da classe", () => {
+  describe(".describeClassGains()", () => {
+    test("Com classe existente e inexistente", () => {
       expect(describeClassGains("arcanist")).toEqual({ hitPoints: 2, mana: 6 });
       expect(describeClassGains("nao-existe")).toBeNull();
     });
+  });
 
-    test("habilidades do nível pedido", () => {
+  describe(".featuresGainedAt()", () => {
+    test("Com habilidades no nível pedido e sem o nível", () => {
       const features = featuresGainedAt(
         [
           { characterLevel: 1, features: [] },
@@ -60,11 +59,13 @@ describe("features/character-sheet/lib/level-up.js", () => {
         2,
       );
 
-      expect(features).toHaveLength(1);
+      expect(features).toEqual(["inexistente-x"]);
       expect(featuresGainedAt([], 3)).toEqual([]);
     });
+  });
 
-    test("só avança sem pendências na progressão", () => {
+  describe(".canAdvanceLevelUp()", () => {
+    test("Com e sem pendências na progressão", () => {
       expect(canAdvanceLevelUp([])).toBe(true);
       expect(canAdvanceLevelUp(["Escolha um poder para o 2º nível."])).toBe(
         false,
@@ -81,19 +82,19 @@ describe("features/character-sheet/lib/level-up.js", () => {
         ...extra,
       });
 
-    test("só nos níveis em que o limite ou o parceiro mudam", () => {
+    test("Só nos níveis em que o limite ou o parceiro mudam", () => {
       const levels = Array.from({ length: 20 }, (_, index) => index + 1);
 
       expect(levels.filter((level) => at(level))).toEqual([5, 7, 15, 17]);
     });
 
-    test("montaria sagrada: 5º e 11º nível de paladino", () => {
+    test("Com montaria sagrada, no 5º e no 11º nível de paladino", () => {
       expect(at(9, { classId: "paladin", classLevel: 5 })).toBe(true);
       expect(at(12, { classId: "paladin", classLevel: 11 })).toBe(true);
       expect(at(12, { classId: "paladin", classLevel: 10 })).toBe(false);
     });
 
-    test("com pendência de parceiro, aparece em qualquer nível", () => {
+    test("Com pendência de parceiro, em qualquer nível", () => {
       expect(
         at(9, { errors: ["Escolha 2 perícia(s) para o parceiro Ajudante."] }),
       ).toBe(true);

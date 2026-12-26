@@ -1,5 +1,4 @@
 import orchestrator from "tests/orchestrator.js";
-import user from "@/models/user.js";
 import feature from "@/models/feature.js";
 
 beforeAll(async () => {
@@ -8,69 +7,98 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-function adminUserTimeoutUrl(username) {
-  return (
-    orchestrator.API_URL +
-    "/admin/users/" +
-    encodeURIComponent(username) +
-    "/timeout"
-  );
-}
-
-async function createStatusManagerSession() {
-  const statusManager = await orchestrator.createUser();
-  await orchestrator.activateUser(statusManager);
-  await orchestrator.addFeaturesToUser(statusManager, [
-    "update:user:status",
-    "read:user:others",
-  ]);
-  const sessionObject = await orchestrator.createSession(statusManager);
-  return { statusManager, sessionObject };
-}
-
 describe("GET /api/v1/admin/users/[username]/timeout", () => {
-  describe("Usuário com permissão", () => {
-    test("permite abrir o modal quando o usuário pode receber suspensão", async () => {
-      const { sessionObject } = await createStatusManagerSession();
+  describe("Usuário anônimo", () => {
+    test("Conferindo se um usuário pode ser suspenso", async () => {
       const targetUser = await orchestrator.createUser();
 
-      const response = await fetch(adminUserTimeoutUrl(targetUser.username), {
-        headers: { Cookie: "session_id=" + sessionObject.token },
-      });
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+      );
+      expect(response.status).toBe(403);
 
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:user:others".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário padrão", () => {
+    test("Conferindo se um usuário pode ser suspenso", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+      const targetUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:user:others".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
+    test("Conferindo um usuário que pode ser suspenso", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:user:others",
+      ]);
+      const targetUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ allowed: true });
     });
 
-    test("impede abrir o modal para o último administrador com permissões protegidas", async () => {
-      const { statusManager, sessionObject } =
-        await createStatusManagerSession();
+    test("Conferindo o único administrador com todas as permissões protegidas", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:user:others",
+      ]);
       const protectedFeatures = (await feature.findAll())
         .filter((item) => item.is_protected)
         .map((item) => item.name);
-      expect(protectedFeatures.length).toBeGreaterThan(0);
-      const statusManagerData = await user.findOneById(statusManager.id);
-      expect(statusManagerData.features).not.toEqual(
-        expect.arrayContaining(protectedFeatures),
-      );
-      const lastPrivilegedUser = await orchestrator.createUser();
-      await orchestrator.addFeaturesToUser(
-        lastPrivilegedUser,
-        protectedFeatures,
-      );
+      const { user: lastAdministrator } =
+        await orchestrator.createUserWithFeatures(protectedFeatures);
 
       const response = await fetch(
-        adminUserTimeoutUrl(lastPrivilegedUser.username),
-        { headers: { Cookie: "session_id=" + sessionObject.token } },
+        `${orchestrator.API_URL}/admin/users/${lastAdministrator.username}/timeout`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
       );
-
       expect(response.status).toBe(409);
-      expect(await response.json()).toMatchObject({
-        name: "ConflictError",
-      });
 
-      // Evita que este administrador afete os testes seguintes da mesma suíte.
-      await user.setFeatures(lastPrivilegedUser.id, []);
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ConflictError",
+        message:
+          "Esta operação não pode ser realizada porque o usuário é o último administrador com todas as permissões protegidas.",
+        action:
+          "Conceda todas as permissões protegidas a outra conta antes de banir ou suspender este usuário.",
+        status_code: 409,
+      });
     });
   });
 });

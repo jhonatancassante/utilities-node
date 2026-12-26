@@ -1,71 +1,174 @@
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
+import {
+  validateCharacterProgression,
+  getCharacterTier,
+} from "@/features/character-sheet/lib/rules/progression-validation.js";
+
+const generalFillers = {
+  2: { type: "general", id: "sortudo" },
+  3: { type: "general", id: "comandar" },
+  4: { type: "general", id: "esquiva" },
+};
+
+// Guerreiro com poderes gerais sem pré-requisito nos níveis 2 a 4; `extra`
+// acrescenta ou troca os campos de um nível.
+const warriorLevels = (count, extra = {}) =>
+  Array.from({ length: count }, (_, index) => {
+    const power = generalFillers[index + 1];
+
+    return {
+      classId: "warrior",
+      ...(power ? { power } : {}),
+      ...extra[index + 1],
+    };
+  });
+
+const progressWarrior = (count, extra, overrides) =>
+  validateCharacterProgression({
+    levels: warriorLevels(count, extra),
+    attributes: { strength: 3, constitution: 2, dexterity: 2, charisma: 3 },
+    ...overrides,
+  });
+
+const distinctionPower = (id) => ({ type: "distinction", id });
+
+const progress = ({ classId = "warrior", count = 1, levels, ...extra } = {}) =>
+  validateCharacterProgression({
+    levels: levels || Array.from({ length: count }, () => ({ classId })),
+    attributes: {
+      strength: 3,
+      dexterity: 2,
+      constitution: 2,
+      intelligence: 1,
+      wisdom: 1,
+      charisma: 3,
+    },
+    raceId: "human",
+    trainedSkills: [],
+    ...extra,
+  });
+
+const spellIdsOf = (type) =>
+  spells
+    .filter((spell) => spell.type === type && spell.circle === 1)
+    .map(({ id }) => id);
+const arcaneSpells = spellIdsOf("arcane").slice(0, 3);
+const [divineSpell] = spellIdsOf("divine");
+const [blessedPower] = deities.khalmyr.grantedPowers;
+// Feiticeiro da linhagem abençoada.
+const runBlessed = (levels) =>
+  validateCharacterProgression({
+    levels,
+    attributes: { charisma: 2, wisdom: 1 },
+    classChoices: {
+      arcanist: {
+        magicPath: "sorcerer",
+        bloodlineId: "blessed",
+        bloodlineChoices: {
+          deityId: "khalmyr",
+          spellId: divineSpell,
+          powerId: blessedPower,
+        },
+      },
+    },
+    knownSpellsByClass: { arcanist: arcaneSpells },
+    preparedSpellsByClass: { arcanist: [] },
+  });
 
 describe("features/character-sheet/lib/rules/progression-validation.js", () => {
+  describe(".getCharacterTier()", () => {
+    test("Nos limites de cada patamar", () => {
+      expect(
+        [1, 4, 5, 10, 11, 16, 17, 20].map(
+          (level) => getCharacterTier(level).id,
+        ),
+      ).toEqual([
+        "beginner",
+        "beginner",
+        "veteran",
+        "veteran",
+        "champion",
+        "champion",
+        "legend",
+        "legend",
+      ]);
+    });
+  });
+
   describe(".validateCharacterProgression()", () => {
-    describe("Poderes recebidos na criação", () => {
-      const base = {
-        attributes: { strength: 3, constitution: 1, dexterity: 1 },
-        raceId: "human",
-        trainedSkills: ["fight"],
-        originId: "soldier",
-        originSelections: { combatPower: "estilo-de-uma-arma" },
-      };
-
-      test("Poder de combate da origem não pode ser escolhido de novo", () => {
-        const result = validateCharacterProgression({
-          ...base,
-          levels: [
-            { classId: "warrior" },
-            {
-              classId: "warrior",
-              power: { type: "general", id: "estilo-de-uma-arma" },
-            },
-          ],
-        });
-
-        expect(result.errors).toContain(
-          "Nível 2: Estilo de Uma Arma não pode ser escolhido mais de uma vez.",
-        );
+    const soldier = {
+      attributes: { strength: 3, constitution: 1, dexterity: 1 },
+      raceId: "human",
+      trainedSkills: ["fight"],
+      originId: "soldier",
+      originSelections: { combatPower: "estilo-de-uma-arma" },
+    };
+    const runWithNet = (levels) =>
+      validateCharacterProgression({
+        levels,
+        attributes: { constitution: 1, dexterity: 1, strength: 1 },
+        equipment: {
+          armorId: "",
+          shieldId: "",
+          items: [{ type: "weapon", id: "net", quantity: 1 }],
+        },
+        proficiencies: ["martial-weapons", "heavy-armor", "shields"],
       });
 
-      test("Poder de combate da origem vale como pré-requisito", () => {
-        const result = validateCharacterProgression({
-          ...base,
-          levels: [
-            { classId: "warrior" },
-            {
-              classId: "warrior",
-              power: { type: "general", id: "ataque-preciso" },
-            },
-          ],
-        });
-
-        expect(result.errors.join(" ")).not.toContain("Ataque Preciso");
-        expect(result.selectedPowers.general).toEqual([
-          "estilo-de-uma-arma",
-          "ataque-preciso",
-        ]);
+    test("Poder de combate da origem não pode ser escolhido de novo", () => {
+      const result = validateCharacterProgression({
+        ...soldier,
+        levels: [
+          { classId: "warrior" },
+          {
+            classId: "warrior",
+            power: { type: "general", id: "estilo-de-uma-arma" },
+          },
+        ],
       });
 
-      test("Poder escolhido no Versátil também conta como já escolhido", () => {
-        const result = validateCharacterProgression({
-          ...base,
-          originSelections: {},
-          startingPowerIds: ["estilo-de-uma-arma"],
-          levels: [
-            { classId: "warrior" },
-            {
-              classId: "warrior",
-              power: { type: "general", id: "estilo-de-uma-arma" },
-            },
-          ],
-        });
+      expect(result.errors).toContain(
+        "Nível 2: Estilo de Uma Arma não pode ser escolhido mais de uma vez.",
+      );
+    });
 
-        expect(result.errors).toContain(
-          "Nível 2: Estilo de Uma Arma não pode ser escolhido mais de uma vez.",
-        );
+    test("Poder de combate da origem vale como pré-requisito", () => {
+      const result = validateCharacterProgression({
+        ...soldier,
+        levels: [
+          { classId: "warrior" },
+          {
+            classId: "warrior",
+            power: { type: "general", id: "ataque-preciso" },
+          },
+        ],
       });
+
+      expect(result.errors.join(" ")).not.toContain("Ataque Preciso");
+      expect(result.selectedPowers.general).toEqual([
+        "estilo-de-uma-arma",
+        "ataque-preciso",
+      ]);
+    });
+
+    test("Poder escolhido no Versátil também conta como já escolhido", () => {
+      const result = validateCharacterProgression({
+        ...soldier,
+        originSelections: {},
+        startingPowerIds: ["estilo-de-uma-arma"],
+        levels: [
+          { classId: "warrior" },
+          {
+            classId: "warrior",
+            power: { type: "general", id: "estilo-de-uma-arma" },
+          },
+        ],
+      });
+
+      expect(result.errors).toContain(
+        "Nível 2: Estilo de Uma Arma não pode ser escolhido mais de uma vez.",
+      );
     });
 
     test("Aceita personagem de 1º nível na classe inicial", () => {
@@ -313,7 +416,9 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
         trainedSkills: ["fight"],
       });
 
-      expect(result.valid).toBe(false);
+      expect(result.errors).toContain(
+        "Nível 2: Foco em Perícia exige uma perícia treinada, exceto Luta e Pontaria.",
+      );
     });
 
     test("Aplica Vitalidade, Vontade de Ferro, Esquiva e Sentidos Aguçados", () => {
@@ -496,8 +601,12 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       });
 
       expect(valid.valid).toBe(true);
-      expect(missing.valid).toBe(false);
-      expect(repeated.valid).toBe(false);
+      expect(missing.errors).toEqual([
+        "Nível 2: escolha uma especialização de Ofício diferente das já escolhidas para Treinamento em Perícia.",
+      ]);
+      expect(repeated.errors).toEqual([
+        "Nível 3: escolha uma especialização de Ofício diferente das já escolhidas para Treinamento em Perícia.",
+      ]);
     });
 
     test("Ofício treinado na subida de nível vira pré-requisito de poderes", () => {
@@ -751,8 +860,11 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
         ({ type, circle }) => type === "divine" && circle === 1,
       );
 
-      expect(build(secondCircleArcane.id).valid).toBe(false);
-      expect(build(firstCircleDivine.id).valid).toBe(false);
+      for (const { id } of [secondCircleArcane, firstCircleDivine]) {
+        expect(build(id).errors).toEqual([
+          "Nível 2: Escolha uma magia que atenda aos requisitos do poder selecionado.",
+        ]);
+      }
     });
 
     test("Exige divindade ao ingressar como Druida", () => {
@@ -905,6 +1017,14 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
 
       expect(result.valid).toBe(true);
       expect(result.classFeatureChoicesByLevel[0].knightPath).toBe("bastion");
+
+      const withoutChoice = validateCharacterProgression({
+        levels: levels.map(({ classId, power }) => ({ classId, power })),
+      });
+
+      expect(withoutChoice.errors).toEqual([
+        "Nível 5: escolha o Caminho do Cavaleiro (Bastião ou Montaria).",
+      ]);
     });
 
     test("Exige o Caminho Montaria para escolher Montaria Corajosa", () => {
@@ -972,6 +1092,15 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       expect(result.classFeatureChoicesByLevel[0].paladinBlessing).toBe(
         "sacred-aegis",
       );
+
+      const withoutChoice = validateCharacterProgression({
+        levels: levels.map(({ classId, power }) => ({ classId, power })),
+        worshipGood: true,
+      });
+
+      expect(withoutChoice.errors).toEqual([
+        "Nível 5: escolha a Bênção da Justiça do Paladino.",
+      ]);
     });
 
     test("Rejeita personagem acima do 20º nível", () => {
@@ -1029,6 +1158,594 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       expect(result.equipmentLoad.armorPenalty).toBe(-5);
       expect(result.stats.movement.land).toBe(6);
       expect(result.skillScores.acrobatics).toBe(-1);
+    });
+
+    test("Arma exótica sem proficiência é sinalizada na progressão", () => {
+      const result = runWithNet([{ classId: "warrior" }]);
+
+      expect(result.equipmentLoad.unproficientWeaponIds).toEqual(["net"]);
+    });
+
+    test("O poder Proficiência em armas exóticas resolve o aviso", () => {
+      const result = runWithNet([
+        { classId: "warrior" },
+        {
+          classId: "warrior",
+          power: {
+            type: "general",
+            id: "proficiencia",
+            options: { proficiencyId: "exotic-weapons" },
+          },
+        },
+      ]);
+
+      expect(result.errors).toEqual([]);
+      expect(result.equipmentLoad.unproficientWeaponIds).toEqual([]);
+    });
+
+    test("O poder Proficiência não oferece armas exóticas a quem não tem marciais", () => {
+      const result = validateCharacterProgression({
+        levels: [
+          { classId: "arcanist" },
+          {
+            classId: "arcanist",
+            power: {
+              type: "general",
+              id: "proficiencia",
+              options: { proficiencyId: "exotic-weapons" },
+            },
+          },
+        ],
+        attributes: { constitution: 1, dexterity: 1, strength: 1 },
+      });
+
+      expect(result.errors.join(" ")).toMatch(/proficiência válida/);
+    });
+
+    test.each([
+      [
+        "terreno inválido",
+        [{ mode: "new", terrainId: "xxx" }],
+        "Nível 3: escolha um terreno válido para a habilidade Explorador.",
+      ],
+      [
+        "Área de Tormenta antes do 11º nível",
+        [{ mode: "new", terrainId: "tormenta" }],
+        "Área de Tormenta só pode ser escolhida a partir do 11º nível de Caçador.",
+      ],
+      [
+        "aprimorar terreno não escolhido",
+        [{ mode: "improve", terrainId: "forest" }],
+        "Só é possível aprimorar um terreno já escolhido por Explorador.",
+      ],
+      [
+        "terreno novo repetido",
+        [
+          { mode: "new", terrainId: "forest" },
+          { mode: "new", terrainId: "forest" },
+        ],
+        "Explorador não pode escolher novamente um terreno já selecionado.",
+      ],
+    ])("Explorador recusa %s", (_, choices, error) => {
+      const explorerByLevel = { 3: choices[0], 7: choices[1] };
+      const levels = [
+        "stealth",
+        "perception",
+        "athletics",
+        "survival",
+        "acrobatics",
+        "intimidation",
+      ].map((skillId, index) => ({
+        classId: "hunter",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId },
+        },
+        featureChoices: { explorer: explorerByLevel[index + 2] },
+      }));
+      const result = validateCharacterProgression({
+        levels: [{ classId: "hunter" }, ...levels.slice(0, choices[1] ? 6 : 2)],
+      });
+
+      expect(result.errors).toEqual([error]);
+    });
+
+    test("Recusa poder no primeiro nível de uma classe", () => {
+      const result = validateCharacterProgression({
+        levels: [
+          { classId: "warrior", power: { type: "general", id: "vitalidade" } },
+        ],
+      });
+
+      expect(result.errors).toEqual([
+        "O primeiro nível em Guerreiro não concede escolha de poder de classe.",
+      ]);
+      expect(result.selectedPowers.general).toEqual([]);
+    });
+
+    test("Recusa classe inicial diferente da classe do 1º nível", () => {
+      const result = validateCharacterProgression({
+        levels: [{ classId: "warrior" }, { classId: "bard" }],
+        primaryClassId: "bard",
+        knownSpellsByClass: { bard: ["alarme", "aviso"] },
+      });
+
+      expect(result.errors).toContain(
+        "A classe inicial deve corresponder à classe do 1º nível.",
+      );
+    });
+
+    test("Poder de distinção com e sem a distinção conquistada", () => {
+      const run = (distinctionIds) =>
+        progressWarrior(
+          5,
+          { 5: { power: distinctionPower("tibarita-o-preco-do-sucesso") } },
+          { distinctionIds },
+        );
+
+      expect(run(["tibarite"]).errors).toEqual([]);
+      expect(run([]).valid).toBe(false);
+      expect(run([]).errors.join(" ")).toMatch(/Pré-requisitos/);
+    });
+
+    test("Poder de distinção que depende de outro e repetido", () => {
+      const run = (fifth, sixth) =>
+        progressWarrior(
+          6,
+          {
+            5: { power: distinctionPower(fifth) },
+            6: { power: distinctionPower(sixth) },
+          },
+          { distinctionIds: ["tibarite"] },
+        );
+
+      expect(
+        run("tibarita-o-preco-do-sucesso", "tibarita-faro-para-tesouro").errors,
+      ).toEqual([]);
+      expect(
+        run("tibarita-faro-para-tesouro", "tibarita-o-preco-do-sucesso").valid,
+      ).toBe(false);
+      expect(
+        run("tibarita-o-preco-do-sucesso", "tibarita-o-preco-do-sucesso").valid,
+      ).toBe(false);
+    });
+
+    test("Distinção antes do 5º nível, desconhecida ou repetida", () => {
+      const run = (count, distinctionIds) =>
+        progressWarrior(count, {}, { distinctionIds });
+
+      expect(run(4, ["tibarite"]).errors.join(" ")).toMatch(/nível 5/);
+      expect(run(5, ["inexistente"]).valid).toBe(false);
+      expect(run(5, ["tibarite", "tibarite"]).valid).toBe(false);
+    });
+
+    test("Distinção escolhida no nível vale só dali em diante", () => {
+      const power = distinctionPower("tibarita-o-preco-do-sucesso");
+      const choice = { distinctionId: "tibarite" };
+
+      expect(progressWarrior(5, { 5: { ...choice, power } }).errors).toEqual(
+        [],
+      );
+      expect(
+        progressWarrior(6, { 5: { power }, 6: choice }).errors.join(" "),
+      ).toMatch(/Pré-requisitos/);
+      expect(
+        progressWarrior(4, {
+          4: { ...generalFillers[4], ...choice },
+        }).errors.join(" "),
+      ).toMatch(/a partir do 5º nível/);
+      expect(
+        progressWarrior(5, {
+          5: { distinctionId: "nao-existe" },
+        }).errors.join(" "),
+      ).toMatch(/distinção inválida/);
+    });
+
+    test("Marca da Distinção soma bônus fixo ou atributo nas perícias", () => {
+      const scores = (...distinctionIds) =>
+        progressWarrior(
+          5,
+          {},
+          { distinctionIds, trainedSkills: ["war", "nobility"] },
+        ).skillScores;
+      const without = scores();
+      const detective = scores("detective-of-tanna-toh");
+
+      expect(detective.insight).toBe(without.insight + 5);
+      expect(detective.fight).toBe(without.fight);
+      // Cavaleiro da Luz soma o Carisma (3) em Guerra.
+      expect(scores("knight-of-light").war).toBe(without.war + 3);
+    });
+
+    test("Clérigo de deus menor escolhe um só poder concedido", () => {
+      const run = (...deityPowers) =>
+        validateCharacterProgression({
+          levels: [{ classId: "cleric" }],
+          attributes: { wisdom: 3, constitution: 1 },
+          deity: "tibar",
+          deityPowers,
+          selectedSpellIds: [],
+        }).errors;
+      const message = /poder(es)? concedido/;
+
+      expect(run("incentivador-da-economia").join(" ")).not.toMatch(message);
+      expect(
+        run("incentivador-da-economia", "coragem-total").join(" "),
+      ).toMatch(message);
+    });
+
+    test("Dádivas só valem para deus menor e somam ao personagem", () => {
+      const run = (divineStatus, withGifts = true) =>
+        validateCharacterProgression({
+          levels: [
+            { classId: "warrior" },
+            ...["dadiva-defesa-divina", "dadiva-vigor-divino"].map((id) => ({
+              classId: "warrior",
+              ...(withGifts ? { power: { type: "gift", id } } : {}),
+            })),
+          ],
+          attributes: { strength: 2, constitution: 2 },
+          divineStatus,
+        });
+      const god = run(2);
+      const plain = run(2, false);
+
+      expect(god.errors).toEqual([]);
+      expect(god.stats.defense).toBe(plain.stats.defense + 2);
+      expect(god.stats.maximumHitPoints).toBe(
+        plain.stats.maximumHitPoints + 20,
+      );
+      expect(run(0).valid).toBe(false);
+    });
+
+    test("Aprimoramento Divino exige status 2 e soma +1 no atributo", () => {
+      const run = (divineStatus) =>
+        validateCharacterProgression({
+          levels: [
+            { classId: "warrior" },
+            {
+              classId: "warrior",
+              power: {
+                type: "gift",
+                id: "dadiva-aprimoramento-divino",
+                options: { attributeId: "wisdom" },
+              },
+            },
+          ],
+          attributes: { wisdom: 1 },
+          divineStatus,
+        });
+
+      expect(run(1).valid).toBe(false);
+      expect(run(2).errors).toEqual([]);
+      expect(run(2).effectiveAttributes.wisdom).toBe(2);
+    });
+
+    test("Deus menor não pode ser devoto de outra divindade", () => {
+      expect(
+        validateCharacterProgression({
+          levels: [{ classId: "warrior" }],
+          attributes: { strength: 2 },
+          deity: "khalmyr",
+          deityPowers: ["coragem-total"],
+          divineStatus: 1,
+        }).errors.join(" "),
+      ).toMatch(/devoto de si mesmo/);
+    });
+
+    test("Aumento de Atributo físico é bloqueado para velhos", () => {
+      const run = (ageBracket, attributeId) =>
+        validateCharacterProgression({
+          levels: [
+            { classId: "warrior" },
+            {
+              classId: "warrior",
+              power: {
+                type: "class",
+                id: "attribute-increase",
+                options: { attributeId },
+              },
+            },
+          ],
+          attributes: { strength: 2 },
+          raceId: "human",
+          primaryClassId: "warrior",
+          ageBracket,
+        }).errors.join(" ");
+
+      expect(run("old", "strength")).toMatch(/idade/);
+      expect(run("old", "wisdom")).not.toMatch(/idade/);
+      expect(run("young", "strength")).not.toMatch(/idade/);
+    });
+
+    test("Treinador precisa do melhor amigo e Líder da Matilha, de dois", () => {
+      const companion = (type, ...trickIds) => ({
+        type,
+        size: "medium",
+        weaponType: "slashing",
+        skills: ["athletics", "fight", "reflexes"],
+        tricks: trickIds.map((id) => ({ id })),
+      });
+      const level = (id, featureChoices) => ({
+        classId: "trainer",
+        power: { type: "class", id },
+        featureChoices,
+      });
+      const run = (levels) =>
+        validateCharacterProgression({
+          levels,
+          attributes: {
+            strength: 1,
+            dexterity: 1,
+            constitution: 2,
+            intelligence: 0,
+            wisdom: 1,
+            charisma: 3,
+          },
+          raceId: "human",
+          trainedSkills: ["animalHandling", "will"],
+        });
+      const withTraining = (featureChoices) =>
+        run([
+          {
+            classId: "trainer",
+            featureChoices: {
+              companion: companion("animal", "fierce", "pack-tactics"),
+            },
+          },
+          level("deserved-treat"),
+          level("creature-tongue"),
+          level("defensive-command", {
+            trainerTricks: [{ companion: 0, id: "swift" }],
+          }),
+          level("pack-leader", featureChoices),
+        ]);
+      const numbers = withTraining({
+        training: "numbers",
+        secondCompanion: companion("construct", "humanoid", "wings", "fierce"),
+      });
+
+      expect(run([{ classId: "trainer" }]).errors.join(" ")).toMatch(
+        /melhor amigo/i,
+      );
+      expect(numbers.errors).toEqual([]);
+      expect(numbers.trainerBuild.companions).toHaveLength(2);
+      expect(
+        withTraining({
+          training: "intensive",
+          trainerTricks: [{ companion: 0, id: "wings" }],
+        }).valid,
+      ).toBe(false);
+    });
+
+    test("Poder de raça no lugar do poder de classe", () => {
+      const run = (power, trainedSkills = []) =>
+        validateCharacterProgression({
+          levels: [
+            { classId: "warrior" },
+            { classId: "warrior", power: { type: "race", ...power } },
+          ],
+          attributes: { constitution: 1, dexterity: 1 },
+          raceId: "kobold",
+          raceChoices: {
+            flockTalents: ["amontoados", "ex-familiar"],
+            powerOptions: { "ex-familiar": { familiarId: "owl" } },
+          },
+          trainedSkills,
+        }).errors.join(" ");
+      const borrow = {
+        id: "diferentao",
+        options: { powerRef: "barbarian:frightening-shout" },
+      };
+
+      expect(run({ id: "amontoados" })).toMatch(/já foi escolhido/);
+      expect(run(borrow, ["intimidation"])).toBe("");
+      expect(run(borrow)).toMatch(/Pré-requisitos não atendidos/);
+    });
+
+    test("Ex-Familiar aplica PM e o benefício do familiar na ficha", () => {
+      const run = (secondTalent, familiarId) =>
+        validateCharacterProgression({
+          levels: [{ classId: "warrior" }],
+          attributes: { constitution: 0, dexterity: 0, charisma: 3 },
+          raceId: "kobold",
+          raceChoices: {
+            flockTalents: ["amontoados", secondTalent],
+            powerOptions: { "ex-familiar": { familiarId } },
+          },
+        });
+      const owl = run("ex-familiar", "owl");
+
+      expect(owl.stats.maximumMana).toBe(
+        run("organizadinhos").stats.maximumMana + 2,
+      );
+      expect(run("ex-familiar", "cat").skillScores.stealth).toBe(
+        owl.skillScores.stealth + 2,
+      );
+      expect(run("ex-familiar", "toad").stats.maximumHitPoints).toBe(
+        owl.stats.maximumHitPoints + 3,
+      );
+      // Sem classe conjuradora, usa Carisma (3) no lugar de Constituição (0).
+      expect(run("ex-familiar", "rat").skillScores.fortitude).toBe(
+        owl.skillScores.fortitude + 3,
+      );
+    });
+
+    test("Com PV por nível da origem", () => {
+      const hitPoints = (originId, count) =>
+        progress({ originId, count }).stats.maximumHitPoints;
+      expect(hitPoints("insurgente-tapistano", 1)).toBe(hitPoints(null, 1) + 3);
+      expect(hitPoints("insurgente-tapistano", 4)).toBe(hitPoints(null, 4) + 6);
+    });
+
+    test("Com Defesa, PM e deslocamento da origem", () => {
+      const base = progress().stats;
+      const squire = progress({ originId: "escudeiro-da-luz" }).stats;
+      expect(squire.defense).toBe(base.defense + 2);
+      expect(squire.maximumMana).toBe(base.maximumMana + 3);
+      expect(
+        progress({ originId: "explorador-de-ruinas" }).stats.movement.land,
+      ).toBe(base.movement.land + 3);
+    });
+
+    test("Com o poder de classe da Futura Lenda repetido num nível", () => {
+      const levels = [
+        { classId: "warrior" },
+        { classId: "warrior", power: { type: "class", id: "grazing-blow" } },
+      ];
+      const repeated = progress({
+        levels,
+        originId: "futura-lenda",
+        originSelections: { classPower: "warrior:grazing-blow" },
+      });
+      expect(progress({ levels }).valid).toBe(true);
+      expect(repeated.valid).toBe(false);
+    });
+
+    test("Com poder de classe do Cosmopolita e menos de 2 níveis na classe", () => {
+      const errors = (count) =>
+        progress({
+          count,
+          originId: "cosmopolita",
+          originSelections: { classPower: "warrior:grazing-blow" },
+        }).errors.join(" ");
+      expect(errors(1)).toMatch(/pelo menos 2 níveis/);
+      expect(errors(2)).not.toMatch(/Cosmopolita/);
+    });
+
+    test("Com perícias de sobra num parceiro que voltou a iniciante", () => {
+      const result = progress({
+        partners: [
+          { id: "ajudante", skills: ["medicine", "deception", "performance"] },
+        ],
+      });
+      expect(result.errors).toEqual([]);
+      expect(result.partnerEntries[0].skills).toEqual([
+        "medicine",
+        "deception",
+      ]);
+    });
+
+    test("Com Defesa e resistência do guardião conforme o nível", () => {
+      const difference = (count) => {
+        const partner = progress({
+          count,
+          partners: [{ id: "guardiao", skills: [] }],
+        });
+        const base = progress({ count });
+        return [
+          partner.stats.defense - base.stats.defense,
+          partner.skillScores.fortitude - base.skillScores.fortitude,
+        ];
+      };
+      expect(difference(1)).toEqual([2, 0]);
+      expect(difference(15)).toEqual([4, 2]);
+    });
+
+    test("Com montaria desmontada e montada", () => {
+      const defense = (
+        mounted,
+        partners = [{ id: "cao-de-caca", skills: [], mounted }],
+      ) => progress({ count: 7, partners }).stats.defense;
+      expect(defense(false)).toBe(defense(false, []));
+      expect(defense(true)).toBe(defense(false) + 2);
+    });
+
+    test("Com mais parceiros que o limite", () => {
+      expect(
+        progress({
+          partners: [
+            { id: "guardiao", skills: [] },
+            { id: "medico", skills: [] },
+          ],
+        }).errors.join(" "),
+      ).toMatch(/Parceiros: o limite é 1/);
+    });
+
+    test("Com o alikunhá concedido pela origem", () => {
+      const without = progress({ originId: "emissario-ubaneri" });
+      const chosen = progress({
+        originId: "emissario-ubaneri",
+        originPartners: { alikunha: { choice: "light:guardiao" } },
+      });
+      expect(without.errors.join(" ")).toMatch(/alikunhá/);
+      expect(chosen.errors.join(" ")).not.toMatch(/alikunhá/);
+      expect(chosen.stats.defense - progress().stats.defense).toBe(2);
+    });
+
+    test("Com o companheiro animal do druida", () => {
+      const power = {
+        type: "class",
+        id: "animal-companion",
+        options: { companionType: "guardian" },
+      };
+      const plain = progress({ classId: "druid", count: 2 });
+      const result = progress({
+        levels: [{ classId: "druid" }, { classId: "druid", power }],
+        grantedPartners: {},
+      });
+      expect(result.partnerEntries).toEqual([
+        expect.objectContaining({ id: "guardiao" }),
+      ]);
+      expect(result.stats.defense - plain.stats.defense).toBe(2);
+      expect(result.errors.join(" ")).not.toMatch(/Parceiros/);
+    });
+
+    test("Com a magia divina da linhagem abençoada", () => {
+      const result = runBlessed([{ classId: "arcanist" }]);
+      expect(result.errors).toEqual([]);
+      expect(result.knownSpellIds).toContain(divineSpell);
+    });
+
+    test("Com o poder concedido da linhagem abençoada a partir do 2º nível", () => {
+      expect(
+        runBlessed([{ classId: "arcanist" }]).bloodlineGrantedPowerIds,
+      ).toEqual([]);
+      expect(
+        runBlessed([{ classId: "arcanist" }, { classId: "arcanist" }])
+          .bloodlineGrantedPowerIds,
+      ).toEqual([blessedPower]);
+    });
+
+    test("Com +1 em Sabedoria pela herança superior", () => {
+      const levels = Array.from({ length: 13 }, () => ({
+        classId: "arcanist",
+      }));
+      levels[6].power = { type: "class", id: "improved-heritage" };
+      expect(runBlessed(levels).effectiveAttributes.wisdom).toBe(1);
+      levels[12].power = { type: "class", id: "superior-heritage" };
+      expect(runBlessed(levels).effectiveAttributes.wisdom).toBe(2);
+    });
+
+    test("Com devoção exigida do Ermitão e recusada ao Usurpador", () => {
+      const errors = (classId, extra) =>
+        progress({ classId, ...extra }).errors.join(" ");
+      expect(errors("hermit")).toMatch(/devoção a uma divindade/);
+      expect(errors("hermit", { worshipArton: true })).not.toMatch(
+        /devoção a uma divindade/,
+      );
+      expect(errors("usurper", { worshipPantheon: true })).toMatch(/Usurpador/);
+    });
+
+    test("Com variante e classe básica juntas", () => {
+      expect(
+        progress({
+          levels: [{ classId: "duelist" }, { classId: "buccaneer" }],
+        }).errors.join(" "),
+      ).toMatch(/variante de Bucaneiro/);
+    });
+
+    test("Sem a escolha de característica da variante", () => {
+      const errors = (featureChoices) =>
+        progress({
+          levels: [
+            { classId: "duelist" },
+            { classId: "duelist", featureChoices },
+          ],
+        }).errors.join(" ");
+      expect(errors(undefined)).toMatch(/Escola de Duelo/);
+      expect(errors({ duelSchool: "classic" })).not.toMatch(/Escola de Duelo/);
     });
   });
 });

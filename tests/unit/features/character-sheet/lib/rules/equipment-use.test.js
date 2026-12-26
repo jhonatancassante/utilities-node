@@ -1,3 +1,4 @@
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import {
   calculateEquipmentEffects,
   describeEquipmentUse,
@@ -7,23 +8,24 @@ import {
 import { calculateEquipmentLoad } from "@/features/character-sheet/lib/rules/equipment.js";
 
 const worn = (id) => ({ type: "item", id, quantity: 1, inUse: true });
+const armorById = (id) => armors.find((armor) => armor.id === id);
 
 describe("features/character-sheet/lib/rules/equipment-use.js", () => {
   describe(".reduceDamageStep()", () => {
-    test("Reduz o dado em um passo", () => {
+    test("Com um e com dois passos", () => {
       expect(reduceDamageStep("1d4")).toBe("1d3");
       expect(reduceDamageStep("1d6")).toBe("1d4");
       expect(reduceDamageStep("1d12", 2)).toBe("1d8");
     });
 
-    test("Não passa do menor passo e ignora dados desconhecidos", () => {
+    test("Com o menor passo e com dado desconhecido", () => {
       expect(reduceDamageStep("1")).toBe("1");
       expect(reduceDamageStep("2d4")).toBeNull();
     });
   });
 
   describe(".getItemUseSlot()", () => {
-    test("Identifica itens vestidos, empunhados e armas", () => {
+    test("Com item vestido, item empunhado e arma", () => {
       expect(getItemUseSlot({ type: "item", id: "bandana" })).toEqual({
         slot: "worn",
         hands: 1,
@@ -38,16 +40,23 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       });
     });
 
-    test("Itens sem benefício mecânico não entram nos limites", () => {
+    test("Com item sem benefício mecânico", () => {
       expect(
         getItemUseSlot({ type: "item", id: "traveler-clothes" }),
       ).toBeNull();
       expect(getItemUseSlot({ type: "item", id: "rope" })).toBeNull();
     });
+
+    test("Com item geral encantado", () => {
+      const slot = (id) =>
+        getItemUseSlot({ type: "item", id, enchantmentIds: ["singing"] });
+      expect(slot("traveler-clothes")).toEqual({ slot: "worn", hands: 1 });
+      expect(slot("rope")).toEqual({ slot: "held", hands: 1 });
+    });
   });
 
   describe(".calculateEquipmentEffects()", () => {
-    test("Soma bônus de perícia e resistência de itens vestidos em uso", () => {
+    test("Com itens vestidos em uso", () => {
       const result = calculateEquipmentEffects({
         equipment: { items: [worn("bandana"), worn("heavy-cape")] },
       });
@@ -60,7 +69,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       });
     });
 
-    test("Ignora itens que não estão marcados como em uso", () => {
+    test("Com item que não está em uso", () => {
       const result = calculateEquipmentEffects({
         equipment: { items: [{ type: "item", id: "bandana", quantity: 1 }] },
       });
@@ -69,7 +78,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       expect(result.wornCount).toBe(0);
     });
 
-    test("O quinto item vestido não concede benefício", () => {
+    test("Com o quinto item vestido", () => {
       const items = [
         "bandana",
         "puffy-shirt",
@@ -84,7 +93,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       expect(result.warnings).toHaveLength(1);
     });
 
-    test("Costas Largas libera um quinto item vestido", () => {
+    test("Com Costas Largas e o quinto item vestido", () => {
       const items = [
         "bandana",
         "puffy-shirt",
@@ -101,7 +110,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       expect(result.warnings).toEqual([]);
     });
 
-    test("Símbolo sagrado só vale para devotos", () => {
+    test("Com item que exige devoção", () => {
       const equipment = { items: [worn("holy-symbol")] };
 
       expect(calculateEquipmentEffects({ equipment }).skillBonuses).toEqual({});
@@ -110,7 +119,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       ).toEqual({ fortitude: 1, reflexes: 1, will: 1 });
     });
 
-    test("Chapéu arcano dá +1 PM apenas a arcanistas", () => {
+    test("Com PM só para as classes do item", () => {
       const equipment = { items: [worn("arcane-hat")] };
 
       expect(
@@ -123,7 +132,83 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       ).toBe(0);
     });
 
-    test("Mais de duas mãos ocupadas é erro", () => {
+    test("Com item que só vale para clérigo ou frade", () => {
+      const equipment = {
+        items: [
+          { type: "item", id: "ecclesiastical-ring", quantity: 1, inUse: true },
+          { type: "item", id: "draconic-bones", quantity: 1, inUse: true },
+        ],
+      };
+      const cleric = calculateEquipmentEffects({
+        equipment,
+        classIds: ["cleric"],
+      });
+      const warrior = calculateEquipmentEffects({
+        equipment,
+        classIds: ["warrior"],
+      });
+
+      expect(cleric.skillBonuses).toMatchObject({
+        diplomacy: -1,
+        intimidation: 5,
+      });
+      expect(warrior.skillBonuses).toMatchObject({
+        diplomacy: -2,
+        intimidation: 4,
+      });
+    });
+
+    test("Com item litúrgico usado por devoto e por outro personagem", () => {
+      const effects = (deityId) =>
+        calculateEquipmentEffects({
+          equipment: { items: [worn("diaphanous-veil")] },
+          deityId,
+          hasDeity: true,
+        });
+      expect(effects("marah")).toMatchObject({
+        attributeBonuses: { charisma: 1 },
+        defenseBonus: 2,
+        skillBonuses: { reflexes: 2 },
+      });
+      expect(effects("khalmyr")).toMatchObject({
+        attributeBonuses: {},
+        defenseBonus: 0,
+        skillBonuses: { reflexes: 2 },
+      });
+    });
+
+    test("Com item em posse do devoto, sem estar em uso", () => {
+      const effects = (id, deityId) =>
+        calculateEquipmentEffects({
+          equipment: { items: [{ ...worn(id), inUse: false }] },
+          deityId,
+          hasDeity: true,
+        });
+      expect(effects("posthumous-pyre", "thyatis").attributeBonuses).toEqual({
+        wisdom: 1,
+      });
+      expect(effects("posthumous-pyre", "marah").attributeBonuses).toEqual({});
+      expect(effects("generosity-wand", "wynna").combat.damageReduction).toBe(
+        5,
+      );
+    });
+
+    test("Com efeitos próprios da armadura", () => {
+      const effects = (id) =>
+        calculateEquipmentEffects({ armor: armorById(id) });
+      expect(effects("stone-armor").combat.damageReduction).toBe(2);
+      expect(effects("lead-armor").combat.magicResistance).toBe(2);
+      expect(effects("coin-mail").skillBonuses.diplomacy).toBe(2);
+    });
+
+    test("Com escudo que ocupa as duas mãos", () => {
+      expect(
+        calculateEquipmentEffects({ shield: armorById("wicker-shield") })
+          .handsUsed,
+      ).toBe(2);
+    });
+
+    test("Com mais de duas mãos ocupadas", () => {
       const result = calculateEquipmentEffects({
         equipment: {
           items: [
@@ -137,146 +222,12 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       expect(result.errors[0]).toContain("3 mãos");
     });
 
-    test("Casaco longo impõe penalidade de armadura de -2", () => {
+    test("Com item que impõe penalidade de armadura", () => {
       const result = calculateEquipmentEffects({
         equipment: { items: [worn("long-coat")] },
       });
 
       expect(result.armorPenalty).toBe(-2);
-    });
-  });
-
-  describe(".calculateEquipmentLoad()", () => {
-    const load = (equipment) =>
-      calculateEquipmentLoad({
-        attributes: { strength: 0, intelligence: 0 },
-        equipment: { items: [], ...equipment },
-      });
-
-    test("Adamante: RD 2 em armadura leve e RD 5 em pesada", () => {
-      expect(
-        load({ armorId: "leather-armor", armorMaterialId: "adamant" })
-          .combatEffects.damageReduction,
-      ).toBe(2);
-      expect(
-        load({ armorId: "full-plate", armorMaterialId: "adamant" })
-          .combatEffects.damageReduction,
-      ).toBe(5);
-    });
-
-    test("Efeitos de armadura e escudo são cumulativos", () => {
-      const result = load({
-        armorId: "leather-armor",
-        armorMaterialId: "ruby-steel",
-        shieldId: "light-shield",
-        shieldMaterialId: "ruby-steel",
-      });
-
-      expect(result.combatEffects.ignoreExtraDamageChance).toBe(50);
-    });
-
-    test("Gelo eterno: redução de fogo", () => {
-      expect(
-        load({ armorId: "full-plate", armorMaterialId: "eternal-ice" })
-          .combatEffects.damageReductionByType,
-      ).toEqual({ fire: 10 });
-    });
-
-    test("Madeira Tollon no escudo leve: resistência a magia +2", () => {
-      expect(
-        load({ shieldId: "light-shield", shieldMaterialId: "tollon-wood" })
-          .combatEffects.magicResistance,
-      ).toBe(2);
-    });
-
-    test("Matéria Vermelha: falha de ataque e -2 em perícias de Carisma, exceto Intimidação", () => {
-      const result = load({
-        armorId: "full-plate",
-        armorMaterialId: "red-matter",
-      });
-
-      expect(result.combatEffects.attackFailureChance).toBe(25);
-      expect(result.skillPenalties.diplomacy).toBe(-2);
-      expect(result.skillPenalties.intimidation).toBeUndefined();
-    });
-
-    test("Mitral: reduz penalidade, limita Destreza na pesada e reduz espaços", () => {
-      const light = load({
-        armorId: "studded-leather",
-        armorMaterialId: "mithral",
-      });
-      const heavy = load({
-        armorId: "full-plate",
-        armorMaterialId: "mithral",
-      });
-
-      expect(light.armorPenalty).toBe(0);
-      expect(heavy.armorPenalty).toBe(-3);
-      expect(heavy.maxDexterityInHeavyArmor).toBe(2);
-      expect(light.maxDexterityInHeavyArmor).toBeNull();
-      expect(heavy.carriedSpaces).toBe(4);
-    });
-
-    test("Material incompatível gera erro", () => {
-      const result = load({
-        armorId: "leather-armor",
-        armorMaterialId: "tollon-wood",
-      });
-
-      expect(result.errors.join(" ")).toContain("Madeira Tollon");
-    });
-  });
-
-  describe(".calculateEquipmentLoad() — limites de carga", () => {
-    const base = { attributes: { strength: 0, intelligence: 3 } };
-
-    test("Cada mil moedas ocupam 1 espaço", () => {
-      const result = calculateEquipmentLoad({
-        ...base,
-        equipment: { items: [], coins: 2500 },
-      });
-
-      expect(result.carriedSpaces).toBe(2);
-    });
-
-    test("Costas Largas e Inventário Organizado aumentam a capacidade", () => {
-      const result = calculateEquipmentLoad({
-        ...base,
-        equipment: { items: [] },
-        generalPowerIds: ["costas-largas", "inventario-organizado"],
-      });
-
-      expect(result.carryingCapacity).toBe(10 + 5 + 3);
-    });
-
-    test("Inventário Organizado reduz itens de meio espaço para um quarto", () => {
-      const items = [{ type: "item", id: "acid", quantity: 4 }];
-
-      expect(
-        calculateEquipmentLoad({ ...base, equipment: { items } }).carriedSpaces,
-      ).toBe(2);
-      expect(
-        calculateEquipmentLoad({
-          ...base,
-          equipment: { items },
-          generalPowerIds: ["inventario-organizado"],
-        }).carriedSpaces,
-      ).toBe(1);
-    });
-
-    test("Arma de mitral ocupa 1 espaço a menos (mínimo 1)", () => {
-      const items = [
-        {
-          type: "weapon",
-          id: "greatsword",
-          quantity: 1,
-          materialId: "mithral",
-        },
-        { type: "weapon", id: "longsword", quantity: 1, materialId: "mithral" },
-      ];
-      const result = calculateEquipmentLoad({ ...base, equipment: { items } });
-
-      expect(result.carriedSpaces).toBe(1 + 1);
     });
   });
 
@@ -286,7 +237,11 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       equipment: { shieldId: "heavy-shield", items: [] },
     });
 
-    test("Descreve o ataque com escudo conforme a proficiência", () => {
+    test("Sem carga calculada", () => {
+      expect(describeEquipmentUse()).toEqual([]);
+    });
+
+    test("Com e sem proficiência para atacar com o escudo", () => {
       const equipment = { items: [] };
 
       expect(
@@ -301,7 +256,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       ).toContain("proficiência em armas marciais");
     });
 
-    test("Funda sem pedras tem o dano reduzido em um passo", () => {
+    test("Com funda com e sem pedras", () => {
       const sling = { type: "weapon", id: "sling", quantity: 1 };
       const noStones = describeEquipmentUse({
         load,

@@ -64,7 +64,24 @@ describe("DELETE /api/v1/certificates/bulk", () => {
     });
   });
 
-  describe("Usuário com a feature delete:certificate", () => {
+  describe("Usuário padrão", () => {
+    test("Sem a feature correspondente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+      const ids = await createCertificateRows(1);
+
+      const response = await deleteBulk(session.token, { ids });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "delete:certificate".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
     test("Excluindo certidões em lote", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "delete:certificate",
@@ -104,13 +121,15 @@ describe("DELETE /api/v1/certificates/bulk", () => {
       });
     });
 
-    test("Com certidão inexistente", async () => {
+    test("Com uma certidão inexistente, sem excluir as demais", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "delete:certificate",
       ]);
 
+      const [existingId] = await createCertificateRows(1);
+
       const response = await deleteBulk(session.token, {
-        ids: ["00000000-0000-4000-8000-000000000000"],
+        ids: [existingId, "00000000-0000-4000-8000-000000000000"],
       });
       expect(response.status).toBe(404);
 
@@ -121,6 +140,12 @@ describe("DELETE /api/v1/certificates/bulk", () => {
         action: "Atualize a listagem e confira os registros selecionados.",
         status_code: 404,
       });
+
+      const remaining = await database.query({
+        text: "SELECT id FROM certificates WHERE id = $1 AND deleted_at IS NULL;",
+        values: [existingId],
+      });
+      expect(remaining.rowCount).toBe(1);
     });
   });
 });

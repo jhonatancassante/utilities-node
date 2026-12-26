@@ -4,7 +4,7 @@ Nova implementação dos meus utilitários de trabalho, originalmente desenvolvi
 
 **Aplicação publicada:** <https://utilities-node.vercel.app>
 
-> **Status do projeto: em construção.** A aplicação possui uma página inicial com painel de uso, um catálogo de ferramentas em `/tools`, uma página de status e uma API com cadastro e ativação de usuários, autenticação por sessões, autorização baseada em _features_, consulta e execução de migrations. As nove ferramentas atualmente registradas no catálogo estão disponíveis: Gerador de QR Code, Divisor e Unificador de PDF, conversores de CSV para JSON, JSON para CSV e TXT para CSV, Conversor de Arquivos para Markdown, Testador de CPF e Gerador de AR e Etiquetas. Outros utilitários serão implementados gradualmente.
+> **Status do projeto: em construção.** A aplicação possui uma página inicial com painel de uso, um catálogo de ferramentas em `/tools`, uma página de status e uma API com cadastro e ativação de usuários, autenticação por sessões, autorização baseada em _features_, consulta e execução de migrations. Todas as ferramentas registradas no catálogo estão disponíveis: Gerador de QR Code, Divisor e Unificador de PDF, conversores de CSV para JSON, JSON para CSV e TXT para CSV, Conversor de Arquivos para Markdown, Testador de CPF, Gerador de AR e Certidão de Valor Venal. Outros utilitários serão implementados gradualmente.
 
 ## Sumário
 
@@ -29,7 +29,7 @@ Nova implementação dos meus utilitários de trabalho, originalmente desenvolvi
 
 O que existe hoje:
 
-- Página inicial em `pages/index.js`, com tema claro e escuro, atalhos para ferramentas e aplicações e um painel de uso com números agregados (certidões por mês, ferramentas mais usadas, usuários e cartas do Pokémon TCG Pocket). A tela antiga "Em construção" está guardada em `components/UnderConstruction`.
+- Página inicial em `pages/index.js`, com tema claro e escuro, atalhos para ferramentas e aplicações e um painel de uso com números agregados (certidões por mês, ferramentas mais usadas, usuários, fichas de personagem e cartas do Pokémon TCG Pocket). A tela antiga "Em construção" está guardada em `components/UnderConstruction`.
 - Catálogo de ferramentas em `/tools`, com registro centralizado em `configs/tools.js` e indicação dos recursos disponíveis e planejados.
 - Gerador de QR Code em `/tools/qr-code`, com personalização de cores e download em PNG. A geração e a captura da imagem são realizadas no navegador.
 - Divisor de PDF em `/tools/pdf-splitter`, que extrai um intervalo de páginas de um ou mais PDFs (resultado em PDF ou ZIP). O processamento é realizado no navegador.
@@ -42,9 +42,9 @@ O que existe hoje:
 - Gerador de AR e Etiquetas em `/tools/ar-generator`, que cadastra destinatários e remetente, consulta CEP e localidades, e gera ARs e etiquetas em PDF A4 com código de barras Code 128. O processamento do PDF é realizado no navegador; a conferência visual e a impressão em escala real continuam sendo verificações práticas recomendadas.
 - Certidão de Valor Venal em `/tools/certificates` (exige `read:certificate`): cálculo do valor venal por imóvel e ano, emissão, edição, exclusão e geração do PDF no navegador.
 - Criador de personagens de Tormenta20 em `/entertainment/character-sheet`: criação passo a passo, evolução de níveis, exportação e importação em JSON, PDF resumido e completo, e personagens salvos na conta (até 10). Consulte o [guia do criador de personagens](docs/criador-de-personagens.md), inclusive a situação de licença.
-- Entretenimento em `/entertainment`: Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`, com cartas da Scryfall) e Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`, exige login e `read:pocket_collection`), com catálogo lido do PocketDecks.
+- Entretenimento em `/entertainment`: Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`, com cartas da Scryfall) e Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`, exige login e `read:pocket_collection`), com catálogo lido do PocketDecks. Também há o Criador de Personagens de Tormenta20 (`/entertainment/character-sheet`), descrito no [guia próprio](docs/criador-de-personagens.md).
 - Cadastro, ativação, login em dois fatores (código por e-mail), recuperação de senha (`/login/recover`) e perfil (`/perfil`, com foto).
-- Painel administrativo em `/admin`: usuários (dados, features, banimento e suspensão), features, migrations, auditoria, valores venais, imóveis (com importação em lotes) e cargos.
+- Painel administrativo em `/admin`: usuários (dados, features, banimento e suspensão), features, migrations, auditoria, valores venais, imóveis (com importação em lotes), cargos, uso do site e atalho para o status do sistema.
 - Página `/diario-oficial/edicao-0012026`, com visualização no navegador e opção para baixar a edição 001/2026 do Diário Oficial. A página utiliza `noindex, nofollow`.
 - Página `/status`, com painel de monitoramento do banco de dados e atualização automática a cada 5 segundos.
 - `GET /api/v1/status`: consulta a saúde do banco. A versão do PostgreSQL só é incluída para usuários com a feature `read:status:all`.
@@ -55,7 +55,7 @@ O que existe hoje:
 - `PATCH /api/v1/activations/{token_id}`: ativa o cadastro por meio de um token válido, de uso único e com validade de 15 minutos.
 - `GET` e `PATCH /api/v1/users/{username}`: consulta dados públicos e atualiza usuários conforme as permissões.
 - `POST` e `DELETE /api/v1/sessions`: inicia o login (envia o código por e-mail) e encerra sessões.
-- `POST /api/v1/login-codes/[login_code_id]`: confirma o código e cria a sessão.
+- `POST /api/v1/login-codes/{login_code_id}`: confirma o código e cria a sessão.
 - `GET /api/v1/user`: consulta os dados do usuário autenticado e renova a sessão.
 - Ambiente local com PostgreSQL e Mailcatcher em Docker, testes de integração, lint, hooks de commit, verificação de segredos e GitHub Actions.
 
@@ -118,41 +118,42 @@ O arquivo `.env.development` não é versionado: crie-o a partir do `.env.exampl
 npm test
 ```
 
-O comando sobe os serviços, inicia o Next.js e executa o Jest em sequência (`--runInBand`). Ao final, o `posttest` interrompe os containers.
+O comando sobe os serviços, inicia o Next.js e executa o Jest em sequência (`--runInBand`). Quando todos os testes passam, o `posttest` interrompe os containers. Se algum falhar, eles continuam ativos: use `npm run services:stop`.
 
 Para executar os testes continuamente, mantenha o ambiente ativo com `npm run dev` em um terminal e rode `npm run test:watch` em outro.
 
-**Atenção:** os testes apagam e recriam o schema `public` do banco configurado no ambiente de teste. Nunca aponte as variáveis de teste para um banco com dados que devam ser preservados.
+**Atenção:** os testes apagam e recriam o schema `public` do banco configurado em `.env.test`, que é o **mesmo banco local** do `.env.example`: rodar `npm test` ou `npm run test:watch` apaga os dados de desenvolvimento. O `.env.development` também precisa existir, porque os containers e o `next dev` usam esse arquivo. Nunca aponte as variáveis de teste para um banco com dados que devam ser preservados.
 
 ## Scripts disponíveis
 
-| Script                                | Descrição                                                            |
-| ------------------------------------- | -------------------------------------------------------------------- |
-| `npm run dev`                         | Inicia o ambiente completo e encerra os serviços ao sair             |
-| `npm run dev:raw`                     | Sobe serviços, aguarda o banco, aplica migrations e inicia o Next.js |
-| `npm test`                            | Sobe serviços e servidor, executa Jest e para os serviços            |
-| `npm run test:watch`                  | Jest em modo contínuo; exige banco e servidor em execução            |
-| `npm run test:coverage`               | Executa Jest com cobertura e gera relatórios em `coverage/`          |
-| `npm run services:up`                 | Sobe PostgreSQL e Mailcatcher                                        |
-| `npm run services:stop`               | Para os containers, mantendo-os criados                              |
-| `npm run services:down`               | Para e remove os containers                                          |
-| `npm run services:wait:database`      | Aguarda o PostgreSQL aceitar conexões                                |
-| `npm run migrations:create -- <nome>` | Cria uma migration em `infra/migrations`                             |
-| `npm run migrations:up`               | Aplica migrations pendentes no banco local                           |
-| `npm run migrations:up:dry`           | Simula a aplicação das migrations                                    |
-| `npm run build`                       | Gera o build de produção                                             |
-| `npm run lint:prettier:check`         | Verifica a formatação                                                |
-| `npm run lint:prettier:fix`           | Corrige a formatação                                                 |
-| `npm run lint:eslint:check`           | Executa o ESLint sem aceitar avisos                                  |
-| `npm run secrets:scan`                | Procura segredos nos arquivos do projeto                             |
-| `npm run secrets:history`             | Procura segredos no histórico Git                                    |
-| `npm run commit`                      | Abre o assistente Commitizen                                         |
+| Script                                | Descrição                                                                  |
+| ------------------------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`                         | Inicia o ambiente completo e encerra os serviços ao sair                   |
+| `npm run dev:raw`                     | Sobe serviços, aguarda o banco, aplica migrations e inicia o Next.js       |
+| `npm test`                            | Sobe serviços e servidor, executa Jest e, se tudo passar, para os serviços |
+| `npm run test:watch`                  | Jest em modo contínuo; exige banco e servidor em execução                  |
+| `npm run test:coverage`               | Executa Jest com cobertura e gera relatórios em `coverage/`                |
+| `npm run services:up`                 | Sobe PostgreSQL e Mailcatcher                                              |
+| `npm run services:stop`               | Para os containers, mantendo-os criados                                    |
+| `npm run services:down`               | Para e remove os containers                                                |
+| `npm run services:wait:database`      | Aguarda o PostgreSQL aceitar conexões                                      |
+| `npm run migrations:create -- <nome>` | Cria uma migration em `infra/migrations`                                   |
+| `npm run migrations:up`               | Aplica migrations pendentes no banco local                                 |
+| `npm run migrations:up:dry`           | Simula a aplicação das migrations                                          |
+| `npm run build`                       | Gera o build de produção                                                   |
+| `npm run lint:prettier:check`         | Verifica a formatação                                                      |
+| `npm run lint:prettier:fix`           | Corrige a formatação                                                       |
+| `npm run lint:eslint:check`           | Executa o ESLint sem aceitar avisos                                        |
+| `npm run secrets:scan`                | Procura segredos nos arquivos do projeto                                   |
+| `npm run secrets:history`             | Procura segredos no histórico Git                                          |
+| `npm run commit`                      | Abre o assistente Commitizen                                               |
 
 ## Estrutura de pastas
 
 ```text
 .
-├── .github/workflows/    # Workflows de lint, testes e Gitleaks
+├── .devcontainer/        # Ambiente do GitHub Codespaces
+├── .github/workflows/    # Workflows de lint, testes (Jest, build e pytest) e Gitleaks
 ├── .husky/               # Hooks pre-commit e commit-msg
 ├── components/           # Componentes compartilhados da interface
 ├── configs/              # Metadados do site e registros de ferramentas, entretenimento e seções do admin
@@ -162,15 +163,16 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 ├── infra/
 │   ├── compose.yaml      # PostgreSQL e Mailcatcher
 │   ├── controller.js     # Middlewares, autorização e tratamento de erros
-│   ├── database.js       # Conexão e consultas PostgreSQL
+│   ├── database.js       # Pool de conexões, consultas e transações PostgreSQL
 │   ├── email.js          # Envio de e-mails com Nodemailer
 │   ├── errors.js         # Classes de erro
 │   ├── migrations/       # Histórico de alterações do banco
-│   └── scripts/          # Inicialização e gerenciamento dos serviços
+│   ├── scripts/          # Inicialização e gerenciamento dos serviços
+│   └── webserver.js      # Origem dos links enviados por e-mail
 ├── lib/
 │   ├── client/           # Código do navegador (cliente HTTP, sessão, ativação, download de arquivos)
-│   ├── server/           # Utilitários do servidor (helpers de registros, Cloudinary)
-│   └── shared/           # Código usado no navegador e no servidor (validação de usuário)
+│   ├── server/           # Utilitários do servidor (helpers de registros, paginação, sessão, atualização de usuário, tíquete do MarkItDown, cache, Cloudinary)
+│   └── shared/           # Código usado no navegador e no servidor (validação de usuário, valores venais, pesquisa sem acentos, decimais)
 ├── models/               # Regras de negócio e acesso aos dados
 ├── pages/
 │   ├── api/v1/           # Endpoints versionados da API
@@ -179,6 +181,8 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 │   ├── admin/            # Painel administrativo
 │   ├── entertainment/    # Aplicações de entretenimento
 │   └── ...               # Demais páginas da interface
+├── public/               # Arquivos estáticos (imagens, PDF do Diário Oficial)
+├── services/markitdown/  # Serviço Python (FastAPI) do Conversor de Arquivos para Markdown
 ├── styles/               # Estilos globais e compartilhados
 └── tests/
     ├── integration/      # Testes da API, infraestrutura e fluxos
@@ -188,55 +192,67 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 
 ## Variáveis de ambiente
 
-| Variável                                                                              | Uso                                                       |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | Conexão local e configuração do container PostgreSQL      |
-| `DATABASE_URL`                                                                        | Conexão PostgreSQL em preview e produção                  |
-| `PASSWORD_PEPPER`                                                                     | Segredo usado no processamento das senhas                 |
-| `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`                                                  | Host e porta SMTP                                         |
-| `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD`                                              | Credenciais SMTP; podem ficar vazias no Mailcatcher local |
-| `CLOUDINARY_CLOUD_NAME`                                                               | Identificação do ambiente Cloudinary                      |
-| `CLOUDINARY_API_KEY`                                                                  | Chave de API usada exclusivamente no servidor             |
-| `CLOUDINARY_API_SECRET`                                                               | Segredo de API usado exclusivamente no servidor           |
+| Variável                                                                              | Uso                                                                                        |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | Conexão local e configuração do container PostgreSQL                                       |
+| `DATABASE_URL`                                                                        | Conexão PostgreSQL em preview e produção                                                   |
+| `PASSWORD_PEPPER`                                                                     | Segredo usado nos hashes das senhas e dos códigos de acesso                                |
+| `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`                                                  | Host e porta SMTP                                                                          |
+| `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASSWORD`                                              | Credenciais SMTP; podem ficar vazias no Mailcatcher local                                  |
+| `CLOUDINARY_CLOUD_NAME`                                                               | Identificação do ambiente Cloudinary                                                       |
+| `CLOUDINARY_API_KEY`                                                                  | Chave de API usada exclusivamente no servidor                                              |
+| `CLOUDINARY_API_SECRET`                                                               | Segredo de API usado exclusivamente no servidor                                            |
+| `CLOUDINARY_PROFILE_PHOTOS_FOLDER`                                                    | Pasta das fotos de perfil no Cloudinary (ex.: `user_photos`); obrigatória para enviar foto |
+| `NEXT_PUBLIC_MARKITDOWN_API_URL`                                                      | Endereço do serviço de conversão para Markdown                                             |
+| `MARKITDOWN_SIGNING_SECRET`                                                           | Segredo (32+ caracteres) dos tíquetes de envio; o mesmo valor no serviço                   |
+| `MARKITDOWN_MONTHLY_QUOTA_MB`                                                         | Cota mensal do conversor em MB (padrão 800)                                                |
 
 Em `development` e `test`, o banco usa as variáveis `POSTGRES_*`. Nos demais ambientes, usa `DATABASE_URL` com `sslmode=verify-full`. A aplicação exige `PASSWORD_PEPPER` para criar ou comparar senhas.
 
 No ambiente local, o Mailcatcher recebe SMTP na porta `1025` e apresenta as mensagens em <http://localhost:1080>. Em produção, configure as variáveis SMTP com os dados do provedor de e-mail. O transporte usa conexão segura quando `NODE_ENV=production`.
 
-A origem dos links de ativação é definida em `infra/webserver.js`: localmente é `http://localhost:3000`, em preview usa `VERCEL_URL` e em produção usa o domínio configurado no código.
+A origem dos links enviados por e-mail (ativação, recuperação de senha e troca de e-mail) é definida em `infra/webserver.js`: localmente é `http://localhost:3000`, em preview usa `VERCEL_URL` e em produção usa o domínio configurado no código.
 
-As fotos de perfil são opcionais e usam o Cloudinary. Configure as três variáveis acima no `.env.development` e também no ambiente de produção. Nunca utilize o prefixo `NEXT_PUBLIC_` nessas credenciais. São aceitos JPEG, PNG e WebP estáticos, com até 2 MB e dimensões entre 128×128 e 2048×2048 pixels. Antes do envio, a interface permite mover e ampliar a imagem em um recorte quadrado. A aplicação valida o conteúdo do arquivo no servidor, usa o SDK oficial do Cloudinary e identifica cada foto por `profile-photos/{user_id}`. A substituição sobrescreve o ativo do próprio usuário e invalida o cache de entrega; fotos antigas com identificadores aleatórios são removidas após a persistência da nova referência no banco.
+As fotos de perfil são opcionais e usam o Cloudinary. Configure as quatro variáveis `CLOUDINARY_*` no `.env.development` e também no ambiente de produção. Nunca utilize o prefixo `NEXT_PUBLIC_` nessas credenciais. São aceitos JPEG, PNG e WebP estáticos, com até 2 MB e dimensões entre 128×128 e 2048×2048 pixels. Antes do envio, a interface permite mover e ampliar a imagem em um recorte quadrado. A aplicação valida o conteúdo do arquivo no servidor, usa o SDK oficial do Cloudinary e identifica cada foto por `{CLOUDINARY_PROFILE_PHOTOS_FOLDER}/{user_id}`. A substituição sobrescreve o ativo do próprio usuário e invalida o cache de entrega; fotos antigas com identificadores aleatórios são removidas após a persistência da nova referência no banco.
 
 ## API
 
 Todos os endpoints usam o prefixo `/api/v1`.
 
-| Método                           | Caminho                                                                                          | Descrição                                                                |
-| -------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `GET`                            | `/status`                                                                                        | Consulta o status do banco                                               |
-| `GET`, `POST`                    | `/migrations`                                                                                    | Lista e aplica migrations; exige features administrativas                |
-| `POST`                           | `/users`                                                                                         | Cadastra usuário e envia e-mail de ativação                              |
-| `GET`, `PATCH`                   | `/users/{username}`                                                                              | Consulta dados públicos e atualiza conforme autorização                  |
-| `PATCH`                          | `/activations/{token_id}`                                                                        | Ativa um cadastro com token válido                                       |
-| `PATCH`                          | `/email-changes/{token_id}`                                                                      | Confirma a troca de e-mail pelo link enviado ao novo endereço            |
-| `POST`, `DELETE`                 | `/sessions`                                                                                      | Cria e encerra sessões                                                   |
-| `GET`                            | `/user`                                                                                          | Retorna o usuário autenticado e renova a sessão                          |
-| `GET`                            | `/admin/audit/banned`                                                                            | Consulta banimentos; exige `read:audit`                                  |
-| `GET`                            | `/admin/audit/migrations`                                                                        | Consulta migrations aplicadas; exige `read:audit`                        |
-| `POST`, `DELETE`                 | `/admin/users/{username}/ban`                                                                    | Bane e desbane contas; exige `update:user:others`                        |
-| `DELETE`                         | `/admin/users/{username}/photo`                                                                  | Remove a foto de perfil; exige `update:user:others` e `read:user:others` |
-| `POST`, `GET`, `PATCH`           | `/password-resets`, `/password-resets/{token_id}`                                                | Recuperação de senha                                                     |
-| `GET`, `POST`, `PATCH`, `DELETE` | `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Administração de cadastros; cada método exige a feature correspondente   |
-| `GET`, `POST`, `PATCH`, `DELETE` | `/certificates`, `/certificates/{id}`, `/certificates/calculate`, `/certificates/bulk`           | Certidões de valor venal                                                 |
-| `GET`, `PATCH`                   | `/entertainment/pokemon-pocket/*`                                                                | Coleção do Pokémon TCG Pocket                                            |
-| `GET`, `POST`, `PATCH`, `DELETE` | `/characters`, `/characters/{id}`                                                                | Personagens salvos de Tormenta20 (só do dono; até 10 por conta)          |
-| `GET`                            | `/entertainment/mtg-adventure`                                                                   | Cartas do Criador de Aventuras de Magic                                  |
+| Método                           | Caminho                                                                                          | Descrição                                                                                            |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `GET`                            | `/status`                                                                                        | Consulta o status do banco                                                                           |
+| `GET`, `POST`                    | `/migrations`                                                                                    | Lista e aplica migrations; exige features administrativas                                            |
+| `POST`                           | `/users`                                                                                         | Cadastra usuário e envia e-mail de ativação                                                          |
+| `GET`, `PATCH`                   | `/users/{username}`                                                                              | Consulta dados públicos e atualiza conforme autorização                                              |
+| `PATCH`                          | `/activations/{token_id}`                                                                        | Ativa um cadastro com token válido                                                                   |
+| `PATCH`                          | `/email-changes/{token_id}`                                                                      | Confirma a troca de e-mail pelo link enviado ao novo endereço                                        |
+| `POST`, `DELETE`                 | `/sessions`                                                                                      | Inicia o login (valida a senha e envia o código) e encerra a sessão                                  |
+| `POST`                           | `/login-codes/{login_code_id}`                                                                   | Confirma o código de acesso e cria a sessão                                                          |
+| `GET`                            | `/user`                                                                                          | Retorna o usuário autenticado e renova a sessão                                                      |
+| `GET`                            | `/admin/users`                                                                                   | Lista e pesquisa contas; exige `read:user:others`                                                    |
+| `GET`, `PATCH`                   | `/admin/users/{username}`                                                                        | Consulta (`read:user:others`) e altera (`update:user:others` e/ou `update:user:features`) uma conta  |
+| `GET`                            | `/admin/users/positions`                                                                         | Nomes dos cargos para o editor de usuários; exige `update:user:others`                               |
+| `GET`, `POST`, `DELETE`          | `/admin/users/{username}/timeout`                                                                | Verifica se a conta pode ser suspensa (`read:user:others`), suspende e libera (`update:user:status`) |
+| `GET`                            | `/admin/usage`                                                                                   | Detalhamento de uso; exige `read:usage`                                                              |
+| `GET`                            | `/admin/audit/banned`                                                                            | Consulta banimentos; exige `read:audit`                                                              |
+| `GET`                            | `/admin/audit/migrations`                                                                        | Consulta migrations aplicadas; exige `read:audit`                                                    |
+| `POST`, `DELETE`                 | `/admin/users/{username}/ban`                                                                    | Bane e desbane contas; exige `update:user:status`                                                    |
+| `DELETE`                         | `/admin/users/{username}/photo`                                                                  | Remove a foto de perfil; exige `update:user:others`                                                  |
+| `POST`, `GET`, `PATCH`           | `/password-resets`, `/password-resets/{token_id}`                                                | Recuperação de senha                                                                                 |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Administração de cadastros; cada método exige a feature correspondente                               |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/certificates`, `/certificates/{id}`, `/certificates/calculate`, `/certificates/bulk`           | Certidões de valor venal                                                                             |
+| `GET`, `PATCH`                   | `/entertainment/pokemon-pocket/*`                                                                | Coleção do Pokémon TCG Pocket                                                                        |
+| `GET`, `POST`, `PATCH`, `DELETE` | `/characters`, `/characters/{id}`                                                                | Personagens salvos de Tormenta20 (só do dono; até 10 por conta)                                      |
+| `GET`                            | `/entertainment/mtg-adventure`                                                                   | Cartas do Criador de Aventuras de Magic                                                              |
+| `GET`, `POST`                    | `/markitdown/quota`, `/markitdown/tickets`                                                       | Cota mensal e tíquete do conversor para Markdown; exigem `create:markdown_conversion`                |
+| `GET`, `POST`                    | `/usage/summary`, `/usage/events`, `/usage/characters`                                           | Números públicos de uso e registro anônimo                                                           |
 
 A API usa autorização por _features_, não uma regra única de “estar logado”. Algumas operações são públicas, outras exigem sessão válida e outras exigem permissões específicas. Consulte o [guia da API](docs/api/README.md) e a [especificação OpenAPI](docs/api/openapi.yaml).
 
 ## Administração e segurança
 
-O painel administrativo permite gerenciar usuários, atribuir permissões, gerenciar o catálogo de features, cargos, valores venais e imóveis, consultar e aplicar migrations pendentes e banir, suspender ou desbanir contas. A auditoria reúne o histórico de banimentos e desbanimentos e as migrations aplicadas, consultáveis por usuários com `read:audit`. O histórico de migrations é lido da tabela `pgmigrations`. O banimento bloqueia novos logins, invalida sessões existentes e registra uma trilha persistente. A proteção contra auto banimento é aplicada no servidor.
+O painel administrativo permite gerenciar usuários, atribuir permissões, gerenciar o catálogo de features, cargos, valores venais e imóveis, consultar o uso do site, consultar e aplicar migrations pendentes e banir, suspender ou desbanir contas. A auditoria reúne o histórico de banimentos e desbanimentos e as migrations aplicadas, consultáveis por usuários com `read:audit`. O histórico de migrations é lido da tabela `pgmigrations`. O banimento bloqueia novos logins, invalida sessões existentes e registra uma trilha persistente. A proteção contra auto banimento é aplicada no servidor.
 
 A cobertura automatizada pode ser gerada com `npm run test:coverage`. O relatório inclui instruções, ramificações, funções e linhas dos módulos instrumentados. As rotas da API continuam sendo exercitadas pelos testes de integração, mas não entram no percentual de cobertura do Jest porque são executadas pelo processo separado do Next.js.
 
@@ -256,6 +272,8 @@ A aplicação é publicada na Vercel em <https://utilities-node.vercel.app>. Con
 - `DATABASE_URL`: conexão PostgreSQL (Neon), com SSL.
 - `PASSWORD_PEPPER`: segredo persistente usado nos hashes.
 - `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER` e `EMAIL_SMTP_PASSWORD`: dados do provedor SMTP.
+- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` e `CLOUDINARY_PROFILE_PHOTOS_FOLDER`: fotos de perfil.
+- `NEXT_PUBLIC_MARKITDOWN_API_URL`, `MARKITDOWN_SIGNING_SECRET` e, se quiser mudar a cota, `MARKITDOWN_MONTHLY_QUOTA_MB`: conversor para Markdown (veja `services/markitdown/README.md`).
 
 Migrations novas **não são aplicadas automaticamente** no deploy. Após publicar uma alteração que inclua migration, execute `POST /api/v1/migrations` com uma sessão que possua a feature `create:migration`.
 

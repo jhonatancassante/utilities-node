@@ -8,30 +8,9 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createPrivilegedSession() {
-  const protectedFeatures = (await feature.findAll())
-    .filter((item) => item.is_protected)
-    .map((item) => item.name);
-  const privilegedUser = await orchestrator.createUser();
-  await orchestrator.activateUser(privilegedUser);
-  await orchestrator.addFeaturesToUser(privilegedUser, [
-    ...protectedFeatures,
-    "read:session",
-  ]);
-  const sessionObject = await orchestrator.createSession(privilegedUser);
-  return { privilegedUser, sessionObject };
-}
-
-function featureUrl(id) {
-  return `${orchestrator.API_URL}/admin/features/${id}`;
-}
-
-let nextFeatureNumber = 1;
-
-async function createTestFeature(overrides = {}) {
-  const featureNumber = nextFeatureNumber++;
-  return await feature.create({
-    name: `read:reports${featureNumber}`,
+async function createTestFeature(name, overrides = {}) {
+  return feature.create({
+    name,
     label: "Consultar relatórios",
     group_name: "Relatórios",
     description: "Permite consultar relatórios.",
@@ -42,130 +21,160 @@ async function createTestFeature(overrides = {}) {
 describe("DELETE /api/v1/admin/features/[id]", () => {
   describe("Usuário anônimo", () => {
     test("Excluindo uma feature", async () => {
-      const createdFeature = await createTestFeature();
+      const createdFeature = await createTestFeature("read:reports1");
 
-      const response = await fetch(featureUrl(createdFeature.id), {
-        method: "DELETE",
-      });
-
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/features/${createdFeature.id}`,
+        { method: "DELETE" },
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "delete:feature".',
+        status_code: 403,
+      });
     });
   });
 
   describe("Usuário padrão", () => {
     test("Excluindo uma feature", async () => {
-      const standardUser = await orchestrator.createUser();
-      await orchestrator.activateUser(standardUser);
-      const sessionObject = await orchestrator.createSession(standardUser);
-      const createdFeature = await createTestFeature();
+      const { session } = await orchestrator.createUserWithFeatures([]);
+      const createdFeature = await createTestFeature("read:reports2");
 
-      const response = await fetch(featureUrl(createdFeature.id), {
-        method: "DELETE",
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
-
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/features/${createdFeature.id}`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "delete:feature".',
+        status_code: 403,
+      });
     });
   });
 
   describe("Usuário privilegiado", () => {
-    test("Excluindo logicamente uma feature e removendo-a dos usuários", async () => {
-      const { sessionObject } = await createPrivilegedSession();
-      const createdFeature = await createTestFeature();
-      const targetUser = await orchestrator.createUser();
-      await orchestrator.addFeaturesToUser(targetUser, [createdFeature.name]);
-
-      const response = await fetch(featureUrl(createdFeature.id), {
-        method: "DELETE",
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
-
-      expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        id: createdFeature.id,
-        name: createdFeature.name,
-      });
-
-      await expect(feature.findOneById(createdFeature.id)).rejects.toThrow(
-        "A feature com o ID informado não foi encontrada.",
-      );
-      const updatedUser = await user.findOneById(targetUser.id);
-      expect(updatedUser.features).not.toContain(createdFeature.name);
-    });
-
-    test("Rejeitando exclusão de uma feature protegida", async () => {
-      const { sessionObject } = await createPrivilegedSession();
-      const protectedFeature = await feature.findOneByName("read:feature");
-
-      const response = await fetch(featureUrl(protectedFeature.id), {
-        method: "DELETE",
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
-
-      expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
-        name: "ValidationError",
-        message: "Esta feature está protegida e não pode ser excluída.",
-      });
-    });
-
-    test("Exclui feature não removível do catálogo e remove sua atribuição dos usuários", async () => {
-      const { sessionObject } = await createPrivilegedSession();
-      const createdFeature = await createTestFeature({
-        name: "read:lockedreports",
+    test("Excluindo logicamente uma feature e retirando-a dos usuários, mesmo quando eles não podem removê-la", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:feature",
+      ]);
+      const createdFeature = await createTestFeature("read:lockedreports", {
         is_self_removable: false,
       });
-      const targetUser = await orchestrator.createUser();
-      await orchestrator.addFeaturesToUser(targetUser, [createdFeature.name]);
+      const { user: targetUser } = await orchestrator.createUserWithFeatures([
+        "read:lockedreports",
+      ]);
 
-      const response = await fetch(featureUrl(createdFeature.id), {
-        method: "DELETE",
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
-
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/features/${createdFeature.id}`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(200);
       expect(await response.json()).toMatchObject({
         id: createdFeature.id,
-        name: createdFeature.name,
+        name: "read:lockedreports",
       });
+
       await expect(feature.findOneById(createdFeature.id)).rejects.toThrow(
         "A feature com o ID informado não foi encontrada.",
       );
       const updatedUser = await user.findOneById(targetUser.id);
-      expect(updatedUser.features).not.toContain(createdFeature.name);
+      expect(updatedUser.features).toContain("read:session");
+      expect(updatedUser.features).not.toContain("read:lockedreports");
     });
 
-    test("Rejeitando a exclusão de uma feature da qual o login depende", async () => {
-      const { sessionObject } = await createPrivilegedSession();
+    test("Com uma feature protegida", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:feature",
+      ]);
+      const protectedFeature = await feature.findOneByName("read:feature");
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/features/${protectedFeature.id}`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Esta feature está protegida e não pode ser excluída.",
+        action: "As features protegidas não podem ser removidas do sistema.",
+        status_code: 400,
+      });
+    });
+
+    test("Com uma feature da qual o login depende", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:feature",
+      ]);
       const loginFeature = await feature.findOneByName("create:session");
       expect(loginFeature.is_protected).toBe(false);
 
-      const response = await fetch(featureUrl(loginFeature.id), {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/features/${loginFeature.id}`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
         },
-      });
-
+      );
       expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message:
+          "Esta feature não pode ser excluída porque o acesso ao site depende dela.",
+        action: "Retire a feature apenas dos usuários que não devem tê-la.",
+        status_code: 400,
+      });
       expect((await feature.findOneById(loginFeature.id)).name).toBe(
         "create:session",
       );
     });
 
     test("Com ID inexistente", async () => {
-      const { sessionObject } = await createPrivilegedSession();
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:feature",
+      ]);
 
       const response = await fetch(
-        featureUrl("99999999-9999-4999-8999-999999999999"),
+        `${orchestrator.API_URL}/admin/features/99999999-9999-4999-8999-999999999999`,
         {
           method: "DELETE",
-          headers: { Cookie: `session_id=${sessionObject.token}` },
+          headers: { Cookie: `session_id=${session.token}` },
         },
       );
-
       expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message: "A feature com o ID informado não foi encontrada.",
+        action: "Verifique o ID e tente novamente.",
+        status_code: 404,
+      });
     });
   });
 });

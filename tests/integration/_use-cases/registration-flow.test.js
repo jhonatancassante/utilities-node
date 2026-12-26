@@ -13,14 +13,15 @@ beforeAll(async () => {
 
 describe("POST /api/v1/users", () => {
   describe("Usuário anônimo", () => {
-    let createUserRespondseBody;
+    const password = "Registration-" + "Flow-" + "123!!";
+    let createUserResponseBody;
     let activationTokenId;
     let loginCodeId;
     let createSessionResponseBody;
     let sessionToken;
 
     test("Cria um usuário", async () => {
-      const createUserRespondse = await fetch(`${orchestrator.API_URL}/users`, {
+      const createUserResponse = await fetch(`${orchestrator.API_URL}/users`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -28,19 +29,19 @@ describe("POST /api/v1/users", () => {
         body: JSON.stringify({
           username: "registrationFlow",
           email: "registrationFlow@jhonatancassante.com.br",
-          password: "Registration-Flow-123!!",
+          password,
         }),
       });
-      expect(createUserRespondse.status).toBe(201);
+      expect(createUserResponse.status).toBe(201);
 
-      createUserRespondseBody = await createUserRespondse.json();
+      createUserResponseBody = await createUserResponse.json();
 
-      expect(createUserRespondseBody).toEqual({
-        id: createUserRespondseBody.id,
+      expect(createUserResponseBody).toEqual({
+        id: createUserResponseBody.id,
         username: "registrationFlow",
         name: "registrationFlow",
-        created_at: createUserRespondseBody.created_at,
-        updated_at: createUserRespondseBody.updated_at,
+        created_at: createUserResponseBody.created_at,
+        updated_at: createUserResponseBody.updated_at,
       });
     });
 
@@ -63,7 +64,7 @@ describe("POST /api/v1/users", () => {
 
       const activationTokenObject =
         await activation.findOneValidById(activationTokenId);
-      expect(activationTokenObject.user_id).toBe(createUserRespondseBody.id);
+      expect(activationTokenObject.user_id).toBe(createUserResponseBody.id);
       expect(activationTokenObject.used_at).toBe(null);
     });
 
@@ -81,7 +82,7 @@ describe("POST /api/v1/users", () => {
       expect(Date.parse(activationResponseBody.used_at)).not.toBeNaN();
 
       const activatedUser = await user.findOneByUsername(
-        createUserRespondseBody.username,
+        createUserResponseBody.username,
       );
       expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
     });
@@ -94,7 +95,7 @@ describe("POST /api/v1/users", () => {
         },
         body: JSON.stringify({
           email: "registrationFlow@jhonatancassante.com.br",
-          password: "Registration-Flow-123!!",
+          password,
         }),
       });
       expect(response.status).toBe(202);
@@ -123,9 +124,7 @@ describe("POST /api/v1/users", () => {
       expect(createSessionResponse.status).toBe(201);
 
       createSessionResponseBody = await createSessionResponse.json();
-      expect(createSessionResponseBody.user_id).toBe(
-        createUserRespondseBody.id,
-      );
+      expect(createSessionResponseBody.user_id).toBe(createUserResponseBody.id);
       expect(createSessionResponseBody).not.toHaveProperty("token");
 
       // O token só existe no cookie HttpOnly, nunca no corpo da resposta.
@@ -143,7 +142,7 @@ describe("POST /api/v1/users", () => {
       expect(userResponse.status).toBe(200);
 
       const userResponseBody = await userResponse.json();
-      expect(userResponseBody.id).toBe(createUserRespondseBody.id);
+      expect(userResponseBody.id).toBe(createUserResponseBody.id);
     });
   });
 });

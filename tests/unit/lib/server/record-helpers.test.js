@@ -3,6 +3,8 @@ import {
   assertRecordId,
   isUuid,
   softDeleteMany,
+  translateUniqueViolation,
+  validateRecordInput,
 } from "@/lib/server/record-helpers.js";
 
 const VALID_ID = "99999999-9999-4999-8999-999999999999";
@@ -47,6 +49,81 @@ describe("lib/server/record-helpers.js", () => {
       expect(error).toBeInstanceOf(NotFoundError);
       expect(error.message).toBe("Não encontrado.");
       expect(error.action).toBe("Verifique o ID.");
+    });
+  });
+
+  describe(".translateUniqueViolation()", () => {
+    test("Com índice único violado, lança o erro do model", async () => {
+      const failure = Object.assign(new Error("query"), {
+        cause: { code: "23505", constraint: "users_email_key" },
+      });
+
+      await expect(
+        translateUniqueViolation(
+          Promise.reject(failure),
+          (constraint) => new ValidationError({ message: constraint }),
+        ),
+      ).rejects.toThrow("users_email_key");
+    });
+
+    test("Com outra falha do banco, mantém o erro original", async () => {
+      const failure = Object.assign(new Error("query"), {
+        cause: { code: "23503" },
+      });
+
+      await expect(
+        translateUniqueViolation(Promise.reject(failure), () => new Error("x")),
+      ).rejects.toBe(failure);
+    });
+  });
+
+  describe(".validateRecordInput()", () => {
+    const options = {
+      rules: {
+        name: { type: "string", maxLength: 5 },
+        note: { type: "string", nullable: true },
+        year: { type: "integer", min: 1, max: 9999 },
+        points: { type: "integer" },
+        price: { type: "number", min: 0 },
+        annual: { type: "boolean" },
+      },
+      requiredFields: ["name"],
+      objectError: { message: "Envie um objeto." },
+      missingAction: "Informe o nome.",
+    };
+
+    test("Devolve só os campos enviados, com textos aparados", () => {
+      expect(
+        validateRecordInput(
+          { name: " Ana ", note: "  ", year: 9999, price: 0.29, annual: false },
+          options,
+        ),
+      ).toEqual({
+        name: "Ana",
+        note: null,
+        year: 9999,
+        price: 0.29,
+        annual: false,
+      });
+    });
+
+    test.each([
+      [null, "Envie um objeto."],
+      [[], "Envie um objeto."],
+      [{ name: "Ana", id: 1 }, "não podem ser alterados: id."],
+      [{ year: 1 }, "obrigatórios não foram informados: name."],
+      [{ name: "  " }, "O campo name não pode ficar vazio."],
+      [{ name: "Marina" }, "texto válido de até 5 caracteres."],
+      [{ name: "Ana", year: 0 }, "número inteiro entre 1 e 9999."],
+      [{ name: "Ana", year: "2026" }, "número inteiro entre 1 e 9999."],
+      [{ name: "Ana", points: 2147483648 }, "deve ser um número inteiro."],
+      [{ name: "Ana", price: 1.005 }, "até duas casas decimais a partir de 0."],
+      [{ name: "Ana", annual: "true" }, "deve ser verdadeiro ou falso."],
+    ])("Rejeita %j", (input, message) => {
+      expect(() => validateRecordInput(input, options)).toThrow(message);
+      expect(() => validateRecordInput(input, options)).toThrow(
+        ValidationError,
+      );
     });
   });
 

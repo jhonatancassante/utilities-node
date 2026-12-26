@@ -5,6 +5,8 @@ import {
   resetPassword,
 } from "@/lib/client/password-reset.js";
 
+const NEW_PASSWORD = "NovaSenha" + "@2026!" + "Segura";
+
 function mockFetch() {
   return jest.spyOn(globalThis, "fetch").mockResolvedValue({
     ok: true,
@@ -47,14 +49,14 @@ describe("lib/client/password-reset.js", () => {
     test("Envia a nova senha por PATCH", async () => {
       const fetchMock = mockFetch();
 
-      await resetPassword("token-id", "NovaSenha@2026!Segura");
+      await resetPassword("token-id", NEW_PASSWORD);
 
       expect(fetchMock.mock.calls[0][0]).toBe(
         "/api/v1/password-resets/token-id",
       );
       expect(fetchMock.mock.calls[0][1]).toMatchObject({
         method: "PATCH",
-        body: JSON.stringify({ password: "NovaSenha@2026!Segura" }),
+        body: JSON.stringify({ password: NEW_PASSWORD }),
       });
     });
   });

@@ -29,15 +29,21 @@ function makeRecord(index) {
   };
 }
 
-// prettier-ignore
 describe("features/ar-generator/lib/pdf.js", () => {
-describe(".encodeCode128C()", () => {
+  describe(".encodeCode128B()", () => {
     test("Codifica CEP em Code 128 conjunto B com checksum", () => {
       expect(encodeCode128B("13380017")).toEqual([
         104, 17, 19, 19, 24, 16, 16, 17, 23, 70, 106,
       ]);
     });
 
+    test("Rejeita conteúdo vazio ou fora do conjunto ASCII suportado", () => {
+      expect(encodeCode128B("")).toEqual([]);
+      expect(encodeCode128B("São Paulo")).toEqual([]);
+    });
+  });
+
+  describe(".encodeCode128C()", () => {
     test("Codifica CEP numérico no conjunto C, como o JsBarcode do gerador original", () => {
       expect(encodeCode128C("13380017")).toEqual([105, 13, 38, 0, 17, 56, 106]);
     });
@@ -47,16 +53,13 @@ describe(".encodeCode128C()", () => {
       expect(encodeCode128C("1338001")).toEqual([]);
       expect(encodeCode128C("13380A17")).toEqual([]);
     });
-
-    test("Rejeita conteúdo vazio ou fora do conjunto ASCII suportado", () => {
-      expect(encodeCode128B("")).toEqual([]);
-      expect(encodeCode128B("São Paulo")).toEqual([]);
-    });
   });
 
-describe(".generateArPdf()", () => {
+  describe(".generateArPdf()", () => {
     test("Gera ARs e etiquetas em páginas A4, incluindo etiqueta do remetente", async () => {
-      const records = Array.from({ length: 5 }, (_, index) => makeRecord(index + 1));
+      const records = Array.from({ length: 5 }, (_, index) =>
+        makeRecord(index + 1),
+      );
       const result = await generateArPdf(
         records,
         true,
@@ -75,7 +78,9 @@ describe(".generateArPdf()", () => {
     });
 
     test("Gera uma única página de etiquetas quando há até oito destinatários", async () => {
-      const records = Array.from({ length: 5 }, (_, index) => makeRecord(index + 1));
+      const records = Array.from({ length: 5 }, (_, index) =>
+        makeRecord(index + 1),
+      );
       const result = await generateArPdf(records, false, null);
 
       expect(result.pageCount).toBe(4);

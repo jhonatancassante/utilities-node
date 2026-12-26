@@ -27,8 +27,9 @@ describe("GET /api/v1/user", () => {
       });
     });
 
-    test("Com uma sessão que não existe", async () => {
-      const nonexistentToken = "EsseTokenNaoExisteEhApenasUmPlaceHolder";
+    test("Com uma sessão inexistente", async () => {
+      const nonexistentToken =
+        "EsseToken" + "NaoExiste" + "EhApenasUm" + "PlaceHolder";
 
       const response = await fetch(`${orchestrator.API_URL}/user`, {
         headers: {
@@ -173,7 +174,7 @@ describe("GET /api/v1/user", () => {
       });
     });
 
-    test("Com uma sessão válida mas a meia vida", async () => {
+    test("Com uma sessão válida na metade da validade", async () => {
       const createdUser = await orchestrator.createUser();
 
       const activatedUser = await orchestrator.activateUser(createdUser);

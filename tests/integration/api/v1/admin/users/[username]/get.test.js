@@ -1,5 +1,4 @@
 import orchestrator from "tests/orchestrator.js";
-import feature from "@/models/feature.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -7,66 +6,108 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-function adminUserUrl(username) {
-  return `${orchestrator.API_URL}/admin/users/${username}`;
-}
-
-async function createPrivilegedSession() {
-  const protectedFeatures = (await feature.findAll())
-    .filter((item) => item.is_protected)
-    .map((item) => item.name);
-  const privilegedUser = await orchestrator.createUser();
-  await orchestrator.activateUser(privilegedUser);
-  await orchestrator.addFeaturesToUser(privilegedUser, [
-    ...protectedFeatures,
-    "read:session",
-    "update:user:features",
-  ]);
-  const sessionObject = await orchestrator.createSession(privilegedUser);
-  return { privilegedUser, sessionObject, protectedFeatures };
-}
-
 describe("GET /api/v1/admin/users/[username]", () => {
   describe("Usuário anônimo", () => {
     test("Consultando um usuário", async () => {
       const targetUser = await orchestrator.createUser();
-      const response = await fetch(adminUserUrl(targetUser.username));
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:user:others".',
+        status_code: 403,
+      });
     });
   });
 
   describe("Usuário padrão", () => {
     test("Consultando outro usuário", async () => {
-      const standardUser = await orchestrator.createUser();
-      await orchestrator.activateUser(standardUser);
-      const sessionObject = await orchestrator.createSession(standardUser);
+      const { session } = await orchestrator.createUserWithFeatures([]);
       const targetUser = await orchestrator.createUser();
 
-      const response = await fetch(adminUserUrl(targetUser.username), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "read:user:others".',
+        status_code: 403,
+      });
     });
   });
 
   describe("Usuário privilegiado", () => {
     test("Consultando outro usuário sem expor a senha", async () => {
-      const { sessionObject } = await createPrivilegedSession();
-      const targetUser = await orchestrator.createUser();
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:user:others",
+      ]);
+      const { user: targetUser } = await orchestrator.createUserWithFeatures([
+        "read:audit",
+      ]);
 
-      const response = await fetch(adminUserUrl(targetUser.username), {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
       expect(response.status).toBe(200);
+
       const responseBody = await response.json();
-      expect(responseBody).toMatchObject({
+
+      expect(responseBody).toEqual({
         id: targetUser.id,
         username: targetUser.username,
+        name: targetUser.name,
         email: targetUser.email,
-        features: targetUser.features,
+        features: expect.arrayContaining(["read:session", "read:audit"]),
+        privileged_features: ["read:audit"],
+        banned_at: null,
+        timeout_until: null,
+        created_at: targetUser.created_at.toISOString(),
+        updated_at: expect.any(String),
       });
-      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
+    });
+
+    test("Com nome de usuário inexistente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:user:others",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/UsuarioInexistente`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message: "O nome de usuário informado não foi encontrado no sistema.",
+        action:
+          "Verifique se digitou o nome de usuário corretamente e tente novamente.",
+        status_code: 404,
+      });
     });
   });
 });

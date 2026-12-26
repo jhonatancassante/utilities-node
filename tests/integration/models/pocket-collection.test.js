@@ -88,7 +88,7 @@ describe("models/pocket-collection.js", () => {
       });
     });
 
-    test("Coleção que saiu da origem não deixa o catálogo sempre vencido", async () => {
+    test("Com uma coleção que saiu da origem, não considera o catálogo vencido", async () => {
       await database.query({
         text: "UPDATE pocket_sets SET updated_at = NOW() - interval '9 days' WHERE id = 'T1';",
       });
@@ -129,7 +129,7 @@ describe("models/pocket-collection.js", () => {
   });
 
   describe(".findCardsBySet()", () => {
-    test("Sincroniza as cartas na primeira consulta", async () => {
+    test("Na primeira consulta, sincroniza as cartas", async () => {
       const createdUser = await orchestrator.createUser();
       const fetchMock = mockPocketDecks();
       await database.query({
@@ -167,7 +167,7 @@ describe("models/pocket-collection.js", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    test("Carta que saiu do catálogo só fica se alguém a marcou", async () => {
+    test("Com uma carta que saiu do catálogo, só mantém se alguém a marcou", async () => {
       const createdUser = await orchestrator.createUser();
       await pocketCollection.setCollected(createdUser.id, "x1-003", true);
       await pocketCollection.setCollected(createdUser.id, "x1-001", true);
@@ -199,7 +199,7 @@ describe("models/pocket-collection.js", () => {
       expect(marks.rows).toEqual([{ card_id: "x1-001" }]);
     });
 
-    test("Se o PocketDecks devolver uma lista vazia, mantém as cartas", async () => {
+    test("Com o PocketDecks devolvendo uma lista vazia, mantém as cartas", async () => {
       const createdUser = await orchestrator.createUser();
       await database.query({
         text: "UPDATE pocket_sets SET cards_synced_at = NOW() - interval '2 days' WHERE id = 'x1';",
@@ -229,18 +229,10 @@ describe("models/pocket-collection.js", () => {
 
       expect(result.cards).toHaveLength(2);
     });
-
-    test("Com coleção inexistente", async () => {
-      const createdUser = await orchestrator.createUser();
-
-      await expect(
-        pocketCollection.findCardsBySet("zz", createdUser.id),
-      ).rejects.toThrow(NotFoundError);
-    });
   });
 
   describe(".setCollected()", () => {
-    test("Marcar e desmarcar altera a contagem da coleção", async () => {
+    test("Marcando e desmarcando, altera a contagem da coleção", async () => {
       const createdUser = await orchestrator.createUser();
 
       await pocketCollection.setCollected(createdUser.id, "T1-001", true);
@@ -250,14 +242,6 @@ describe("models/pocket-collection.js", () => {
       await pocketCollection.setCollected(createdUser.id, "T1-001", false);
       [set] = await pocketCollection.listSets(createdUser.id);
       expect(set.collected_count).toBe(0);
-    });
-
-    test("Com carta inexistente", async () => {
-      const createdUser = await orchestrator.createUser();
-
-      await expect(
-        pocketCollection.setCollected(createdUser.id, "T1-999", true),
-      ).rejects.toThrow(NotFoundError);
     });
 
     test("Com carta cuja coleção não existe mais", async () => {

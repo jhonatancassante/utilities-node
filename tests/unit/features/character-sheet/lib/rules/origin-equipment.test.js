@@ -5,14 +5,7 @@ import {
 
 describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
   describe(".getOriginStartingEquipment()", () => {
-    test("Retorna os itens fixos de uma origem", () => {
-      expect(getOriginStartingEquipment("acolyte")).toEqual([
-        { item: "Símbolo sagrado" },
-        { item: "Traje de sacerdote" },
-      ]);
-    });
-
-    test("Retorna erro para origem inexistente", () => {
+    test("Com origem inexistente", () => {
       expect(() => getOriginStartingEquipment("unknown")).toThrow(
         "Equipamento inicial não encontrado para a origem: unknown.",
       );
@@ -20,34 +13,46 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
   });
 
   describe(".resolveOriginStartingEquipment()", () => {
-    test("Exige a escolha de uma opção quando a origem oferece alternativas", () => {
-      expect(
-        resolveOriginStartingEquipment({
-          originId: "animal-friend",
-          choices: { 0: "Cavalo" },
-        }),
-      ).toEqual({
+    test("Com origem de itens fixos", () => {
+      expect(resolveOriginStartingEquipment({ originId: "acolyte" })).toEqual({
+        valid: true,
+        errors: [],
+        selected: [{ item: "Símbolo sagrado" }, { item: "Traje de sacerdote" }],
+      });
+    });
+
+    test("Com alternativa válida, inválida e ausente", () => {
+      const resolve = (choices) =>
+        resolveOriginStartingEquipment({ originId: "animal-friend", choices });
+      expect(resolve({ 0: "Cavalo" })).toEqual({
         valid: true,
         errors: [],
         selected: [{ item: "Cavalo" }],
       });
+      for (const choices of [{ 0: "Dragão" }, {}]) {
+        expect(resolve(choices)).toEqual({
+          valid: false,
+          errors: ["Escolha uma opção válida para o item inicial 1."],
+          selected: [],
+        });
+      }
     });
 
-    test("Permite ao Amnésico escolher itens até T$ 500", () => {
+    test("Com itens do Amnésico até T$ 500", () => {
       expect(
         resolveOriginStartingEquipment({
           originId: "amnesiac",
           choices: {
             0: [
               { item: "Adaga antiga", value: 20 },
-              { item: "Medalhão misterioso", value: 300 },
+              { item: "Medalhão misterioso", value: 480 },
             ],
           },
         }),
       ).toMatchObject({ valid: true });
     });
 
-    test("Rejeita itens do Amnésico acima do limite de T$ 500", () => {
+    test("Com itens do Amnésico acima de T$ 500", () => {
       expect(
         resolveOriginStartingEquipment({
           originId: "amnesiac",
@@ -58,7 +63,7 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
       ).toBe(false);
     });
 
-    test("Valida o valor do item escolhido pelo Artesão", () => {
+    test("Com item do Artesão no limite e acima dele", () => {
       expect(
         resolveOriginStartingEquipment({
           originId: "artisan",
@@ -74,7 +79,7 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
       ).toBe(false);
     });
 
-    test("Valida a perícia beneficiada pela coleção de livros do Estudioso", () => {
+    test("Com perícia dentro e fora da lista do Estudioso", () => {
       expect(
         resolveOriginStartingEquipment({
           originId: "scholar",
@@ -90,34 +95,20 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
       ).toBe(false);
     });
 
-    test("Permite ao Forasteiro escolher uma perícia baseada em Carisma", () => {
-      expect(
+    test("Com perícia do Forasteiro de Carisma, de outro atributo e inexistente", () => {
+      const isValid = (skillId) =>
         resolveOriginStartingEquipment({
           originId: "outsider",
-          choices: { 1: "diplomacy" },
-        }).valid,
-      ).toBe(true);
+          choices: { 1: skillId },
+        }).valid;
+      expect(["diplomacy", "mysticism", "invalid-skill"].map(isValid)).toEqual([
+        true,
+        false,
+        false,
+      ]);
     });
 
-    test("Rejeita perícia que não seja baseada em Carisma para o Forasteiro", () => {
-      expect(
-        resolveOriginStartingEquipment({
-          originId: "outsider",
-          choices: { 1: "mysticism" },
-        }).valid,
-      ).toBe(false);
-    });
-
-    test("Rejeita perícia inexistente para o bônus do Forasteiro", () => {
-      expect(
-        resolveOriginStartingEquipment({
-          originId: "outsider",
-          choices: { 1: "invalid-skill" },
-        }).valid,
-      ).toBe(false);
-    });
-
-    test("Rejeita valores não finitos ou nomes vazios em itens escolhidos", () => {
+    test("Com valor não finito ou nome vazio", () => {
       expect(
         resolveOriginStartingEquipment({
           originId: "amnesiac",
@@ -132,10 +123,8 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
         }).valid,
       ).toBe(false);
     });
-  });
 
-  describe(".resolveOriginStartingEquipment() com perícias treinadas", () => {
-    test("Recusa perícia exclusiva de treinados sem treinamento", () => {
+    test("Com perícia que exige treinamento, sem treinamento", () => {
       const result = resolveOriginStartingEquipment({
         originId: "scholar",
         choices: { 0: "war" },
@@ -146,7 +135,7 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
       expect(result.errors[0]).toContain("exige treinamento");
     });
 
-    test("Aceita a perícia quando o personagem é treinado", () => {
+    test("Com perícia que exige treinamento, treinada", () => {
       const result = resolveOriginStartingEquipment({
         originId: "scholar",
         choices: { 0: "war" },

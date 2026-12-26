@@ -135,6 +135,7 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
       expect(uuidVersion(responseBody.id)).toBe(4);
       expect(uuidVersion(responseBody.user_id)).toBe(4);
 
+      expect(Date.parse(responseBody.used_at)).not.toBeNaN();
       expect(Date.parse(responseBody.expires_at)).not.toBeNaN();
       expect(Date.parse(responseBody.created_at)).not.toBeNaN();
       expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
@@ -148,10 +149,11 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
       const actualLifetimeInMilliseconds = expiresAt - createdAt;
 
       const lifetimeDifferenceInMilliseconds =
-        activation.EXPIRATION_IN_MILLISECONDS / 2 -
-        actualLifetimeInMilliseconds;
+        activation.EXPIRATION_IN_MILLISECONDS - actualLifetimeInMilliseconds;
 
-      expect(lifetimeDifferenceInMilliseconds).toBeLessThanOrEqual(100);
+      expect(Math.abs(lifetimeDifferenceInMilliseconds)).toBeLessThanOrEqual(
+        1000,
+      );
 
       const activatedUser = await user.findOneById(responseBody.user_id);
       expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
@@ -226,7 +228,7 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
   });
 
   describe("Usuário padrão", () => {
-    test("Com um token válido mas de um usuário já logado", async () => {
+    test("Com o token válido de outro usuário", async () => {
       const user1 = await orchestrator.createUser();
       await orchestrator.activateUser(user1);
       const user1SessionObject = await orchestrator.createSession(user1);

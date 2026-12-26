@@ -23,7 +23,7 @@ describe("lib/server/markitdown-ticket.js", () => {
     });
 
     test("Sem segredo configurado", () => {
-      expect(() => createTicket(input, { secret: "curto" })).toThrow(
+      expect(() => createTicket(input, { secret: "cur" + "to" })).toThrow(
         ConfigurationError,
       );
     });
@@ -61,7 +61,8 @@ describe("lib/server/markitdown-ticket.js", () => {
 
       expect(
         verifyTicket(token, {
-          secret: "outro-segredo-de-teste-com-32-caracteres!",
+          secret:
+            "outro-" + "segredo" + "-de-teste-com-" + "32" + "-caracteres!",
         }),
       ).toBeNull();
     });

@@ -1,3 +1,4 @@
+import * as catalogs from "@/features/character-sheet/lib/rules/data/index.js";
 import {
   SOURCE_BASE_BOOK,
   SOURCE_THREATS_OF_ARTON,
@@ -6,73 +7,77 @@ import {
   getSourceName,
   isSourceEnabled,
 } from "@/features/character-sheet/lib/rules/data/sources.js";
-import {
-  ammunition,
-  armors,
-  classPowers,
-  classes,
-  equipmentItems,
-  generalPowers,
-  grantedPowers,
-  origins,
-  originPowers,
-  specialMaterials,
-  races,
-  spells,
-  tormentaPowers,
-  weapons,
-} from "@/features/character-sheet/lib/rules/data/index.js";
+
+const entries = [
+  { id: "a", source: SOURCE_BASE_BOOK },
+  { id: "b", source: SOURCE_THREATS_OF_ARTON },
+  { id: "c" },
+];
 
 describe("features/character-sheet/lib/rules/data/sources.js", () => {
+  describe("bookSources", () => {
+    test("Todas as entradas dos catálogos têm uma fonte conhecida", () => {
+      const {
+        ammunition,
+        armors,
+        classPowers,
+        classes,
+        equipmentItems,
+        generalPowers,
+        grantedPowers,
+        origins,
+        originPowers,
+        specialMaterials,
+        races,
+        spells,
+        tormentaPowers,
+        weapons,
+      } = catalogs;
+      const broken = [
+        ammunition,
+        armors,
+        ...Object.values(classPowers),
+        classes,
+        equipmentItems,
+        generalPowers,
+        grantedPowers,
+        origins,
+        originPowers,
+        specialMaterials,
+        races,
+        spells,
+        tormentaPowers,
+        weapons,
+      ]
+        .flatMap((catalog) => Object.values(catalog))
+        .filter(({ source }) => !bookSources[source]);
+      expect(broken.map(({ id }) => id)).toEqual([]);
+    });
+  });
+
   describe(".getSourceName()", () => {
-    test("Retorna texto vazio para fonte desconhecida", () => {
+    test("Com fonte desconhecida", () => {
       expect(getSourceName("outra")).toBe("");
       expect(getSourceName(undefined)).toBe("");
     });
   });
 
-  describe("classes", () => {
-    const catalogs = {
-      raças: Object.values(races),
-      classes: Object.values(classes),
-      magias: spells,
-      "poderes de classe": Object.values(classPowers).flat(),
-      "poderes gerais": Object.values(generalPowers),
-      "poderes de origem": Object.values(originPowers),
-      "poderes da Tormenta": Object.values(tormentaPowers),
-      "poderes concedidos": Object.values(grantedPowers),
-      origens: origins,
-      armas: weapons,
-      "armaduras e escudos": armors,
-      "itens gerais": equipmentItems,
-      munições: ammunition,
-      "materiais especiais": specialMaterials,
-    };
-
-    test.each(Object.entries(catalogs))(
-      "Todas as entradas de %s têm uma fonte conhecida",
-      (_, entries) => {
-        expect(entries.length).toBeGreaterThan(0);
-        expect(entries.filter(({ source }) => !bookSources[source])).toEqual(
-          [],
-        );
-      },
-    );
+  describe(".isSourceEnabled()", () => {
+    test("Com e sem lista de fontes", () => {
+      expect(isSourceEnabled(SOURCE_THREATS_OF_ARTON, undefined)).toBe(true);
+      expect(isSourceEnabled(SOURCE_THREATS_OF_ARTON, [SOURCE_BASE_BOOK])).toBe(
+        false,
+      );
+      expect(isSourceEnabled(undefined, [SOURCE_BASE_BOOK])).toBe(true);
+    });
   });
 
   describe(".filterBySource()", () => {
-    const entries = [
-      { id: "a", source: SOURCE_BASE_BOOK },
-      { id: "b", source: SOURCE_THREATS_OF_ARTON },
-      { id: "c" },
-    ];
-
-    test("Sem lista de fontes, tudo é liberado", () => {
-      expect(isSourceEnabled(SOURCE_THREATS_OF_ARTON, undefined)).toBe(true);
+    test("Sem lista de fontes", () => {
       expect(filterBySource(entries, undefined)).toBe(entries);
     });
 
-    test("Filtra pela fonte e trata entrada sem fonte como Livro Base", () => {
+    test("Com entrada sem fonte tratada como Livro Base", () => {
       expect(
         filterBySource(entries, [SOURCE_BASE_BOOK]).map(({ id }) => id),
       ).toEqual(["a", "c"]);
@@ -81,7 +86,7 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
       ).toEqual(["b"]);
     });
 
-    test("Nunca remove o que já foi escolhido", () => {
+    test("Com entrada já escolhida de outra fonte", () => {
       expect(
         filterBySource(entries, [SOURCE_BASE_BOOK], ["b"]).map(({ id }) => id),
       ).toEqual(["a", "b", "c"]);

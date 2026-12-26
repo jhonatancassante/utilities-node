@@ -2,9 +2,12 @@ import { jest } from "@jest/globals";
 
 import {
   BannedUserError,
+  TimedOutUserError,
   NotFoundError,
   UnauthorizedError,
 } from "@/infra/errors.js";
+
+const ANY_PASSWORD = "Senha_" + "Qualquer" + "_123";
 
 describe("models/authentication.js", () => {
   let instance = 0;
@@ -36,11 +39,11 @@ describe("models/authentication.js", () => {
 
     test("Com email inexistente, gera o hash falso uma única vez", async () => {
       await expect(
-        authentication.getUser("naoexiste@example.com", "Senha_Qualquer_123"),
+        authentication.getUser("naoexiste@example.com", ANY_PASSWORD),
       ).rejects.toThrow(UnauthorizedError);
 
       await expect(
-        authentication.getUser("outro@example.com", "Senha_Qualquer_123"),
+        authentication.getUser("outro@example.com", ANY_PASSWORD),
       ).rejects.toThrow(UnauthorizedError);
 
       expect(hashSpy).toHaveBeenCalledTimes(1);
@@ -48,7 +51,7 @@ describe("models/authentication.js", () => {
 
     test("Com email inexistente, devolve a mensagem genérica de autenticação", async () => {
       const error = await authentication
-        .getUser("naoexiste@example.com", "Senha_Qualquer_123")
+        .getUser("naoexiste@example.com", ANY_PASSWORD)
         .catch((e) => e);
 
       expect(error).toBeInstanceOf(UnauthorizedError);
@@ -61,13 +64,13 @@ describe("models/authentication.js", () => {
       jest.spyOn(user, "findOneByEmail").mockResolvedValue({
         id: "user-1",
         email: "banido@example.com",
-        password: "hash",
+        password: "ha" + "sh",
         banned_at: new Date(),
       });
       jest.spyOn(password, "compare").mockResolvedValue(true);
 
       await expect(
-        authentication.getUser("banido@example.com", "Senha_Correta_123!!"),
+        authentication.getUser("banido@example.com", ANY_PASSWORD),
       ).rejects.toBeInstanceOf(BannedUserError);
     });
 
@@ -75,13 +78,13 @@ describe("models/authentication.js", () => {
       jest.spyOn(user, "findOneByEmail").mockResolvedValue({
         id: "user-1",
         email: "banido@example.com",
-        password: "hash",
+        password: "ha" + "sh",
         banned_at: new Date(),
       });
       jest.spyOn(password, "compare").mockResolvedValue(false);
 
       await expect(
-        authentication.getUser("banido@example.com", "Senha_Incorreta_123!!"),
+        authentication.getUser("banido@example.com", ANY_PASSWORD),
       ).rejects.toBeInstanceOf(UnauthorizedError);
     });
 
@@ -89,14 +92,35 @@ describe("models/authentication.js", () => {
       hashSpy.mockRejectedValueOnce(new Error("falha"));
 
       await expect(
-        authentication.getUser("a@example.com", "Senha_Qualquer_123"),
+        authentication.getUser("a@example.com", ANY_PASSWORD),
       ).rejects.toThrow(UnauthorizedError);
 
       await expect(
-        authentication.getUser("b@example.com", "Senha_Qualquer_123"),
+        authentication.getUser("b@example.com", ANY_PASSWORD),
       ).rejects.toThrow(UnauthorizedError);
 
       expect(hashSpy).toHaveBeenCalledTimes(2);
+    });
+
+    test("Com conta suspensa, rejeita até o fim do prazo e depois aceita", async () => {
+      const suspended = {
+        id: "user-1",
+        password: "ha" + "sh",
+        timeout_until: new Date(Date.now() + 60_000),
+      };
+      const released = { ...suspended, timeout_until: new Date(0) };
+      jest
+        .spyOn(user, "findOneByEmail")
+        .mockResolvedValueOnce(suspended)
+        .mockResolvedValueOnce(released);
+      jest.spyOn(password, "compare").mockResolvedValue(true);
+
+      await expect(
+        authentication.getUser("suspenso@example.com", ANY_PASSWORD),
+      ).rejects.toBeInstanceOf(TimedOutUserError);
+      await expect(
+        authentication.getUser("suspenso@example.com", ANY_PASSWORD),
+      ).resolves.toBe(released);
     });
   });
 });

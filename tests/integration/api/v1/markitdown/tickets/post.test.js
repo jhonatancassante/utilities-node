@@ -1,5 +1,8 @@
 import database from "@/infra/database.js";
-import { getMonthlyQuotaBytes } from "@/configs/markitdown.js";
+import {
+  SUPPORTED_EXTENSIONS,
+  getMonthlyQuotaBytes,
+} from "@/configs/markitdown.js";
 import orchestrator from "@/tests/orchestrator";
 
 const MEGABYTE = 1024 * 1024;
@@ -82,15 +85,17 @@ describe("POST /api/v1/markitdown/tickets", () => {
 
       expect(response.status).toBe(403);
 
-      const responseBody = await response.json();
-
-      expect(responseBody.action).toBe(
-        `Verifique se o seu usuário possui a feature "${FEATURE}".`,
-      );
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:markdown_conversion".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário autorizado", () => {
+  describe("Usuário privilegiado", () => {
     test("Com um pedido válido", async () => {
       const { user, session } = await orchestrator.createUserWithFeatures([
         FEATURE,
@@ -130,7 +135,7 @@ describe("POST /api/v1/markitdown/tickets", () => {
       );
     });
 
-    test("Com um arquivo de 100 MB", async () => {
+    test("Com exatamente 100 MB", async () => {
       const { session } = await orchestrator.createUserWithFeatures([FEATURE]);
 
       const response = await post(session, {
@@ -176,9 +181,12 @@ describe("POST /api/v1/markitdown/tickets", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody.message).toBe(
-        "Este tipo de arquivo não é suportado pelo conversor.",
-      );
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Este tipo de arquivo não é suportado pelo conversor.",
+        action: `Envie um arquivo com uma destas extensões: ${SUPPORTED_EXTENSIONS.join(", ")}.`,
+        status_code: 400,
+      });
     });
 
     test("Sem corpo na requisição", async () => {
@@ -250,13 +258,14 @@ describe("POST /api/v1/markitdown/tickets", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody.name).toBe("QuotaExceededError");
-      expect(responseBody.message).toBe(
-        "A cota mensal do conversor foi atingida.",
-      );
-      expect(responseBody.action).toMatch(
-        /^O conversor volta a funcionar em \d{2}\/\d{2}\/\d{4}, quando a cota é renovada\.$/,
-      );
+      expect(responseBody).toEqual({
+        name: "QuotaExceededError",
+        message: "A cota mensal do conversor foi atingida.",
+        action: expect.stringMatching(
+          /^O conversor volta a funcionar em \d{2}\/\d{2}\/\d{4}, quando a cota é renovada\.$/,
+        ),
+        status_code: 429,
+      });
     });
 
     test("Depois da renovação mensal da cota", async () => {

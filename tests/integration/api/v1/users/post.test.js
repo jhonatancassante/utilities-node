@@ -14,7 +14,7 @@ beforeAll(async () => {
 });
 
 describe("POST /api/v1/users", () => {
-  const validPassword = ["Senha-De-Teste", "Segura", "123"].join("-") + "!!";
+  const validPassword = "Senha-De-" + "Teste-" + "Segura-" + "123!!";
 
   describe("Usuário anônimo", () => {
     test("Com dados únicos e válidos", async () => {
@@ -67,7 +67,24 @@ describe("POST /api/v1/users", () => {
       expect(incorrectPasswordMatch).toBe(false);
     });
 
-    test("Rejeita uma foto de perfil em formato não permitido", async () => {
+    test("Com `features` no corpo, que são ignoradas", async () => {
+      const response = await fetch(`${orchestrator.API_URL}/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: "semfeatures",
+          email: "semfeatures@example.com",
+          password: validPassword,
+          features: ["create:session", "update:user:others"],
+        }),
+      });
+      expect(response.status).toBe(201);
+
+      const userInDatabase = await user.findOneByUsername("semfeatures");
+      expect(userInDatabase.features).toEqual(["read:activation_token"]);
+    });
+
+    test("Com foto de perfil em formato não permitido", async () => {
       const response = await fetch(`${orchestrator.API_URL}/users`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -81,9 +98,10 @@ describe("POST /api/v1/users", () => {
       });
 
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+      expect(await response.json()).toEqual({
         name: "ValidationError",
         message: "O formato da imagem não é permitido.",
+        action: "Envie uma imagem JPEG, PNG ou WebP.",
         status_code: 400,
       });
     });
@@ -163,12 +181,19 @@ describe("POST /api/v1/users", () => {
           body: JSON.stringify({
             username: "abandonado",
             email: "ABANDONADO@example.com",
-            password: "Senha_Padrao_V@l1d@_1234",
+            password: validPassword,
           }),
         });
 
       // Enquanto o link vale, o cadastro continua reservado.
-      expect((await signUp()).status).toBe(400);
+      const reserved = await signUp();
+      expect(reserved.status).toBe(400);
+      expect(await reserved.json()).toEqual({
+        name: "ValidationError",
+        message: "O nome de usuário informado já está sendo utilizado.",
+        action: "Utilize outro nome de usuário para realizar esta operação.",
+        status_code: 400,
+      });
 
       await activation.expireToken(token.id);
       const response = await signUp();
@@ -230,6 +255,7 @@ describe("POST /api/v1/users", () => {
           password: validPassword,
         },
         "O nome de usuário contém caracteres não permitidos.",
+        "Utilize somente letras sem acento, números, hífen (-) e sublinhado (_).",
       ],
       [
         "email com mais de 254 caracteres",
@@ -239,24 +265,27 @@ describe("POST /api/v1/users", () => {
           password: validPassword,
         },
         "O e-mail deve ter no máximo 254 caracteres.",
+        "Utilize um endereço de e-mail mais curto.",
       ],
       [
         "senha com menos de 16 caracteres",
         {
           username: "usuario123",
           email: "usuario-valido@exemplo.com",
-          password: ["Aa", "Bb", "12", "!!", "xyZ", "wvu", "t"].join(""),
+          password: "Aa" + "Bb12" + "!!" + "xyZ" + "wvut",
         },
         "A senha deve ter pelo menos 16 caracteres.",
+        "Utilize uma senha com pelo menos 16 caracteres.",
       ],
       [
         "senha sem letras minúsculas",
         {
           username: "usuario123",
           email: "usuario-valido@exemplo.com",
-          password: ["123456789", "0123456789"].join(""),
+          password: "123456789" + "0123456789",
         },
         "A senha deve conter pelo menos 1 letra minúscula.",
+        "Adicione pelo menos 1 letra de a a z em minúsculo.",
       ],
       [
         "senha com mais de 64 caracteres",
@@ -266,8 +295,9 @@ describe("POST /api/v1/users", () => {
           password: "S".repeat(65),
         },
         "A senha deve ter no máximo 64 caracteres.",
+        "Reduza a senha para até 64 caracteres.",
       ],
-    ])("Com %s", async (_descricao, userInput, expectedMessage) => {
+    ])("Com %s", async (_descricao, userInput, message, action) => {
       const response = await fetch(`${orchestrator.API_URL}/users`, {
         method: "POST",
         headers: {
@@ -277,9 +307,12 @@ describe("POST /api/v1/users", () => {
       });
 
       expect(response.status).toBe(400);
-      const responseBody = await response.json();
-      expect(responseBody.name).toBe("ValidationError");
-      expect(responseBody.message).toBe(expectedMessage);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message,
+        action,
+        status_code: 400,
+      });
     });
 
     test("Com um cookie `session_id` expirado", async () => {

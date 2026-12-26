@@ -7,23 +7,6 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length > 0) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  return await orchestrator.createSession(testUser);
-}
-
-function collectionEndpoint() {
-  return `${orchestrator.API_URL}/admin/real-estate-properties`;
-}
-
-function bulkEndpoint() {
-  return collectionEndpoint() + "/bulk";
-}
-
 function createPropertyInput(overrides = {}) {
   return {
     year: 2026,
@@ -43,43 +26,163 @@ function createPropertyInput(overrides = {}) {
 }
 
 describe("DELETE /api/v1/admin/real-estate-properties/bulk", () => {
-  describe("Usuário com permissão", () => {
-    test("Excluindo vários imóveis em uma única operação", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "delete:real_estate_property",
+  describe("Usuário anônimo", () => {
+    test("Excluindo imóveis", async () => {
+      const record = await realEstateProperty.create(createPropertyInput());
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/bulk`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids: [record.id] }),
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "delete:real_estate_property".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário privilegiado", () => {
+    test("Excluindo imóveis com apenas a feature de leitura", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "read:real_estate_property",
       ]);
-      const inputs = [
-        createPropertyInput({
-          physical_property_id: 30001,
-          physical_registration: "003.001",
-          ctm: "03.001",
-        }),
-        createPropertyInput({
-          physical_property_id: 30002,
-          physical_registration: "003.002",
-          ctm: "03.002",
-        }),
-      ];
-      const records = [];
-      for (const input of inputs) {
-        records.push(await realEstateProperty.create(input));
-      }
-      const response = await fetch(bulkEndpoint(), {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
+      const record = await realEstateProperty.create(createPropertyInput());
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/bulk`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ ids: [record.id] }),
         },
-        body: JSON.stringify({ ids: records.map((record) => record.id) }),
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "delete:real_estate_property".',
+        status_code: 403,
       });
+    });
+
+    test("Excluindo vários imóveis em uma única operação", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:real_estate_property",
+      ]);
+      const first = await realEstateProperty.create(
+        createPropertyInput({ physical_property_id: 30001 }),
+      );
+      const second = await realEstateProperty.create(
+        createPropertyInput({ physical_property_id: 30002 }),
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/bulk`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ ids: [first.id, second.id] }),
+        },
+      );
       expect(response.status).toBe(200);
-      expect(await response.json()).toHaveLength(2);
-      for (const record of records) {
+
+      const responseBody = await response.json();
+
+      expect(responseBody.map((item) => item.id).sort()).toEqual(
+        [first.id, second.id].sort(),
+      );
+      expect(responseBody[0]).not.toHaveProperty("deleted_at");
+      for (const record of [first, second]) {
         await expect(realEstateProperty.findOneById(record.id)).rejects.toThrow(
           "O imóvel informado não foi encontrado.",
         );
       }
+    });
+
+    test("Com um dos IDs inexistente, sem excluir nada", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:real_estate_property",
+      ]);
+      const record = await realEstateProperty.create(
+        createPropertyInput({ physical_property_id: 30003 }),
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/bulk`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({
+            ids: [record.id, "99999999-9999-4999-8999-999999999999"],
+          }),
+        },
+      );
+      expect(response.status).toBe(404);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "NotFoundError",
+        message:
+          "Um ou mais imóveis selecionados não foram encontrados ou já foram excluídos.",
+        action: "Atualize a listagem e confira os registros selecionados.",
+        status_code: 404,
+      });
+      expect((await realEstateProperty.findOneById(record.id)).id).toBe(
+        record.id,
+      );
+    });
+
+    test("Com a seleção vazia", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "delete:real_estate_property",
+      ]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/bulk`,
+        {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ ids: [] }),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "A exclusão em lote deve conter entre 1 e 500 IDs únicos.",
+        action: "Revise a seleção de imóveis e tente novamente.",
+        status_code: 400,
+      });
     });
   });
 });

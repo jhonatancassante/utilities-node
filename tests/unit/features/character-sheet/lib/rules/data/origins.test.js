@@ -1,6 +1,18 @@
-import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
+import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
+import {
+  classPowers,
+  generalPowers,
+  originPowers,
+  originStartingEquipment,
+  racePowers,
+  skills,
+  spells,
+  tormentaPowers,
+  weapons,
+} from "@/features/character-sheet/lib/rules/data/index.js";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
+import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
 
 describe("features/character-sheet/lib/rules/data/origins.js", () => {
   describe("origins", () => {
@@ -16,6 +28,69 @@ describe("features/character-sheet/lib/rules/data/origins.js", () => {
           true,
         );
       }
+    });
+
+    test("Benefícios das origens especiais não colidem com outros poderes", () => {
+      const others = new Set([
+        ...Object.keys(generalPowers),
+        ...Object.keys(tormentaPowers),
+        ...Object.keys(racePowers),
+        ...Object.values(classPowers)
+          .flat()
+          .map(({ id }) => id),
+      ]);
+
+      expect(specialOrigins.filter(({ id }) => others.has(id))).toEqual([]);
+    });
+
+    test("Efeitos das origens especiais citam ids existentes", () => {
+      const known = {
+        skill: new Set(Object.keys(skills)),
+        attribute: new Set(ATTRIBUTE_IDS),
+        power: new Set(Object.keys(generalPowers)),
+        weapon: new Set(weapons.map(({ id }) => id)),
+        craft: new Set(CRAFT_OPTIONS.map(({ id }) => id)),
+        spell: new Set(spells.map(({ id }) => id)),
+      };
+      const keys = (value) => Object.keys(value || {});
+      const broken = specialOrigins.flatMap(
+        ({ id, effects, specializations = [], grantedSpells = [] }) =>
+          Object.entries({
+            skill: [
+              ...keys(effects.skillBonuses),
+              ...keys(effects.trainedSkillBonuses),
+              ...keys(effects.skillAttributes),
+              ...(effects.untrainedSkills || []),
+            ],
+            attribute: [
+              ...keys(effects.attributeBonus),
+              ...Object.values(effects.skillAttributes || {}),
+            ],
+            power: effects.grantedPowers || [],
+            weapon: [
+              ...(effects.weaponProficiencies || []),
+              ...(effects.weaponDamageBonuses || []).flatMap(
+                ({ weapons: list = [] }) => list,
+              ),
+              ...(effects.weaponConditionals || []).map(({ weapon }) => weapon),
+            ],
+            craft: specializations,
+            spell: grantedSpells,
+          }).flatMap(([kind, ids]) =>
+            ids
+              .filter((entry) => !known[kind].has(entry))
+              .map((entry) => `${id}: ${kind} ${entry}`),
+          ),
+      );
+      expect(broken).toEqual([]);
+    });
+
+    test("Origens especiais que treinam Ofício definem a especialização", () => {
+      const incomplete = specialOrigins.filter(
+        ({ skills: list, specializations }) =>
+          list.includes("craft") && !specializations?.length,
+      );
+      expect(incomplete.map(({ id }) => id)).toEqual([]);
     });
   });
 });

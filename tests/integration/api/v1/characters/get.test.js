@@ -32,11 +32,17 @@ describe("GET /api/v1/characters", () => {
       const response = await fetch(url());
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:character".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário ativado (features padrão)", () => {
-    test("Lista sem o JSON completo e com o limite da conta", async () => {
+  describe("Usuário padrão", () => {
+    test("Listando sem o JSON completo e com o limite da conta", async () => {
       const { cookie } = await createLoggedUser();
       const saved = await saveCharacter(cookie, "Aelindra");
 
@@ -52,7 +58,7 @@ describe("GET /api/v1/characters", () => {
       expect(body.characters[0]).not.toHaveProperty("deleted_at");
     });
 
-    test("Traz só os personagens da própria conta", async () => {
+    test("Com personagens de outra conta, traz só os próprios", async () => {
       const first = await createLoggedUser();
       const second = await createLoggedUser();
       await saveCharacter(first.cookie, "Da primeira");
@@ -65,10 +71,8 @@ describe("GET /api/v1/characters", () => {
 
       expect(body.characters.map(({ name }) => name)).toEqual(["Da segunda"]);
     });
-  });
 
-  describe("Usuário sem as features de personagens", () => {
-    test("Listando os personagens", async () => {
+    test("Sem a feature correspondente", async () => {
       const { user: logged, cookie } = await createLoggedUser();
       await user.setFeatures(logged.id, [
         "create:session",
@@ -79,6 +83,12 @@ describe("GET /api/v1/characters", () => {
       const response = await fetch(url(), { headers: { Cookie: cookie } });
 
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action: 'Verifique se o seu usuário possui a feature "read:character".',
+        status_code: 403,
+      });
     });
   });
 });

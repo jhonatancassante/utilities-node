@@ -11,7 +11,7 @@ function createProperty(physicalRegistration, grouping, physicalPropertyId) {
 
 describe("lib/client/real-estate-property-grouping.js", () => {
   describe(".getGroupingIssues()", () => {
-    test("aceitando um conjunto totalmente individual", () => {
+    test("Aceitando um conjunto totalmente individual", () => {
       const records = [
         createProperty("123456.01", "I", 1),
         createProperty("123456.02", "I", 2),
@@ -20,7 +20,7 @@ describe("lib/client/real-estate-property-grouping.js", () => {
       expect(getGroupingIssues(records)).toEqual([]);
     });
 
-    test("aceitando um conjunto com um principal e agregados", () => {
+    test("Aceitando um conjunto com um principal e agregados", () => {
       const records = [
         createProperty("123456.01", "P", 1),
         createProperty("123456.02", "A", 2),
@@ -30,7 +30,7 @@ describe("lib/client/real-estate-property-grouping.js", () => {
       expect(getGroupingIssues(records)).toEqual([]);
     });
 
-    test("identificando ausência de cadastro principal", () => {
+    test("Identificando ausência de cadastro principal", () => {
       const records = [
         createProperty("123456.01", "A", 1),
         createProperty("123456.02", "A", 2),
@@ -44,7 +44,7 @@ describe("lib/client/real-estate-property-grouping.js", () => {
       );
     });
 
-    test("identificando principal fora do cadastro terminado em .01", () => {
+    test("Identificando principal fora do cadastro terminado em .01", () => {
       const records = [
         createProperty("123456.01", "A", 1),
         createProperty("123456.02", "P", 2),
@@ -58,7 +58,7 @@ describe("lib/client/real-estate-property-grouping.js", () => {
       );
     });
 
-    test("identificando mais de um cadastro principal", () => {
+    test("Identificando mais de um cadastro principal", () => {
       const records = [
         createProperty("123456.01", "P", 1),
         createProperty("123456.02", "P", 2),
@@ -72,7 +72,7 @@ describe("lib/client/real-estate-property-grouping.js", () => {
       );
     });
 
-    test("identificando mistura de cadastros individuais e englobados", () => {
+    test("Identificando mistura de cadastros individuais e englobados", () => {
       const records = [
         createProperty("123456.01", "P", 1),
         createProperty("123456.02", "A", 2),
@@ -82,6 +82,12 @@ describe("lib/client/real-estate-property-grouping.js", () => {
       expect(getGroupingIssues(records)[0].issues).toContain(
         "O CTM mistura cadastros individuais (I) com cadastros englobados (P/A).",
       );
+    });
+
+    test("Identificando classificação desconhecida", () => {
+      expect(
+        getGroupingIssues([createProperty("123456.01", "X", 1)])[0].issues,
+      ).toEqual(["Há cadastro com classificação diferente de I, P ou A."]);
     });
   });
 });

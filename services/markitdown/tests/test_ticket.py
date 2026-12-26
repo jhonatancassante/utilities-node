@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from markitdown import MarkItDown
 
-from app.main import Settings, create_app, verify_ticket
+from app.main import Settings, create_app, load_settings, verify_ticket
 
 SECRET = "segredo" + "-de-teste-" + "do-conversor-com-mais-de-" + "32" + "-caracteres"
 
@@ -17,9 +17,15 @@ SECRET = "segredo" + "-de-teste-" + "do-conversor-com-mais-de-" + "32" + "-carac
 # segredo acima: usuário 1111..., até 2048 bytes, extensão .txt, validade em
 # 2100. Garante que Node.js e Python concordam sobre o formato.
 TICKET_DO_SITE = (
-    "eyJ2IjoxLCJzdWIiOiIxMTExMTExMS0xMTExLTExMTEtMTExMS0xMTExMTExMTExMTEiLCJtYXgi"
-    "OjIwNDgsImV4dCI6Ii50eHQiLCJleHAiOjQxMDI0NDQ4MDAsImp0aSI6IjMyZTk3NjY3LWY3YjIt"
-    "NDdhNC1hODYzLTE2N2FjMWM2MjM4NyJ9.3t-gjmvZJVfJqUY3GzGH7Xy-pRoABrgOsss6bBvb7hI"
+    "eyJ2IjoxLCJzdWIiOiIxMTExMTEx"
+    + "MS0xMTExLTExMTEtMTExMS0xMTEx"
+    + "MTExMTExMTEiLCJtYXgiOjIwNDgs"
+    + "ImV4dCI6Ii50eHQiLCJleHAiOjQx"
+    + "MDI0NDQ4MDAsImp0aSI6IjMyZTk3"
+    + "NjY3LWY3YjItNDdhNC1hODYzLTE2"
+    + "N2FjMWM2MjM4NyJ9.3t-gjmvZJVf"
+    + "JqUY3GzGH7Xy-pRoABrgOsss6bBv"
+    + "b7hI"
 )
 
 
@@ -104,9 +110,17 @@ def test_sem_segredo_o_servico_nao_sobe():
         make_client(signing_secret="")
 
 
+def test_configuracao_vazia_exige_segredo_e_tiquete():
+    settings = load_settings({})
+
+    assert settings.allow_anonymous is False
+    with pytest.raises(RuntimeError):
+        create_app(settings, MarkItDown(enable_plugins=False))
+
+
 def test_segredo_curto_nao_sobe():
     with pytest.raises(RuntimeError):
-        make_client(signing_secret="curto")
+        make_client(signing_secret="cur" + "to")
 
 
 def test_modo_anonimo_so_com_opcao_explicita():

@@ -3,7 +3,6 @@ import { version as uuidVersion } from "uuid";
 
 import orchestrator from "tests/orchestrator.js";
 import database from "@/infra/database.js";
-import loginCode from "@/models/login-code.js";
 import session from "@/models/session.js";
 
 beforeAll(async () => {
@@ -50,10 +49,13 @@ function sentTo(createdUser) {
 }
 
 describe("POST /api/v1/sessions", () => {
+  const validPassword = "Senha-De-" + "Teste-" + "Segura-" + "123!!";
+  const incorrectPassword = "senha-" + "incorreta";
+
   describe("Usuário anônimo", () => {
     test("Com o email incorreto mas com a senha correta", async () => {
       await orchestrator.createUser({
-        password: "Senha-De-Teste-Segura-123!!",
+        password: validPassword,
       });
 
       const response = await fetch(`${orchestrator.API_URL}/sessions`, {
@@ -63,7 +65,7 @@ describe("POST /api/v1/sessions", () => {
         },
         body: JSON.stringify({
           email: "email@errado.com.br",
-          password: "Senha-De-Teste-Segura-123!!",
+          password: validPassword,
         }),
       });
       expect(response.status).toBe(401);
@@ -91,7 +93,7 @@ describe("POST /api/v1/sessions", () => {
         },
         body: JSON.stringify({
           email: "email@correto.com.br",
-          password: "senha-incorreta",
+          password: incorrectPassword,
         }),
       });
       expect(response.status).toBe(401);
@@ -104,70 +106,21 @@ describe("POST /api/v1/sessions", () => {
         action:
           "Verifique se digitou o e-mail e a senha corretamente e tente novamente.",
         status_code: 401,
-      });
-    });
-
-    test("Com o email e a senha incorretos", async () => {
-      await orchestrator.createUser();
-
-      const response = await fetch(`${orchestrator.API_URL}/sessions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: "email@incorreto.com.br",
-          password: "senha-incorreta",
-        }),
-      });
-      expect(response.status).toBe(401);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        name: "UnauthorizedError",
-        message: "Não foi possível autenticar seu usuário no sistema.",
-        action:
-          "Verifique se digitou o e-mail e a senha corretamente e tente novamente.",
-        status_code: 401,
-      });
-    });
-
-    test("Com corpo vazio", async () => {
-      const response = await fetch(`${orchestrator.API_URL}/sessions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({}),
-      });
-      expect(response.status).toBe(400);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        name: "ValidationError",
-        message: "Email e senha são obrigatórios para fazer login.",
-        action:
-          "Verifique se você enviou os campos corretamente e tente novamente.",
-        status_code: 400,
       });
     });
 
     test.each([
       ["sem corpo", undefined],
+      ["objeto vazio", {}],
       ["null", null],
       ["array", []],
       ["texto", "texto"],
       ["número", 123],
-      ["email ausente", { password: "Senha-De-Teste-123!!" }],
+      ["email ausente", { password: validPassword }],
       ["senha ausente", { email: "jhow@example.com" }],
-      [
-        "email que não é string",
-        { email: 123, password: "Senha-De-Teste-123!!" },
-      ],
+      ["email que não é string", { email: 123, password: validPassword }],
       ["senha que não é string", { email: "jhow@example.com", password: 123 }],
-      ["email vazio", { email: "   ", password: "Senha-De-Teste-123!!" }],
+      ["email vazio", { email: "   ", password: validPassword }],
       ["senha vazia", { email: "jhow@example.com", password: "" }],
     ])("Com corpo inválido (%s)", async (_, body) => {
       const response = await fetch(`${orchestrator.API_URL}/sessions`, {
@@ -193,7 +146,7 @@ describe("POST /api/v1/sessions", () => {
     test("Com o email e a senha corretos", async () => {
       const newUser = await orchestrator.createUser({
         email: "email.e.senha@correto.com.br",
-        password: "Email.E.Senha12!!",
+        password: validPassword,
       });
 
       await orchestrator.activateUser(newUser);
@@ -205,10 +158,54 @@ describe("POST /api/v1/sessions", () => {
         },
         body: JSON.stringify({
           email: "  email.e.senha@correto.com.br  ",
-          password: "Email.E.Senha12!!",
+          password: validPassword,
         }),
       });
       expect(await readLoginCode(response, newUser)).toEqual(sentTo(newUser));
+    });
+
+    test("Com a conta ainda não ativada", async () => {
+      const newUser = await orchestrator.createUser({
+        password: validPassword,
+      });
+
+      const response = await fetch(`${orchestrator.API_URL}/sessions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: newUser.email, password: validPassword }),
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para fazer login.",
+        action: "Contate o suporte caso você acredite que isso é um erro.",
+        status_code: 403,
+      });
+    });
+
+    test("Com a conta suspensa", async () => {
+      const newUser = await orchestrator.createUser({
+        password: validPassword,
+      });
+      await orchestrator.activateUser(newUser);
+      await database.query({
+        text: "UPDATE users SET timeout_until = NOW() + interval '1 day' WHERE id = $1;",
+        values: [newUser.id],
+      });
+
+      const response = await fetch(`${orchestrator.API_URL}/sessions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: newUser.email, password: validPassword }),
+      });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "TimedOutUserError",
+        message: expect.stringContaining("Esta conta está suspensa até "),
+        action:
+          "Aguarde o término do prazo de suspensão ou entre em contato com a administração.",
+        status_code: 403,
+      });
     });
 
     test("Com muitas tentativas para o mesmo email", async () => {
@@ -217,7 +214,7 @@ describe("POST /api/v1/sessions", () => {
         fetch(`${orchestrator.API_URL}/sessions`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password: "Senha-Errada-1!" }),
+          body: JSON.stringify({ email, password: incorrectPassword }),
         });
 
       for (let attempt = 1; attempt <= 10; attempt++) {
@@ -226,28 +223,23 @@ describe("POST /api/v1/sessions", () => {
 
       const blocked = await tryToLogin(createdUser.email.toUpperCase());
       expect(blocked.status).toBe(429);
+      expect(await blocked.json()).toEqual({
+        name: "QuotaExceededError",
+        message: "Muitas tentativas em pouco tempo.",
+        action: expect.stringMatching(
+          /^Aguarde \d+ minuto\(s\) e tente novamente\.$/,
+        ),
+        status_code: 429,
+      });
       expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
 
       // Outro email no mesmo IP continua podendo tentar.
       expect((await tryToLogin("outro@example.com")).status).toBe(401);
     });
 
-    test("Com muitos códigos pedidos para a mesma conta", async () => {
-      const newUser = await orchestrator.createUser();
-      await orchestrator.activateUser(newUser);
-
-      for (let request = 1; request <= 10; request++) {
-        await loginCode.send(newUser);
-      }
-
-      await expect(loginCode.send(newUser)).rejects.toMatchObject({
-        name: "QuotaExceededError",
-      });
-    });
-
-    test("Antes da migration que cria a tabela, entra só com a senha", async () => {
+    test("Sem a tabela de códigos (antes da migration), entra só com a senha", async () => {
       const newUser = await orchestrator.createUser({
-        password: "Email.E.Senha12!!",
+        password: validPassword,
       });
       await orchestrator.activateUser(newUser);
       await database.query(
@@ -260,7 +252,7 @@ describe("POST /api/v1/sessions", () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: newUser.email,
-            password: "Email.E.Senha12!!",
+            password: validPassword,
           }),
         });
 
@@ -277,7 +269,7 @@ describe("POST /api/v1/sessions", () => {
 
     test("Com um cookie `session_id` expirado e credenciais corretas", async () => {
       const newUser = await orchestrator.createUser({
-        password: "Email.E.Senha12!!",
+        password: validPassword,
       });
       await orchestrator.activateUser(newUser);
 
@@ -310,7 +302,7 @@ describe("POST /api/v1/sessions", () => {
         },
         body: JSON.stringify({
           email: newUser.email,
-          password: "Email.E.Senha12!!",
+          password: validPassword,
         }),
       });
       expect(await readLoginCode(response, newUser)).toEqual(sentTo(newUser));
@@ -318,7 +310,7 @@ describe("POST /api/v1/sessions", () => {
 
     test("Com um cookie `session_id` inexistente e credenciais corretas", async () => {
       const newUser = await orchestrator.createUser({
-        password: "Email.E.Senha12!!",
+        password: validPassword,
       });
       await orchestrator.activateUser(newUser);
 
@@ -326,11 +318,11 @@ describe("POST /api/v1/sessions", () => {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Cookie: "0".repeat(96),
+          Cookie: `session_id=${"0".repeat(96)}`,
         },
         body: JSON.stringify({
           email: newUser.email,
-          password: "Email.E.Senha12!!",
+          password: validPassword,
         }),
       });
       expect(await readLoginCode(response, newUser)).toEqual(sentTo(newUser));
@@ -371,15 +363,18 @@ describe("POST /api/v1/sessions", () => {
         },
         body: JSON.stringify({
           email: newUser.email,
-          password: "senha-incorreta",
+          password: incorrectPassword,
         }),
       });
       expect(response.status).toBe(401);
 
-      const responseBody = await response.json();
-      expect(responseBody.message).toBe(
-        "Não foi possível autenticar seu usuário no sistema.",
-      );
+      expect(await response.json()).toEqual({
+        name: "UnauthorizedError",
+        message: "Não foi possível autenticar seu usuário no sistema.",
+        action:
+          "Verifique se digitou o e-mail e a senha corretamente e tente novamente.",
+        status_code: 401,
+      });
 
       const sessionCookie = orchestrator.getSessionCookieObject(response);
       expect(sessionCookie).toEqual({

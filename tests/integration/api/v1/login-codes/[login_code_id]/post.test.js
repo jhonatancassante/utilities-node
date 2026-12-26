@@ -58,7 +58,7 @@ async function read(response) {
 
 describe("POST /api/v1/login-codes/[login_code_id]", () => {
   describe("Usuário anônimo", () => {
-    test("Com o código correto, cria a sessão uma única vez", async () => {
+    test("Com o código correto em pedidos simultâneos, cria uma única sessão", async () => {
       const { createdUser, id, code } = await createLoginCode();
 
       const responses = await Promise.all([
@@ -100,7 +100,7 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
       expect(await read(await confirm(id, { code }))).toEqual(INVALID_CODE);
     });
 
-    test("Depois de 5 códigos errados, nem o certo vale mais", async () => {
+    test("Com o código correto depois de 5 errados", async () => {
       const { id, code, wrongCode } = await createLoginCode();
 
       for (let remaining = 4; remaining >= 0; remaining--) {
@@ -146,17 +146,26 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
       const response = await confirm(first.id, { code: second.code });
 
       expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "Código incorreto.",
+        action: "Confira o e-mail e tente novamente. Tentativas restantes: 4.",
+        status_code: 400,
+      });
     });
 
-    test("Se a senha mudou depois do envio", async () => {
+    test("Com a senha alterada depois do envio", async () => {
       const { createdUser, id, code } = await createLoginCode();
-      await user.setPassword(createdUser.id, "Outra-Senha-Segura-123!!");
+      await user.setPassword(
+        createdUser.id,
+        "Outra-" + "Senha-" + "Segura-" + "123!!",
+      );
       await session.expireAllByUserId(createdUser.id);
 
       expect(await read(await confirm(id, { code }))).toEqual(INVALID_CODE);
     });
 
-    test("Se a conta foi banida depois do envio", async () => {
+    test("Com a conta banida depois do envio", async () => {
       const { createdUser, id, code } = await createLoginCode();
       await database.query({
         text: "UPDATE users SET banned_at = NOW() WHERE id = $1;",
@@ -165,7 +174,13 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
 
       const response = await confirm(id, { code });
       expect(response.status).toBe(403);
-      expect((await response.json()).name).toBe("BannedUserError");
+      expect(await response.json()).toEqual({
+        name: "BannedUserError",
+        message: "Esta conta foi banida e não pode acessar o sistema.",
+        action:
+          "Entre em contato com a administração do sistema caso acredite que isso seja um engano.",
+        status_code: 403,
+      });
     });
 
     test.each([[randomUUID()], ["nao-e-uuid"]])(
@@ -177,13 +192,36 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
       },
     );
 
-    test.each([[null], [{}], [{ code: "" }], [{ code: 123456 }]])(
-      "Com o corpo inválido %j",
-      async (body) => {
-        const response = await confirm(randomUUID(), body);
-        expect(response.status).toBe(400);
-        expect((await response.json()).name).toBe("ValidationError");
-      },
-    );
+    test.each([
+      [
+        null,
+        "O corpo da requisição deve ser um objeto JSON.",
+        "Envie um objeto com o campo code.",
+      ],
+      [
+        {},
+        "O código de acesso é obrigatório.",
+        "Informe o código recebido por e-mail.",
+      ],
+      [
+        { code: "" },
+        "O código de acesso é obrigatório.",
+        "Informe o código recebido por e-mail.",
+      ],
+      [
+        { code: 123456 },
+        "O código de acesso é obrigatório.",
+        "Informe o código recebido por e-mail.",
+      ],
+    ])("Com o corpo inválido %j", async (body, message, action) => {
+      const response = await confirm(randomUUID(), body);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message,
+        action,
+        status_code: 400,
+      });
+    });
   });
 });

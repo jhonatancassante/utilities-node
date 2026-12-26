@@ -1,3 +1,4 @@
+import database from "@/infra/database.js";
 import orchestrator from "tests/orchestrator.js";
 
 beforeAll(async () => {
@@ -49,7 +50,7 @@ describe("GET /api/v1/migrations", () => {
   });
 
   describe("Usuário privilegiado", () => {
-    test("Visualizando as migrações pendentes", async () => {
+    test("Sem migrações pendentes", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       const sessionObject = await orchestrator.createSession(createdUser);
@@ -64,7 +65,29 @@ describe("GET /api/v1/migrations", () => {
 
       const responseBody = await response.json();
 
-      expect(Array.isArray(responseBody)).toBe(true);
+      expect(responseBody).toEqual([]);
+    });
+
+    test("Com uma migração pendente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:migration",
+      ]);
+      const removed = await database.query(
+        "DELETE FROM pgmigrations WHERE id = (SELECT MAX(id) FROM pgmigrations) RETURNING name;",
+      );
+      const [{ name }] = removed.rows;
+
+      const response = await fetch(`${orchestrator.API_URL}/migrations`, {
+        headers: { Cookie: `session_id=${session.token}` },
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual([
+        {
+          path: expect.stringContaining(name),
+          name,
+          timestamp: expect.any(Number),
+        },
+      ]);
     });
   });
 });

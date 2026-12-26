@@ -1,10 +1,7 @@
-import { jest } from "@jest/globals";
-
 import orchestrator from "tests/orchestrator.js";
-import user from "@/models/user.js";
-import feature from "@/models/feature.js";
 import database from "@/infra/database.js";
-import session from "@/models/session.js";
+import feature from "@/models/feature.js";
+import user from "@/models/user.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -12,49 +9,68 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-function getFutureTimeout() {
-  jest.useFakeTimers({ now: new Date("2099-01-01T00:00:00.908Z") });
-  const timeoutUntil = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-  jest.useRealTimers();
-  return timeoutUntil;
-}
-
-function adminUserTimeoutUrl(username) {
-  return (
-    orchestrator.API_URL +
-    "/admin/users/" +
-    encodeURIComponent(username) +
-    "/timeout"
-  );
-}
-
-async function createStatusManagerSession() {
-  const statusManager = await orchestrator.createUser();
-  await orchestrator.activateUser(statusManager);
-  await orchestrator.addFeaturesToUser(statusManager, [
-    "update:user:status",
-    "read:user:others",
-  ]);
-  const sessionObject = await orchestrator.createSession(statusManager);
-  return { statusManager, sessionObject };
-}
-
-async function createLegacyAdminSession() {
-  const legacyAdmin = await orchestrator.createUser();
-  await orchestrator.activateUser(legacyAdmin);
-  await orchestrator.addFeaturesToUser(legacyAdmin, [
-    "update:user:others",
-    "read:user:others",
-  ]);
-  const sessionObject = await orchestrator.createSession(legacyAdmin);
-  return { legacyAdmin, sessionObject };
-}
+const defaultPassword = "Senha_" + "Padrao_" + "V@l1d@" + "_1234";
+const timeoutUntil = "2099-01-01T01:00:00.908Z";
 
 describe("POST /api/v1/admin/users/[username]/timeout", () => {
   describe("Usuário anônimo", () => {
-    test("libera novo login automaticamente quando o prazo já terminou", async () => {
+    test("Suspendendo outro usuário", async () => {
+      const targetUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ timeout_until: timeoutUntil }),
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:status".',
+        status_code: 403,
+      });
+    });
+  });
+
+  describe("Usuário padrão", () => {
+    test("Suspendendo outro usuário", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
+      const targetUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ timeout_until: timeoutUntil }),
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:status".',
+        status_code: 403,
+      });
+    });
+
+    test("Entrando de novo depois que o prazo da suspensão terminou", async () => {
       const targetUser = await orchestrator.createUser({
-        password: "Senha_Padrao_V@l1d@_1234",
+        password: defaultPassword,
       });
       await orchestrator.activateUser(targetUser);
       await database.query({
@@ -62,192 +78,265 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
         values: [targetUser.id],
       });
 
-      const loginResponse = await fetch(orchestrator.API_URL + "/sessions", {
+      const loginResponse = await fetch(`${orchestrator.API_URL}/sessions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: targetUser.email,
-          password: "Senha_Padrao_V@l1d@_1234",
+          password: defaultPassword,
         }),
       });
-
       expect(loginResponse.status).toBe(202);
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("aplica timeout, encerra sessões existentes e bloqueia novo login", async () => {
-      const { sessionObject } = await createStatusManagerSession();
+  describe("Usuário privilegiado", () => {
+    test("Com apenas a feature de editar outros usuários", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:others",
+        "read:user:others",
+      ]);
+      const targetUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ timeout_until: timeoutUntil }),
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:status".',
+        status_code: 403,
+      });
+      expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
+    });
+
+    test("Suspendendo outro usuário, encerrando suas sessões e bloqueando o login", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:status",
+      ]);
       const targetUser = await orchestrator.createUser({
-        password: "Senha_Padrao_V@l1d@_1234",
+        password: defaultPassword,
       });
       await orchestrator.activateUser(targetUser);
       const targetSession = await orchestrator.createSession(targetUser);
-      const timeoutUntil = getFutureTimeout();
 
-      const response = await fetch(adminUserTimeoutUrl(targetUser.username), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: "session_id=" + sessionObject.token,
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ timeout_until: timeoutUntil }),
         },
-        body: JSON.stringify({ timeout_until: timeoutUntil }),
-      });
-
+      );
       expect(response.status).toBe(200);
-      const timedOutUser = await response.json();
-      expect(timedOutUser.id).toBe(targetUser.id);
-      expect(Date.parse(timedOutUser.timeout_until)).toBe(
-        Date.parse(timeoutUntil),
-      );
-
-      const persistedTimeout = await database.query({
-        text: "SELECT EXTRACT(EPOCH FROM timeout_until) * 1000 AS timeout_until_ms FROM users WHERE id = $1;",
-        values: [targetUser.id],
+      expect(await response.json()).toMatchObject({
+        id: targetUser.id,
+        timeout_until: timeoutUntil,
       });
-      expect(Number(persistedTimeout.rows[0].timeout_until_ms)).toBe(
-        Date.parse(timeoutUntil),
-      );
+      expect(
+        (await user.findOneById(targetUser.id)).timeout_until.toISOString(),
+      ).toBe(timeoutUntil);
 
-      await expect(
-        session.findOneValidByToken(targetSession.token),
-      ).rejects.toThrow("Usuário não possui sessão ativa.");
+      const sessionResponse = await fetch(`${orchestrator.API_URL}/user`, {
+        headers: { Cookie: `session_id=${targetSession.token}` },
+      });
+      expect(sessionResponse.status).toBe(401);
 
-      const existingSessionResponse = await fetch(
-        orchestrator.API_URL + "/user",
-        { headers: { Cookie: "session_id=" + targetSession.token } },
-      );
-      expect(existingSessionResponse.status).toBe(401);
-
-      const loginResponse = await fetch(orchestrator.API_URL + "/sessions", {
+      const loginResponse = await fetch(`${orchestrator.API_URL}/sessions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: targetUser.email,
-          password: "Senha_Padrao_V@l1d@_1234",
+          password: defaultPassword,
         }),
       });
       expect(loginResponse.status).toBe(403);
-      expect(await loginResponse.json()).toMatchObject({
+      expect(await loginResponse.json()).toEqual({
         name: "TimedOutUserError",
+        message: expect.stringContaining("Esta conta está suspensa até "),
+        action:
+          "Aguarde o término do prazo de suspensão ou entre em contato com a administração.",
         status_code: 403,
       });
     });
 
-    test("não permite timeout usando apenas update:user:others", async () => {
-      const { sessionObject } = await createLegacyAdminSession();
+    test.each([
+      ["que não é uma data", "ontem"],
+      ["já vencido", "2020-01-01T00:00:00.000Z"],
+    ])("Com um prazo %s", async (situation, invalidTimeout) => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:status",
+      ]);
       const targetUser = await orchestrator.createUser();
-      const response = await fetch(adminUserTimeoutUrl(targetUser.username), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: "session_id=" + sessionObject.token,
-        },
-        body: JSON.stringify({
-          timeout_until: getFutureTimeout(),
-        }),
-      });
 
-      expect(response.status).toBe(403);
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ timeout_until: invalidTimeout }),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "A data e hora do timeout devem ser válidas e futuras.",
+        action: "Informe uma data e hora posteriores ao momento atual.",
+        status_code: 400,
+      });
       expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
     });
 
-    test("rejeita prazo inválido ou vencido", async () => {
-      const { sessionObject } = await createStatusManagerSession();
+    test("Sem informar o prazo", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:status",
+      ]);
       const targetUser = await orchestrator.createUser();
-      const response = await fetch(adminUserTimeoutUrl(targetUser.username), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: "session_id=" + sessionObject.token,
-        },
-        body: JSON.stringify({ timeout_until: "ontem" }),
-      });
 
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({}),
+        },
+      );
       expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "Informe a data e hora de término do timeout.",
+        action: "Envie timeout_until como uma data/hora ISO 8601 futura.",
+        status_code: 400,
+      });
     });
 
-    test("Impede suspender o último administrador com todas as permissões protegidas", async () => {
-      const { statusManager, sessionObject } =
-        await createStatusManagerSession();
-      const protectedFeatures = (await feature.findAll())
-        .filter((item) => item.is_protected)
-        .map((item) => item.name);
-      expect(protectedFeatures.length).toBeGreaterThan(0);
-      const statusManagerData = await user.findOneById(statusManager.id);
-      expect(statusManagerData.features).not.toEqual(
-        expect.arrayContaining(protectedFeatures),
-      );
-      const lastPrivilegedUser = await orchestrator.createUser();
-      await orchestrator.addFeaturesToUser(
-        lastPrivilegedUser,
-        protectedFeatures,
-      );
+    test("Suspendendo a própria conta", async () => {
+      const { user: statusManager, session } =
+        await orchestrator.createUserWithFeatures(["update:user:status"]);
 
       const response = await fetch(
-        adminUserTimeoutUrl(lastPrivilegedUser.username),
+        `${orchestrator.API_URL}/admin/users/${statusManager.username}/timeout`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Cookie: "session_id=" + sessionObject.token,
+            Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({
-            timeout_until: getFutureTimeout(),
-          }),
+          body: JSON.stringify({ timeout_until: timeoutUntil }),
         },
       );
-
-      expect(response.status).toBe(409);
-      expect(
-        (await user.findOneById(lastPrivilegedUser.id)).timeout_until,
-      ).toBeNull();
-    });
-
-    test("não permite suspender a própria conta administrativa", async () => {
-      const { statusManager, sessionObject } =
-        await createStatusManagerSession();
-      const response = await fetch(
-        adminUserTimeoutUrl(statusManager.username),
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Cookie: "session_id=" + sessionObject.token,
-          },
-          body: JSON.stringify({
-            timeout_until: getFutureTimeout(),
-          }),
-        },
-      );
-
       expect(response.status).toBe(403);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         name: "ForbiddenError",
+        message:
+          "Não é permitido aplicar ou remover timeout da própria conta administrativa.",
+        action: "Selecione outro usuário para realizar esta operação.",
+        status_code: 403,
       });
       expect(
         (await user.findOneById(statusManager.id)).timeout_until,
       ).toBeNull();
     });
 
-    test("não permite aplicar timeout a uma conta já banida", async () => {
-      const { sessionObject } = await createStatusManagerSession();
+    test("Suspendendo uma conta já banida", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:status",
+      ]);
       const targetUser = await orchestrator.createUser();
       await user.setBanStatus(targetUser.username, true);
 
-      const response = await fetch(adminUserTimeoutUrl(targetUser.username), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: "session_id=" + sessionObject.token,
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ timeout_until: timeoutUntil }),
         },
-        body: JSON.stringify({
-          timeout_until: getFutureTimeout(),
-        }),
-      });
-
+      );
       expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message:
+          "Não é possível aplicar timeout a uma conta que já está banida.",
+        action: "Remova o banimento antes de aplicar uma suspensão temporária.",
+        status_code: 403,
+      });
       expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
+    });
+
+    test("Suspendendo o único administrador com todas as permissões protegidas", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:status",
+      ]);
+      const protectedFeatures = (await feature.findAll())
+        .filter((item) => item.is_protected)
+        .map((item) => item.name);
+      const { user: lastAdministrator } =
+        await orchestrator.createUserWithFeatures(protectedFeatures);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${lastAdministrator.username}/timeout`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ timeout_until: timeoutUntil }),
+        },
+      );
+      expect(response.status).toBe(409);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ConflictError",
+        message:
+          "Esta operação não pode ser realizada porque o usuário é o último administrador com todas as permissões protegidas.",
+        action:
+          "Conceda todas as permissões protegidas a outra conta antes de banir ou suspender este usuário.",
+        status_code: 409,
+      });
+      expect(
+        (await user.findOneById(lastAdministrator.id)).timeout_until,
+      ).toBeNull();
     });
   });
 });

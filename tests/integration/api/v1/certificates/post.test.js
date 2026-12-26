@@ -14,17 +14,6 @@ beforeEach(async () => {
   await database.query("DELETE FROM assessed_values;");
 });
 
-async function createSessionWithFeatures(features) {
-  const testUser = await orchestrator.createUser();
-  await orchestrator.activateUser(testUser);
-  if (features.length) {
-    await orchestrator.addFeaturesToUser(testUser, features);
-  }
-  const session = await orchestrator.createSession(testUser);
-  session.userId = testUser.id;
-  return session;
-}
-
 async function createProperty(overrides = {}) {
   return realEstateProperty.create({
     year: 2026,
@@ -51,9 +40,9 @@ function collectionEndpoint() {
 }
 
 describe("POST /api/v1/certificates", () => {
-  describe("Usuário sem permissão", () => {
-    test("Rejeitando criação sem a feature correspondente", async () => {
-      const session = await createSessionWithFeatures(["read:certificate"]);
+  describe("Usuário padrão", () => {
+    test("Sem a feature correspondente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([]);
       const property = await createProperty();
       const response = await fetch(collectionEndpoint(), {
         method: "POST",
@@ -65,32 +54,28 @@ describe("POST /api/v1/certificates", () => {
           applicant_name: "Requerente",
           purpose: "Valor venal",
           physical_property_id: property.physical_property_id,
-          physical_registration: property.physical_registration,
-          owner_name: property.owner_name,
-          promissory_buyer: property.promissory_buyer,
-          property_street: property.property_street,
-          property_neighborhood: property.property_neighborhood,
-          land_area: 250,
-          built_area: 100,
-          land_value: 50000,
-          building_value: 120000,
-          total_value: 170000,
-          observations: "Certidão emitida para teste.",
         }),
       });
       expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "create:certificate".',
+        status_code: 403,
+      });
     });
   });
 
-  describe("Usuário com permissão", () => {
-    test("Cadastrando uma certidão e filtrando a resposta", async () => {
-      const session = await createSessionWithFeatures([
+  describe("Usuário privilegiado", () => {
+    test("Emitindo uma certidão sem expor os campos internos", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
         "create:certificate",
         "read:certificate",
       ]);
       await database.query({
         text: "UPDATE users SET name = $2, position = $3 WHERE id = $1;",
-        values: [session.userId, "Jhonatan de Teste", "Escriturário"],
+        values: [user.id, "Jhonatan de Teste", "Escriturário"],
       });
       const property = await createProperty();
       await assessedValue.create({
@@ -139,14 +124,14 @@ describe("POST /api/v1/certificates", () => {
       [true, "50000.00", "12000.00", "62000.00"],
       [false, "60000.00", "24000.00", "84000.00"],
     ])(
-      "Selecionando a versão correta do imóvel quando Atualizado é %s",
+      "Com `is_updated` %s, usando a versão correspondente do imóvel",
       async (
         isUpdated,
         expectedLandValue,
         expectedBuildingValue,
         expectedTotalValue,
       ) => {
-        const session = await createSessionWithFeatures([
+        const { session } = await orchestrator.createUserWithFeatures([
           "create:certificate",
           "read:certificate",
         ]);
@@ -202,7 +187,7 @@ describe("POST /api/v1/certificates", () => {
       ["12.345.678-9", 1000, "35000.00", "84000.00", "119000.00"],
       ["12.345.678-9", 1000.01, "50000.00", "120000.00", "170000.00"],
     ])(
-      "Aplicando o desconto por RG no cenário %#",
+      "Com o RG %s e terreno de %s m²",
       async (
         ownerRg,
         landArea,
@@ -210,7 +195,7 @@ describe("POST /api/v1/certificates", () => {
         expectedBuildingValue,
         expectedTotalValue,
       ) => {
-        const session = await createSessionWithFeatures([
+        const { session } = await orchestrator.createUserWithFeatures([
           "create:certificate",
           "read:certificate",
         ]);
@@ -250,8 +235,8 @@ describe("POST /api/v1/certificates", () => {
       },
     );
 
-    test("Calculando imóveis englobados a partir do cadastro terminado em 01", async () => {
-      const session = await createSessionWithFeatures([
+    test("Com imóveis englobados, a partir do cadastro terminado em 01", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:certificate",
         "read:certificate",
       ]);
@@ -317,8 +302,8 @@ describe("POST /api/v1/certificates", () => {
       });
     });
 
-    test("Aplicando o desconto por RG ao cálculo de imóvel englobado", async () => {
-      const session = await createSessionWithFeatures([
+    test("Com imóveis englobados e o desconto por RG", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:certificate",
         "read:certificate",
       ]);
@@ -375,8 +360,8 @@ describe("POST /api/v1/certificates", () => {
       });
     });
 
-    test("Calculando individualmente quando todos os cadastros do CTM são I", async () => {
-      const session = await createSessionWithFeatures([
+    test("Com todos os cadastros do CTM individuais (I)", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:certificate",
         "read:certificate",
       ]);
@@ -432,8 +417,8 @@ describe("POST /api/v1/certificates", () => {
       });
     });
 
-    test("Rejeitando contagem de CTM igual a zero", async () => {
-      const session = await createSessionWithFeatures([
+    test("Com contagem de CTM igual a zero", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:certificate",
         "read:certificate",
       ]);
@@ -464,24 +449,50 @@ describe("POST /api/v1/certificates", () => {
       });
 
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
-        message: expect.stringContaining("25.00003.0170"),
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message:
+          "O CTM 25.00003.0170 informa uma contagem inválida de 0 cadastros vinculados.",
+        action:
+          "Corrija a contagem de cadastros vinculados ao CTM antes de emitir a certidão.",
+        status_code: 400,
       });
     });
 
     test.each([
-      ["25.00003.0171", "A", "A"],
-      ["25.00003.0172", "A", "P"],
-      ["25.00003.0173", "P", "P"],
-      ["25.00003.0174", "I", "A"],
+      [
+        "25.00004.0001",
+        "A",
+        "A",
+        "25.00004.0001.01 (englobamento A), nenhum cadastro marcado como P",
+      ],
+      [
+        "25.00004.0003",
+        "A",
+        "P",
+        "25.00004.0003.01 (englobamento A), 25.00004.0003.02 (englobamento P)",
+      ],
+      [
+        "25.00004.0005",
+        "P",
+        "P",
+        "25.00004.0005.02 (englobamento P), mais de um cadastro marcado como P",
+      ],
+      [
+        "25.00004.0007",
+        "I",
+        "A",
+        "25.00004.0007.01 (englobamento I), nenhum cadastro marcado como P",
+      ],
+      ["25.00004.0009", "P", "I", "25.00004.0009.02 (englobamento I)"],
     ])(
-      "Rejeitando englobamento inválido para o CTM %s",
-      async (ctm, mainGrouping, secondGrouping) => {
-        const session = await createSessionWithFeatures([
+      "Com o CTM %s, de englobamento %s no cadastro .01 e %s no .02",
+      async (ctm, mainGrouping, secondGrouping, problems) => {
+        const { session } = await orchestrator.createUserWithFeatures([
           "create:certificate",
           "read:certificate",
         ]);
-        const physicalPropertyId = 987671 + Number(ctm.slice(-1));
+        const physicalPropertyId = 990000 + Number(ctm.slice(-4));
         await createProperty({
           physical_property_id: physicalPropertyId,
           physical_registration: `${ctm}.01`,
@@ -517,14 +528,59 @@ describe("POST /api/v1/certificates", () => {
         });
 
         expect(response.status).toBe(400);
-        expect(await response.json()).toMatchObject({
-          message: expect.stringContaining(ctm),
+        expect(await response.json()).toEqual({
+          name: "ValidationError",
+          message: `O CTM ${ctm} possui inconsistências no englobamento: ${problems}.`,
+          action:
+            "Todos os cadastros devem ser I ou, no caso de englobamento, o cadastro terminado em .01 deve ser P e todos os demais devem ser A.",
+          status_code: 400,
         });
       },
     );
 
-    test("Rejeitando contagens divergentes entre cadastros do mesmo CTM", async () => {
-      const session = await createSessionWithFeatures([
+    test("Com menos cadastros ativos do que a contagem do CTM", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:certificate",
+      ]);
+      const property = await createProperty({
+        physical_property_id: 987667,
+        ctm: "25.00003.0164",
+        ctm_count: 2,
+        grouping: "P",
+      });
+      await assessedValue.create({
+        year: 2026,
+        sector_1: 200,
+        residential_medium: 1200,
+      });
+
+      const response = await fetch(collectionEndpoint(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({
+          applicant_name: "Requerente de teste",
+          purpose: "Valor venal",
+          physical_property_id: property.physical_property_id,
+          year: 2026,
+        }),
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message:
+          "O CTM 25.00003.0164 informa 2 cadastros vinculados, mas foram encontrados 1 cadastros ativos no exercício utilizado.",
+        action:
+          "Revise os cadastros vinculados ao CTM antes de emitir a certidão.",
+        status_code: 400,
+      });
+    });
+
+    test("Com contagens divergentes entre cadastros do mesmo CTM", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:certificate",
         "read:certificate",
       ]);
@@ -565,63 +621,31 @@ describe("POST /api/v1/certificates", () => {
       });
 
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
-        message: expect.stringContaining(ctm),
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: `O CTM ${ctm} possui contagens divergentes entre os cadastros: ${ctm}.02 (contagem 3).`,
+        action:
+          "Corrija a contagem de cadastros vinculados em todos os imóveis do CTM antes de emitir a certidão.",
+        status_code: 400,
       });
     });
 
-    test("Rejeitando mistura de I com P ou A no mesmo CTM", async () => {
-      const session = await createSessionWithFeatures([
+    test("Com exercício anterior ao do cadastro do imóvel", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
         "create:certificate",
         "read:certificate",
       ]);
-      const physicalPropertyId = 987667;
-      await createProperty({
-        physical_property_id: physicalPropertyId,
-        physical_registration: "25.00003.0164.01",
-        ctm: "25.00003.0164",
-        ctm_count: 2,
-        grouping: "P",
+      // Sem cadastro em 2024, vale o do ano corrente no fuso de Brasília.
+      const currentYear = Number(
+        new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Sao_Paulo",
+          year: "numeric",
+        }).format(new Date()),
+      );
+      const property = await createProperty({
+        year: currentYear,
+        physical_property_id: 987695,
       });
-      await createProperty({
-        physical_property_id: physicalPropertyId + 1,
-        physical_registration: "25.00003.0164.02",
-        ctm: "25.00003.0164",
-        ctm_count: 2,
-        grouping: "I",
-      });
-      await assessedValue.create({
-        year: 2026,
-        sector_1: 200,
-        residential_medium: 1200,
-      });
-
-      const response = await fetch(collectionEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${session.token}`,
-        },
-        body: JSON.stringify({
-          applicant_name: "Requerente de teste",
-          purpose: "Valor venal",
-          physical_property_id: physicalPropertyId,
-          year: 2026,
-        }),
-      });
-
-      expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
-        message: expect.stringContaining("25.00003.0164"),
-      });
-    });
-
-    test("Usando o cadastro físico atual sem alterar o exercício solicitado", async () => {
-      const session = await createSessionWithFeatures([
-        "create:certificate",
-        "read:certificate",
-      ]);
-      const property = await createProperty();
       await assessedValue.create({
         year: 2024,
         sector_1: 100,

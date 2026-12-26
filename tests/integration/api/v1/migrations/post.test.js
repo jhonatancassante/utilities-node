@@ -11,7 +11,7 @@ beforeAll(async () => {
 
 describe("POST /api/v1/migrations", () => {
   describe("Usuário anônimo", () => {
-    test("Rodar as migrações pendentes", async () => {
+    test("Rodando as migrações pendentes", async () => {
       const response = await fetch(`${orchestrator.API_URL}/migrations`, {
         method: "POST",
       });
@@ -30,7 +30,7 @@ describe("POST /api/v1/migrations", () => {
   });
 
   describe("Usuário padrão", () => {
-    test("Rodar as migrações pendentes", async () => {
+    test("Rodando as migrações pendentes", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       const createdUserSessionObject =
@@ -57,7 +57,7 @@ describe("POST /api/v1/migrations", () => {
   });
 
   describe("Usuário privilegiado", () => {
-    test("Rodar as migrações pendentes", async () => {
+    test("Sem migrações pendentes", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       const sessionObject = await orchestrator.createSession(createdUser);
@@ -73,10 +73,10 @@ describe("POST /api/v1/migrations", () => {
 
       const responseBody = await response.json();
 
-      expect(Array.isArray(responseBody)).toBe(true);
+      expect(responseBody).toEqual([]);
     });
 
-    test("Impede duas execuções simultâneas", async () => {
+    test("Com outra execução em andamento", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
       const sessionObject = await orchestrator.createSession(createdUser);

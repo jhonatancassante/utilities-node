@@ -61,13 +61,12 @@ describe("lib/client/files.js", () => {
   describe(".readTextFile()", () => {
     class FakeReader {
       readAsText(file, encoding) {
-        this.encoding = encoding;
         if (file.fail) {
           this.error = new Error("falhou");
           this.onerror();
           return;
         }
-        this.onload({ target: { result: file.text } });
+        this.onload({ target: { result: `${encoding}: ${file.text}` } });
       }
     }
 
@@ -75,8 +74,15 @@ describe("lib/client/files.js", () => {
       global.FileReader = FakeReader;
     });
 
-    test("Resolve com o texto e usa UTF-8 por padrão", async () => {
-      await expect(readTextFile({ text: "a;b" })).resolves.toBe("a;b");
+    afterEach(() => {
+      delete global.FileReader;
+    });
+
+    test("Devolve o texto na codificação informada, ou em UTF-8 por padrão", async () => {
+      await expect(readTextFile({ text: "a;b" })).resolves.toBe("UTF-8: a;b");
+      await expect(readTextFile({ text: "a;b" }, "ISO-8859-1")).resolves.toBe(
+        "ISO-8859-1: a;b",
+      );
     });
 
     test("Rejeita quando a leitura falha", async () => {
