@@ -1,4 +1,5 @@
 import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { stoneAxeWeaponIds, weapons } from "../../weapons.js";
 
 // Classes variantes (Heróis de Arton, pp. 22–45). Cada variante é uma classe
 // própria ligada à classe básica por `baseClassId`: usa a mesma lista de
@@ -286,10 +287,22 @@ export const classVariantDefinitions = [
         "will",
       ],
     },
-    proficiencies: ["shields"],
-    // Não recebe armas simples nem armaduras leves, comuns às outras classes.
-    proficiencyLabel:
-      "Escudos, adaga, azagaia, clava, funda, lança, machadinha e tacape",
+    // `stone-axe-weapons` substitui as armas simples e as armaduras leves,
+    // comuns às outras classes.
+    proficiencies: ["shields", "stone-axe-weapons"],
+    featureChoice: {
+      level: 9,
+      id: "learnedWeaponId",
+      label: "Arma aprendida",
+      options: weapons
+        .filter(
+          ({ id, proficiency, specific }) =>
+            ["simple", "martial"].includes(proficiency) &&
+            !specific &&
+            !stoneAxeWeaponIds.includes(id),
+        )
+        .map(({ id, name }) => ({ id, name })),
+    },
     featuresByLevel: {
       1: ["rage-2", "grunts", "stone-axe-weapons", "skin-loincloth"],
       2: ["primitive-rage"],

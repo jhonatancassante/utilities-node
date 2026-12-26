@@ -230,6 +230,38 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       expect(proficienciesAt(3)).toContain("heavy-armor");
     });
 
+    test("Machado de Pedra aprende uma arma no 9º nível", () => {
+      const validate = (featureChoices) =>
+        validateCharacterProgression({
+          levels: Array.from({ length: 9 }, (_, index) => ({
+            classId: "stone-axe",
+            ...(index === 8 ? { featureChoices } : {}),
+          })),
+          proficiencies: ["shields", "stone-axe-weapons"],
+        });
+      const missing = "Nível 9: escolha Arma aprendida (Machado de Pedra).";
+
+      expect(validate({}).errors).toContain(missing);
+
+      const learned = validate({ learnedWeaponId: "longsword" });
+
+      expect(learned.errors).not.toContain(missing);
+      expect(learned.proficiencies).toContain("longsword");
+    });
+
+    test("Machado de Pedra soma a Constituição na Defesa só sem armadura", () => {
+      const defenseWith = (armorId) =>
+        validateCharacterProgression({
+          levels: Array.from({ length: 3 }, () => ({ classId: "stone-axe" })),
+          attributes: { constitution: 3, dexterity: 1 },
+          proficiencies: ["shields", "stone-axe-weapons"],
+          equipment: { armorId, shieldId: "", items: [] },
+        }).stats.defense;
+
+      expect(defenseWith("")).toBe(15);
+      expect(defenseWith("leather-armor")).toBe(13);
+    });
+
     test("Exige dois poderes concedidos quando a progressão inclui Abençoado do Paladino", () => {
       const result = validateCharacterProgression({
         levels: [{ classId: "warrior" }, { classId: "paladin" }],

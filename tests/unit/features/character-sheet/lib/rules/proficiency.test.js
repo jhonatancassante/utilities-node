@@ -11,6 +11,7 @@ import {
 const weapon = (id) => weapons.find((entry) => entry.id === id);
 const armor = (id) => armors.find((entry) => entry.id === id);
 const prof = (options) => collectProficiencies(options);
+const stoneAxe = prof({ base: ["shields", "stone-axe-weapons"] });
 
 describe("features/character-sheet/lib/rules/proficiency.js", () => {
   describe(".collectProficiencies()", () => {
@@ -116,6 +117,30 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
       expect(usable("inventor", "armorer")).toEqual(["longsword"]);
       expect(usable("inventor", "ballistics")).toEqual(["longbow", "pistol"]);
     });
+
+    test("Machado de Pedra só sabe usar as sete armas da classe e as mágicas feitas delas", () => {
+      for (const id of [
+        "dagger",
+        "javelin",
+        "club",
+        "sling",
+        "spear",
+        "handaxe",
+        "greatclub",
+        "azagaia-dos-relampagos",
+      ]) {
+        expect(isWeaponProficient(weapon(id), stoneAxe)).toBe(true);
+      }
+      expect(isWeaponProficient(weapon("mace"), stoneAxe)).toBe(false);
+      expect(isWeaponProficient(weapon("longsword"), stoneAxe)).toBe(false);
+    });
+
+    test("Machado de Pedra com uma arma aprendida sabe usar só ela", () => {
+      const learned = prof({ base: ["stone-axe-weapons", "longsword"] });
+
+      expect(isWeaponProficient(weapon("longsword"), learned)).toBe(true);
+      expect(isWeaponProficient(weapon("mace"), learned)).toBe(false);
+    });
   });
 
   describe(".getChoosableProficiencies()", () => {
@@ -149,6 +174,11 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
 
     test("Com proficiências desconhecidas, não penaliza", () => {
       expect(isArmorProficient(armor("scale-mail"), null)).toBe(true);
+    });
+
+    test("Machado de Pedra não sabe usar armadura leve, mas sabe usar escudo", () => {
+      expect(isArmorProficient(armor("leather-armor"), stoneAxe)).toBe(false);
+      expect(isArmorProficient(armor("light-shield"), stoneAxe)).toBe(true);
     });
   });
 });

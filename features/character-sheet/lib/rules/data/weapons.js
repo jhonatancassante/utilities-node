@@ -659,6 +659,18 @@ const baseWeapons = [
   },
 ];
 
+// Únicas armas que o Machado de Pedra aprende no 1º nível (Heróis de Arton,
+// p. 32).
+export const stoneAxeWeaponIds = Object.freeze([
+  "dagger",
+  "javelin",
+  "club",
+  "sling",
+  "spear",
+  "handaxe",
+  "greatclub",
+]);
+
 export const weapons = Object.freeze([
   ...baseWeapons,
   ...buildBaseMagicWeapons(baseWeapons),

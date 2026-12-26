@@ -69,6 +69,7 @@ import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { getEnchantment } from "@/features/character-sheet/lib/rules/enchantments.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { stoneAxeWeaponIds } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
 import {
   getGrantedSpellDifficulty,
@@ -85,6 +86,7 @@ import {
 import {
   WEAPON_PROFICIENCY_PENALTY,
   collectProficiencies,
+  withCommonProficiencies,
 } from "@/features/character-sheet/lib/rules/proficiency.js";
 import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
 
@@ -700,6 +702,9 @@ function annotateWeaponWithOrigin(description, entry, context) {
           `Sem proficiência: ${WEAPON_PROFICIENCY_PENALTY} nos testes de ataque.`,
         ]
       : []),
+    ...(context.stoneAxeWeapons.includes(weapon?.baseId ?? entry.id)
+      ? ["Machado de Pedra: +1 no teste de ataque e no dano."]
+      : []),
     ...(context.originEffects
       ? getOriginWeaponBonuses(context.originEffects, weapon, context).lines
       : []),
@@ -722,6 +727,7 @@ export function buildEquipmentList(
     originEffects = null,
     classProficiencies = [],
     alreadyProficient = null,
+    stoneAxeWeapons = [],
   } = {},
 ) {
   const armor = ARMORS_BY_ID.get(equipment?.armorId);
@@ -776,6 +782,7 @@ export function buildEquipmentList(
           equipment,
           classProficiencies,
           alreadyProficient,
+          stoneAxeWeapons,
           unproficientWeaponIds: equipmentLoad?.unproficientWeaponIds || [],
           wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
         }),
@@ -1095,19 +1102,15 @@ export function buildSheetView(character) {
     ),
     getAgeEffects(draft, { level: characterLevel }),
   );
-  const classProficiencies = [
-    ...new Set(
-      [
-        draft.classId,
-        ...Object.keys(progressionSummary?.classLevels || {}),
-      ].flatMap((classId) => classes[classId]?.proficiencies || []),
-    ),
-  ];
+  // Só a primeira classe concede as proficiências iniciais.
+  const proficiencies = withCommonProficiencies(
+    progressionSummary?.proficiencies?.length
+      ? progressionSummary.proficiencies
+      : classes[draft.classId]?.proficiencies,
+  );
 
   const alreadyProficient = collectProficiencies({
-    base: progressionSummary?.proficiencies?.length
-      ? progressionSummary.proficiencies
-      : classProficiencies,
+    base: proficiencies,
     raceId: draft.raceId,
     raceChoices: draft.raceSelections,
   });
@@ -1115,9 +1118,7 @@ export function buildSheetView(character) {
   return {
     trainer: buildTrainerCompanions({ draft, progressionSummary, validation }),
     partnerGroups: buildPartnerGroups(progressionSummary?.partnerEntries),
-    proficiencies: progressionSummary?.proficiencies?.length
-      ? progressionSummary.proficiencies
-      : classProficiencies,
+    proficiencies,
     name: draft.name.trim() || "Personagem sem nome",
     imageUrl: draft.imageUrl,
     subtitle: `${selectedRace?.name || "Raça"} · ${view.summaryClassLabel}`,
@@ -1197,8 +1198,13 @@ export function buildSheetView(character) {
     defenseTraits: buildDefenseTraits({ equipmentLoad, originEffects }),
     equipment: buildEquipmentList(draft.equipment, equipmentLoad, {
       originEffects,
-      classProficiencies,
+      classProficiencies: proficiencies,
       alreadyProficient,
+      stoneAxeWeapons:
+        draft.classId === "stone-axe" ||
+        progressionSummary?.classLevels?.["stone-axe"]
+          ? [...stoneAxeWeaponIds, ...proficiencies]
+          : [],
     }),
   };
 }

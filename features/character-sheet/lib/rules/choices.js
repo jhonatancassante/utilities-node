@@ -278,6 +278,7 @@ function evaluateSingleRequirement(requirement, character) {
   if (requirement.proficiency === "chosen-weapon") {
     const weaponProficiencies = [
       "simple-weapons",
+      "stone-axe-weapons",
       "martial-weapons",
       "exotic-weapons",
       "firearms",

@@ -108,7 +108,9 @@ describe("features/character-sheet/lib/choice-guide.js", () => {
       const proficienciesOf = (id) =>
         factsOf(getClassGuide(id))["Proficiências"];
 
-      expect(proficienciesOf("stone-axe")).not.toMatch(/Armas Simples|Leves/);
+      expect(proficienciesOf("stone-axe")).toBe(
+        "Escudos e Armas do Machado de Pedra (adaga, azagaia, clava, funda, lança, machadinha e tacape)",
+      );
       expect(proficienciesOf("vassal")).toBe(
         "Armas Simples, Armaduras Leves, Armas Marciais e Escudos",
       );

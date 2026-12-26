@@ -35,7 +35,7 @@ import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
 import { racesWithFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { collectProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
+import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
 import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
 
 // Guia mostrado enquanto a pessoa escolhe raça, classe, origem e divindade.
@@ -166,7 +166,6 @@ export function getClassGuide(classId) {
     firstLevelManaBonus,
     trainedSkills,
     proficiencies,
-    proficiencyLabel,
   } = classes[classId];
   const manaAttributes = (
     mana.attributeChoice || [mana.attribute || firstLevelManaBonus?.attribute]
@@ -208,12 +207,9 @@ export function getClassGuide(classId) {
       ],
       [
         "Proficiências",
-        proficiencyLabel ||
-          listFormat.format(
-            [...collectProficiencies({ base: proficiencies }).categories].map(
-              getProficiencyLabel,
-            ),
-          ),
+        listFormat.format(
+          withCommonProficiencies(proficiencies).map(getProficiencyLabel),
+        ),
       ],
     ]),
     groups: [
