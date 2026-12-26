@@ -1,4 +1,5 @@
 import {
+  CRAFT_SPECIALIZATION_LABELS,
   getClassName,
   getPowerName,
   getProficiencyLabel,
@@ -9,7 +10,10 @@ import {
   getPowerDescription,
   SIZE_LABELS,
 } from "@/features/character-sheet/lib/sheet-view.js";
-import { deityAllowsClass } from "@/features/character-sheet/lib/rules/choices.js";
+import {
+  deityAllowsClass,
+  deityAllowsRace,
+} from "@/features/character-sheet/lib/rules/choices.js";
 import {
   ARCANIST_PATH_LABELS,
   ATTRIBUTE_IDS,
@@ -93,7 +97,7 @@ function describeRaceAttributes({
       )
       .join("; "),
     variants && "pode mudar com o chassi",
-    choices?.duendeSize && "o tamanho também muda atributos",
+    choices?.duendeSize && "a natureza e o tamanho também mudam atributos",
   ]
     .filter(Boolean)
     .join("; ");
@@ -162,6 +166,7 @@ export function getClassGuide(classId) {
     firstLevelManaBonus,
     trainedSkills,
     proficiencies,
+    proficiencyLabel,
   } = classes[classId];
   const manaAttributes = (
     mana.attributeChoice || [mana.attribute || firstLevelManaBonus?.attribute]
@@ -203,11 +208,12 @@ export function getClassGuide(classId) {
       ],
       [
         "Proficiências",
-        listFormat.format(
-          [...collectProficiencies({ base: proficiencies }).categories].map(
-            getProficiencyLabel,
+        proficiencyLabel ||
+          listFormat.format(
+            [...collectProficiencies({ base: proficiencies }).categories].map(
+              getProficiencyLabel,
+            ),
           ),
-        ),
       ],
     ]),
     groups: [
@@ -257,7 +263,14 @@ function formatOriginItem(entry) {
 
 export function getOriginGuide(originId) {
   const origin = origins.find(({ id }) => id === originId);
-  const skillList = listFormat.format(skillNames(origin.skills));
+  const { specializations = [] } = origin;
+  const skillList = listFormat.format(
+    origin.skills.map((id) =>
+      id === "craft" && specializations.length === 1
+        ? `${getSkillName(id)} (${CRAFT_SPECIALIZATION_LABELS[specializations[0]]})`
+        : getSkillName(id),
+    ),
+  );
   const description = originDescriptions[originId];
 
   if (origin.regional) {
@@ -311,14 +324,7 @@ const ENERGY_LABELS = {
 
 function describeDevoteeRaces(deity) {
   const names = Object.values(racesWithFeatureDetails)
-    .filter(({ id, devotees, devoteesLikeRace }) =>
-      Array.isArray(devotees)
-        ? devotees.includes(deity.id)
-        : devotees === "any" ||
-          id === "human" ||
-          deity.allowedRaces === "any" ||
-          deity.allowedRaces.includes(devoteesLikeRace || id),
-    )
+    .filter((race) => race.id === "human" || deityAllowsRace(deity, race))
     .map(({ id, name }) =>
       id === "suraggel" && deity.allowedRaceLineages
         ? `${name} (${deity.allowedRaceLineages.map(getRaceChoiceValueLabel).join(", ")})`

@@ -103,6 +103,16 @@ describe("features/character-sheet/lib/choice-guide.js", () => {
         "6 por nível, mais Inteligência ou Carisma",
       );
     });
+
+    test("Com classe variante que não usa as proficiências da básica", () => {
+      const proficienciesOf = (id) =>
+        factsOf(getClassGuide(id))["Proficiências"];
+
+      expect(proficienciesOf("stone-axe")).not.toMatch(/Armas Simples|Leves/);
+      expect(proficienciesOf("vassal")).toBe(
+        "Armas Simples, Armaduras Leves, Armas Marciais e Escudos",
+      );
+    });
   });
 
   describe(".getOriginGuide()", () => {
@@ -120,6 +130,15 @@ describe("features/character-sheet/lib/choice-guide.js", () => {
         { name: "Torcida", description: expect.stringMatching(/\S/) },
         { name: "Um poder de combate à sua escolha" },
       ]);
+    });
+
+    test("Com a especialização de Ofício quando ela é fixa", () => {
+      expect(factsOf(getOriginGuide("miner"))["Perícias"]).toMatch(
+        /Ofício \(Minerador\)/,
+      );
+      expect(getOriginGuide("citadino-abastado").summary).not.toMatch(
+        /Ofício \(/,
+      );
     });
 
     test("Com origem regional", () => {
@@ -161,6 +180,7 @@ describe("features/character-sheet/lib/choice-guide.js", () => {
       expect(devoteesOf("thwor")["Classes devotas"]).toBe(
         "Todas, exceto Druida e Paladino",
       );
+      expect(devoteesOf("goharom")["Raças devotas"]).toMatch(/Galokk/);
     });
   });
 });

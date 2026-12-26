@@ -48,7 +48,7 @@ export const raceDescriptions = Object.freeze({
   gnoll:
     "Homem-hiena que caça em bando. Aproveita alvos já feridos pelos aliados e sabe a hora de recuar.",
   harpy:
-    "Mulher alada de garras afiadas e grito aterrorizante, criada nas masmorras.",
+    "Criatura meio mulher, meio ave de rapina, com asas no lugar dos braços. Voa, ataca com os pés e apavora com o grito.",
   hobgoblin:
     "Goblinoide disciplinado e militar. Já começa treinado para a guerra e entende de metalurgia.",
   kallyanach:
@@ -84,17 +84,17 @@ export const raceDescriptions = Object.freeze({
   "dwarf-trog":
     "Trog de porte atarracado, que lembra um anão. Mais pontos de vida, em troca de velocidade.",
   velocis:
-    "Corredor das planícies com traços de guepardo. Um dos povos mais rápidos de Arton.",
+    "Nômade da Grande Savana, com traços de antílope. Um dos povos mais rápidos de Arton, que prefere correr a lutar.",
   voracis:
-    "Caçadora felina das selvas de Galrasia. Escala, rastreia e luta com as próprias garras.",
+    "Caçadora felina que vive nas copas das árvores. Escala, rastreia e luta com as próprias garras.",
   yidishan:
     "Ser vivo com partes do corpo substituídas por máquinas. Versátil e resistente, ao custo do carisma.",
   duende:
     "Fada imprevisível, montada à sua escolha: tamanho, natureza e presentes mágicos. Em troca, tem aversões e um tabu.",
   eiradaan:
-    "Povo feérico melancólico, ligado à natureza. Conjura por instinto e enxerga a magia ao redor.",
+    "Povo de aparência élfica e galhadas, criado para guardar o reino de Lena e expulso ao falhar. Conjura por instinto e enxerga a magia ao redor.",
   galokk:
-    "Meio-gigante criado entre povos menores. Usa o tamanho e a força para causar muito dano.",
+    "Nasceu em família humana, mas cresceu muito além do normal pelo poder de Megalokk. Usa o tamanho e a força para causar muito dano.",
   "half-elf":
     "Filho de humanos e elfos, dividido entre dois povos. Versátil como um lado e mágico como o outro.",
   satyr:
@@ -136,6 +136,8 @@ export const raceDrawbacks = Object.freeze({
     "Com a fonte a vapor, dano de frio deixa você lento por 1 rodada.",
   "moreau-bat-wings":
     "Não voa com armadura pesada e, de asas abertas, ocupa o espaço de uma categoria de tamanho acima.",
+  "harpy-vulture-wings":
+    "Não tem braços nem mãos (usa os pés como mãos) e não voa com armadura pesada.",
   "nagah-ophidian-weakness": true,
   "ogre-layer-of-naivety": true,
   "orc-cave-dweller": "Tem sensibilidade a luz.",
@@ -230,13 +232,13 @@ export const arcanistPathDescriptions = Object.freeze({
 export const originDescriptions = Object.freeze({
   acolyte: "Você cresceu ou serviu em um templo e conhece os ritos da fé.",
   "animal-friend":
-    "Você sempre se deu melhor com bichos do que com gente, e um deles o acompanha.",
+    "Você sempre se deu bem com animais, e um deles o acompanha.",
   amnesiac:
     "Você não se lembra do passado. O mestre decide parte do que você sabe e revela o resto aos poucos.",
   aristocrat:
     "Você nasceu em família nobre e aprendeu cedo a mandar, negociar e se portar na corte.",
   artisan: "Você viveu do próprio ofício, criando coisas com as mãos.",
-  artist: "Você ganhou a vida no palco, na tela ou na praça, atrás de plateia.",
+  artist: "Você ganhou a vida em palcos, tavernas e praças, atrás de plateia.",
   "laboratory-assistant":
     "Você ajudou um alquimista ou arcanista e sobreviveu às experiências dele.",
   scout: "Você ia à frente do grupo ou da tropa, para ver sem ser visto.",
@@ -264,7 +266,7 @@ export const originDescriptions = Object.freeze({
   sailor: "Você trabalhou em navios e conhece portos, tempestades e jogatina.",
   woodsman: "Você viveu da caça e da mata, muitas vezes sozinho.",
   "guild-member":
-    "Você pertence a uma guilda e tem contatos em muitas cidades.",
+    "Você faz ou já fez parte de uma guilda e tem contatos em muitas cidades.",
   merchant: "Você comprou, vendeu e pechinchou até aprender o valor de tudo.",
   miner:
     "Você trabalhou debaixo da terra, com picareta na mão e olhos no escuro.",
@@ -284,59 +286,59 @@ export const originDescriptions = Object.freeze({
   "agricultor-sambur":
     "Você cresceu nos campos férteis de Sambúrdia e se despediu da família para se aventurar.",
   "amazona-de-hippion":
-    "Você cavalga em nome do Deus dos Cavalos, com mais fé e confiança do que armadura.",
+    "Você vem de um povo orgulhoso do norte de Arton, que cavalga em nome do Deus dos Cavalos com mais fé do que armadura.",
   "amoque-purpura":
-    "Você vem das tribos dos Ermos Púrpuras, onde a fúria é uma arma respeitada.",
+    "Você cresceu nos Ermos Púrpuras entre lutadores que levam a fúria ao limite.",
   "anao-de-armas":
-    "Você foi treinado em Doherimm para forjar e empunhar as armas tradicionais dos anões.",
+    "Você foi treinado pelos armeiros de Doherimm para forjar e empunhar as armas tradicionais dos anões.",
   "andarilho-ubaneri":
-    "Você deixou Ubani para percorrer o mundo, protegido por um alikunhá.",
+    "Você treina com lança e escudo, sonha em patrulhar as fronteiras de Ubani e tem a amizade de um alikunhá.",
   "aprendiz-de-dragoeiro":
-    "Você treinou para caçar dragões e outras feras muito maiores que você.",
+    "Você aprendeu em Sckharshantallas a enfrentar dragões e outras feras muito maiores que você.",
   "aprendiz-de-drogadora":
-    "Você aprendeu em Galrasia a preparar remédios e poções com o que o próprio corpo fornece.",
+    "Você foi discípulo de uma voracis e aprendeu a preparar remédios e poções com o que o próprio corpo fornece.",
   "aristocrata-daizenshi":
-    "Você pertence à nobreza guerreira de Tamu-ra e evita recorrer a truques desonrosos.",
+    "Você descende da nobreza samurai de Tamu-ra e precisa dar o exemplo, sem truques desonrosos.",
   "armeiro-armado":
     "Você aprendeu em Zakharov, terra dos ferreiros, a fabricar e usar boas armas.",
   "aspirante-a-heroi":
     "Você cresceu ouvindo histórias de heróis em Deheon e decidiu ser o próximo.",
   "assistente-forense":
-    "Você trabalhou em Salistick examinando corpos e cenas de crime com método.",
+    "Você cresceu em Salistick aprendendo a examinar pistas e resolver crimes com método.",
   "barao-arruinado":
-    "Você perdeu as terras da família em Trebuck e aprendeu a se reerguer a cada tombo.",
+    "Você herdaria um feudo em Trebuck, mas o título se perdeu, e aprendeu a se reerguer a cada tombo.",
   "bandoleiro-da-fortaleza":
-    "Você sobreviveu como fora da lei nas ruínas de Khalifor e pouca coisa ainda o assusta.",
+    "Você cresceu nos becos de Khalifor, e pouca coisa ainda o assusta.",
   "catador-da-cidade-velha":
-    "Você mergulha na parte afundada de Malpetrim atrás do que o mar levou.",
+    "Você cresceu mergulhando nas ruínas alagadas de Malpetrim atrás do que o mar levou.",
   "cativo-das-fadas":
-    "Você passou um tempo preso no reino das fadas e voltou diferente.",
+    "Você foi levado pelas fadas ainda bebê e passou a infância entre os jogos delas.",
   "competidor-do-circuito":
-    "Você disputa torneios de cavaleiros em Trebuck e luta melhor com a torcida a favor.",
+    "Você é da equipe de um cavaleiro de torneios em Trebuck, ou sonha em ser um, e luta melhor com a torcida a favor.",
   cosmopolita:
     "Você cresceu em Valkaria, a maior cidade do mundo, e aprendeu um pouco com todos os povos.",
   "cria-da-favela":
-    "Você cresceu nas partes pobres de Valkaria, e nada mais parece desconfortável.",
+    "Você cresceu na Favela dos Goblins, em Valkaria, e nada mais parece desconfortável.",
   "criado-pelas-voracis":
     "Você foi criado nas selvas de Galrasia por caçadoras felinas.",
   "de-outro-mundo":
     "Você veio de um lugar além de Arton e trouxe uma habilidade ou tecnologia de lá.",
   "descendente-colleniano":
-    "Você descende do povo de Collen, famoso pelos olhos de poderes estranhos.",
+    "Você é de Collen, terra de olhos incomuns, e um dos poucos em que eles trazem poderes.",
   "desertor-da-supremacia":
     "Você abandonou o exército purista e raspou o símbolo da armadura, mas ficou com o treinamento.",
   "duplo-faerico":
     "Você é uma cópia feita pelas fadas de alguém que ainda anda por aí.",
   "duyshidakk-infiltrado":
-    "Você é um goblinoide que aprendeu a circular entre os inimigos do seu povo.",
+    "Você se misturou à gente do Reinado e, às escondidas, serve à causa duyshidakk.",
   "emissario-ubaneri":
-    "Você representa Ubani no mundo, com a sabedoria do seu povo e um alikunhá ao lado.",
+    "Você foi preparado para conhecer o mundo além de Ubani, com a sabedoria do seu povo e um alikunhá ao lado.",
   "escudeiro-da-luz":
-    "Você serviu a um cavaleiro da Ordem da Luz, em Bielefeld, e sonha em ser um deles.",
+    "Você serviu à Ordem da Luz, em Bielefeld, e aprendeu sobre tarefas, nobreza e justiça.",
   "escudeiro-solitario":
-    "Você finge ser um cavaleiro da Luz, com armadura, elmo e bastante cara de pau.",
+    "Você serviu a um falso cavaleiro que usa truques para ajudar os heróis, e aprendeu a cara de pau dele.",
   "estandarte-vivo":
-    "Você carrega a honra da sua tribo dos Ermos Púrpuras e um pedaço do estandarte dela.",
+    "Sua tribo dos Ermos Púrpuras não existe mais. Você é a prova de que ela existiu e carrega um pedaço do estandarte dela.",
   "estudante-da-academia":
     "Você estudou magia na Academia Arcana e já lança sua primeira magia.",
   "estudante-do-colegio-real":
@@ -344,31 +346,31 @@ export const originDescriptions = Object.freeze({
   "explorador-de-ruinas":
     "Você vasculha o que restou de Tyrondir, entre armadilhas e perigos.",
   "filhote-da-revoada":
-    "Você cresceu em Lamnor entre goblins que constroem e pilotam engenhocas voadoras.",
+    "Você passou a juventude em Lamnor entre goblins pilotos de engenhocas voadoras, mas ainda não tem a sua.",
   "futura-lenda":
-    "Você chegou a Nova Malpetrim certo de que seu nome vai entrar para a história.",
+    "Você cresceu em Nova Malpetrim ouvindo histórias de heróis e quer superar todos eles.",
   "ginete-de-tumarkhan":
     "Você monta um tumarkhân, companheiro tradicional do povo de Khubar.",
   "grumete-pirata":
     "Você aprendeu a escalar, nadar e se equilibrar no convés de um navio pirata.",
   "guardiao-glacial":
-    "Você protege seu povo nas Montanhas Uivantes e está acostumado ao frio.",
+    "Você treinou com os protetores das Montanhas Uivantes e está acostumado ao frio.",
   "iniciado-dos-caca-monstros":
-    "Você treinou nas Montanhas Sanguinárias para reconhecer e abater monstros.",
+    "Você treinou com uma guilda das Montanhas Sanguinárias para reconhecer e abater monstros.",
   "insurgente-tapistano":
-    "Você resistiu ao domínio do Império de Tauron e ficou mais forte por isso.",
+    "Tauron morreu, e você quer que os generais e escravagistas do antigo império paguem pelo que fizeram.",
   "irmao-sem-esporas":
     "Você cresceu em Namalkah com um cavalo que considera um irmão.",
   legionario:
     "Você serviu nas legiões de Tauron e luta em formação, com gládio e escudo.",
   "lenhador-de-tollon":
-    "Você trabalha com a madeira especial de Tollon e maneja bem um machado.",
+    "Você foi criado entre as árvores especiais de Tollon e maneja bem um machado.",
   "liricista-de-lenorienn":
-    "Você preserva a arte dos elfos, cuja cidade caiu em Lamnor.",
+    "Você preserva a tradição dos elfos de transformar magia em arte.",
   "membro-do-principado":
-    "Você faz parte da rede de comerciantes de Sambúrdia e consegue bons descontos.",
+    "Você está no começo da carreira entre os grandes comerciantes de Sambúrdia e consegue bons descontos.",
   nitamuraniano:
-    "Você nasceu em Valkaria, filho de refugiados de Tamu-ra, e aprendeu as armas deles.",
+    "Você cresceu na maior comunidade tamuraniana fora do Império de Jade, em Valkaria, e aprendeu as armas dela.",
   "nobre-zakharoviano":
     "Você vem da nobreza de Zakharov e carrega uma arma digna da família.",
   "nomade-sar-allan":
@@ -378,58 +380,63 @@ export const originDescriptions = Object.freeze({
   "plebeu-arcano":
     "Você é gente comum de Wynlla, onde até o povo simples convive com a magia.",
   "prisioneiro-das-catacumbas":
-    "Você foi jogado nas Catacumbas de Leverick e saiu vivo, atento a cada armadilha.",
+    "Você abriu a porta errada, foi parar nas Catacumbas de Leverick e saiu vivo, atento a cada armadilha.",
   "procurado-vivo-ou-morto":
-    "Você é um pistoleiro de Smokestone com a cabeça a prêmio.",
+    "Você é um pistoleiro de Smokestone com a cabeça a prêmio, talvez por engano.",
   "profeta-do-akzath":
-    "Você segue o Akzath, a visão de mundo dos goblinoides de Lamnor.",
+    "Você segue o Akzath, a crença dos goblinoides de Lamnor sobre o tempo e o destino, e tenta ler o que vem pela frente.",
   "querido-filho":
-    "Você cresceu em Aslothia, reino governado por mortos-vivos, e a escuridão lhe é familiar.",
+    "Você passou a juventude em Aslothia, reino governado por mortos-vivos, e aceitou o que a escuridão oferece.",
   "rebelde-agitador":
-    "Você inflama o povo de Sckharshantallas contra a tirania do Dragão-Rei.",
+    "Você lutou ao lado de rebeldes contra o Dragão-Rei de Sckharshantallas e partiu para ficar mais forte.",
   "receptador-das-nuvens":
-    "Você negocia em Vectora, a cidade voadora, e consegue itens que outros não acham.",
+    "Você cresceu em Vectora, o mercado voador, e consegue itens que outros não acham.",
   "recruta-arcano":
-    "Você foi treinado em Wynlla para usar a magia arcana em combate.",
+    "Você foi soldado arcano em Wynlla e aprendeu a usar magia no meio do combate.",
   "recruta-da-fenix":
-    "Você entrou para uma tropa de Triunphus e cavalga um grifo.",
+    "Você treinou montado em um grifo para defender Triunphus, mas saiu antes de terminar.",
   "sabio-matematico":
-    "Você aprendeu no deserto a prever resultados com números, e parece magia.",
+    "Você aprendeu com os sar-allan as equações que abrem portais, e seus cálculos parecem magia.",
   "selvagem-sanguinario":
-    "Você vem dos povos bárbaros das Montanhas Sanguinárias.",
+    "Você cresceu nas Montanhas Sanguinárias, longe da civilização.",
   "sucateiro-de-batalhas":
     "Você vive de recolher o que sobra nos campos da Conflagração do Aço.",
-  tamalu: "Você é da nobreza de Khubar e carrega na pele tatuagens místicas.",
+  tamalu:
+    "Você é da casta que governa Khubar e já carrega na pele a primeira tatuagem mística.",
   "tocado-pela-dama-altiva":
     "Você é de Moreania, abençoado pela deusa que cuida dos animais.",
   "tocado-pelo-indomavel":
     "Você é de Moreania, abençoado pelo deus da força selvagem.",
   "tradicionalista-svalano":
-    "Você preserva os costumes e as histórias antigas de Svalas.",
+    "Você guarda de memória as histórias de Svalas, cujos registros foram destruídos.",
   "trapaceiro-ahleniense":
     "Você aprendeu em Ahlen, reino de intrigas, a mentir e furtar com estilo.",
   "turista-da-academia":
-    "Você visitou a Academia Arcana e levou na memória mais do que devia.",
+    "Você assistiu a algumas aulas da Academia Arcana e levou na memória mais do que devia.",
   "um-com-os-kami":
     "Você é de Tamu-ra e vive acompanhado por um espírito que só você percebe.",
 
   // Heróis de Arton.
-  bacharel: "Você estudou leis e retórica e sabe convencer com argumentos.",
-  boticario: "Você preparava remédios e poções atrás de um balcão.",
+  bacharel:
+    "Você estudou leis para defender e acusar nos tribunais e sabe convencer com argumentos.",
+  boticario:
+    "Você aprendeu com um especialista a preparar remédios e poções de ervas.",
   "cacador-de-ratos":
     "Você limpava porões e esgotos, com um gato como parceiro.",
-  "cao-de-briga": "Você resolve tudo no soco e sempre bate primeiro.",
-  carcereiro: "Você vigiou presos e conhece as mentiras e as ameaças deles.",
+  "cao-de-briga":
+    "Você lutava em torneios clandestinos e sempre bate primeiro.",
+  carcereiro:
+    "Você vigiou presos estranhos e perigosos e conhece as mentiras e as ameaças deles.",
   "carpinteiro-de-guilda":
-    "Você pertence a uma guilda e conhece lâminas e madeira como poucos.",
+    "Você se formou em uma guilda, fazendo de móveis a navios, e conhece lâminas e madeira como poucos.",
   "catador-da-catastrofe":
-    "Você procura coisas de valor onde a tragédia passou.",
+    "Você foi vítima de um desastre e sobreviveu com o que restou dele.",
   "chef-hynne":
-    "Você aprendeu a cozinha farta dos hynne, e seus pratos rendem.",
+    "Você mantém viva a cozinha farta dos hynne, mesmo que não seja um, e seus pratos rendem.",
   "cirurgiao-barbeiro":
     "Você corta cabelo, arranca dente e faz cirurgia, com a mesma navalha.",
   "citadino-abastado":
-    "Você tem dinheiro e vive bem na cidade, onde tudo se aprende pagando.",
+    "Sua família enriqueceu com comércio ou artesanato e só perde em posição para a nobreza.",
   cocheiro: "Você conduz carroças e carruagens, sem medo da estrada.",
   construtor:
     "Você ergueu casas e muralhas e sabe onde uma estrutura é mais fraca.",
@@ -437,24 +444,29 @@ export const originDescriptions = Object.freeze({
     "Você leva mercadoria proibida de um lado a outro sem ninguém notar.",
   coureiro: "Você curte e trabalha o couro, e melhora armaduras leves.",
   escriba: "Você copiou livros e documentos e guardou muito do que leu.",
-  espiao: "Você colheu segredos sob outras identidades.",
+  espiao:
+    "Você fingia ser aliado de alguém enquanto colhia segredos para outra pessoa.",
   "ferreiro-militar":
-    "Você forjou armas para um exército e bate forte de martelo.",
+    "Você forjou armas para uma guerra e bate forte de martelo.",
   freira: "Você viveu em um convento, cuidando de quem precisava.",
   goradista:
     "Você prepara doces de gorad, a iguaria que levanta o ânimo de qualquer grupo.",
   insciente:
-    "Você nunca acreditou em magia, e ela parece ter dificuldade em afetá-lo.",
-  interrogador: "Você arrancava confissões e sabe onde dói.",
+    "Você nasceu em Wynlla sem talento para a magia e aprendeu a viver sem ela.",
+  interrogador:
+    "Você arrancou confissões para gente cruel e hoje tenta compensar o que fez.",
   "ladrao-de-tumulos":
-    "Você saqueou tumbas e aprendeu a lidar com o que ainda se mexe nelas.",
-  menestrel: "Você viaja cantando e já domina uma música com efeito mágico.",
+    "Você saqueou sepulturas e campos de batalha e aprendeu a lidar com o que ainda se mexe neles.",
+  menestrel:
+    "Você tocava em tavernas e festas, sem correr riscos, até seguir um grupo de aventureiros.",
   mensageiro: "Você levou cartas e encomendas, sempre correndo contra o tempo.",
   naufrago: "Você sobreviveu sozinho após um naufrágio, improvisando de tudo.",
   padeiro: "Você sovou massa a vida inteira e ficou com braços de aço.",
-  pedinte: "Você viveu de esmolas, sem ser notado e sem desperdiçar nada.",
+  pedinte:
+    "Você viveu de esmolas, ouvindo segredos sem ser notado e sem desperdiçar nada.",
   pescador: "Você aprendeu com o anzol a esperar a hora certa.",
-  servo: "Você serviu gente importante e sabe como agradar a ela.",
+  servo:
+    "Você serviu em um castelo ou palácio e sabe como agradar a gente importante.",
   "suporte-de-tropas":
     "Você acompanhou exércitos na retaguarda, ajudando quem lutava.",
 });
