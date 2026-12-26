@@ -4,6 +4,8 @@ import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
 import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
+import CheckboxField from "@/components/CheckboxField";
+import FeatureForm from "@/components/FeatureForm";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import Modal from "@/components/Modal";
@@ -178,10 +180,6 @@ function AdminFeaturesPage() {
     }
   }
 
-  async function handleDeleteFeature(feature) {
-    setDeleteCandidate(feature);
-  }
-
   async function confirmDeleteFeature() {
     const feature = deleteCandidate;
     if (!feature) {
@@ -265,28 +263,22 @@ function AdminFeaturesPage() {
                   onChange={(event) => setSearchTerm(event.target.value)}
                 />
                 <div className={styles.searchFilters}>
-                  <label className={styles.filterSwitch}>
-                    <input
-                      type="checkbox"
-                      checked={privilegedOnly}
-                      onChange={(event) =>
-                        setPrivilegedOnly(event.target.checked)
-                      }
-                    />
-                    <span className={styles.switch} aria-hidden="true"></span>
-                    <span>Privilegiadas</span>
-                  </label>
-                  <label className={styles.filterSwitch}>
-                    <input
-                      type="checkbox"
-                      checked={protectedOnly}
-                      onChange={(event) =>
-                        setProtectedOnly(event.target.checked)
-                      }
-                    />
-                    <span className={styles.switch} aria-hidden="true"></span>
-                    <span>Protegidas</span>
-                  </label>
+                  <CheckboxField
+                    variant="inline"
+                    checked={privilegedOnly}
+                    onChange={(event) =>
+                      setPrivilegedOnly(event.target.checked)
+                    }
+                  >
+                    Privilegiadas
+                  </CheckboxField>
+                  <CheckboxField
+                    variant="inline"
+                    checked={protectedOnly}
+                    onChange={(event) => setProtectedOnly(event.target.checked)}
+                  >
+                    Protegidas
+                  </CheckboxField>
                 </div>
               </div>
               {canCreate && (
@@ -478,7 +470,7 @@ function AdminFeaturesPage() {
                                     title="Excluir feature"
                                     aria-label={`Excluir feature ${feature.name}`}
                                     disabled={isSaving}
-                                    onClick={() => handleDeleteFeature(feature)}
+                                    onClick={() => setDeleteCandidate(feature)}
                                   >
                                     <i
                                       className="fas fa-trash-alt"
@@ -499,277 +491,6 @@ function AdminFeaturesPage() {
         </main>
       </Layout>
     </>
-  );
-}
-
-function FeatureForm({ feature, onSubmit, onCancel, isSaving, title }) {
-  const [form, setForm] = useState({
-    name: feature?.name ?? "",
-    label: feature?.label ?? "",
-    group_name: feature?.group_name ?? "",
-    description: feature?.description ?? "",
-    is_self_removable: feature?.is_self_removable ?? true,
-    is_privileged: feature?.is_privileged ?? false,
-    is_protected: feature?.is_protected ?? false,
-  });
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [formError, setFormError] = useState(null);
-
-  function updateField(field, value) {
-    setForm((current) => ({ ...current, [field]: value }));
-    setFieldErrors((current) => ({ ...current, [field]: null }));
-    setFormError(null);
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    const errors = {};
-
-    if (!form.name.trim()) {
-      errors.name = "Informe o nome identificador.";
-    } else if (form.name.trim().length > 50) {
-      errors.name = "Utilize no máximo 50 caracteres.";
-    } else if (!/^[a-z][a-z0-9]*(?::[a-z][a-z0-9]*)*$/.test(form.name.trim())) {
-      errors.name =
-        "Use letras minúsculas, números e dois-pontos (ex.: read:user).";
-    }
-
-    if (!form.label.trim()) {
-      errors.label = "Informe o título.";
-    } else if (form.label.trim().length > 50) {
-      errors.label = "Utilize no máximo 50 caracteres.";
-    }
-
-    if (!form.group_name.trim()) {
-      errors.group_name = "Informe o grupo.";
-    } else if (form.group_name.trim().length > 50) {
-      errors.group_name = "Utilize no máximo 50 caracteres.";
-    }
-
-    if (!form.description.trim()) {
-      errors.description = "Informe a descrição.";
-    }
-
-    setFieldErrors(errors);
-
-    if (Object.keys(errors).length > 0) {
-      setFormError(null);
-      return;
-    }
-
-    setFormError(null);
-    const requestError = await onSubmit({
-      ...form,
-      name: form.name.trim(),
-      label: form.label.trim(),
-      group_name: form.group_name.trim(),
-      description: form.description.trim(),
-    });
-
-    if (requestError) {
-      setFormError({
-        ...feedbackFromError(requestError),
-      });
-    }
-  }
-
-  return (
-    <section className={styles.editor} aria-label={title}>
-      <div className={styles.sectionHeading}>
-        <h2>{title}</h2>
-        {feature && <span className={styles.featureId}>ID: {feature.id}</span>}
-      </div>
-
-      <form onSubmit={handleSubmit} noValidate>
-        <div className={styles.formGrid}>
-          <div className={styles.field}>
-            <label className={shared.label} htmlFor="feature-name">
-              Nome identificador
-            </label>
-            <input
-              className={shared.input}
-              id="feature-name"
-              value={form.name}
-              onChange={(event) => updateField("name", event.target.value)}
-              placeholder="read:report"
-              maxLength={50}
-              disabled={isSaving}
-              aria-invalid={Boolean(fieldErrors.name)}
-              aria-describedby={
-                fieldErrors.name ? "feature-name-error" : undefined
-              }
-            />
-            {fieldErrors.name ? (
-              <small
-                className={styles.fieldError}
-                id="feature-name-error"
-                role="alert"
-              >
-                {fieldErrors.name}
-              </small>
-            ) : (
-              <small className={styles.fieldHint}>
-                Use letras minúsculas, números e dois-pontos.
-              </small>
-            )}
-          </div>
-
-          <div className={styles.field}>
-            <label className={shared.label} htmlFor="feature-label">
-              Título
-            </label>
-            <input
-              className={shared.input}
-              id="feature-label"
-              value={form.label}
-              onChange={(event) => updateField("label", event.target.value)}
-              maxLength={50}
-              disabled={isSaving}
-              aria-invalid={Boolean(fieldErrors.label)}
-              aria-describedby={
-                fieldErrors.label ? "feature-label-error" : undefined
-              }
-            />
-            {fieldErrors.label && (
-              <small
-                className={styles.fieldError}
-                id="feature-label-error"
-                role="alert"
-              >
-                {fieldErrors.label}
-              </small>
-            )}
-          </div>
-
-          <div className={styles.field}>
-            <label className={shared.label} htmlFor="feature-group">
-              Grupo
-            </label>
-            <input
-              className={shared.input}
-              id="feature-group"
-              value={form.group_name}
-              onChange={(event) =>
-                updateField("group_name", event.target.value)
-              }
-              maxLength={50}
-              disabled={isSaving}
-              aria-invalid={Boolean(fieldErrors.group_name)}
-              aria-describedby={
-                fieldErrors.group_name ? "feature-group-error" : undefined
-              }
-            />
-            {fieldErrors.group_name && (
-              <small
-                className={styles.fieldError}
-                id="feature-group-error"
-                role="alert"
-              >
-                {fieldErrors.group_name}
-              </small>
-            )}
-          </div>
-
-          <div className={`${styles.field} ${styles.descriptionField}`}>
-            <label className={shared.label} htmlFor="feature-description">
-              Descrição
-            </label>
-            <textarea
-              className={shared.input}
-              id="feature-description"
-              value={form.description}
-              onChange={(event) =>
-                updateField("description", event.target.value)
-              }
-              rows={3}
-              disabled={isSaving}
-              aria-invalid={Boolean(fieldErrors.description)}
-              aria-describedby={
-                fieldErrors.description
-                  ? "feature-description-error"
-                  : undefined
-              }
-            />
-            {fieldErrors.description && (
-              <small
-                className={styles.fieldError}
-                id="feature-description-error"
-                role="alert"
-              >
-                {fieldErrors.description}
-              </small>
-            )}
-          </div>
-        </div>
-
-        <div className={styles.flags}>
-          <label>
-            <input
-              type="checkbox"
-              checked={form.is_self_removable}
-              onChange={(event) =>
-                updateField("is_self_removable", event.target.checked)
-              }
-              disabled={isSaving}
-            />
-            <span className={styles.switch} aria-hidden="true"></span>
-            <span>Permite retirar de si mesmo</span>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={form.is_privileged}
-              onChange={(event) =>
-                updateField("is_privileged", event.target.checked)
-              }
-              disabled={isSaving}
-            />
-            <span className={styles.switch} aria-hidden="true"></span>
-            <span>Feature privilegiada</span>
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={form.is_protected}
-              onChange={(event) =>
-                updateField("is_protected", event.target.checked)
-              }
-              disabled={isSaving}
-            />
-            <span className={styles.switch} aria-hidden="true"></span>
-            <span>Feature protegida</span>
-          </label>
-        </div>
-
-        {formError && (
-          <div className={styles.feedback} role="alert">
-            <StatusMessage
-              type="inline-error"
-              name={formError.name}
-              action={formError.action}
-            >
-              {formError.message}
-            </StatusMessage>
-          </div>
-        )}
-
-        <div className={styles.formActions}>
-          <Button type="submit" icon="fa-save" disabled={isSaving}>
-            {isSaving ? "Salvando..." : "Salvar feature"}
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            icon="fa-times"
-            onClick={onCancel}
-            disabled={isSaving}
-          >
-            Cancelar
-          </Button>
-        </div>
-      </form>
-    </section>
   );
 }
 

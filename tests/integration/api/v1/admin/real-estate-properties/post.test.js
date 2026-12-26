@@ -1,5 +1,4 @@
 import orchestrator from "tests/orchestrator.js";
-import database from "@/infra/database.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
 beforeAll(async () => {
@@ -19,10 +18,6 @@ async function createSessionWithFeatures(features) {
 
 function collectionEndpoint() {
   return `${orchestrator.API_URL}/admin/real-estate-properties`;
-}
-
-function bulkEndpoint() {
-  return collectionEndpoint() + "/bulk";
 }
 
 function createPropertyInput(overrides = {}) {
@@ -202,90 +197,6 @@ describe("POST /api/v1/admin/real-estate-properties", () => {
       expect(await response.json()).toMatchObject({
         name: "ConflictError",
       });
-    });
-
-    test("Excluindo fisicamente todos os annual=false antes da importação em lote", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "create:real_estate_property",
-        "read:real_estate_property",
-      ]);
-      const previousCurrent = await realEstateProperty.create(
-        createPropertyInput({ physical_property_id: 41003, annual: false }),
-      );
-      const annualRecord = await realEstateProperty.create(
-        createPropertyInput({ physical_property_id: 41004, annual: true }),
-      );
-      const response = await fetch(bulkEndpoint(), {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Cookie: `session_id=${sessionObject.token}`,
-        },
-        body: JSON.stringify({
-          records: [
-            createPropertyInput({
-              physical_property_id: 41005,
-              annual: false,
-            }),
-          ],
-        }),
-      });
-      expect(response.status).toBe(201);
-      const deleted = await database.query({
-        text: "SELECT id FROM real_estate_properties WHERE id = $1;",
-        values: [previousCurrent.id],
-      });
-      expect(deleted.rowCount).toBe(0);
-      await expect(
-        realEstateProperty.findOneById(annualRecord.id),
-      ).resolves.toBeDefined();
-    });
-
-    test("Solicitando confirmação e atualizando annual=true em lote", async () => {
-      const sessionObject = await createSessionWithFeatures([
-        "create:real_estate_property",
-        "read:real_estate_property",
-      ]);
-      const existing = await realEstateProperty.create(
-        createPropertyInput({
-          physical_property_id: 41006,
-          annual: true,
-        }),
-      );
-      const records = [
-        createPropertyInput({
-          physical_property_id: 41006,
-          owner_name: "Proprietário substituído",
-          annual: true,
-        }),
-        createPropertyInput({
-          physical_property_id: 41007,
-          annual: true,
-        }),
-      ];
-      const headers = {
-        "Content-Type": "application/json",
-        Cookie: `session_id=${sessionObject.token}`,
-      };
-      const firstResponse = await fetch(bulkEndpoint(), {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ records }),
-      });
-      expect(firstResponse.status).toBe(409);
-      const confirmedResponse = await fetch(bulkEndpoint(), {
-        method: "POST",
-        headers,
-        body: JSON.stringify({ records, overwriteExisting: true }),
-      });
-      expect(confirmedResponse.status).toBe(201);
-      const body = await confirmedResponse.json();
-      expect(body).toHaveLength(2);
-      expect(body[0].id).toBe(existing.id);
-      expect(body[0].owner_name).toBe("Proprietário substituído");
-      expect(body.map((record) => record.physical_property_id)).toEqual([
-        41006, 41007,
-      ]);
     });
   });
 });

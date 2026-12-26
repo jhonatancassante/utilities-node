@@ -8,6 +8,7 @@ const createJestConfig = nextJest({
 });
 
 const jestConfig = createJestConfig({
+  setupFilesAfterEnv: ["<rootDir>/tests/close-database-pool.js"],
   moduleDirectories: ["node_modules", "<rootDir>"],
   testTimeout: 60000,
   collectCoverageFrom: [

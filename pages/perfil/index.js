@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Image from "next/image";
 
+import AccountField from "@/components/AccountField";
 import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
+import Modal from "@/components/Modal";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
 import ProfilePhotoField from "@/components/ProfilePhotoField";
@@ -66,19 +68,25 @@ function ProfilePage() {
   );
 }
 
+function getInitialForm(user) {
+  return {
+    username: user.username,
+    name: user.name ?? "",
+    email: user.email,
+    currentPassword: "",
+    password: "",
+    passwordConfirmation: "",
+  };
+}
+
 function ProfileForm({ user, onUpdated }) {
   const originalProfilePhotoUrl = user.profile_photo_url?.replace(
     "/c_fill,g_center,h_256,w_256/",
     "/",
   );
-  const [form, setForm] = useState({
-    username: user.username,
-    name: user.name ?? "",
-    email: user.email,
-    password: "",
-    passwordConfirmation: "",
-  });
+  const [form, setForm] = useState(() => getInitialForm(user));
   const [isEditing, setIsEditing] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState("");
   const [profilePhoto, setProfilePhoto] = useState("");
   const [isPhotoEditorOpen, setIsPhotoEditorOpen] = useState(false);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
@@ -88,6 +96,8 @@ function ProfileForm({ user, onUpdated }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false);
 
+  const needsCurrentPassword =
+    Boolean(form.password) || form.email.trim() !== user.email;
   const errors = {
     name:
       !form.name.trim() || form.name.trim().length > 150
@@ -106,6 +116,10 @@ function ProfileForm({ user, onUpdated }) {
           : form.password && form.password !== form.passwordConfirmation
             ? "As senhas informadas não coincidem."
             : "",
+    currentPassword:
+      needsCurrentPassword && !form.currentPassword
+        ? "Informe sua senha atual."
+        : "",
   };
 
   function handleChange(event) {
@@ -121,13 +135,7 @@ function ProfileForm({ user, onUpdated }) {
   function handleEdit(event) {
     event.preventDefault();
 
-    setForm({
-      username: user.username,
-      name: user.name ?? "",
-      email: user.email,
-      password: "",
-      passwordConfirmation: "",
-    });
+    setForm(getInitialForm(user));
 
     setTouched({});
     setFeedback(null);
@@ -135,13 +143,7 @@ function ProfileForm({ user, onUpdated }) {
   }
 
   function handleCancel() {
-    setForm({
-      username: user.username,
-      name: user.name ?? "",
-      email: user.email,
-      password: "",
-      passwordConfirmation: "",
-    });
+    setForm(getInitialForm(user));
     setTouched({});
     setFeedback(null);
     setIsEditing(false);
@@ -188,16 +190,15 @@ function ProfileForm({ user, onUpdated }) {
     setIsPhotoEditorOpen(false);
   }
 
-  function renderError(name) {
-    if (!isEditing || !touched[name] || !errors[name]) {
-      return null;
-    }
-
-    return (
-      <small className={styles.fieldError} id={`${name}-error`} role="alert">
-        {errors[name]}
-      </small>
-    );
+  function fieldProps(name) {
+    return {
+      id: name,
+      value: form[name],
+      onChange: handleChange,
+      onBlur: () => handleBlur(name),
+      error: isEditing && touched[name] ? errors[name] : "",
+      disabled: !isEditing || isSubmitting,
+    };
   }
 
   async function handleSubmit(event) {
@@ -207,24 +208,12 @@ function ProfileForm({ user, onUpdated }) {
       name: true,
       username: true,
       email: true,
+      currentPassword: true,
       password: true,
       passwordConfirmation: true,
     });
 
-    const validationError =
-      (errors.name ? { message: errors.name } : null) ||
-      validateUsername(form.username.trim()) ||
-      validateEmail(form.email.trim()) ||
-      (form.password ? validatePassword(form.password) : null) ||
-      (!form.password && form.passwordConfirmation
-        ? { message: "Informe a nova senha antes de confirmá-la." }
-        : form.password && !form.passwordConfirmation
-          ? { message: "Confirme a nova senha." }
-          : form.password && form.password !== form.passwordConfirmation
-            ? { message: "As senhas informadas não coincidem." }
-            : null);
-
-    if (validationError) {
+    if (Object.values(errors).some(Boolean)) {
       setFeedback(null);
       return;
     }
@@ -242,6 +231,9 @@ function ProfileForm({ user, onUpdated }) {
     }
     if (form.password) {
       payload.password = form.password;
+    }
+    if (needsCurrentPassword) {
+      payload.current_password = form.currentPassword;
     }
     if (Object.keys(payload).length === 0) {
       handleCancel();
@@ -264,19 +256,15 @@ function ProfileForm({ user, onUpdated }) {
         ...user,
         username: payload.username ?? user.username,
         name: payload.name ?? user.name,
-        email: payload.email ?? user.email,
         profile_photo_url:
           savedUser.profile_photo_url ?? user.profile_photo_url,
       };
 
       onUpdated(updatedUser);
-      setForm({
-        username: updatedUser.username,
-        name: updatedUser.name,
-        email: updatedUser.email,
-        password: "",
-        passwordConfirmation: "",
-      });
+      setForm(getInitialForm(updatedUser));
+      if (payload.email) {
+        setPendingEmail(payload.email);
+      }
       setTouched({});
       setIsEditing(false);
     } catch (error) {
@@ -322,99 +310,71 @@ function ProfileForm({ user, onUpdated }) {
         </button>
       </div>
       {isPhotoEditorOpen && (
-        <div
-          className={styles.photoEditorOverlay}
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              handleClosePhotoEditor();
-            }
-          }}
+        <Modal
+          title="Alterar foto de perfil"
+          onClose={handleClosePhotoEditor}
+          closeOnBackdrop={!isSavingPhoto}
+          closeOnEscape={!isSavingPhoto}
         >
-          <section
-            className={styles.photoEditorDialog}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="profile-photo-editor-title"
-          >
-            <h2 id="profile-photo-editor-title">Alterar foto de perfil</h2>
-            <p>Escolha uma imagem e ajuste o enquadramento antes de salvar.</p>
-            <ProfilePhotoField
-              value={profilePhoto}
-              initialUrl={user.profile_photo_url}
-              onChange={(value) => {
-                setProfilePhoto(value);
-                setPhotoFeedback(null);
-              }}
-              disabled={isSavingPhoto}
-            />
-            {photoFeedback && (
-              <div className={styles.feedback} role="alert">
-                <StatusMessage
-                  type="inline-error"
-                  name={photoFeedback.name}
-                  action={photoFeedback.action}
-                >
-                  {photoFeedback.message}
-                </StatusMessage>
-              </div>
-            )}
-            <div className={styles.photoEditorActions}>
-              <Button
-                type="button"
-                variant="danger"
-                icon="fa-times"
-                onClick={handleClosePhotoEditor}
-                disabled={isSavingPhoto}
+          <p className={styles.photoEditorHint}>
+            Escolha uma imagem e ajuste o enquadramento antes de salvar.
+          </p>
+          <ProfilePhotoField
+            value={profilePhoto}
+            initialUrl={user.profile_photo_url}
+            onChange={(value) => {
+              setProfilePhoto(value);
+              setPhotoFeedback(null);
+            }}
+            disabled={isSavingPhoto}
+          />
+          {photoFeedback && (
+            <div className={styles.feedback} role="alert">
+              <StatusMessage
+                type="inline-error"
+                name={photoFeedback.name}
+                action={photoFeedback.action}
               >
-                Cancelar
-              </Button>
-              <Button
-                type="button"
-                icon="fa-save"
-                onClick={handleSavePhoto}
-                disabled={!profilePhoto || isSavingPhoto}
-              >
-                {isSavingPhoto ? "Salvando..." : "Salvar foto"}
-              </Button>
+                {photoFeedback.message}
+              </StatusMessage>
             </div>
-          </section>
-        </div>
+          )}
+          <div className={styles.photoEditorActions}>
+            <Button
+              type="button"
+              variant="danger"
+              icon="fa-times"
+              onClick={handleClosePhotoEditor}
+              disabled={isSavingPhoto}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              icon="fa-save"
+              onClick={handleSavePhoto}
+              disabled={!profilePhoto || isSavingPhoto}
+            >
+              {isSavingPhoto ? "Salvando..." : "Salvar foto"}
+            </Button>
+          </div>
+        </Modal>
       )}
       {isPhotoPreviewOpen && (
-        <div
-          className={styles.photoPreviewOverlay}
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              setIsPhotoPreviewOpen(false);
-            }
-          }}
+        <Modal
+          title="Foto de perfil"
+          onClose={() => setIsPhotoPreviewOpen(false)}
         >
-          <div
-            className={styles.photoPreviewDialog}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Foto de perfil ampliada"
-          >
-            <button
-              className={styles.photoPreviewClose}
-              type="button"
-              aria-label="Fechar visualização"
-              onClick={() => setIsPhotoPreviewOpen(false)}
-            >
-              <i className="fas fa-times" aria-hidden="true"></i>
-            </button>
-            <Image
-              src={originalProfilePhotoUrl}
-              alt={`Foto de perfil de ${user.username}`}
-              width={1024}
-              height={1024}
-              unoptimized
-              loading="eager"
-            />
-          </div>
-        </div>
+          <Image
+            className={styles.photoPreview}
+            src={originalProfilePhotoUrl}
+            alt={`Foto de perfil de ${user.username}`}
+            width={1024}
+            height={1024}
+            unoptimized
+            loading="eager"
+          />
+        </Modal>
       )}
       <span className={shared.badge}>{user.position || "Não informado"}</span>
       <h1>Meu perfil</h1>
@@ -424,72 +384,43 @@ function ProfileForm({ user, onUpdated }) {
           : "Confira as informações da sua conta."}
       </p>
 
+      {pendingEmail && (
+        <p className={shared.infoBox} role="status">
+          Enviamos um link de confirmação para <strong>{pendingEmail}</strong>.
+          O e-mail da conta só muda depois que você abrir esse link.
+        </p>
+      )}
+
       <form className={styles.form} onSubmit={handleSubmit} noValidate>
-        <div className={styles.field}>
-          <label className={shared.label} htmlFor="name">
-            Nome
-          </label>
-          <input
-            className={`${shared.input} ${isEditing && touched.name && errors.name ? styles.invalidInput : ""}`}
-            id="name"
-            name="name"
-            type="text"
-            autoComplete="name"
-            maxLength={150}
-            value={form.name}
-            onChange={handleChange}
-            onBlur={() => handleBlur("name")}
-            aria-invalid={Boolean(isEditing && touched.name && errors.name)}
-            disabled={!isEditing || isSubmitting}
-          />
-          {renderError("name")}
-        </div>
+        <AccountField
+          {...fieldProps("name")}
+          label="Nome"
+          autoComplete="name"
+          maxLength={150}
+        />
 
-        <div className={styles.field}>
-          <label className={shared.label} htmlFor="username">
-            Nome de usuário
-          </label>
-          <input
-            className={`${shared.input} ${isEditing && touched.username && errors.username ? styles.invalidInput : ""}`}
-            id="username"
-            name="username"
-            type="text"
-            autoComplete="username"
-            value={form.username}
-            onChange={handleChange}
-            onBlur={() => handleBlur("username")}
-            aria-invalid={Boolean(
-              isEditing && touched.username && errors.username,
-            )}
-            disabled={!isEditing || isSubmitting}
-          />
-          {renderError("username")}
-          {isEditing && (
-            <small className={styles.fieldHint}>
-              De 3 a 30 caracteres. Letras sem acento, números, hífen e
-              sublinhado.
-            </small>
-          )}
-        </div>
+        <AccountField
+          {...fieldProps("username")}
+          label="Nome de usuário"
+          autoComplete="username"
+          hint={
+            isEditing
+              ? "De 3 a 30 caracteres. Letras sem acento, números, hífen e sublinhado."
+              : undefined
+          }
+        />
 
-        <div className={styles.field}>
-          <label className={shared.label} htmlFor="email">
-            E-mail
-          </label>
-          <input
-            className={`${shared.input} ${isEditing && touched.email && errors.email ? styles.invalidInput : ""}`}
-            id="email"
-            name="email"
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={handleChange}
-            onBlur={() => handleBlur("email")}
-            aria-invalid={Boolean(isEditing && touched.email && errors.email)}
-            disabled={!isEditing || isSubmitting}
-          />
-          {renderError("email")}
-        </div>
+        <AccountField
+          {...fieldProps("email")}
+          label="E-mail"
+          type="email"
+          autoComplete="email"
+          hint={
+            isEditing
+              ? "Ao trocar, enviaremos um link de confirmação para o novo endereço."
+              : undefined
+          }
+        />
 
         {isEditing && (
           <>
@@ -499,28 +430,26 @@ function ProfileForm({ user, onUpdated }) {
             </div>
 
             <PasswordField
-              id="password"
+              {...fieldProps("password")}
               label="Nova senha"
-              value={form.password}
-              onChange={handleChange}
-              onBlur={() => handleBlur("password")}
-              error={touched.password ? errors.password : ""}
               hint={PASSWORD_REQUIREMENTS_HINT}
-              disabled={isSubmitting}
             />
 
             <PasswordField
-              id="passwordConfirmation"
+              {...fieldProps("passwordConfirmation")}
               label="Confirmar nova senha"
-              value={form.passwordConfirmation}
-              onChange={handleChange}
-              onBlur={() => handleBlur("passwordConfirmation")}
-              error={
-                touched.passwordConfirmation ? errors.passwordConfirmation : ""
-              }
               toggleSubject="confirmação da senha"
-              disabled={isSubmitting}
             />
+
+            {needsCurrentPassword && (
+              <PasswordField
+                {...fieldProps("currentPassword")}
+                label="Senha atual"
+                autoComplete="current-password"
+                toggleSubject="senha atual"
+                hint="Necessária para alterar o e-mail ou a senha."
+              />
+            )}
           </>
         )}
 

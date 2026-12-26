@@ -78,7 +78,7 @@ describe("GET /api/v1/admin/users", () => {
       );
 
       expect(response.status).toBe(200);
-      const responseBody = await response.json();
+      const { records: responseBody } = await response.json();
 
       expect(responseBody).toHaveLength(1);
       expect(responseBody[0]).toMatchObject({
@@ -113,7 +113,7 @@ describe("GET /api/v1/admin/users", () => {
       );
 
       expect(response.status).toBe(200);
-      const responseBody = await response.json();
+      const { records: responseBody } = await response.json();
 
       expect(responseBody).toHaveLength(1);
       expect(responseBody[0].id).toBe(targetUser.id);
@@ -142,7 +142,7 @@ describe("GET /api/v1/admin/users", () => {
       );
 
       expect(response.status).toBe(200);
-      const responseBody = await response.json();
+      const { records: responseBody } = await response.json();
 
       expect(responseBody).toHaveLength(1);
       expect(responseBody[0].id).toBe(targetUser.id);
@@ -167,7 +167,7 @@ describe("GET /api/v1/admin/users", () => {
       );
 
       expect(response.status).toBe(200);
-      const responseBody = await response.json();
+      const { records: responseBody } = await response.json();
       expect(responseBody).toHaveLength(1);
       expect(responseBody[0].id).toBe(privilegedUser.id);
     });
@@ -189,14 +189,18 @@ describe("GET /api/v1/admin/users", () => {
         await database.query("SELECT COUNT(*)::int AS total FROM users;")
       ).rows[0].total;
 
-      const response = await fetch(`${orchestrator.API_URL}/admin/users`, {
-        headers: { Cookie: `session_id=${sessionObject.token}` },
-      });
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users?page_size=500`,
+        {
+          headers: { Cookie: `session_id=${sessionObject.token}` },
+        },
+      );
 
       expect(response.status).toBe(200);
-      const responseBody = await response.json();
+      const { records: responseBody, ...page } = await response.json();
 
       expect(expectedTotal).toBeGreaterThan(10);
+      expect(page).toEqual({ total: expectedTotal, page: 1 });
       expect(responseBody).toHaveLength(expectedTotal);
       expect(responseBody.map((listedUser) => listedUser.username)).toEqual(
         [...responseBody.map((listedUser) => listedUser.username)].sort(
@@ -204,31 +208,6 @@ describe("GET /api/v1/admin/users", () => {
         ),
       );
       expect(responseBody.some((item) => "password" in item)).toBe(false);
-    });
-
-    test("Com termo de pesquisa menor que dois caracteres", async () => {
-      const privilegedUser = await orchestrator.createUser();
-      await orchestrator.activateUser(privilegedUser);
-      await orchestrator.addFeaturesToUser(privilegedUser, [
-        "update:user:others",
-        "read:user:others",
-      ]);
-      const sessionObject = await orchestrator.createSession(privilegedUser);
-
-      const response = await fetch(
-        `${orchestrator.API_URL}/admin/users?search=a`,
-        {
-          headers: { Cookie: `session_id=${sessionObject.token}` },
-        },
-      );
-
-      expect(response.status).toBe(400);
-      expect(await response.json()).toEqual({
-        name: "ValidationError",
-        message: "Informe ao menos dois caracteres para pesquisar um usuário.",
-        action: "Pesquise pelo nome, nome de usuário ou e-mail.",
-        status_code: 400,
-      });
     });
   });
 });

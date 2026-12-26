@@ -1,6 +1,7 @@
+import { REQUIRED_FEATURES } from "@/configs/features.js";
 import database from "@/infra/database.js";
 import { NotFoundError, ValidationError } from "@/infra/errors.js";
-import { assertRecordId } from "@/lib/server/record-helpers.js";
+import { assertRecordId, findRecordById } from "@/lib/server/record-helpers.js";
 
 const UPDATABLE_FIELDS = [
   "name",
@@ -51,33 +52,11 @@ async function create(featureInputValues) {
 }
 
 async function findOneById(id) {
-  assertRecordId(id, {
-    message: "A feature com o ID informado não foi encontrada.",
-    action: "Verifique o ID e tente novamente.",
-  });
-
-  const results = await database.query({
-    text: `
-      SELECT
-        *
-      FROM
-        features
-      WHERE
-        id = $1
-        AND deleted_at IS NULL
-      LIMIT 1
-    ;`,
-    values: [id],
-  });
-
-  if (results.rowCount === 0) {
-    throw new NotFoundError({
-      message: "A feature com o ID informado não foi encontrada.",
-      action: "Verifique o ID e tente novamente.",
-    });
-  }
-
-  return results.rows[0];
+  return findRecordById(
+    "features",
+    id,
+    "A feature com o ID informado não foi encontrada.",
+  );
 }
 
 async function findOneByName(name) {
@@ -174,6 +153,13 @@ async function update(id, featureInputValues) {
     }
 
     if (feature.name && feature.name !== currentFeature.name) {
+      if (REQUIRED_FEATURES.includes(currentFeature.name)) {
+        throw new ValidationError({
+          message:
+            "O nome desta feature não pode ser alterado porque o acesso ao site depende dele.",
+          action: "Altere apenas o rótulo, o grupo ou a descrição.",
+        });
+      }
       await validateUniqueName(feature.name, { client });
     }
 
@@ -254,6 +240,14 @@ async function deleteFeature(id) {
       throw new ValidationError({
         message: "Esta feature está protegida e não pode ser excluída.",
         action: "As features protegidas não podem ser removidas do sistema.",
+      });
+    }
+
+    if (REQUIRED_FEATURES.includes(currentFeature.name)) {
+      throw new ValidationError({
+        message:
+          "Esta feature não pode ser excluída porque o acesso ao site depende dela.",
+        action: "Retire a feature apenas dos usuários que não devem tê-la.",
       });
     }
 

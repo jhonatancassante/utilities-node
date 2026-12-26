@@ -181,3 +181,25 @@ def test_erro_de_autorizacao_inclui_cabecalhos_cors():
 
     assert response.status_code == 401
     assert response.headers["access-control-allow-origin"] == "http://localhost:3000"
+
+
+def test_servico_ocupado_nao_gasta_o_tiquete(monkeypatch):
+    class Slots:
+        free = False
+
+        def acquire(self, blocking):
+            return self.free
+
+        def release(self):
+            pass
+
+    slots = Slots()
+    monkeypatch.setattr("app.main.threading.BoundedSemaphore", lambda _: slots)
+    client = make_client()
+    ticket = make_ticket()
+
+    assert post(client, ticket).status_code == 503
+
+    slots.free = True
+    assert post(client, ticket).status_code == 200
+    assert post(client, ticket).status_code == 401

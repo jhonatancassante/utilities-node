@@ -10,16 +10,8 @@
   composes: description from "../../../styles/admin-list.module.css";
 }
 
-.feedback {
-  composes: feedback from "../../../styles/admin-list.module.css";
-}
-
 .featureGroup {
   composes: featureGroup from "../../../styles/admin-list.module.css";
-}
-
-.switch {
-  composes: switch from "../../../styles/admin-list.module.css";
 }
 
 .formActions {
@@ -28,10 +20,6 @@
 
 .searchFilters {
   composes: searchFilters from "../../../styles/admin-list.module.css";
-}
-
-.filterSwitch {
-  composes: filterSwitch from "../../../styles/admin-list.module.css";
 }
 
 .toolbar {
@@ -226,128 +214,17 @@
   text-align: center;
 }
 
-.editor {
-  margin-top: 26px;
-  padding: 22px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-}
-
-.editor > .sectionHeading {
-  margin-bottom: 18px;
-}
-
-.editor .sectionHeading h2 {
-  font-size: var(--fs-18);
-}
-
-.featureId {
-  max-width: 45%;
-  overflow-wrap: anywhere;
-  text-align: right;
-}
-
-.formGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 16px;
-}
-
-.field {
-  min-width: 0;
-  margin-bottom: 16px;
-}
-
-.fieldHint,
-.fieldError {
-  display: block;
-  margin-top: 6px;
-  font-size: var(--fs-12);
-  line-height: 1.4;
-}
-
-.fieldHint {
-  color: var(--text-faint);
-}
-
-.fieldError {
-  color: var(--danger-fg);
-}
-
-.field input[aria-invalid="true"],
-.field textarea[aria-invalid="true"] {
-  border-color: var(--danger);
-}
-
-.descriptionField {
-  grid-column: 1 / -1;
-}
-
-.descriptionField textarea {
-  min-height: 80px;
-}
-
-.flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 22px;
-  padding: 14px 0;
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
-}
-
-.flags label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
-  cursor: pointer;
-}
-
-.flags input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-
-.switch {
-  position: relative;
-  width: 34px;
-  height: 19px;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: var(--border-color);
-  transition: background-color var(--transition-fast);
-}
-
-.flags input:checked + .switch {
-  background: var(--accent);
-}
-
-.flags input:checked + .switch::after {
-  transform: translateX(15px);
-}
-
-.flags input:focus-visible + .switch {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.flags input:disabled + .switch {
-  opacity: 0.55;
-}
-
-.flags label:has(input:disabled) {
-  cursor: not-allowed;
-}
-
 .formActions {
   display: flex;
   gap: 12px;
   margin-top: 18px;
+}
+
+.confirmText {
+  margin: 4px 0 22px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 768px) {
@@ -373,33 +250,7 @@
     align-self: flex-end;
   }
 
-  .formGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .descriptionField {
-    grid-column: auto;
-  }
-
-  .featureId {
-    display: none;
-  }
-
   .formActions {
     flex-direction: column;
   }
-}
-
-.confirmText {
-  margin: 4px 0 22px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.editor {
-  margin-top: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
 }

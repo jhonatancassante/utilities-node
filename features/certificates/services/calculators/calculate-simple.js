@@ -1,4 +1,5 @@
 import { ValidationError } from "@/infra/errors.js";
+import { SECTOR_FIELDS } from "@/lib/shared/assessed-value-fields.js";
 
 const CONSTRUCTION_TYPES = {
   10: "residential",
@@ -7,29 +8,6 @@ const CONSTRUCTION_TYPES = {
   13: "commercial",
   14: "commercial",
 };
-
-const LAND_SECTOR_COLUMNS = new Set([
-  "sector_1",
-  "sector_2",
-  "sector_3",
-  "sector_4",
-  "sector_5",
-  "sector_6",
-  "sector_7",
-  "sector_8",
-  "sector_9",
-  "sector_9a",
-  "sector_10",
-  "sector_11",
-  "sector_11a",
-  "sector_11b",
-  "sector_12",
-  "sector_13",
-  "sector_14",
-  "sector_15",
-  "sector_16",
-  "sector_17",
-]);
 
 function getConstructionCategory(constructionType) {
   if (
@@ -104,13 +82,15 @@ function getPropertyClassification(points, year, category) {
   return "good";
 }
 
+// `toPrecision` desfaz o erro do ponto flutuante antes de arredondar: 170,75 ×
+// 10,02 = 1710,915 vira 1710,92, e não 1710,91.
 function roundMoney(value) {
-  return Number(value.toFixed(2));
+  return Math.round(Number((value * 100).toPrecision(15))) / 100;
 }
 
 function calculateSimple(property, assessedValues, requestedYear) {
   const landColumn = "sector_" + property.land_sector;
-  if (!LAND_SECTOR_COLUMNS.has(landColumn)) {
+  if (!SECTOR_FIELDS.includes(landColumn)) {
     throw new ValidationError({
       message:
         "O setor do terreno não possui uma coluna de valor venal correspondente.",
@@ -163,4 +143,9 @@ function calculateSimple(property, assessedValues, requestedYear) {
   };
 }
 
-export { calculateSimple, getConstructionCategory, getPropertyClassification };
+export {
+  calculateSimple,
+  getConstructionCategory,
+  getPropertyClassification,
+  roundMoney,
+};

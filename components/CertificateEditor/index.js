@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
 import AdminBackButton from "@/components/AdminBackButton";
@@ -9,17 +9,40 @@ import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
 import useUsageTracking from "@/hooks/use-usage-tracking.js";
+import {
+  CALCULATION_FIELDS,
+  EDITABLE_FIELDS,
+  PROPERTY_FIELDS,
+  toCertificatePayload,
+  validateCertificateForm,
+} from "@/lib/client/certificate-form.js";
+import { formatCertificateCurrency } from "@/lib/client/certificate-format.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import { formatDate } from "@/lib/client/format.js";
 import requestAPI from "@/lib/client/api.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-function formatCurrency(value) {
-  return Number(value ?? 0).toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
+function CertificateField({ name, className, label, error, ...props }) {
+  const errorId = `certificate-${name}-error`;
+  return (
+    <label className={className}>
+      <span className={shared.label}>{label}</span>
+      <input
+        id={`certificate-${name}`}
+        name={name}
+        className={shared.input + (error ? " " + shared.inputInvalid : "")}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+        {...props}
+      />
+      {error && (
+        <span className={shared.errorText} id={errorId} role="alert">
+          {error}
+        </span>
+      )}
+    </label>
+  );
 }
 
 function CertificateEditor({ recordId, viewOnly = false }) {
@@ -63,7 +86,6 @@ function CertificateEditor({ recordId, viewOnly = false }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [toastMessage, setToastMessage] = useState(null);
   const [toastKey, setToastKey] = useState(0);
-  const fieldRefs = useRef({});
 
   const canUpdateOwn = user?.features?.includes("update:certificate");
   const canUpdateOthers = user?.features?.includes("update:certificate:others");
@@ -122,7 +144,7 @@ function CertificateEditor({ recordId, viewOnly = false }) {
   }
 
   function focusField(fieldName) {
-    focusElement(fieldRefs.current[fieldName]);
+    focusElement(document.getElementById(`certificate-${fieldName}`));
   }
 
   function updateField(name, value) {
@@ -135,59 +157,23 @@ function CertificateEditor({ recordId, viewOnly = false }) {
       delete nextErrors[name];
       return nextErrors;
     });
-    if (["physical_property_id", "year", "is_updated"].includes(name)) {
+    if (CALCULATION_FIELDS.includes(name)) {
       setCalculation(null);
     }
   }
 
-  function validateFields(fieldNames) {
-    const nextErrors = {};
-    const requiredMessages = {
-      applicant_name: "Informe o nome do requerente.",
-      purpose: "Informe a finalidade da certidão.",
-      physical_property_id: "Informe o código físico do imóvel.",
-      year: "Informe o exercício da certidão.",
+  function fieldProps(name) {
+    return {
+      name,
+      value: form[name],
+      error: fieldErrors[name],
+      onChange: (event) => updateField(name, event.target.value),
+      disabled: isReadOnly || isSaving,
     };
+  }
 
-    for (const fieldName of fieldNames) {
-      const rawValue = String(form[fieldName] ?? "").trim();
-      if (!rawValue) {
-        if (requiredMessages[fieldName]) {
-          nextErrors[fieldName] = requiredMessages[fieldName];
-        }
-        continue;
-      }
-
-      const value = Number(rawValue);
-      if (
-        fieldName === "physical_property_id" &&
-        (!Number.isInteger(value) || value < 1)
-      ) {
-        nextErrors[fieldName] = "Informe um código físico válido.";
-      } else if (
-        fieldName === "year" &&
-        (!Number.isInteger(value) || value < 1 || value > 9999)
-      ) {
-        nextErrors[fieldName] = "Informe um exercício entre 1 e 9999.";
-      } else if (
-        fieldName === "protocol_number" &&
-        (!Number.isInteger(value) || value < 1)
-      ) {
-        nextErrors[fieldName] = "Informe um número de protocolo válido.";
-      } else if (
-        fieldName === "protocol_year" &&
-        (!Number.isInteger(value) || value < 1900 || value > 9999)
-      ) {
-        nextErrors[fieldName] =
-          "Informe um ano de protocolo entre 1900 e 9999.";
-      } else if (
-        fieldName === "validity_days" &&
-        (!Number.isInteger(value) || value < 1)
-      ) {
-        nextErrors[fieldName] = "Informe uma validade de pelo menos 1 dia.";
-      }
-    }
-
+  function validateFields(fieldNames) {
+    const nextErrors = validateCertificateForm(form, fieldNames);
     setFieldErrors(nextErrors);
     const firstInvalidField = fieldNames.find(
       (fieldName) => nextErrors[fieldName],
@@ -201,7 +187,7 @@ function CertificateEditor({ recordId, viewOnly = false }) {
   async function handleCalculate(event) {
     event.preventDefault();
     setFeedback(null);
-    if (!validateFields(["physical_property_id", "year"])) {
+    if (!validateFields(PROPERTY_FIELDS)) {
       return;
     }
     setIsCalculating(true);
@@ -209,12 +195,7 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     try {
       const result = await requestAPI("/api/v1/certificates/calculate", {
         method: "POST",
-        body: JSON.stringify({
-          physical_property_id: Number(form.physical_property_id),
-          year: Number(form.year),
-          owner_rg: form.owner_rg.trim() || null,
-          is_updated: form.is_updated,
-        }),
+        body: JSON.stringify(toCertificatePayload(form, CALCULATION_FIELDS)),
       });
       setCalculation(result);
       setFeedback({
@@ -228,30 +209,40 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     }
   }
 
+  // Devolve `false` quando o PDF não pôde ser gerado (o motivo vai para a tela).
+  async function downloadPdf(certificate, failure = {}) {
+    setIsGeneratingPdf(true);
+    setFeedback(null);
+    try {
+      const { downloadCertificatePdf } =
+        await import("@/lib/client/generate-certificate-pdf.js");
+      await downloadCertificatePdf([certificate]);
+      return true;
+    } catch (pdfError) {
+      setFeedback({
+        type: "error",
+        name: pdfError.name,
+        message:
+          pdfError.message || "Não foi possível gerar o PDF da certidão.",
+        action: "Confira sua conexão e tente novamente.",
+        ...failure,
+      });
+      return false;
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  }
+
   async function handleSave(event) {
     event.preventDefault();
     if (isReadOnly || savedRecord) {
       return;
     }
     setFeedback(null);
-    const requiredFields = isEditing
-      ? [
-          "applicant_name",
-          "purpose",
-          "protocol_number",
-          "protocol_year",
-          "validity_days",
-        ]
-      : [
-          "applicant_name",
-          "purpose",
-          "physical_property_id",
-          "year",
-          "protocol_number",
-          "protocol_year",
-          "validity_days",
-        ];
-    if (!validateFields(requiredFields)) {
+    const sentFields = isEditing
+      ? EDITABLE_FIELDS
+      : [...EDITABLE_FIELDS, ...CALCULATION_FIELDS];
+    if (!validateFields(sentFields)) {
       return;
     }
     if (!calculation) {
@@ -263,61 +254,25 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     setIsSaving(true);
     setFeedback(null);
     try {
-      const payload = {
-        applicant_name: form.applicant_name.trim(),
-        purpose: form.purpose.trim(),
-        protocol_number: form.protocol_number.trim()
-          ? Number(form.protocol_number)
-          : null,
-        protocol_year: form.protocol_year.trim()
-          ? Number(form.protocol_year)
-          : null,
-        physical_property_id: Number(form.physical_property_id),
-        year: Number(form.year),
-        is_updated: form.is_updated,
-        owner_rg: form.owner_rg.trim() || null,
-        observations: form.observations.trim() || null,
-        validity_days: Number(form.validity_days),
-      };
       const savedCertificate = await requestAPI(
         isEditing
           ? "/api/v1/certificates/" + encodeURIComponent(recordId)
           : "/api/v1/certificates",
         {
           method: isEditing ? "PATCH" : "POST",
-          body: JSON.stringify(
-            isEditing
-              ? {
-                  applicant_name: payload.applicant_name,
-                  purpose: payload.purpose,
-                  protocol_number: payload.protocol_number,
-                  protocol_year: payload.protocol_year,
-                  observations: payload.observations,
-                  validity_days: payload.validity_days,
-                }
-              : payload,
-          ),
+          body: JSON.stringify(toCertificatePayload(form, sentFields)),
         },
       );
       if (!isEditing) {
         setSavedRecord(savedCertificate);
-        setIsGeneratingPdf(true);
-        try {
-          await (
-            await import("@/lib/client/generate-certificate-pdf.js")
-          ).downloadCertificatePdf([savedCertificate]);
-        } catch (pdfError) {
-          setFeedback({
-            type: "error",
-            name: pdfError.name,
-            message:
-              "A certidão foi gravada com sucesso, mas não foi possível gerar o PDF automaticamente.",
-            action:
-              "Use o botão Baixar PDF para tentar novamente ou acesse a listagem de certidões.",
-          });
+        const downloaded = await downloadPdf(savedCertificate, {
+          message:
+            "A certidão foi gravada com sucesso, mas não foi possível gerar o PDF automaticamente.",
+          action:
+            "Use o botão Baixar PDF para tentar novamente ou acesse a listagem de certidões.",
+        });
+        if (!downloaded) {
           return;
-        } finally {
-          setIsGeneratingPdf(false);
         }
       }
       router.push("/tools/certificates");
@@ -329,53 +284,17 @@ function CertificateEditor({ recordId, viewOnly = false }) {
   }
 
   async function handleDownloadSavedPdf() {
-    if (!savedRecord || isGeneratingPdf) {
-      return;
-    }
-    setIsGeneratingPdf(true);
-    setFeedback(null);
-    try {
-      await (
-        await import("@/lib/client/generate-certificate-pdf.js")
-      ).downloadCertificatePdf([savedRecord]);
+    if (await downloadPdf(savedRecord)) {
       router.push("/tools/certificates");
-    } catch (pdfError) {
-      setFeedback({
-        type: "error",
-        name: pdfError.name,
-        message:
-          pdfError.message || "Não foi possível gerar o PDF da certidão.",
-        action: "Confira sua conexão e tente novamente.",
-      });
-    } finally {
-      setIsGeneratingPdf(false);
     }
   }
 
   async function handlePrint() {
-    if (!record || isGeneratingPdf) {
-      return;
-    }
-    setIsGeneratingPdf(true);
-    setFeedback(null);
-    try {
-      await (
-        await import("@/lib/client/generate-certificate-pdf.js")
-      ).downloadCertificatePdf([record]);
+    if (await downloadPdf(record)) {
       setFeedback({
         type: "success",
         message: "PDF da certidão gerado e baixado com sucesso.",
       });
-    } catch (pdfError) {
-      setFeedback({
-        type: "error",
-        name: pdfError.name,
-        message:
-          pdfError.message || "Não foi possível gerar o PDF da certidão.",
-        action: "Confira sua conexão e tente novamente.",
-      });
-    } finally {
-      setIsGeneratingPdf(false);
     }
   }
 
@@ -453,239 +372,65 @@ function CertificateEditor({ recordId, viewOnly = false }) {
                     <p>Dados do requerimento e do exercício solicitado.</p>
                   </div>
                   <div className={styles.grid}>
-                    <label className={styles.half}>
-                      <span className={shared.label}>Nome do requerente *</span>
-                      <input
-                        ref={(element) => {
-                          fieldRefs.current.applicant_name = element;
-                        }}
-                        className={
-                          shared.input +
-                          (fieldErrors.applicant_name
-                            ? " " + shared.inputInvalid
-                            : "")
-                        }
-                        aria-invalid={Boolean(fieldErrors.applicant_name)}
-                        aria-describedby={
-                          fieldErrors.applicant_name
-                            ? "applicant-name-error"
-                            : undefined
-                        }
-                        value={form.applicant_name}
-                        onChange={(event) =>
-                          updateField("applicant_name", event.target.value)
-                        }
-                        maxLength={150}
-                        required
-                        disabled={isReadOnly || isSaving}
-                      />
-                      {fieldErrors.applicant_name && (
-                        <span
-                          className={shared.errorText}
-                          id="applicant-name-error"
-                          role="alert"
-                        >
-                          {fieldErrors.applicant_name}
-                        </span>
-                      )}
-                    </label>
-                    <label className={styles.half}>
-                      <span className={shared.label}>Finalidade *</span>
-                      <input
-                        ref={(element) => {
-                          fieldRefs.current.purpose = element;
-                        }}
-                        className={
-                          shared.input +
-                          (fieldErrors.purpose ? " " + shared.inputInvalid : "")
-                        }
-                        aria-invalid={Boolean(fieldErrors.purpose)}
-                        aria-describedby={
-                          fieldErrors.purpose ? "purpose-error" : undefined
-                        }
-                        value={form.purpose}
-                        onChange={(event) =>
-                          updateField("purpose", event.target.value)
-                        }
-                        maxLength={50}
-                        required
-                        disabled={isReadOnly || isSaving}
-                      />
-                      {fieldErrors.purpose && (
-                        <span
-                          className={shared.errorText}
-                          id="purpose-error"
-                          role="alert"
-                        >
-                          {fieldErrors.purpose}
-                        </span>
-                      )}
-                    </label>
-                    <label className={styles.third}>
-                      <span className={shared.label}>Número do protocolo</span>
-                      <input
-                        ref={(element) => {
-                          fieldRefs.current.protocol_number = element;
-                        }}
-                        className={
-                          shared.input +
-                          (fieldErrors.protocol_number
-                            ? " " + shared.inputInvalid
-                            : "")
-                        }
-                        aria-invalid={Boolean(fieldErrors.protocol_number)}
-                        aria-describedby={
-                          fieldErrors.protocol_number
-                            ? "protocol-number-error"
-                            : undefined
-                        }
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={form.protocol_number}
-                        onChange={(event) =>
-                          updateField("protocol_number", event.target.value)
-                        }
-                        disabled={isReadOnly || isSaving}
-                      />
-                      {fieldErrors.protocol_number && (
-                        <span
-                          className={shared.errorText}
-                          id="protocol-number-error"
-                          role="alert"
-                        >
-                          {fieldErrors.protocol_number}
-                        </span>
-                      )}
-                    </label>
-                    <label className={styles.third}>
-                      <span className={shared.label}>Ano do protocolo</span>
-                      <input
-                        ref={(element) => {
-                          fieldRefs.current.protocol_year = element;
-                        }}
-                        className={
-                          shared.input +
-                          (fieldErrors.protocol_year
-                            ? " " + shared.inputInvalid
-                            : "")
-                        }
-                        aria-invalid={Boolean(fieldErrors.protocol_year)}
-                        aria-describedby={
-                          fieldErrors.protocol_year
-                            ? "protocol-year-error"
-                            : undefined
-                        }
-                        type="number"
-                        min="1900"
-                        max="9999"
-                        step="1"
-                        value={form.protocol_year}
-                        onChange={(event) =>
-                          updateField("protocol_year", event.target.value)
-                        }
-                        disabled={isReadOnly || isSaving}
-                      />
-                      {fieldErrors.protocol_year && (
-                        <span
-                          className={shared.errorText}
-                          id="protocol-year-error"
-                          role="alert"
-                        >
-                          {fieldErrors.protocol_year}
-                        </span>
-                      )}
-                    </label>
-                    <label className={styles.third}>
-                      <span className={shared.label}>
-                        Código físico do imóvel *
-                      </span>
-                      <input
-                        ref={(element) => {
-                          fieldRefs.current.physical_property_id = element;
-                        }}
-                        className={
-                          shared.input +
-                          (fieldErrors.physical_property_id
-                            ? " " + shared.inputInvalid
-                            : "")
-                        }
-                        aria-invalid={Boolean(fieldErrors.physical_property_id)}
-                        aria-describedby={
-                          fieldErrors.physical_property_id
-                            ? "physical-property-id-error"
-                            : undefined
-                        }
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={form.physical_property_id}
-                        onChange={(event) =>
-                          updateField(
-                            "physical_property_id",
-                            event.target.value,
-                          )
-                        }
-                        required
-                        disabled={isReadOnly || isSaving || isEditing}
-                      />
-                      {fieldErrors.physical_property_id && (
-                        <span
-                          className={shared.errorText}
-                          id="physical-property-id-error"
-                          role="alert"
-                        >
-                          {fieldErrors.physical_property_id}
-                        </span>
-                      )}
-                    </label>
-                    <label className={styles.third}>
-                      <span className={shared.label}>Exercício *</span>
-                      <input
-                        ref={(element) => {
-                          fieldRefs.current.year = element;
-                        }}
-                        className={
-                          shared.input +
-                          (fieldErrors.year ? " " + shared.inputInvalid : "")
-                        }
-                        aria-invalid={Boolean(fieldErrors.year)}
-                        aria-describedby={
-                          fieldErrors.year ? "year-error" : undefined
-                        }
-                        type="number"
-                        min="1"
-                        max="9999"
-                        step="1"
-                        value={form.year}
-                        onChange={(event) =>
-                          updateField("year", event.target.value)
-                        }
-                        required
-                        disabled={isReadOnly || isSaving || isEditing}
-                      />
-                      {fieldErrors.year && (
-                        <span
-                          className={shared.errorText}
-                          id="year-error"
-                          role="alert"
-                        >
-                          {fieldErrors.year}
-                        </span>
-                      )}
-                    </label>
-                    <label className={styles.third}>
-                      <span className={shared.label}>RG do proprietário</span>
-                      <input
-                        className={shared.input}
-                        value={form.owner_rg}
-                        onChange={(event) =>
-                          updateField("owner_rg", event.target.value)
-                        }
-                        maxLength={20}
-                        disabled={isReadOnly || isSaving || isEditing}
-                      />
-                    </label>
+                    <CertificateField
+                      {...fieldProps("applicant_name")}
+                      className={styles.half}
+                      label="Nome do requerente *"
+                      maxLength={150}
+                      required
+                    />
+                    <CertificateField
+                      {...fieldProps("purpose")}
+                      className={styles.half}
+                      label="Finalidade *"
+                      maxLength={50}
+                      required
+                    />
+                    <CertificateField
+                      {...fieldProps("protocol_number")}
+                      className={styles.third}
+                      label="Número do protocolo"
+                      type="number"
+                      min="1"
+                      step="1"
+                    />
+                    <CertificateField
+                      {...fieldProps("protocol_year")}
+                      className={styles.third}
+                      label="Ano do protocolo"
+                      type="number"
+                      min="1900"
+                      max="9999"
+                      step="1"
+                    />
+                    <CertificateField
+                      {...fieldProps("physical_property_id")}
+                      className={styles.third}
+                      label="Código físico do imóvel *"
+                      type="number"
+                      min="1"
+                      step="1"
+                      required
+                      disabled={isReadOnly || isSaving || isEditing}
+                    />
+                    <CertificateField
+                      {...fieldProps("year")}
+                      className={styles.third}
+                      label="Exercício *"
+                      type="number"
+                      min="1"
+                      max="9999"
+                      step="1"
+                      required
+                      disabled={isReadOnly || isSaving || isEditing}
+                    />
+                    <CertificateField
+                      {...fieldProps("owner_rg")}
+                      className={styles.third}
+                      label="RG do proprietário"
+                      maxLength={20}
+                      disabled={isReadOnly || isSaving || isEditing}
+                    />
                   </div>
                 </section>
                 {isReadOnly && record && (
@@ -695,12 +440,15 @@ function CertificateEditor({ recordId, viewOnly = false }) {
                       <p>Informações registradas no momento da emissão.</p>
                     </div>
                     <div className={styles.summaryGrid}>
-                      <div className={styles.summaryItem}>
-                        <span>Tipo de cadastro</span>
-                        <strong>
-                          {record.is_updated ? "Atualizado" : "Anual"}
-                        </strong>
-                      </div>
+                      {/* Certidões antigas não registraram a base usada. */}
+                      {record.is_updated != null && (
+                        <div className={styles.summaryItem}>
+                          <span>Tipo de cadastro</span>
+                          <strong>
+                            {record.is_updated ? "Atualizado" : "Anual"}
+                          </strong>
+                        </div>
+                      )}
                       <div className={styles.summaryItem}>
                         <span>Data de emissão</span>
                         <strong>{formatDate(record.created_at)}</strong>
@@ -773,19 +521,21 @@ function CertificateEditor({ recordId, viewOnly = false }) {
                       <div>
                         <span>Valor venal do terreno</span>
                         <strong>
-                          {formatCurrency(calculation.land_value)}
+                          {formatCertificateCurrency(calculation.land_value)}
                         </strong>
                       </div>
                       <div>
                         <span>Valor venal da edificação</span>
                         <strong>
-                          {formatCurrency(calculation.building_value)}
+                          {formatCertificateCurrency(
+                            calculation.building_value,
+                          )}
                         </strong>
                       </div>
                       <div>
                         <span>Valor venal total</span>
                         <strong>
-                          {formatCurrency(calculation.total_value)}
+                          {formatCertificateCurrency(calculation.total_value)}
                         </strong>
                       </div>
                     </div>
@@ -799,43 +549,14 @@ function CertificateEditor({ recordId, viewOnly = false }) {
                     </p>
                   </div>
                   <div className={styles.grid}>
-                    <label className={styles.third}>
-                      <span className={shared.label}>Validade (dias)</span>
-                      <input
-                        ref={(element) => {
-                          fieldRefs.current.validity_days = element;
-                        }}
-                        className={
-                          shared.input +
-                          (fieldErrors.validity_days
-                            ? " " + shared.inputInvalid
-                            : "")
-                        }
-                        aria-invalid={Boolean(fieldErrors.validity_days)}
-                        aria-describedby={
-                          fieldErrors.validity_days
-                            ? "validity-days-error"
-                            : undefined
-                        }
-                        type="number"
-                        min="1"
-                        step="1"
-                        value={form.validity_days}
-                        onChange={(event) =>
-                          updateField("validity_days", event.target.value)
-                        }
-                        disabled={isReadOnly || isSaving}
-                      />
-                      {fieldErrors.validity_days && (
-                        <span
-                          className={shared.errorText}
-                          id="validity-days-error"
-                          role="alert"
-                        >
-                          {fieldErrors.validity_days}
-                        </span>
-                      )}
-                    </label>
+                    <CertificateField
+                      {...fieldProps("validity_days")}
+                      className={styles.third}
+                      label="Validade (dias)"
+                      type="number"
+                      min="1"
+                      step="1"
+                    />
                     <label className={styles.full}>
                       <span className={shared.label}>Observações</span>
                       <textarea

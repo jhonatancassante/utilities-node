@@ -2,6 +2,7 @@ import { version as uuidVersion } from "uuid";
 
 import orchestrator from "tests/orchestrator.js";
 import user from "@/models/user.js";
+import session from "@/models/session.js";
 import password from "@/models/password.js";
 import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
 
@@ -149,6 +150,7 @@ describe("PATCH /api/v1/users/[username]", () => {
           },
           body: JSON.stringify({
             email: "emailInvalido",
+            current_password: "Senha_Padrao_V@l1d@_1234",
           }),
         },
       );
@@ -186,6 +188,7 @@ describe("PATCH /api/v1/users/[username]", () => {
             Cookie: `session_id=${createdUser2SessionObject.token}`,
           },
           body: JSON.stringify({
+            current_password: "Senha_Padrao_V@l1d@_1234",
             email: "email1@jhonatancassante.com.br",
           }),
         },
@@ -255,6 +258,7 @@ describe("PATCH /api/v1/users/[username]", () => {
             Cookie: `session_id=${createdUserSessionObject.token}`,
           },
           body: JSON.stringify({
+            current_password: "Senha_Padrao_V@l1d@_1234",
             email: "newUniqueEmail@jhonatancassante.com.br",
           }),
         },
@@ -275,13 +279,60 @@ describe("PATCH /api/v1/users/[username]", () => {
       expect(uuidVersion(responseBody.id)).toBe(4);
       expect(Date.parse(responseBody.created_at)).not.toBeNaN();
       expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
-      expect(responseBody.updated_at > responseBody.created_at).toBe(true);
 
-      const userInDatabase = await user.findOneByUsername(createdUser.username);
+      // O e-mail só muda depois de confirmado pelo link enviado ao novo endereço.
+      const beforeConfirmation = await user.findOneById(createdUser.id);
+      expect(beforeConfirmation.email).toBe(createdUser.email);
 
-      expect(userInDatabase.email).toBe(
+      const lastEmail = await orchestrator.getLastEmail();
+      expect(lastEmail.recipients).toEqual([
+        "<newUniqueEmail@jhonatancassante.com.br>",
+      ]);
+      const tokenId = orchestrator.extractUUID(lastEmail.text);
+
+      const confirm = () =>
+        fetch(`${orchestrator.API_URL}/email-changes/${tokenId}`, {
+          method: "PATCH",
+        });
+      expect((await confirm()).status).toBe(200);
+      const afterConfirmation = await user.findOneById(createdUser.id);
+      expect(afterConfirmation.email).toBe(
         "newUniqueEmail@jhonatancassante.com.br",
       );
+
+      // O link só vale uma vez.
+      expect((await confirm()).status).toBe(404);
+    });
+
+    test("Com email ou password sem a senha atual correta", async () => {
+      const createdUser = await orchestrator.createUser();
+      await orchestrator.activateUser(createdUser);
+      const sessionObject = await orchestrator.createSession(createdUser);
+
+      for (const body of [
+        { password: "Senha-Atualizada-Segura-123!!" },
+        { email: "outro@example.com", current_password: "Senha-Errada-1!" },
+      ]) {
+        const response = await fetch(
+          `${orchestrator.API_URL}/users/${createdUser.username}`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Cookie: `session_id=${sessionObject.token}`,
+            },
+            body: JSON.stringify(body),
+          },
+        );
+
+        expect(response.status).toBe(400);
+        expect((await response.json()).message).toBe(
+          "A senha atual não confere.",
+        );
+      }
+
+      const userInDatabase = await user.findOneById(createdUser.id);
+      expect(userInDatabase.password).toBe(createdUser.password);
     });
 
     test("Com um novo password", async () => {
@@ -299,6 +350,7 @@ describe("PATCH /api/v1/users/[username]", () => {
             Cookie: `session_id=${createdUserSessionObject.token}`,
           },
           body: JSON.stringify({
+            current_password: "Senha_Padrao_V@l1d@_1234",
             password: "Senha-Atualizada-Segura-123!!",
           }),
         },
@@ -335,6 +387,14 @@ describe("PATCH /api/v1/users/[username]", () => {
       );
 
       expect(incorrectPasswordMatch).toBe(false);
+
+      // As sessões antigas caem e quem trocou a senha recebe uma nova.
+      await expect(
+        session.findOneValidByToken(createdUserSessionObject.token),
+      ).rejects.toThrow("Usuário não possui sessão ativa.");
+      const newCookie = orchestrator.getSessionCookieObject(response);
+      const newSession = await session.findOneValidByToken(newCookie.value);
+      expect(newSession.user_id).toBe(createdUser.id);
     });
 
     test("Usuário1 tentando alterar o Usuário2", async () => {
@@ -478,6 +538,43 @@ describe("PATCH /api/v1/users/[username]", () => {
   });
 
   describe("Usuário privilegiado", () => {
+    test("Sem poder trocar o email ou o password de quem tem mais permissões", async () => {
+      const actor = await orchestrator.createUser();
+      await orchestrator.activateUser(actor);
+      await orchestrator.addFeaturesToUser(actor, ["update:user:others"]);
+      const actorSession = await orchestrator.createSession(actor);
+
+      const admin = await orchestrator.createUser();
+      await orchestrator.activateUser(admin);
+      await orchestrator.addFeaturesToUser(admin, [
+        "update:user:others",
+        "update:user:features",
+      ]);
+
+      for (const body of [
+        { password: "Senha-Do-Invasor-123!!" },
+        { email: "invasor@example.com" },
+      ]) {
+        const response = await fetch(
+          `${orchestrator.API_URL}/users/${admin.username}`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Cookie: `session_id=${actorSession.token}`,
+            },
+            body: JSON.stringify(body),
+          },
+        );
+
+        expect(response.status).toBe(403);
+      }
+
+      const adminInDatabase = await user.findOneById(admin.id);
+      expect(adminInDatabase.password).toBe(admin.password);
+      expect(adminInDatabase.email).toBe(admin.email);
+    });
+
     test("Com `update:user:other` tentando alterar o Usuário2", async () => {
       const privilegedUser = await orchestrator.createUser();
       await orchestrator.activateUser(privilegedUser);
@@ -510,7 +607,6 @@ describe("PATCH /api/v1/users/[username]", () => {
         id: user2.id,
         username: "newUniqueUsernameToUser2",
         name: user2.username,
-        features: user2.features,
         created_at: responseBody.created_at,
         updated_at: responseBody.updated_at,
       });

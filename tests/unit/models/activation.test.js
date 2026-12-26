@@ -64,26 +64,6 @@ describe("models/activation.js", () => {
     });
   });
 
-  describe(".markTokenAsUsed()", () => {
-    test("Só marca tokens válidos e ainda não usados", async () => {
-      const querySpy = mockQuery([{ id: "t1" }]);
-
-      await activation.markTokenAsUsed("t1");
-
-      const [query] = querySpy.mock.calls[0];
-      expect(query.text).toContain("used_at IS NULL");
-      expect(query.text).toContain("expires_at > NOW()");
-    });
-
-    test("Sem resultado lança NotFoundError", async () => {
-      mockQuery([]);
-
-      await expect(activation.markTokenAsUsed("t1")).rejects.toThrow(
-        NotFoundError,
-      );
-    });
-  });
-
   describe(".sendEmailToUser()", () => {
     test("Envia o link de ativação com o id do token", async () => {
       const sendSpy = jest.spyOn(email, "send").mockResolvedValue();

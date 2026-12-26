@@ -79,7 +79,7 @@ describe("models/user.js", () => {
   describe(".update()", () => {
     test("Usa o id do usuário encontrado no WHERE", async () => {
       const querySpy = mockQueries([
-        ["LOWER(users.username) = LOWER($1)\n        LIMIT 1", [existingUser]],
+        ["LOWER(users.username) = LOWER($1)", [existingUser]],
         ["UPDATE", (query) => [{ ...existingUser, username: query.values[1] }]],
       ]);
 
@@ -100,12 +100,9 @@ describe("models/user.js", () => {
       const [updateQuery] = getCallsContaining(querySpy, "UPDATE");
       expect(updateQuery.values).toEqual([
         existingUser.id,
-        existingUser.username,
         "atual@example.com",
-        existingUser.password,
-        existingUser.name,
       ]);
-      expect(updateQuery.text).not.toContain("features");
+      expect(updateQuery.text).not.toMatch(/features|password|username/);
     });
 
     test("Rejeita `id` no body e não executa nenhum UPDATE", async () => {
@@ -191,13 +188,7 @@ describe("models/user.js", () => {
       await user.update("UsuarioAtual", {});
 
       const [updateQuery] = getCallsContaining(querySpy, "UPDATE");
-      expect(updateQuery.values).toEqual([
-        existingUser.id,
-        existingUser.username,
-        existingUser.email,
-        existingUser.password,
-        existingUser.name,
-      ]);
+      expect(updateQuery.values).toEqual([existingUser.id]);
     });
 
     test("Com permissão administrativa, atualiza as features", async () => {
@@ -219,16 +210,9 @@ describe("models/user.js", () => {
 
       await user.update("UsuarioAtual", { features }, { allowFeatures: true });
 
-      const [updateQuery] = getCallsContaining(querySpy, "UPDATE users SET");
-      expect(updateQuery.text).toContain("features = $6");
-      expect(updateQuery.values).toEqual([
-        existingUser.id,
-        existingUser.username,
-        existingUser.email,
-        existingUser.password,
-        existingUser.name,
-        features,
-      ]);
+      const [updateQuery] = getCallsContaining(querySpy, "UPDATE users\n");
+      expect(updateQuery.text).toContain("features = $2");
+      expect(updateQuery.values).toEqual([existingUser.id, features]);
     });
 
     test("Permite que um administrador retire feature não removível de outro usuário", async () => {
@@ -255,7 +239,7 @@ describe("models/user.js", () => {
           "SELECT name, is_self_removable FROM features",
         ),
       ).toEqual([]);
-      expect(getCallsContaining(querySpy, "UPDATE users SET")).toHaveLength(1);
+      expect(getCallsContaining(querySpy, "UPDATE users\n")).toHaveLength(1);
     });
 
     test("Rejeita a alteração de uma feature não editável", async () => {
@@ -284,7 +268,7 @@ describe("models/user.js", () => {
       expect(error.message).toBe(
         "As seguintes features não podem ser removidas deste usuário: read:session.",
       );
-      expect(getCallsContaining(querySpy, "UPDATE users SET")).toEqual([]);
+      expect(getCallsContaining(querySpy, "UPDATE users\n")).toEqual([]);
     });
 
     test("Com nome de usuário inválido", async () => {
@@ -344,47 +328,14 @@ describe("models/user.js", () => {
       await user.update("UsuarioAtual", { password: "Nova-Senha-Segura-123!" });
 
       const [updateQuery] = getCallsContaining(querySpy, "UPDATE");
-      expect(updateQuery.values[3]).not.toBe("Nova-Senha-Segura-123!");
-      expect(updateQuery.values[3]).toMatch(/^\$2[aby]\$/);
+      expect(updateQuery.values[1]).not.toBe("Nova-Senha-Segura-123!");
+      expect(updateQuery.values[1]).toMatch(/^\$2[aby]\$/);
     });
 
     test("Com username inexistente", async () => {
       mockQueries([["SELECT", []]]);
 
       await expect(user.update("NaoExiste", {})).rejects.toThrow(NotFoundError);
-    });
-  });
-
-  describe(".search()", () => {
-    test("Pesquisa por nome de usuário ou e-mail", async () => {
-      const querySpy = mockQueries([["SELECT", [existingUser]]]);
-
-      const results = await user.search("usuario");
-
-      expect(results).toEqual([existingUser]);
-      const [searchQuery] = querySpy.mock.calls.map(([query]) => query);
-      expect(searchQuery.values).toEqual(["%usuario%"]);
-      expect(searchQuery.text).toContain("username ILIKE $1");
-      expect(searchQuery.text).toContain("email ILIKE $1");
-      expect(searchQuery.text).toContain("LIMIT 10");
-    });
-
-    test("Com termo de pesquisa menor que dois caracteres", async () => {
-      await expect(user.search("a")).rejects.toThrow(ValidationError);
-    });
-  });
-
-  describe(".list()", () => {
-    test("Sem filtro nem limite de resultados", async () => {
-      const querySpy = mockQueries([["SELECT", [existingUser]]]);
-
-      const results = await user.list();
-
-      expect(results).toEqual([existingUser]);
-      const [listQuery] = querySpy.mock.calls.map(([query]) => query);
-      expect(listQuery).not.toContain("LIMIT");
-      expect(listQuery).not.toContain("WHERE");
-      expect(listQuery).toContain("ORDER BY");
     });
   });
 

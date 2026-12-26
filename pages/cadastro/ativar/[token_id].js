@@ -7,7 +7,7 @@ import AppHead from "@/components/AppHead";
 import Layout from "@/components/Layout";
 import activateAccount from "@/lib/client/activation.js";
 import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import styles from "@/styles/auth.module.css";
 
 function AccountActivationPage() {
   const router = useRouter();

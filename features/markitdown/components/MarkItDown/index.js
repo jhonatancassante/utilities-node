@@ -10,6 +10,7 @@ import {
   describeApiError,
   fetchQuota,
   fetchServiceInfo,
+  findUnusedTicket,
   formatFileSize,
   formatResetDate,
   getMarkdownFilename,
@@ -67,6 +68,7 @@ function MarkItDown() {
   const [error, setError] = useState("");
   const [isCopied, setIsCopied] = useTransientFlag();
   const requestRef = useRef(null);
+  const unusedTicketRef = useRef(null);
 
   useEffect(() => {
     if (!baseUrl) {
@@ -120,20 +122,29 @@ function MarkItDown() {
     setStatus("converting");
     setError("");
     setResult(null);
+    let issuedTicket = null;
 
     try {
-      const { ticket, quota: updatedQuota } = await requestUploadTicket({
-        filename: file.name,
-        size: file.size,
-        signal: controller.signal,
-      });
+      let ticket = findUnusedTicket(unusedTicketRef.current, file);
+      unusedTicketRef.current = null;
 
-      setQuota(updatedQuota);
+      if (!ticket) {
+        const upload = await requestUploadTicket({
+          filename: file.name,
+          size: file.size,
+          signal: controller.signal,
+        });
+
+        setQuota(upload.quota);
+        ticket = { ...upload, filename: file.name };
+      }
+
+      issuedTicket = ticket;
 
       const response = await convertFile({
         baseUrl,
         file,
-        ticket,
+        ticket: ticket.ticket,
         signal: controller.signal,
       });
 
@@ -142,6 +153,10 @@ function MarkItDown() {
     } catch (reason) {
       if (reason?.name === "AbortError") {
         return;
+      }
+
+      if (reason.ticketUnused) {
+        unusedTicketRef.current = issuedTicket;
       }
 
       setError(describeApiError(reason) || reason.message);

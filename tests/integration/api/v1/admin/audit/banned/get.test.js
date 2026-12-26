@@ -94,7 +94,12 @@ describe("GET /api/v1/admin/audit/banned", () => {
       expect(response.status).toBe(200);
       expect(response.headers.get("Cache-Control")).toBe("no-store");
 
-      const events = await response.json();
+      const { records: events, ...page } = await response.json();
+      expect(page).toEqual({
+        total: 2,
+        page: 1,
+        summary: { bans: 2, unbans: 0, currently_banned: 1 },
+      });
       expect(events).toEqual(
         expect.arrayContaining([
           expect.objectContaining({

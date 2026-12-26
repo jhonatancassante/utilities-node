@@ -96,6 +96,7 @@ cd utilities-node
 
 nvm use
 npm install
+cp .env.example .env.development
 npm run dev
 ```
 
@@ -108,7 +109,7 @@ O comando `npm run dev` inicia o fluxo completo:
 
 O painel do Mailcatcher fica em <http://localhost:1080>. Para encerrar o ambiente, pressione `Ctrl+C`; o script de desenvolvimento interrompe os containers.
 
-O arquivo `.env.development` é versionado e contém somente valores descartáveis para desenvolvimento. **Nunca coloque credenciais reais nele.**
+O arquivo `.env.development` não é versionado: crie-o a partir do `.env.example`, que já traz os valores descartáveis do ambiente local. **Nunca coloque credenciais reais no `.env.example`.**
 
 ## Testes
 
@@ -216,6 +217,7 @@ Todos os endpoints usam o prefixo `/api/v1`.
 | `POST`                           | `/users`                                                                                         | Cadastra usuário e envia e-mail de ativação                              |
 | `GET`, `PATCH`                   | `/users/{username}`                                                                              | Consulta dados públicos e atualiza conforme autorização                  |
 | `PATCH`                          | `/activations/{token_id}`                                                                        | Ativa um cadastro com token válido                                       |
+| `PATCH`                          | `/email-changes/{token_id}`                                                                      | Confirma a troca de e-mail pelo link enviado ao novo endereço            |
 | `POST`, `DELETE`                 | `/sessions`                                                                                      | Cria e encerra sessões                                                   |
 | `GET`                            | `/user`                                                                                          | Retorna o usuário autenticado e renova a sessão                          |
 | `GET`                            | `/admin/audit/banned`                                                                            | Consulta banimentos; exige `read:audit`                                  |
@@ -244,7 +246,7 @@ A cobertura automatizada pode ser gerada com `npm run test:coverage`. O relatór
 3. Use `npm run commit` para gerar uma mensagem no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
 4. Abra um Pull Request.
 
-O Husky executa verificações de segredos, lint-staged e Commitlint nos hooks locais. No Pull Request, o GitHub Actions executa Prettier, ESLint, Commitlint, Jest e Gitleaks. Mais detalhes em [Guia de desenvolvimento](docs/desenvolvimento.md).
+O Husky executa verificações de segredos, lint-staged e Commitlint nos hooks locais. No Pull Request, o GitHub Actions executa Prettier, ESLint, Commitlint, Jest, `next build`, os testes do serviço MarkItDown (pytest) e Gitleaks. O Dependabot propõe as atualizações de dependências. Mais detalhes em [Guia de desenvolvimento](docs/desenvolvimento.md).
 
 ## Deploy
 

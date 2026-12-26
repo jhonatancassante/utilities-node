@@ -20,7 +20,7 @@ import {
   validatePasswordConfirmation,
 } from "@/lib/shared/user-validation.js";
 import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import styles from "@/styles/auth.module.css";
 
 const INVALID_LINK = {
   message: "Este link de recuperação é inválido, já foi utilizado ou expirou.",

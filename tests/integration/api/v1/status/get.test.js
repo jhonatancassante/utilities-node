@@ -9,6 +9,13 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
+// Até 5 conexões do servidor e 5 deste processo de testes (infra/database.js).
+function expectPooledConnections(responseBody) {
+  const { opened_connections } = responseBody.dependencies.database;
+  expect(opened_connections).toBeGreaterThanOrEqual(1);
+  expect(opened_connections).toBeLessThanOrEqual(10);
+}
+
 describe("GET /api/v1/status", () => {
   describe("Usuário anônimo", () => {
     test("Obtendo o status atual do sistema", async () => {
@@ -21,7 +28,7 @@ describe("GET /api/v1/status", () => {
       expect(parsedUpdatedAt).toEqual(responseBody.updated_at);
 
       expect(responseBody.dependencies.database.max_connections).toEqual(100);
-      expect(responseBody.dependencies.database.opened_connections).toEqual(1);
+      expectPooledConnections(responseBody);
       expect(responseBody.dependencies.database).not.toHaveProperty("version");
     });
   });
@@ -54,7 +61,7 @@ describe("GET /api/v1/status", () => {
       expect(parsedUpdatedAt).toEqual(responseBody.updated_at);
 
       expect(responseBody.dependencies.database.max_connections).toEqual(100);
-      expect(responseBody.dependencies.database.opened_connections).toEqual(1);
+      expectPooledConnections(responseBody);
       expect(responseBody.dependencies.database).not.toHaveProperty("version");
     });
 
@@ -98,7 +105,7 @@ describe("GET /api/v1/status", () => {
       expect(parsedUpdatedAt).toEqual(responseBody.updated_at);
 
       expect(responseBody.dependencies.database.max_connections).toEqual(100);
-      expect(responseBody.dependencies.database.opened_connections).toEqual(1);
+      expectPooledConnections(responseBody);
       expect(responseBody.dependencies.database).not.toHaveProperty("version");
     });
   });
@@ -126,7 +133,7 @@ describe("GET /api/v1/status", () => {
       expect(parsedUpdatedAt).toEqual(responseBody.updated_at);
 
       expect(responseBody.dependencies.database.max_connections).toEqual(100);
-      expect(responseBody.dependencies.database.opened_connections).toEqual(1);
+      expectPooledConnections(responseBody);
       expect(responseBody.dependencies.database.version).toEqual("16.0");
     });
 
@@ -173,7 +180,7 @@ describe("GET /api/v1/status", () => {
       expect(parsedUpdatedAt).toEqual(responseBody.updated_at);
 
       expect(responseBody.dependencies.database.max_connections).toEqual(100);
-      expect(responseBody.dependencies.database.opened_connections).toEqual(1);
+      expectPooledConnections(responseBody);
     });
   });
 });

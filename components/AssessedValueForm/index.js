@@ -1,71 +1,41 @@
 import { useState } from "react";
 import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
+import {
+  BUILDING_LEVEL_LABELS,
+  NUMERIC_FIELD_LABELS,
+  OTHER_LABELS,
+  SECTOR_FIELDS,
+} from "@/lib/shared/assessed-value-fields.js";
+import { hasTwoDecimals, parseDecimal } from "@/lib/shared/decimal.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-const SECTOR_FIELDS = [
-  1,
-  2,
-  3,
-  4,
-  5,
-  6,
-  7,
-  8,
-  9,
-  "9a",
-  10,
-  11,
-  "11a",
-  "11b",
-  12,
-  13,
-  14,
-  15,
-  16,
-  17,
-].map((number) => ({
-  name: "sector_" + number,
-  label: "Setor " + number,
-}));
-const PROPERTY_TYPES = [
-  "precarious",
-  "simple",
-  "regular",
-  "medium",
-  "good",
-  "sophisticated",
-];
-const PROPERTY_LABELS = {
-  precarious: "Precário",
-  simple: "Simples",
-  regular: "Regular",
-  medium: "Médio",
-  good: "Bom",
-  sophisticated: "Sofisticado",
-};
 const GROUPS = [
-  { title: "Setores", fields: SECTOR_FIELDS },
-  ...["residential", "commercial", "industrial"].map((type) => ({
-    title:
-      type === "residential"
-        ? "Padrões residenciais"
-        : type === "commercial"
-          ? "Padrões comerciais"
-          : "Padrões industriais",
-    fields: PROPERTY_TYPES.map((level) => ({
-      name: type + "_" + level,
-      label: PROPERTY_LABELS[level],
+  {
+    title: "Setores",
+    fields: SECTOR_FIELDS.map((name) => ({
+      name,
+      label: NUMERIC_FIELD_LABELS[name],
+    })),
+  },
+  ...Object.entries({
+    residential: "Padrões residenciais",
+    commercial: "Padrões comerciais",
+    industrial: "Padrões industriais",
+  }).map(([type, title]) => ({
+    title,
+    fields: Object.entries(BUILDING_LEVEL_LABELS).map(([level, label]) => ({
+      name: `${type}_${level}`,
+      label,
     })),
   })),
   {
     title: "Outros valores",
-    fields: [
-      { name: "cleaning", label: "Limpeza" },
-      { name: "garbage", label: "Coleta de lixo" },
-      { name: "rural", label: "Área rural" },
-    ],
+    fields: Object.entries(OTHER_LABELS).map(([name, label]) => ({
+      name,
+      label,
+    })),
   },
 ];
 const ALL_NUMERIC_FIELDS = GROUPS.flatMap((group) => group.fields);
@@ -128,14 +98,8 @@ function AssessedValueForm({
         payload[field.name] = null;
         continue;
       }
-      const normalized = rawValue.replace(/\./g, "").replace(",", ".");
-      const value = Number(normalized);
-      if (
-        !Number.isFinite(value) ||
-        value < 0 ||
-        value > 9999999999.99 ||
-        Math.round(value * 100) / 100 !== value
-      ) {
+      const value = parseDecimal(rawValue);
+      if (!hasTwoDecimals(value) || value < 0 || value > 9999999999.99) {
         errors[field.name] =
           "Use números não negativos com até duas casas decimais.";
         continue;

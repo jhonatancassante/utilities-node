@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/router";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
 import AppHead from "@/components/AppHead";
 import DataTable from "@/components/DataTable";
-import usePagination from "@/hooks/use-pagination.js";
+import usePagedRecords from "@/hooks/use-paged-records.js";
 import useRowSelection from "@/hooks/use-row-selection.js";
-import useSortableData from "@/hooks/use-sortable-data.js";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
@@ -28,13 +27,10 @@ function CertificatesPage() {
   useUsageTracking("tool", "certificates", {
     enabled: access.state === "allowed",
   });
-  const [records, setRecords] = useState([]);
-  const [isLoadingRecords, setIsLoadingRecords] = useState(true);
   const [search, setSearch] = useState("");
   const [yearFilter, setYearFilter] = useState("all");
   const [feedback, setFeedback] = useState(null);
   const selection = useRowSelection();
-  const clearSelection = selection.clear;
   const [isDeleting, setIsDeleting] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [dialog, setDialog] = useState(null);
@@ -45,57 +41,21 @@ function CertificatesPage() {
   const canUpdateOthers = user?.features?.includes("update:certificate:others");
   const canDelete = user?.features?.includes("delete:certificate");
 
-  const loadRecords = useCallback(async () => {
-    setIsLoadingRecords(true);
-    try {
-      setRecords(await requestAPI("/api/v1/certificates"));
-      clearSelection();
-    } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
-    } finally {
-      setIsLoadingRecords(false);
-    }
-  }, [clearSelection]);
-
-  useEffect(() => {
-    if (user && canRead) {
-      Promise.resolve().then(loadRecords);
-    }
-  }, [canRead, loadRecords, user]);
-
-  const availableYears = useMemo(
-    () =>
-      Array.from(new Set(records.map((record) => Number(record.year))))
-        .filter(Number.isInteger)
-        .sort((first, second) => second - first),
-    [records],
+  const table = usePagedRecords(
+    "/api/v1/certificates",
+    { search, year: yearFilter === "all" ? undefined : yearFilter },
+    { enabled: Boolean(canRead) },
   );
+  const { records, pagination, years = [] } = table;
+  const shownFeedback =
+    feedback ?? (table.error ? feedbackFromError(table.error) : null);
 
-  const filteredRecords = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return records.filter((record) => {
-      const matchesYear =
-        yearFilter === "all" || String(record.year) === yearFilter;
-      const matchesSearch =
-        !term ||
-        [
-          record.protocol_number,
-          record.protocol_year,
-          record.applicant_name,
-          record.physical_property_id,
-          record.physical_registration,
-          record.owner_name,
-        ].some((value) =>
-          String(value ?? "")
-            .toLowerCase()
-            .includes(term),
-        );
-      return matchesYear && matchesSearch;
-    });
-  }, [records, search, yearFilter]);
-
-  const sort = useSortableData(filteredRecords);
-  const pagination = usePagination(sort.sortedRecords);
+  // A seleção continua ao trocar de página: guarda as certidões já exibidas
+  // para gerar o PDF de todas as marcadas.
+  const seenRecords = useRef(new Map());
+  useEffect(() => {
+    records.forEach((record) => seenRecords.current.set(record.id, record));
+  }, [records]);
 
   function handleDelete(ids) {
     if (!ids.length || !canDelete) {
@@ -129,7 +89,8 @@ function CertificatesPage() {
           body: JSON.stringify({ ids }),
         });
       }
-      await loadRecords();
+      selection.clear();
+      await table.reload();
       setFeedback({
         type: "success",
         message: ids.length + " certidão(ões) excluída(s) com sucesso.",
@@ -148,8 +109,8 @@ function CertificatesPage() {
     setIsGeneratingPdf(true);
     setFeedback(null);
     try {
-      const selectedRecords = records.filter((record) =>
-        selection.selectedIds.includes(record.id),
+      const selectedRecords = selection.selectedIds.map((id) =>
+        seenRecords.current.get(id),
       );
       await (
         await import("@/lib/client/generate-certificate-pdf.js")
@@ -264,16 +225,18 @@ function CertificatesPage() {
                 automático dos valores venais.
               </p>
             </header>
-            {feedback && (
+            {shownFeedback && (
               <div className={styles.feedback}>
                 <StatusMessage
                   type={
-                    feedback.type === "success" ? "success" : "inline-error"
+                    shownFeedback.type === "success"
+                      ? "success"
+                      : "inline-error"
                   }
-                  name={feedback.name}
-                  action={feedback.action}
+                  name={shownFeedback.name}
+                  action={shownFeedback.action}
                 >
-                  {feedback.message}
+                  {shownFeedback.message}
                 </StatusMessage>
               </div>
             )}
@@ -302,7 +265,7 @@ function CertificatesPage() {
                   }}
                 >
                   <option value="all">Todos</option>
-                  {availableYears.map((year) => (
+                  {years.map((year) => (
                     <option key={year} value={year}>
                       {year}
                     </option>
@@ -322,7 +285,7 @@ function CertificatesPage() {
             </div>
             <TableSection
               title="Certidões emitidas"
-              countLabel={filteredRecords.length + " certidão(ões)"}
+              countLabel={table.total + " certidão(ões)"}
               actions={
                 <>
                   {canDelete && selection.selectedIds.length > 0 && (
@@ -357,12 +320,12 @@ function CertificatesPage() {
               }
             >
               <DataTable
-                records={pagination.visibleRecords}
-                loading={isLoadingRecords}
+                records={records}
+                loading={table.isLoading}
                 loadingMessage="Carregando certidões..."
                 emptyMessage="Nenhuma certidão encontrada."
                 columns={columns}
-                sort={sort}
+                sort={table.sort}
                 pagination={pagination}
                 caption="Certidões emitidas"
                 selection={selection}

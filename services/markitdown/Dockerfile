@@ -7,6 +7,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 
+RUN useradd --system --no-create-home app
+USER app
+
 ENV PORT=8000
 EXPOSE 8000
 # `create_app()` como fábrica: o serviço só sobe com MARKITDOWN_SIGNING_SECRET.

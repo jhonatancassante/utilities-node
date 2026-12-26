@@ -223,6 +223,43 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
   });
 
   describe("Usuário privilegiado", () => {
+    test("Sem poder trocar o email ou o password de quem tem mais permissões", async () => {
+      const actor = await orchestrator.createUser();
+      await orchestrator.activateUser(actor);
+      await orchestrator.addFeaturesToUser(actor, ["update:user:others"]);
+      const actorSession = await orchestrator.createSession(actor);
+
+      const admin = await orchestrator.createUser();
+      await orchestrator.activateUser(admin);
+      await orchestrator.addFeaturesToUser(admin, [
+        "update:user:others",
+        "update:user:features",
+      ]);
+
+      for (const body of [
+        { password: "Senha-Do-Invasor-123!!" },
+        { email: "invasor@example.com" },
+      ]) {
+        const response = await fetch(
+          `${orchestrator.API_URL}/admin/users/${admin.username}`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Cookie: `session_id=${actorSession.token}`,
+            },
+            body: JSON.stringify(body),
+          },
+        );
+
+        expect(response.status).toBe(403);
+      }
+
+      const adminInDatabase = await user.findOneById(admin.id);
+      expect(adminInDatabase.password).toBe(admin.password);
+      expect(adminInDatabase.email).toBe(admin.email);
+    });
+
     test("Alterando os dados e as permissões de outro usuário", async () => {
       const { sessionObject } = await createPrivilegedSession();
       const targetUser = await orchestrator.createUser();
@@ -457,6 +494,11 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       });
       const { privilegedUser, sessionObject } = await createPrivilegedSession();
       const currentPrivilegedUser = await user.findOneById(privilegedUser.id);
+
+      // Um segundo administrador que não consegue entrar não conta.
+      const { privilegedUser: bannedAdmin } = await createPrivilegedSession();
+      await user.setBanStatus(bannedAdmin.username, true, privilegedUser.id);
+
       const remainingFeatures = currentPrivilegedUser.features.filter(
         (name) => name !== dynamicProtectedFeature.name,
       );

@@ -7,7 +7,23 @@ import { ForbiddenError, ValidationError } from "@/infra/errors.js";
 
 export default controller.createController(
   {
-    POST: [controller.canRequest("create:session"), postHandler],
+    POST: [
+      controller.canRequest("create:session"),
+      controller.limitRequests("login", {
+        limit: 50,
+        windowInSeconds: 15 * 60,
+      }),
+      // Por IP e e-mail juntos: ninguém consegue bloquear a conta de outro.
+      controller.limitRequests("login-email", {
+        limit: 10,
+        windowInSeconds: 15 * 60,
+        by: (request) =>
+          String(request.body?.email ?? "")
+            .trim()
+            .toLowerCase(),
+      }),
+      postHandler,
+    ],
     DELETE: deleteHandler,
   },
   { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },

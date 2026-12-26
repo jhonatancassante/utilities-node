@@ -1,4 +1,5 @@
 import database from "@/infra/database.js";
+import findPage from "@/lib/server/find-page.js";
 import password from "@/models/password.js";
 import session from "@/models/session.js";
 import {
@@ -7,29 +8,39 @@ import {
   ValidationError,
   NotFoundError,
 } from "@/infra/errors.js";
+import { translateUniqueViolation } from "@/lib/server/record-helpers.js";
 import {
   validateUsername,
   validateEmail,
   validatePassword,
 } from "@/lib/shared/user-validation.js";
 
-async function create(userInputValues) {
+// Confere os dados de um cadastro sem gravar nada. Separado de `create` para a
+// API recusar dados inválidos antes de enviar a foto ao Cloudinary.
+async function validateNewUser(userInputValues) {
   validateUsernameFormat(userInputValues.username);
   validateEmailFormat(userInputValues.email);
   validatePasswordFormat(userInputValues.password);
+  normalizeName(userInputValues.name ?? userInputValues.username);
+  await validateUniqueUsername(userInputValues.username.trim());
+  await validateUniqueEmail(userInputValues.email.trim());
+}
+
+async function create(userInputValues) {
+  await validateNewUser(userInputValues);
   userInputValues.username = userInputValues.username.trim();
   userInputValues.name = normalizeName(
     userInputValues.name ?? userInputValues.username,
   );
   userInputValues.email = userInputValues.email.trim();
-  await validateUniqueUsername(userInputValues.username);
-  await validateUniqueEmail(userInputValues.email);
   await hashPasswordInObject(userInputValues);
 
   injectDefaultFeaturesInObject(userInputValues);
 
-  const newUser = await runInsertQuery(userInputValues);
-  return newUser;
+  return translateUniqueViolation(
+    runInsertQuery(userInputValues),
+    toUniqueViolationError,
+  );
 
   async function runInsertQuery(userInputValues) {
     const results = await database.query({
@@ -62,181 +73,75 @@ async function create(userInputValues) {
   }
 }
 
-async function findOneById(id) {
-  const userFound = await runSelectQuery(id);
+// `condition` é sempre um texto fixo deste arquivo; o valor vai como parâmetro.
+async function findOneBy(condition, value, notFoundError) {
+  const results = await database.query({
+    text: `
+      SELECT
+        users.*,
+        COALESCE(
+          (
+            SELECT array_agg(features.name)
+            FROM features
+            WHERE features.is_privileged = true
+              AND features.deleted_at IS NULL
+              AND features.name = ANY(users.features)
+          ),
+          ARRAY[]::varchar[]
+        ) AS privileged_features
+      FROM
+        users
+      WHERE
+        ${condition}
+      LIMIT 1
+    ;`,
+    values: [value],
+  });
 
-  return userFound;
-
-  async function runSelectQuery(id) {
-    const results = await database.query({
-      text: `
-        SELECT
-          users.*,
-          COALESCE(
-            (
-              SELECT array_agg(features.name)
-              FROM features
-              WHERE features.is_privileged = true
-                AND features.deleted_at IS NULL
-                AND features.name = ANY(users.features)
-            ),
-            ARRAY[]::varchar[]
-          ) AS privileged_features
-        FROM
-          users
-        WHERE
-          users.id = $1
-        LIMIT 1
-        ;`,
-      values: [id],
-    });
-
-    if (results.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O id de usuário informado não foi encontrado no sistema.",
-        action:
-          "Verifique se digitou o id de usuário corretamente e tente novamente.",
-      });
-    }
-
-    return results.rows[0];
+  if (results.rowCount === 0) {
+    throw new NotFoundError(notFoundError);
   }
+
+  return results.rows[0];
+}
+
+async function findOneById(id) {
+  return findOneBy("users.id = $1", id, {
+    message: "O id de usuário informado não foi encontrado no sistema.",
+    action:
+      "Verifique se digitou o id de usuário corretamente e tente novamente.",
+  });
 }
 
 async function findOneByUsername(username) {
-  const userFound = await runSelectQuery(username);
-
-  return userFound;
-
-  async function runSelectQuery(username) {
-    const results = await database.query({
-      text: `
-        SELECT
-          users.*,
-          COALESCE(
-            (
-              SELECT array_agg(features.name)
-              FROM features
-              WHERE features.is_privileged = true
-                AND features.deleted_at IS NULL
-                AND features.name = ANY(users.features)
-            ),
-            ARRAY[]::varchar[]
-          ) AS privileged_features
-        FROM
-          users
-        WHERE
-          LOWER(users.username) = LOWER($1)
-        LIMIT 1
-        ;`,
-      values: [username],
-    });
-
-    if (results.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O nome de usuário informado não foi encontrado no sistema.",
-        action:
-          "Verifique se digitou o nome de usuário corretamente e tente novamente.",
-      });
-    }
-
-    return results.rows[0];
-  }
+  return findOneBy("LOWER(users.username) = LOWER($1)", username, {
+    message: "O nome de usuário informado não foi encontrado no sistema.",
+    action:
+      "Verifique se digitou o nome de usuário corretamente e tente novamente.",
+  });
 }
 
 async function findOneByEmail(email) {
-  const userFound = await runSelectQuery(email);
-
-  return userFound;
-
-  async function runSelectQuery(email) {
-    const results = await database.query({
-      text: `
-        SELECT
-          *
-        FROM
-          users
-        WHERE
-          LOWER(email) = LOWER($1)
-        LIMIT 1
-        ;`,
-      values: [email],
-    });
-
-    if (results.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O email informado não foi encontrado no sistema.",
-        action: "Verifique se digitou o email corretamente e tente novamente.",
-      });
-    }
-
-    return results.rows[0];
-  }
+  return findOneBy("LOWER(users.email) = LOWER($1)", email, {
+    message: "O email informado não foi encontrado no sistema.",
+    action: "Verifique se digitou o email corretamente e tente novamente.",
+  });
 }
 
 const UPDATABLE_FIELDS = ["name", "username", "email", "password"];
 
-async function search(searchTerm) {
-  if (typeof searchTerm !== "string" || searchTerm.trim().length < 2) {
-    throw new ValidationError({
-      message: "Informe ao menos dois caracteres para pesquisar um usuário.",
-      action: "Pesquise pelo nome, nome de usuário ou e-mail.",
-    });
-  }
-
-  const normalizedSearch = `%${searchTerm.trim()}%`;
-  const results = await database.query({
-    text: `
-      SELECT
-        id,
-        username,
-        name,
-        email,
-        features,
-        banned_at,
-        timeout_until,
-        profile_photo_url,
-        created_at,
-        updated_at
-      FROM
-        users
-      WHERE
-        username ILIKE $1
-        OR name ILIKE $1
-        OR email ILIKE $1
-      ORDER BY
-        username
-      LIMIT 10
-      ;
+// Uma página das contas, em ordem alfabética. `query`: page, page_size e search.
+async function list(query) {
+  return findPage({
+    from: "users",
+    select: `
+      id, username, name, email, features, banned_at, timeout_until,
+      profile_photo_url, created_at, updated_at
     `,
-    values: [normalizedSearch],
+    searchColumns: ["username", "name", "email"],
+    defaultOrder: "username, id",
+    query,
   });
-
-  return results.rows;
-}
-
-// Todas as contas, em ordem alfabética, para a listagem da administração.
-async function list() {
-  const results = await database.query(`
-    SELECT
-      id,
-      username,
-      name,
-      email,
-      features,
-      banned_at,
-      timeout_until,
-      profile_photo_url,
-      created_at,
-      updated_at
-    FROM
-      users
-    ORDER BY
-      username
-    ;
-  `);
-
-  return results.rows;
 }
 
 async function update(
@@ -333,138 +238,106 @@ async function update(
     }
   }
 
-  const userWithNewValues = { ...currentUser, ...allowedInputValues };
+  return runUpdate();
 
-  const updatedUser = await runUpdateQuery(
-    currentUser.id,
-    userWithNewValues,
-    allowFeatures,
-  );
-  return updatedUser;
+  async function runUpdate() {
+    return translateUniqueViolation(
+      database.transaction(async (client) => {
+        if ("features" in allowedInputValues) {
+          await validateFeaturesChange(client, {
+            currentUser,
+            newFeatures: allowedInputValues.features,
+            isSelfUpdate: !actorUserId || actorUserId === currentUser.id,
+          });
+        }
 
-  async function runUpdateQuery(userId, userWithNewValues, allowFeatures) {
-    const updateUser = async (client) => {
-      if (allowFeatures && Object.hasOwn(allowedInputValues, "features")) {
-        await client.query({
-          text: "SELECT pg_advisory_xact_lock(hashtext($1));",
-          values: ["protected-features-coverage"],
-        });
-        const currentResults = await client.query({
-          text: "SELECT id, features FROM users WHERE id = $1 FOR UPDATE;",
-          values: [userId],
-        });
-        if (currentResults.rowCount === 0) {
-          throw new NotFoundError({
-            message: "O usuário não foi encontrado.",
-            action: "Atualize a lista e tente novamente.",
-          });
-        }
-        const currentFeatures = currentResults.rows[0].features;
-        if (
-          JSON.stringify([...currentFeatures].sort()) !==
-          JSON.stringify([...currentUser.features].sort())
-        ) {
-          throw new ValidationError({
-            message:
-              "As permissões deste usuário foram alteradas por outra operação.",
-            action: "Atualize os dados do usuário antes de tentar novamente.",
-          });
-        }
-        const removedFeatures = currentFeatures.filter(
-          (name) => !userWithNewValues.features.includes(name),
-        );
-        const isSelfUpdate = !actorUserId || actorUserId === userId;
-        if (removedFeatures.length && isSelfUpdate) {
-          const metadata = await client.query({
-            text: "SELECT name, is_self_removable FROM features WHERE name = ANY($1);",
-            values: [removedFeatures],
-          });
-          const locked = metadata.rows
-            .filter((item) => !item.is_self_removable)
-            .map((item) => item.name);
-          if (locked.length) {
-            throw new ValidationError({
-              message: `As seguintes features não podem ser removidas deste usuário: ${locked.join(", ")}.`,
-              action:
-                "Uma feature não removível pode ser atribuída, mas não pode ser retirada pelo próprio usuário.",
-            });
-          }
-        }
-        const protectedFeatureResults = await client.query({
+        // Só os campos enviados: regravar o usuário inteiro desfaria uma
+        // alteração simultânea (ex.: a senha trocada enquanto o nome é editado).
+        const fields = Object.keys(allowedInputValues);
+        const results = await client.query({
           text: `
-            SELECT name
-            FROM features
-            WHERE is_protected = true
-              AND deleted_at IS NULL
-            ORDER BY name
+            UPDATE users
+            SET ${fields.map((field, index) => `${field} = $${index + 2}, `).join("")}updated_at = timezone('utc', now())
+            WHERE id = $1
+            RETURNING *
           ;`,
+          values: [
+            currentUser.id,
+            ...fields.map((field) => allowedInputValues[field]),
+          ],
         });
-        const protectedFeatures = protectedFeatureResults.rows.map(
-          (item) => item.name,
-        );
 
-        if (protectedFeatures.length) {
-          const coverage = await client.query({
-            text: `
-              SELECT id FROM users
-              WHERE (id = $1 AND $2::varchar[] @> $3::varchar[])
-                 OR (id <> $1 AND features @> $3::varchar[])
-              LIMIT 1
-            ;`,
-            values: [userId, userWithNewValues.features, protectedFeatures],
-          });
-          if (!coverage.rowCount) {
-            throw new ConflictError({
-              message:
-                "Esta alteração não pode ser realizada porque deixaria o sistema sem um administrador com todas as permissões protegidas.",
-              action:
-                "Atribua todas as permissões protegidas a outro usuário antes de tentar novamente.",
-            });
-          }
+        if ("password" in allowedInputValues) {
+          await session.expireAllByUserId(currentUser.id, client);
+        } else if (results.rows[0].email !== currentUser.email) {
+          await session.cancelPendingLinks(currentUser.id, client);
         }
-      }
-      const values = [
-        userId,
-        userWithNewValues.username,
-        userWithNewValues.email,
-        userWithNewValues.password,
-        userWithNewValues.name,
-      ];
-      const additionalUpdates = [];
-      if (Object.hasOwn(allowedInputValues, "position")) {
-        values.push(userWithNewValues.position);
-        additionalUpdates.push("position = $" + values.length);
-      }
-      if (allowFeatures) {
-        values.push(userWithNewValues.features);
-        additionalUpdates.push("features = $" + values.length);
-      }
-      const result = await client.query({
-        text: `UPDATE users SET username = $2, email = $3, password = $4, name = $5${additionalUpdates.length ? `, ${additionalUpdates.join(", ")}` : ""}, updated_at = timezone('utc', now()) WHERE id = $1 RETURNING *;`,
-        values,
-      });
-      return result.rows[0];
-    };
-    if (allowFeatures && Object.hasOwn(allowedInputValues, "features")) {
-      return database.transaction(updateUser);
-    }
-    const values = [
-      userId,
-      userWithNewValues.username,
-      userWithNewValues.email,
-      userWithNewValues.password,
-      userWithNewValues.name,
-    ];
-    const additionalUpdates = [];
-    if (Object.hasOwn(allowedInputValues, "position")) {
-      values.push(userWithNewValues.position);
-      additionalUpdates.push("position = $" + values.length);
-    }
-    const result = await database.query({
-      text: `UPDATE users SET username = $2, email = $3, password = $4, name = $5${additionalUpdates.length ? `, ${additionalUpdates.join(", ")}` : ""}, updated_at = timezone('utc', now()) WHERE id = $1 RETURNING *;`,
-      values,
+
+        return results.rows[0];
+      }),
+      toUniqueViolationError,
+    );
+  }
+}
+
+async function validateFeaturesChange(
+  client,
+  { currentUser, newFeatures, isSelfUpdate },
+) {
+  await lockProtectedFeatures(client);
+  const currentResults = await client.query({
+    text: "SELECT id, features FROM users WHERE id = $1 FOR UPDATE;",
+    values: [currentUser.id],
+  });
+  if (currentResults.rowCount === 0) {
+    throw new NotFoundError({
+      message: "O usuário não foi encontrado.",
+      action: "Atualize a lista e tente novamente.",
     });
-    return result.rows[0];
+  }
+  const currentFeatures = currentResults.rows[0].features;
+  if (
+    JSON.stringify([...currentFeatures].sort()) !==
+    JSON.stringify([...currentUser.features].sort())
+  ) {
+    throw new ValidationError({
+      message:
+        "As permissões deste usuário foram alteradas por outra operação.",
+      action: "Atualize os dados do usuário antes de tentar novamente.",
+    });
+  }
+  const removedFeatures = currentFeatures.filter(
+    (name) => !newFeatures.includes(name),
+  );
+  if (removedFeatures.length && isSelfUpdate) {
+    const metadata = await client.query({
+      text: "SELECT name, is_self_removable FROM features WHERE name = ANY($1);",
+      values: [removedFeatures],
+    });
+    const locked = metadata.rows
+      .filter((item) => !item.is_self_removable)
+      .map((item) => item.name);
+    if (locked.length) {
+      throw new ValidationError({
+        message: `As seguintes features não podem ser removidas deste usuário: ${locked.join(", ")}.`,
+        action:
+          "Uma feature não removível pode ser atribuída, mas não pode ser retirada pelo próprio usuário.",
+      });
+    }
+  }
+
+  const protectedFeatures = await findProtectedFeatureNames(client);
+  if (
+    protectedFeatures.length &&
+    !protectedFeatures.every((name) => newFeatures.includes(name)) &&
+    !(await hasOtherActiveAdmin(client, currentUser.id, protectedFeatures))
+  ) {
+    throw new ConflictError({
+      message:
+        "Esta alteração não pode ser realizada porque deixaria o sistema sem um administrador com todas as permissões protegidas.",
+      action:
+        "Atribua todas as permissões protegidas a outro usuário antes de tentar novamente.",
+    });
   }
 }
 
@@ -501,14 +374,7 @@ function pickUpdatableFields(
 
     throw new ValidationError({
       message: `${message}.`,
-      action: (() => {
-        const fields = [
-          ...UPDATABLE_FIELDS,
-          ...(allowPosition ? ["position"] : []),
-          ...(allowFeatures ? ["features"] : []),
-        ];
-        return `Envie apenas ${fields.slice(0, -1).join(", ")} e ${fields.at(-1)}.`;
-      })(),
+      action: `Envie apenas ${updatableFields.slice(0, -1).join(", ")} e ${updatableFields.at(-1)}.`,
     });
   }
 
@@ -537,8 +403,16 @@ async function setProfilePhoto(userId, profilePhoto) {
   return results.rows[0];
 }
 
-async function ensureProtectedAdminCoverage(client, targetUserId) {
-  const protectedFeaturesResult = await client.query({
+// Serializa as operações que podem deixar o sistema sem administrador.
+async function lockProtectedFeatures(client) {
+  await client.query({
+    text: "SELECT pg_advisory_xact_lock(hashtext($1));",
+    values: ["protected-features-coverage"],
+  });
+}
+
+async function findProtectedFeatureNames(client) {
+  const results = await client.query({
     text: `
       SELECT name
       FROM features
@@ -547,11 +421,31 @@ async function ensureProtectedAdminCoverage(client, targetUserId) {
       ORDER BY name
     ;`,
   });
-  const protectedFeatureNames = protectedFeaturesResult.rows.map(
-    (item) => item.name,
-  );
+  return results.rows.map((item) => item.name);
+}
 
-  if (protectedFeatureNames.length === 0) {
+// Contas banidas ou suspensas não conseguem entrar: não contam.
+async function hasOtherActiveAdmin(client, userId, protectedFeatures) {
+  const results = await client.query({
+    text: `
+      SELECT id
+      FROM users
+      WHERE id <> $1
+        AND features @> $2::varchar[]
+        AND banned_at IS NULL
+        AND (timeout_until IS NULL OR timeout_until <= NOW())
+        AND deleted_at IS NULL
+      LIMIT 1
+    ;`,
+    values: [userId, protectedFeatures],
+  });
+  return results.rowCount > 0;
+}
+
+async function ensureProtectedAdminCoverage(client, targetUserId) {
+  const protectedFeatures = await findProtectedFeatureNames(client);
+
+  if (protectedFeatures.length === 0) {
     return;
   }
 
@@ -563,25 +457,13 @@ async function ensureProtectedAdminCoverage(client, targetUserId) {
         AND features @> $2::varchar[]
       LIMIT 1
     ;`,
-    values: [targetUserId, protectedFeatureNames],
+    values: [targetUserId, protectedFeatures],
   });
 
-  if (targetAdmin.rowCount === 0) {
-    return;
-  }
-
-  const otherAdmin = await client.query({
-    text: `
-      SELECT id
-      FROM users
-      WHERE id <> $1
-        AND features @> $2::varchar[]
-      LIMIT 1
-    ;`,
-    values: [targetUserId, protectedFeatureNames],
-  });
-
-  if (otherAdmin.rowCount === 0) {
+  if (
+    targetAdmin.rowCount > 0 &&
+    !(await hasOtherActiveAdmin(client, targetUserId, protectedFeatures))
+  ) {
     throw new ConflictError({
       message:
         "Esta operação não pode ser realizada porque o usuário é o último administrador com todas as permissões protegidas.",
@@ -618,10 +500,7 @@ async function setBanStatus(username, isBanned, actorUserId) {
 
   return database.transaction(async (client) => {
     if (isBanned) {
-      await client.query({
-        text: "SELECT pg_advisory_xact_lock(hashtext($1));",
-        values: ["protected-features-coverage"],
-      });
+      await lockProtectedFeatures(client);
     }
 
     const lockedUser = await client.query({
@@ -738,10 +617,7 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
 
   return database.transaction(async (client) => {
     if (normalizedTimeout) {
-      await client.query({
-        text: "SELECT pg_advisory_xact_lock(hashtext($1));",
-        values: ["protected-features-coverage"],
-      });
+      await lockProtectedFeatures(client);
     }
 
     const lockedUser = await client.query({
@@ -789,51 +665,48 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
 }
 
 async function setFeatures(userId, userFeatures) {
-  const updatedUser = await runUpdateQuery(userId, userFeatures);
-  return updatedUser;
+  const results = await database.query({
+    text: `
+      UPDATE users
+      SET features = $2, updated_at = timezone('utc', now())
+      WHERE id = $1
+      RETURNING *
+    ;`,
+    values: [userId, userFeatures],
+  });
 
-  async function runUpdateQuery(userId, userFeatures) {
-    const results = await database.query({
-      text: `
-        UPDATE
-          users
-        SET
-          features = $2,
-          updated_at = timezone('utc', now())
-        WHERE
-          id = $1
-        RETURNING
-          *
-      ;`,
-      values: [userId, userFeatures],
-    });
-
-    return results.rows[0];
-  }
+  return results.rows[0];
 }
 
 async function addFeatures(userId, userFeatures) {
-  const updatedUser = await runUpdateQuery(userId, userFeatures);
-  return updatedUser;
+  const results = await database.query({
+    text: `
+      UPDATE users
+      SET
+        features = array_cat(features, $2),
+        updated_at = timezone('utc', now())
+      WHERE id = $1
+      RETURNING *
+    ;`,
+    values: [userId, userFeatures],
+  });
 
-  async function runUpdateQuery(userId, userFeatures) {
-    const results = await database.query({
-      text: `
-        UPDATE
-          users
-        SET
-          features = array_cat(features, $2),
-          updated_at = timezone('utc', now())
-        WHERE
-          id = $1
-        RETURNING
-          *
-      ;`,
-      values: [userId, userFeatures],
-    });
+  return results.rows[0];
+}
 
-    return results.rows[0];
-  }
+const USERNAME_IN_USE = {
+  message: "O nome de usuário informado já está sendo utilizado.",
+  action: "Utilize outro nome de usuário para realizar esta operação.",
+};
+const EMAIL_IN_USE = {
+  message: "O email informado já está sendo utilizado.",
+  action: "Utilize outro email para realizar esta operação.",
+};
+
+function toUniqueViolationError(constraint) {
+  return new ValidationError(
+    constraint?.includes("email") ? EMAIL_IN_USE : USERNAME_IN_USE,
+  );
 }
 
 async function validateUniqueUsername(username) {
@@ -851,10 +724,7 @@ async function validateUniqueUsername(username) {
   });
 
   if (results.rowCount > 0) {
-    throw new ValidationError({
-      message: "O nome de usuário informado já está sendo utilizado.",
-      action: "Utilize outro nome de usuário para realizar esta operação.",
-    });
+    throw new ValidationError(USERNAME_IN_USE);
   }
 }
 
@@ -932,11 +802,13 @@ async function validateUniqueEmail(email) {
   });
 
   if (results.rowCount > 0) {
-    throw new ValidationError({
-      message: "O email informado já está sendo utilizado.",
-      action: "Utilize outro email para realizar esta operação.",
-    });
+    throw new ValidationError(EMAIL_IN_USE);
   }
+}
+
+async function validateNewEmail(email) {
+  validateEmailFormat(email);
+  await validateUniqueEmail(email.trim());
 }
 
 async function setPassword(userId, newPassword, client = database) {
@@ -975,8 +847,10 @@ async function hashPasswordInObject(userInputValues) {
 
 const user = {
   create,
+  validateNewUser,
+  validateNewEmail,
+  toUniqueViolationError,
   setPassword,
-  search,
   list,
   findOneById,
   findOneByUsername,

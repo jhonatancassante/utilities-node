@@ -56,10 +56,11 @@ describe("infra/errors.js", () => {
   });
 
   describe("ServiceError com `context`", () => {
-    test("Inclui o contexto no JSON (o controller nunca o devolve ao cliente, pois o troca por InternalServerError)", () => {
-      const json = new errors.ServiceError({ context: { to: "a@b.com" } });
+    test("Guarda o contexto para o log, sem expor no JSON", () => {
+      const error = new errors.ServiceError({ context: { to: "a@b.com" } });
 
-      expect(json.toJSON().context).toEqual({ to: "a@b.com" });
+      expect(error.context).toEqual({ to: "a@b.com" });
+      expect(JSON.stringify(error)).not.toContain("a@b.com");
     });
   });
 

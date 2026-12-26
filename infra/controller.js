@@ -1,14 +1,13 @@
 import { createRouter } from "next-connect";
 import * as cookie from "cookie";
 
+import { ANONYMOUS_USER_FEATURES } from "@/configs/features.js";
+import rateLimit from "@/models/rate-limit.js";
 import session from "@/models/session.js";
 import user from "@/models/user.js";
 import authorization from "@/models/authorization.js";
 import {
-  BannedUserError,
-  TimedOutUserError,
   ConfigurationError,
-  ConflictError,
   ForbiddenError,
   InternalServerError,
   MethodNotAllowedError,
@@ -75,16 +74,7 @@ function onErrorHandler(error, request, response) {
     response.setHeader("Retry-After", String(error.retryAfterSeconds));
   }
 
-  if (
-    error instanceof BannedUserError ||
-    error instanceof TimedOutUserError ||
-    error instanceof ConflictError ||
-    error instanceof ForbiddenError ||
-    error instanceof NotFoundError ||
-    error instanceof QuotaExceededError ||
-    error instanceof ValidationError ||
-    error instanceof UnauthorizedError
-  ) {
+  if (error.isPublic) {
     return response.status(error.statusCode).json(error);
   }
 
@@ -179,13 +169,7 @@ async function injectAuthenticatedUser(request) {
 
 function injectAnonymousUser(request) {
   const anonymousUserObject = {
-    features: [
-      "create:session",
-      "create:user",
-      "read:activation_token",
-      "create:password_reset",
-      "update:password_reset",
-    ],
+    features: ANONYMOUS_USER_FEATURES,
   };
 
   request.context = {
@@ -206,6 +190,21 @@ function canRequest(feature) {
       message: "Você não possui permissão para executar esta ação.",
       action: `Verifique se o seu usuário possui a feature "${feature}".`,
     });
+  };
+}
+
+// Limita as tentativas por IP ou, com `by`, por um texto tirado do pedido.
+// `x-real-ip` é definido pela Vercel e não pode ser forjado pelo visitante.
+function limitRequests(name, { limit, windowInSeconds, by = () => "" }) {
+  return async function limitRequestsMiddleware(request, response, next) {
+    const ip =
+      request.headers["x-real-ip"] ?? request.socket?.remoteAddress ?? "";
+    await rateLimit.consume(`${name}:${ip}:${by(request)}`, {
+      limit,
+      windowInSeconds,
+    });
+
+    return next();
   };
 }
 
@@ -231,6 +230,7 @@ const controller = {
   injectAnonymousOrUser,
   injectUserOrAnonymousOnInvalidSession,
   canRequest,
+  limitRequests,
   requireJsonObjectBody,
 };
 

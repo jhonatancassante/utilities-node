@@ -1,6 +1,16 @@
 import database from "@/infra/database.js";
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
-import { assertRecordId, softDeleteMany } from "@/lib/server/record-helpers.js";
+import { NotFoundError } from "@/infra/errors.js";
+import findPage, { parseIntegerParam } from "@/lib/server/find-page.js";
+import {
+  findRecordById,
+  insertRecord,
+  softDeleteMany,
+  softDeleteRecord,
+  updateRecord,
+  validateRecordInput,
+} from "@/lib/server/record-helpers.js";
+
+const NOT_FOUND_MESSAGE = "A certidão informada não foi encontrada.";
 
 const FIELD_RULES = {
   protocol_number: { type: "integer", nullable: true },
@@ -28,99 +38,36 @@ const FIELD_RULES = {
   property_lots: { type: "string", nullable: true, maxLength: 20 },
   property_complement: { type: "string", nullable: true, maxLength: 150 },
   owner_rg: { type: "string", nullable: true, maxLength: 20 },
-  land_area: { type: "number", required: true, scale: 2 },
-  built_area: { type: "number", required: true, scale: 2 },
-  land_value: { type: "number", required: true, scale: 2 },
-  building_value: { type: "number", required: true, scale: 2 },
-  total_value: { type: "number", required: true, scale: 2 },
+  land_area: { type: "number", required: true },
+  built_area: { type: "number", required: true },
+  land_value: { type: "number", required: true },
+  building_value: { type: "number", required: true },
+  total_value: { type: "number", required: true },
   observations: { type: "string", nullable: true, maxLength: 150 },
-  validity_days: { type: "integer", min: 1, max: 2147483647 },
+  validity_days: { type: "integer", min: 1 },
+  // Emitida pelo cadastro atualizado (true) ou pelo lançamento anual (false).
+  is_updated: { type: "boolean" },
 };
-const WRITABLE_FIELDS = Object.keys(FIELD_RULES);
+// Os valores calculados e os dados do imóvel não mudam depois da emissão.
+const EDITABLE_FIELDS = [
+  "applicant_name",
+  "purpose",
+  "protocol_number",
+  "protocol_year",
+  "observations",
+  "validity_days",
+];
 
-function validateInput(inputValues, { requiredFields = [] } = {}) {
-  if (
-    !inputValues ||
-    typeof inputValues !== "object" ||
-    Array.isArray(inputValues)
-  ) {
-    throw new ValidationError({
+function validateInput(inputValues, options) {
+  return validateRecordInput(inputValues, {
+    rules: FIELD_RULES,
+    objectError: {
       message: "Os dados da certidão devem ser enviados em um objeto.",
       action: "Envie um objeto com os campos da certidão.",
-    });
-  }
-
-  const unknownFields = Object.keys(inputValues).filter(
-    (field) => !WRITABLE_FIELDS.includes(field),
-  );
-  if (unknownFields.length) {
-    throw new ValidationError({
-      message: `Os campos a seguir não podem ser alterados: ${unknownFields.join(", ")}.`,
-      action: `Envie apenas os campos: ${WRITABLE_FIELDS.join(", ")}.`,
-    });
-  }
-
-  const missingFields = requiredFields.filter(
-    (field) => !Object.hasOwn(inputValues, field),
-  );
-  if (missingFields.length) {
-    throw new ValidationError({
-      message: `Os campos obrigatórios não foram informados: ${missingFields.join(", ")}.`,
-      action: "Preencha os dados obrigatórios da certidão.",
-    });
-  }
-
-  const certificate = {};
-  for (const [field, rule] of Object.entries(FIELD_RULES)) {
-    if (!Object.hasOwn(inputValues, field)) {
-      continue;
-    }
-    const value = inputValues[field];
-
-    if (value === null || value === "") {
-      if (rule.required || !rule.nullable) {
-        throw new ValidationError({
-          message: `O campo ${field} não pode ficar vazio.`,
-          action: "Preencha o campo obrigatório e tente novamente.",
-        });
-      }
-      certificate[field] = null;
-      continue;
-    }
-
-    if (rule.type === "string") {
-      if (
-        typeof value !== "string" ||
-        !value.trim() ||
-        (rule.maxLength !== undefined && value.trim().length > rule.maxLength)
-      ) {
-        throw new ValidationError({
-          message: `O campo ${field} contém um texto inválido.`,
-          action: rule.maxLength
-            ? `Informe um texto de até ${rule.maxLength} caracteres.`
-            : "Informe um texto válido.",
-        });
-      }
-      certificate[field] = value.trim();
-      continue;
-    }
-
-    if (
-      typeof value !== "number" ||
-      !Number.isFinite(value) ||
-      (rule.type === "integer" && !Number.isInteger(value)) ||
-      (rule.min !== undefined && value < rule.min) ||
-      (rule.max !== undefined && value > rule.max) ||
-      (rule.scale !== undefined && Math.round(value * 100) / 100 !== value)
-    ) {
-      throw new ValidationError({
-        message: `O campo ${field} contém um valor numérico inválido.`,
-        action: "Revise o número informado e respeite os limites do campo.",
-      });
-    }
-    certificate[field] = value;
-  }
-  return certificate;
+    },
+    missingAction: "Preencha os dados obrigatórios da certidão.",
+    ...options,
+  });
 }
 
 async function validatePhysicalPropertyReference(physicalPropertyId) {
@@ -139,21 +86,9 @@ async function validatePhysicalPropertyReference(physicalPropertyId) {
 
 async function create(inputValues, userId) {
   const certificate = validateInput(inputValues, {
-    requiredFields: [
-      "applicant_name",
-      "purpose",
-      "physical_property_id",
-      "physical_registration",
-      "owner_name",
-      "promissory_buyer",
-      "property_street",
-      "property_neighborhood",
-      "land_area",
-      "built_area",
-      "land_value",
-      "building_value",
-      "total_value",
-    ],
+    requiredFields: Object.keys(FIELD_RULES).filter(
+      (field) => FIELD_RULES[field].required,
+    ),
   });
   await validatePhysicalPropertyReference(certificate.physical_property_id);
   const issuerResult = await database.query({
@@ -168,123 +103,61 @@ async function create(inputValues, userId) {
     });
   }
   const issuer = issuerResult.rows[0];
-  const columns = [
-    "user_id",
-    "issuer_name",
-    "issuer_position",
-    ...WRITABLE_FIELDS.filter((field) => Object.hasOwn(certificate, field)),
-  ];
-  const values = [
-    userId,
-    issuer.name,
-    issuer.position,
-    ...columns.slice(3).map((field) => certificate[field]),
-  ];
-  const placeholders = columns.map((field, index) => `$${index + 1}`);
-  const results = await database.query({
-    text: `INSERT INTO certificates (${columns.join(", ")}) VALUES (${placeholders.join(", ")}) RETURNING *;`,
-    values,
+  return insertRecord("certificates", {
+    user_id: userId,
+    issuer_name: issuer.name,
+    issuer_position: issuer.position,
+    ...certificate,
   });
-  return results.rows[0];
 }
 
-async function findAll() {
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM certificates
-      WHERE deleted_at IS NULL
-      ORDER BY year DESC, protocol_year DESC NULLS LAST, protocol_number DESC NULLS LAST, created_at DESC
-    ;`,
+// `query`: page, page_size, sort, direction, search e year.
+async function list(query = {}) {
+  const conditions = ["deleted_at IS NULL"];
+  if (query.year !== undefined) {
+    conditions.push(["year = ?", parseIntegerParam("year", query.year)]);
+  }
+
+  const page = await findPage({
+    from: "certificates",
+    conditions,
+    searchColumns: [
+      "protocol_number",
+      "protocol_year",
+      "applicant_name",
+      "physical_property_id",
+      "physical_registration",
+      "owner_name",
+    ],
+    sortColumns: Object.fromEntries(
+      [...Object.keys(FIELD_RULES), "created_at"].map((field) => [
+        field,
+        field,
+      ]),
+    ),
+    defaultOrder:
+      "year DESC, protocol_year DESC NULLS LAST, protocol_number DESC NULLS LAST, created_at DESC, id",
+    query,
   });
-  return results.rows;
+  const years = await database.query(
+    "SELECT DISTINCT year FROM certificates WHERE deleted_at IS NULL ORDER BY year DESC;",
+  );
+  return { ...page, years: years.rows.map((row) => row.year) };
 }
 
 async function findOneById(id) {
-  assertRecordId(id, {
-    message: "A certidão informada não foi encontrada.",
-    action: "Verifique o ID e tente novamente.",
-  });
-
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM certificates
-      WHERE id = $1 AND deleted_at IS NULL
-      LIMIT 1
-    ;`,
-    values: [id],
-  });
-  if (!results.rowCount) {
-    throw new NotFoundError({
-      message: "A certidão informada não foi encontrada.",
-      action: "Verifique o ID e tente novamente.",
-    });
-  }
-  return results.rows[0];
+  return findRecordById("certificates", id, NOT_FOUND_MESSAGE);
 }
 
 async function update(id, inputValues) {
-  assertRecordId(id, {
-    message: "A certidão informada não foi encontrada.",
-    action: "Verifique o ID e tente novamente.",
+  const values = validateInput(inputValues, {
+    allowedFields: EDITABLE_FIELDS,
   });
-
-  const certificate = validateInput(inputValues);
-  const fields = WRITABLE_FIELDS.filter((field) =>
-    Object.hasOwn(certificate, field),
-  );
-  if (!fields.length) {
-    throw new ValidationError({
-      message: "Nenhum dado foi informado para atualização.",
-      action: "Informe ao menos um campo que deseja alterar.",
-    });
-  }
-  if (Object.hasOwn(certificate, "physical_property_id")) {
-    await validatePhysicalPropertyReference(certificate.physical_property_id);
-  }
-  const values = fields.map((field) => certificate[field]);
-  const setClauses = fields.map((field, index) => `${field} = $${index + 2}`);
-  const results = await database.query({
-    text: `
-      UPDATE certificates
-      SET ${setClauses.join(", ")}, updated_at = timezone('utc', now())
-      WHERE id = $1 AND deleted_at IS NULL
-      RETURNING *
-    ;`,
-    values: [id, ...values],
-  });
-  if (!results.rowCount) {
-    throw new NotFoundError({
-      message: "A certidão informada não foi encontrada.",
-      action: "Atualize a lista e tente novamente.",
-    });
-  }
-  return results.rows[0];
+  return updateRecord("certificates", id, values, NOT_FOUND_MESSAGE);
 }
 
 async function deleteCertificate(id) {
-  assertRecordId(id, {
-    message: "A certidão informada não foi encontrada.",
-    action: "Verifique o ID e tente novamente.",
-  });
-
-  const results = await database.query({
-    text: `
-      UPDATE certificates
-      SET deleted_at = timezone('utc', now()), updated_at = timezone('utc', now())
-      WHERE id = $1 AND deleted_at IS NULL
-      RETURNING *
-    ;`,
-    values: [id],
-  });
-  if (!results.rowCount) {
-    throw new NotFoundError({
-      message: "A certidão informada não foi encontrada.",
-      action: "Atualize a lista e tente novamente.",
-    });
-  }
-  return results.rows[0];
+  return softDeleteRecord("certificates", id, NOT_FOUND_MESSAGE);
 }
 
 async function deleteMany(ids) {
@@ -298,7 +171,7 @@ async function deleteMany(ids) {
 
 const certificate = {
   create,
-  findAll,
+  list,
   findOneById,
   update,
   delete: deleteCertificate,

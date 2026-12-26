@@ -1,36 +1,9 @@
 import {
   amountToCertificateWords,
-  amountToPortugueseWords,
   getCertificateDiscountPercentage,
-  numberToPortugueseWords,
 } from "@/lib/client/certificate-format.js";
 
 describe("lib/client/certificate-format.js", () => {
-  describe(".numberToPortugueseWords()", () => {
-    test.each([
-      [0, "zero"],
-      [7, "sete"],
-      [21, "vinte e um"],
-      [100, "cem"],
-      [101, "cento e um"],
-      [1000, "mil"],
-      [
-        1452047,
-        "um milhão, quatrocentos e cinquenta e dois mil e quarenta e sete",
-      ],
-    ])("converte %i para extenso", (value, expected) => {
-      expect(numberToPortugueseWords(value)).toBe(expected);
-    });
-  });
-
-  describe(".amountToPortugueseWords()", () => {
-    test("formata o valor monetário com reais e centavos", () => {
-      expect(amountToPortugueseWords(1452047.65)).toBe(
-        "Um milhão, quatrocentos e cinquenta e dois mil e quarenta e sete reais e sessenta e cinco centavos",
-      );
-    });
-  });
-
   describe(".amountToCertificateWords()", () => {
     test.each([
       [0, "Zero Reais"],
@@ -42,7 +15,9 @@ describe("lib/client/certificate-format.js", () => {
       ],
       [100, "Cem Reais"],
       [1000, "Mil Reais"],
-      [2000000, "Dois Milhões Reais"],
+      [1000000, "Um Milhão de Reais"],
+      [2000000, "Dois Milhões de Reais"],
+      [2000001, "Dois Milhões Um Reais"],
       [
         1452047.65,
         "Um Milhão Quatrocentos Cinquenta Dois Mil Quarenta Sete Reais e Sessenta Cinco Centavos",

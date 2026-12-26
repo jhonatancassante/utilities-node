@@ -1,33 +1,5 @@
 /* features/txt-to-csv/components/TxtToCsv/index.module.css */
 
-.converter {
-  composes: converter from "../../../../styles/converter.module.css";
-}
-
-.configPanel {
-  composes: configPanel from "../../../../styles/converter.module.css";
-}
-
-.settingsRow {
-  composes: settingsRow from "../../../../styles/converter.module.css";
-}
-
-.settingField {
-  composes: settingField from "../../../../styles/converter.module.css";
-}
-
-.settingBlock {
-  composes: settingBlock from "../../../../styles/converter.module.css";
-}
-
-.sectionTitle {
-  composes: sectionTitle from "../../../../styles/converter.module.css";
-}
-
-.actions {
-  composes: actions from "../../../../styles/converter.module.css";
-}
-
 .switchesContainer {
   display: flex;
   flex-direction: column;

@@ -95,8 +95,19 @@ describe("GET /api/v1/certificates", () => {
       });
       expect(response.status).toBe(200);
       const body = await response.json();
-      expect(body.map((item) => item.id)).toContain(record.id);
-      expect(body[0]).not.toHaveProperty("deleted_at");
+      expect(body).toMatchObject({ total: 1, page: 1, years: [2026] });
+      expect(body.records[0].id).toBe(record.id);
+      expect(body.records[0]).not.toHaveProperty("deleted_at");
+
+      const search = async (term) =>
+        (
+          await fetch(
+            `${collectionEndpoint()}?search=${encodeURIComponent(term)}`,
+            { headers: { Cookie: `session_id=${session.token}` } },
+          )
+        ).json();
+      expect((await search("proprietario")).total).toBe(1);
+      expect((await search("%")).total).toBe(0);
     });
   });
 });

@@ -100,8 +100,16 @@ describe("POST /api/v1/admin/real-estate-properties/imports", () => {
       await realEstateProperty.create(
         createPropertyInput({ physical_property_id: 52001, annual: false }),
       );
+      const annualRecord = await realEstateProperty.create(
+        createPropertyInput({ physical_property_id: 52001, annual: true }),
+      );
       const records = [
-        createPropertyInput({ physical_property_id: 52002, annual: false }),
+        createPropertyInput({
+          physical_property_id: 52002,
+          annual: false,
+          land_area: 420,
+          ideal_fraction: null,
+        }),
         createPropertyInput({ physical_property_id: 52003, annual: false }),
       ];
       const importSession = await createImportSession(sessionObject, 2, 2);
@@ -138,16 +146,39 @@ describe("POST /api/v1/admin/real-estate-properties/imports", () => {
       );
       expect(secondChunk.status).toBe(200);
 
+      const unconfirmed = await finalizeImportRequest(
+        sessionObject,
+        importSession.id,
+      );
+      expect(unconfirmed.status).toBe(409);
+      expect((await unconfirmed.json()).message).toContain(
+        "os 1 imóvel(is) atuais serão excluídos e entrarão os 2 do arquivo",
+      );
+      expect(
+        (
+          await database.query(
+            "SELECT physical_property_id FROM real_estate_properties WHERE annual = false;",
+          )
+        ).rows,
+      ).toEqual([{ physical_property_id: 52001 }]);
+
       const finalized = await finalizeImportRequest(
         sessionObject,
         importSession.id,
+        true,
       );
       expect(finalized.status).toBe(201);
       expect(await finalized.json()).toEqual({ importedCount: 2 });
 
       const remaining = await database.query({
-        text: "SELECT physical_property_id FROM real_estate_properties WHERE annual = false ORDER BY physical_property_id;",
+        text: "SELECT physical_property_id, ideal_fraction FROM real_estate_properties WHERE annual = false ORDER BY physical_property_id;",
       });
+      // Sem fração ideal no arquivo, vale a área do terreno.
+      expect(remaining.rows[0].ideal_fraction).toBe("420.00");
+      // O cadastro anual não é tocado pela substituição do atualizado.
+      await expect(
+        realEstateProperty.findOneById(annualRecord.id),
+      ).resolves.toBeDefined();
       expect(
         remaining.rows.map((record) => record.physical_property_id),
       ).toEqual([52002, 52003]);

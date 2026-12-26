@@ -18,6 +18,9 @@ from __future__ import annotations
 from statistics import median
 from typing import Any, BinaryIO
 
+# Função interna do MarkItDown: por isso a versão é fixa no requirements.txt.
+from markitdown.converters._pdf_converter import _extract_form_content_from_words
+
 # Largura mínima (em pontos) do vão em branco que separa duas colunas.
 MIN_GUTTER = 10
 # Cada lado de um corte vertical precisa ter linhas e palavras suficientes e
@@ -136,10 +139,28 @@ def split_regions(
             regions: list[list[dict[str, Any]]] = []
             found = False
 
-            for band in bands:
-                band_regions, band_found = split_regions(band, depth + 1)
-                regions += band_regions
-                found = found or band_found
+            index = 0
+
+            while index < len(bands):
+                # Faixas vizinhas separadas pelo mesmo vão são uma só coluna
+                # com vários parágrafos: lê juntas para não intercalar os lados.
+                # shortcut: testa todos os pares de faixas (até ~80 por página,
+                # limite do vão mínimo); se ficar lento, guarde os cortes.
+                end = next(
+                    (
+                        end
+                        for end in range(len(bands), index + 1, -1)
+                        if (index, end) != (0, len(bands))
+                        and _vertical_cut(sum(bands[index:end], [])) is not None
+                    ),
+                    index + 1,
+                )
+                block_regions, block_found = split_regions(
+                    sum(bands[index:end], []), depth + 1
+                )
+                regions += block_regions
+                found = found or block_found
+                index = end
 
             return regions, found
 
@@ -154,7 +175,7 @@ def _region_text(page: Any, words: list[dict[str, Any]]) -> str:
         max(word["x1"] for word in words) + 0.5,
         max(word["bottom"] for word in words) + 0.5,
     )
-    lines = page.within_bbox(bbox).extract_text_lines(return_chars=False)
+    lines = page.within_bbox(bbox, strict=False).extract_text_lines(return_chars=False)
     parts: list[str] = []
     previous = None
 
@@ -192,10 +213,13 @@ def extract_columns_markdown(stream: BinaryIO) -> str | None:
             words = page.extract_words()
             regions, columns = split_regions(words)
             has_columns = has_columns or columns
-            text = "\n\n".join(
-                block
-                for block in (_region_text(page, region) for region in regions)
-                if block
+            # Página sem colunas pode ter tabela: usa o mesmo leitor do MarkItDown.
+            text = (not columns and _extract_form_content_from_words(page)) or (
+                "\n\n".join(
+                    block
+                    for block in (_region_text(page, region) for region in regions)
+                    if block
+                )
             )
             characters += len(text)
             page.flush_cache()

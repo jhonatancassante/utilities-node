@@ -5,152 +5,14 @@ import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
+import { readCsvFile } from "@/lib/client/csv-import.js";
+import { parsePropertiesCsv } from "@/lib/client/real-estate-property-csv.js";
 import getGroupingIssues from "@/lib/client/real-estate-property-grouping.js";
 import {
   deleteRealEstatePropertyImportDraft,
   getRealEstatePropertyImportDraft,
   saveRealEstatePropertyImportDraft,
 } from "@/lib/client/real-estate-property-import-draft.js";
-
-const MAX_IMPORT_RECORDS = 100000;
-
-const CSV_FIELDS = [
-  ["IdFisico", "physical_property_id"],
-  ["InscrFisico", "physical_registration"],
-  ["Ctm", "ctm"],
-  ["CtmCount", "ctm_count"],
-  ["Englobamento", "grouping"],
-  ["ImovelQuadra", "property_block"],
-  ["ImovelLotes", "property_lots"],
-  ["AreaTerreno", "land_area"],
-  ["AreaEdificada", "built_area"],
-  ["ImovelBairro", "property_neighborhood"],
-  ["Proprietario", "owner_name"],
-  ["Compromissario", "promissory_buyer"],
-  ["SetorTerreno", "land_sector"],
-  ["ImovelLogradouro", "property_street"],
-  ["ImovelNumero", "property_number"],
-  ["ImovelComplemento", "property_complement"],
-  ["TipoConstr", "construction_type"],
-  ["FracaoIdeal", "ideal_fraction"],
-  ["Pontos", "points"],
-];
-const REQUIRED_FIELDS = [
-  "physical_property_id",
-  "physical_registration",
-  "ctm",
-  "ctm_count",
-  "grouping",
-  "land_area",
-  "property_neighborhood",
-  "owner_name",
-  "land_sector",
-  "property_street",
-];
-const NULLABLE_FIELDS = [
-  "property_block",
-  "property_lots",
-  "promissory_buyer",
-  "property_number",
-  "property_complement",
-  "construction_type",
-  "ideal_fraction",
-  "points",
-];
-const INTEGER_FIELDS = [
-  "physical_property_id",
-  "ctm_count",
-  "construction_type",
-  "points",
-];
-const NUMBER_FIELDS = [
-  "land_area",
-  "built_area",
-  "property_number",
-  "ideal_fraction",
-];
-
-function parseCsv(source, delimiter) {
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let quoted = false;
-  for (let index = 0; index < source.length; index += 1) {
-    const character = source[index];
-    if (character === '"') {
-      if (quoted && source[index + 1] === '"') {
-        cell += '"';
-        index += 1;
-      } else {
-        quoted = !quoted;
-      }
-    } else if (character === delimiter && !quoted) {
-      row.push(cell);
-      cell = "";
-    } else if ((character === "\n" || character === "\r") && !quoted) {
-      if (character === "\r" && source[index + 1] === "\n") {
-        index += 1;
-      }
-      row.push(cell);
-      if (row.some((value) => value.trim())) {
-        rows.push(row);
-      }
-      row = [];
-      cell = "";
-    } else {
-      cell += character;
-    }
-  }
-  if (quoted) {
-    throw new Error("O arquivo contém aspas não fechadas.");
-  }
-  row.push(cell);
-  if (row.some((value) => value.trim())) {
-    rows.push(row);
-  }
-  return rows;
-}
-
-function parseValue(field, raw, rowNumber) {
-  const value = raw.trim();
-  if (!value) {
-    if (REQUIRED_FIELDS.includes(field)) {
-      throw new Error(
-        "Linha " + rowNumber + ": o campo " + field + " é obrigatório.",
-      );
-    }
-    if (NULLABLE_FIELDS.includes(field)) {
-      return null;
-    }
-    if (field === "built_area") {
-      return 0;
-    }
-    return undefined;
-  }
-  if (INTEGER_FIELDS.includes(field) || NUMBER_FIELDS.includes(field)) {
-    const normalized = value.includes(",")
-      ? value.replace(/\./g, "").replace(",", ".")
-      : value;
-    const number = Number(normalized);
-    if (
-      !Number.isFinite(number) ||
-      number < 0 ||
-      (INTEGER_FIELDS.includes(field) && !Number.isInteger(number)) ||
-      (NUMBER_FIELDS.includes(field) &&
-        Math.round(number * 100) / 100 !== number)
-    ) {
-      throw new Error(
-        "Linha " +
-          rowNumber +
-          ": valor numérico inválido no campo " +
-          field +
-          ".",
-      );
-    }
-    return number;
-  }
-  return field === "grouping" ? value.toUpperCase() : value;
-}
 
 function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
   const router = useRouter();
@@ -188,6 +50,14 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
     };
   }, []);
 
+  // Qualquer mudança no arquivo ou nas opções invalida a prévia lida.
+  function resetPreview() {
+    setRecords(null);
+    setGroupingIssues([]);
+    setError("");
+    deleteRealEstatePropertyImportDraft().catch(() => {});
+  }
+
   async function handleOpenGroupingReview() {
     try {
       await saveRealEstatePropertyImportDraft(records);
@@ -214,79 +84,10 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
       return;
     }
     try {
-      const buffer = await file.arrayBuffer();
-      let source;
-      try {
-        source = new TextDecoder(encoding, { fatal: true }).decode(buffer);
-      } catch {
-        throw new Error(
-          "O arquivo não corresponde à codificação selecionada (" +
-            encoding +
-            ").",
-        );
-      }
-      const rows = parseCsv(
-        source.replace(/^\uFEFF/, ""),
-        delimiter === "tab" ? "\t" : delimiter,
-      );
-      if (rows.length < 2) {
-        throw new Error(
-          "O arquivo precisa conter cabeçalho e ao menos um imóvel.",
-        );
-      }
-      if (rows.length - 1 > MAX_IMPORT_RECORDS) {
-        throw new Error(
-          "O limite por importação é de " +
-            MAX_IMPORT_RECORDS.toLocaleString("pt-BR") +
-            " imóveis.",
-        );
-      }
-      const headers = rows[0].map((header) => header.trim().toLowerCase());
-      const expectedHeaders = CSV_FIELDS.map(([header]) =>
-        header.toLowerCase(),
-      );
-      const missing = expectedHeaders.filter(
-        (field) => !headers.includes(field),
-      );
-      const duplicates = headers.filter(
-        (field, index) => headers.indexOf(field) !== index,
-      );
-      const unexpected = headers.filter(
-        (field) => !expectedHeaders.includes(field),
-      );
-      if (missing.length) {
-        throw new Error("Colunas ausentes: " + missing.join(", ") + ".");
-      }
-      if (duplicates.length) {
-        throw new Error("O cabeçalho contém colunas duplicadas.");
-      }
-      if (unexpected.length) {
-        throw new Error(
-          "Colunas não reconhecidas: " + unexpected.join(", ") + ".",
-        );
-      }
-      const indexes = Object.fromEntries(
-        CSV_FIELDS.map(([header, field]) => [
-          field,
-          headers.indexOf(header.toLowerCase()),
-        ]),
-      );
-      const parsed = rows.slice(1).map((row, index) => {
-        if (row.length !== headers.length) {
-          throw new Error(
-            "Linha " +
-              (index + 2) +
-              ": quantidade de colunas diferente do cabeçalho.",
-          );
-        }
-        const record = { year: Number(year), annual: !isUpdated };
-        for (const [, field] of CSV_FIELDS) {
-          const value = parseValue(field, row[indexes[field]], index + 2);
-          if (value !== undefined) {
-            record[field] = value;
-          }
-        }
-        return record;
+      const parsed = parsePropertiesCsv(await readCsvFile(file, encoding), {
+        delimiter,
+        year: Number(year),
+        annual: !isUpdated,
       });
       setRecords(parsed);
       setGroupingIssues(getGroupingIssues(parsed));
@@ -323,10 +124,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
             value={year}
             onChange={(event) => {
               setYear(event.target.value);
-              setRecords(null);
-              setGroupingIssues([]);
-              deleteRealEstatePropertyImportDraft().catch(() => {});
-              setError("");
+              resetPreview();
             }}
             required
           />
@@ -337,10 +135,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
             checked={isUpdated}
             onChange={(event) => {
               setIsUpdated(event.target.checked);
-              setRecords(null);
-              setGroupingIssues([]);
-              deleteRealEstatePropertyImportDraft().catch(() => {});
-              setError("");
+              resetPreview();
             }}
           />
         </label>
@@ -357,17 +152,12 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
             }
             if (!selectedFile.name.toLowerCase().endsWith(".csv")) {
               setFile(null);
-              setRecords(null);
-              setGroupingIssues([]);
-              deleteRealEstatePropertyImportDraft().catch(() => {});
+              resetPreview();
               setError("Selecione um arquivo com extensão .csv.");
               return;
             }
             setFile(selectedFile);
-            setRecords(null);
-            setGroupingIssues([]);
-            deleteRealEstatePropertyImportDraft().catch(() => {});
-            setError("");
+            resetPreview();
           }}
         />
         {file && (
@@ -378,10 +168,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
               variant="outline"
               onClick={() => {
                 setFile(null);
-                setRecords(null);
-                setGroupingIssues([]);
-                deleteRealEstatePropertyImportDraft().catch(() => {});
-                setError("");
+                resetPreview();
               }}
               disabled={isSaving}
             >
@@ -398,10 +185,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
             value={encoding}
             onChange={(event) => {
               setEncoding(event.target.value);
-              setRecords(null);
-              setGroupingIssues([]);
-              deleteRealEstatePropertyImportDraft().catch(() => {});
-              setError("");
+              resetPreview();
             }}
           >
             <option value="UTF-8">UTF-8</option>
@@ -416,15 +200,12 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
             value={delimiter}
             onChange={(event) => {
               setDelimiter(event.target.value);
-              setRecords(null);
-              setGroupingIssues([]);
-              deleteRealEstatePropertyImportDraft().catch(() => {});
-              setError("");
+              resetPreview();
             }}
           >
             <option value=";">Ponto e vírgula (;)</option>
             <option value=",">Vírgula (,)</option>
-            <option value="tab">Tabulação</option>
+            <option value={"\t"}>Tabulação</option>
           </select>
         </label>
       </div>
@@ -457,10 +238,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
               const succeeded = await onSubmit(records, setProgress);
               if (succeeded) {
                 setFile(null);
-                setRecords(null);
-                setGroupingIssues([]);
-                setError("");
-                deleteRealEstatePropertyImportDraft().catch(() => {});
+                resetPreview();
               }
             }}
             disabled={isSaving}

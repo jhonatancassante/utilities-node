@@ -134,7 +134,7 @@ describe("DELETE /api/v1/admin/users/[username]/ban", () => {
         { headers: { Cookie: "session_id=" + sessionObject.token } },
       );
       expect(historyResponse.status).toBe(200);
-      const history = await historyResponse.json();
+      const { records: history } = await historyResponse.json();
       expect(
         history
           .filter((event) => event.user_id === targetUser.id)

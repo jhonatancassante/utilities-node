@@ -8,6 +8,12 @@ import {
 
 const EXPIRATION_IN_MILLISECONDS = 30 * 24 * 60 * 60 * 1000; // 30 DIAS
 
+// O banco guarda só o hash: quem ler a tabela não consegue usar as sessões.
+function hashToken(token) {
+  return crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
+// Devolve a sessão com o token original, que só existe aqui e no cookie.
 async function create(userId) {
   const token = crypto.randomBytes(48).toString("hex");
   const expiresAt = getExpiresAt();
@@ -34,6 +40,12 @@ async function create(userId) {
       throw new TimedOutUserError({});
     }
 
+    // Limpeza das sessões vencidas (inclusive as encerradas no logout).
+    await client.query({
+      text: "DELETE FROM sessions WHERE user_id = $1 AND expires_at < NOW() - interval '30 days';",
+      values: [userId],
+    });
+
     const results = await client.query({
       text: `
         INSERT INTO
@@ -43,10 +55,10 @@ async function create(userId) {
         RETURNING
           *
         ;`,
-      values: [token, userId, expiresAt],
+      values: [hashToken(token), userId, expiresAt],
     });
 
-    return results.rows[0];
+    return { ...results.rows[0], token };
   });
 }
 
@@ -72,7 +84,7 @@ async function findOneValidByToken(sessionToken) {
           AND (users.timeout_until IS NULL OR users.timeout_until <= NOW())
         LIMIT 1
       ;`,
-      values: [sessionToken],
+      values: [hashToken(sessionToken)],
     });
 
     if (results.rowCount === 0) {
@@ -161,6 +173,27 @@ async function expireById(sessionId) {
   }
 }
 
+// Links já enviados (troca de e-mail e recuperação de senha) deixam de valer
+// quando o e-mail ou a senha muda: podem estar com quem perdeu o acesso.
+async function cancelPendingLinks(userId, client) {
+  await client.query({
+    text: `
+      WITH canceled_email_changes AS (
+        DELETE FROM user_email_change_tokens WHERE user_id = $1
+      )
+      UPDATE
+        user_password_reset_tokens
+      SET
+        used_at = timezone('utc', now()),
+        updated_at = timezone('utc', now())
+      WHERE
+        user_id = $1
+        AND used_at IS NULL
+    ;`,
+    values: [userId],
+  });
+}
+
 async function expireAllByUserId(userId, client = database) {
   const results = await client.query({
     text: `
@@ -176,6 +209,7 @@ async function expireAllByUserId(userId, client = database) {
     ;`,
     values: [userId],
   });
+  await cancelPendingLinks(userId, client);
 
   return results.rows;
 }
@@ -189,6 +223,7 @@ const session = {
   findOneValidByToken,
   renew,
   expireById,
+  cancelPendingLinks,
   expireAllByUserId,
   EXPIRATION_IN_MILLISECONDS,
 };

@@ -3,7 +3,12 @@ import authorization from "@/models/authorization.js";
 import usage from "@/models/usage.js";
 
 export default controller.createController(
-  { POST: postHandler },
+  {
+    POST: [
+      controller.limitRequests("usage", { limit: 120, windowInSeconds: 60 }),
+      postHandler,
+    ],
+  },
   { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
 );
 

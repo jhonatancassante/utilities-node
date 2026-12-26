@@ -1,9 +1,9 @@
 # Dependências do serviço. Só os formatos de texto, documentos e planilhas
-# (sem OCR, áudio, vídeo nem serviços da Azure). As versões do MarkItDown ficam
-# fixadas na faixa testada; atualize com cuidado (o Markdown pode mudar).
-markitdown[pptx,docx,xlsx,xls,pdf,outlook]>=0.1.10,<0.2
-fastapi>=0.115
-python-multipart>=0.0.9
+# (sem OCR, áudio, vídeo nem serviços da Azure). As versões são exatas (as
+# testadas) e o Dependabot propõe atualizações. MarkItDown: atualize com cuidado (o Markdown pode mudar).
+markitdown[pptx,docx,xlsx,xls,pdf,outlook]==0.1.10
+fastapi==0.168.5
+python-multipart==0.0.37
 # Hypercorn (e não Uvicorn) porque entende HTTP/2 sem TLS (h2c), exigido pelo
 # Cloud Run para aceitar envios acima de 32 MiB.
-hypercorn>=0.17
+hypercorn==0.18.0

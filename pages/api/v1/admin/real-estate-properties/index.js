@@ -12,13 +12,13 @@ export default controller.createController(
 
 async function getHandler(request, response) {
   const userTryingToGet = request.context.user;
-  const records = await realEstateProperty.findAll();
+  const { records, ...page } = await realEstateProperty.list(request.query);
   const secureOutputValues = authorization.filterOutput(
     userTryingToGet,
     "read:real_estate_property",
     records,
   );
-  return response.status(200).json(secureOutputValues);
+  return response.status(200).json({ ...page, records: secureOutputValues });
 }
 
 async function postHandler(request, response) {

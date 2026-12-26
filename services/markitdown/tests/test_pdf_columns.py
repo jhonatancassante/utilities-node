@@ -61,6 +61,47 @@ def test_tabela_nao_e_dividida_em_colunas():
     assert read(make_pdf(table)) is None
 
 
+def test_paragrafos_alinhados_nao_intercalam_as_colunas():
+    for count in (7, 4):
+
+        def paragraphs(page, count=count):
+            page.insert_text((72, 80), "Titulo que ocupa a largura toda", fontsize=16)
+            for part in range(3):
+                top = 120 + part * (count * 14 + 20)
+                write_lines(page, 50, f"ESQ{part}", count, top)
+                write_lines(page, 320, f"DIR{part}", count, top)
+
+        markdown = read(make_pdf(paragraphs))
+        order = [f"{side}{part} linha 1 " for side in ("ESQ", "DIR") for part in range(3)]
+        positions = [markdown.index(item) for item in order]
+
+        assert positions == sorted(positions)
+
+
+def test_tabela_em_outra_pagina_continua_tabela():
+    pdf = pymupdf.open()
+    two_columns(pdf.new_page())
+    page = pdf.new_page()
+    for row in range(12):
+        for column, x in enumerate((60, 200, 340)):
+            page.insert_text((x, 100 + row * 14), f"c{row}{column}", fontsize=9)
+
+    markdown = read(pdf.tobytes())
+
+    assert "ESQUERDA linha 10" in markdown
+    assert any(
+        line.startswith("| c00") and "| c02" in line for line in markdown.splitlines()
+    )
+
+
+def test_texto_encostado_na_borda_nao_quebra_a_leitura():
+    def edge(page):
+        two_columns(page)
+        write_lines(page, 0, "BORDA", count=1, top=page.rect.height - 1)
+
+    assert "ESQUERDA linha 10" in read(make_pdf(edge))
+
+
 def test_split_regions_ignora_lista_vazia():
     assert split_regions([]) == ([], False)
 

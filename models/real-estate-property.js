@@ -4,13 +4,24 @@ import {
   NotFoundError,
   ValidationError,
 } from "@/infra/errors.js";
-import { assertRecordId, softDeleteMany } from "@/lib/server/record-helpers.js";
+import findPage, { parseIntegerParam } from "@/lib/server/find-page.js";
+import {
+  assertRecordId,
+  findRecordById,
+  insertRecord,
+  softDeleteMany,
+  softDeleteRecord,
+  updateRecord,
+  validateRecordInput,
+} from "@/lib/server/record-helpers.js";
+
+const NOT_FOUND_MESSAGE = "O imóvel informado não foi encontrado.";
 
 const FIELD_RULES = {
   year: { type: "integer", min: 1, max: 9999 },
   physical_property_id: { type: "integer", min: 1, required: true },
-  physical_registration: { type: "string", maxLength: null, required: true },
-  ctm: { type: "string", maxLength: null, required: true },
+  physical_registration: { type: "string", required: true },
+  ctm: { type: "string", required: true },
   ctm_count: { type: "integer", min: 0, required: true },
   grouping: { type: "string", maxLength: 1, required: true },
   property_block: { type: "string", maxLength: 20, nullable: true },
@@ -48,97 +59,22 @@ function formatCtm(value) {
   );
 }
 
+const REQUIRED_FIELDS = WRITABLE_FIELDS.filter(
+  (field) => FIELD_RULES[field].required,
+);
+
 function validateInput(inputValues, { requiredFields = [] } = {}) {
-  if (
-    !inputValues ||
-    typeof inputValues !== "object" ||
-    Array.isArray(inputValues)
-  ) {
-    throw new ValidationError({
+  const property = validateRecordInput(inputValues, {
+    rules: FIELD_RULES,
+    requiredFields,
+    objectError: {
       message: "Os dados do imóvel devem ser enviados em um objeto.",
       action: "Envie um objeto com os campos cadastrais do imóvel.",
-    });
-  }
-
-  const unknownFields = Object.keys(inputValues).filter(
-    (field) => !WRITABLE_FIELDS.includes(field),
-  );
-  if (unknownFields.length) {
-    throw new ValidationError({
-      message: `Os campos a seguir não podem ser alterados: ${unknownFields.join(", ")}.`,
-      action: `Envie apenas os campos: ${WRITABLE_FIELDS.join(", ")}.`,
-    });
-  }
-
-  const missingFields = requiredFields.filter(
-    (field) => !Object.hasOwn(inputValues, field),
-  );
-  if (missingFields.length) {
-    throw new ValidationError({
-      message: `Os campos obrigatórios não foram informados: ${missingFields.join(", ")}.`,
-      action: "Preencha os dados cadastrais obrigatórios do imóvel.",
-    });
-  }
-
-  const property = {};
-  for (const [field, rule] of Object.entries(FIELD_RULES)) {
-    if (!Object.hasOwn(inputValues, field)) {
-      continue;
-    }
-    const value = inputValues[field];
-
-    if (value === null || value === "") {
-      if (rule.required || !rule.nullable) {
-        throw new ValidationError({
-          message: `O campo ${field} não pode ficar vazio.`,
-          action: "Preencha o campo obrigatório e tente novamente.",
-        });
-      }
-      property[field] = value === "" ? null : value;
-      continue;
-    }
-
-    if (rule.type === "string") {
-      if (
-        typeof value !== "string" ||
-        !value.trim() ||
-        (rule.maxLength && value.trim().length > rule.maxLength)
-      ) {
-        throw new ValidationError({
-          message: `O campo ${field} deve ser um texto válido${rule.maxLength ? ` de até ${rule.maxLength} caracteres` : ""}.`,
-          action: "Revise o texto informado.",
-        });
-      }
-      property[field] =
-        field === "ctm" ? formatCtm(value.trim()) : value.trim();
-      continue;
-    }
-
-    if (rule.type === "boolean") {
-      if (typeof value !== "boolean") {
-        throw new ValidationError({
-          message: `O campo ${field} deve ser verdadeiro ou falso.`,
-          action: "Informe um valor booleano.",
-        });
-      }
-      property[field] = value;
-      continue;
-    }
-
-    if (
-      typeof value !== "number" ||
-      !Number.isFinite(value) ||
-      (rule.type === "integer" && !Number.isInteger(value)) ||
-      (rule.min !== undefined && value < rule.min) ||
-      (rule.max !== undefined && value > rule.max) ||
-      (rule.type === "number" && Math.round(value * 100) / 100 !== value)
-    ) {
-      throw new ValidationError({
-        message: `O campo ${field} contém um valor numérico inválido.`,
-        action: "Revise o número informado e respeite os limites do campo.",
-      });
-    }
-    property[field] = value;
+    },
+    missingAction: "Preencha os dados cadastrais obrigatórios do imóvel.",
+  });
+  if (property.ctm) {
+    property.ctm = formatCtm(property.ctm);
   }
   return property;
 }
@@ -154,27 +90,8 @@ function getColumns(property) {
   return WRITABLE_FIELDS.filter((field) => Object.hasOwn(property, field));
 }
 
-async function insertRecord(client, property) {
-  const columns = getColumns(property);
-  const values = columns.map((field) => property[field]);
-  const placeholders = columns.map((field, index) => `$${index + 1}`);
-  const results = await client.query({
-    text: `
-      INSERT INTO real_estate_properties (${columns.join(", ")})
-      VALUES (${placeholders.join(", ")})
-      RETURNING *
-    ;`,
-    values,
-  });
-  return results.rows[0];
-}
-
-async function insertManyRecords(
-  client,
-  properties,
-  { annual, returnRecords = true },
-) {
-  const records = returnRecords ? new Array(properties.length) : null;
+async function upsertRecords(client, properties, annual) {
+  const records = [];
   let start = 0;
 
   while (start < properties.length) {
@@ -215,28 +132,22 @@ async function insertManyRecords(
         VALUES ${valueGroups.join(", ")}
         ON CONFLICT ${conflictTarget}
         DO UPDATE SET ${updates.join(", ")}
-        RETURNING ${returnRecords ? "*" : "id"}
+        RETURNING *
       ;`,
       values,
     });
 
-    if (returnRecords) {
-      result.rows.forEach((record, index) => {
-        records[start + index] = record;
-      });
-    }
+    records.push(...result.rows);
     start = end;
   }
 
-  return returnRecords ? records : properties.length;
+  return records;
 }
 
 async function create(inputValues) {
   const property = applyIdealFractionDefault(
     validateInput(inputValues, {
-      requiredFields: Object.entries(FIELD_RULES)
-        .filter(([, rule]) => rule.required)
-        .map(([field]) => field),
+      requiredFields: REQUIRED_FIELDS,
     }),
   );
   if (!Object.hasOwn(property, "annual")) {
@@ -269,144 +180,65 @@ async function create(inputValues) {
             "Cancele o cadastro e localize o imóvel existente na listagem.",
         });
       }
-      return insertRecord(client, property);
+      return insertRecord("real_estate_properties", property, client);
     }
 
-    const columns = getColumns(property);
-    const values = columns.map((field) => property[field]);
-    const placeholders = columns.map((field, index) => `$${index + 1}`);
-    const updateFields = columns.filter(
-      (field) => field !== "physical_property_id",
-    );
-    const updates = updateFields.map((field) => `${field} = EXCLUDED.${field}`);
-    updates.push("updated_at = timezone('utc', now())");
-    const results = await client.query({
-      text: `
-        INSERT INTO real_estate_properties (${columns.join(", ")})
-        VALUES (${placeholders.join(", ")})
-        ON CONFLICT (physical_property_id)
-          WHERE annual = false AND deleted_at IS NULL
-        DO UPDATE SET ${updates.join(", ")}
-        RETURNING *
-      ;`,
-      values,
-    });
-    return results.rows[0];
+    const [record] = await upsertRecords(client, [property], false);
+    return record;
   });
 }
 
-async function findAll() {
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM real_estate_properties
-      WHERE deleted_at IS NULL
-      ORDER BY year DESC, physical_registration, ctm
-    ;`,
+// `query`: page, page_size, sort, direction, search, year e annual.
+async function list(query = {}) {
+  const conditions = ["deleted_at IS NULL"];
+  if (query.year !== undefined) {
+    conditions.push(["year = ?", parseIntegerParam("year", query.year)]);
+  }
+  if (query.annual !== undefined) {
+    conditions.push(["annual = ?", query.annual === "true"]);
+  }
+
+  const page = await findPage({
+    from: "real_estate_properties",
+    conditions,
+    searchColumns: [
+      "id",
+      "physical_property_id",
+      "physical_registration",
+      "ctm",
+    ],
+    sortColumns: Object.fromEntries(
+      WRITABLE_FIELDS.map((field) => [field, field]),
+    ),
+    defaultOrder: "year DESC, physical_registration, ctm, id",
+    query,
   });
-  return results.rows;
+  const years = await database.query(
+    "SELECT DISTINCT year FROM real_estate_properties WHERE deleted_at IS NULL ORDER BY year DESC;",
+  );
+  return { ...page, years: years.rows.map((row) => row.year) };
 }
 
 async function findOneById(id) {
-  assertRecordId(id, {
-    message: "O imóvel informado não foi encontrado.",
-    action: "Verifique o ID e tente novamente.",
-  });
-
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM real_estate_properties
-      WHERE id = $1 AND deleted_at IS NULL
-      LIMIT 1
-    ;`,
-    values: [id],
-  });
-  if (!results.rowCount) {
-    throw new NotFoundError({
-      message: "O imóvel informado não foi encontrado.",
-      action: "Verifique o ID e tente novamente.",
-    });
-  }
-  return results.rows[0];
+  return findRecordById("real_estate_properties", id, NOT_FOUND_MESSAGE);
 }
 
 async function update(id, inputValues) {
-  assertRecordId(id, {
-    message: "O imóvel informado não foi encontrado.",
-    action: "Verifique o ID e tente novamente.",
-  });
-
-  const property = validateInput(inputValues);
-  if (
-    property.ideal_fraction === null &&
-    !Object.hasOwn(property, "land_area")
-  ) {
-    property.ideal_fraction = undefined;
-  } else {
-    applyIdealFractionDefault(property);
+  const property = applyIdealFractionDefault(validateInput(inputValues));
+  // Fração limpa sem enviar a área: volta a valer a área já cadastrada.
+  if (property.ideal_fraction === null) {
+    property.ideal_fraction = (await findOneById(id)).land_area;
   }
-  const columns = getColumns(property);
-  if (!columns.length) {
-    throw new ValidationError({
-      message: "Nenhum dado foi informado para atualização.",
-      action: "Informe ao menos um campo que deseja alterar.",
-    });
-  }
-  const values = columns
-    .filter(
-      (field) =>
-        field !== "ideal_fraction" || property.ideal_fraction !== undefined,
-    )
-    .map((field) => property[field]);
-  let parameterIndex = 2;
-  const setClauses = columns.map((field) => {
-    if (field === "ideal_fraction" && property.ideal_fraction === undefined) {
-      return "ideal_fraction = land_area";
-    }
-    return field + " = $" + parameterIndex++;
-  });
-  const results = await database.query({
-    text: `
-      UPDATE real_estate_properties
-      SET ${setClauses.join(", ")}, updated_at = timezone('utc', now())
-      WHERE id = $1 AND deleted_at IS NULL
-      RETURNING *
-    ;`,
-    values: [id, ...values],
-  });
-  if (!results.rowCount) {
-    throw new NotFoundError({
-      message: "O imóvel informado não foi encontrado.",
-      action: "Atualize a lista e tente novamente.",
-    });
-  }
-  return results.rows[0];
+  return updateRecord(
+    "real_estate_properties",
+    id,
+    property,
+    NOT_FOUND_MESSAGE,
+  );
 }
 
-async function deleteProperty(id, client = database) {
-  assertRecordId(id, {
-    message: "O imóvel informado não foi encontrado.",
-    action: "Verifique o ID e tente novamente.",
-  });
-
-  const results = await client.query({
-    text: `
-      UPDATE real_estate_properties
-      SET deleted_at = timezone('utc', now()),
-          updated_at = timezone('utc', now())
-      WHERE id = $1 AND deleted_at IS NULL
-      RETURNING *
-    ;`,
-    values: [id],
-  });
-  if (!results.rowCount) {
-    throw new NotFoundError({
-      message: "O imóvel informado não foi encontrado.",
-      action: "Atualize a lista e tente novamente.",
-    });
-  }
-  return results.rows[0];
+async function deleteProperty(id) {
+  return softDeleteRecord("real_estate_properties", id, NOT_FOUND_MESSAGE);
 }
 
 async function deleteMany(ids) {
@@ -432,12 +264,7 @@ function prepareBulkRecords(inputValues) {
   const properties = inputValues.map((input) => {
     const property = applyIdealFractionDefault(
       validateInput(input, {
-        requiredFields: [
-          "year",
-          ...Object.entries(FIELD_RULES)
-            .filter(([, rule]) => rule.required)
-            .map(([field]) => field),
-        ],
+        requiredFields: ["year", ...REQUIRED_FIELDS],
       }),
     );
     if (!Object.hasOwn(property, "annual")) {
@@ -470,24 +297,28 @@ function prepareBulkRecords(inputValues) {
   return properties;
 }
 
-async function persistBulkRecords(
-  client,
-  properties,
-  overwriteExisting,
-  returnRecords = true,
-) {
+async function persistBulkRecords(client, properties, overwriteExisting) {
   const annual = properties[0].annual;
   await client.query(
     "LOCK TABLE real_estate_properties IN SHARE ROW EXCLUSIVE MODE;",
   );
   if (!annual) {
+    const current = await client.query(
+      "SELECT COUNT(*)::int AS total FROM real_estate_properties WHERE annual = false AND deleted_at IS NULL;",
+    );
+    const { total } = current.rows[0];
+    if (total && !overwriteExisting) {
+      throw new ConflictError({
+        message: `Esta importação substitui todo o cadastro atualizado: os ${total} imóvel(is) atuais serão excluídos e entrarão os ${properties.length} do arquivo.`,
+        action:
+          "Escolha Continuar para substituir o cadastro ou Cancelar para interromper a importação.",
+      });
+    }
     await client.query(
       "DELETE FROM real_estate_properties WHERE annual = false;",
     );
-    return insertManyRecords(client, properties, {
-      annual: false,
-      returnRecords,
-    });
+    await upsertRecords(client, properties, false);
+    return;
   }
   const existing = await client.query({
     text: "SELECT year, physical_property_id FROM real_estate_properties WHERE annual = true AND deleted_at IS NULL AND (year, physical_property_id) IN (SELECT * FROM unnest($1::integer[], $2::integer[])) ORDER BY year, physical_property_id;",
@@ -506,14 +337,7 @@ async function persistBulkRecords(
         "Escolha Continuar para atualizar os existentes ou Cancelar para interromper a importação.",
     });
   }
-  return insertManyRecords(client, properties, { annual: true, returnRecords });
-}
-
-async function createMany(inputValues, { overwriteExisting = false } = {}) {
-  const properties = prepareBulkRecords(inputValues);
-  return database.transaction((client) =>
-    persistBulkRecords(client, properties, overwriteExisting),
-  );
+  await upsertRecords(client, properties, true);
 }
 
 const MAX_IMPORT_CHUNKS = 1000;
@@ -654,17 +478,12 @@ async function finalizeImport({ importId, userId, overwriteExisting = false }) {
     }
     const records = chunks.flatMap((chunk) => chunk.records);
     const properties = prepareBulkRecords(records);
-    const importedCount = await persistBulkRecords(
-      client,
-      properties,
-      overwriteExisting,
-      false,
-    );
+    await persistBulkRecords(client, properties, overwriteExisting);
     await client.query(
       "DELETE FROM real_estate_property_imports WHERE id = $1;",
       [importId],
     );
-    return { importedCount };
+    return { importedCount: properties.length };
   });
 }
 
@@ -728,12 +547,11 @@ const realEstateProperty = {
   create,
   findByPhysicalPropertyIdAndYear,
   findByCtmAndYear,
-  createMany,
   createImport,
   addImportChunk,
   finalizeImport,
   cancelImport,
-  findAll,
+  list,
   findOneById,
   update,
   delete: deleteProperty,

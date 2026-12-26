@@ -135,6 +135,25 @@ describe("DELETE /api/v1/admin/features/[id]", () => {
       expect(updatedUser.features).not.toContain(createdFeature.name);
     });
 
+    test("Rejeitando a exclusão de uma feature da qual o login depende", async () => {
+      const { sessionObject } = await createPrivilegedSession();
+      const loginFeature = await feature.findOneByName("create:session");
+      expect(loginFeature.is_protected).toBe(false);
+
+      const response = await fetch(featureUrl(loginFeature.id), {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${sessionObject.token}`,
+        },
+      });
+
+      expect(response.status).toBe(400);
+      expect((await feature.findOneById(loginFeature.id)).name).toBe(
+        "create:session",
+      );
+    });
+
     test("Com ID inexistente", async () => {
       const { sessionObject } = await createPrivilegedSession();
 

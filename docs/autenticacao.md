@@ -68,7 +68,7 @@ Uma conta recém-criada recebe somente a feature:
 ["read:activation_token"]
 ```
 
-O endpoint cria um token de ativação e envia um e-mail com um link. A resposta de cadastro não inclui e-mail nem hash da senha; contém `id`, `username`, `features`, `created_at` e `updated_at`.
+O endpoint cria um token de ativação e envia um e-mail com um link. A resposta de cadastro não inclui e-mail nem hash da senha; contém `id`, `username`, `created_at` e `updated_at`.
 
 ### 2. Token de ativação
 
@@ -86,10 +86,20 @@ O endpoint `PATCH /api/v1/activations/{token_id}` valida o token, ativa a conta 
 A ativação substitui as permissões iniciais pelas features padrão de uma conta ativa:
 
 ```json
-["create:session", "read:session", "update:user"]
+[
+  "create:session",
+  "read:session",
+  "update:user",
+  "read:pocket_collection",
+  "update:pocket_collection",
+  "create:character",
+  "read:character",
+  "update:character",
+  "delete:character"
+]
 ```
 
-Assim, a conta pode iniciar sessões, consultar a própria sessão autenticada e atualizar os próprios dados. Permissões administrativas não são concedidas automaticamente.
+Assim, a conta pode iniciar sessões, atualizar os próprios dados, usar a coleção do Pokémon TCG Pocket e salvar personagens. A lista fica em `ACTIVE_USER_FEATURES` (`configs/features.js`). Permissões administrativas não são concedidas automaticamente.
 
 ## Recuperação de senha
 
@@ -101,6 +111,24 @@ Fluxo para quem esqueceu a senha, no mesmo modelo da ativação de cadastro:
 4. Em uma única transação, o token é consumido, a senha é trocada e **todas as sessões da conta são encerradas**. Se a senha for inválida, nada é gravado e o link continua utilizável.
 
 As permissões `create:password_reset` e `update:password_reset` pertencem ao visitante padrão (como `create:user`); quem já está logado altera a senha pelo perfil e é redirecionado para lá.
+
+## Troca de e-mail e de senha
+
+- Na própria conta, trocar o e-mail ou a senha exige a senha atual (`current_password` em `PATCH /api/v1/users/{username}`).
+- A troca de senha encerra as outras sessões da conta; a sessão que fez a troca continua ativa.
+- O novo e-mail só passa a valer depois de confirmado: a pessoa recebe um link em `/perfil/confirmar-email/{token_id}` no novo endereço, e `PATCH /api/v1/email-changes/{token_id}` conclui a troca. Quem tem o link está autorizado; não é preciso estar logado.
+- Um administrador só troca o e-mail ou a senha de outra conta se tiver todas as features privilegiadas dela (`authorization.canChangeCredentials`). Assim, ninguém assume uma conta com mais poder que a própria.
+
+## Limite de tentativas
+
+Contado no banco (tabela `rate_limits`) por `controller.limitRequests`. Acima do limite, a API responde `429 QuotaExceededError` com o cabeçalho `Retry-After`.
+
+| Rota                                      | Limite por IP                                  |
+| ----------------------------------------- | ---------------------------------------------- |
+| `POST /sessions`                          | 50 a cada 15 minutos, e 10 para o mesmo e-mail |
+| `POST /users`                             | 20 por hora                                    |
+| `POST /password-resets`                   | 10 por hora                                    |
+| `POST /usage/events`, `/usage/characters` | 120 por minuto, somando as duas                |
 
 ## Login
 
@@ -121,8 +149,8 @@ Credenciais incorretas retornam `401 UnauthorizedError` com a mesma mensagem, in
 | ------------ | ----------------------------------------------------------------- |
 | Token        | 48 bytes aleatórios, representados por 96 caracteres hexadecimais |
 | Validade     | 30 dias                                                           |
-| Persistência | Tabela `sessions`                                                 |
-| Validação    | Token correspondente e `expires_at > NOW()`                       |
+| Persistência | Tabela `sessions`, só com o SHA-256 do token                      |
+| Validação    | Resumo correspondente e `expires_at > NOW()`                      |
 | Renovação    | `GET /api/v1/user` renova a validade para mais 30 dias            |
 | Encerramento | `DELETE /api/v1/sessions` antecipa a expiração da sessão          |
 
@@ -193,7 +221,7 @@ O catálogo de features fica na tabela `features` (criado pelas migrations e edi
 | Conta ativada                       | `create:session`, `read:session`, `update:user`, `read/update:pocket_collection`, `create/read/update/delete:character` |
 | Conta privilegiada                  | Features adicionais atribuídas explicitamente                                                                           |
 
-As features da conta ativada ficam em `ACTIVE_USER_FEATURES` (`models/activation.js`). Ao incluir uma feature ali, crie também uma migration que a conceda a quem já está ativado (veja `grant-default-features-to-active-users`).
+As features da conta ativada ficam em `ACTIVE_USER_FEATURES` (`configs/features.js`). Ao incluir uma feature ali, crie também uma migration que a conceda a quem já está ativado (veja `grant-default-features-to-active-users`). As features desse arquivo não podem ser renomeadas nem excluídas em `/admin/features`: sem elas, ninguém mais entra.
 
 A lista de features de um usuário pode ser alterada pelo model `user.setFeatures` ou ampliada por `user.addFeatures`. A concessão de permissões é feita no painel administrativo (`PATCH /admin/users/{username}` com `update:user:features`) ou por migration. Os endpoints de `/admin/features` gerenciam o catálogo e exigem features próprias; nenhum deles é público.
 
@@ -234,7 +262,6 @@ O desbanimento remove `banned_at` e registra o evento, mas não reativa sessões
 
 ## Cuidados e limitações conhecidas
 
-- Não há _rate limiting_ para tentativas de login.
 - As senhas devem ter de 16 a 64 caracteres, com pelo menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial. Termos comuns conhecidos também são rejeitados.
 - A validação estrutural do corpo ainda não é uniforme em todos os endpoints. O login e a atualização de usuário retornam `400 ValidationError` para corpo ausente ou que não seja objeto; já `POST /api/v1/users` não verifica explicitamente um corpo de nível superior `null` ou ausente antes de acessar suas propriedades, o que pode resultar em `500`.
 - O e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.

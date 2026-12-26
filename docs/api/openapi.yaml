@@ -207,7 +207,6 @@ paths:
               example:
                 id: 5c5b0c0e-2f6e-4a39-9a4a-0d0d9d0a6f10
                 username: jhow
-                features: [read:activation_token]
                 created_at: "2026-11-16T13:06:00.000Z"
                 updated_at: "2026-11-16T13:06:00.000Z"
         "400":
@@ -216,6 +215,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -251,6 +252,10 @@ paths:
         e password. Campos adicionais/protegidos e corpos que não sejam
         objetos retornam ValidationError (400). Apenas os campos enviados
         são alterados. A resposta é a representação pública do usuário.
+        Na própria conta, email e password exigem current_password; trocar a
+        senha encerra as outras sessões; o novo e-mail só vale depois de
+        confirmado em /api/v1/email-changes/{token_id}. Para trocar e-mail ou
+        senha de outra conta, é preciso ter todas as features privilegiadas dela.
       x-required-feature: update:user
       requestBody:
         required: true
@@ -286,32 +291,30 @@ paths:
       operationId: searchAdminUsers
       summary: Lista ou pesquisa usuários para administração
       description: |
-        Exige sessão válida e a feature read:user:others.
-        Sem `search`, lista todas as contas em ordem de username (é o que a
-        tela de administração usa, com filtro e paginação no navegador). Com
-        `search`, pesquisa por trecho de username, nome ou e-mail, sem
-        diferenciar maiúsculas de minúsculas, e retorna até dez resultados.
-        Pode incluir a própria conta do administrador e nunca inclui hash de senha.
+        Exige sessão válida e a feature read:user:others. Pesquisa no nome de
+        usuário, no nome e no e-mail e nunca inclui hash de senha.
       x-required-feature: read:user:others
       security:
         - SessionCookie: []
       parameters:
-        - name: search
-          in: query
-          required: false
-          description: Trecho do nome, nome de usuário ou e-mail; mínimo de dois caracteres. Omita para listar todas as contas.
-          schema:
-            type: string
-            minLength: 2
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Search"
       responses:
         "200":
-          description: Usuários encontrados (todos, quando não há `search`).
+          description: Página de usuários.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/AdminUser"
+                type: object
+                required: [records, total, page]
+                properties:
+                  records:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminUser"
+                  total: { type: integer }
+                  page: { type: integer }
         "400":
           $ref: "#/components/responses/Validation"
         "401":
@@ -545,39 +548,59 @@ paths:
       x-required-feature: read:audit
       security:
         - SessionCookie: []
+      parameters:
+        - name: action
+          in: query
+          schema: { type: string, enum: [ban, unban] }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/Direction"
       responses:
         "200":
           description: Eventos de auditoria.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: object
-                  required:
-                    [
-                      id,
-                      action,
-                      username,
-                      email,
-                      account_created_at,
-                      created_at,
-                      is_currently_banned,
-                    ]
-                  properties:
-                    id: { type: string, format: uuid }
-                    user_id: { type: [string, "null"], format: uuid }
-                    actor_user_id: { type: [string, "null"], format: uuid }
-                    action: { type: string, enum: [ban, unban] }
-                    username: { type: string }
-                    email: { type: string, format: email }
-                    account_created_at: { type: string, format: date-time }
-                    actor_username: { type: [string, "null"] }
-                    actor_email: { type: [string, "null"], format: email }
-                    created_at: { type: string, format: date-time }
-                    is_currently_banned: { type: boolean }
-                    current_banned_at:
-                      { type: [string, "null"], format: date-time }
+                type: object
+                required: [records, total, page]
+                properties:
+                  records:
+                    type: array
+                    items:
+                      type: object
+                      required:
+                        [
+                          id,
+                          action,
+                          username,
+                          email,
+                          account_created_at,
+                          created_at,
+                          is_currently_banned,
+                        ]
+                      properties:
+                        id: { type: string, format: uuid }
+                        user_id: { type: [string, "null"], format: uuid }
+                        actor_user_id: { type: [string, "null"], format: uuid }
+                        action: { type: string, enum: [ban, unban] }
+                        username: { type: string }
+                        email: { type: string, format: email }
+                        account_created_at: { type: string, format: date-time }
+                        actor_username: { type: [string, "null"] }
+                        actor_email: { type: [string, "null"], format: email }
+                        created_at: { type: string, format: date-time }
+                        is_currently_banned: { type: boolean }
+                        current_banned_at:
+                          { type: [string, "null"], format: date-time }
+                  total: { type: integer }
+                  page: { type: integer }
+                  summary:
+                    type: object
+                    description: Totais de todos os eventos, sem os filtros.
+        "400":
+          $ref: "#/components/responses/Validation"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -944,6 +967,42 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/v1/email-changes/{token_id}:
+    parameters:
+      - name: token_id
+        in: path
+        required: true
+        description: UUID do token enviado ao novo e-mail.
+        schema:
+          type: string
+          format: uuid
+    patch:
+      tags: [Users]
+      operationId: confirmEmailChange
+      summary: Confirma a troca de e-mail
+      description: Não exige login; a posse do link é a autorização. O link vale por 30 minutos e só pode ser usado uma vez.
+      responses:
+        "200":
+          description: E-mail trocado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  confirmed: { type: boolean }
+        "400":
+          $ref: "#/components/responses/Validation"
+        "404":
+          description: Token inexistente, expirado ou já utilizado.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/v1/password-resets:
     post:
       tags: [PasswordResets]
@@ -986,6 +1045,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -1122,6 +1183,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
     delete:
@@ -1812,15 +1875,38 @@ paths:
       x-required-feature: read:real_estate_property
       security:
         - SessionCookie: []
+      parameters:
+        - name: year
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 9999 }
+        - name: annual
+          in: query
+          schema: { type: boolean }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/Direction"
       responses:
         "200":
           description: Imóveis.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/RealEstateProperty"
+                type: object
+                required: [records, total, page]
+                properties:
+                  records:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/RealEstateProperty"
+                  total: { type: integer }
+                  page: { type: integer }
+                  years:
+                    type: array
+                    items: { type: integer }
+        "400":
+          $ref: "#/components/responses/Validation"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -1964,53 +2050,6 @@ paths:
           $ref: "#/components/responses/InternalServerError"
 
   /api/v1/admin/real-estate-properties/bulk:
-    post:
-      tags: [RealEstateProperties]
-      operationId: createRealEstateProperties
-      summary: Cadastra vários imóveis
-      description: |
-        Até 100.000 registros, todos com o mesmo valor de annual. Com registros já existentes para o mesmo ano e código físico, responde 409, a menos que overwriteExisting seja true (nesse caso os existentes são atualizados).
-      x-required-feature: create:real_estate_property
-      security:
-        - SessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [records]
-              properties:
-                records:
-                  type: array
-                  minItems: 1
-                  items:
-                    $ref: "#/components/schemas/RealEstatePropertyInput"
-                overwriteExisting:
-                  type: boolean
-                  default: false
-      responses:
-        "201":
-          description: Imóveis gravados.
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/RealEstateProperty"
-        "400":
-          $ref: "#/components/responses/Validation"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "405":
-          $ref: "#/components/responses/MethodNotAllowed"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-
     delete:
       tags: [RealEstateProperties]
       operationId: deleteRealEstateProperties
@@ -2249,15 +2288,35 @@ paths:
       x-required-feature: read:certificate
       security:
         - SessionCookie: []
+      parameters:
+        - name: year
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 9999 }
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PageSize"
+        - $ref: "#/components/parameters/Search"
+        - $ref: "#/components/parameters/Sort"
+        - $ref: "#/components/parameters/Direction"
       responses:
         "200":
           description: Certidões.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Certificate"
+                type: object
+                required: [records, total, page]
+                properties:
+                  records:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Certificate"
+                  total: { type: integer }
+                  page: { type: integer }
+                  years:
+                    type: array
+                    items: { type: integer }
+        "400":
+          $ref: "#/components/responses/Validation"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2379,7 +2438,8 @@ paths:
       operationId: updateCertificate
       summary: Atualiza uma certidão
       description: |
-        Exige update:certificate ou update:certificate:others.
+        Exige update:certificate ou update:certificate:others. Os dados do
+        imóvel e os valores calculados não mudam depois da emissão.
       x-required-feature: update:certificate
       security:
         - SessionCookie: []
@@ -2388,7 +2448,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CertificateInput"
+              $ref: "#/components/schemas/CertificateUpdate"
       responses:
         "200":
           description: Certidão atualizada.
@@ -2631,6 +2691,8 @@ paths:
           $ref: "#/components/responses/Validation"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -2657,6 +2719,8 @@ paths:
                   recorded: { type: boolean, example: true }
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
 
@@ -2747,6 +2811,28 @@ components:
         type: string
       example: no-store, no-cache, max-age=0, must-revalidate
   parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: page_size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 500, default: 10 }
+    Search:
+      name: search
+      in: query
+      description: Trecho a procurar, sem diferenciar maiúsculas nem acentos.
+      schema: { type: string }
+    Sort:
+      name: sort
+      in: query
+      description: Coluna da ordenação; coluna desconhecida responde 400.
+      schema: { type: string }
+    Direction:
+      name: direction
+      in: query
+      schema: { type: string, enum: [asc, desc], default: asc }
     Username:
       name: username
       in: path
@@ -2927,6 +3013,9 @@ components:
             1 maiúscula, 1 número e 1 caractere especial. Termos comuns
             conhecidos como password, admin, qwerty, letmein e welcome são
             rejeitados.
+        current_password:
+          type: string
+          description: Senha atual; obrigatória para trocar e-mail ou senha da própria conta.
         profile_photo:
           type: string
           maxLength: 2800000
@@ -2959,7 +3048,7 @@ components:
           description: Data URL de imagem JPEG, PNG ou WebP estática, até 2 MB e dimensões entre 128 e 2048 pixels.
     PublicUser:
       type: object
-      required: [id, username, features, created_at, updated_at]
+      required: [id, username, created_at, updated_at]
       properties:
         id:
           type: string
@@ -2967,6 +3056,7 @@ components:
         username:
           type: string
         features:
+          description: Só aparece para o próprio usuário e para a administração.
           type: array
           items:
             type: string
@@ -3273,7 +3363,6 @@ components:
         updated_at: { type: string, format: date-time }
     CertificateInput:
       type: object
-      description: No PATCH, apenas os campos enviados são alterados e os campos obrigatórios deixam de ser exigidos.
       required:
         [
           applicant_name,
@@ -3320,6 +3409,16 @@ components:
             default: true,
             description: "Só no POST: true usa o cadastro atualizado; false, o lançamento anual.",
           }
+    CertificateUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        applicant_name: { type: string, maxLength: 150 }
+        purpose: { type: string, maxLength: 50 }
+        protocol_number: { type: [integer, "null"] }
+        protocol_year: { type: [integer, "null"], minimum: 1900, maximum: 9999 }
+        observations: { type: [string, "null"], maxLength: 150 }
+        validity_days: { type: integer, minimum: 1 }
     Certificate:
       type: object
       properties:
@@ -3630,6 +3729,12 @@ components:
             status_code:
               const: 500
   responses:
+    TooManyRequests:
+      description: Limite de tentativas atingido; Retry-After traz a espera em segundos.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/QuotaExceededError"
     Validation:
       description: Dados inválidos ou duplicados.
       content:
