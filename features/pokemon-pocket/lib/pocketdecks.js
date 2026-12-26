@@ -5,7 +5,7 @@ import { ServiceError } from "@/infra/errors.js";
 export const POCKETDECKS_BASE_URL =
   "https://raw.githubusercontent.com/PocketDecks/pokemon-tcg-pocket-cards/refs/heads/main";
 export const POCKETDECKS_EXPANSIONS_URL = `${POCKETDECKS_BASE_URL}/data/v5/expansions.min.json`;
-const REQUEST_TIMEOUT_IN_MILLISECONDS = 20000;
+const REQUEST_TIMEOUT_IN_MILLISECONDS = 5000;
 const SHARED_PACK_PATTERN = /^shared\(.*\)$/i;
 
 export function getCollectionUrl(setId) {

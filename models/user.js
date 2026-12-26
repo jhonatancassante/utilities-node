@@ -372,14 +372,7 @@ function pickUpdatableFields(
 
     throw new ValidationError({
       message: `${message}.`,
-      action: (() => {
-        const fields = [
-          ...UPDATABLE_FIELDS,
-          ...(allowPosition ? ["position"] : []),
-          ...(allowFeatures ? ["features"] : []),
-        ];
-        return `Envie apenas ${fields.slice(0, -1).join(", ")} e ${fields.at(-1)}.`;
-      })(),
+      action: `Envie apenas ${updatableFields.slice(0, -1).join(", ")} e ${updatableFields.at(-1)}.`,
     });
   }
 
