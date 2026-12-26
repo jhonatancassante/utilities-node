@@ -1,21 +1,6 @@
-import {
-  filterBySearch,
-  matchesSearch,
-  normalizeSearchText,
-} from "@/lib/client/search.js";
+import { filterBySearch, matchesSearch } from "@/lib/client/search.js";
 
 describe("lib/client/search.js", () => {
-  describe(".normalizeSearchText()", () => {
-    test("Com acentos e maiúsculas", () => {
-      expect(normalizeSearchText("Ação Rápida")).toBe("acao rapida");
-    });
-
-    test("Sem texto", () => {
-      expect(normalizeSearchText(undefined)).toBe("");
-      expect(normalizeSearchText(null)).toBe("");
-    });
-  });
-
   describe(".matchesSearch()", () => {
     const fields = ["jhonatan", "Jhonatan Cassante", "contato@exemplo.com"];
 

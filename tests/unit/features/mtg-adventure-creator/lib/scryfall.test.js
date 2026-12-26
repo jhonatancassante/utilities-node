@@ -1,57 +1,37 @@
+import { jest } from "@jest/globals";
+
 import {
-  ADVENTURE_SLOTS,
   buildScryfallQuery,
+  getAdventureCards,
   getCardImageUris,
   normalizeScryfallCard,
 } from "@/features/mtg-adventure-creator/lib/scryfall.js";
 
-describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
-  describe("ADVENTURE_SLOTS", () => {
-    it("define os cinco papéis na ordem da aventura", () => {
-      expect(ADVENTURE_SLOTS.map((slot) => slot.id)).toEqual([
-        "problem",
-        "setting",
-        "solution",
-        "helper",
-        "antagonist",
-      ]);
-    });
-  });
+const SLOT = { id: "problem", query: "(t:creature OR t:enchantment)" };
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
   describe(".buildScryfallQuery()", () => {
-    it("filtra o problema por criatura ou encantamento e idioma", () => {
-      expect(buildScryfallQuery(ADVENTURE_SLOTS[0], "pt")).toBe(
+    test("Combina o filtro do papel com o idioma", () => {
+      expect(buildScryfallQuery(SLOT, "pt")).toBe(
         "(t:creature OR t:enchantment) lang:pt",
       );
     });
 
-    it("filtra o cenário por terreno e exclui terrenos básicos", () => {
-      expect(buildScryfallQuery(ADVENTURE_SLOTS[1], "pt")).toBe(
-        "t:land -t:basic lang:pt",
-      );
-    });
-
-    it("filtra a solução por artefato ou feitiço", () => {
-      expect(buildScryfallQuery(ADVENTURE_SLOTS[2], "pt")).toBe(
-        "(t:artifact OR t:sorcery) lang:pt",
-      );
-    });
-
-    it("filtra ajudante e antagonista como criaturas", () => {
+    test("Exclui cartas já escolhidas pelo identificador Oracle e ignora os vazios", () => {
       expect(
-        ADVENTURE_SLOTS.slice(3).every((slot) => slot.query === "t:creature"),
-      ).toBe(true);
-    });
-
-    it("exclui cartas já escolhidas pelo identificador Oracle", () => {
-      expect(
-        buildScryfallQuery(ADVENTURE_SLOTS[3], "en", ["oracle-1", "oracle-2"]),
-      ).toBe("t:creature lang:en -oracleid:oracle-1 -oracleid:oracle-2");
+        buildScryfallQuery(SLOT, "en", ["oracle-1", undefined, "oracle-2"]),
+      ).toBe(
+        "(t:creature OR t:enchantment) lang:en -oracleid:oracle-1 -oracleid:oracle-2",
+      );
     });
   });
 
   describe(".getCardImageUris()", () => {
-    it("usa as imagens da primeira face quando a carta tem duas faces", () => {
+    test("Usa as imagens da primeira face quando a carta tem duas faces", () => {
       const imageUris = { large: "https://example.com/card.jpg" };
       const card = {
         card_faces: [{ image_uris: imageUris }, { image_uris: {} }],
@@ -62,7 +42,7 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
   });
 
   describe(".normalizeScryfallCard()", () => {
-    it("preserva o texto de ambientação da carta", () => {
+    test("Preserva o texto de ambientação da carta", () => {
       const card = {
         id: "card-id",
         oracle_id: "oracle-id",
@@ -76,12 +56,12 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
         },
       };
 
-      expect(normalizeScryfallCard(card, ADVENTURE_SLOTS[0]).flavorText).toBe(
+      expect(normalizeScryfallCard(card, SLOT).flavorText).toBe(
         "Xorns are native to the Elemental Plane of Earth.",
       );
     });
 
-    it("combina o texto de ambientação das faces de uma carta dupla", () => {
+    test("Combina o texto de ambientação das faces de uma carta dupla", () => {
       const card = {
         id: "card-id",
         oracle_id: "oracle-id",
@@ -98,12 +78,12 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
         },
       };
 
-      expect(normalizeScryfallCard(card, ADVENTURE_SLOTS[0]).flavorText).toBe(
+      expect(normalizeScryfallCard(card, SLOT).flavorText).toBe(
         "Flavor text from the front.\n\nFlavor text from the back.",
       );
     });
 
-    it("não inventa texto de ambientação quando a carta não possui um", () => {
+    test("Não inventa texto de ambientação quando a carta não possui um", () => {
       const card = {
         id: "card-id",
         oracle_id: "oracle-id",
@@ -116,12 +96,10 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
         },
       };
 
-      expect(
-        normalizeScryfallCard(card, ADVENTURE_SLOTS[0]).flavorText,
-      ).toBeUndefined();
+      expect(normalizeScryfallCard(card, SLOT).flavorText).toBeUndefined();
     });
 
-    it("prioriza nome e tipo impressos na edição localizada", () => {
+    test("Prioriza nome e tipo impressos na edição localizada", () => {
       const card = {
         id: "card-id",
         oracle_id: "oracle-id",
@@ -138,7 +116,7 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
         },
       };
 
-      expect(normalizeScryfallCard(card, ADVENTURE_SLOTS[0])).toMatchObject({
+      expect(normalizeScryfallCard(card, SLOT)).toMatchObject({
         name: "Nome em português",
         typeLine: "Criatura",
         language: "pt",
@@ -146,7 +124,7 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
       });
     });
 
-    it("prioriza a imagem WebP grid", () => {
+    test("Prioriza a imagem WebP grid", () => {
       const card = {
         id: "card-id",
         name: "WebP Card",
@@ -158,13 +136,13 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
         },
       };
 
-      expect(normalizeScryfallCard(card, ADVENTURE_SLOTS[0])).toMatchObject({
+      expect(normalizeScryfallCard(card, SLOT)).toMatchObject({
         thumbnailImage: "https://example.com/card-thumb.webp",
         expandedImage: "https://example.com/card-grid.webp",
       });
     });
 
-    it("usa a imagem WebP thumb quando grid não está disponível", () => {
+    test("Usa a imagem WebP thumb quando grid não está disponível", () => {
       const card = {
         id: "card-id",
         name: "Fallback Card",
@@ -175,13 +153,13 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
         },
       };
 
-      expect(normalizeScryfallCard(card, ADVENTURE_SLOTS[0])).toMatchObject({
+      expect(normalizeScryfallCard(card, SLOT)).toMatchObject({
         thumbnailImage: "https://example.com/card-thumb.webp",
         expandedImage: "https://example.com/card-thumb.webp",
       });
     });
 
-    it("informa quando a carta não possui imagens WebP", () => {
+    test("Informa quando a carta não possui imagens WebP", () => {
       const card = {
         id: "card-id",
         name: "Card without WebP",
@@ -193,9 +171,60 @@ describe("features/mtg-adventure-creator/lib/scryfall.js", () => {
         },
       };
 
-      expect(() => normalizeScryfallCard(card, ADVENTURE_SLOTS[0])).toThrow(
+      expect(() => normalizeScryfallCard(card, SLOT)).toThrow(
         "A Scryfall não retornou uma imagem para esta carta.",
       );
+    });
+  });
+
+  describe(".getAdventureCards()", () => {
+    const readQuery = (url) => new URL(url).searchParams.get("q");
+
+    test("Sem carta em português, busca em inglês e não repete cartas", async () => {
+      let count = 0;
+      const fetchMock = jest
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (url) => {
+          if (count === 0 && readQuery(url).includes("lang:pt")) {
+            return { ok: false, status: 404 };
+          }
+          count += 1;
+          return {
+            ok: true,
+            json: async () => ({
+              id: `card-${count}`,
+              oracle_id: `oracle-${count}`,
+              name: `Carta ${count}`,
+              image_uris: { grid: "https://example.com/card.webp" },
+            }),
+          };
+        });
+
+      const cards = await getAdventureCards();
+
+      expect(cards.map((card) => card.id)).toEqual([
+        "card-1",
+        "card-2",
+        "card-3",
+        "card-4",
+        "card-5",
+      ]);
+      const queries = fetchMock.mock.calls.map(([url]) => readQuery(url));
+      expect(queries).toHaveLength(6);
+      expect(queries[1]).toContain("lang:en");
+      expect(queries[2]).toContain("lang:pt -oracleid:oracle-1");
+      expect(queries.at(-1)).toContain(
+        "-oracleid:oracle-1 -oracleid:oracle-2 -oracleid:oracle-3 -oracleid:oracle-4",
+      );
+    });
+
+    test("Com a Scryfall fora do ar, não tenta em inglês", async () => {
+      const fetchMock = jest
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue({ ok: false, status: 503 });
+
+      await expect(getAdventureCards()).rejects.toMatchObject({ status: 503 });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });
 });

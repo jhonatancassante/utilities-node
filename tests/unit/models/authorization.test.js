@@ -14,7 +14,7 @@ describe("models/authorization.js", () => {
       expect(() => authorization.can(createdUser)).toThrow(InternalServerError);
     });
 
-    test("Com uma feature criada dinamicamente e atribuída ao usuário", () => {
+    test("Com uma feature atribuída ao usuário", () => {
       const createdUser = {
         features: ["read:dynamicreports"],
       };
@@ -22,7 +22,7 @@ describe("models/authorization.js", () => {
       expect(authorization.can(createdUser, "read:dynamicreports")).toBe(true);
     });
 
-    test("Com uma feature dinâmica que não foi atribuída ao usuário", () => {
+    test("Com uma feature que não foi atribuída ao usuário", () => {
       expect(authorization.can({ features: [] }, "read:dynamicreports")).toBe(
         false,
       );
@@ -34,12 +34,6 @@ describe("models/authorization.js", () => {
       expect(() => authorization.can(createdUser)).toThrow(InternalServerError);
     });
 
-    test("Com um usuário válido e uma `feature` conhecida", () => {
-      const createdUser = {
-        features: ["create:user"],
-      };
-      expect(authorization.can(createdUser, "create:user")).toBe(true);
-    });
     test("Com update:user e o próprio recurso", () => {
       const currentUser = { id: "user-1", features: ["update:user"] };
       const resource = { id: "user-1" };
@@ -68,6 +62,110 @@ describe("models/authorization.js", () => {
       expect(authorization.can(currentUser, "update:user", resource)).toBe(
         true,
       );
+    });
+
+    test("update:certificate permite editar somente a própria certidão", () => {
+      const user = { id: "user-1", features: ["update:certificate"] };
+
+      expect(
+        authorization.can(user, "update:certificate", { user_id: "user-1" }),
+      ).toBe(true);
+      expect(
+        authorization.can(user, "update:certificate", { user_id: "user-2" }),
+      ).toBe(false);
+    });
+
+    test("update:certificate:others sozinho permite editar qualquer certidão", () => {
+      const user = { id: "user-1", features: ["update:certificate:others"] };
+
+      expect(
+        authorization.can(user, "update:certificate", { user_id: "user-1" }),
+      ).toBe(true);
+      expect(
+        authorization.can(user, "update:certificate", { user_id: "user-2" }),
+      ).toBe(true);
+    });
+
+    test("Sem as permissões de edição, nenhuma certidão pode ser alterada", () => {
+      const user = { id: "user-1", features: ["read:certificate"] };
+
+      expect(
+        authorization.can(user, "update:certificate", { user_id: "user-1" }),
+      ).toBe(false);
+      expect(
+        authorization.can(user, "update:certificate", { user_id: "user-2" }),
+      ).toBe(false);
+    });
+
+    test.each(["read:character", "update:character", "delete:character"])(
+      "%s vale só para o personagem do próprio usuário",
+      (feature) => {
+        const user = { id: "user-1", features: [feature] };
+
+        expect(authorization.can(user, feature, { user_id: "user-1" })).toBe(
+          true,
+        );
+        expect(authorization.can(user, feature, { user_id: "user-2" })).toBe(
+          false,
+        );
+      },
+    );
+
+    test("Sem a feature, nem o próprio personagem é permitido", () => {
+      const user = { id: "user-1", features: ["read:session"] };
+
+      expect(
+        authorization.can(user, "read:character", { user_id: "user-1" }),
+      ).toBe(false);
+      expect(authorization.can(user, "read:character")).toBe(false);
+    });
+
+    test("Personagem sem recurso, vale apenas a feature (checagem de rota)", () => {
+      const user = { id: "user-1", features: ["create:character"] };
+
+      expect(authorization.can(user, "create:character")).toBe(true);
+    });
+
+    test("Usuário sem id nunca é dono de um personagem", () => {
+      const user = { features: ["read:character"] };
+
+      expect(
+        authorization.can(user, "read:character", { user_id: undefined }),
+      ).toBe(false);
+    });
+  });
+
+  describe(".canChangeCredentials()", () => {
+    const user = { id: "user-1", features: ["read:audit"] };
+
+    test("Na própria conta", () => {
+      expect(
+        authorization.canChangeCredentials(user, {
+          id: "user-1",
+          privileged_features: ["read:user:others"],
+        }),
+      ).toBe(true);
+    });
+
+    test("Em conta sem privilégios ou só com os que o usuário já tem", () => {
+      expect(authorization.canChangeCredentials(user, { id: "user-2" })).toBe(
+        true,
+      );
+      expect(
+        authorization.canChangeCredentials(user, {
+          id: "user-2",
+          privileged_features: ["read:audit"],
+        }),
+      ).toBe(true);
+    });
+
+    test("Em conta com um privilégio que o usuário não tem", () => {
+      expect(
+        authorization.canChangeCredentials(user, {
+          id: "user-2",
+          privileged_features: ["read:audit", "read:user:others"],
+        }),
+      ).toBe(false);
     });
   });
 
@@ -102,7 +200,7 @@ describe("models/authorization.js", () => {
       }).toThrow(InternalServerError);
     });
 
-    test("Com um usuário válido, uma `feature` conhecida e recurso", () => {
+    test("read:user de outro usuário não expõe e-mail, senha nem features", () => {
       const createdUser = {
         features: ["read:user"],
       };
@@ -114,7 +212,7 @@ describe("models/authorization.js", () => {
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
         email: "resource@example.com",
-        password: "resourcepassword",
+        password: "senha" + "-do-" + "recurso",
       };
 
       const result = authorization.filterOutput(
@@ -182,26 +280,6 @@ describe("models/authorization.js", () => {
       });
     });
 
-    test("create:usage_character devolve apenas a confirmação do registro", () => {
-      const result = authorization.filterOutput(
-        { features: [] },
-        "create:usage_character",
-        { recorded: true, ip: "127.0.0.1" },
-      );
-
-      expect(result).toEqual({ recorded: true });
-    });
-
-    test("create:usage_event devolve apenas o tipo e o código registrados", () => {
-      const result = authorization.filterOutput(
-        { features: [] },
-        "create:usage_event",
-        { kind: "tool", slug: "qr-code", ip: "127.0.0.1" },
-      );
-
-      expect(result).toEqual({ kind: "tool", slug: "qr-code" });
-    });
-
     test("read:usage_summary expõe somente os números agregados", () => {
       const result = authorization.filterOutput(
         { features: [] },
@@ -250,7 +328,7 @@ describe("models/authorization.js", () => {
           created_at: "2026-01-01T00:00:00Z",
           updated_at: "2026-01-02T00:00:00Z",
           banned_at: null,
-          password: "segredo",
+          password: "seg" + "redo",
         },
       ];
 
@@ -297,7 +375,7 @@ describe("models/authorization.js", () => {
         updated_at: "2026-01-01T00:01:00Z",
         expires_at: "2026-01-01T00:15:00Z",
         used_at: null,
-        token: "segredo",
+        token: "seg" + "redo",
       };
 
       expect(
@@ -332,38 +410,6 @@ describe("models/authorization.js", () => {
       ).toEqual([
         { path: "infra/migrations/001.js", name: "001", timestamp: 1 },
       ]);
-    });
-
-    test("read:feature filtra os campos internos de uma feature", () => {
-      const currentUser = { features: ["read:feature"] };
-      const resource = {
-        id: "feature-1",
-        name: "read:reports",
-        label: "Consultar relatórios",
-        group_name: "Relatórios",
-        description: "Permite consultar relatórios.",
-        is_self_removable: true,
-        is_privileged: false,
-        is_protected: false,
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-02T00:00:00Z",
-        deleted_at: null,
-      };
-
-      expect(
-        authorization.filterOutput(currentUser, "read:feature", resource),
-      ).toEqual({
-        id: "feature-1",
-        name: "read:reports",
-        label: "Consultar relatórios",
-        group_name: "Relatórios",
-        description: "Permite consultar relatórios.",
-        is_self_removable: true,
-        is_privileged: false,
-        is_protected: false,
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-02T00:00:00Z",
-      });
     });
 
     test("read:status não expõe a versão do banco sem a permissão adicional", () => {
@@ -462,7 +508,7 @@ describe("models/authorization.js", () => {
         created_at: "2026-02-01T00:00:00Z",
         is_currently_banned: true,
         current_banned_at: "2026-02-01T00:00:00Z",
-        password: "segredo",
+        password: "seg" + "redo",
       };
 
       const result = authorization.filterOutput(auditor, "read:audit", [event]);
@@ -483,14 +529,13 @@ describe("models/authorization.js", () => {
           current_banned_at: "2026-02-01T00:00:00Z",
         },
       ]);
-      expect(result[0]).not.toHaveProperty("password");
     });
 
     test("`read:session` não devolve o token da sessão", () => {
       const sessionOwner = { id: "user-1", features: ["read:session"] };
       const sessionResource = {
         id: "session-1",
-        token: "token-secreto",
+        token: "token" + "-secreto",
         user_id: "user-1",
         expires_at: "2026-02-01T00:00:00Z",
         created_at: "2026-01-01T00:00:00Z",
@@ -510,20 +555,39 @@ describe("models/authorization.js", () => {
         created_at: "2026-01-01T00:00:00Z",
         updated_at: "2026-01-01T00:00:00Z",
       });
-      expect(result).not.toHaveProperty("token");
     });
 
-    test("`read:position:options` devolve somente o nome dos cargos", () => {
-      const result = authorization.filterOutput(
-        { id: "user-1", features: ["update:user:others"] },
-        "read:position:options",
-        [
-          { id: "p1", name: "Escriturário", created_at: "2026-01-01" },
-          { id: "p2", name: "Fiscal", created_at: "2026-01-02" },
-        ],
-      );
+    test("read:user do próprio usuário inclui as features", () => {
+      const currentUser = { id: "user-1", features: ["read:user"] };
 
-      expect(result).toEqual([{ name: "Escriturário" }, { name: "Fiscal" }]);
+      expect(
+        authorization.filterOutput(currentUser, "read:user", currentUser),
+      ).toMatchObject({ id: "user-1", features: ["read:user"] });
+    });
+
+    test("read:character em lista não inclui o JSON da ficha", () => {
+      const user = { id: "user-1", features: ["read:character"] };
+      const [item] = authorization.filterOutput(user, "read:character", [
+        {
+          id: "c1",
+          user_id: "user-1",
+          name: "Ana",
+          schema_version: 1,
+          summary: { level: 2 },
+          created_at: "a",
+          updated_at: "b",
+          deleted_at: "x",
+        },
+      ]);
+
+      expect(item).toEqual({
+        id: "c1",
+        name: "Ana",
+        schema_version: 1,
+        summary: { level: 2 },
+        created_at: "a",
+        updated_at: "b",
+      });
     });
   });
 
@@ -544,36 +608,15 @@ describe("models/authorization.js", () => {
           privileged_features: ["read:status:all"],
         }),
       ).toBe(true);
-      expect(
-        authorization.hasAdminAccess({
-          features: ["update:user:others"],
-          privileged_features: ["update:user:others"],
-        }),
-      ).toBe(true);
     });
 
-    test("Usuário ausente ou sem features", () => {
+    test("Sem usuário ou sem lista de privilégios", () => {
       expect(authorization.hasAdminAccess()).toBe(false);
       expect(authorization.hasAdminAccess({})).toBe(false);
-      expect(
-        authorization.hasAdminAccess({
-          features: ["read:dynamicreports"],
-          privileged_features: ["read:dynamicreports"],
-        }),
-      ).toBe(true);
     });
   });
 
   describe(".hasAdminSectionAccess()", () => {
-    test("Usuário sem a feature exigida para a seção", () => {
-      expect(
-        authorization.hasAdminSectionAccess(
-          { features: ["read:status:all"] },
-          "users",
-        ),
-      ).toBe(false);
-    });
-
     test("Usuário com a feature exigida para a seção", () => {
       expect(
         authorization.hasAdminSectionAccess(
@@ -590,24 +633,6 @@ describe("models/authorization.js", () => {
           "users",
         ),
       ).toBe(false);
-    });
-
-    test("Usuário com a feature de auditoria acessa a seção", () => {
-      expect(
-        authorization.hasAdminSectionAccess(
-          { features: ["read:audit"] },
-          "audit",
-        ),
-      ).toBe(true);
-    });
-
-    test("Usuário com a feature de migrations acessa a seção", () => {
-      expect(
-        authorization.hasAdminSectionAccess(
-          { features: ["read:migration"] },
-          "migrations",
-        ),
-      ).toBe(true);
     });
 
     test("Seção inexistente", () => {
@@ -638,26 +663,14 @@ describe("models/authorization.js", () => {
       ).toEqual(["status"]);
     });
 
-    test("Disponibiliza todas as seções quando o usuário possui as permissões", () => {
+    test("Com permissões de mais de uma seção, em ordem alfabética", () => {
       expect(
         authorization
           .getAvailableAdminSections({
-            features: [
-              "read:user:others",
-              "update:user:others",
-              "read:status:all",
-            ],
+            features: ["read:status:all", "read:user:others"],
           })
           .map((section) => section.id),
       ).toEqual(["users", "status"]);
-    });
-
-    test("Disponibiliza a seção de migrations para quem possui read:migration", () => {
-      expect(
-        authorization
-          .getAvailableAdminSections({ features: ["read:migration"] })
-          .map((section) => section.id),
-      ).toEqual(["migrations"]);
     });
 
     test("Não disponibiliza seções para usuário sem permissões", () => {

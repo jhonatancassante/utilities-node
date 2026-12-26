@@ -72,7 +72,7 @@ describe("lib/server/ttl-cache.js", () => {
       expect(await cache.get(loader)).toBe("valor");
     });
 
-    test("clear() descarta o valor guardado", async () => {
+    test("Clear() descarta o valor guardado", async () => {
       const cache = createTtlCache({ ttlInMilliseconds: 1000 });
       const loader = jest.fn().mockResolvedValue("valor");
 

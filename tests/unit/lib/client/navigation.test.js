@@ -1,6 +1,6 @@
 import { jest } from "@jest/globals";
 
-import { FALLBACK_PATH, goBack } from "@/lib/client/navigation.js";
+import { goBack } from "@/lib/client/navigation.js";
 
 function createRouter() {
   return { back: jest.fn(), push: jest.fn() };
@@ -20,12 +20,8 @@ describe("lib/client/navigation.js", () => {
       const router = createRouter();
 
       expect(goBack(router, 1)).toBe("fallback");
-      expect(router.push).toHaveBeenCalledWith(FALLBACK_PATH);
+      expect(router.push).toHaveBeenCalledWith("/");
       expect(router.back).not.toHaveBeenCalled();
-    });
-
-    test("Com a página inicial como destino de segurança", () => {
-      expect(FALLBACK_PATH).toBe("/");
     });
   });
 });

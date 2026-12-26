@@ -3,7 +3,11 @@ import crypto from "node:crypto";
 import { jest } from "@jest/globals";
 
 import database from "@/infra/database.js";
-import { BannedUserError, UnauthorizedError } from "@/infra/errors.js";
+import {
+  BannedUserError,
+  TimedOutUserError,
+  UnauthorizedError,
+} from "@/infra/errors.js";
 import session from "@/models/session.js";
 
 function sha256(text) {
@@ -47,16 +51,16 @@ describe("models/session.js", () => {
       expect(expiresAt).toEqual(new Date("2026-01-31T00:00:00.000Z"));
     });
 
-    test("Rejeita a criação de sessão para usuário banido", async () => {
-      const querySpy = jest.fn().mockResolvedValue({
-        rows: [{ banned_at: new Date() }],
-        rowCount: 1,
-      });
+    test.each([
+      ["banido", { banned_at: new Date() }, BannedUserError],
+      ["suspenso", { timeout_active: true }, TimedOutUserError],
+    ])("Rejeita a criação de sessão para usuário %s", async (_, row, error) => {
+      const querySpy = jest
+        .fn()
+        .mockResolvedValue({ rows: [row], rowCount: 1 });
       mockTransaction(querySpy);
 
-      await expect(session.create("user-1")).rejects.toBeInstanceOf(
-        BannedUserError,
-      );
+      await expect(session.create("user-1")).rejects.toBeInstanceOf(error);
 
       expect(querySpy).toHaveBeenCalledTimes(1);
     });
@@ -120,11 +124,13 @@ describe("models/session.js", () => {
       ]);
     });
 
-    test("Não renova sessão de usuário banido", async () => {
-      const querySpy = jest.fn().mockResolvedValue({
-        rows: [{ banned_at: new Date() }],
-        rowCount: 1,
-      });
+    test.each([
+      ["banido", { banned_at: new Date() }],
+      ["suspenso", { timeout_active: true }],
+    ])("Não renova sessão de usuário %s", async (_, row) => {
+      const querySpy = jest
+        .fn()
+        .mockResolvedValue({ rows: [row], rowCount: 1 });
       mockTransaction(querySpy);
 
       await expect(session.renew("s1")).rejects.toThrow(
@@ -159,6 +165,18 @@ describe("models/session.js", () => {
       expect(expiredSessions).toEqual([{ id: "s1" }, { id: "s2" }]);
       const [query] = client.query.mock.calls[0];
       expect(query.text).toContain("expires_at - interval '1 year'");
+      expect(query.values).toEqual(["user-1"]);
+    });
+
+    test("Cancela os links e códigos pendentes na mesma transação", async () => {
+      const client = { query: jest.fn().mockResolvedValue({ rows: [] }) };
+
+      await session.expireAllByUserId("user-1", client);
+
+      const [query] = client.query.mock.calls[1];
+      expect(query.text).toContain("DELETE FROM user_email_change_tokens");
+      expect(query.text).toContain("DELETE FROM login_codes");
+      expect(query.text).toContain("user_password_reset_tokens");
       expect(query.values).toEqual(["user-1"]);
     });
   });

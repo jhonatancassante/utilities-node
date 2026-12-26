@@ -1,5 +1,6 @@
 import { jest } from "@jest/globals";
 
+import { ANONYMOUS_USER_FEATURES } from "@/configs/features.js";
 import controller from "@/infra/controller.js";
 import {
   ConfigurationError,
@@ -8,6 +9,7 @@ import {
   UnauthorizedError,
   ValidationError,
 } from "@/infra/errors.js";
+import rateLimit from "@/models/rate-limit.js";
 import session from "@/models/session.js";
 import user from "@/models/user.js";
 
@@ -27,6 +29,32 @@ describe("infra/controller.js", () => {
       expect(() =>
         controller.createController({ GET: () => {} }, { middlewares: ["x"] }),
       ).toThrow(ConfigurationError);
+    });
+
+    test("Com erro inesperado, responde 500 sem expor a causa", async () => {
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      const response = {
+        setHeader: jest.fn(),
+        status: jest.fn().mockReturnThis(),
+        json: jest.fn(),
+      };
+      const handler = controller.createController({
+        GET: () => {
+          throw new Error("detalhe interno");
+        },
+      });
+
+      await handler({ method: "GET", url: "/" }, response);
+
+      expect(response.status).toHaveBeenCalledWith(500);
+      expect(
+        JSON.parse(JSON.stringify(response.json.mock.calls[0][0])),
+      ).toEqual({
+        name: "InternalServerError",
+        message: "Um erro interno não esperado aconteceu.",
+        action: "Entre em contato com o suporte.",
+        status_code: 500,
+      });
     });
   });
 
@@ -68,13 +96,7 @@ describe("infra/controller.js", () => {
 
       await controller.injectAnonymousOrUser(request, createResponse(), next);
 
-      expect(request.context.user.features).toEqual([
-        "create:session",
-        "create:user",
-        "read:activation_token",
-        "create:password_reset",
-        "update:password_reset",
-      ]);
+      expect(request.context.user.features).toEqual(ANONYMOUS_USER_FEATURES);
       expect(next).toHaveBeenCalledTimes(1);
     });
 
@@ -208,6 +230,48 @@ describe("infra/controller.js", () => {
           next,
         ),
       ).toThrow(ForbiddenError);
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+
+  describe(".limitRequests()", () => {
+    const limits = { limit: 5, windowInSeconds: 60 };
+
+    test("Conta as tentativas por IP e pelo texto tirado do pedido", async () => {
+      const consumeSpy = jest.spyOn(rateLimit, "consume").mockResolvedValue();
+      const next = jest.fn();
+
+      await controller.limitRequests("login", {
+        ...limits,
+        by: (request) => request.body.email,
+      })(
+        {
+          headers: { "x-real-ip": "203.0.113.1" },
+          body: { email: "a@example.com" },
+        },
+        {},
+        next,
+      );
+
+      expect(consumeSpy).toHaveBeenCalledWith(
+        "login:203.0.113.1:a@example.com",
+        limits,
+      );
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+
+    test("Acima do limite, não chama next()", async () => {
+      const exceeded = new Error("limite");
+      jest.spyOn(rateLimit, "consume").mockRejectedValue(exceeded);
+      const next = jest.fn();
+
+      await expect(
+        controller.limitRequests("login", limits)(
+          { headers: {}, socket: { remoteAddress: "203.0.113.2" } },
+          {},
+          next,
+        ),
+      ).rejects.toBe(exceeded);
       expect(next).not.toHaveBeenCalled();
     });
   });

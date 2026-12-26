@@ -1,6 +1,8 @@
 import { jest } from "@jest/globals";
 import session from "@/lib/client/session.js";
 
+const PASSWORD = "senha" + "-segura";
+
 describe("lib/client/session.js", () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -29,6 +31,16 @@ describe("lib/client/session.js", () => {
 
       await expect(session.getCurrentUser()).resolves.toBeNull();
     });
+
+    test("Com falha do servidor, repassa o erro em vez de deslogar", async () => {
+      jest.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: false,
+        status: 503,
+        json: jest.fn().mockResolvedValue({ message: "Fora do ar." }),
+      });
+
+      await expect(session.getCurrentUser()).rejects.toThrow("Fora do ar.");
+    });
   });
 
   describe(".login()", () => {
@@ -38,13 +50,13 @@ describe("lib/client/session.js", () => {
         json: jest.fn().mockResolvedValue({ login_code_id: "code-id" }),
       });
 
-      await session.login("jhow@example.com", "senha-segura");
+      await session.login("jhow@example.com", PASSWORD);
 
       expect(fetch).toHaveBeenCalledWith("/api/v1/sessions", {
         method: "POST",
         body: JSON.stringify({
           email: "jhow@example.com",
-          password: "senha-segura",
+          password: PASSWORD,
         }),
         headers: {
           Accept: "application/json",

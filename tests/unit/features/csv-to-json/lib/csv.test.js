@@ -48,13 +48,6 @@ describe("features/csv-to-json/lib/csv.js", () => {
       ]);
     });
 
-    test("Interpreta arquivos separados por tabulação", () => {
-      const result = parseCsv("nome\tidade\nAna\t30", "\t");
-
-      expect(result.fields).toEqual(["nome", "idade"]);
-      expect(result.data).toEqual([{ nome: "Ana", idade: "30" }]);
-    });
-
     test("Ignora linhas vazias", () => {
       const result = parseCsv("nome;idade\nAna;30\n\n");
 

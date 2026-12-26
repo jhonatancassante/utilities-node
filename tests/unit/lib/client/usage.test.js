@@ -77,18 +77,24 @@ describe("lib/client/usage.js", () => {
       expect(fetch).toHaveBeenCalledTimes(1);
     });
 
-    test("Ignora falhas de rede", async () => {
-      globalThis.window = createWindow();
-      fetch.mockRejectedValue(new Error("offline"));
-
-      expect(() => trackUsage("tool", "qr-code")).not.toThrow();
-      await Promise.resolve();
-    });
-
     test("Não faz nada fora do navegador", () => {
       trackUsage("tool", "qr-code");
 
       expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("Ignora falhas de rede", async () => {
+      globalThis.window = createWindow();
+      fetch.mockRejectedValue(new Error("offline"));
+      const onUnhandled = jest.fn();
+      process.once("unhandledRejection", onUnhandled);
+
+      trackUsage("tool", "qr-code");
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      process.off("unhandledRejection", onUnhandled);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(onUnhandled).not.toHaveBeenCalled();
     });
   });
 
@@ -122,18 +128,24 @@ describe("lib/client/usage.js", () => {
       expect(fetch).not.toHaveBeenCalled();
     });
 
-    test("Ignora falhas de rede", async () => {
-      globalThis.window = createWindow();
-      fetch.mockRejectedValue(new Error("offline"));
-
-      expect(() => trackCharacterCreated()).not.toThrow();
-      await Promise.resolve();
-    });
-
     test("Não faz nada fora do navegador", () => {
       trackCharacterCreated();
 
       expect(fetch).not.toHaveBeenCalled();
+    });
+
+    test("Ignora falhas de rede", async () => {
+      globalThis.window = createWindow();
+      fetch.mockRejectedValue(new Error("offline"));
+      const onUnhandled = jest.fn();
+      process.once("unhandledRejection", onUnhandled);
+
+      trackCharacterCreated();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      process.off("unhandledRejection", onUnhandled);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(onUnhandled).not.toHaveBeenCalled();
     });
   });
 });

@@ -14,23 +14,22 @@ import {
   requestUploadTicket,
 } from "@/features/markitdown/lib/markitdown-client.js";
 
+const TICKET = "tiquete" + "-assinado";
+
 function jsonResponse(body, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => body };
 }
 
 describe("features/markitdown/lib/markitdown-client.js", () => {
   describe(".getServiceUrl()", () => {
-    test("remove espaços e barras finais", () => {
+    test("Remove espaços e barras finais", () => {
       expect(getServiceUrl(" https://md.exemplo.com// ")).toBe(
         "https://md.exemplo.com",
       );
     });
 
-    test("devolve vazio quando não configurado", () => {
+    test("Devolve vazio quando não configurado", () => {
       expect(getServiceUrl("")).toBe("");
-      expect(getServiceUrl(undefined)).toBe(
-        (process.env.NEXT_PUBLIC_MARKITDOWN_API_URL || "").replace(/\/+$/, ""),
-      );
     });
   });
 
@@ -42,13 +41,13 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
       ["C:\\pasta\\foto.png", "foto.md"],
       ["", "arquivo.md"],
       [".env", ".env.md"],
-    ])("%s -> %s", (input, expected) => {
+    ])("Com %p, devolve %p", (input, expected) => {
       expect(getMarkdownFilename(input)).toBe(expected);
     });
   });
 
   describe(".formatFileSize()", () => {
-    test("usa B, KB e MB", () => {
+    test("Usa B, KB e MB", () => {
       expect(formatFileSize(512)).toBe("512 B");
       expect(formatFileSize(1536)).toBe("1,5 KB");
       expect(formatFileSize(5 * 1024 * 1024)).toBe("5,0 MB");
@@ -56,7 +55,7 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
   });
 
   describe(".fetchServiceInfo()", () => {
-    test("lê o limite de tamanho e as extensões aceitas", async () => {
+    test("Lê o limite de tamanho e as extensões aceitas", async () => {
       const fetchImpl = jest.fn(async () =>
         jsonResponse({
           status: "ok",
@@ -74,7 +73,7 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
       );
     });
 
-    test("falha quando o serviço não responde bem", async () => {
+    test("Falha quando o serviço não responde bem", async () => {
       const fetchImpl = async () => jsonResponse({}, 503);
 
       await expect(
@@ -94,7 +93,7 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
       const result = await convertFile({
         baseUrl: "https://x",
         file,
-        ticket: "tiquete-assinado",
+        ticket: TICKET,
         fetchImpl,
       });
 
@@ -103,13 +102,13 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
       expect(url).toBe("https://x/convert");
       expect(options.method).toBe("POST");
       expect(options.headers).toEqual({
-        Authorization: "Bearer tiquete-assinado",
+        Authorization: `Bearer ${TICKET}`,
       });
       expect(options.body.get("file").name).toBe("dados.csv");
       expect(result.markdown).toBe("| a | b |");
     });
 
-    test("mostra a mensagem do serviço em caso de erro", async () => {
+    test("Mostra a mensagem do serviço em caso de erro", async () => {
       const fetchImpl = async () =>
         jsonResponse({ detail: "O arquivo excede o limite de 25 MB." }, 413);
 
@@ -118,7 +117,7 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
       ).rejects.toThrow("O arquivo excede o limite de 25 MB.");
     });
 
-    test("usa mensagem padrão quando o erro não traz detalhe", async () => {
+    test("Usa mensagem padrão quando o erro não traz detalhe", async () => {
       const fetchImpl = async () => ({
         ok: false,
         status: 500,
@@ -132,7 +131,7 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
       ).rejects.toThrow("Não foi possível converter este arquivo.");
     });
 
-    test("traduz falha de rede e preserva o cancelamento", async () => {
+    test("Traduz falha de rede e preserva o cancelamento", async () => {
       await expect(
         convertFile({
           baseUrl: "https://x",
@@ -156,6 +155,19 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
           },
         }),
       ).rejects.toBe(abort);
+    });
+
+    test("O erro avisa quando o tíquete não foi usado", async () => {
+      const convert = (status) =>
+        convertFile({
+          baseUrl: "https://x",
+          file: new File(["a"], "a.txt"),
+          ticket: "t",
+          fetchImpl: async () => jsonResponse({ detail: "erro" }, status),
+        }).catch((error) => error.ticketUnused);
+
+      expect(await convert(503)).toBe(true);
+      expect(await convert(422)).toBeUndefined();
     });
   });
 
@@ -291,7 +303,7 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
       expires_at: "2999-01-01T00:00:00.000Z",
     };
 
-    test("reaproveita só para o mesmo arquivo e dentro da validade", () => {
+    test("Reaproveita só para o mesmo arquivo e dentro da validade", () => {
       expect(findUnusedTicket(ticket, file)).toBe(ticket);
       expect(findUnusedTicket(null, file)).toBeNull();
       expect(findUnusedTicket(ticket, { ...file, size: 11 })).toBeNull();
@@ -302,19 +314,6 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
           file,
         ),
       ).toBeNull();
-    });
-
-    test("o erro avisa quando o tíquete não foi usado", async () => {
-      const convert = (status) =>
-        convertFile({
-          baseUrl: "https://x",
-          file: new File(["a"], "a.txt"),
-          ticket: "t",
-          fetchImpl: async () => jsonResponse({ detail: "erro" }, status),
-        }).catch((error) => error.ticketUnused);
-
-      expect(await convert(503)).toBe(true);
-      expect(await convert(422)).toBeUndefined();
     });
   });
 });

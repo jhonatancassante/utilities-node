@@ -39,7 +39,7 @@ describe("features/certificates/services/calculators/calculate-simple.js", () =>
       [0.1 + 0.2, 0.3],
       [0, 0],
       [9999999999.985, 9999999999.99],
-    ])("arredonda %s para %s", (value, expected) => {
+    ])("Arredonda %s para %s", (value, expected) => {
       expect(roundMoney(value)).toBe(expected);
     });
   });
@@ -138,6 +138,61 @@ describe("features/certificates/services/calculators/calculate-simple.js", () =>
         ),
       ).toThrow(
         "O valor venal do terreno para o setor 1 não está cadastrado em 2026.",
+      );
+    });
+
+    test("Calculando terreno e construção, com arredondamento em centavos", () => {
+      const property = {
+        land_sector: "1",
+        ideal_fraction: 10.02,
+        built_area: 100,
+        construction_type: 10,
+        points: 50,
+      };
+      const assessedValues = {
+        sector_1: 170.75,
+        residential_medium: 1000.01,
+        residential_regular: 900,
+      };
+
+      expect(calculateSimple(property, assessedValues, 2026)).toEqual({
+        land_value: 1710.92,
+        building_value: 100001,
+        total_value: 101711.92,
+      });
+      expect(
+        calculateSimple(property, assessedValues, 2015).building_value,
+      ).toBe(90000);
+    });
+
+    test.each([
+      [
+        "setor desconhecido",
+        { land_sector: "99" },
+        "O setor do terreno não possui uma coluna de valor venal correspondente.",
+      ],
+      [
+        "tipo de construção desconhecido",
+        { construction_type: 99 },
+        "O tipo de construção do imóvel não possui uma classificação válida.",
+      ],
+      [
+        "valor da construção não cadastrado",
+        {},
+        "O valor venal da construção (residential_medium) não está cadastrado em 2026.",
+      ],
+    ])("Rejeitando cálculo com %s", (_, changes, message) => {
+      const property = {
+        land_sector: "1",
+        ideal_fraction: 0.5,
+        built_area: 100,
+        construction_type: 10,
+        points: 50,
+        ...changes,
+      };
+
+      expect(() => calculateSimple(property, { sector_1: 200 }, 2026)).toThrow(
+        message,
       );
     });
   });

@@ -147,12 +147,6 @@ def test_arquivo_sem_extensao_e_recusado(client):
     assert post(client, "semextensao", b"ola").status_code == 422
 
 
-def test_audio_nao_e_suportado(client):
-    response = post(client, "musica.mp3", b"ID3" + bytes(300), "audio/mpeg")
-
-    assert response.status_code == 422
-
-
 def test_limite_de_recursos_do_markitdown_retorna_422():
     class ResourceLimitExceeded(Exception):
         pass
@@ -166,3 +160,15 @@ def test_limite_de_recursos_do_markitdown_retorna_422():
 
     assert response.status_code == 422
     assert "grande ou complexo demais" in response.json()["detail"]
+
+
+def test_falha_inesperada_nao_expoe_o_erro_interno():
+    class ConversorComDefeito:
+        def convert_stream(self, *args, **kwargs):
+            raise ValueError("detalhe interno")
+
+    client = TestClient(create_app(make_settings(), ConversorComDefeito()))
+    response = post(client, "a.txt", b"ola")
+
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Falha inesperada ao converter o arquivo."}

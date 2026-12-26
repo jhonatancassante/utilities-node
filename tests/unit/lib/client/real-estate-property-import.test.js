@@ -32,46 +32,56 @@ function mockApi({ finalizeStatuses }) {
 }
 
 describe("lib/client/real-estate-property-import.js", () => {
-  test("Divide os registros sem perder nem ultrapassar o limite", () => {
-    const records = Array.from({ length: 30 }, (_, id) => ({
-      id,
-      text: "á".repeat(50_000),
-    }));
-    const chunks = splitIntoChunks(records);
+  describe(".splitIntoChunks()", () => {
+    test("Divide os registros sem perder nem ultrapassar o limite", () => {
+      const records = Array.from({ length: 30 }, (_, id) => ({
+        id,
+        text: "á".repeat(50_000),
+      }));
+      const chunks = splitIntoChunks(records);
 
-    expect(chunks.flat()).toEqual(records);
-    expect(chunks.length).toBeGreaterThan(1);
-    for (const chunk of chunks) {
-      expect(Buffer.byteLength(JSON.stringify(chunk))).toBeLessThanOrEqual(
-        750 * 1024,
+      expect(chunks.flat()).toEqual(records);
+      expect(chunks.length).toBeGreaterThan(1);
+      for (const chunk of chunks) {
+        expect(Buffer.byteLength(JSON.stringify(chunk))).toBeLessThanOrEqual(
+          750 * 1024,
+        );
+      }
+    });
+
+    test("Recusa um registro maior que um lote inteiro", () => {
+      expect(() => splitIntoChunks([{ text: "a".repeat(750 * 1024) }])).toThrow(
+        "Um registro excede o tamanho máximo permitido para um lote.",
       );
-    }
+    });
   });
 
-  test("Só substitui os imóveis existentes depois da confirmação", async () => {
-    const calls = mockApi({ finalizeStatuses: [409, 201] });
-    const confirmOverwrite = jest.fn().mockResolvedValue(true);
+  describe(".importProperties()", () => {
+    test("Só substitui os imóveis existentes depois da confirmação", async () => {
+      const calls = mockApi({ finalizeStatuses: [409, 201] });
+      const confirmOverwrite = jest.fn().mockResolvedValue(true);
 
-    await expect(
-      importProperties([{ id: 1 }], { confirmOverwrite }),
-    ).resolves.toBe(true);
-    expect(confirmOverwrite).toHaveBeenCalledWith("Já existem imóveis.");
-    expect(calls.slice(-3)).toEqual([
-      '{"overwriteExisting":false}',
-      "POST /imports/abc/finalize",
-      '{"overwriteExisting":true}',
-    ]);
-  });
+      await expect(
+        importProperties([{ id: 1 }], { confirmOverwrite }),
+      ).resolves.toBe(true);
+      expect(confirmOverwrite).toHaveBeenCalledWith("Já existem imóveis.");
+      expect(calls.slice(-3)).toEqual([
+        '{"overwriteExisting":false}',
+        "POST /imports/abc/finalize",
+        '{"overwriteExisting":true}',
+      ]);
+    });
 
-  test("Descarta a importação quando a pessoa desiste ou o servidor falha", async () => {
-    const refused = mockApi({ finalizeStatuses: [409] });
-    await expect(
-      importProperties([{ id: 1 }], { confirmOverwrite: async () => false }),
-    ).resolves.toBe(false);
-    expect(refused.at(-1)).toBe("DELETE /imports/abc");
+    test("Descarta a importação quando a pessoa desiste ou o servidor falha", async () => {
+      const refused = mockApi({ finalizeStatuses: [409] });
+      await expect(
+        importProperties([{ id: 1 }], { confirmOverwrite: async () => false }),
+      ).resolves.toBe(false);
+      expect(refused.at(-1)).toBe("DELETE /imports/abc");
 
-    const failed = mockApi({ finalizeStatuses: [503] });
-    await expect(importProperties([{ id: 1 }], {})).rejects.toThrow();
-    expect(failed.at(-1)).toBe("DELETE /imports/abc");
+      const failed = mockApi({ finalizeStatuses: [503] });
+      await expect(importProperties([{ id: 1 }], {})).rejects.toThrow();
+      expect(failed.at(-1)).toBe("DELETE /imports/abc");
+    });
   });
 });

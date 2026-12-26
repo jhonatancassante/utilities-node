@@ -1,6 +1,5 @@
 import {
   DEFAULT_MONTHLY_QUOTA_MB,
-  MAX_FILE_BYTES,
   getMonthlyQuotaBytes,
 } from "@/configs/markitdown.js";
 
@@ -26,15 +25,6 @@ describe("configs/markitdown.js", () => {
         DEFAULT_MONTHLY_QUOTA_MB * MEGABYTE,
       );
       expect(getMonthlyQuotaBytes("0")).toBe(
-        DEFAULT_MONTHLY_QUOTA_MB * MEGABYTE,
-      );
-    });
-  });
-
-  describe("MAX_FILE_BYTES", () => {
-    test("O arquivo máximo cabe na cota padrão", () => {
-      expect(MAX_FILE_BYTES).toBe(100 * MEGABYTE);
-      expect(MAX_FILE_BYTES).toBeLessThanOrEqual(
         DEFAULT_MONTHLY_QUOTA_MB * MEGABYTE,
       );
     });
