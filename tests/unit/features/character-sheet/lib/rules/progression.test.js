@@ -15,15 +15,38 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
       expect(getCharacterLevel(1000)).toBe(2);
       expect(getCharacterLevel(190000)).toBe(20);
     });
+
+    test("Com experiência negativa ou fracionada", () => {
+      for (const experience of [-1, 1.5]) {
+        expect(() => getCharacterLevel(experience)).toThrow(
+          "A experiência deve ser um número inteiro não negativo.",
+        );
+      }
+    });
   });
 
   describe(".getSkillTrainingBonus()", () => {
-    test("Calcula os bônus de perícia treinada e não treinada", () => {
-      expect(getSkillTrainingBonus(6)).toBe(2);
-      expect(getSkillTrainingBonus(7)).toBe(4);
-      expect(getSkillTrainingBonus(15)).toBe(6);
-      expect(getSkillLevelBonus(7)).toBe(3);
-      expect(getSkillLevelBonus(20)).toBe(10);
+    test("Muda no 7º e no 15º nível e recusa nível fora da faixa", () => {
+      expect([1, 6, 7, 14, 15, 20].map(getSkillTrainingBonus)).toEqual([
+        2, 2, 4, 4, 6, 6,
+      ]);
+      expect(() => getSkillTrainingBonus(21)).toThrow(
+        "O nível do personagem deve estar entre 1 e 20.",
+      );
+    });
+  });
+
+  describe(".getSkillLevelBonus()", () => {
+    test("É metade do nível, arredondada para baixo", () => {
+      expect([1, 7, 20].map(getSkillLevelBonus)).toEqual([0, 3, 10]);
+    });
+  });
+
+  describe(".getPaladinVirtueManaBonus()", () => {
+    test("Sem virtudes, com algumas e acima do máximo de cinco", () => {
+      expect(
+        [undefined, -1, 0, 2, 5, 6].map(getPaladinVirtueManaBonus),
+      ).toEqual([0, 0, 0, 3, 15, 15]);
     });
   });
 
@@ -78,26 +101,6 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
       expect(withClassPowerBonus.maximumMana).toBe(12);
     });
 
-    test("Soma o bônus de PM das Virtudes Paladinescas", () => {
-      expect([0, 1, 2, 3, 4, 5, 6].map(getPaladinVirtueManaBonus)).toEqual([
-        0, 1, 3, 6, 10, 15, 15,
-      ]);
-
-      const base = calculateMulticlassStats({
-        attributes: { constitution: 0, charisma: 2 },
-        classLevels: { paladin: 3 },
-        primaryClassId: "paladin",
-      });
-      const withVirtues = calculateMulticlassStats({
-        attributes: { constitution: 0, charisma: 2 },
-        classLevels: { paladin: 3 },
-        primaryClassId: "paladin",
-        additionalMana: getPaladinVirtueManaBonus(2),
-      });
-
-      expect(withVirtues.maximumMana - base.maximumMana).toBe(3);
-    });
-
     test("Calcula a Defesa de Nobre e Bucaneiro em multiclasse", () => {
       const nobleBuccaneer = calculateMulticlassStats({
         attributes: { constitution: 0, dexterity: 4, charisma: 3 },
@@ -127,7 +130,7 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
           primaryClassId: "arcanist",
           classChoices: { arcanist: { magicPath: "wizard" } },
         }),
-      ).toThrow();
+      ).toThrow("A soma dos níveis de classe deve estar entre 1 e 20.");
     });
 
     test("Rejeita níveis de classe negativos ou não inteiros", () => {
@@ -150,6 +153,27 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
         }),
       ).toThrow("Informe a classe em que o personagem começou.");
     });
+
+    test("Soma PV, PM e Defesa adicionais e os bônus dos poderes gerais", () => {
+      const statsWith = (extra) =>
+        calculateMulticlassStats({
+          attributes: { constitution: 1, dexterity: 1 },
+          classLevels: { warrior: 3, rogue: 2 },
+          primaryClassId: "warrior",
+          ...extra,
+        });
+      const base = statsWith({});
+      const improved = statsWith({
+        additionalHitPoints: 4,
+        additionalMana: 3,
+        otherDefense: 1,
+        generalPowerIds: ["vitalidade", "vontade-de-ferro", "esquiva"],
+      });
+
+      expect(improved.maximumHitPoints - base.maximumHitPoints).toBe(4 + 5);
+      expect(improved.maximumMana - base.maximumMana).toBe(3 + 2);
+      expect(improved.defense - base.defense).toBe(1 + 2);
+    });
   });
 
   describe(".getCharacterClassProgression()", () => {
@@ -170,7 +194,7 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
     test("Rejeita progressão acima do 20º nível total", () => {
       expect(() =>
         getCharacterClassProgression({ arcanist: 20, warrior: 1 }),
-      ).toThrow();
+      ).toThrow("A soma dos níveis de classe deve estar entre 1 e 20.");
     });
   });
 });

@@ -1,21 +1,14 @@
 import {
-  CRAFT_OPTIONS,
   craftMatches,
   getCraftName,
   normalizeCraftSpecialization,
   toCraftList,
+  toCraftSkillIds,
 } from "@/features/character-sheet/lib/rules/craft.js";
 
 describe("features/character-sheet/lib/rules/craft.js", () => {
-  describe("CRAFT_OPTIONS", () => {
-    test("Oferece os 20 ofícios da lista com ids únicos", () => {
-      expect(CRAFT_OPTIONS).toHaveLength(20);
-      expect(new Set(CRAFT_OPTIONS.map(({ id }) => id)).size).toBe(20);
-    });
-  });
-
   describe(".normalizeCraftSpecialization()", () => {
-    test("Converte nomes, apelidos antigos e acentos para o id canônico", () => {
+    test("Com nomes, apelidos antigos e acentos", () => {
       expect(normalizeCraftSpecialization(" Alquimista ")).toBe("alchemist");
       expect(normalizeCraftSpecialization("ALQUIMIA")).toBe("alchemist");
       expect(normalizeCraftSpecialization("Mineiro")).toBe("miner");
@@ -23,20 +16,20 @@ describe("features/character-sheet/lib/rules/craft.js", () => {
       expect(normalizeCraftSpecialization("armorer")).toBe("armorer");
     });
 
-    test("Mantém ofícios criados como texto normalizado", () => {
+    test("Com ofício criado pelo jogador", () => {
       expect(normalizeCraftSpecialization("  Cartógrafo ")).toBe("cartografo");
     });
   });
 
   describe(".getCraftName()", () => {
-    test("Usa o rótulo da lista ou o texto digitado", () => {
+    test("Com ofício da lista e com texto digitado", () => {
       expect(getCraftName("alchemist")).toBe("Alquimia");
       expect(getCraftName("Cartógrafo")).toBe("Cartógrafo");
     });
   });
 
   describe(".toCraftList()", () => {
-    test("Aceita lista, texto antigo e vazio", () => {
+    test("Com lista, texto antigo e vazio", () => {
       expect(toCraftList(["a", "b"])).toEqual(["a", "b"]);
       expect(toCraftList("armeiro")).toEqual(["armeiro"]);
       expect(toCraftList(undefined)).toEqual([]);
@@ -44,9 +37,18 @@ describe("features/character-sheet/lib/rules/craft.js", () => {
   });
 
   describe(".craftMatches()", () => {
-    test("Reconhece o id e variações dentro de textos maiores", () => {
+    test("Com o ofício dentro de um texto maior", () => {
       expect(craftMatches("Armeiro de Tamor", "armorer")).toBe(true);
       expect(craftMatches("pintor", "armorer")).toBe(false);
+    });
+  });
+
+  describe(".toCraftSkillIds()", () => {
+    test("Com ofícios repetidos, criados e vazios", () => {
+      expect(toCraftSkillIds(["Escriba", "scribe", "Cartógrafo", ""])).toEqual([
+        "craft-scribe",
+        "craft-cartografo",
+      ]);
     });
   });
 });

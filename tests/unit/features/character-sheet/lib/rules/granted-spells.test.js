@@ -1,15 +1,13 @@
+import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
 import {
-  getGrantedSpells,
   getGrantedSpellDifficulty,
+  getGrantedSpells,
 } from "@/features/character-sheet/lib/rules/granted-spells.js";
-import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
-import { buildKnownSpells } from "@/features/character-sheet/lib/sheet-view.js";
-import { atlasOrigins } from "@/features/character-sheet/lib/rules/data/books/atlas-de-arton/origins.js";
 
 describe("features/character-sheet/lib/rules/granted-spells.js", () => {
   describe(".getGrantedSpells()", () => {
-    test("Toda magia fixa das origens existe no catálogo", () => {
-      for (const origin of atlasOrigins.filter((o) => o.grantedSpells)) {
+    test("Com magias fixas de cada origem", () => {
+      for (const origin of specialOrigins.filter((o) => o.grantedSpells)) {
         const granted = getGrantedSpells({ originId: origin.id });
 
         expect(granted.map(({ spellId }) => spellId)).toEqual(
@@ -18,18 +16,7 @@ describe("features/character-sheet/lib/rules/granted-spells.js", () => {
       }
     });
 
-    test("Descendente Colleniano e Sábio Matemático listam as magias do livro", () => {
-      expect(
-        getGrantedSpells({ originId: "descendente-colleniano" })[0],
-      ).toMatchObject({ spellId: "visao-mistica", attribute: null });
-      expect(
-        getGrantedSpells({ originId: "sabio-matematico" }).map(
-          (s) => s.spellId,
-        ),
-      ).toEqual(["concentracao-de-combate", "orientacao"]);
-    });
-
-    test("Magias escolhidas: Estudante (Inteligência), De Outro Mundo e Tamalu (Sabedoria)", () => {
+    test("Com magia escolhida na origem", () => {
       expect(
         getGrantedSpells({
           originId: "estudante-da-academia",
@@ -61,31 +48,19 @@ describe("features/character-sheet/lib/rules/granted-spells.js", () => {
       ).toEqual([]);
     });
 
-    test("Duplo Feérico copiando Magias aprende uma magia e recebe +1 PM", () => {
-      const selections = {
-        featureClassId: "bard",
-        featureId: "spellcasting",
-        spellId: "alarme",
-      };
-
-      expect(
+    test("Com habilidade Magias copiada pelo Duplo Feérico", () => {
+      const copy = (featureClassId, featureId) =>
         getGrantedSpells({
           originId: "duplo-faerico",
-          originSelections: selections,
-        }),
-      ).toHaveLength(1);
-      expect(getOriginEffects("duplo-faerico", selections).additionalMana).toBe(
-        1,
-      );
-      expect(
-        getOriginEffects("duplo-faerico", {
-          featureClassId: "rogue",
-          featureId: "expertise",
-        }).additionalMana,
-      ).toBe(0);
+          originSelections: { featureClassId, featureId, spellId: "alarme" },
+        });
+      expect(copy("bard", "spellcasting")).toEqual([
+        expect.objectContaining({ spellId: "alarme", attribute: null }),
+      ]);
+      expect(copy("rogue", "expertise")).toEqual([]);
     });
 
-    test("Magias raciais concedidas também são listadas (Dahllan)", () => {
+    test("Com magia concedida pela raça", () => {
       expect(getGrantedSpells({ raceId: "dahllan" })[0]).toMatchObject({
         spellId: "controlar-plantas",
         attribute: "wisdom",
@@ -93,24 +68,98 @@ describe("features/character-sheet/lib/rules/granted-spells.js", () => {
       });
     });
 
-    test("A ficha mostra as magias concedidas em grupo próprio, com atributo e CD", () => {
-      const groups = buildKnownSpells(
-        {},
-        {
-          granted: getGrantedSpells({ raceId: "dahllan" }),
-          attributes: { wisdom: 3 },
-          level: 1,
-        },
-      );
+    test("Com nível mínimo na classe variante", () => {
+      const ids = (athlete) =>
+        getGrantedSpells({ classLevels: { athlete } }).map(
+          ({ spellId }) => spellId,
+        );
+      expect(ids(1)).not.toContain("primor-atletico");
+      expect(ids(2)).toContain("primor-atletico");
+    });
 
-      expect(groups).toHaveLength(1);
-      expect(groups[0].label).toBe("Magias concedidas (Dahllan)");
-      expect(groups[0].spells[0].description).toMatch(/Sabedoria \(CD 13\)/);
+    test("Com poderes concedidos, traz a magia e o atributo-chave", () => {
+      const granted = getGrantedSpells({
+        deityPowerIds: [
+          "manto-ardiloso",
+          "palavra-de-poder",
+          "dom-da-verdade",
+          "transmissao-da-loucura",
+          "dedo-verde",
+          "fisgar-coracoes",
+        ],
+      });
+
+      expect(
+        granted.map(({ spellId, attribute, source }) => [
+          spellId,
+          attribute,
+          source,
+        ]),
+      ).toEqual([
+        ["disfarce-ilusorio", "charisma", "power"],
+        ["comando", "wisdom", "power"],
+        ["sussurros-insanos", "charisma", "power"],
+        ["controlar-plantas", "wisdom", "power"],
+        ["enfeiticar", "charisma", "power"],
+      ]);
+    });
+
+    test("Com poder de distinção que concede magia", () => {
+      expect(
+        getGrantedSpells({
+          distinctionPowerIds: ["infiltrador-criar-armadilha-magica"],
+        }).map(({ spellId }) => spellId),
+      ).toEqual(["conjurar-armadilha"]);
+      expect(getGrantedSpells({ distinctionPowerIds: [] })).toEqual([]);
+    });
+
+    test("Com presentes do duende da criação e dos níveis", () => {
+      expect(
+        getGrantedSpells({
+          raceId: "duende",
+          raceChoices: {
+            fairyGifts: ["enchant", "invisibility", "nature-tongue"],
+          },
+          racePowerChoices: [
+            { id: "elemental-affinity", options: { element: "water" } },
+            { id: "enchant" },
+          ],
+        })
+          .map(({ spellId }) => spellId)
+          .sort(),
+      ).toEqual(["criar-elementos", "enfeiticar", "nevoa"]);
+    });
+
+    test("Suraggel troca a magia da linhagem pela da herança planar", () => {
+      const granted = (raceChoices) =>
+        getGrantedSpells({
+          raceId: "suraggel",
+          raceChoices: { lineage: "aggelus", ...raceChoices },
+        }).map(({ spellId, attribute }) => [spellId, attribute]);
+
+      expect(granted({}).map(([spellId]) => spellId)).toEqual(["luz"]);
+      expect(granted({ heritage: "pyra" })).toEqual([]);
+      expect(
+        granted({
+          heritage: "magika",
+          heritageOptions: { spellId: "arma-magica", attribute: "charisma" },
+        }),
+      ).toEqual([["arma-magica", "charisma"]]);
+    });
+
+    test("Com magia inexistente ou sem fonte", () => {
+      expect(getGrantedSpells()).toEqual([]);
+      expect(
+        getGrantedSpells({
+          originId: "estudante-da-academia",
+          originSelections: { spellId: "nada" },
+        }),
+      ).toEqual([]);
     });
   });
 
   describe(".getGrantedSpellDifficulty()", () => {
-    test("CD: 10 + metade do nível + atributo-chave", () => {
+    test("Com e sem atributo-chave", () => {
       expect(getGrantedSpellDifficulty("wisdom", { wisdom: 3 }, 5)).toBe(15);
       expect(getGrantedSpellDifficulty(null, { wisdom: 3 }, 5)).toBeNull();
     });

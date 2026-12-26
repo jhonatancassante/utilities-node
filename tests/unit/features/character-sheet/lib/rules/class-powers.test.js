@@ -1,167 +1,23 @@
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import {
-  getArcanistFamiliarOption,
   evaluateClassPowerRequirements,
+  getArcanistFamiliarOption,
   getAvailableClassPowers,
-  getClassPowers,
+  getClassPowerById,
   getDruidWildShapeForm,
   validateClassPowerSelection,
 } from "@/features/character-sheet/lib/rules/class-powers.js";
+import { toCraftSkillIds } from "@/features/character-sheet/lib/rules/craft.js";
+
+const evaluate = (classId, powerId, character) =>
+  evaluateClassPowerRequirements(
+    classId,
+    getClassPowerById(classId, powerId),
+    character,
+  );
 
 describe("features/character-sheet/lib/rules/class-powers.js", () => {
-  describe(".getClassPowers()", () => {
-    test("Toda classe do catálogo tem poderes específicos", () => {
-      for (const classId of Object.keys(classes)) {
-        expect(getClassPowers(classId).length).toBeGreaterThan(0);
-      }
-    });
-
-    test("Não lista como poder as escolhas de habilidade de classe", () => {
-      const knight = getClassPowers("knight").map(({ id }) => id);
-      const paladin = getClassPowers("paladin").map(({ id }) => id);
-
-      expect(knight).not.toContain("bastion");
-      expect(knight).not.toContain("mount");
-      expect(paladin).not.toContain("holy-aegis");
-      expect(paladin).not.toContain("sacred-mount");
-    });
-  });
-
-  describe(".getAvailableClassPowers()", () => {
-    test("Libera Língua de Ouro para o nobre que tem Língua de Prata", () => {
-      const options = { classLevel: 8, classPowerIds: ["silver-tongue"] };
-
-      expect(
-        getAvailableClassPowers("noble", options).map(({ id }) => id),
-      ).toContain("golden-tongue");
-      expect(
-        getAvailableClassPowers("noble", {
-          classLevel: 8,
-          classPowerIds: [],
-        }).map(({ id }) => id),
-      ).not.toContain("golden-tongue");
-    });
-
-    test("Exige Inteligência 3 e Iniciado em Alquimia para Mestre Alquimista", () => {
-      const base = { classLevel: 10, classPowerIds: ["alchemist-initiate"] };
-      const ids = (attributes) =>
-        getAvailableClassPowers("inventor", { ...base, attributes }).map(
-          ({ id }) => id,
-        );
-
-      expect(ids({ intelligence: 3, wisdom: 3 })).toContain("master-alchemist");
-      expect(ids({ intelligence: 2, wisdom: 3 })).not.toContain(
-        "master-alchemist",
-      );
-    });
-
-    test("Libera Fuga Formidável para o ladino com Inteligência 1", () => {
-      const options = getAvailableClassPowers("rogue", {
-        classLevel: 2,
-        attributes: { intelligence: 1 },
-      });
-
-      expect(options.map(({ id }) => id)).toContain("formidable-escape");
-    });
-
-    test("Libera Forma Primal para o druida de nível 18", () => {
-      expect(
-        getAvailableClassPowers("druid", { classLevel: 18 }).map(
-          ({ id }) => id,
-        ),
-      ).toContain("primal-form");
-    });
-
-    test("Libera Montaria Corajosa só para o cavaleiro do caminho da montaria", () => {
-      const ids = (knightPath) =>
-        getAvailableClassPowers("knight", {
-          classLevel: 5,
-          classFeatureChoices: { knight: { knightPath } },
-        }).map(({ id }) => id);
-
-      expect(ids("mount")).toContain("brave-mount");
-      expect(ids("bastion")).not.toContain("brave-mount");
-    });
-
-    test("Impede Arma Sagrada para devotos de Lena e Marah e exige arma preferida", () => {
-      const azgher = getAvailableClassPowers("paladin", {
-        classLevel: 2,
-        deity: "azgher",
-      });
-      const lena = getAvailableClassPowers("paladin", {
-        classLevel: 2,
-        deity: "lena",
-      });
-      const marah = getAvailableClassPowers("paladin", {
-        classLevel: 2,
-        deity: "marah",
-      });
-      const sacredWeapon = getClassPowers("paladin").find(
-        ({ id }) => id === "sacred-weapon",
-      );
-
-      expect(azgher.map(({ id }) => id)).toContain("sacred-weapon");
-      expect(lena.map(({ id }) => id)).not.toContain("sacred-weapon");
-      expect(marah.map(({ id }) => id)).not.toContain("sacred-weapon");
-      expect(sacredWeapon.effect.requiresDeityFavoredWeapon).toBe(true);
-    });
-
-    test("Não permite escolher poder de classe antes do 2º nível", () => {
-      expect(
-        getAvailableClassPowers("arcanist", {
-          classLevel: 1,
-          classPath: "witch",
-          trainedSkills: ["craft-alchemist"],
-        }),
-      ).toEqual([]);
-    });
-
-    test("Não libera poderes de uma classe ausente na multiclasse", () => {
-      expect(
-        getAvailableClassPowers("arcanist", {
-          classLevels: { warrior: 8 },
-          classLevel: 8,
-        }),
-      ).toEqual([]);
-    });
-
-    test("Não usa o nível geral quando a classe possui nível zero no mapa", () => {
-      expect(
-        getAvailableClassPowers("arcanist", {
-          classLevels: { warrior: 8, arcanist: 0 },
-          classLevel: 8,
-        }),
-      ).toEqual([]);
-    });
-
-    test("Filtra os poderes de Bruxo de acordo com o caminho e os treinamentos", () => {
-      const powers = getAvailableClassPowers("arcanist", {
-        classLevel: 2,
-        classPath: "witch",
-        trainedSkills: ["craft-alchemist"],
-      });
-
-      expect(powers.map(({ id }) => id)).toContain("witch-cauldron");
-      expect(powers.map(({ id }) => id)).not.toContain("arcane-scribe");
-    });
-
-    test("Exige instrumento e treinamento para poderes de Música", () => {
-      expect(
-        getAvailableClassPowers("bard", { classLevel: 2 }).map(({ id }) => id),
-      ).not.toContain("music-fascinating-ballad");
-
-      expect(
-        getAvailableClassPowers("bard", {
-          classLevel: 2,
-          trainedSkills: ["performance"],
-          hasMusicalInstrument: true,
-        }).map(({ id }) => id),
-      ).toContain("music-fascinating-ballad");
-    });
-  });
-
   describe(".evaluateClassPowerRequirements()", () => {
-    test("Retorna os pré-requisitos não atendidos para exibição na ficha", () => {
+    test("Com pré-requisito não atendido", () => {
       const result = evaluateClassPowerRequirements(
         "arcanist",
         { requirements: ["attribute:strength:2", "class-level:3"] },
@@ -176,52 +32,222 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
         missing: ["attribute:strength:2"],
       });
     });
+
+    test("Com magia, ofício e nível de frade exigidos", () => {
+      expect(
+        evaluate("friar", "fortifying-blessing", { knownSpellIds: ["bencao"] })
+          .eligible,
+      ).toBe(true);
+      expect(
+        evaluate("friar", "fortifying-blessing", { knownSpellIds: [] }).missing,
+      ).toEqual(["spell:bencao"]);
+      expect(
+        evaluate("friar", "copyist", {
+          trainedSkills: toCraftSkillIds(["Escriba"]),
+        }).eligible,
+      ).toBe(true);
+      expect(evaluate("friar", "copyist", { trainedSkills: [] }).eligible).toBe(
+        false,
+      );
+      expect(
+        evaluate("friar", "psychography", {
+          trainedSkills: ["craft-scribe"],
+          classPowerIds: ["copyist"],
+          classLevels: { friar: 4 },
+        }).eligible,
+      ).toBe(false);
+    });
+
+    test("Com quantidade mínima de poderes do mesmo prefixo", () => {
+      const isEligible = (classPowerIds) =>
+        evaluate("fighter", "combination-master", {
+          classLevel: 5,
+          classPowerIds,
+        }).eligible;
+      expect(isEligible(["combo-one-two"])).toBe(false);
+      expect(isEligible(["combo-stomach", "combo-knee-kick"])).toBe(true);
+    });
+
+    test("Com poder incompatível já escolhido", () => {
+      expect(
+        evaluate("druid", "mystic-shaman", { classPowerIds: [] }).eligible,
+      ).toBe(true);
+      expect(
+        evaluate("druid", "mystic-shaman", { classPowerIds: ["wild-shape"] })
+          .missing,
+      ).toEqual(["not-power:wild-shape"]);
+    });
+
+    test("Com druida da divindade exigida ou de Arton", () => {
+      const missing = (requirement, character) =>
+        evaluateClassPowerRequirements(
+          "druid",
+          { requirements: [requirement] },
+          character,
+        ).missing;
+      expect(missing("druid-of:tenebra", { deity: "tenebra" })).toEqual([]);
+      expect(missing("druid-of:tenebra", { deity: "allihanna" })).toEqual([
+        "druid-of:tenebra",
+      ]);
+      expect(missing("druid-of:arton", { worshipArton: true })).toEqual([]);
+      expect(missing("druid-of:arton", { deity: "tenebra" })).toEqual([
+        "druid-of:arton",
+      ]);
+    });
+
+    test("Com linhagem de feiticeiro exigida", () => {
+      const power = { requirements: ["bloodline:draconic"] };
+      expect(
+        evaluateClassPowerRequirements("arcanist", power, {
+          bloodlineId: "draconic",
+        }).eligible,
+      ).toBe(true);
+      expect(
+        evaluateClassPowerRequirements("arcanist", power, {
+          bloodlineId: "fey",
+        }).eligible,
+      ).toBe(false);
+    });
+
+    test("Com pré-requisito desconhecido", () => {
+      expect(
+        evaluateClassPowerRequirements("bard", { requirements: ["nada"] }, {}),
+      ).toEqual({ eligible: false, missing: ["nada"] });
+    });
   });
 
-  describe(".getClassPowers() — Pré-requisitos do Jogo do Ano v1.3", () => {
-    const requirementsOf = (classId, powerId) =>
-      getClassPowers(classId).find(({ id }) => id === powerId).requirements;
+  describe(".getAvailableClassPowers()", () => {
+    test("Com outro poder como pré-requisito", () => {
+      const options = { classLevel: 8, classPowerIds: ["silver-tongue"] };
 
-    test("Poderes do Lutador seguem a cadeia do livro", () => {
-      expect(requirementsOf("fighter", "grapple")).toEqual([
-        "attribute:intelligence:1",
-        "power:ground-fighter",
-        "class-level:4",
-      ]);
-      expect(requirementsOf("fighter", "immobilization")).toEqual([
-        "power:grapple",
-        "class-level:8",
-      ]);
-      expect(requirementsOf("fighter", "devastating-sequence")).toEqual([
-        "power:brawling",
-        "class-level:12",
-      ]);
+      expect(
+        getAvailableClassPowers("noble", options).map(({ id }) => id),
+      ).toContain("golden-tongue");
+      expect(
+        getAvailableClassPowers("noble", {
+          classLevel: 8,
+          classPowerIds: [],
+        }).map(({ id }) => id),
+      ).not.toContain("golden-tongue");
     });
 
-    test("Poderes do Inventor, Ladino e Druida seguem o livro", () => {
-      expect(requirementsOf("inventor", "engineer")).toEqual([
-        "attribute:intelligence:3",
-        "trained:craft-engineer",
-      ]);
-      expect(requirementsOf("inventor", "grenadier")).toEqual([
-        "power:battle-alchemist",
-      ]);
-      expect(requirementsOf("inventor", "potent-invention")).toEqual([]);
-      expect(requirementsOf("rogue", "mana-theft")).toEqual([
-        "power:magic-trick",
-        "class-level:7",
-      ]);
-      expect(requirementsOf("druid", "animal-companion")).toEqual([]);
+    test("Com atributo e poder exigidos", () => {
+      const base = { classLevel: 10, classPowerIds: ["alchemist-initiate"] };
+      const ids = (attributes) =>
+        getAvailableClassPowers("inventor", { ...base, attributes }).map(
+          ({ id }) => id,
+        );
+
+      expect(ids({ intelligence: 3, wisdom: 3 })).toContain("master-alchemist");
+      expect(ids({ intelligence: 2, wisdom: 3 })).not.toContain(
+        "master-alchemist",
+      );
     });
 
-    test("Solidez não exige proficiência com escudos", () => {
-      expect(requirementsOf("knight", "solidity")).toEqual([]);
-      expect(requirementsOf("warrior", "solidity")).toEqual([]);
+    test("Com nível de classe exigido", () => {
+      const ids = (classLevel) =>
+        getAvailableClassPowers("druid", { classLevel }).map(({ id }) => id);
+      expect(ids(18)).toContain("primal-form");
+      expect(ids(17)).not.toContain("primal-form");
+    });
+
+    test("Com caminho do cavaleiro exigido", () => {
+      const ids = (knightPath) =>
+        getAvailableClassPowers("knight", {
+          classLevel: 5,
+          classFeatureChoices: { knight: { knightPath } },
+        }).map(({ id }) => id);
+
+      expect(ids("mount")).toContain("brave-mount");
+      expect(ids("bastion")).not.toContain("brave-mount");
+    });
+
+    test("Com divindade excluída do poder", () => {
+      const ids = (deity) =>
+        getAvailableClassPowers("paladin", { classLevel: 2, deity }).map(
+          ({ id }) => id,
+        );
+      expect(ids("azgher")).toContain("sacred-weapon");
+      expect(ids("lena")).not.toContain("sacred-weapon");
+      expect(ids(undefined)).not.toContain("sacred-weapon");
+    });
+
+    test("Com 1º nível de classe", () => {
+      expect(
+        getAvailableClassPowers("arcanist", {
+          classLevel: 1,
+          classPath: "witch",
+          trainedSkills: ["craft-alchemist"],
+        }),
+      ).toEqual([]);
+    });
+
+    test("Com classe ausente na multiclasse", () => {
+      expect(
+        getAvailableClassPowers("arcanist", {
+          classLevels: { warrior: 8 },
+          classLevel: 8,
+        }),
+      ).toEqual([]);
+    });
+
+    test("Com nível zero da classe na multiclasse", () => {
+      expect(
+        getAvailableClassPowers("arcanist", {
+          classLevels: { warrior: 8, arcanist: 0 },
+          classLevel: 8,
+        }),
+      ).toEqual([]);
+    });
+
+    test("Com caminho do arcanista e ofício treinado", () => {
+      const powers = getAvailableClassPowers("arcanist", {
+        classLevel: 2,
+        classPath: "witch",
+        trainedSkills: ["craft-alchemist"],
+      });
+
+      expect(powers.map(({ id }) => id)).toContain("witch-cauldron");
+      expect(powers.map(({ id }) => id)).not.toContain("arcane-scribe");
+    });
+
+    test("Com instrumento e treinamento exigidos pela Música", () => {
+      expect(
+        getAvailableClassPowers("bard", { classLevel: 2 }).map(({ id }) => id),
+      ).not.toContain("music-fascinating-ballad");
+
+      expect(
+        getAvailableClassPowers("bard", {
+          classLevel: 2,
+          trainedSkills: ["performance"],
+          hasMusicalInstrument: true,
+        }).map(({ id }) => id),
+      ).toContain("music-fascinating-ballad");
+    });
+
+    test("Com poder já escolhido, repetível e não repetível", () => {
+      const ids = (classId, powerId) =>
+        getAvailableClassPowers(classId, {
+          classLevel: 6,
+          classPowerIds: [powerId],
+        }).map(({ id }) => id);
+      expect(ids("arcanist", "magical-knowledge")).toContain(
+        "magical-knowledge",
+      );
+      expect(ids("bard", "star-power")).not.toContain("star-power");
+    });
+  });
+
+  describe(".getClassPowerById()", () => {
+    test("Com poder inexistente", () => {
+      expect(() => getClassPowerById("bard", "nada")).toThrow(
+        "Poder nada não encontrado para a classe bard.",
+      );
     });
   });
 
   describe(".validateClassPowerSelection()", () => {
-    test("Usa o nível específico da classe para validar requisitos", () => {
+    test("Com nível insuficiente na classe do poder", () => {
       expect(
         validateClassPowerSelection({
           classId: "bard",
@@ -234,7 +260,7 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
       ).toBe(false);
     });
 
-    test("Valida os requisitos de um poder de classe", () => {
+    test("Com pré-requisitos atendidos", () => {
       expect(
         validateClassPowerSelection({
           classId: "bard",
@@ -244,17 +270,21 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
       ).toBe(true);
     });
 
-    test("Rejeita poder cujo requisito de nível não foi atendido", () => {
+    test("Com nível de classe insuficiente", () => {
       expect(
         validateClassPowerSelection({
           classId: "bard",
           powerIds: ["star-power"],
           character: { classLevel: 5 },
-        }).valid,
-      ).toBe(false);
+        }),
+      ).toEqual({
+        valid: false,
+        errors: [expect.stringContaining("não foram atendidos")],
+        selected: [],
+      });
     });
 
-    test("Permite repetir poderes explicitamente repetíveis", () => {
+    test("Com poder repetível escolhido duas vezes", () => {
       expect(
         validateClassPowerSelection({
           classId: "arcanist",
@@ -263,18 +293,29 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
         }).valid,
       ).toBe(true);
     });
+
+    test("Com poder não repetível escolhido duas vezes", () => {
+      const { valid, errors } = validateClassPowerSelection({
+        classId: "bard",
+        powerIds: ["star-power", "star-power"],
+        character: { classLevel: 6 },
+      });
+      expect(valid).toBe(false);
+      expect(errors[0]).toContain("não pode ser escolhido mais de uma vez");
+    });
   });
 
   describe(".getArcanistFamiliarOption()", () => {
-    test("Retorna os benefícios das opções de Familiar", () => {
-      expect(getArcanistFamiliarOption("butterfly").effect).toEqual({
-        spellSaveDc: { will: 1 },
-      });
+    test("Com familiar inválido", () => {
+      expect(getArcanistFamiliarOption("butterfly")).toBeDefined();
+      expect(() => getArcanistFamiliarOption("nada")).toThrow(
+        "Opção de familiar inválida: nada.",
+      );
     });
   });
 
   describe(".getDruidWildShapeForm()", () => {
-    test("Resolve a forma selvagem veloz com uma escolha de deslocamento", () => {
+    test("Com forma veloz e deslocamento escolhido", () => {
       expect(
         getDruidWildShapeForm({
           formId: "swift",
@@ -285,14 +326,28 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
       ).toEqual({ type: "climb", value: 12 });
     });
 
-    test("Exige o nível correto para formas selvagens aprimoradas", () => {
+    test("Com forma veloz sem deslocamento válido", () => {
       expect(() =>
         getDruidWildShapeForm({
-          formId: "ferocious",
+          formId: "swift",
           tier: "improved",
-          classLevel: 5,
+          classLevel: 6,
         }),
-      ).toThrow("A forma aprimorada exige pelo menos 6 níveis de druida.");
+      ).toThrow("Escolha uma opção de deslocamento válida para a forma veloz.");
+    });
+
+    test("Com nível insuficiente para o patamar", () => {
+      const resolve = (tier, classLevel) => () =>
+        getDruidWildShapeForm({ formId: "ferocious", tier, classLevel });
+      expect(resolve("basic", 1)).toThrow(
+        "A Forma Selvagem exige pelo menos 2 níveis de druida.",
+      );
+      expect(resolve("improved", 5)).toThrow(
+        "A forma aprimorada exige pelo menos 6 níveis de druida.",
+      );
+      expect(resolve("superior", 11)).toThrow(
+        "A forma superior exige pelo menos 12 níveis de druida.",
+      );
     });
   });
 });

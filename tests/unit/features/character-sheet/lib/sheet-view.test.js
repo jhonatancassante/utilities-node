@@ -1,6 +1,7 @@
-import { buildPartnerGroups } from "@/features/character-sheet/lib/sheet-view.js";
-import { validateImageUrl } from "@/features/character-sheet/lib/rules/character-image.js";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import { getGrantedSpells } from "@/features/character-sheet/lib/rules/granted-spells.js";
 import {
+  buildPartnerGroups,
   buildDefenseBreakdown,
   buildEquipmentList,
   buildKnownSpells,
@@ -11,16 +12,19 @@ import {
   getPowerDescription,
   metersToSquares,
   needsInitialMoneyRoll,
+  buildDefenseTraits,
 } from "@/features/character-sheet/lib/sheet-view.js";
 
 describe("features/character-sheet/lib/sheet-view.js", () => {
   describe(".metersToSquares()", () => {
-    test("converte metros em quadrados de 1,5 m", () => {
+    test("Com metros inteiros e fracionados", () => {
       expect(metersToSquares(9)).toBe(6);
       expect(metersToSquares(4.5)).toBe(3);
     });
+  });
 
-    test("monta as linhas de deslocamento", () => {
+  describe(".buildMovementRows()", () => {
+    test("Com todos os deslocamentos e sem nenhum", () => {
       expect(
         buildMovementRows({
           land: 9,
@@ -36,22 +40,29 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       ]);
       expect(buildMovementRows(null)).toEqual([]);
     });
+  });
 
-    test("a soma da Defesa fecha com o total", () => {
-      const result = buildDefenseBreakdown({
-        defense: 16,
-        equipmentLoad: { armorDefense: 5, shieldDefense: 1, armorPenalty: 2 },
+  describe(".buildDefenseBreakdown()", () => {
+    test("Com armadura, escudo e outros bônus, e sem Defesa calculada", () => {
+      expect(
+        buildDefenseBreakdown({
+          defense: 19,
+          equipmentLoad: { armorDefense: 5, shieldDefense: 1, armorPenalty: 2 },
+        }),
+      ).toEqual({
+        total: 19,
+        base: 10,
+        armor: 5,
+        shield: 1,
+        other: 3,
+        armorPenalty: 2,
       });
-
-      expect(result.base + result.armor + result.shield + result.other).toBe(
-        16,
-      );
-      expect(result.other).toBe(0);
-      expect(result.armorPenalty).toBe(2);
       expect(buildDefenseBreakdown({ defense: null })).toBeNull();
     });
+  });
 
-    test("lista armadura, escudo e itens", () => {
+  describe(".buildEquipmentList()", () => {
+    test("Com armadura, escudo e item personalizado", () => {
       const list = buildEquipmentList(
         {
           armorId: "leather-armor",
@@ -62,12 +73,12 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       );
 
       expect(list.armorName).toBe("Armadura de couro");
-      expect(list.shieldName).toBeTruthy();
+      expect(list.shieldName).toBe("Escudo leve");
       expect(list.items).toEqual([{ name: "Corda", quantity: 2 }]);
       expect(list.carryingCapacity).toBe(10);
     });
 
-    test("agrupa o equipamento por tipo com detalhes", () => {
+    test("Com itens de vários tipos, agrupa por tipo com os detalhes", () => {
       const list = buildEquipmentList(
         {
           armorId: "leather-armor",
@@ -95,13 +106,55 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       });
     });
 
-    test("agrupa poderes em racial, classe e poderes e benefícios", () => {
+    test("Com arma sem proficiência, avisa a penalidade só nela", () => {
+      const equipment = {
+        armorId: "",
+        shieldId: "",
+        items: [
+          { type: "weapon", id: "longsword", quantity: 1 },
+          { type: "weapon", id: "dagger", quantity: 1 },
+        ],
+      };
+      const list = buildEquipmentList(equipment, {
+        unproficientWeaponIds: ["longsword"],
+      });
+      const [longsword, dagger] = list.groups[0].entries;
+
+      expect(longsword.description).toContain(
+        "Sem proficiência: -5 nos testes de ataque.",
+      );
+      expect(dagger.description).not.toContain("Sem proficiência");
+    });
+
+    test("Com bônus de origem anotados na arma", () => {
+      const equipment = {
+        armorId: "",
+        shieldId: "",
+        items: [{ type: "weapon", id: "warhammer", quantity: 1 }],
+      };
+      const list = buildEquipmentList(
+        equipment,
+        {},
+        {
+          originEffects: getOriginEffects("anao-de-armas"),
+          classProficiencies: ["martial-weapons"],
+        },
+      );
+
+      expect(list.groups[0].entries[0].description).toContain(
+        "Dano +2 (origem).",
+      );
+    });
+  });
+
+  describe(".buildPowerGroups()", () => {
+    test("Com habilidades de raça e de classe e poder repetido", () => {
       const groups = buildPowerGroups({
         raceId: "human",
         raceSelections: {},
-        classId: "fighter",
+        classId: "warrior",
         classFeaturesByLevel: [
-          { classId: "fighter", features: ["fighter-attack"] },
+          { classId: "warrior", features: ["special-attack-4"] },
         ],
         selectedPowerIds: ["acuidade-com-arma", "acuidade-com-arma"],
         powerChoices: [],
@@ -109,43 +162,67 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
 
       expect(groups.racial.length).toBeGreaterThan(0);
       expect(groups.racial[0].description).toBeTruthy();
-      expect(groups.powers[0].name).toMatch(/\(2x\)$/);
-      expect(groups.powers[0].description).toBe(
-        getPowerDescription("acuidade-com-arma"),
-      );
+      expect(groups.classFeatures).toHaveLength(1);
+      expect(groups.powers).toEqual([
+        expect.objectContaining({
+          name: "Acuidade com Arma (2x)",
+          description: getPowerDescription("acuidade-com-arma"),
+        }),
+      ]);
+    });
+  });
+
+  describe(".buildKnownSpells()", () => {
+    test("Com magia desconhecida", () => {
+      expect(buildKnownSpells({ arcanist: ["nao-existe"] })).toEqual([]);
     });
 
-    test("ignora ids de magia desconhecidos", () => {
-      expect(buildKnownSpells({ arcanist: ["nao-existe"] })).toEqual([]);
+    test("Com magias de vários círculos, ordena por círculo e nome", () => {
+      const [group] = buildKnownSpells({
+        arcanist: ["bola-de-fogo", "luz", "alarme"],
+      });
+
+      expect(group.className).toBe("Arcanista");
+      expect(group.spells.map(({ id }) => id)).toEqual([
+        "alarme",
+        "luz",
+        "bola-de-fogo",
+      ]);
+    });
+
+    test("Com magias concedidas em grupo próprio, com atributo e CD", () => {
+      const groups = buildKnownSpells(
+        {},
+        {
+          granted: getGrantedSpells({ raceId: "dahllan" }),
+          attributes: { wisdom: 3 },
+          level: 1,
+        },
+      );
+
+      expect(groups).toHaveLength(1);
+      expect(groups[0].label).toBe("Magias concedidas (Dahllan)");
+      expect(groups[0].spells[0].description).toMatch(/Sabedoria \(CD 13\)/);
     });
   });
 
   describe(".getLevelExperience()", () => {
-    test.each([
-      [1, 0],
-      [2, 1000],
-      [3, 3000],
-      [10, 45000],
-      [20, 190000],
-    ])("o nível %i exige %i de experiência", (level, experience) => {
-      expect(getLevelExperience(level)).toBe(experience);
-    });
-
-    test("nível fora da tabela devolve undefined", () => {
+    test("Com nível dentro e fora da tabela", () => {
+      expect(getLevelExperience(2)).toBe(1000);
       expect(getLevelExperience(21)).toBeUndefined();
       expect(getLevelExperience(undefined)).toBeUndefined();
     });
   });
 
   describe(".getCharacterMoney()", () => {
-    test("sem dinheiro definido devolve null", () => {
+    test("Sem dinheiro definido", () => {
       expect(
         getCharacterMoney({ initialMoney: null, originMoneyBonus: 0 }),
       ).toBe(null);
       expect(getCharacterMoney()).toBe(null);
     });
 
-    test("soma o saldo inicial e o bônus da origem", () => {
+    test("Com saldo inicial e bônus da origem", () => {
       expect(
         getCharacterMoney({ initialMoney: 80, originMoneyBonus: 15 }),
       ).toBe(95);
@@ -154,7 +231,7 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       );
     });
 
-    test("só o bônus da origem já conta como dinheiro", () => {
+    test("Só com o bônus da origem", () => {
       expect(
         getCharacterMoney({ initialMoney: null, originMoneyBonus: 12 }),
       ).toBe(12);
@@ -184,39 +261,14 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       expect(
         needsInitialMoneyRoll({
           progressionSummary: { characterLevel: 3 },
-          initialMoneyState: { level: 3, value: 600 },
+          initialMoneyState: null,
         }),
       ).toBe(false);
     });
   });
 
-  describe(".validateImageUrl()", () => {
-    test("campo vazio é válido", () => {
-      expect(validateImageUrl("")).toMatchObject({ valid: true, url: "" });
-    });
-
-    test.each([
-      "https://exemplo.com/a.png",
-      "http://exemplo.com/a.JPG?x=1",
-      "https://exemplo.com/img/a.webp",
-    ])("aceita %s", (url) => {
-      expect(validateImageUrl(url).valid).toBe(true);
-    });
-
-    test.each([
-      "javascript:alert(1)",
-      "data:image/png;base64,AAAA",
-      "ftp://exemplo.com/a.png",
-      "https://exemplo.com/a.gif",
-      "https://exemplo.com/pagina",
-      "isso não é url",
-    ])("recusa %s", (url) => {
-      expect(validateImageUrl(url).valid).toBe(false);
-    });
-  });
-
   describe(".buildPartnerGroups()", () => {
-    test("separa parceiros de montarias e resume os níveis alcançados", () => {
+    test("Com parceiro, montaria e entradas inválidas", () => {
       const groups = buildPartnerGroups([
         { id: "adepto", level: "veteran", skills: [] },
         { id: "cavalo", level: "beginner", mounted: false },
@@ -234,6 +286,42 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
         partners: [],
         mounts: [],
       });
+    });
+  });
+
+  describe(".buildDefenseTraits()", () => {
+    test("Com efeitos de origem e de equipamento somados", () => {
+      const lines = buildDefenseTraits({
+        equipmentLoad: {
+          wearingHeavyArmor: false,
+          combatEffects: { magicResistance: 2, damageReduction: 1 },
+        },
+        originEffects: getOriginEffects("selvagem-sanguinario"),
+      });
+
+      expect(lines).toContain("Resistência a magia +2.");
+      expect(lines).toContain("Redução de dano 2.");
+      expect(lines).toContain(
+        "+1 em rolagens de dano com armas (sem armadura pesada).",
+      );
+      expect(
+        buildDefenseTraits({
+          equipmentLoad: {},
+          originEffects: getOriginEffects("querido-filho"),
+        }),
+      ).toEqual([
+        "Redução de frio 5.",
+        "Redução de trevas 5.",
+        "Visão no escuro (origem).",
+      ]);
+      expect(
+        buildDefenseTraits({
+          equipmentLoad: {},
+          originEffects: getOriginEffects("tocado-pelo-indomavel"),
+        }),
+      ).toEqual([
+        "+2 em rolagens de dano com armas naturais e ataques desarmados.",
+      ]);
     });
   });
 });

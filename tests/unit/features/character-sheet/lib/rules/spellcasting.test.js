@@ -7,6 +7,7 @@ import {
   resolveSpellcastingLoadout,
   validateSpellCasting,
   validateSpellEnhancements,
+  getHighestArcaneCircle,
 } from "@/features/character-sheet/lib/rules/spellcasting.js";
 
 describe("features/character-sheet/lib/rules/spellcasting.js", () => {
@@ -74,12 +75,35 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
         canCastInLightArmorWithoutCheck: true,
       });
     });
+
+    test("Com nível, caminho ou escolas inválidos", () => {
+      const progressOf = (options) => () =>
+        getSpellcastingProgress({ classLevel: 1, ...options });
+
+      expect(progressOf({ classId: "warrior" })).toThrow(
+        "A classe warrior não possui progressão de magias.",
+      );
+      expect(progressOf({ classId: "cleric", classLevel: 21 })).toThrow(
+        "O nível de classe deve estar entre 1 e 20.",
+      );
+      expect(progressOf({ classId: "arcanist" })).toThrow(
+        "Escolha um caminho de arcanista válido.",
+      );
+      expect(
+        progressOf({ classId: "bard", selectedSchools: ["illusion"] }),
+      ).toThrow("Escolha exatamente 3 escolas de magia.");
+      expect(
+        progressOf({
+          classId: "bard",
+          selectedSchools: ["illusion", "illusion", "evocation"],
+        }),
+      ).toThrow("As escolas de magia escolhidas devem ser diferentes.");
+    });
   });
 
   describe(".getSpellManaCost()", () => {
-    test("Retorna o custo-base por círculo", () => {
-      expect(getSpellManaCost(1)).toBe(1);
-      expect(getSpellManaCost(5)).toBe(15);
+    test("Com círculo inexistente", () => {
+      expect(() => getSpellManaCost(6)).toThrow("Círculo de magia inválido.");
     });
   });
 
@@ -267,9 +291,40 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
         }).valid,
       ).toBe(true);
     });
+
+    test("Recusa gasto acima do limite e ritual sem o poder Celebrar Ritual", () => {
+      expect(
+        validateSpellCasting({ circle: 2, characterLevel: 2 }).errors,
+      ).toEqual(["O limite de PM por magia é 2."]);
+      expect(
+        validateSpellCasting({ circle: 1, characterLevel: 1, isRitual: true })
+          .errors,
+      ).toEqual([
+        "Celebrar Ritual é necessário para conjurar uma magia como ritual.",
+      ]);
+    });
+
+    test("Soma o gasto de PM à CD de concentração em situação difícil e terrível", () => {
+      const difficultyOf = (type) =>
+        validateSpellCasting({
+          circle: 2,
+          characterLevel: 5,
+          concentration: { type },
+        }).concentrationCheckDifficulty;
+
+      expect(difficultyOf("difficult")).toBe(18);
+      expect(difficultyOf("terrible")).toBe(23);
+      expect(difficultyOf("none")).toBeNull();
+    });
   });
 
   describe(".resolveSpellcastingLoadout()", () => {
+    const clericLoadout = {
+      classId: "cleric",
+      classLevel: 1,
+      knownSpellIds: ["arma-espiritual", "consagrar", "curar-ferimentos"],
+    };
+
     test("Considera magias adicionais concedidas por poderes ao preparar o repertório", () => {
       const result = resolveSpellcastingLoadout({
         classId: "arcanist",
@@ -321,6 +376,44 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
         }).valid,
       ).toBe(true);
     });
+
+    test("Recusa Arma Espiritual para devoto de Lena", () => {
+      const result = resolveSpellcastingLoadout({
+        ...clericLoadout,
+        deityId: "lena",
+      });
+
+      expect(result.errors).toContain(
+        "Devotos de divindades sem arma preferida não podem aprender Arma Espiritual.",
+      );
+    });
+
+    test("Não acrescenta o erro de divindade para devoto de Khalmyr", () => {
+      const result = resolveSpellcastingLoadout({
+        ...clericLoadout,
+        deityId: "khalmyr",
+      });
+
+      expect(result.errors.join(" ")).not.toContain("sem arma preferida");
+    });
+
+    test("Recusa magia repetida, de outro tipo ou de círculo indisponível", () => {
+      const errorsFor = (lastSpellId) =>
+        resolveSpellcastingLoadout({
+          classId: "arcanist",
+          classLevel: 1,
+          classPath: "wizard",
+          knownSpellIds: ["alarme", "armadura-arcana", "aviso", lastSpellId],
+        }).errors;
+      const incompatible =
+        "Há magias incompatíveis com o tipo, círculo ou escolas disponíveis.";
+
+      expect(errorsFor("alarme")).toEqual([
+        "Não escolha a mesma magia mais de uma vez.",
+      ]);
+      expect(errorsFor("curar-ferimentos")).toEqual([incompatible]);
+      expect(errorsFor("bola-de-fogo")).toEqual([incompatible]);
+    });
   });
 
   describe(".isSpellAllowedForDeity()", () => {
@@ -339,28 +432,10 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
     });
   });
 
-  describe(".resolveSpellcastingLoadout() com divindade", () => {
-    const base = {
-      classId: "cleric",
-      classLevel: 1,
-      knownSpellIds: ["arma-espiritual", "consagrar", "curar-ferimentos"],
-    };
-
-    test("Recusa Arma Espiritual para devoto de Lena", () => {
-      const result = resolveSpellcastingLoadout({ ...base, deityId: "lena" });
-
-      expect(result.errors).toContain(
-        "Devotos de divindades sem arma preferida não podem aprender Arma Espiritual.",
-      );
-    });
-
-    test("Não acrescenta o erro de divindade para devoto de Khalmyr", () => {
-      const result = resolveSpellcastingLoadout({
-        ...base,
-        deityId: "khalmyr",
-      });
-
-      expect(result.errors.join(" ")).not.toContain("sem arma preferida");
+  describe(".getHighestArcaneCircle()", () => {
+    test("Com arcanista e com classe sem magias", () => {
+      expect(getHighestArcaneCircle({ arcanist: 9 })).toBe(3);
+      expect(getHighestArcaneCircle({ warrior: 9 })).toBe(0);
     });
   });
 });

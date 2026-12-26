@@ -18,21 +18,15 @@ describe("features/character-sheet/lib/rules/creation-selections.js", () => {
     };
 
     test("Reúne perícias de todas as fontes, sem repetir e sem Ofício genérico", () => {
-      expect(getSelectedSkillIds(draft, null, ["athletics"])).toEqual(
-        expect.arrayContaining([
-          "athletics",
-          "religion",
-          "stealth",
-          "fight",
-          "mysticism",
-          "nobility",
-          "war",
-        ]),
-      );
-      expect(getSelectedSkillIds(draft, null)).not.toContain("craft");
-      expect(
-        getSelectedSkillIds(draft, null).filter((id) => id === "stealth"),
-      ).toHaveLength(1);
+      expect(getSelectedSkillIds(draft, null, ["athletics"]).sort()).toEqual([
+        "athletics",
+        "fight",
+        "mysticism",
+        "nobility",
+        "religion",
+        "stealth",
+        "war",
+      ]);
     });
 
     test("Ignora a fonte excluída", () => {
@@ -56,7 +50,7 @@ describe("features/character-sheet/lib/rules/creation-selections.js", () => {
   describe(".isPowerRepeatable()", () => {
     test("Reconhece poderes repetíveis e não repetíveis", () => {
       expect(isPowerRepeatable("foco-em-arma")).toBe(true);
-      expect(isPowerRepeatable("dodge")).toBe(false);
+      expect(isPowerRepeatable("esquiva")).toBe(false);
       expect(isPowerRepeatable("inexistente")).toBe(false);
     });
   });

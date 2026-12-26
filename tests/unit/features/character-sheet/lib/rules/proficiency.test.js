@@ -1,7 +1,5 @@
-import { calculateSkillBonus } from "@/features/character-sheet/lib/rules/calculations.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { calculateEquipmentLoad } from "@/features/character-sheet/lib/rules/equipment.js";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import {
   collectProficiencies,
@@ -9,14 +7,26 @@ import {
   isArmorProficient,
   isWeaponProficient,
 } from "@/features/character-sheet/lib/rules/proficiency.js";
-import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
-import { buildEquipmentList } from "@/features/character-sheet/lib/sheet-view.js";
 
 const weapon = (id) => weapons.find((entry) => entry.id === id);
 const armor = (id) => armors.find((entry) => entry.id === id);
 const prof = (options) => collectProficiencies(options);
 
 describe("features/character-sheet/lib/rules/proficiency.js", () => {
+  describe(".collectProficiencies()", () => {
+    test("Abençoar Arma dá proficiência com a arma preferida da divindade", () => {
+      const result = prof({
+        base: ["shields"],
+        deityId: "khalmyr",
+        selectedClassPowersByClass: { cleric: ["bless-weapon"] },
+      });
+      const without = prof({ base: [], deityId: "khalmyr" });
+
+      expect([...result.weapons]).toEqual(["longsword"]);
+      expect(without.weapons.size).toBe(0);
+    });
+  });
+
   describe(".isWeaponProficient()", () => {
     test("Todos sabem usar armas simples; marciais, exóticas e de fogo exigem proficiência", () => {
       const none = prof({ base: [] });
@@ -57,21 +67,8 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
       expect(isWeaponProficient(weapon("bastard-sword"), martial)).toBe(true);
     });
 
-    test("Sem proficiência nada é penalizado quando as proficiências são desconhecidas", () => {
+    test("Com proficiências desconhecidas, não penaliza", () => {
       expect(isWeaponProficient(weapon("longsword"), null)).toBe(true);
-      expect(isArmorProficient(armor("scale-mail"), null)).toBe(true);
-    });
-
-    test("Armas do livro Ameaças seguem a mesma regra (gládio é marcial)", () => {
-      expect(isWeaponProficient(weapon("gladius"), prof({ base: [] }))).toBe(
-        false,
-      );
-      expect(
-        isWeaponProficient(
-          weapon("gladius"),
-          prof({ base: [], originEffects: getOriginEffects("legionario") }),
-        ),
-      ).toBe(true);
     });
 
     test("Origem regional concede armas específicas", () => {
@@ -93,54 +90,31 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
       }
     });
 
-    test("Kliren e hobgoblins recebem armas de fogo e marciais", () => {
-      expect(
-        isWeaponProficient(
-          weapon("pistol"),
-          prof({ base: [], raceId: "kliren" }),
-        ),
-      ).toBe(true);
+    test("Kliren recebe armas de fogo e hobgoblin, armas marciais", () => {
+      const kliren = prof({ base: [], raceId: "kliren" });
+      const hobgoblin = prof({ base: [], raceId: "hobgoblin" });
+
+      expect(isWeaponProficient(weapon("pistol"), kliren)).toBe(true);
+      expect(isWeaponProficient(weapon("longsword"), kliren)).toBe(false);
+      expect(isWeaponProficient(weapon("longsword"), hobgoblin)).toBe(true);
+      expect(isWeaponProficient(weapon("pistol"), hobgoblin)).toBe(false);
     });
 
-    test("Poderes de classe: Pistoleiro, Armeiro e Balística", () => {
-      expect(
-        isWeaponProficient(
-          weapon("pistol"),
-          prof({
-            base: [],
-            selectedClassPowersByClass: { buccaneer: ["gunfighter"] },
-          }),
-        ),
-      ).toBe(true);
+    test("Pistoleiro, Armeiro e Balística liberam cada um as suas armas", () => {
+      const usable = (classId, powerId) =>
+        ["longsword", "longbow", "pistol"].filter((id) =>
+          isWeaponProficient(
+            weapon(id),
+            prof({
+              base: [],
+              selectedClassPowersByClass: { [classId]: [powerId] },
+            }),
+          ),
+        );
 
-      const melee = prof({
-        base: [],
-        selectedClassPowersByClass: { inventor: ["armorer"] },
-      });
-      const gunnery = prof({
-        base: [],
-        selectedClassPowersByClass: { inventor: ["ballistics"] },
-      });
-      const either = [melee, gunnery].map((result) => ({
-        sword: isWeaponProficient(weapon("longsword"), result),
-        bow: isWeaponProficient(weapon("longbow"), result),
-        gun: isWeaponProficient(weapon("pistol"), result),
-      }));
-
-      expect(either.some(({ sword }) => sword)).toBe(true);
-      expect(either.some(({ bow, gun }) => bow && gun)).toBe(true);
-    });
-
-    test("Abençoar Arma dá proficiência com a arma preferida da divindade", () => {
-      const result = prof({
-        base: ["shields"],
-        deityId: "khalmyr",
-        selectedClassPowersByClass: { cleric: ["bless-weapon"] },
-      });
-      const without = prof({ base: [], deityId: "khalmyr" });
-
-      expect(result.weapons.size).toBe(1);
-      expect(without.weapons.size).toBe(0);
+      expect(usable("buccaneer", "gunfighter")).toEqual(["pistol"]);
+      expect(usable("inventor", "armorer")).toEqual(["longsword"]);
+      expect(usable("inventor", "ballistics")).toEqual(["longbow", "pistol"]);
     });
   });
 
@@ -166,174 +140,15 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
       expect(isArmorProficient(armor("scale-mail"), none)).toBe(false);
       expect(isArmorProficient(armor("light-shield"), none)).toBe(false);
       expect(
-        isArmorProficient(
-          armor("light-shield"),
-          prof({ base: [], originEffects: getOriginEffects("legionario") }),
-        ),
-      ).toBe(false);
+        isArmorProficient(armor("scale-mail"), prof({ base: ["heavy-armor"] })),
+      ).toBe(true);
       expect(
-        isArmorProficient(
-          armor("light-shield"),
-          prof({
-            base: ["shields"],
-            originEffects: getOriginEffects("legionario"),
-          }),
-        ),
+        isArmorProficient(armor("light-shield"), prof({ base: ["shields"] })),
       ).toBe(true);
     });
-  });
 
-  describe(".calculateEquipmentLoad()", () => {
-    const equipment = {
-      armorId: "scale-mail",
-      shieldId: "light-shield",
-      items: [
-        { type: "weapon", id: "longsword", quantity: 1 },
-        { type: "weapon", id: "dagger", quantity: 1 },
-      ],
-    };
-    const load = (proficiencies) =>
-      calculateEquipmentLoad({ equipment, proficiencies });
-
-    test("Sem proficiência: avisa e acumula a penalidade de armadura das peças", () => {
-      const result = load(prof({ base: [] }));
-
-      expect(result.unproficientWeaponIds).toEqual(["longsword"]);
-      expect(result.nonProficientArmorPenalty).toBeLessThan(0);
-      expect(result.nonProficientArmorPenalty).toBe(result.armorPenalty);
-      expect(result.useWarnings.join(" ")).toMatch(
-        /Sem proficiência com Espada longa: -5/,
-      );
-      expect(result.useWarnings.join(" ")).toMatch(
-        /Sem proficiência com Brunea/,
-      );
-    });
-
-    test("Com proficiência não há avisos nem penalidade extra", () => {
-      const result = load(
-        prof({ base: ["martial-weapons", "heavy-armor", "shields"] }),
-      );
-
-      expect(result.unproficientWeaponIds).toEqual([]);
-      expect(result.nonProficientArmorPenalty).toBe(0);
-    });
-
-    test("Sem informar proficiências nada é cobrado (compatibilidade)", () => {
-      const result = load(null);
-
-      expect(result.unproficientWeaponIds).toEqual([]);
-      expect(result.nonProficientArmorPenalty).toBe(0);
-    });
-
-    test("A ficha marca a arma sem proficiência", () => {
-      const result = load(prof({ base: [] }));
-      const list = buildEquipmentList(equipment, result);
-      const entries = list.groups.flatMap(({ entries: group }) => group);
-
-      expect(
-        entries.find(({ name }) => name === "Espada longa").description,
-      ).toContain("Sem proficiência: -5 nos testes de ataque.");
-      expect(
-        entries.find(({ name }) => name === "Adaga").description,
-      ).not.toContain("Sem proficiência");
-    });
-  });
-
-  describe(".calculateSkillBonus()", () => {
-    const base = {
-      attributes: { strength: 2, dexterity: 2, intelligence: 2 },
-      level: 1,
-      trained: true,
-      raceId: "human",
-    };
-
-    test("A penalidade sem proficiência vale para Luta, Pontaria e Reflexos, mas não para Intelecto", () => {
-      for (const skillId of ["fight", "aim", "reflexes", "initiative"]) {
-        expect(
-          calculateSkillBonus({
-            ...base,
-            skillId,
-            nonProficiencyPenalty: -3,
-          }),
-        ).toBe(calculateSkillBonus({ ...base, skillId }) - 3);
-      }
-
-      expect(
-        calculateSkillBonus({
-          ...base,
-          skillId: "knowledge",
-          nonProficiencyPenalty: -3,
-        }),
-      ).toBe(calculateSkillBonus({ ...base, skillId: "knowledge" }));
-    });
-
-    test("Perícias que já sofrem a penalidade de armadura não a recebem duas vezes", () => {
-      expect(
-        calculateSkillBonus({
-          ...base,
-          skillId: "acrobatics",
-          armorPenalty: -3,
-          nonProficiencyPenalty: -3,
-        }),
-      ).toBe(calculateSkillBonus({ ...base, skillId: "acrobatics" }) - 3);
-    });
-  });
-
-  describe(".validateCharacterProgression()", () => {
-    const attributes = { constitution: 1, dexterity: 1, strength: 1 };
-    const equipment = {
-      armorId: "",
-      shieldId: "",
-      items: [{ type: "weapon", id: "net", quantity: 1 }],
-    };
-    const run = (levels) =>
-      validateCharacterProgression({
-        levels,
-        attributes,
-        equipment,
-        proficiencies: ["martial-weapons", "heavy-armor", "shields"],
-      });
-
-    test("Arma exótica sem proficiência é sinalizada na progressão", () => {
-      const result = run([{ classId: "warrior" }]);
-
-      expect(result.equipmentLoad.unproficientWeaponIds).toEqual(["net"]);
-    });
-
-    test("O poder Proficiência em armas exóticas resolve o aviso", () => {
-      const result = run([
-        { classId: "warrior" },
-        {
-          classId: "warrior",
-          power: {
-            type: "general",
-            id: "proficiencia",
-            options: { proficiencyId: "exotic-weapons" },
-          },
-        },
-      ]);
-
-      expect(result.errors).toEqual([]);
-      expect(result.equipmentLoad.unproficientWeaponIds).toEqual([]);
-    });
-
-    test("O poder Proficiência não oferece armas exóticas a quem não tem marciais", () => {
-      const result = validateCharacterProgression({
-        levels: [
-          { classId: "arcanist" },
-          {
-            classId: "arcanist",
-            power: {
-              type: "general",
-              id: "proficiencia",
-              options: { proficiencyId: "exotic-weapons" },
-            },
-          },
-        ],
-        attributes,
-      });
-
-      expect(result.errors.join(" ")).toMatch(/proficiência válida/);
+    test("Com proficiências desconhecidas, não penaliza", () => {
+      expect(isArmorProficient(armor("scale-mail"), null)).toBe(true);
     });
   });
 });

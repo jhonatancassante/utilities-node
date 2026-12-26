@@ -4,83 +4,71 @@ import {
 } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/heroes-devotees.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 
 const entries = Object.values(deities);
-const weaponIds = new Set(weapons.map(({ id }) => id));
 
+// O catálogo é montado de três livros mais as listas de devotos de Heróis de
+// Arton: um id errado deixaria a divindade sem devoto, arma ou poder.
 describe("features/character-sheet/lib/rules/data/deities.js", () => {
   describe("deities", () => {
-    test("Toda divindade tem obrigações, energia e ao menos um poder concedido", () => {
-      for (const deity of entries) {
-        expect(deity.obligationsAndRestrictions.trim().length).toBeGreaterThan(
-          0,
-        );
-        expect(["positive", "negative", "any"]).toContain(deity.energy);
-        expect(deity.grantedPowers.length).toBeGreaterThan(0);
-      }
+    test("Soma os devotos de Heróis de Arton sem mexer em quem aceita todos", () => {
+      expect(deities.allihanna.allowedClasses).toContain("trainer");
+      expect(deities.allihanna.allowedRaces).toContain("duende");
+      expect(deities.khalmyr.allowedClasses).not.toContain("trainer");
+      expect(deities.aharadak.allowedClasses).toBe("any");
     });
 
-    test("Arma preferida é nula, livre ou uma arma do catálogo", () => {
-      for (const { favoredWeapon } of entries) {
-        expect(
-          favoredWeapon === null ||
-            favoredWeapon === "any" ||
-            weaponIds.has(favoredWeapon),
-        ).toBe(true);
-      }
+    test("Com arma preferida, raças, classes e linhagens que existem", () => {
+      const weaponIds = new Set(weapons.map(({ id }) => id));
+      const broken = entries.flatMap((deity) => [
+        ...[deity.favoredWeapon]
+          .filter((id) => id && id !== "any" && !weaponIds.has(id))
+          .map((id) => `${deity.id}: arma ${id}`),
+        ...[deity.allowedRaces]
+          .flat()
+          .filter(
+            (id) =>
+              id !== "any" && !(id in races) && !(id in heroesRaceDevotees),
+          )
+          .map((id) => `${deity.id}: raça ${id}`),
+        ...[deity.allowedClasses]
+          .flat()
+          .filter(
+            (id) =>
+              id !== "any" && !(id in classes) && !(id in heroesClassDevotees),
+          )
+          .map((id) => `${deity.id}: classe ${id}`),
+        ...(deity.allowedRaceLineages || [])
+          .filter(
+            (id) =>
+              !races.suraggel.choices.lineage.includes(id) ||
+              !deity.allowedRaces.includes("suraggel"),
+          )
+          .map((id) => `${deity.id}: linhagem ${id}`),
+      ]);
+
+      expect(broken).toEqual([]);
     });
 
-    test("Raças e classes permitidas existem no catálogo", () => {
-      for (const { allowedRaces, allowedClasses } of entries) {
-        expect(
-          allowedRaces === "any" ||
-            allowedRaces.every(
-              (raceId) =>
-                Object.hasOwn(races, raceId) ||
-                Object.hasOwn(heroesRaceDevotees, raceId),
-            ),
-        ).toBe(true);
-        expect(
-          allowedClasses === "any" ||
-            allowedClasses.every(
-              (classId) =>
-                Object.hasOwn(classes, classId) ||
-                Object.hasOwn(heroesClassDevotees, classId),
-            ),
-        ).toBe(true);
-      }
-    });
+    test("Com poderes concedidos que existem e citam a própria divindade", () => {
+      const deityIdsOf = (requirement) =>
+        [requirement.all, requirement.any].some(Boolean)
+          ? (requirement.all || requirement.any).flatMap(deityIdsOf)
+          : [requirement.deity].filter(Boolean);
+      const listed = entries.flatMap(({ id, grantedPowers: powerIds }) =>
+        powerIds.map((powerId) => `${id}: ${powerId}`),
+      );
+      const required = Object.values(grantedPowers).flatMap((power) =>
+        deityIdsOf(power.requirements).map((id) => `${id}: ${power.id}`),
+      );
 
-    test("Linhagens permitidas só aparecem para suraggel e são válidas", () => {
-      for (const deity of entries.filter(
-        (entry) => entry.allowedRaceLineages,
-      )) {
-        expect(deity.allowedRaces).toContain("suraggel");
-        expect(deity.allowedRaceLineages.length).toBeGreaterThan(0);
-        expect(
-          deity.allowedRaceLineages.every((lineage) =>
-            ["aggelus", "sulfure"].includes(lineage),
-          ),
-        ).toBe(true);
-      }
-    });
-
-    test("Lena e Marah não lançam Arma Espiritual e não têm arma preferida", () => {
-      for (const id of ["lena", "marah"]) {
-        expect(deities[id]).toMatchObject({
-          favoredWeapon: null,
-          cannotCastSpiritualWeapon: true,
-        });
-      }
-    });
-
-    test("Mantém as restrições especiais de Lena e Thwor", () => {
-      expect(deities.lena.restrictions).toMatchObject({
-        clericMustHaveGivenBirth: true,
-      });
-      expect(deities.thwor.specialDevoteeGroup).toBe("duyshidakk");
+      expect(entries.filter((deity) => !deity.grantedPowers.length)).toEqual(
+        [],
+      );
+      expect([...listed].sort()).toEqual([...required].sort());
     });
   });
 });

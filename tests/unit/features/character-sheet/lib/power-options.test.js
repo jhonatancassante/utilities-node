@@ -1,4 +1,5 @@
 import { getPowerOptions } from "@/features/character-sheet/lib/power-options.js";
+import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
 
 const emptySelection = { class: [], general: [], tormenta: [] };
 
@@ -76,6 +77,42 @@ describe("features/character-sheet/lib/power-options.js", () => {
           selectedPowers: emptySelection,
         }),
       ).toEqual([]);
+    });
+
+    test("Com poderes de raça, indica o já escolhido e o limite por patamar", () => {
+      const options = getPowerOptions({
+        type: "race",
+        racePowerContext: {
+          raceId: "mashin",
+          raceChoices: { energySource: "steam" },
+          previousChoices: [
+            { id: "aiming-aid", options: {}, tier: getRacePowerTier(1) },
+          ],
+          characterLevel: 2,
+        },
+      });
+      const missingOf = (powerId) =>
+        options.find(({ id }) => id === powerId).missingRequirements;
+
+      expect(missingOf("aiming-aid")).toEqual([
+        "Já escolhido",
+        "Já escolheu um poder de raça neste patamar",
+      ]);
+      expect(missingOf("improved-legs")).toEqual([
+        "Já escolheu um poder de raça neste patamar",
+      ]);
+    });
+
+    test("Lista só os poderes da distinção escolhida", () => {
+      const options = getPowerOptions({
+        type: "distinction",
+        classId: "warrior",
+        character: { distinctionIds: ["knight-of-light"], powers: [] },
+        selectedPowers: { general: [], class: [], distinction: [], gift: [] },
+      });
+
+      expect(options.length).toBeGreaterThan(1);
+      expect(options.every(({ id }) => id.startsWith("luz-"))).toBe(true);
     });
   });
 });

@@ -5,7 +5,7 @@ import {
 
 describe("features/character-sheet/lib/rules/starting-items.js", () => {
   describe(".createInventoryEntry()", () => {
-    test("Cria entrada de arma, usando a primeira opção por padrão", () => {
+    test("Com arma, usando a primeira opção por padrão", () => {
       const entry = createInventoryEntry({ label: "Uma arma simples" });
 
       expect(entry).toMatchObject({
@@ -15,7 +15,7 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
       });
     });
 
-    test("Respeita a arma escolhida", () => {
+    test("Com arma escolhida", () => {
       expect(
         createInventoryEntry({
           label: "Uma arma simples",
@@ -24,13 +24,13 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
       ).toMatchObject({ type: "weapon", id: "spear" });
     });
 
-    test("Cria entrada de item do catálogo", () => {
+    test("Com item do catálogo", () => {
       expect(createInventoryEntry({ label: "Rações de viagem" })).toMatchObject(
         { type: "item", id: "travel-ration", displayName: "Rações de viagem" },
       );
     });
 
-    test("Trata as 20 flechas como uma única munição", () => {
+    test("Com as 20 flechas como uma única munição", () => {
       expect(
         createInventoryEntry({ label: "Flechas", quantity: 20 }),
       ).toMatchObject({
@@ -41,7 +41,7 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
       });
     });
 
-    test("Cria item personalizado quando não está no catálogo", () => {
+    test("Com item fora do catálogo", () => {
       expect(
         createInventoryEntry({
           label: "Joia de família",
@@ -62,18 +62,22 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
   });
 
   describe(".getOriginStartingItems()", () => {
-    test("Devolve lista vazia para origem desconhecida", () => {
+    test("Com origem desconhecida", () => {
       expect(getOriginStartingItems("unknown", {})).toEqual([]);
     });
 
-    test("Cria os itens fixos da origem", () => {
-      const items = getOriginStartingItems("aristocrat", {});
-
-      expect(items).toHaveLength(2);
-      expect(items[0]).toMatchObject({ name: "Joia de família", value: 300 });
+    test("Com itens fixos, valor e espaços da origem", () => {
+      expect(getOriginStartingItems("aristocrat", {})[0]).toMatchObject({
+        name: "Joia de família",
+        value: 300,
+        spaces: null,
+      });
+      expect(
+        getOriginStartingItems("receptador-das-nuvens", {})[0],
+      ).toMatchObject({ value: 300, spaces: 2 });
     });
 
-    test("Cria o dinheiro inicial como item personalizado", () => {
+    test("Com dinheiro inicial como item personalizado", () => {
       expect(getOriginStartingItems("sailor", {})[0]).toMatchObject({
         type: "custom",
         id: "origin-sailor-0",
@@ -82,16 +86,17 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
       });
     });
 
-    test("Usa a primeira opção de escolha quando nada foi selecionado", () => {
-      expect(getOriginStartingItems("criminal", {})[0].id).toBe("disguise-kit");
-      expect(
-        getOriginStartingItems("criminal", {
-          0: { selection: "Gazua" },
-        })[0],
-      ).toMatchObject({ type: "item" });
+    test("Com e sem escolha entre alternativas", () => {
+      const [first] = getOriginStartingItems("criminal", {});
+      const [chosen] = getOriginStartingItems("criminal", {
+        0: { selection: "Gazua" },
+      });
+      expect(first.id).toBe("disguise-kit");
+      expect(chosen).toMatchObject({ type: "item" });
+      expect(chosen.id).not.toBe(first.id);
     });
 
-    test("Exige perícia escolhida quando o item depende dela", () => {
+    test("Com item que depende de uma perícia escolhida", () => {
       expect(getOriginStartingItems("scholar", {})).toEqual([]);
 
       const [item] = getOriginStartingItems("scholar", {
@@ -102,7 +107,7 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
       expect(item.description).toContain("Benefício aplicado a Misticismo.");
     });
 
-    test("Valida o item livre com valor máximo", () => {
+    test("Com item livre dentro e acima do valor máximo", () => {
       expect(
         getOriginStartingItems("artisan", { 1: { item: "Cesto", value: 80 } }),
       ).toHaveLength(1);
@@ -111,7 +116,7 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
       ).toHaveLength(2);
     });
 
-    test("Valida a lista de itens com valor total máximo", () => {
+    test("Com lista de itens dentro e acima do valor total", () => {
       expect(
         getOriginStartingItems("amnesiac", {
           0: {

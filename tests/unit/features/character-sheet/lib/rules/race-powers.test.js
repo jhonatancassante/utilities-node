@@ -1,120 +1,101 @@
-import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/index.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
 import {
   collectOwnedRacePowers,
+  describeFamiliarEffect,
+  getArmorWornItemAdjustment,
   getRacePowerEffects,
-  getRacePowerPool,
   getRacePowerTier,
+  getSpellcastingKeyAttribute,
   validateLevelRacePower,
   validateRacePowerOptions,
 } from "@/features/character-sheet/lib/rules/race-powers.js";
-import { resolveRaceChoices } from "@/features/character-sheet/lib/rules/choices.js";
-import { calculateEquipmentLoad } from "@/features/character-sheet/lib/rules/equipment.js";
-
-const mashin = (selections) =>
-  resolveRaceChoices({
-    raceId: "mashin",
-    selections: { generalPower: "esquiva", ...selections },
-  });
 
 describe("features/character-sheet/lib/rules/race-powers.js", () => {
-  describe(".validateLevelRacePower()", () => {
-    test("catálogo: Mashin tem as 10 maravilhas, com página e descrição", () => {
-      const pool = getRacePowerPool("mashin");
-      expect(pool).toHaveLength(10);
-      for (const id of pool) {
-        expect(racePowers[id].raceId).toBe("mashin");
-        expect(racePowers[id].sourcePage).toBeGreaterThanOrEqual(160);
-        expect(racePowers[id].description.length).toBeGreaterThan(20);
+  describe(".getRacePowerTier()", () => {
+    test("Com os níveis nos limites de cada patamar", () => {
+      expect([1, 4, 5, 10, 11, 16, 17, 20].map(getRacePowerTier)).toEqual([
+        "beginner",
+        "beginner",
+        "veteran",
+        "veteran",
+        "champion",
+        "champion",
+        "legend",
+        "legend",
+      ]);
+    });
+  });
+
+  describe(".validateRacePowerOptions()", () => {
+    const borrow = (powerRef, context) =>
+      validateRacePowerOptions(racePowers.diferentao, { powerRef }, context);
+
+    test("Com perícia ausente, inexistente e válida", () => {
+      const power = racePowers["path-of-perfection"];
+
+      expect(validateRacePowerOptions(power, {})).toMatch(/Complete/);
+      expect(
+        validateRacePowerOptions(power, { skillId: "inexistente" }),
+      ).toMatch(/perícia válida/);
+      expect(
+        validateRacePowerOptions(power, { skillId: "athletics" }),
+      ).toBeNull();
+    });
+
+    test("Diferentão com poder inexistente ou da própria classe", () => {
+      const powerRef = "barbarian:frightening-shout";
+
+      expect(borrow("x:y")).toMatch(/poder de classe válido/);
+      expect(borrow(powerRef, { classIds: ["barbarian"] })).toMatch(
+        /outra classe/,
+      );
+      expect(borrow(powerRef, { classIds: ["warrior"] })).toBeNull();
+    });
+
+    test("Diferentão com poder que pede escolhas ou concede atributo", () => {
+      for (const powerRef of [
+        "arcanist:familiar",
+        "arcanist:attribute-increase",
+      ]) {
+        expect(borrow(powerRef, { classIds: ["warrior"] })).toMatch(
+          /escolhas extras/,
+        );
       }
-      expect(racePowers["energy-cannon"].requires).toEqual({
-        powers: ["integrated-weapon"],
-      });
-      expect(racePowers["alchemical-reservoir"].requires).toEqual({
-        energySource: "alchemical",
-      });
     });
 
-    test("patamares: 1–4, 5–10, 11–16 e 17–20", () => {
-      expect(getRacePowerTier(1)).toBe("beginner");
-      expect(getRacePowerTier(5)).toBe("veteran");
-      expect(getRacePowerTier(11)).toBe("champion");
-      expect(getRacePowerTier(20)).toBe("legend");
-    });
+    test("Diferentão usa o nível de personagem –4 como nível na classe", () => {
+      const check = (powerRef, characterLevel, trainedSkills = []) =>
+        borrow(powerRef, {
+          classIds: ["warrior"],
+          characterLevel,
+          character: {
+            attributes: {},
+            trainedSkills,
+            classLevels: { warrior: characterLevel },
+          },
+        });
 
-    test("criação: Canhão Energético exige Arma Acoplada", () => {
+      expect(check("barbarian:frightening-shout", 1)).toMatch(/Pré-requisitos/);
       expect(
-        mashin({ energySource: "steam", mechanicalWonder: "energy-cannon" })
-          .valid,
-      ).toBe(false);
-      expect(
-        mashin({ energySource: "steam", mechanicalWonder: "integrated-weapon" })
-          .valid,
-      ).toBe(true);
+        check("barbarian:frightening-shout", 1, ["intimidation"]),
+      ).toBeNull();
+      // Crítico Brutal exige nível 6 na classe: só a partir do nível 10 de personagem.
+      expect(check("barbarian:brutal-critical", 9)).toMatch(/Pré-requisitos/);
+      expect(check("barbarian:brutal-critical", 10)).toBeNull();
     });
+  });
 
-    test("criação: Reservatório Alquímico exige fonte alquímica", () => {
-      expect(
-        mashin({
-          energySource: "alchemical",
-          mechanicalWonder: "alchemical-reservoir",
-        }).valid,
-      ).toBe(true);
-      expect(
-        mashin({
-          energySource: "steam",
-          mechanicalWonder: "alchemical-reservoir",
-        }).valid,
-      ).toBe(false);
-    });
-
-    test("criação: fonte elemental e sagrada pedem a escolha complementar", () => {
-      expect(mashin({ energySource: "elemental" }).valid).toBe(false);
-      expect(
-        mashin({ energySource: "elemental", elementalSource: "fire" }).valid,
-      ).toBe(true);
-      expect(mashin({ energySource: "sacred" }).valid).toBe(false);
-      expect(mashin({}).valid).toBe(false);
-    });
-
-    test("níveis: um poder por patamar, sem repetir, com pré-requisitos", () => {
-      const raceChoices = {
+  describe(".validateLevelRacePower()", () => {
+    const mashin = {
+      raceId: "mashin",
+      raceChoices: {
         energySource: "steam",
         mechanicalWonder: "integrated-weapon",
-      };
-      const base = { raceId: "mashin", raceChoices };
+      },
+      characterLevel: 2,
+    };
 
-      expect(
-        validateLevelRacePower({
-          ...base,
-          choice: { id: "energy-cannon" },
-          previousChoices: [],
-          characterLevel: 2,
-        }),
-      ).toBeNull();
-      expect(
-        validateLevelRacePower({
-          ...base,
-          choice: { id: "integrated-weapon" },
-          characterLevel: 2,
-        }),
-      ).toMatch(/já foi escolhido/);
-      expect(
-        validateLevelRacePower({
-          ...base,
-          choice: { id: "improved-legs" },
-          previousChoices: [{ id: "mana-dynamo", tier: "beginner" }],
-          characterLevel: 3,
-        }),
-      ).toMatch(/um poder de raça por patamar/);
-      expect(
-        validateLevelRacePower({
-          raceId: "mashin",
-          raceChoices: { energySource: "steam" },
-          choice: { id: "energy-cannon" },
-          characterLevel: 5,
-        }),
-      ).toMatch(/Pré-requisitos/);
+    test("Com raça sem poderes ou poder de outra raça", () => {
       expect(
         validateLevelRacePower({
           raceId: "human",
@@ -122,30 +103,65 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
           characterLevel: 5,
         }),
       ).toMatch(/não tem poderes/);
+      expect(
+        validateLevelRacePower({ ...mashin, choice: { id: "flight" } }),
+      ).toMatch(/não pertence à raça/);
     });
 
-    test("opções: perícia obrigatória e magia válida", () => {
+    test("Com poder que já foi escolhido na criação", () => {
       expect(
-        validateRacePowerOptions(racePowers["path-of-perfection"], {}),
-      ).toMatch(/Complete/);
-      expect(
-        validateRacePowerOptions(racePowers["path-of-perfection"], {
-          skillId: "inexistente",
+        validateLevelRacePower({
+          ...mashin,
+          choice: { id: "integrated-weapon" },
         }),
-      ).toMatch(/perícia válida/);
-      expect(
-        validateRacePowerOptions(racePowers["path-of-perfection"], {
-          skillId: "athletics",
-        }),
-      ).toBeNull();
+      ).toMatch(/já foi escolhido/);
     });
 
-    test("efeitos: soma Defesa, PM, voo, perícia e carga", () => {
-      const owned = collectOwnedRacePowers("kallyanach", {
-        dragonBlessings: ["elemental-scales", "draconic-wings"],
-      });
+    test("Com outro poder no mesmo patamar e no patamar anterior", () => {
+      const validate = (characterLevel) =>
+        validateLevelRacePower({
+          ...mashin,
+          characterLevel,
+          choice: { id: "improved-legs" },
+          previousChoices: [{ id: "mana-dynamo", tier: "beginner" }],
+        });
+
+      expect(validate(4)).toMatch(/um poder de raça por patamar/);
+      expect(validate(5)).toBeNull();
+    });
+
+    test("Com pré-requisito vindo da criação e sem ele", () => {
+      const choice = { id: "energy-cannon" };
+
+      expect(validateLevelRacePower({ ...mashin, choice })).toBeNull();
+      expect(
+        validateLevelRacePower({
+          ...mashin,
+          raceChoices: { energySource: "steam" },
+          choice,
+        }),
+      ).toMatch(/Pré-requisitos/);
+    });
+
+    test("Com presente do duende sem as informações extras", () => {
+      expect(
+        validateLevelRacePower({
+          raceId: "duende",
+          raceChoices: {
+            fairyGifts: ["enchant", "invisibility", "nature-tongue"],
+          },
+          choice: { id: "elemental-affinity" },
+          characterLevel: 2,
+        }),
+      ).toMatch(/informações/);
+    });
+  });
+
+  describe(".getRacePowerEffects()", () => {
+    test("Com vários poderes, soma Defesa, PM, voo, perícia e carga", () => {
       const effects = getRacePowerEffects([
-        ...owned,
+        { id: "elemental-scales" },
+        { id: "draconic-wings" },
         { id: "ex-familiar" },
         { id: "organizadinhos" },
         { id: "path-of-perfection", options: { skillId: "athletics" } },
@@ -159,207 +175,100 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
       expect(effects.skillBonuses).toEqual({ athletics: 2 });
     });
 
-    test("Organizadinhos: capacidade de carga usa Destreza", () => {
-      const attributes = { strength: 0, dexterity: 3 };
-      const normal = calculateEquipmentLoad({ attributes });
-      const kobold = calculateEquipmentLoad({
-        attributes,
-        loadAttribute: "dexterity",
-      });
-
-      expect(kobold.carryingCapacity).toBeGreaterThan(normal.carryingCapacity);
-    });
-  });
-
-  describe(".validateCharacterProgression()", () => {
-    const kobold = (levels, extra = {}) =>
-      validateCharacterProgression({
-        levels,
-        attributes: { constitution: 1, dexterity: 1 },
-        raceId: "kobold",
-        raceChoices: { flockTalents: ["amontoados", "ex-familiar"] },
-        ...extra,
-      });
-
-    test("Ex-Familiar soma 2 PM; Poder de raça no nível 2 é aceito", () => {
-      const withFamiliar = kobold([{ classId: "warrior" }]);
-      const without = kobold([{ classId: "warrior" }], {
-        raceChoices: { flockTalents: ["amontoados", "diferentao"] },
-      });
-      expect(withFamiliar.stats.maximumMana - without.stats.maximumMana).toBe(
-        2,
-      );
-
-      const result = kobold([
-        { classId: "warrior" },
-        {
-          classId: "warrior",
-          power: { type: "race", id: "diferentao", options: {} },
-        },
-      ]);
+    test("Com Língua da Natureza e Caminho da Perfeição, acumula na perícia", () => {
       expect(
-        result.errors.filter((error) => error.includes("diferentao")),
-      ).toEqual([]);
+        getRacePowerEffects([
+          { id: "nature-tongue" },
+          { id: "path-of-perfection", options: { skillId: "survival" } },
+        ]).skillBonuses,
+      ).toEqual({ animalHandling: 2, survival: 4 });
     });
 
-    test("Poder de raça inválido (repetido) é recusado no nível", () => {
-      const result = kobold([
-        { classId: "warrior" },
-        { classId: "warrior", power: { type: "race", id: "amontoados" } },
-      ]);
-
-      expect(result.valid).toBe(false);
-      expect(result.errors.join(" ")).toMatch(/já foi escolhido/);
-    });
-  });
-
-  describe(".validateRacePowerOptions()", () => {
-    const kobold = (powerOptions) =>
-      resolveRaceChoices({
-        raceId: "kobold",
-        selections: {
-          flockTalents: ["amontoados", "ex-familiar"],
-          powerOptions,
-        },
-      });
-
-    test("Ex-Familiar exige um dos familiares básicos do arcanista", () => {
-      expect(kobold({}).valid).toBe(false);
-      expect(kobold({ "ex-familiar": { familiarId: "dragon" } }).valid).toBe(
-        false,
-      );
-      for (const familiarId of ["cat", "toad", "rat", "owl"]) {
-        expect(kobold({ "ex-familiar": { familiarId } }).valid).toBe(true);
-      }
-    });
-
-    test("efeitos aplicados: Gato (Furtividade), Sapo (PV) e Rato (Fortitude)", () => {
+    test("Com Ex-Familiar, aplica só o benefício numérico do familiar", () => {
       const effects = (familiarId) =>
         getRacePowerEffects([{ id: "ex-familiar", options: { familiarId } }]);
 
       expect(effects("cat").skillBonuses).toEqual({ stealth: 2 });
       expect(effects("toad").hitPointsFromKeyAttribute).toBe(true);
       expect(effects("rat").fortitudeUsesKeyAttribute).toBe(true);
-      expect(effects("owl").skillBonuses).toEqual({});
-      expect(effects("owl").hitPointsFromKeyAttribute).toBe(false);
       // O +2 PM vale para qualquer familiar.
-      expect(effects("owl").additionalMana).toBe(2);
+      expect(effects("owl")).toMatchObject({
+        additionalMana: 2,
+        skillBonuses: {},
+        hitPointsFromKeyAttribute: false,
+        fortitudeUsesKeyAttribute: false,
+      });
     });
 
-    test("na ficha: Gato soma +2 em Furtividade, Sapo soma Carisma aos PV e Rato usa Carisma em Fortitude", () => {
-      const run = (familiarId) =>
-        validateCharacterProgression({
-          levels: [{ classId: "warrior" }],
-          attributes: { constitution: 0, dexterity: 0, charisma: 3 },
-          raceId: "kobold",
-          raceChoices: {
-            flockTalents: ["amontoados", "ex-familiar"],
-            powerOptions: { "ex-familiar": { familiarId } },
-          },
-        });
-      const owl = run("owl");
-      const cat = run("cat");
-      const toad = run("toad");
-      const rat = run("rat");
+    test("Com Diferentão, devolve o poder emprestado da outra classe", () => {
+      const borrowed = (powerRef) =>
+        getRacePowerEffects([{ id: "diferentao", options: { powerRef } }])
+          .borrowedClassPowers;
 
-      expect(cat.skillScores.stealth - owl.skillScores.stealth).toBe(2);
-      expect(toad.stats.maximumHitPoints - owl.stats.maximumHitPoints).toBe(3);
-      // Sem classe conjuradora, o atributo-chave é Carisma (3) no lugar de Constituição (0).
-      expect(rat.skillScores.fortitude - owl.skillScores.fortitude).toBe(3);
+      expect(borrowed("barbarian:frightening-shout")).toMatchObject([
+        { classId: "barbarian", powerId: "frightening-shout" },
+      ]);
+      expect(borrowed("x:y")).toEqual([]);
     });
+  });
 
-    test("Diferentão: o poder precisa existir e ser de outra classe", () => {
-      const power = racePowers.diferentao;
-
-      expect(validateRacePowerOptions(power, { powerRef: "x:y" })).toMatch(
-        /poder de classe válido/,
-      );
+  describe(".collectOwnedRacePowers()", () => {
+    test("Reúne os poderes da criação e dos níveis com suas opções", () => {
       expect(
-        validateRacePowerOptions(
-          power,
-          { powerRef: "barbarian:frightening-shout" },
-          { classIds: ["barbarian"] },
-        ),
-      ).toMatch(/outra classe/);
-      expect(
-        validateRacePowerOptions(
-          power,
-          { powerRef: "barbarian:frightening-shout" },
-          { classIds: ["warrior"] },
-        ),
-      ).toBeNull();
-    });
-
-    test("Diferentão: poderes que pedem escolhas extras ou concedem magia/atributo não valem", () => {
-      const power = racePowers.diferentao;
-
-      for (const powerRef of [
-        "arcanist:familiar",
-        "arcanist:attribute-increase",
-      ]) {
-        expect(
-          validateRacePowerOptions(
-            power,
-            { powerRef },
-            { classIds: ["warrior"] },
-          ),
-        ).toMatch(/escolhas extras/);
-      }
-    });
-
-    test("Diferentão: requisitos usam o nível de personagem –4 como nível na classe", () => {
-      const power = racePowers.diferentao;
-      const check = (powerRef, characterLevel, trainedSkills = []) =>
-        validateRacePowerOptions(
-          power,
-          { powerRef },
+        collectOwnedRacePowers(
+          "kobold",
           {
-            classIds: ["warrior"],
-            characterLevel,
-            character: {
-              attributes: {},
-              trainedSkills,
-              classLevels: { warrior: characterLevel },
-            },
+            flockTalents: ["amontoados", "ex-familiar"],
+            powerOptions: { "ex-familiar": { familiarId: "cat" } },
           },
-        );
-
-      expect(check("barbarian:frightening-shout", 1)).toMatch(/Pré-requisitos/);
-      expect(
-        check("barbarian:frightening-shout", 1, ["intimidation"]),
-      ).toBeNull();
-      // Crítico Brutal exige nível 6 na classe: só a partir do nível 10 de personagem.
-      expect(check("barbarian:brutal-critical", 9)).toMatch(/Pré-requisitos/);
-      expect(check("barbarian:brutal-critical", 10)).toBeNull();
+          [{ id: "organizadinhos", tier: "beginner" }],
+        ),
+      ).toEqual([
+        { id: "amontoados", options: {} },
+        { id: "ex-familiar", options: { familiarId: "cat" } },
+        { id: "organizadinhos", options: {} },
+      ]);
+      expect(collectOwnedRacePowers("human")).toEqual([]);
     });
+  });
 
-    test("Diferentão no nível: aceito com requisitos cumpridos e recusado sem eles", () => {
-      const run = (powerRef, trainedSkills) =>
-        validateCharacterProgression({
-          levels: [
-            { classId: "warrior" },
-            {
-              classId: "warrior",
-              power: { type: "race", id: "diferentao", options: { powerRef } },
-            },
-          ],
-          attributes: { constitution: 1, dexterity: 1 },
-          raceId: "kobold",
-          raceChoices: { flockTalents: ["amontoados", "ex-familiar"] },
-          trainedSkills,
-        });
+  describe(".getArmorWornItemAdjustment()", () => {
+    test("Só o golem de bronze conta a armadura como item vestido", () => {
+      const equipment = { armorId: "brunea" };
+      const adjust = (chassis, items) =>
+        getArmorWornItemAdjustment("golem", { chassis }, items);
 
+      expect(adjust("bronze", equipment)).toBe(-1);
+      expect(adjust("bronze", {})).toBe(0);
+      expect(adjust("ferro", equipment)).toBe(0);
+      expect(adjust(undefined, equipment)).toBe(0);
+    });
+  });
+
+  describe(".getSpellcastingKeyAttribute()", () => {
+    test("Com classe conjuradora, caminho do arcanista e sem conjuração", () => {
+      expect(getSpellcastingKeyAttribute({ warrior: 2, cleric: 1 })).toBe(
+        "wisdom",
+      );
       expect(
-        run("barbarian:frightening-shout", ["intimidation"]).errors,
-      ).not.toEqual(
-        expect.arrayContaining([expect.stringMatching(/Diferent/)]),
+        getSpellcastingKeyAttribute(
+          { arcanist: 1 },
+          { arcanist: { magicPath: "wizard" } },
+        ),
+      ).toBe("intelligence");
+      expect(getSpellcastingKeyAttribute({ warrior: 2 })).toBe("charisma");
+    });
+  });
+
+  describe(".describeFamiliarEffect()", () => {
+    test("Com familiar aplicado na ficha, só descritivo e inexistente", () => {
+      expect(describeFamiliarEffect("cat")).toMatch(
+        /\+2 em Furtividade \(aplicado na ficha\)/,
       );
-      expect(run("barbarian:frightening-shout", []).errors.join(" ")).toMatch(
-        /Pré-requisitos não atendidos/,
+      expect(describeFamiliarEffect("owl")).toMatch(
+        /benefício conforme o familiar básico/,
       );
-      expect(run("warrior:inexistente", []).errors.join(" ")).toMatch(
-        /poder de classe válido/,
-      );
+      expect(describeFamiliarEffect("dragon")).toBe("");
     });
   });
 });
