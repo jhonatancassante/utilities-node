@@ -160,7 +160,7 @@ export const raceDrawbacks = Object.freeze({
 
 export const classDescriptions = Object.freeze({
   arcanist:
-    "O grande conjurador arcano. Tem a maior reserva de mana e magias de até 5º círculo, mas é o mais frágil do grupo.",
+    "O grande conjurador arcano. Tem muita mana e magias de até 5º círculo, mas é o mais frágil do grupo.",
   barbarian:
     "Combatente selvagem que entra em fúria. É a classe com mais pontos de vida e muito dano corpo a corpo.",
   bard: "Artista que inspira aliados, lança magias e faz um pouco de tudo. Bom para quem gosta de apoiar e improvisar.",
@@ -177,7 +177,7 @@ export const classDescriptions = Object.freeze({
   druid:
     "Protetor da natureza, com magias divinas, empatia com animais e poderes selvagens como mudar de forma.",
   trainer:
-    "Luta ao lado de um animal, o melhor amigo, que cresce e aprende truques com você. A força está na dupla.",
+    "Luta ao lado de uma criatura, o melhor amigo (de animal a morto-vivo), que cresce e aprende truques com você. A força está na dupla.",
   warrior:
     "Especialista em armas, simples de jogar e muito personalizável. Causa dano constante em qualquer estilo.",
   inventor:
@@ -195,7 +195,7 @@ export const classDescriptions = Object.freeze({
   athlete:
     "Lutador que aposta no corpo perfeito: corre, salta, arremessa e realiza façanhas físicas.",
   bourgeois:
-    "Nobre que trocou o sangue azul pelo dinheiro. Negocia, suborna e vence pelo poder econômico.",
+    "Plebeu que enriqueceu com comércio ou ofício. No lugar de título e linhagem, usa o dinheiro: negocia, suborna e paga até suas habilidades.",
   duelist:
     "Bucaneiro especialista no combate um contra um, com uma escola de duelo própria.",
   hermit:
@@ -203,15 +203,15 @@ export const classDescriptions = Object.freeze({
   innovator:
     "Guerreiro acrobático e excêntrico, que combina ataques em sequências e técnicas fora do comum.",
   "stone-axe":
-    "Bárbaro primitivo, que despreza armaduras e confia em machado, tanga e muita resistência.",
+    "Bárbaro primitivo, de armas rústicas, sem armadura e muito resistente. Só se comunica por grunhidos.",
   "martial-mage":
-    "Bardo que une dança, luta e magia. Encanta os próprios golpes no ritmo do combate.",
+    "Bardo que troca a música e as histórias pelo combate. Alterna golpes e magias para fortalecer os dois.",
   necromancer:
-    "Arcanista voltado à morte. Anima cadáveres, fala com os mortos e distorce energia negativa.",
+    "Arcanista voltado à morte. Anima cadáveres, fala com os mortos e gasta a própria vida para acessar suas magias.",
   saint:
     "Paladino mais devoto que guerreiro. Cura, entoa ladainhas e se sacrifica pelos outros.",
   bowman:
-    "Caçador especializado em ataques à distância. Controla o campo com disparos precisos.",
+    "Caçador dedicado a arcos e bestas: seus ataques especiais não valem com outras armas.",
   usurper:
     "Falso clérigo, que rouba poder divino sem ser devoto. Vive de enganar fiéis e deuses.",
   vassal:

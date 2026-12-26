@@ -245,7 +245,7 @@ const classFeatureDefinitions = {
   "divine-hand": {
     name: "Mão da Divindade",
     description:
-      "No 20º nível, com uma ação completa e 15 PM, você canaliza energia divina e lança três magias divinas à sua escolha (de qualquer círculo, mesmo que não as conheça) como ação livre, sem pagar o custo em PM delas; outros custos continuam valendo e os aprimoramentos escolhidos devem ser pagos. Depois, você fica atordoado por 1d4 rodadas, mesmo que seja imune a essa condição.",
+      "No 20º nível, com uma ação completa e 15 PM, você canaliza energia divina e lança três magias divinas à sua escolha (de qualquer círculo, mesmo que não as conheça, desde que se lancem com uma ação de movimento, padrão ou completa) como ação livre, sem pagar o custo em PM delas; outros custos continuam valendo e os aprimoramentos escolhidos devem ser pagos. Depois, você fica atordoado por 1d4 rodadas, mesmo que seja imune a essa condição.",
   },
   "wild-empathy": {
     name: "Empatia Selvagem",
@@ -320,12 +320,12 @@ const classFeatureDefinitions = {
   "craft-magic-item-medium": {
     name: "Fabricar Item Mágico (médio)",
     description:
-      "Você recebe um item mágico médio e pode fabricar itens dessa categoria. O item recebido não exige custo, tempo ou PM de fabricação; outros itens seguem as regras normais de criação.",
+      "Você pode trocar o item mágico recebido no 9º nível por um médio e passa a poder fabricar itens dessa categoria. O item recebido não exige custo, tempo ou PM de fabricação; outros itens seguem as regras normais de criação.",
   },
   "craft-magic-item-greater": {
     name: "Fabricar Item Mágico (maior)",
     description:
-      "Você recebe um item mágico maior e pode fabricar itens dessa categoria. O item recebido não exige custo, tempo ou PM de fabricação; outros itens seguem as regras normais de criação.",
+      "Você pode trocar o item mágico recebido antes por um maior e passa a poder fabricar itens dessa categoria. O item recebido não exige custo, tempo ou PM de fabricação; outros itens seguem as regras normais de criação.",
   },
   "dragons-eye": {
     name: "Olho do Dragão",
@@ -384,7 +384,7 @@ const classFeatureDefinitions = {
     (bonus) =>
       bonus === 0 ? "Casca Grossa (Con)" : `Casca Grossa (Con+${bonus})`,
     (bonus) =>
-      `Você soma seu modificador de Constituição à Defesa, limitado pelo seu nível, e recebe +${bonus} adicional. O benefício não funciona com armadura pesada; o bônus adicional aumenta conforme sua progressão de lutador.`,
+      `Você soma seu modificador de Constituição à Defesa, limitado pelo seu nível${bonus ? `, e recebe +${bonus} adicional` : ""}. O benefício não funciona com armadura pesada. O adicional começa em +1 no 7º nível e cresce +1 a cada quatro.`,
   ),
   "cruel-blow": {
     name: "Golpe Cruel",
@@ -407,8 +407,7 @@ const classFeatureDefinitions = {
   },
   spoils: {
     name: "Espólio",
-    description:
-      "Você recebe um item ou conjunto de bens de até T$ 2.000, representando os espólios e recursos de sua posição.",
+    description: "Você recebe um item de até T$ 2.000, à sua escolha.",
   },
   pride: {
     name: "Orgulho",
@@ -425,7 +424,7 @@ const classFeatureDefinitions = {
   wealth: {
     name: "Riqueza",
     description:
-      "Uma vez por aventura, faça um teste de Carisma com bônus igual ao seu nível. Você recebe uma quantia em tibares igual ao resultado, sujeita às condições de acesso a seus recursos e contatos.",
+      "Uma vez por aventura, faça um teste de Carisma e some seu nível de nobre. O resultado é quanto você recebe em tibares de ouro (TO), conforme as condições de acesso a seus recursos e contatos.",
   },
   "shout-orders": {
     name: "Gritar Ordens",
