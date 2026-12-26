@@ -99,6 +99,7 @@ describe("GET /api/v1/admin/real-estate-properties", () => {
         total: 1,
         page: 1,
         years: [2026],
+        latest_exercise: 2026,
         records: [expect.any(Object)],
       });
       expect(responseBody.records[0]).toMatchObject({

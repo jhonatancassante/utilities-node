@@ -260,7 +260,7 @@ describe("POST /api/v1/admin/real-estate-properties/bulk/imports/[id]/finalize",
         expect(responseBody).toEqual({
           name: "ConflictError",
           message:
-            "O exercício 2027 ainda não existe e será lançado no anual e no atualizado. Os 1 imóvel(is) do cadastro atualizado atual serão substituídos pelos 2 do arquivo. Os cadastros anuais dos outros anos não mudam.",
+            "O exercício 2027 ainda não foi lançado e será gravado no anual e no atualizado. Os 1 imóvel(is) do cadastro atualizado atual serão substituídos pelos 2 do arquivo. Os cadastros anuais dos outros anos não mudam.",
           action:
             "Escolha Continuar para lançar o exercício ou Cancelar para interromper a importação.",
           status_code: 409,
@@ -292,6 +292,40 @@ describe("POST /api/v1/admin/real-estate-properties/bulk/imports/[id]/finalize",
         );
       },
     );
+
+    test("Lançando o exercício novo mesmo com um imóvel avulso já cadastrado nele", async () => {
+      const { user, session } = await orchestrator.createUserWithFeatures([
+        "create:real_estate_property",
+      ]);
+      for (const [id, year] of [
+        [54001, 2026],
+        [54002, 2026],
+        [54003, 2027],
+      ]) {
+        await realEstateProperty.create(
+          createPropertyInput({
+            physical_property_id: id,
+            year,
+            annual: false,
+          }),
+        );
+      }
+      const importId = await createImport(user, [
+        createPropertyInput({
+          year: 2027,
+          physical_property_id: 54001,
+          annual: true,
+        }),
+      ]);
+
+      const response = await finalizeImport(importId, session, true);
+      expect(response.status).toBe(201);
+      for (const annual of [true, false]) {
+        expect(await listProperties(annual)).toMatchObject([
+          { year: 2027, physical_property_id: 54001 },
+        ]);
+      }
+    });
 
     test("Lançando o anual e o atualizado sem confirmação quando o banco está vazio", async () => {
       const { user, session } = await orchestrator.createUserWithFeatures([

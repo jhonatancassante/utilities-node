@@ -2177,6 +2177,9 @@ paths:
                   years:
                     type: array
                     items: { type: integer }
+                  latest_exercise:
+                    type: [integer, "null"]
+                    description: Último exercício lançado, ou nulo sem imóveis cadastrados.
         "400":
           $ref: "#/components/responses/Validation"
         "401":
@@ -2540,7 +2543,7 @@ paths:
       summary: Finaliza a importação e grava os imóveis
       description: |
         Grava todos os lotes em uma transação. O imóvel que já existe é atualizado, o que não existe é incluído e o que não está no arquivo não muda. A comparação usa o código físico e, no cadastro anual, também o ano.
-        Um exercício mais novo que todos os cadastrados é gravado no anual e no atualizado, e substitui todo o atualizado anterior.
+        Um exercício mais novo que o último lançado (`latest_exercise` da listagem) é gravado no anual e no atualizado, e substitui todo o atualizado anterior.
         Quando há imóveis para atualizar ou substituir, responde 409, a menos que overwriteExisting seja true.
       x-required-feature: create:real_estate_property
       security:

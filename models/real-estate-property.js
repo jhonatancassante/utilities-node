@@ -208,7 +208,11 @@ async function list(query = {}) {
   const years = await database.query(
     "SELECT DISTINCT year FROM real_estate_properties WHERE deleted_at IS NULL ORDER BY year DESC;",
   );
-  return { ...page, years: years.rows.map((row) => row.year) };
+  return {
+    ...page,
+    years: years.rows.map((row) => row.year),
+    latest_exercise: await findLatestExercise(),
+  };
 }
 
 async function findOneById(id) {
@@ -288,16 +292,26 @@ function prepareBulkRecords(inputValues) {
   return properties;
 }
 
-// Um exercício mais novo que todos os cadastrados é lançado no anual e no
-// atualizado, que recomeça igual ao anual. Um ano antigo não substitui o
-// atualizado.
+// O último exercício lançado. No atualizado vale o ano da maioria: um imóvel
+// avulso cadastrado com o ano novo não é o lançamento do exercício.
+async function findLatestExercise(client = database) {
+  const result = await client.query(`
+    SELECT GREATEST(
+      MAX(year) FILTER (WHERE annual),
+      mode() WITHIN GROUP (ORDER BY year) FILTER (WHERE NOT annual)
+    ) AS latest
+    FROM real_estate_properties
+    WHERE deleted_at IS NULL
+  ;`);
+  return result.rows[0].latest;
+}
+
+// Um exercício mais novo que o último é lançado no anual e no atualizado, que
+// recomeça igual ao anual. Um ano antigo não substitui o atualizado.
 async function isNewExercise(client, properties) {
   const { year } = properties[0];
-  const result = await client.query(
-    "SELECT MAX(year) AS latest FROM real_estate_properties WHERE deleted_at IS NULL;",
-  );
   return (
-    year > (result.rows[0].latest ?? 0) &&
+    year > ((await findLatestExercise(client)) ?? 0) &&
     properties.every((property) => property.year === year)
   );
 }
@@ -310,7 +324,7 @@ async function launchNewExercise(client, properties, overwriteExisting) {
   const { total } = current.rows[0];
   if (total && !overwriteExisting) {
     throw new ConflictError({
-      message: `O exercício ${year} ainda não existe e será lançado no anual e no atualizado. Os ${total} imóvel(is) do cadastro atualizado atual serão substituídos pelos ${properties.length} do arquivo. Os cadastros anuais dos outros anos não mudam.`,
+      message: `O exercício ${year} ainda não foi lançado e será gravado no anual e no atualizado. Os ${total} imóvel(is) do cadastro atualizado atual serão substituídos pelos ${properties.length} do arquivo. Os cadastros anuais dos outros anos não mudam.`,
       action:
         "Escolha Continuar para lançar o exercício ou Cancelar para interromper a importação.",
     });
