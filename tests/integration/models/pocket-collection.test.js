@@ -88,6 +88,31 @@ describe("models/pocket-collection.js", () => {
       });
     });
 
+    test("Coleção que saiu da origem não deixa o catálogo sempre vencido", async () => {
+      await database.query({
+        text: "UPDATE pocket_sets SET updated_at = NOW() - interval '9 days' WHERE id = 'T1';",
+      });
+      const fetchMock = mockPocketDecks();
+
+      await pocketCollection.listSets("00000000-0000-4000-8000-000000000000");
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    test("Com o catálogo antigo e o PocketDecks fora do ar, mantém as coleções", async () => {
+      await database.query({
+        text: "UPDATE pocket_sets SET updated_at = NOW() - interval '2 days';",
+      });
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fora"));
+
+      const sets = await pocketCollection.listSets(
+        "00000000-0000-4000-8000-000000000000",
+      );
+
+      expect(sets).toHaveLength(2);
+    });
+
     test("Com o catálogo vazio e o PocketDecks indisponível", async () => {
       await database.query({ text: "DELETE FROM pocket_sets;" });
       await database.query({ text: "DELETE FROM pocket_cards;" });
@@ -143,7 +168,7 @@ describe("models/pocket-collection.js", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    test("Carta removida do catálogo some junto com as marcações", async () => {
+    test("Carta que saiu do catálogo só fica se alguém a marcou", async () => {
       const createdUser = await orchestrator.createUser();
       await pocketCollection.setCollected(createdUser.id, "x1-003", true);
       await pocketCollection.setCollected(createdUser.id, "x1-001", true);
@@ -152,10 +177,19 @@ describe("models/pocket-collection.js", () => {
       });
       mockPocketDecks({ removedFromIndex: 2 });
 
-      const result = await pocketCollection.findCardsBySet(
-        "x1",
-        createdUser.id,
-      );
+      let result = await pocketCollection.findCardsBySet("x1", createdUser.id);
+
+      expect(result.cards.map(({ id, collected }) => [id, collected])).toEqual([
+        ["x1-001", true],
+        ["x1-002", false],
+        ["x1-003", true],
+      ]);
+
+      await pocketCollection.setCollected(createdUser.id, "x1-003", false);
+      await database.query({
+        text: "UPDATE pocket_sets SET cards_synced_at = NOW() - interval '2 days' WHERE id = 'x1';",
+      });
+      result = await pocketCollection.findCardsBySet("x1", createdUser.id);
 
       expect(result.cards.map((card) => card.id)).toEqual(["x1-001", "x1-002"]);
 
@@ -172,6 +206,22 @@ describe("models/pocket-collection.js", () => {
         text: "UPDATE pocket_sets SET cards_synced_at = NOW() - interval '2 days' WHERE id = 'x1';",
       });
       jest.spyOn(globalThis, "fetch").mockResolvedValue(respond([]));
+
+      const result = await pocketCollection.findCardsBySet(
+        "x1",
+        createdUser.id,
+      );
+
+      expect(result.cards).toHaveLength(2);
+    });
+
+    test("Com o PocketDecks fora do ar, mantém as cartas salvas", async () => {
+      const createdUser = await orchestrator.createUser();
+      await database.query({
+        text: "UPDATE pocket_sets SET cards_synced_at = NOW() - interval '2 days' WHERE id = 'x1';",
+      });
+      jest.spyOn(console, "error").mockImplementation(() => {});
+      jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fora"));
 
       const result = await pocketCollection.findCardsBySet(
         "x1",

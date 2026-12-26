@@ -1,5 +1,9 @@
 import database from "@/infra/database.js";
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
+import {
+  NotFoundError,
+  ServiceError,
+  ValidationError,
+} from "@/infra/errors.js";
 import {
   fetchPocketSet,
   fetchPocketSets,
@@ -28,6 +32,19 @@ function assertCode(value, notFoundError) {
 
 function isOlderThan(date, maxAge) {
   return !date || Date.now() - new Date(date).getTime() > maxAge;
+}
+
+// Com o PocketDecks fora do ar, quem já tem dados salvos segue com eles.
+async function refreshOrKeepStored(refresh, hasStoredData) {
+  try {
+    await refresh();
+  } catch (error) {
+    if (!hasStoredData || !(error instanceof ServiceError)) {
+      throw error;
+    }
+
+    console.error(error);
+  }
 }
 
 async function refreshSets() {
@@ -87,12 +104,12 @@ async function findAllSets(userId) {
 // está vazio ou desatualizado.
 async function listSets(userId) {
   const freshness = await database.query({
-    text: "SELECT MIN(updated_at) AS oldest, COUNT(*)::int AS total FROM pocket_sets;",
+    text: "SELECT MAX(updated_at) AS newest FROM pocket_sets;",
   });
-  const { oldest, total } = freshness.rows[0];
+  const { newest } = freshness.rows[0];
 
-  if (total === 0 || isOlderThan(oldest, SETS_MAX_AGE_IN_MILLISECONDS)) {
-    await refreshSets();
+  if (isOlderThan(newest, SETS_MAX_AGE_IN_MILLISECONDS)) {
+    await refreshOrKeepStored(refreshSets, Boolean(newest));
   }
 
   return await findAllSets(userId);
@@ -168,28 +185,25 @@ async function syncSetCards(setRow) {
       values: [setRow.id, JSON.stringify(cards)],
     });
 
-    // Cartas que saíram do catálogo levam junto as marcações dos usuários.
-    const removedCards = `
-      SELECT id FROM pocket_cards
-      WHERE set_id = $1 AND id <> ALL($2::varchar[])
-    `;
-    const currentIds = cards.map((card) => card.id);
-
+    // Cartas marcadas por alguém ficam, mesmo fora do catálogo: a origem pode
+    // devolver uma lista incompleta.
     await client.query({
-      text: `DELETE FROM user_pocket_cards WHERE card_id IN (${removedCards});`,
-      values: [setRow.id, currentIds],
-    });
-    await client.query({
-      text: "DELETE FROM pocket_cards WHERE set_id = $1 AND id <> ALL($2::varchar[]);",
-      values: [setRow.id, currentIds],
+      text: `
+        DELETE FROM pocket_cards
+        WHERE set_id = $1
+          AND id <> ALL($2::varchar[])
+          AND NOT EXISTS (
+            SELECT 1 FROM user_pocket_cards
+            WHERE user_pocket_cards.card_id = pocket_cards.id
+          )
+      ;`,
+      values: [setRow.id, cards.map((card) => card.id)],
     });
 
     await client.query({
       text: `
         UPDATE pocket_sets
-        SET
-          cards_synced_at = timezone('utc', now()),
-          updated_at = timezone('utc', now())
+        SET cards_synced_at = timezone('utc', now())
         WHERE id = $1
       ;`,
       values: [setRow.id],
@@ -203,7 +217,10 @@ async function syncSetCards(setRow) {
 async function findCardsBySet(setId, userId) {
   const setRow = await findSetById(setId);
 
-  await syncSetCards(setRow);
+  await refreshOrKeepStored(
+    () => syncSetCards(setRow),
+    Boolean(setRow.cards_synced_at),
+  );
 
   const [updatedSet, cards] = await Promise.all([
     findSetById(setRow.id),
