@@ -87,6 +87,7 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `GET`    | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                              |
 | `PATCH`  | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                              |
 | `POST`   | `/api/v1/sessions`                                                | Feature `create:session`                                                        |
+| `POST`   | `/api/v1/login-codes/{login_code_id}`                             | Feature `create:session`                                                        |
 | `GET`    | `/api/v1/user`                                                    | Sessão válida e feature `read:session`                                          |
 
 ## Autorização e erros
@@ -349,13 +350,34 @@ Exige `create:session`, portanto contas ainda não ativadas não podem iniciar s
 
 Corpo ausente, `null`, array, valor primitivo, campos ausentes, vazios ou com tipo diferente de string retornam `400 ValidationError`. O e-mail é consultado após a remoção de espaços no início e no fim.
 
+Com a senha correta, envia um código de 6 dígitos para o e-mail da conta e responde `202`, sem criar a sessão:
+
+```json
+{
+  "login_code_id": "0f6c0c1e-6a0e-4d8b-9f0a-3a0f7c1b2d3e",
+  "expires_at": "2026-12-26T12:10:00.000Z"
+}
+```
+
+Credenciais incorretas respondem `401` com mensagem genérica; contas banidas ou com timeout ativo respondem `403`. Dados de entrada ausentes ou com formato/tipo inválido respondem `400`. Acima do limite de tentativas, ou de 10 códigos por hora para a mesma conta, responde `429`. Se o e-mail não puder ser enviado, responde `503`. Um cookie antigo inválido ou expirado é ignorado e removido.
+
+Enquanto a migration que cria a tabela `login_codes` não for aplicada, a rota responde `201` com a sessão, como na rota abaixo.
+
+## `POST /api/v1/login-codes/{login_code_id}`
+
+Exige `create:session`. Conclui o login com o código recebido por e-mail:
+
+```json
+{ "code": "012345" }
+```
+
 Com sucesso, responde `201`, cria uma sessão de 30 dias e define o cookie `session_id`:
 
 ```http
 Set-Cookie: session_id=<token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax
 ```
 
-Em produção, inclui `Secure`. O corpo inclui os dados da sessão, sem o token, que só existe no cookie `HttpOnly`. Credenciais incorretas respondem `401` com mensagem genérica; contas banidas ou com timeout ativo respondem `403`. Dados de entrada ausentes ou com formato/tipo inválido respondem `400`. Se a requisição trouxer um cookie antigo inválido ou expirado, ele é ignorado durante o login e substituído pelo novo cookie quando a autenticação tem sucesso.
+Em produção, inclui `Secure`. O corpo inclui os dados da sessão, sem o token, que só existe no cookie `HttpOnly`. Código incorreto responde `400` e informa quantas tentativas restam, de um total de 5. Código expirado, já utilizado, substituído por outro ou sem tentativas restantes responde `404`. Conta banida ou suspensa depois do envio responde `403`.
 
 ## `DELETE /api/v1/sessions`
 

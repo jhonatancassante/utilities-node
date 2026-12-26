@@ -43,7 +43,7 @@ O que existe hoje:
 - Certidão de Valor Venal em `/tools/certificates` (exige `read:certificate`): cálculo do valor venal por imóvel e ano, emissão, edição, exclusão e geração do PDF no navegador.
 - Criador de personagens de Tormenta20 em `/entertainment/character-sheet`: criação passo a passo, evolução de níveis, exportação e importação em JSON, PDF resumido e completo, e personagens salvos na conta (até 10). Consulte o [guia do criador de personagens](docs/criador-de-personagens.md), inclusive a situação de licença.
 - Entretenimento em `/entertainment`: Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`, com cartas da Scryfall) e Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`, exige login e `read:pocket_collection`), com catálogo lido do PocketDecks.
-- Cadastro, ativação, login, recuperação de senha (`/login/recover`) e perfil (`/perfil`, com foto).
+- Cadastro, ativação, login em dois fatores (código por e-mail), recuperação de senha (`/login/recover`) e perfil (`/perfil`, com foto).
 - Painel administrativo em `/admin`: usuários (dados, features, banimento e suspensão), features, migrations, auditoria, valores venais, imóveis (com importação em lotes) e cargos.
 - Página `/diario-oficial/edicao-0012026`, com visualização no navegador e opção para baixar a edição 001/2026 do Diário Oficial. A página utiliza `noindex, nofollow`.
 - Página `/status`, com painel de monitoramento do banco de dados e atualização automática a cada 5 segundos.
@@ -54,7 +54,8 @@ O que existe hoje:
 - Endpoints de administração (`/admin/*`), certidões (`/certificates`) e entretenimento (`/entertainment/*`), descritos no [guia da API](docs/api/README.md).
 - `PATCH /api/v1/activations/{token_id}`: ativa o cadastro por meio de um token válido, de uso único e com validade de 15 minutos.
 - `GET` e `PATCH /api/v1/users/{username}`: consulta dados públicos e atualiza usuários conforme as permissões.
-- `POST` e `DELETE /api/v1/sessions`: cria e encerra sessões.
+- `POST` e `DELETE /api/v1/sessions`: inicia o login (envia o código por e-mail) e encerra sessões.
+- `POST /api/v1/login-codes/[login_code_id]`: confirma o código e cria a sessão.
 - `GET /api/v1/user`: consulta os dados do usuário autenticado e renova a sessão.
 - Ambiente local com PostgreSQL e Mailcatcher em Docker, testes de integração, lint, hooks de commit, verificação de segredos e GitHub Actions.
 

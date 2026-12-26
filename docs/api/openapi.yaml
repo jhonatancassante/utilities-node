@@ -1141,11 +1141,13 @@ paths:
     post:
       tags: [Sessions]
       operationId: createSession
-      summary: Autentica e cria uma sessão
+      summary: Valida a senha e envia o código de acesso
       description: |
-        Exige create:session. A conta precisa estar ativada. A sessão dura
-        30 dias. O token é enviado somente no cookie HttpOnly session_id e não
-        aparece no corpo da resposta. Um cookie session_id inválido ou expirado
+        Exige create:session. A conta precisa estar ativada. Com a senha
+        correta, envia por e-mail um código de 6 dígitos, válido por 10
+        minutos, e responde 202 sem criar a sessão; o login termina em
+        POST /api/v1/login-codes/{login_code_id}. São no máximo 10 códigos por
+        hora para a mesma conta. Um cookie session_id inválido ou expirado
         na requisição é ignorado (visitante anônimo). O corpo deve ser um objeto
         JSON com email e password como strings não vazias; corpo ausente, null,
         array, valor primitivo, campo ausente, vazio ou com tipo incorreto
@@ -1161,8 +1163,24 @@ paths:
             schema:
               $ref: "#/components/schemas/SessionCreate"
       responses:
+        "202":
+          description: Código de acesso enviado por e-mail.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [login_code_id, expires_at]
+                properties:
+                  login_code_id:
+                    type: string
+                    format: uuid
+                  expires_at:
+                    type: string
+                    format: date-time
         "201":
-          description: Sessão criada.
+          description: |
+            Sessão criada sem o código. Só acontece enquanto a migration que
+            cria a tabela login_codes não foi aplicada.
           headers:
             Set-Cookie:
               description: Cookie session_id; em produção inclui Secure.
@@ -1217,6 +1235,67 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/v1/login-codes/{login_code_id}:
+    post:
+      tags: [Sessions]
+      operationId: confirmLoginCode
+      summary: Confirma o código de acesso e cria a sessão
+      description: |
+        Exige create:session. Recebe o código enviado por e-mail em
+        POST /api/v1/sessions. O código serve uma única vez e aceita no máximo
+        5 tentativas. A sessão dura 30 dias. O token é enviado somente no
+        cookie HttpOnly session_id e não aparece no corpo da resposta.
+      x-required-feature: create:session
+      parameters:
+        - name: login_code_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+      responses:
+        "201":
+          description: Sessão criada.
+          headers:
+            Set-Cookie:
+              description: Cookie session_id; em produção inclui Secure.
+              schema:
+                type: string
+              example: session_id=<token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "400":
+          $ref: "#/components/responses/Validation"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Código expirado, já utilizado, substituído ou sem tentativas.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotFoundError"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
         "500":
           $ref: "#/components/responses/InternalServerError"
 

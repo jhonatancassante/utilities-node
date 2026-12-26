@@ -175,6 +175,7 @@ Migrations existentes na branch principal:
 | `1798254257781_create-rate-limits.js`                            | Cria `rate_limits` (limite de tentativas)                                                        |
 | `1798254257782_add-is-updated-to-certificates.js`                | Adiciona `certificates.is_updated`                                                               |
 | `1798283582780_refresh-pocket-catalog.js`                        | Faz o catálogo do Pokémon TCG Pocket ser buscado de novo na próxima visita                       |
+| `1798286327829_create-login-codes.js`                            | Cria `login_codes` (código de acesso enviado por e-mail no login)                                |
 
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 
@@ -216,7 +217,7 @@ Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm 
 
 - `tests/integration/api/v1/`: testes dos endpoints, organizados por rota, com **um arquivo por verbo** (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.test.js`), na pasta que espelha a rota (ex.: `admin/users/[username]/ban/post.test.js`): usuários, sessões, ativação, recuperação de senha, administração (usuários, features, cargos, valores venais, imóveis, auditoria), certidões e Pokémon TCG Pocket. Seguem o padrão `describe("VERBO /api/v1/rota")` → `describe("Usuário anônimo/padrão/…")` → `test("Caso")`, comparando o corpo completo dos erros.
 - `tests/integration/infra/email.test.js`: integração do serviço de e-mail.
-- `tests/integration/_use-cases/registration-flow.test.js`: fluxo completo de cadastro, recebimento do e-mail, ativação, login e consulta do usuário.
+- `tests/integration/_use-cases/registration-flow.test.js`: fluxo completo de cadastro, recebimento do e-mail, ativação, login com código e consulta do usuário.
 - `tests/unit/models/`: testes unitários de `user`, `audit`, `password`, `session`, `activation`, `authentication` (hash falso contra timing attack) e `authorization`, sem banco de dados (as consultas são simuladas).
 - `tests/unit/infra/`: testes unitários de `errors`, `database` e `controller`. Os testes de integração de `database.transaction()` e `activation.activate()` ficam em `tests/integration/infra/` e `tests/integration/models/`.
 - `tests/unit/lib/client/`, `tests/unit/lib/server/` e `tests/unit/lib/shared/`: testes unitários do cliente HTTP, sessão, ativação, recuperação de senha, arquivos/download, rascunho de importação (IndexedDB simulado), formatação e cálculo de certidões, e validação de usuário.
@@ -245,6 +246,7 @@ Os testes de API cobrem status, migrations, cadastro, consulta/atualização de 
 - `createSession(user)`: cria sessão de teste.
 - `deleteAllEmail()` e `getLastEmail()`: limpam e recuperam mensagens do Mailcatcher.
 - `getSessionCookieObject(response)`: interpreta o cookie `session_id`.
+- `extractLoginCode(text)`: extrai o código de acesso do e-mail de login.
 - `extractUUID(emailText)`: extrai UUID do texto do e-mail.
 - `addFeaturesToUser(user, features)`: adiciona permissões para cenários privilegiados.
 - `createUserWithFeatures(features, userInputValues)`: cria um usuário ativado com as features informadas e devolve `{ user, session }`.
