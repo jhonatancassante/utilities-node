@@ -44,7 +44,7 @@ async function postHandler(request, response) {
 
   if (!hasRequiredCredentials) {
     throw new ValidationError({
-      message: "Email e senha são obrigatórios para fazer login.",
+      message: "E-mail e senha são obrigatórios para fazer login.",
       action:
         "Verifique se você enviou os campos corretamente e tente novamente.",
     });
