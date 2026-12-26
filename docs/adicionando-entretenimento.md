@@ -29,7 +29,7 @@ A aplicação `/entertainment/mtg-adventure-creator` utiliza a API pública da S
 
 A busca prioriza impressões em português (`lang:pt`) e utiliza uma impressão em inglês apenas quando não existe resultado em português para o filtro daquele papel. A mesma carta Oracle não é repetida na aventura.
 
-As requisições são realizadas pelo endpoint público interno `/api/v1/entertainment/mtg-adventure`, que consulta a Scryfall no servidor. Até 31 de dezembro de 2026, a interface prioriza a imagem JPEG `large`; a partir de 1º de janeiro de 2027, prioriza `display` em WebP.
+As requisições são realizadas pelo endpoint público interno `/api/v1/entertainment/mtg-adventure`, que consulta a Scryfall no servidor. A miniatura usa a imagem `thumb` da Scryfall e a ampliação usa `grid`; se uma delas não vier, a outra é usada no lugar.
 
 Consulte a [documentação da API da Scryfall](https://scryfall.com/docs/api) antes de ampliar o uso da integração.
 
@@ -43,12 +43,16 @@ A aplicação `/entertainment/pokemon-pocket` rastreia as cartas obtidas no Pok�
 
 - `pocket_sets` e `pocket_cards`: catálogo, atualizado a cada 1 dia.
 - `user_pocket_cards`: cartas obtidas por usuário (`user_id`, `card_id`, `collected_at`).
-- Não há chaves estrangeiras: a integridade entre as tabelas é garantida em `models/pocket-collection.js` (carta e coleção precisam existir para marcar; ao sincronizar, cartas que saíram do catálogo são apagadas junto com as marcações).
+- Não há chaves estrangeiras: a integridade entre as tabelas é garantida em `models/pocket-collection.js` (carta e coleção precisam existir para marcar; ao sincronizar, cartas que saíram do catálogo são apagadas, menos as que alguém marcou).
 
-**Sincronização.** As coleções vêm de `data/v5/expansions.min.json` e as cartas de cada coleção de `data/v5/{id}/{id}.collection.min.json`: uma requisição por coleção, já com raridade e pacote. A listagem de cartas (`GET .../sets/{set_id}/cards`) sincroniza a coleção na primeira consulta. Cartas `Shared(...)` valem para todos os pacotes da coleção. Os dados do PocketDecks (v5) usam a licença AGPL-3.0-or-later.
+**Sincronização.** As coleções vêm de `data/v5/expansions.min.json` e as cartas de cada coleção de `data/v5/{id}/{id}.collection.min.json`: uma requisição por coleção, já com raridade e pacote. A listagem de cartas (`GET .../sets/{set_id}/cards`) sincroniza a coleção na primeira consulta e, depois, a cada 1 dia. Se o PocketDecks não responder em 5 segundos, valem os dados já salvos; só há erro quando ainda não há nada salvo. Cartas `Shared(...)` valem para todos os pacotes da coleção. Os dados do PocketDecks (v5) usam a licença AGPL-3.0-or-later.
 
 **Tela.** Coleções em seções (mais recentes primeiro), com filtro de coleção, raridade e situação (todas, que tenho, que faltam) e pesquisa por nome ou código (sem diferenciar acentos). Cada carta mostra o código (`A1-001`, em que `A1` é a coleção; no banco o código fica em minúsculas), a raridade e os pacotes em que pode ser encontrada; sem pacote específico (`Shared`), vale todos os pacotes da coleção. Clicar marca a carta (imagem em preto e branco). A marcação começa **bloqueada** e o botão "Marcação bloqueada/liberada" muda o estado, que fica guardado no navegador. Cada coleção pode ser recolhida pelo botão de seta no cabeçalho (ou clicando nele), escondendo só as cartas e mantendo código, nome, pacotes e progresso; o botão "Recolher todas"/"Expandir todas", acima da primeira coleção, faz isso com todas de uma vez. O estado de recolhido não é guardado. Acima das coleções há um **resumo** (obtidas, faltantes e total, mais o progresso por raridade; calculado a partir das cartas já carregadas e restrito à coleção escolhida no filtro). Dentro de cada coleção aparece o progresso por pacote (cartas sem pacote específico contam em todos) e o botão "Ver as N que faltam", que aplica o filtro daquela coleção com a situação "Que faltam". Os cálculos ficam em `features/pokemon-pocket/lib/stats.js`. Ao rolar a página, aparece no canto inferior direito o botão redondo `ScrollToTopButton` (`components/ScrollToTopButton`), que volta ao topo e pode ser reutilizado em outras páginas.
 
 Imagens: o campo `image` já é a URL completa do `.webp` (367x512). As raridades são símbolos (`◊` a `◊◊◊◊`, `☆` a `☆☆☆`, `✹` e `✹✹` para as shiny, `Crown Rare`, `Promo`). A origem usa `☆` também nas shiny e as distingue pelo campo `shiny`; a troca do símbolo é feita ao sincronizar.
 
 Pacotes: coleção com pacote sem nome (`Booster`) e coleções promocionais ficam com um pacote só, com o nome da coleção.
+
+## Criador de Personagens
+
+A aplicação `/entertainment/character-sheet` cria e evolui fichas de Tormenta20. É pública; só salvar na conta exige login. O uso está no [guia do criador de personagens](criador-de-personagens.md) e o código, no [README da feature](../features/character-sheet/README.md).

@@ -17,7 +17,7 @@ features/<slug>/lib/                           lógica auxiliar independente de 
 tests/unit/features/<slug>/                   testes unitários da lógica
 ```
 
-> O uso de cada ferramenta é contabilizado de forma anônima: `components/ToolPage` já chama `useUsageTracking`, então nada precisa ser feito. Se a página não usar o `ToolPage` (layout próprio), chame `useUsageTracking("tool", "<slug>")` nela; o teste `tests/unit/pages/tools-usage-tracking.test.js` falha para qualquer ferramenta disponível sem registro. Veja "Página inicial e painel de uso" em `docs/arquitetura.md`.
+> O uso de cada ferramenta é contabilizado de forma anônima: `components/ToolPage` já chama `useUsageTracking`, então nada precisa ser feito. Se a página não usar o `ToolPage` (layout próprio), chame `useUsageTracking("tool", "<slug>")` nela; o teste `tests/unit/configs/tools.test.js` falha para qualquer ferramenta disponível sem registro. Veja "Página inicial e painel de uso" em `docs/arquitetura.md`.
 
 ## 1. Registrar a ferramenta
 
@@ -33,9 +33,9 @@ Inclua ou atualize um item na lista `toolsList`, em `configs/tools.js`:
 },
 ```
 
-Use `TOOL_STATUS.soon` enquanto a ferramenta não estiver pronta. Quando a página estiver implementada e testada, altere para `TOOL_STATUS.available`. O registro deriva automaticamente o endereço (`href`) a partir de `TOOLS_BASE_PATH` e a propriedade `isAvailable`; não duplique esses valores manualmente.
+Use `TOOL_STATUS.soon` enquanto a ferramenta não estiver pronta. Quando a página estiver implementada e testada, altere para `TOOL_STATUS.available`. O registro deriva automaticamente o endereço (`href`) a partir de `TOOLS_BASE_PATH` e a propriedade `isAvailable`; não duplique esses valores manualmente. Se a ferramenta for restrita, informe também `requiredFeature`: ela só aparece para quem tem a feature, e a página deve usar `useAccessGate` com `AccessFallback`, como em `pages/tools/markitdown/index.js`. A API usada pela ferramenta precisa conferir a mesma feature.
 
-O registro central alimenta o catálogo em `/tools`, o submenu do cabeçalho e os metadados das páginas de ferramentas.
+O registro central alimenta o catálogo em `/tools`, o submenu do cabeçalho, os atalhos e o painel de uso da página inicial e os metadados das páginas de ferramentas.
 
 ## 2. Criar a página
 
@@ -122,13 +122,13 @@ A ferramenta permite escolher entre ISO-8859-1 / Latin1 e UTF-8, detectar automa
 
 ## Referência: Conversor de Arquivos para Markdown
 
-Esta ferramenta é a única que **não** processa o arquivo no navegador: o MarkItDown da Microsoft é uma biblioteca Python, então a conversão roda em um serviço separado.
+Esta ferramenta é a única que envia o arquivo a um servidor: o MarkItDown da Microsoft é uma biblioteca Python, então a conversão roda em um serviço separado.
 
 - Rota: `pages/tools/markitdown/index.js`.
 - Interface: `features/markitdown/components/MarkItDown/`.
 - Cliente do serviço: `features/markitdown/lib/markitdown-client.js` (envio do arquivo, leitura de `/health`, tratamento de erros).
 - Serviço Python (FastAPI): `services/markitdown/`, com `Dockerfile`, testes em `pytest` e `README.md` próprio.
-- Testes: `tests/unit/features/markitdown/lib/` (Jest) e `services/markitdown/tests/` (pytest, executado no job `markitdown-service` do CI).
+- Testes: `tests/unit/features/markitdown/lib/` (Jest) e `services/markitdown/tests/` (pytest, executado no job `markitdown` do CI).
 
 O endereço do serviço vem de `NEXT_PUBLIC_MARKITDOWN_API_URL`; sem ele, a página mostra um aviso em vez do envio. As extensões aceitas (texto, documentos e planilhas; sem OCR, áudio ou vídeo) vêm da rota de cota e alimentam o seletor de arquivos.
 
@@ -192,3 +192,15 @@ A interface mantém cadastros separados para destinatário e remetente. O CEP é
 A geração utiliza `pdf-lib` no navegador. O documento mantém dois ARs por página A4 (140 × 94 mm) e organiza as etiquetas em duas colunas e quatro linhas, com células espaçadas em 98 × 47 mm. Cada etiqueta desenhada mede 96 × 45 mm e inclui código de barras Code 128 no conjunto C para CEPs numéricos. O logo GIF dos Correios é convertido em PNG no navegador antes de ser incorporado ao PDF.
 
 Como a ferramenta produz material destinado à impressão física, além dos testes automatizados é necessário conferir o PDF em escala real, especialmente alinhamento, margens, legibilidade e compatibilidade com as folhas de etiquetas utilizadas.
+
+## Referência: Certidão de Valor Venal
+
+A Certidão de Valor Venal calcula o valor no servidor e grava a certidão no banco:
+
+- Rotas: `pages/tools/certificates/index.js`, `new/index.js` e `[id]/index.js`.
+- Interface: `components/CertificateEditor/`.
+- Cálculo: `features/certificates/services/`.
+- Persistência: `models/certificate.js` e `pages/api/v1/certificates/`.
+- PDF: `lib/client/generate-certificate-pdf.js`, gerado no navegador.
+
+Exige `read:certificate`; emitir, alterar e excluir exigem as features próprias. O layout é próprio e a listagem chama `useUsageTracking` diretamente.
