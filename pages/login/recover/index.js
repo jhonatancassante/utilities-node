@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
+import AccountField from "@/components/AccountField";
 import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
-import FieldError from "@/components/FieldError";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import useUser from "@/hooks/use-user.js";
@@ -13,7 +13,7 @@ import { feedbackFromError } from "@/lib/client/feedback.js";
 import { requestPasswordReset } from "@/lib/client/password-reset.js";
 import { validateEmail } from "@/lib/shared/user-validation.js";
 import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import styles from "@/styles/auth.module.css";
 
 function PasswordRecoveryRequestPage() {
   const router = useRouter();
@@ -102,35 +102,23 @@ function PasswordRecoveryRequestPage() {
                   onSubmit={handleSubmit}
                   noValidate
                 >
-                  <div className={styles.field}>
-                    <label className={shared.label} htmlFor="email">
-                      E-mail
-                    </label>
-                    <input
-                      className={shared.input}
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      placeholder="voce@exemplo.com"
-                      value={email}
-                      onChange={(event) => {
-                        setEmail(event.target.value);
-                        setFeedback(null);
-                      }}
-                      onBlur={() => setTouched(true)}
-                      aria-invalid={Boolean(touched && emailError)}
-                      aria-describedby={
-                        touched && emailError ? "email-error" : undefined
-                      }
-                      disabled={isSubmitting}
-                    />
-                    <FieldError id="email-error">
-                      {touched ? emailError : ""}
-                    </FieldError>
-                  </div>
+                  <AccountField
+                    id="email"
+                    label="E-mail"
+                    type="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="voce@exemplo.com"
+                    value={email}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      setFeedback(null);
+                    }}
+                    onBlur={() => setTouched(true)}
+                    error={touched ? emailError : ""}
+                    disabled={isSubmitting}
+                  />
 
                   {feedback && (
                     <div className={styles.feedback} role="alert">

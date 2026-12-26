@@ -1,3 +1,4 @@
+import { REQUIRED_FEATURES } from "@/configs/features.js";
 import database from "@/infra/database.js";
 import { NotFoundError, ValidationError } from "@/infra/errors.js";
 import { assertRecordId } from "@/lib/server/record-helpers.js";
@@ -174,6 +175,13 @@ async function update(id, featureInputValues) {
     }
 
     if (feature.name && feature.name !== currentFeature.name) {
+      if (REQUIRED_FEATURES.includes(currentFeature.name)) {
+        throw new ValidationError({
+          message:
+            "O nome desta feature não pode ser alterado porque o acesso ao site depende dele.",
+          action: "Altere apenas o rótulo, o grupo ou a descrição.",
+        });
+      }
       await validateUniqueName(feature.name, { client });
     }
 
@@ -254,6 +262,14 @@ async function deleteFeature(id) {
       throw new ValidationError({
         message: "Esta feature está protegida e não pode ser excluída.",
         action: "As features protegidas não podem ser removidas do sistema.",
+      });
+    }
+
+    if (REQUIRED_FEATURES.includes(currentFeature.name)) {
+      throw new ValidationError({
+        message:
+          "Esta feature não pode ser excluída porque o acesso ao site depende dela.",
+        action: "Retire a feature apenas dos usuários que não devem tê-la.",
       });
     }
 

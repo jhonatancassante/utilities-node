@@ -1,4 +1,5 @@
-import { Client } from "pg";
+import { attachDatabasePool } from "@vercel/functions";
+import { Client, Pool } from "pg";
 import { ConfigurationError, ServiceError } from "./errors.js";
 
 function getConfig() {
@@ -29,31 +30,53 @@ function getConfig() {
   return { connectionString: url.toString() };
 }
 
+// Uma conexão por consulta esgotava o Postgres sob carga. Fica em `globalThis`
+// para o recarregamento do `next dev` não criar um pool a cada mudança.
+function getPool() {
+  if (!globalThis.databasePool) {
+    const pool = new Pool({
+      ...getConfig(),
+      max: 5,
+      idleTimeoutMillis: 5000,
+      allowExitOnIdle: true,
+    });
+    // Sem este ouvinte, uma conexão ociosa derrubada pelo servidor encerraria o
+    // processo; o pool já a descarta sozinho.
+    pool.on("error", (error) =>
+      console.error("Conexão ociosa com o banco perdida:", error),
+    );
+    // Na Vercel, fecha as conexões ociosas antes de a função ser suspensa.
+    attachDatabasePool(pool);
+    globalThis.databasePool = pool;
+  }
+
+  return globalThis.databasePool;
+}
+
 async function query(queryObject) {
-  let client;
   try {
-    client = await getNewClient();
-    return await client.query(queryObject);
+    return await getPool().query(queryObject);
   } catch (error) {
     throw new ServiceError({
       message: "Erro na conexão com o banco de dados ou na query.",
       cause: error,
     });
-  } finally {
-    await client?.end();
   }
 }
 
 async function transaction(callback) {
   let client;
+  let rollbackError;
   try {
-    client = await getNewClient();
+    client = await getPool().connect();
     await client.query("BEGIN");
     const result = await callback(client);
     await client.query("COMMIT");
     return result;
   } catch (error) {
-    await client?.query("ROLLBACK").catch(() => {});
+    await client?.query("ROLLBACK").catch((failure) => {
+      rollbackError = failure;
+    });
 
     if (error?.statusCode) {
       throw error;
@@ -64,7 +87,8 @@ async function transaction(callback) {
       cause: error,
     });
   } finally {
-    await client?.end();
+    // Com `rollbackError` o pool descarta a conexão em vez de reutilizá-la.
+    client?.release(rollbackError);
   }
 }
 

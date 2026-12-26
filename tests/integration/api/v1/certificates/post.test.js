@@ -9,6 +9,11 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
+// Só pode existir um registro de valores venais por exercício.
+beforeEach(async () => {
+  await database.query("DELETE FROM assessed_values;");
+});
+
 async function createSessionWithFeatures(features) {
   const testUser = await orchestrator.createUser();
   await orchestrator.activateUser(testUser);
@@ -123,7 +128,7 @@ describe("POST /api/v1/certificates", () => {
         building_value: "120000.00",
         total_value: "170000.00",
       });
-      expect(body).not.toHaveProperty("is_updated");
+      expect(body.is_updated).toBeNull();
       expect(body).not.toHaveProperty("deleted_at");
       expect(body).toHaveProperty("user_id");
       expect(body.issuer_name).toBe("Jhonatan de Teste");

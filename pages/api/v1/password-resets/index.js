@@ -7,6 +7,10 @@ export default controller.createController(
   {
     POST: [
       controller.canRequest("create:password_reset"),
+      controller.limitRequests("password-reset", {
+        limit: 10,
+        windowInSeconds: 60 * 60,
+      }),
       controller.requireJsonObjectBody({
         action: "Envie um objeto com o campo email.",
       }),

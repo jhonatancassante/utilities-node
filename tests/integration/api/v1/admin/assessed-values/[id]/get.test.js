@@ -1,10 +1,16 @@
 import orchestrator from "tests/orchestrator.js";
+import database from "@/infra/database.js";
 import assessedValue from "@/models/assessed-value.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
   await orchestrator.runPendingMigrations();
+});
+
+// Só pode existir um registro de valores venais por exercício.
+beforeEach(async () => {
+  await database.query("DELETE FROM assessed_values;");
 });
 
 async function createSessionWithFeatures(features) {

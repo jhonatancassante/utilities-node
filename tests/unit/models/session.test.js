@@ -1,8 +1,14 @@
+import crypto from "node:crypto";
+
 import { jest } from "@jest/globals";
 
 import database from "@/infra/database.js";
 import { BannedUserError, UnauthorizedError } from "@/infra/errors.js";
 import session from "@/models/session.js";
+
+function sha256(text) {
+  return crypto.createHash("sha256").update(text).digest("hex");
+}
 
 function mockQuery(rows) {
   return jest
@@ -25,17 +31,18 @@ describe("models/session.js", () => {
   describe(".create()", () => {
     test("Gera token hexadecimal de 96 caracteres e expira em 30 dias", async () => {
       jest.useFakeTimers({ now: new Date("2026-01-01T00:00:00.000Z") });
-      const querySpy = jest
-        .fn()
-        .mockResolvedValueOnce({ rows: [{ banned_at: null }], rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ id: "s1" }], rowCount: 1 });
+      const querySpy = jest.fn().mockResolvedValue({
+        rows: [{ id: "s1", banned_at: null }],
+        rowCount: 1,
+      });
       mockTransaction(querySpy);
 
-      await session.create("user-1");
+      const { token } = await session.create("user-1");
 
-      const [query] = querySpy.mock.calls.slice(1)[0];
-      const [token, userId, expiresAt] = query.values;
+      const [query] = querySpy.mock.calls.at(-1);
+      const [storedToken, userId, expiresAt] = query.values;
       expect(token).toMatch(/^[0-9a-f]{96}$/);
+      expect(storedToken).toBe(sha256(token));
       expect(userId).toBe("user-1");
       expect(expiresAt).toEqual(new Date("2026-01-31T00:00:00.000Z"));
     });
@@ -55,12 +62,10 @@ describe("models/session.js", () => {
     });
 
     test("Gera tokens diferentes a cada chamada", async () => {
-      const querySpy = jest
-        .fn()
-        .mockResolvedValueOnce({ rows: [{ banned_at: null }], rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ id: "s1" }], rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ banned_at: null }], rowCount: 1 })
-        .mockResolvedValueOnce({ rows: [{ id: "s2" }], rowCount: 1 });
+      const querySpy = jest.fn().mockResolvedValue({
+        rows: [{ id: "s1", banned_at: null }],
+        rowCount: 1,
+      });
       mockTransaction(querySpy);
 
       await session.create("user-1");
@@ -84,7 +89,7 @@ describe("models/session.js", () => {
       expect(query.text).toContain("sessions.expires_at > NOW()");
       expect(query.text).toContain("users.banned_at IS NULL");
       expect(query.text).toContain("INNER JOIN");
-      expect(query.values).toEqual(["token"]);
+      expect(query.values).toEqual([sha256("token")]);
     });
 
     test("Sem resultado lança UnauthorizedError", async () => {

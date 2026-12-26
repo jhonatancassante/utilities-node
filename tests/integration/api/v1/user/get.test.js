@@ -114,7 +114,7 @@ describe("GET /api/v1/user", () => {
 
       expect(sessionCookie).toEqual({
         name: "session_id",
-        value: renewedSessionObject.token,
+        value: sessionObject.token,
         path: "/",
         httpOnly: true,
         sameSite: "lax",
@@ -240,7 +240,7 @@ describe("GET /api/v1/user", () => {
 
       expect(sessionCookie).toEqual({
         name: "session_id",
-        value: renewedSessionObject.token,
+        value: sessionObject.token,
         path: "/",
         httpOnly: true,
         sameSite: "lax",

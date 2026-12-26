@@ -79,6 +79,13 @@ describe("POST /api/v1/usage/events", () => {
       expect(response.status).toBe(400);
     });
 
+    test("Com um tipo que é nome de propriedade do JavaScript", async () => {
+      for (const kind of ["toString", "__proto__", "constructor"]) {
+        const response = await postEvent({ kind, slug: "qr-code" });
+        expect(response.status).toBe(400);
+      }
+    });
+
     test("Sem corpo", async () => {
       const response = await fetch(`${orchestrator.API_URL}/usage/events`, {
         method: "POST",

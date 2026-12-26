@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 
+import AccountField from "@/components/AccountField";
 import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
@@ -18,7 +19,7 @@ import {
   PASSWORD_REQUIREMENTS_HINT,
 } from "@/lib/shared/user-validation.js";
 import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import styles from "@/styles/auth.module.css";
 
 const INITIAL_FORM = {
   name: "",
@@ -89,14 +90,7 @@ function RegistrationPage() {
       passwordConfirmation: true,
     });
 
-    const validationError =
-      (fieldErrors.name ? { message: fieldErrors.name } : null) ||
-      validateUsername(form.username.trim()) ||
-      validateEmail(form.email.trim()) ||
-      validatePassword(form.password) ||
-      validatePasswordConfirmation(form.password, form.passwordConfirmation);
-
-    if (validationError) {
+    if (Object.values(fieldErrors).some(Boolean)) {
       setFeedback(null);
       return;
     }
@@ -124,16 +118,15 @@ function RegistrationPage() {
     }
   }
 
-  function renderFieldError(name) {
-    if (!touched[name] || !fieldErrors[name]) {
-      return null;
-    }
-
-    return (
-      <small className={styles.fieldError} id={`${name}-error`} role="alert">
-        {fieldErrors[name]}
-      </small>
-    );
+  function fieldProps(name) {
+    return {
+      id: name,
+      value: form[name],
+      onChange: handleChange,
+      onBlur: () => handleBlur(name),
+      error: touched[name] ? fieldErrors[name] : "",
+      disabled: isSubmitting,
+    };
   }
 
   return (
@@ -171,123 +164,47 @@ function RegistrationPage() {
                     disabled={isSubmitting}
                   />
 
-                  <div className={styles.field}>
-                    <label className={shared.label} htmlFor="name">
-                      Nome
-                    </label>
-                    <input
-                      className={`${shared.input} ${touched.name && fieldErrors.name ? styles.invalidInput : ""}`}
-                      id="name"
-                      name="name"
-                      type="text"
-                      autoComplete="name"
-                      placeholder="Seu nome completo"
-                      maxLength={150}
-                      value={form.name}
-                      onChange={handleChange}
-                      onBlur={() => handleBlur("name")}
-                      aria-invalid={Boolean(touched.name && fieldErrors.name)}
-                      aria-describedby={
-                        touched.name && fieldErrors.name
-                          ? "name-error"
-                          : "name-hint"
-                      }
-                      disabled={isSubmitting}
-                    />
-                    {renderFieldError("name")}
-                    <small className={styles.fieldHint} id="name-hint">
-                      Informe seu nome, com até 150 caracteres.
-                    </small>
-                  </div>
+                  <AccountField
+                    {...fieldProps("name")}
+                    label="Nome"
+                    autoComplete="name"
+                    placeholder="Seu nome completo"
+                    maxLength={150}
+                    hint="Informe seu nome, com até 150 caracteres."
+                  />
 
-                  <div className={styles.field}>
-                    <label className={shared.label} htmlFor="username">
-                      Nome de usuário
-                    </label>
-                    <input
-                      className={`${shared.input} ${touched.username && fieldErrors.username ? styles.invalidInput : ""}`}
-                      id="username"
-                      name="username"
-                      type="text"
-                      autoComplete="username"
-                      placeholder="Como deseja ser identificado?"
-                      value={form.username}
-                      onChange={handleChange}
-                      onBlur={() => handleBlur("username")}
-                      aria-invalid={Boolean(
-                        touched.username && fieldErrors.username,
-                      )}
-                      aria-describedby={
-                        touched.username && fieldErrors.username
-                          ? "username-error"
-                          : "username-hint"
-                      }
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      disabled={isSubmitting}
-                    />
-                    {renderFieldError("username")}
-                    <small className={styles.fieldHint} id="username-hint">
-                      De 3 a 30 caracteres. Letras, números, hífen (-) e
-                      sublinhado (_).
-                    </small>
-                  </div>
+                  <AccountField
+                    {...fieldProps("username")}
+                    label="Nome de usuário"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="Como deseja ser identificado?"
+                    hint="De 3 a 30 caracteres. Letras, números, hífen (-) e sublinhado (_)."
+                  />
 
-                  <div className={styles.field}>
-                    <label className={shared.label} htmlFor="email">
-                      E-mail
-                    </label>
-                    <input
-                      className={`${shared.input} ${touched.email && fieldErrors.email ? styles.invalidInput : ""}`}
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="voce@exemplo.com"
-                      value={form.email}
-                      onChange={handleChange}
-                      onBlur={() => handleBlur("email")}
-                      aria-invalid={Boolean(touched.email && fieldErrors.email)}
-                      aria-describedby={
-                        touched.email && fieldErrors.email
-                          ? "email-error"
-                          : "email-hint"
-                      }
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      disabled={isSubmitting}
-                    />
-                    {renderFieldError("email")}
-                    <small className={styles.fieldHint} id="email-hint">
-                      Endereço de e-mail válido, com até 254 caracteres.
-                    </small>
-                  </div>
-
-                  <PasswordField
-                    id="password"
-                    label="Senha"
-                    value={form.password}
-                    onChange={handleChange}
-                    onBlur={() => handleBlur("password")}
-                    error={touched.password ? fieldErrors.password : ""}
-                    hint={PASSWORD_REQUIREMENTS_HINT}
-                    placeholder="Crie uma senha com pelo menos 16 caracteres"
-                    disabled={isSubmitting}
+                  <AccountField
+                    {...fieldProps("email")}
+                    label="E-mail"
+                    type="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder="voce@exemplo.com"
+                    hint="Endereço de e-mail válido, com até 254 caracteres."
                   />
 
                   <PasswordField
-                    id="passwordConfirmation"
+                    {...fieldProps("password")}
+                    label="Senha"
+                    hint={PASSWORD_REQUIREMENTS_HINT}
+                    placeholder="Crie uma senha com pelo menos 16 caracteres"
+                  />
+
+                  <PasswordField
+                    {...fieldProps("passwordConfirmation")}
                     label="Confirmar senha"
-                    value={form.passwordConfirmation}
-                    onChange={handleChange}
-                    onBlur={() => handleBlur("passwordConfirmation")}
-                    error={
-                      touched.passwordConfirmation
-                        ? fieldErrors.passwordConfirmation
-                        : ""
-                    }
                     toggleSubject="confirmação da senha"
-                    disabled={isSubmitting}
                   />
 
                   {feedback && (
@@ -313,7 +230,7 @@ function RegistrationPage() {
                   </div>
                 </form>
 
-                <p className={styles.loginPrompt}>
+                <p className={styles.prompt}>
                   Já possui uma conta? <Link href="/login">Entrar</Link>
                 </p>
               </>
@@ -327,7 +244,7 @@ function RegistrationPage() {
 
 function RegistrationSuccess({ email }) {
   return (
-    <div className={styles.success}>
+    <>
       <div
         className={`${shared.icon} ${styles.successIcon}`}
         aria-hidden="true"
@@ -337,18 +254,20 @@ function RegistrationSuccess({ email }) {
 
       <span className={shared.badge}>CADASTRO RECEBIDO</span>
       <h1>Quase lá!</h1>
-      <p>
-        Sua conta foi criada. Enviamos um e-mail para <strong>{email}</strong>{" "}
-        com as instruções para ativá-la.
-      </p>
-      <p className={styles.successHint}>
-        O link de ativação é válido por 15 minutos. Confira também sua caixa de
-        spam ou lixo eletrônico.
-      </p>
+      <div className={styles.message}>
+        <p>
+          Sua conta foi criada. Enviamos um e-mail para <strong>{email}</strong>{" "}
+          com as instruções para ativá-la.
+        </p>
+        <p className={styles.hint}>
+          O link de ativação é válido por 15 minutos. Confira também sua caixa
+          de spam ou lixo eletrônico.
+        </p>
+      </div>
       <Link href="/" className={styles.backLink}>
         Voltar para o início
       </Link>
-    </div>
+    </>
   );
 }
 

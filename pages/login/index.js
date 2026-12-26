@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
+import AccountField from "@/components/AccountField";
 import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
@@ -10,7 +11,7 @@ import StatusMessage from "@/components/StatusMessage";
 import useUser from "@/hooks/use-user.js";
 import session from "@/lib/client/session.js";
 import shared from "@/styles/shared.module.css";
-import styles from "./index.module.css";
+import styles from "@/styles/auth.module.css";
 
 function LoginPage() {
   const router = useRouter();
@@ -81,25 +82,19 @@ function LoginPage() {
             </p>
 
             <form className={styles.form} onSubmit={handleSubmit} noValidate>
-              <div className={styles.field}>
-                <label className={shared.label} htmlFor="email">
-                  E-mail
-                </label>
-                <input
-                  className={shared.input}
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="username"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder="voce@exemplo.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  disabled={isSubmitting}
-                  required
-                />
-              </div>
+              <AccountField
+                id="email"
+                label="E-mail"
+                type="email"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="voce@exemplo.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={isSubmitting}
+                required
+              />
 
               <PasswordField
                 id="password"
@@ -145,7 +140,7 @@ function LoginPage() {
               </StatusMessage>
             )}
 
-            <p className={styles.signupPrompt}>
+            <p className={styles.prompt}>
               Ainda não possui uma conta?{" "}
               <Link href="/cadastro">Criar conta</Link>
             </p>

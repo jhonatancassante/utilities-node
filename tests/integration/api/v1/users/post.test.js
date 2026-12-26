@@ -1,5 +1,7 @@
 import { version as uuidVersion } from "uuid";
 
+import activation from "@/models/activation.js";
+import database from "@/infra/database.js";
 import orchestrator from "tests/orchestrator.js";
 import user from "@/models/user.js";
 import password from "@/models/password.js";
@@ -36,7 +38,6 @@ describe("POST /api/v1/users", () => {
         id: responseBody.id,
         username: "unicoevalido",
         name: "Nome de Teste",
-        features: ["read:activation_token"],
         created_at: responseBody.created_at,
         updated_at: responseBody.updated_at,
       });
@@ -147,6 +148,40 @@ describe("POST /api/v1/users", () => {
           "Verifique se digitou o e-mail corretamente (ex: nome@dominio.com).",
         status_code: 400,
       });
+    });
+
+    test("Com dados de um cadastro cujo link de ativação venceu", async () => {
+      const abandoned = await orchestrator.createUser({
+        username: "abandonado",
+        email: "abandonado@example.com",
+      });
+      const token = await activation.create(abandoned.id);
+      const signUp = () =>
+        fetch(`${orchestrator.API_URL}/users`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: "abandonado",
+            email: "ABANDONADO@example.com",
+            password: "Senha_Padrao_V@l1d@_1234",
+          }),
+        });
+
+      // Enquanto o link vale, o cadastro continua reservado.
+      expect((await signUp()).status).toBe(400);
+
+      await activation.expireToken(token.id);
+      const response = await signUp();
+      expect(response.status).toBe(201);
+      expect((await response.json()).id).not.toBe(abandoned.id);
+
+      // Conta ativada nunca é substituída, mesmo com um token antigo vencido.
+      const active = await user.findOneByUsername("abandonado");
+      await orchestrator.activateUser(active);
+      await database.query(
+        "UPDATE user_activation_tokens SET expires_at = NOW();",
+      );
+      expect((await signUp()).status).toBe(400);
     });
 
     test("Com email duplicado", async () => {

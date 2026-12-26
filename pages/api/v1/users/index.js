@@ -15,7 +15,14 @@ export const config = {
 
 export default controller.createController(
   {
-    POST: [controller.canRequest("create:user"), postHandler],
+    POST: [
+      controller.canRequest("create:user"),
+      controller.limitRequests("signup", {
+        limit: 20,
+        windowInSeconds: 60 * 60,
+      }),
+      postHandler,
+    ],
   },
   { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
 );
@@ -28,6 +35,9 @@ async function postHandler(request, response) {
   delete userInputValues.profile_photo_public_id;
   let uploadedPhoto = null;
   let newUser;
+
+  await removeExpiredSignups(userInputValues);
+  await user.validateNewUser(userInputValues);
 
   try {
     if (profile_photo) {
@@ -49,7 +59,12 @@ async function postHandler(request, response) {
   }
 
   const activationToken = await activation.create(newUser.id);
-  await activation.sendEmailToUser(newUser, activationToken);
+  try {
+    await activation.sendEmailToUser(newUser, activationToken);
+  } catch (error) {
+    await activation.expireToken(activationToken.id);
+    throw error;
+  }
 
   const secureOutputValues = authorization.filterOutput(
     userTryingToCreate,
@@ -58,4 +73,23 @@ async function postHandler(request, response) {
   );
 
   return response.status(201).json(secureOutputValues);
+}
+
+async function removeExpiredSignups({ username, email }) {
+  if (typeof username !== "string" || typeof email !== "string") {
+    return;
+  }
+
+  const removedUsers = await activation.removeExpiredSignups({
+    username,
+    email,
+  });
+
+  for (const { profile_photo_public_id: publicId } of removedUsers) {
+    if (publicId) {
+      await deleteProfilePhoto(publicId).catch((error) =>
+        console.error("Falha ao excluir a foto do cadastro vencido:", error),
+      );
+    }
+  }
 }

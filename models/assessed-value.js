@@ -1,6 +1,10 @@
 import database from "@/infra/database.js";
 import { NotFoundError, ValidationError } from "@/infra/errors.js";
-import { assertRecordId, softDeleteMany } from "@/lib/server/record-helpers.js";
+import {
+  assertRecordId,
+  softDeleteMany,
+  translateUniqueViolation,
+} from "@/lib/server/record-helpers.js";
 
 const NUMERIC_FIELDS = [
   "sector_1",
@@ -54,14 +58,17 @@ async function create(inputValues) {
   const columns = UPDATABLE_FIELDS;
   const values = columns.map((field) => assessedValue[field] ?? null);
   const placeholders = columns.map((field, index) => `$${index + 1}`);
-  const results = await database.query({
-    text: `
-      INSERT INTO assessed_values (${columns.join(", ")})
-      VALUES (${placeholders.join(", ")})
-      RETURNING *
-    ;`,
-    values,
-  });
+  const results = await translateUniqueViolation(
+    database.query({
+      text: `
+        INSERT INTO assessed_values (${columns.join(", ")})
+        VALUES (${placeholders.join(", ")})
+        RETURNING *
+      ;`,
+      values,
+    }),
+    toDuplicatedYearError,
+  );
   return results.rows[0];
 }
 
@@ -119,15 +126,18 @@ async function update(id, inputValues) {
   }
   const values = fields.map((field) => assessedValue[field]);
   const setClauses = fields.map((field, index) => `${field} = $${index + 2}`);
-  const results = await database.query({
-    text: `
-      UPDATE assessed_values
-      SET ${setClauses.join(", ")}, updated_at = timezone('utc', now())
-      WHERE id = $1 AND deleted_at IS NULL
-      RETURNING *
-    ;`,
-    values: [id, ...values],
-  });
+  const results = await translateUniqueViolation(
+    database.query({
+      text: `
+        UPDATE assessed_values
+        SET ${setClauses.join(", ")}, updated_at = timezone('utc', now())
+        WHERE id = $1 AND deleted_at IS NULL
+        RETURNING *
+      ;`,
+      values: [id, ...values],
+    }),
+    toDuplicatedYearError,
+  );
   if (results.rowCount === 0) {
     throw new NotFoundError({
       message: "O registro de valores venais informado não foi encontrado.",
@@ -263,14 +273,24 @@ async function createMany(inputValues) {
     RETURNING *
   `;
 
-  return database.transaction(async (client) => {
-    const records = [];
-    for (const assessedValue of assessedValues) {
-      const values = columns.map((field) => assessedValue[field] ?? null);
-      const result = await client.query({ text: queryText, values });
-      records.push(result.rows[0]);
-    }
-    return records;
+  return translateUniqueViolation(
+    database.transaction(async (client) => {
+      const records = [];
+      for (const assessedValue of assessedValues) {
+        const values = columns.map((field) => assessedValue[field] ?? null);
+        const result = await client.query({ text: queryText, values });
+        records.push(result.rows[0]);
+      }
+      return records;
+    }),
+    toDuplicatedYearError,
+  );
+}
+
+function toDuplicatedYearError() {
+  return new ValidationError({
+    message: "Já existem valores venais cadastrados para este exercício.",
+    action: "Edite o registro existente ou informe outro exercício.",
   });
 }
 

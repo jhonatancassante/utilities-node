@@ -3,26 +3,15 @@ import dedent from "dedent";
 import email from "@/infra/email.js";
 import database from "@/infra/database.js";
 import webserver from "@/infra/webserver.js";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
 import { NotFoundError, ForbiddenError } from "@/infra/errors.js";
 import { assertRecordId } from "@/lib/server/record-helpers.js";
 import user from "@/models/user.js";
 import authorization from "@/models/authorization.js";
 
+export { ACTIVE_USER_FEATURES };
+
 const EXPIRATION_IN_MILLISECONDS = 15 * 60 * 1000; // 15 minutos
-// Features de toda conta ativada. A migration
-// `grant-default-features-to-active-users` dá as mesmas features a quem já
-// estava ativado; ao incluir uma feature aqui, faça o mesmo com uma nova.
-export const ACTIVE_USER_FEATURES = [
-  "create:session",
-  "read:session",
-  "update:user",
-  "read:pocket_collection",
-  "update:pocket_collection",
-  "create:character",
-  "read:character",
-  "update:character",
-  "delete:character",
-];
 
 async function create(userId) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
@@ -85,6 +74,50 @@ async function findOneValidById(id) {
   }
 }
 
+// Libera o e-mail e o nome de usuário de cadastros que nunca foram ativados e
+// cujo link já venceu. Devolve as contas removidas (para apagar as fotos).
+async function removeExpiredSignups({ username, email }) {
+  return await database.transaction(async (client) => {
+    const removed = await client.query({
+      text: `
+        DELETE FROM users
+        WHERE
+          (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2))
+          AND features = ARRAY['read:activation_token']::varchar[]
+          AND banned_at IS NULL
+          AND EXISTS (
+            SELECT 1 FROM user_activation_tokens WHERE user_id = users.id
+          )
+          AND NOT EXISTS (
+            SELECT 1
+            FROM user_activation_tokens
+            WHERE
+              user_id = users.id
+              AND (used_at IS NOT NULL OR expires_at > NOW())
+          )
+        RETURNING id, profile_photo_public_id
+      ;`,
+      values: [username.trim(), email.trim()],
+    });
+
+    await client.query({
+      text: "DELETE FROM user_activation_tokens WHERE user_id = ANY($1::uuid[]);",
+      values: [removed.rows.map((item) => item.id)],
+    });
+
+    return removed.rows;
+  });
+}
+
+// Sem o e-mail a conta não poderia ser ativada: vence o link na hora, para o
+// próximo cadastro com os mesmos dados ser aceito.
+async function expireToken(activationTokenId) {
+  await database.query({
+    text: "UPDATE user_activation_tokens SET expires_at = NOW() WHERE id = $1;",
+    values: [activationTokenId],
+  });
+}
+
 async function sendEmailToUser(user, activationToken) {
   await email.send({
     from: "Jhonatan Cassante<contato@jhonatancassante.com.br>",
@@ -99,39 +132,6 @@ async function sendEmailToUser(user, activationToken) {
     Atenciosamente,
     Jhonatan Cassante.`,
   });
-}
-
-async function markTokenAsUsed(activationTokenId) {
-  const usedActivationToken = await runUpdateQuery(activationTokenId);
-  return usedActivationToken;
-
-  async function runUpdateQuery(activationTokenId) {
-    const results = await database.query({
-      text: `
-        UPDATE
-          user_activation_tokens
-        SET
-          used_at = timezone('utc', now()),
-          updated_at = timezone('utc', now())
-        WHERE
-          id = $1
-          AND used_at IS NULL
-          AND expires_at > NOW()
-        RETURNING
-          *
-      ;`,
-      values: [activationTokenId],
-    });
-
-    if (results.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O token de ativação não foi encontrado ou expirou.",
-        action: "Faça um novo cadastro.",
-      });
-    }
-
-    return results.rows[0];
-  }
 }
 
 async function activate(activationTokenId) {
@@ -226,7 +226,8 @@ const activation = {
   create,
   findOneValidById,
   sendEmailToUser,
-  markTokenAsUsed,
+  removeExpiredSignups,
+  expireToken,
   activateUserByUserId,
   activate,
 };

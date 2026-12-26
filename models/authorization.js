@@ -41,6 +41,17 @@ function can(user, feature, resource) {
   return authorized;
 }
 
+// Trocar o e-mail ou a senha de outra conta equivale a poder entrar nela. Só
+// pode quem já tem todas as permissões privilegiadas do alvo.
+export function canChangeCredentials(user, target) {
+  return (
+    user.id === target.id ||
+    (target.privileged_features ?? []).every((name) =>
+      user.features.includes(name),
+    )
+  );
+}
+
 export function hasAdminAccess(user) {
   return Boolean(user?.privileged_features?.length);
 }
@@ -69,7 +80,10 @@ function filterOutput(user, feature, resource) {
       ...(resource.position && resource.position !== "Não informado"
         ? { position: resource.position }
         : {}),
-      features: resource.features,
+      // A resposta é pública: as permissões só aparecem para o próprio usuário.
+      ...(user.id && user.id === resource.id
+        ? { features: resource.features }
+        : {}),
       created_at: resource.created_at,
       updated_at: resource.updated_at,
       ...(resource.profile_photo_url
@@ -522,6 +536,7 @@ function validateResource(resource) {
 
 const authorization = {
   can,
+  canChangeCredentials,
   filterOutput,
   hasAdminAccess,
   hasAdminSectionAccess,

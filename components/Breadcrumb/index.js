@@ -11,6 +11,7 @@ const ROUTE_LABELS = Object.freeze({
   "/cadastro": "Criar conta",
   "/login": "Entrar",
   "/perfil": "Meu perfil",
+  "/perfil/confirmar-email": "Confirmar e-mail",
   "/status": "Status",
   "/admin": "Administração",
   "/admin/audit": "Auditoria",
@@ -31,6 +32,10 @@ function getRouteLabel(path, segment) {
 
   if (path.startsWith("/login/recover/")) {
     return "Redefinir senha";
+  }
+
+  if (path.startsWith("/perfil/confirmar-email/")) {
+    return "Alteração de e-mail";
   }
 
   if (path.startsWith("/tools/")) {

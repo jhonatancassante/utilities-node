@@ -212,6 +212,27 @@ describe("POST /api/v1/sessions", () => {
       });
     });
 
+    test("Com muitas tentativas para o mesmo email", async () => {
+      const createdUser = await orchestrator.createUser();
+      const tryToLogin = (email) =>
+        fetch(`${orchestrator.API_URL}/sessions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, password: "Senha-Errada-1!" }),
+        });
+
+      for (let attempt = 1; attempt <= 10; attempt++) {
+        expect((await tryToLogin(createdUser.email)).status).toBe(401);
+      }
+
+      const blocked = await tryToLogin(createdUser.email.toUpperCase());
+      expect(blocked.status).toBe(429);
+      expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+
+      // Outro email no mesmo IP continua podendo tentar.
+      expect((await tryToLogin("outro@example.com")).status).toBe(401);
+    });
+
     test("Com um cookie `session_id` expirado e credenciais corretas", async () => {
       const newUser = await orchestrator.createUser({
         password: "Email.E.Senha12!!",

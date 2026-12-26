@@ -99,6 +99,7 @@ async function requestRandomCard(query) {
       "User-Agent": "Utilities-MTG-Adventure-Creator/1.0",
     },
     cache: "no-store",
+    signal: AbortSignal.timeout(8000),
   });
 
   if (!response.ok) {

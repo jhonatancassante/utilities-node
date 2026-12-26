@@ -29,7 +29,10 @@ const summaryCache = createTtlCache({
 function validateEvent(inputValues) {
   const { kind, slug } = inputValues ?? {};
 
-  if (!TRACKABLE_SLUGS[kind]?.includes(slug)) {
+  if (
+    !Object.hasOwn(TRACKABLE_SLUGS, String(kind)) ||
+    !TRACKABLE_SLUGS[kind].includes(slug)
+  ) {
     throw new ValidationError({
       message: "A ferramenta ou aplicação informada não é válida.",
       action:
