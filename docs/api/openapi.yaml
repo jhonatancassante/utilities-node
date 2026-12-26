@@ -2269,6 +2269,8 @@ paths:
       tags: [RealEstateProperties]
       operationId: updateRealEstateProperty
       summary: Atualiza um imóvel
+      description: |
+        A fração ideal só muda quando enviada; vazia (null), volta a ser a área do terreno. Responde 409 se o ano e o código físico já forem de outro cadastro.
       x-required-feature: update:real_estate_property
       security:
         - SessionCookie: []
@@ -2668,6 +2670,7 @@ paths:
       operationId: calculateCertificateValue
       summary: Calcula o valor venal sem gravar
       description: |
+        O cadastro atualizado vale para qualquer exercício, porque é um só por imóvel. Com is_updated false, usa o lançamento anual do exercício ou, se não existir, o do ano corrente. Os valores venais são sempre os do exercício pedido.
         Com owner_rg informado e terreno de até 500 m², desconto de 50%; acima de 500 até 1000 m², 30%.
       x-required-feature: create:certificate
       security:

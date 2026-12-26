@@ -12,7 +12,10 @@ import {
   ARCANIST_PATH_LABELS,
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import {
+  classPowers,
+  sorcererBloodlines,
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
@@ -114,6 +117,34 @@ export function describeClassPowerRequirement(requirement, classId) {
         );
       });
     return "Poder: " + names.join(" ou ");
+  }
+
+  if (requirement.startsWith("bloodline:")) {
+    const id = requirement.slice("bloodline:".length);
+    return "Linhagem: " + (sorcererBloodlines[id]?.name || id);
+  }
+
+  if (requirement.startsWith("druid-of:")) {
+    const deityId = requirement.slice("druid-of:".length);
+    return (
+      "Druida de " + (deityId === "arton" ? "Arton" : getDeityName(deityId))
+    );
+  }
+
+  if (requirement.startsWith("not-power:")) {
+    return describeClassPowerRequirement(
+      requirement.slice("not-".length),
+      classId,
+    ).replace("Poder: ", "Não ter o poder: ");
+  }
+
+  if (requirement.startsWith("prefix:")) {
+    const [, prefix, minimum] = requirement.split(":");
+    const label = {
+      "stance-": "Posturas de Combate",
+      "combo-": "poderes de Combo",
+    }[prefix];
+    return `Quantidade de ${label || prefix}: ${minimum}`;
   }
 
   const labels = {
@@ -222,6 +253,9 @@ export function formatGeneralPowerRequirement(requirement) {
   const skillMatch = requirement.match(/^treinamento em (.+)$/);
   if (skillMatch) {
     const skillId = skillMatch[1];
+    if (skillId === "chosen-skill") {
+      return "Treinamento na perícia escolhida";
+    }
     return `Treinamento em ${getSkillRequirementName(skillId)}`;
   }
 

@@ -14,9 +14,10 @@ beforeAll(async () => {
 
 describe("PATCH /api/v1/activations/[token_id]", () => {
   describe("Usuário anônimo", () => {
-    test("Com um token inexistente", async () => {
-      const nonexistentToken = "00000000-0000-0000-0000-000000000000";
-
+    test.each([
+      ["inexistente", "00000000-0000-0000-0000-000000000000"],
+      ["malformado", "nao-e-um-uuid"],
+    ])("Com um token %s", async (_, nonexistentToken) => {
       const response = await fetch(
         `${orchestrator.API_URL}/activations/${nonexistentToken}`,
         {

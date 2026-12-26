@@ -136,7 +136,12 @@ async function requestByEmail(providedEmail) {
   }
 
   const passwordResetToken = await create(foundUser.id);
-  await sendEmailToUser(foundUser, passwordResetToken);
+  // Um erro aqui só aconteceria com contas existentes e as revelaria.
+  try {
+    await sendEmailToUser(foundUser, passwordResetToken);
+  } catch (error) {
+    console.error(error);
+  }
 
   return passwordResetToken;
 }

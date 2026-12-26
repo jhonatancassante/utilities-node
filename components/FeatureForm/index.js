@@ -39,9 +39,11 @@ function FeatureForm({ feature, onSubmit, onCancel, isSaving, title }) {
       errors.name = "Informe o nome identificador.";
     } else if (form.name.trim().length > 50) {
       errors.name = "Utilize no máximo 50 caracteres.";
-    } else if (!/^[a-z][a-z0-9]*(?::[a-z][a-z0-9]*)*$/.test(form.name.trim())) {
+    } else if (
+      !/^[a-z][a-z0-9_]*(?::[a-z][a-z0-9_]*)*$/.test(form.name.trim())
+    ) {
       errors.name =
-        "Use letras minúsculas, números e dois-pontos (ex.: read:user).";
+        "Use letras minúsculas, números, sublinhado e dois-pontos (ex.: read:user).";
     }
 
     if (!form.label.trim()) {
@@ -101,7 +103,7 @@ function FeatureForm({ feature, onSubmit, onCancel, isSaving, title }) {
             maxLength={50}
             disabled={isSaving}
             placeholder="read:report"
-            hint="Use letras minúsculas, números e dois-pontos."
+            hint="Use letras minúsculas, números, sublinhado e dois-pontos."
           />
           <AccountField
             id="feature-label"

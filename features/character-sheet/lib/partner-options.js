@@ -1,21 +1,5 @@
 import { partnerList } from "@/features/character-sheet/lib/rules/data/partners.js";
-
-export function isPartnerRequirementMet(
-  partner,
-  { deityId, classLevels, divineStatus },
-) {
-  const requirement = partner.requirement;
-
-  if (!requirement) {
-    return true;
-  }
-
-  return (
-    (!requirement.deity || requirement.deity === deityId) &&
-    (!requirement.classId || Boolean(classLevels[requirement.classId])) &&
-    (!requirement.divineStatus || divineStatus > 0)
-  );
-}
+import { isPartnerRequirementMet } from "@/features/character-sheet/lib/rules/partners.js";
 
 // Parceiros ou montarias que ainda podem ser adicionados à ficha.
 export function getAddablePartners({

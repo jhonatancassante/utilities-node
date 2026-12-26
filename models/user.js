@@ -73,22 +73,27 @@ async function create(userInputValues) {
   }
 }
 
+// Features privilegiadas de cada conta, segundo o catálogo.
+const PRIVILEGED_FEATURES = `
+  COALESCE(
+    (
+      SELECT array_agg(features.name)
+      FROM features
+      WHERE features.is_privileged = true
+        AND features.deleted_at IS NULL
+        AND features.name = ANY(users.features)
+    ),
+    ARRAY[]::varchar[]
+  )
+`;
+
 // `condition` é sempre um texto fixo deste arquivo; o valor vai como parâmetro.
 async function findOneBy(condition, value, notFoundError) {
   const results = await database.query({
     text: `
       SELECT
         users.*,
-        COALESCE(
-          (
-            SELECT array_agg(features.name)
-            FROM features
-            WHERE features.is_privileged = true
-              AND features.deleted_at IS NULL
-              AND features.name = ANY(users.features)
-          ),
-          ARRAY[]::varchar[]
-        ) AS privileged_features
+        ${PRIVILEGED_FEATURES} AS privileged_features
       FROM
         users
       WHERE
@@ -136,7 +141,8 @@ async function list(query) {
     from: "users",
     select: `
       id, username, name, email, features, banned_at, timeout_until,
-      profile_photo_url, created_at, updated_at
+      profile_photo_url, created_at, updated_at,
+      ${PRIVILEGED_FEATURES} AS privileged_features
     `,
     searchColumns: ["username", "name", "email"],
     defaultOrder: "username, id",

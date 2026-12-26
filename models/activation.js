@@ -11,6 +11,12 @@ import authorization from "@/models/authorization.js";
 
 export { ACTIVE_USER_FEATURES };
 
+const INVALID_TOKEN_ERROR = {
+  message:
+    "O token de ativação utilizado não foi encontrado no sistema ou expirou.",
+  action: "Faça um novo cadastro.",
+};
+
 const EXPIRATION_IN_MILLISECONDS = 15 * 60 * 1000; // 15 minutos
 
 async function create(userId) {
@@ -37,11 +43,7 @@ async function create(userId) {
 }
 
 async function findOneValidById(id) {
-  assertRecordId(id, {
-    message:
-      "O token de ativação utilizado não foi encontrado no sistema ou expirou.",
-    action: "Faça um novo cadastro.",
-  });
+  assertRecordId(id, INVALID_TOKEN_ERROR);
 
   const foundedToken = await runSelectQuery(id);
   return foundedToken;
@@ -63,11 +65,7 @@ async function findOneValidById(id) {
     });
 
     if (results.rowCount === 0) {
-      throw new NotFoundError({
-        message:
-          "O token de ativação utilizado não foi encontrado no sistema ou expirou.",
-        action: "Faça um novo cadastro.",
-      });
+      throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
     return results.rows[0];
@@ -135,6 +133,8 @@ async function sendEmailToUser(user, activationToken) {
 }
 
 async function activate(activationTokenId) {
+  assertRecordId(activationTokenId, INVALID_TOKEN_ERROR);
+
   return await database.transaction(async (client) => {
     const tokenResults = await client.query({
       text: `
@@ -154,11 +154,7 @@ async function activate(activationTokenId) {
     });
 
     if (tokenResults.rowCount === 0) {
-      throw new NotFoundError({
-        message:
-          "O token de ativação utilizado não foi encontrado no sistema ou expirou.",
-        action: "Faça um novo cadastro.",
-      });
+      throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
     const usedToken = tokenResults.rows[0];

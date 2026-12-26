@@ -1840,10 +1840,6 @@ export function validateCharacterProgression({
                       ? { fortitude: keyAttribute }
                       : {}),
                   },
-                  skillSpecialization:
-                    skillId === "craft"
-                      ? raceChoices.vanguardCraftSpecialization
-                      : undefined,
                 });
           return [
             skillId,

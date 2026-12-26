@@ -11,6 +11,7 @@ import {
   insertRecord,
   softDeleteMany,
   softDeleteRecord,
+  translateUniqueViolation,
   updateRecord,
   validateRecordInput,
 } from "@/lib/server/record-helpers.js";
@@ -154,37 +155,28 @@ async function create(inputValues) {
     property.annual = false;
   }
 
-  return database.transaction(async (client) => {
-    await client.query(
-      "LOCK TABLE real_estate_properties IN SHARE ROW EXCLUSIVE MODE;",
-    );
+  return translateUniqueViolation(
+    database.transaction(async (client) => {
+      await client.query(
+        "LOCK TABLE real_estate_properties IN SHARE ROW EXCLUSIVE MODE;",
+      );
 
-    if (property.annual) {
-      const existing = await client.query({
-        text: `
-          SELECT id
-          FROM real_estate_properties
-          WHERE physical_property_id = $1
-            AND year = $2
-            AND annual = true
-            AND deleted_at IS NULL
-          LIMIT 1
-        ;`,
-        values: [property.physical_property_id, property.year],
-      });
-      if (existing.rowCount) {
-        throw new ConflictError({
-          message:
-            "Já existe um cadastro para este código de imóvel. Para alterá-lo, pesquise o registro e utilize a opção Alterar.",
-          action:
-            "Cancele o cadastro e localize o imóvel existente na listagem.",
-        });
+      if (property.annual) {
+        return insertRecord("real_estate_properties", property, client);
       }
-      return insertRecord("real_estate_properties", property, client);
-    }
 
-    const [record] = await upsertRecords(client, [property], false);
-    return record;
+      const [record] = await upsertRecords(client, [property], false);
+      return record;
+    }),
+    toDuplicatedPropertyError,
+  );
+}
+
+function toDuplicatedPropertyError() {
+  return new ConflictError({
+    message:
+      "Já existe um cadastro para este código de imóvel. Para alterá-lo, pesquise o registro e utilize a opção Alterar.",
+    action: "Cancele o cadastro e localize o imóvel existente na listagem.",
   });
 }
 
@@ -224,16 +216,15 @@ async function findOneById(id) {
 }
 
 async function update(id, inputValues) {
-  const property = applyIdealFractionDefault(validateInput(inputValues));
-  // Fração limpa sem enviar a área: volta a valer a área já cadastrada.
+  const property = validateInput(inputValues);
+  // Fração limpa: volta a valer a área do terreno (a enviada ou a cadastrada).
   if (property.ideal_fraction === null) {
-    property.ideal_fraction = (await findOneById(id)).land_area;
+    property.ideal_fraction =
+      property.land_area ?? (await findOneById(id)).land_area;
   }
-  return updateRecord(
-    "real_estate_properties",
-    id,
-    property,
-    NOT_FOUND_MESSAGE,
+  return translateUniqueViolation(
+    updateRecord("real_estate_properties", id, property, NOT_FOUND_MESSAGE),
+    toDuplicatedPropertyError,
   );
 }
 
@@ -547,6 +538,8 @@ async function cancelImport({ importId, userId }) {
   return { cancelled: true };
 }
 
+// O atualizado é um só por imóvel, qualquer que seja o ano; o ano só separa os
+// lançamentos anuais.
 async function findByPhysicalPropertyIdAndYear(
   physicalPropertyId,
   year,
@@ -557,8 +550,8 @@ async function findByPhysicalPropertyIdAndYear(
       SELECT *
       FROM real_estate_properties
       WHERE physical_property_id = $1
-        AND year = $2
         AND annual = $3
+        AND (annual = false OR year = $2)
         AND deleted_at IS NULL
       LIMIT 1
     ;`,
@@ -574,8 +567,8 @@ async function findByCtmAndYear(ctm, year, annual) {
       FROM real_estate_properties
       WHERE regexp_replace(ctm, '[^0-9]', '', 'g') =
             regexp_replace($1, '[^0-9]', '', 'g')
-        AND year = $2
         AND annual = $3
+        AND (annual = false OR year = $2)
         AND deleted_at IS NULL
       ORDER BY physical_registration
     ;`,

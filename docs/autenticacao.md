@@ -105,7 +105,7 @@ Assim, a conta pode iniciar sessões, atualizar os próprios dados, usar a cole�
 
 Fluxo para quem esqueceu a senha, no mesmo modelo da ativação de cadastro:
 
-1. Em `/login/recover` a pessoa informa o e-mail. `POST /api/v1/password-resets` responde sempre com a mesma mensagem, exista ou não a conta, e só envia o e-mail para contas ativas e não excluídas.
+1. Em `/login/recover` a pessoa informa o e-mail. `POST /api/v1/password-resets` responde sempre com a mesma mensagem, exista ou não a conta, e só envia o e-mail para contas ativas e não excluídas. Se o envio falhar, o erro fica só no log do servidor, para não revelar que a conta existe.
 2. O e-mail traz o link `/login/recover/{token_id}`. O token fica em `user_password_reset_tokens`, vale por **30 minutos** e só pode ser usado uma vez. Um novo pedido invalida o link anterior, e pedidos repetidos em menos de 1 minuto para a mesma conta são ignorados.
 3. A página valida o link (`GET`) e pede a nova senha com confirmação. `PATCH /api/v1/password-resets/{token_id}` aplica as mesmas regras de senha do cadastro.
 4. Em uma única transação, o token é consumido, a senha é trocada e **todas as sessões da conta são encerradas**. Se a senha for inválida, nada é gravado e o link continua utilizável.

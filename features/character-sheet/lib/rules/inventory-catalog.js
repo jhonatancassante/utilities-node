@@ -29,7 +29,8 @@ export function getWeaponOptions(label) {
   let proficiency;
   let group;
 
-  if (!normalized.includes("arma")) {
+  // Palavra inteira: "armadura" e "armadilha" não são armas.
+  if (!/\barmas?\b/.test(normalized)) {
     return [];
   }
   if (normalized.includes("simples")) {
@@ -38,6 +39,11 @@ export function getWeaponOptions(label) {
   if (normalized.includes("marcial") && normalized.includes("exótica")) {
     return weapons.filter((weapon) =>
       ["martial", "exotic"].includes(weapon.proficiency),
+    );
+  }
+  if (normalized.includes("simples") && normalized.includes("marcial")) {
+    return weapons.filter((weapon) =>
+      ["simple", "martial"].includes(weapon.proficiency),
     );
   }
   if (normalized.includes("marcial")) {
@@ -60,17 +66,19 @@ export function getWeaponOptions(label) {
 export function findCatalogItem(label) {
   const normalized = label.toLocaleLowerCase("pt-BR").trim();
   const aliases = {
-    "ferramenta agrícola (estatísticas de uma lança)": "spear",
-    "ferramenta pesada (estatísticas de uma maça)": "mace",
-    "martelo de carne (estatísticas de uma clava)": "club",
-    "instrumentos de ofício": "craft-tools",
-    "instrumentos de ofício (qualquer)": "craft-tools",
-    "instrumentos de ofício (alquimista)": "craft-tools",
     "rações de viagem": "travel-ration",
+    "ração de viagem": "travel-ration",
     flechas: "arrows",
     "instrumento musical exótico": "musical-instrument",
   };
-  const alias = aliases[normalized];
+  // "Pá (mesmas estatísticas de uma lança)" conta como a arma citada.
+  const sameAs = normalized.match(/\((?:mesmas )?estatísticas de uma? (.+)\)/);
+  if (sameAs) {
+    return findCatalogItem(sameAs[1]);
+  }
+  const alias = normalized.startsWith("instrumentos de ofício")
+    ? "craft-tools"
+    : aliases[normalized];
 
   if (alias) {
     const weapon = weapons.find(({ id }) => id === alias);

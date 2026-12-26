@@ -1034,6 +1034,12 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       expect(canFollow("valkaria", druid)).toBe(false);
     });
 
+    test("Clérigo e frade, de qualquer raça, seguem qualquer divindade", () => {
+      expect(
+        canFollow("khalmyr", { raceId: "elf", classIds: ["cleric", "friar"] }),
+      ).toBe(true);
+    });
+
     test("Druida ou paladino de raça devota, mas fora da lista do deus menor", () => {
       expect(
         canFollow("zakharov", { raceId: "dwarf", classIds: ["paladin"] }),

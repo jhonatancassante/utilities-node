@@ -1,3 +1,5 @@
+import { deityAllowsClass } from "./choices.js";
+import { deities } from "./data/deities.js";
 import { PARTNER_LEVELS, partners as partnerCatalog } from "./data/partners.js";
 import { skills } from "./data/skills.js";
 
@@ -528,6 +530,25 @@ export function getPartnerEffects(entries = []) {
   return total;
 }
 
+// Exigências do parceiro: divindade, classe, status divino ou devoção a um deus
+// que tem paladinos.
+export function isPartnerRequirementMet(
+  partner,
+  { deityId, classLevels, divineStatus },
+) {
+  const requirement = partner.requirement || {};
+
+  return (
+    (!requirement.deity || requirement.deity === deityId) &&
+    (!requirement.classId || Boolean(classLevels[requirement.classId])) &&
+    (!requirement.divineStatus || divineStatus > 0) &&
+    (!requirement.paladinDeity ||
+      Boolean(
+        deities[deityId] && deityAllowsClass(deities[deityId], "paladin"),
+      ))
+  );
+}
+
 // Valida os parceiros (já resolvidos com `resolvePartnerEntries`). Os erros
 // citam "parceiro" ou "montaria" para cair na etapa certa do assistente.
 export function validatePartners({
@@ -590,15 +611,9 @@ export function validatePartners({
       );
     }
 
-    const requirement = partner.requirement;
-
-    if (requirement?.deity && deityId !== requirement.deity) {
-      errors.push(`O parceiro ${label} exige: ${partner.requirementText}`);
-    }
-    if (requirement?.classId && !classLevels[requirement.classId]) {
-      errors.push(`O parceiro ${label} exige: ${partner.requirementText}`);
-    }
-    if (requirement?.divineStatus && !divineStatus) {
+    if (
+      !isPartnerRequirementMet(partner, { deityId, classLevels, divineStatus })
+    ) {
       errors.push(`O parceiro ${label} exige: ${partner.requirementText}`);
     }
 

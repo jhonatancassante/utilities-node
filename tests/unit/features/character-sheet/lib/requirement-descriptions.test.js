@@ -42,6 +42,19 @@ describe("features/character-sheet/lib/requirement-descriptions.js", () => {
       ).toBe("Caminho do Cavaleiro (Cavaleiro): Montaria");
     });
 
+    test.each([
+      ["bloodline:draconic", "arcanist", "Linhagem: Dracônica"],
+      ["druid-of:arton", "druid", "Druida de Arton"],
+      ["druid-of:megalokk", "druid", "Druida de Megalokk"],
+      ["not-power:wild-shape", "druid", "Não ter o poder: Forma Selvagem"],
+      ["prefix:stance-:2", "knight", "Quantidade de Posturas de Combate: 2"],
+      ["prefix:combo-:1", "fighter", "Quantidade de poderes de Combo: 1"],
+    ])("Com %s", (requirement, classId, expected) => {
+      expect(describeClassPowerRequirement(requirement, classId)).toBe(
+        expected,
+      );
+    });
+
     test("Devolve o próprio texto quando não há descrição", () => {
       expect(describeClassPowerRequirement("something-new", "bard")).toBe(
         "something-new",

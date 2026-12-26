@@ -139,7 +139,6 @@ function calculateSimple(property, assessedValues, requestedYear) {
   return {
     land_value: roundMoney(landValue),
     building_value: roundMoney(buildingValue),
-    total_value: roundMoney(landValue + buildingValue),
   };
 }
 

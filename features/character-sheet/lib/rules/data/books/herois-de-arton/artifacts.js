@@ -49,7 +49,7 @@ const rows = [
     "O usuário recebe +10 PM (só após um dia de uso) e +10 em Iniciativa, Intuição e Percepção. Pode lançar Orientação e Visão da Verdade e usar seus aprimoramentos como se tivesse acesso aos mesmos círculos de magia que um clérigo de seu nível.",
     {
       slot: "worn",
-      skillBonuses: { initiative: 10, intuition: 10, perception: 10 },
+      skillBonuses: { initiative: 10, insight: 10, perception: 10 },
     },
   ],
   [

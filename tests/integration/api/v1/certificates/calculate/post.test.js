@@ -99,6 +99,52 @@ describe("POST /api/v1/certificates/calculate", () => {
       expect(issued.rowCount).toBe(0);
     });
 
+    test("Com o cadastro atualizado lançado em outro ano", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:certificate",
+      ]);
+      await assessedValue.create({
+        year: 2027,
+        sector_1: 300,
+        residential_medium: 1500,
+      });
+
+      const updated = await calculate(session.token, {
+        physical_property_id: 987654,
+        year: 2027,
+      });
+      expect(updated.status).toBe(200);
+      expect(await updated.json()).toMatchObject({
+        year: 2027,
+        land_value: 75000,
+        building_value: 150000,
+        total_value: 225000,
+      });
+
+      // O lançamento anual continua preso ao ano.
+      const annual = await calculate(session.token, {
+        physical_property_id: 987654,
+        year: 2027,
+        is_updated: false,
+      });
+      expect(annual.status).toBe(404);
+    });
+
+    test("Com corpo que não é um objeto", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:certificate",
+      ]);
+
+      const response = await calculate(session.token, null);
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "Os dados do cálculo devem ser enviados em um objeto.",
+        action: "Envie um objeto com o código físico do imóvel e o exercício.",
+        status_code: 400,
+      });
+    });
+
     test("Com imóvel inexistente", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "create:certificate",

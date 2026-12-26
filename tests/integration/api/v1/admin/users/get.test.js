@@ -111,6 +111,23 @@ describe("GET /api/v1/admin/users", () => {
       expect(records.map((item) => item.id)).toEqual([targetUser.id]);
     });
 
+    test("Pesquisando uma conta com feature privilegiada", async () => {
+      const { session, user: administrator } =
+        await orchestrator.createUserWithFeatures(["read:user:others"]);
+      await database.query(
+        "UPDATE features SET is_privileged = true WHERE name = 'read:user:others';",
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users?search=${encodeURIComponent(administrator.email)}`,
+        { headers: { Cookie: `session_id=${session.token}` } },
+      );
+      expect(response.status).toBe(200);
+      expect((await response.json()).records[0].privileged_features).toEqual([
+        "read:user:others",
+      ]);
+    });
+
     test("Pesquisando pelo nome", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "read:user:others",

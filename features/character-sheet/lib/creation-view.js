@@ -316,6 +316,7 @@ export function buildCreationView({
           name: "Ofício (" + specialization + ")",
           trained,
           trainedOnly: true,
+          specializationBonus,
           score:
             score === null || score === undefined
               ? score
@@ -370,11 +371,15 @@ export function buildCreationView({
     : selectedClass?.name || "Classe";
   const summarySkillRows = skillSummaryRows.map((skill) => {
     const skillId = skill.id.startsWith("craft-") ? "craft" : skill.id;
+    const progressionScore = progressionSummary?.skillScores?.[skillId];
     return {
       ...skill,
       trained:
         progressionSummary?.trainedSkills?.includes(skillId) ?? skill.trained,
-      score: progressionSummary?.skillScores?.[skillId] ?? skill.score,
+      // O bônus racial vale só para o Ofício escolhido, não para todos.
+      score: Number.isFinite(progressionScore)
+        ? progressionScore + (skill.specializationBonus || 0)
+        : skill.score,
     };
   });
   const progressionClassFeatureNames = progressionSummary?.classFeaturesByLevel

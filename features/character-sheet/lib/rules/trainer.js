@@ -141,7 +141,7 @@ export function validateTrainerCompanionDefinition(companion) {
     errors.push("Escolha o tamanho do melhor amigo.");
   }
   const hasHumanoid = (companion.tricks || []).some(
-    ({ id }) => id === "humanoid",
+    ({ trickId }) => trickId === "humanoid",
   );
   if (
     !hasHumanoid &&

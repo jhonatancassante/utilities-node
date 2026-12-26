@@ -40,11 +40,11 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx,css,md}": [
-      "npm run lint:prettier:fix",
+      "prettier --write",
       "eslint --max-warnings=0"
     ],
     "!(package|package-lock).json": [
-      "npm run lint:prettier:fix"
+      "prettier --write"
     ]
   },
   "dependencies": {

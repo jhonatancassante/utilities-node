@@ -144,6 +144,96 @@ describe("PATCH /api/v1/admin/real-estate-properties/[id]", () => {
       expect((await response.json()).ideal_fraction).toBe("250.50");
     });
 
+    test("Alterando só a área, que não muda a fração ideal", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:real_estate_property",
+      ]);
+      const record = await realEstateProperty.create(
+        createPropertyInput({
+          physical_property_id: 20010,
+          ideal_fraction: 80,
+        }),
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ land_area: 300 }),
+        },
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({
+        land_area: "300.00",
+        ideal_fraction: "80.00",
+      });
+    });
+
+    test("Com ano e código de outro cadastro anual", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:real_estate_property",
+      ]);
+      const input = { physical_property_id: 20011, annual: true };
+      await realEstateProperty.create(
+        createPropertyInput({ ...input, year: 2025 }),
+      );
+      const record = await realEstateProperty.create(
+        createPropertyInput({ ...input, year: 2024 }),
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ year: 2025 }),
+        },
+      );
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({
+        name: "ConflictError",
+        message:
+          "Já existe um cadastro para este código de imóvel. Para alterá-lo, pesquise o registro e utilize a opção Alterar.",
+        action: "Cancele o cadastro e localize o imóvel existente na listagem.",
+        status_code: 409,
+      });
+    });
+
+    test("Com caractere nulo no texto", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:real_estate_property",
+      ]);
+      const record = await realEstateProperty.create(
+        createPropertyInput({ physical_property_id: 20012 }),
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/real-estate-properties/${record.id}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ owner_name: "Nome\u0000" }),
+        },
+      );
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "Os dados enviados contêm caracteres inválidos.",
+        action: "Remova os caracteres especiais e tente novamente.",
+        status_code: 400,
+      });
+    });
+
     test("Sem nenhum campo", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "update:real_estate_property",

@@ -131,6 +131,15 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
       expect(isValid("monster", [["pounce"]])).toBe(true);
     });
 
+    test("Com Anatomia Humanoide, dispensa o dano da arma natural", () => {
+      const unarmed = companion({ type: "undead", weaponType: undefined });
+
+      expect(validate(unarmed, [["humanoid"]]).errors).toEqual([]);
+      expect(validate(unarmed, [["fierce"]]).errors).toEqual([
+        "Melhor amigo: Escolha o tipo de dano da arma natural do melhor amigo (corte, impacto ou perfuração).",
+      ]);
+    });
+
     test("Com espírito sem e com a energia escolhida", () => {
       expect(validate(companion({ type: "spirit" })).errors).toEqual([
         "Melhor amigo: Escolha a energia (positiva ou negativa) da forma incorpórea do espírito.",
