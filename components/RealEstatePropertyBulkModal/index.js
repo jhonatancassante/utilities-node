@@ -43,7 +43,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
   const isUpdated = updatedChoice ?? registry?.total > 0;
   // Mesma regra do servidor, que decide de fato (models/real-estate-property.js).
   const isNewExercise =
-    registry?.years.every((existing) => existing < Number(year)) ?? false;
+    Boolean(registry) && Number(year) > (registry.latest_exercise ?? 0);
 
   useEffect(() => {
     let active = true;
@@ -162,8 +162,8 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
         </label>
         {isNewExercise && (
           <p className={styles.newExercise} role="status">
-            O exercício {year} ainda não existe no cadastro. O arquivo será
-            lançado no anual e no atualizado de uma só vez.
+            O exercício {year} ainda não foi lançado. O arquivo será lançado no
+            anual e no atualizado de uma só vez.
           </p>
         )}
       </div>

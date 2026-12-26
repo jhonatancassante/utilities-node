@@ -1,6 +1,7 @@
 import { NotFoundError, ValidationError } from "@/infra/errors.js";
 import assessedValue from "@/models/assessed-value.js";
 import realEstateProperty from "@/models/real-estate-property.js";
+import { getCertificateDiscountPercentage } from "@/lib/shared/certificate-discount.js";
 import {
   calculateSimple,
   roundMoney,
@@ -220,16 +221,11 @@ async function calculateVenalValue({
     properties.map((item) => Number(item.built_area || 0)),
   );
   const firstProperty = properties[0];
-  const landArea = Number(firstProperty.land_area);
-  const hasOwnerRg = typeof ownerRg === "string" && ownerRg.trim().length > 0;
-  const discountRate = hasOwnerRg
-    ? landArea >= 0 && landArea <= 500
-      ? 0.5
-      : landArea > 500 && landArea <= 1000
-        ? 0.3
-        : 0
-    : 0;
-  const discountFactor = 1 - discountRate;
+  const discount = getCertificateDiscountPercentage({
+    owner_rg: ownerRg,
+    land_area: firstProperty.land_area,
+  });
+  const discountFactor = 1 - discount / 100;
 
   const landValue = sum([
     sum(calculated.map((item) => item.land_value)) * discountFactor,

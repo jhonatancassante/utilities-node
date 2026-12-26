@@ -497,23 +497,6 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
       expect(calculateSkillBonus({ ...common, heavyClothing: true })).toBe(1);
     });
 
-    test("Kliren recebe o bônus de Ofício só na especialização escolhida", () => {
-      const bonusFor = (skillSpecialization) =>
-        calculateSkillBonus({
-          skillId: "craft",
-          attributes: { intelligence: 2 },
-          level: 1,
-          trained: true,
-          raceId: "kliren",
-          raceChoices: { vanguardCraftSpecialization: "Alquimista" },
-          skillSpecialization,
-        });
-
-      expect(bonusFor("alquimísta")).toBe(6);
-      expect(bonusFor("armeiro")).toBe(4);
-      expect(bonusFor(undefined)).toBe(4);
-    });
-
     test("Armadura sem proficiência penaliza Força e Destreza, mas não Inteligência", () => {
       for (const skillId of ["fight", "aim", "reflexes", "initiative"]) {
         expect(
