@@ -71,7 +71,7 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
         }),
       });
 
-      expect(loginResponse.status).toBe(201);
+      expect(loginResponse.status).toBe(202);
     });
   });
 

@@ -15,6 +15,7 @@ describe("POST /api/v1/users", () => {
   describe("Usuário anônimo", () => {
     let createUserRespondseBody;
     let activationTokenId;
+    let loginCodeId;
     let createSessionResponseBody;
     let sessionToken;
 
@@ -85,17 +86,37 @@ describe("POST /api/v1/users", () => {
       expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
     });
 
-    test("Faz login", async () => {
+    test("Informa a senha e recebe o código por email", async () => {
+      const response = await fetch(`${orchestrator.API_URL}/sessions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: "registrationFlow@jhonatancassante.com.br",
+          password: "Registration-Flow-123!!",
+        }),
+      });
+      expect(response.status).toBe(202);
+
+      loginCodeId = (await response.json()).login_code_id;
+    });
+
+    test("Confirma o código e entra", async () => {
+      const lastEmail = await orchestrator.getLastEmail();
+      expect(lastEmail.subject).toBe(
+        "Seu código de acesso ao site jhonatancassante.com.br",
+      );
+
       const createSessionResponse = await fetch(
-        `${orchestrator.API_URL}/sessions`,
+        `${orchestrator.API_URL}/login-codes/${loginCodeId}`,
         {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            email: "registrationFlow@jhonatancassante.com.br",
-            password: "Registration-Flow-123!!",
+            code: orchestrator.extractLoginCode(lastEmail.text),
           }),
         },
       );

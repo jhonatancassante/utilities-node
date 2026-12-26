@@ -2,13 +2,52 @@ import { jest } from "@jest/globals";
 import { version as uuidVersion } from "uuid";
 
 import orchestrator from "tests/orchestrator.js";
+import database from "@/infra/database.js";
+import loginCode from "@/models/login-code.js";
 import session from "@/models/session.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
   await orchestrator.runPendingMigrations();
+  await orchestrator.deleteAllEmail();
 });
+
+async function readLoginCode(response, createdUser) {
+  const body = await response.json();
+  const sessions = await database.query({
+    text: "SELECT 1 FROM sessions WHERE user_id = $1 AND expires_at > NOW();",
+    values: [createdUser.id],
+  });
+  const { recipients, text } = await orchestrator.getLastEmail();
+
+  return {
+    status: response.status,
+    fields: Object.keys(body),
+    idVersion: uuidVersion(body.login_code_id),
+    minutes: Math.round((new Date(body.expires_at) - Date.now()) / 60000),
+    validSessions: sessions.rowCount,
+    hasSessionCookie:
+      (orchestrator.getSessionCookieObject(response)?.value ?? "invalid") !==
+      "invalid",
+    recipients,
+    hasCode: /^\d{6}$/.test(orchestrator.extractLoginCode(text)),
+  };
+}
+
+// A senha certa só libera o envio do código: nenhuma sessão é criada ainda.
+function sentTo(createdUser) {
+  return {
+    status: 202,
+    fields: ["login_code_id", "expires_at"],
+    idVersion: 4,
+    minutes: 10,
+    validSessions: 0,
+    hasSessionCookie: false,
+    recipients: [`<${createdUser.email}>`],
+    hasCode: true,
+  };
+}
 
 describe("POST /api/v1/sessions", () => {
   describe("Usuário anônimo", () => {
@@ -169,47 +208,7 @@ describe("POST /api/v1/sessions", () => {
           password: "Email.E.Senha12!!",
         }),
       });
-      expect(response.status).toBe(201);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        id: responseBody.id,
-        user_id: newUser.id,
-        expires_at: responseBody.expires_at,
-        created_at: responseBody.created_at,
-        updated_at: responseBody.updated_at,
-      });
-
-      expect(uuidVersion(responseBody.id)).toBe(4);
-      expect(responseBody).not.toHaveProperty("token");
-      expect(Date.parse(responseBody.expires_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
-
-      const expiresAt = new Date(responseBody.expires_at);
-      const createdAt = new Date(responseBody.created_at);
-
-      expect(expiresAt > createdAt).toBe(true);
-
-      const actualLifetimeInMilliseconds = expiresAt - createdAt;
-      const lifetimeDifferenceInMilliseconds =
-        session.EXPIRATION_IN_MILLISECONDS - actualLifetimeInMilliseconds;
-
-      expect(lifetimeDifferenceInMilliseconds).toBeLessThanOrEqual(100);
-
-      const sessionCookie = orchestrator.getSessionCookieObject(response);
-
-      expect(sessionCookie.value).toMatch(/^[0-9a-f]{96}$/);
-
-      expect(sessionCookie).toEqual({
-        name: "session_id",
-        value: sessionCookie.value,
-        path: "/",
-        httpOnly: true,
-        sameSite: "lax",
-        maxAge: session.EXPIRATION_IN_MILLISECONDS / 1000,
-      });
+      expect(await readLoginCode(response, newUser)).toEqual(sentTo(newUser));
     });
 
     test("Com muitas tentativas para o mesmo email", async () => {
@@ -231,6 +230,49 @@ describe("POST /api/v1/sessions", () => {
 
       // Outro email no mesmo IP continua podendo tentar.
       expect((await tryToLogin("outro@example.com")).status).toBe(401);
+    });
+
+    test("Com muitos códigos pedidos para a mesma conta", async () => {
+      const newUser = await orchestrator.createUser();
+      await orchestrator.activateUser(newUser);
+
+      for (let request = 1; request <= 10; request++) {
+        await loginCode.send(newUser);
+      }
+
+      await expect(loginCode.send(newUser)).rejects.toMatchObject({
+        name: "QuotaExceededError",
+      });
+    });
+
+    test("Antes da migration que cria a tabela, entra só com a senha", async () => {
+      const newUser = await orchestrator.createUser({
+        password: "Email.E.Senha12!!",
+      });
+      await orchestrator.activateUser(newUser);
+      await database.query(
+        "ALTER TABLE login_codes RENAME TO login_codes_off;",
+      );
+
+      try {
+        const response = await fetch(`${orchestrator.API_URL}/sessions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: newUser.email,
+            password: "Email.E.Senha12!!",
+          }),
+        });
+
+        expect(response.status).toBe(201);
+        expect(orchestrator.getSessionCookieObject(response).value).toMatch(
+          /^[0-9a-f]{96}$/,
+        );
+      } finally {
+        await database.query(
+          "ALTER TABLE login_codes_off RENAME TO login_codes;",
+        );
+      }
     });
 
     test("Com um cookie `session_id` expirado e credenciais corretas", async () => {
@@ -271,47 +313,7 @@ describe("POST /api/v1/sessions", () => {
           password: "Email.E.Senha12!!",
         }),
       });
-      expect(response.status).toBe(201);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        id: responseBody.id,
-        user_id: newUser.id,
-        expires_at: responseBody.expires_at,
-        created_at: responseBody.created_at,
-        updated_at: responseBody.updated_at,
-      });
-
-      expect(uuidVersion(responseBody.id)).toBe(4);
-      expect(responseBody).not.toHaveProperty("token");
-      expect(Date.parse(responseBody.expires_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
-
-      const expiresAt = new Date(responseBody.expires_at);
-      const createdAt = new Date(responseBody.created_at);
-
-      expect(expiresAt > createdAt).toBe(true);
-
-      const actualLifetimeInMilliseconds = expiresAt - createdAt;
-      const lifetimeDifferenceInMilliseconds =
-        session.EXPIRATION_IN_MILLISECONDS - actualLifetimeInMilliseconds;
-
-      expect(lifetimeDifferenceInMilliseconds).toBeLessThanOrEqual(100);
-
-      const sessionCookie = orchestrator.getSessionCookieObject(response);
-
-      expect(sessionCookie.value).toMatch(/^[0-9a-f]{96}$/);
-
-      expect(sessionCookie).toEqual({
-        name: "session_id",
-        value: sessionCookie.value,
-        path: "/",
-        httpOnly: true,
-        sameSite: "lax",
-        maxAge: session.EXPIRATION_IN_MILLISECONDS / 1000,
-      });
+      expect(await readLoginCode(response, newUser)).toEqual(sentTo(newUser));
     });
 
     test("Com um cookie `session_id` inexistente e credenciais corretas", async () => {
@@ -331,47 +333,7 @@ describe("POST /api/v1/sessions", () => {
           password: "Email.E.Senha12!!",
         }),
       });
-      expect(response.status).toBe(201);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        id: responseBody.id,
-        user_id: newUser.id,
-        expires_at: responseBody.expires_at,
-        created_at: responseBody.created_at,
-        updated_at: responseBody.updated_at,
-      });
-
-      expect(uuidVersion(responseBody.id)).toBe(4);
-      expect(responseBody).not.toHaveProperty("token");
-      expect(Date.parse(responseBody.expires_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
-      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
-
-      const expiresAt = new Date(responseBody.expires_at);
-      const createdAt = new Date(responseBody.created_at);
-
-      expect(expiresAt > createdAt).toBe(true);
-
-      const actualLifetimeInMilliseconds = expiresAt - createdAt;
-      const lifetimeDifferenceInMilliseconds =
-        session.EXPIRATION_IN_MILLISECONDS - actualLifetimeInMilliseconds;
-
-      expect(lifetimeDifferenceInMilliseconds).toBeLessThanOrEqual(100);
-
-      const sessionCookie = orchestrator.getSessionCookieObject(response);
-
-      expect(sessionCookie.value).toMatch(/^[0-9a-f]{96}$/);
-
-      expect(sessionCookie).toEqual({
-        name: "session_id",
-        value: sessionCookie.value,
-        path: "/",
-        httpOnly: true,
-        sameSite: "lax",
-        maxAge: session.EXPIRATION_IN_MILLISECONDS / 1000,
-      });
+      expect(await readLoginCode(response, newUser)).toEqual(sentTo(newUser));
     });
 
     test("Com um cookie `session_id` expirado e credenciais incorretas", async () => {

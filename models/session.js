@@ -173,13 +173,15 @@ async function expireById(sessionId) {
   }
 }
 
-// Links já enviados (troca de e-mail e recuperação de senha) deixam de valer
+// Links e códigos já enviados (troca de e-mail, senha e login) deixam de valer
 // quando o e-mail ou a senha muda: podem estar com quem perdeu o acesso.
 async function cancelPendingLinks(userId, client) {
   await client.query({
     text: `
       WITH canceled_email_changes AS (
         DELETE FROM user_email_change_tokens WHERE user_id = $1
+      ), canceled_login_codes AS (
+        DELETE FROM login_codes WHERE user_id = $1
       )
       UPDATE
         user_password_reset_tokens

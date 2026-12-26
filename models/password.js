@@ -36,6 +36,7 @@ async function compare(providedPassword, storedPassword) {
 }
 
 const password = {
+  injectPepper,
   hash,
   compare,
 };
