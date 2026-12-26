@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
+import Button from "@/components/Button";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import StatusMessage from "@/components/StatusMessage";
 import PocketFilters from "@/features/pokemon-pocket/components/PocketFilters";
@@ -25,6 +26,7 @@ const INITIAL_FILTERS = Object.freeze({
 
 function PocketCollection({ canUpdate }) {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [collapsedIds, setCollapsedIds] = useState([]);
   // Bloqueado por padrão para evitar toques acidentais nas cartas.
   const [isLocked, setIsLocked] = useCollectionLock();
   const {
@@ -55,25 +57,47 @@ function PocketCollection({ canUpdate }) {
     [visibleSets, cardsBySet],
   );
 
+  const filteredCardsBySet = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(cardsBySet).map(([setId, cards]) => [
+          setId,
+          filterCards(cards, filters),
+        ]),
+      ),
+    [cardsBySet, filters],
+  );
+
   function handleChange(changes) {
     setFilters((current) => ({ ...current, ...changes }));
   }
 
   // Mostra só as cartas que faltam da coleção escolhida.
-  function handleShowMissing(setId) {
+  const handleShowMissing = useCallback((setId) => {
     setFilters((current) => ({
       ...current,
       setId,
       collected: COLLECTED_FILTERS.MISSING,
     }));
     window.scrollTo({ top: 0 });
-  }
+  }, []);
+
+  const handleToggleCollapsed = useCallback((setId) => {
+    setCollapsedIds((current) =>
+      current.includes(setId)
+        ? current.filter((id) => id !== setId)
+        : [...current, setId],
+    );
+  }, []);
 
   function handleToggleLock() {
     setIsLocked(!isLocked);
   }
 
   const feedback = error ? feedbackFromError(error) : null;
+  const areAllCollapsed = visibleSets.every((set) =>
+    collapsedIds.includes(set.id),
+  );
   const marksLocked = isLocked || !canUpdate;
 
   return (
@@ -122,6 +146,22 @@ function PocketCollection({ canUpdate }) {
 
           <PocketStats sets={visibleSets} cardsBySet={cardsBySet} />
 
+          {visibleSets.length > 1 && (
+            <div className={styles.collapseAll}>
+              <Button
+                variant="outline"
+                icon={areAllCollapsed ? "fa-chevron-down" : "fa-chevron-up"}
+                onClick={() =>
+                  setCollapsedIds(
+                    areAllCollapsed ? [] : visibleSets.map((set) => set.id),
+                  )
+                }
+              >
+                {areAllCollapsed ? "Expandir todas" : "Recolher todas"}
+              </Button>
+            </div>
+          )}
+
           {visibleSets.map((set) => {
             const cards = cardsBySet[set.id];
 
@@ -129,11 +169,13 @@ function PocketCollection({ canUpdate }) {
               <PocketSetSection
                 key={set.id}
                 set={set}
-                cards={cards ? filterCards(cards, filters) : undefined}
+                cards={filteredCardsBySet[set.id]}
                 allCards={cards}
                 totalCards={cards?.length ?? 0}
                 status={setStatus[set.id]}
                 isLocked={marksLocked}
+                isCollapsed={collapsedIds.includes(set.id)}
+                onToggleCollapsed={handleToggleCollapsed}
                 onToggle={toggleCollected}
                 onShowMissing={handleShowMissing}
               />

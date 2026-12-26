@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo } from "react";
 
 import PocketCard from "@/features/pokemon-pocket/components/PocketCard";
 import PocketProgress from "@/features/pokemon-pocket/components/PocketProgress";
@@ -12,10 +12,11 @@ function PocketSetSection({
   totalCards,
   status,
   isLocked,
+  isCollapsed,
+  onToggleCollapsed,
   onToggle,
   onShowMissing,
 }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
   const contentId = `set-content-${set.id}`;
   const packStats = useMemo(
     () => (allCards ? getPackStats(allCards, set) : []),
@@ -34,7 +35,7 @@ function PocketSetSection({
     >
       <header
         className={styles.header}
-        onClick={() => setIsCollapsed((current) => !current)}
+        onClick={() => onToggleCollapsed(set.id)}
       >
         <button
           type="button"
@@ -134,4 +135,5 @@ function PocketSetSection({
   );
 }
 
-export default PocketSetSection;
+// Sem o `memo`, recolher uma coleção redesenharia as cartas de todas as outras.
+export default memo(PocketSetSection);
