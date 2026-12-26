@@ -1,4 +1,4 @@
-// pages/404.js
+// pages/404/index.js
 import Link from "next/link";
 
 import AppHead from "@/components/AppHead";

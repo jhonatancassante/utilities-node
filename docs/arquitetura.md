@@ -164,7 +164,7 @@ O cadastro recebe `read:activation_token`; após a ativação, a conta passa a t
 
 - `pages/_app.js` carrega estilos globais.
 - `pages/_document.js` define o documento HTML e aplica o tema salvo antes da primeira pintura.
-- `pages/404.js` é a página de endereço não encontrado.
+- `pages/404/index.js` é a página de endereço não encontrado.
 - `components/Layout` compõe cabeçalho, navegação estrutural, conteúdo e rodapé. Os nomes da navegação estrutural ficam em `lib/client/breadcrumb.js`; toda página nova precisa de um nome lá (ferramentas, entretenimento e seções da administração vêm de `configs/`).
 - `components/ThemeToggle` alterna tema claro/escuro.
 - `components/AppHead` define título e descrição.
