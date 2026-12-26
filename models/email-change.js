@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import dedent from "dedent";
 
 import email from "@/infra/email.js";
@@ -20,29 +22,11 @@ const INVALID_TOKEN_ERROR = {
 
 // O e-mail da conta só muda depois que o novo endereço é confirmado: assim um
 // endereço errado (ou de outra pessoa) nunca assume a conta.
-async function request(targetUser, newEmail) {
-  const token = await database.transaction(async (client) => {
-    // Só o link mais recente continua valendo.
-    await client.query({
-      text: "DELETE FROM user_email_change_tokens WHERE user_id = $1;",
-      values: [targetUser.id],
-    });
-
-    const results = await client.query({
-      text: `
-        INSERT INTO user_email_change_tokens (user_id, new_email, expires_at)
-        VALUES ($1, $2, $3)
-        RETURNING *
-      ;`,
-      values: [
-        targetUser.id,
-        newEmail,
-        new Date(Date.now() + EXPIRATION_IN_MILLISECONDS),
-      ],
-    });
-
-    return results.rows[0];
-  });
+//
+// O envio vem separado da gravação (`save`), que é o que faz o link valer: assim
+// uma falha no envio acontece antes de qualquer alteração na conta.
+async function sendLink(targetUser, newEmail) {
+  const tokenId = randomUUID();
 
   await email.send({
     from: "Jhonatan Cassante<contato@jhonatancassante.com.br>",
@@ -52,7 +36,7 @@ async function request(targetUser, newEmail) {
 
     Clique no link abaixo para confirmar este endereço como o novo e-mail da sua conta (válido por 30 minutos):
 
-    ${webserver.origin}/perfil/confirmar-email/${token.id}
+    ${webserver.origin}/perfil/confirmar-email/${tokenId}
 
     Se você não fez esse pedido, ignore este e-mail.
 
@@ -60,7 +44,29 @@ async function request(targetUser, newEmail) {
     Jhonatan Cassante.`,
   });
 
-  return token;
+  return tokenId;
+}
+
+async function save(tokenId, userId, newEmail) {
+  await database.transaction(async (client) => {
+    // Só o link mais recente continua valendo.
+    await client.query({
+      text: "DELETE FROM user_email_change_tokens WHERE user_id = $1;",
+      values: [userId],
+    });
+    await client.query({
+      text: `
+        INSERT INTO user_email_change_tokens (id, user_id, new_email, expires_at)
+        VALUES ($1, $2, $3, $4)
+      ;`,
+      values: [
+        tokenId,
+        userId,
+        newEmail,
+        new Date(Date.now() + EXPIRATION_IN_MILLISECONDS),
+      ],
+    });
+  });
 }
 
 async function confirm(tokenId) {
@@ -97,6 +103,6 @@ async function confirm(tokenId) {
   );
 }
 
-const emailChange = { EXPIRATION_IN_MILLISECONDS, request, confirm };
+const emailChange = { EXPIRATION_IN_MILLISECONDS, sendLink, save, confirm };
 
 export default emailChange;

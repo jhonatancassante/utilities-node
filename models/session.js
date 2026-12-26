@@ -173,9 +173,14 @@ async function expireById(sessionId) {
   }
 }
 
+// Cancela junto a troca de e-mail pendente: quem perdeu o acesso não pode
+// confirmar o link depois e tomar a conta.
 async function expireAllByUserId(userId, client = database) {
   const results = await client.query({
     text: `
+      WITH canceled_email_changes AS (
+        DELETE FROM user_email_change_tokens WHERE user_id = $1
+      )
       UPDATE
         sessions
       SET
