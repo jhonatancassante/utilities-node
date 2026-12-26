@@ -92,7 +92,7 @@ describe("POST /api/v1/admin/real-estate-properties/imports", () => {
   }
 
   describe("Usuário com permissão", () => {
-    test("Recebendo lotes idempotentes e substituindo annual=false uma única vez", async () => {
+    test("Recebendo lotes idempotentes e mesclando o cadastro atualizado", async () => {
       const sessionObject = await createSessionWithFeatures([
         "create:real_estate_property",
         "read:real_estate_property",
@@ -100,8 +100,15 @@ describe("POST /api/v1/admin/real-estate-properties/imports", () => {
       await realEstateProperty.create(
         createPropertyInput({ physical_property_id: 52001, annual: false }),
       );
+      const existing = await realEstateProperty.create(
+        createPropertyInput({
+          physical_property_id: 52003,
+          promissory_buyer: "Compromissário antigo",
+          annual: false,
+        }),
+      );
       const annualRecord = await realEstateProperty.create(
-        createPropertyInput({ physical_property_id: 52001, annual: true }),
+        createPropertyInput({ physical_property_id: 52003, annual: true }),
       );
       const records = [
         createPropertyInput({
@@ -110,7 +117,12 @@ describe("POST /api/v1/admin/real-estate-properties/imports", () => {
           land_area: 420,
           ideal_fraction: null,
         }),
-        createPropertyInput({ physical_property_id: 52003, annual: false }),
+        createPropertyInput({
+          physical_property_id: 52003,
+          owner_name: "Proprietário novo",
+          promissory_buyer: null,
+          annual: false,
+        }),
       ];
       const importSession = await createImportSession(sessionObject, 2, 2);
 
@@ -152,15 +164,18 @@ describe("POST /api/v1/admin/real-estate-properties/imports", () => {
       );
       expect(unconfirmed.status).toBe(409);
       expect((await unconfirmed.json()).message).toContain(
-        "os 1 imóvel(is) atuais serão excluídos e entrarão os 2 do arquivo",
+        "1 imóvel(is) do arquivo já existe(m) e será(ão) atualizado(s), e 1 será(ão) incluído(s)",
       );
       expect(
         (
           await database.query(
-            "SELECT physical_property_id FROM real_estate_properties WHERE annual = false;",
+            "SELECT physical_property_id FROM real_estate_properties WHERE annual = false ORDER BY physical_property_id;",
           )
         ).rows,
-      ).toEqual([{ physical_property_id: 52001 }]);
+      ).toEqual([
+        { physical_property_id: 52001 },
+        { physical_property_id: 52003 },
+      ]);
 
       const finalized = await finalizeImportRequest(
         sessionObject,
@@ -171,17 +186,24 @@ describe("POST /api/v1/admin/real-estate-properties/imports", () => {
       expect(await finalized.json()).toEqual({ importedCount: 2 });
 
       const remaining = await database.query({
-        text: "SELECT physical_property_id, ideal_fraction FROM real_estate_properties WHERE annual = false ORDER BY physical_property_id;",
+        text: "SELECT id, physical_property_id, ideal_fraction, owner_name, promissory_buyer FROM real_estate_properties WHERE annual = false ORDER BY physical_property_id;",
       });
-      // Sem fração ideal no arquivo, vale a área do terreno.
-      expect(remaining.rows[0].ideal_fraction).toBe("420.00");
-      // O cadastro anual não é tocado pela substituição do atualizado.
-      await expect(
-        realEstateProperty.findOneById(annualRecord.id),
-      ).resolves.toBeDefined();
+      // 52001 está só no banco e não muda.
+      expect(remaining.rows).toMatchObject([
+        { physical_property_id: 52001, owner_name: "Proprietário de teste" },
+        // Sem fração ideal no arquivo, vale a área do terreno.
+        { physical_property_id: 52002, ideal_fraction: "420.00" },
+        {
+          id: existing.id,
+          physical_property_id: 52003,
+          owner_name: "Proprietário novo",
+          promissory_buyer: null,
+        },
+      ]);
+      // O cadastro anual não é tocado pela importação do atualizado.
       expect(
-        remaining.rows.map((record) => record.physical_property_id),
-      ).toEqual([52002, 52003]);
+        (await realEstateProperty.findOneById(annualRecord.id)).owner_name,
+      ).toBe("Proprietário de teste");
     });
 
     test("Impedindo a finalização quando há lote ausente", async () => {
@@ -252,6 +274,110 @@ describe("POST /api/v1/admin/real-estate-properties/imports", () => {
       );
       expect(updated.id).toBe(existing.id);
       expect(updated.owner_name).toBe("Proprietário atualizado");
+    });
+
+    describe("Exercício que ainda não existe", () => {
+      async function importProperties(records) {
+        const sessionObject = await createSessionWithFeatures([
+          "create:real_estate_property",
+          "read:real_estate_property",
+        ]);
+        const { id } = await createImportSession(
+          sessionObject,
+          records.length,
+          1,
+        );
+        await sendImportChunk(sessionObject, id, 0, records);
+        return (overwriteExisting) =>
+          finalizeImportRequest(sessionObject, id, overwriteExisting);
+      }
+
+      async function listProperties(annual) {
+        const result = await database.query({
+          text: "SELECT year, physical_property_id, owner_name, land_area, ideal_fraction FROM real_estate_properties WHERE annual = $1 AND deleted_at IS NULL ORDER BY year, physical_property_id;",
+          values: [annual],
+        });
+        return result.rows;
+      }
+
+      beforeEach(async () => {
+        await database.query("DELETE FROM real_estate_properties;");
+      });
+
+      test.each([true, false])(
+        "Lançando no anual e no atualizado com annual=%s",
+        async (annual) => {
+          for (const existingAnnual of [true, false]) {
+            await realEstateProperty.create(
+              createPropertyInput({
+                physical_property_id: 53001,
+                annual: existingAnnual,
+              }),
+            );
+          }
+          const finalize = await importProperties(
+            [53002, 53003].map((id) =>
+              createPropertyInput({
+                year: 2027,
+                physical_property_id: id,
+                annual,
+              }),
+            ),
+          );
+
+          const unconfirmed = await finalize(false);
+          expect(unconfirmed.status).toBe(409);
+          expect((await unconfirmed.json()).message).toContain(
+            "Os 1 imóvel(is) do cadastro atualizado atual serão substituídos pelos 2 do arquivo",
+          );
+          expect(await listProperties(false)).toHaveLength(1);
+
+          const finalized = await finalize(true);
+          expect(finalized.status).toBe(201);
+          expect(await finalized.json()).toEqual({ importedCount: 2 });
+          const updated = await listProperties(false);
+          expect(updated).toMatchObject([
+            { year: 2027, physical_property_id: 53002 },
+            { year: 2027, physical_property_id: 53003 },
+          ]);
+          // O histórico anual continua, e o novo é igual ao atualizado.
+          const annualRecords = await listProperties(true);
+          expect(annualRecords[0]).toMatchObject({
+            year: 2026,
+            physical_property_id: 53001,
+          });
+          expect(annualRecords.slice(1)).toEqual(updated);
+        },
+      );
+
+      test("Lançando os dois sem confirmação quando o banco está vazio", async () => {
+        const finalize = await importProperties([
+          createPropertyInput({ physical_property_id: 53004, annual: true }),
+        ]);
+        expect((await finalize(false)).status).toBe(201);
+        expect(await listProperties(true)).toHaveLength(1);
+        expect(await listProperties(false)).toHaveLength(1);
+      });
+
+      test("Mantendo o atualizado ao lançar um ano antigo no anual", async () => {
+        await realEstateProperty.create(
+          createPropertyInput({ physical_property_id: 53005, annual: false }),
+        );
+        const finalize = await importProperties([
+          createPropertyInput({
+            year: 2020,
+            physical_property_id: 53006,
+            annual: true,
+          }),
+        ]);
+        expect((await finalize(false)).status).toBe(201);
+        expect(await listProperties(true)).toMatchObject([
+          { year: 2020, physical_property_id: 53006 },
+        ]);
+        expect(await listProperties(false)).toMatchObject([
+          { year: 2026, physical_property_id: 53005 },
+        ]);
+      });
     });
   });
 });

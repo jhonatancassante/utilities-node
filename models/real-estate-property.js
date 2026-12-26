@@ -297,47 +297,88 @@ function prepareBulkRecords(inputValues) {
   return properties;
 }
 
+// Um exercício mais novo que todos os cadastrados é lançado no anual e no
+// atualizado, que recomeça igual ao anual. Um ano antigo não substitui o
+// atualizado.
+async function isNewExercise(client, properties) {
+  const { year } = properties[0];
+  const result = await client.query(
+    "SELECT MAX(year) AS latest FROM real_estate_properties WHERE deleted_at IS NULL;",
+  );
+  return (
+    year > (result.rows[0].latest ?? 0) &&
+    properties.every((property) => property.year === year)
+  );
+}
+
+async function launchNewExercise(client, properties, overwriteExisting) {
+  const { year } = properties[0];
+  const current = await client.query(
+    "SELECT COUNT(*)::int AS total FROM real_estate_properties WHERE annual = false AND deleted_at IS NULL;",
+  );
+  const { total } = current.rows[0];
+  if (total && !overwriteExisting) {
+    throw new ConflictError({
+      message: `O exercício ${year} ainda não existe e será lançado no anual e no atualizado. Os ${total} imóvel(is) do cadastro atualizado atual serão substituídos pelos ${properties.length} do arquivo. Os cadastros anuais dos outros anos não mudam.`,
+      action:
+        "Escolha Continuar para lançar o exercício ou Cancelar para interromper a importação.",
+    });
+  }
+  await upsertRecords(
+    client,
+    properties.map((property) => ({ ...property, annual: true })),
+    true,
+  );
+  await client.query(
+    "DELETE FROM real_estate_properties WHERE annual = false;",
+  );
+  const columns = WRITABLE_FIELDS.filter((field) => field !== "annual").join(
+    ", ",
+  );
+  await client.query({
+    text: `
+      INSERT INTO real_estate_properties (${columns}, annual)
+      SELECT ${columns}, false
+      FROM real_estate_properties
+      WHERE annual = true AND year = $1 AND deleted_at IS NULL
+    ;`,
+    values: [year],
+  });
+}
+
 async function persistBulkRecords(client, properties, overwriteExisting) {
-  const annual = properties[0].annual;
   await client.query(
     "LOCK TABLE real_estate_properties IN SHARE ROW EXCLUSIVE MODE;",
   );
-  if (!annual) {
-    const current = await client.query(
-      "SELECT COUNT(*)::int AS total FROM real_estate_properties WHERE annual = false AND deleted_at IS NULL;",
-    );
-    const { total } = current.rows[0];
-    if (total && !overwriteExisting) {
-      throw new ConflictError({
-        message: `Esta importação substitui todo o cadastro atualizado: os ${total} imóvel(is) atuais serão excluídos e entrarão os ${properties.length} do arquivo.`,
-        action:
-          "Escolha Continuar para substituir o cadastro ou Cancelar para interromper a importação.",
-      });
-    }
-    await client.query(
-      "DELETE FROM real_estate_properties WHERE annual = false;",
-    );
-    await upsertRecords(client, properties, false);
-    return;
+  if (await isNewExercise(client, properties)) {
+    return launchNewExercise(client, properties, overwriteExisting);
   }
+  const { annual } = properties[0];
+  // O atualizado tem um só registro por imóvel, qualquer que seja o ano.
   const existing = await client.query({
-    text: "SELECT year, physical_property_id FROM real_estate_properties WHERE annual = true AND deleted_at IS NULL AND (year, physical_property_id) IN (SELECT * FROM unnest($1::integer[], $2::integer[])) ORDER BY year, physical_property_id;",
+    text: `
+      SELECT COUNT(*)::int AS total
+      FROM real_estate_properties AS property
+      JOIN unnest($1::integer[], $2::integer[]) AS file (year, physical_property_id)
+        ON file.physical_property_id = property.physical_property_id
+       AND (property.annual = false OR file.year = property.year)
+      WHERE property.annual = $3 AND property.deleted_at IS NULL
+    ;`,
     values: [
       properties.map((property) => property.year),
       properties.map((property) => property.physical_property_id),
+      annual,
     ],
   });
-  if (existing.rowCount && !overwriteExisting) {
+  const { total } = existing.rows[0];
+  if (total && !overwriteExisting) {
     throw new ConflictError({
-      message:
-        "Foram encontrados " +
-        existing.rowCount +
-        " imóvel(is) já cadastrado(s) para o mesmo ano e código físico. Se continuar, os registros existentes serão atualizados e os novos serão inseridos.",
+      message: `No cadastro ${annual ? "anual" : "atualizado"}, ${total} imóvel(is) do arquivo já existe(m) e será(ão) atualizado(s), e ${properties.length - total} será(ão) incluído(s). Os imóveis que não estão no arquivo não mudam.`,
       action:
         "Escolha Continuar para atualizar os existentes ou Cancelar para interromper a importação.",
     });
   }
-  await upsertRecords(client, properties, true);
+  await upsertRecords(client, properties, annual);
 }
 
 const MAX_IMPORT_CHUNKS = 1000;
