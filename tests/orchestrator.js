@@ -115,6 +115,11 @@ function extractUUID(emailText) {
   return match ? match[0] : null;
 }
 
+// O código é a única linha do e-mail formada só por dígitos.
+function extractLoginCode(emailText) {
+  return emailText.match(/^\d+(?=\r?$)/m)?.[0] ?? null;
+}
+
 async function addFeaturesToUser(userObject, features) {
   return await user.addFeatures(userObject.id, features);
 }
@@ -170,6 +175,7 @@ const orchestrator = {
   getLastEmail,
   getSessionCookieObject,
   extractUUID,
+  extractLoginCode,
   addFeaturesToUser,
   createPocketCatalog,
   createUserWithFeatures,

@@ -47,7 +47,8 @@ Os endpoints usam `next-connect` por meio de `infra/controller.js`. Cada rota de
 | `pages/api/v1/admin/real-estate-properties`                                            | Imóveis, inclusive importação em lotes                                               |
 | `pages/api/v1/certificates`                                                            | Certidões de valor venal, cálculo e exclusão em lote                                 |
 | `pages/api/v1/entertainment`                                                           | Pokémon TCG Pocket (coleção) e Criador de Aventuras de Magic                         |
-| `pages/api/v1/sessions`                                                                | Criação e encerramento de sessões                                                    |
+| `pages/api/v1/sessions`                                                                | Início do login (senha) e encerramento de sessões                                    |
+| `pages/api/v1/login-codes`                                                             | Confirmação do código de acesso e criação da sessão                                  |
 | `pages/api/v1/user`                                                                    | Consulta do usuário autenticado e renovação da sessão                                |
 | `models/user.js`                                                                       | Cadastro, consulta, atualização, gerenciamento de features e banimento               |
 | `models/audit.js`                                                                      | Consulta dos eventos persistidos de banimento e desbanimento                         |
@@ -224,6 +225,7 @@ A lista completa de migrations está em [desenvolvimento.md](desenvolvimento.md#
 | `features`                                                            | `id`, `name`, `label`, `group_name`, `description`, `is_self_removable`, `is_privileged`, `is_protected`, `deleted_at`, datas                                         |
 | `user_activation_tokens`                                              | `id`, `user_id`, `expires_at`, `used_at`, datas                                                                                                                       |
 | `user_password_reset_tokens`                                          | `id`, `user_id`, `expires_at`, `used_at`, datas                                                                                                                       |
+| `login_codes`                                                         | `user_id`, `id`, `code_hash`, `attempts`, `expires_at` (uma linha por usuário)                                                                                        |
 | `user_ban_events`                                                     | Snapshots do usuário, responsável, ação (`ban`/`unban`) e datas do evento                                                                                             |
 | `positions`                                                           | `id`, `name`, `deleted_at`, datas                                                                                                                                     |
 | `assessed_values`                                                     | `id`, `year`, `decree`, valores por setor (`sector_1`…`sector_17`) e por tipo/padrão construtivo, limpeza, lixo e rural, `deleted_at`, datas                          |

@@ -1,9 +1,11 @@
 import controller from "@/infra/controller.js";
 import authentication from "@/models/authentication.js";
+import loginCode from "@/models/login-code.js";
 import session from "@/models/session.js";
 import authorization from "@/models/authorization.js";
 
 import { ForbiddenError, ValidationError } from "@/infra/errors.js";
+import { startSession } from "@/lib/server/start-session.js";
 
 export default controller.createController(
   {
@@ -60,17 +62,17 @@ async function postHandler(request, response) {
     });
   }
 
-  const newSession = await session.create(authenticatedUser.id);
+  const sentCode = await loginCode.send(authenticatedUser);
 
-  controller.setSessionCookie(response, newSession.token);
+  // Só acontece enquanto a migration que cria a tabela não foi aplicada.
+  if (!sentCode) {
+    return startSession(response, authenticatedUser);
+  }
 
-  const secureOutputValues = authorization.filterOutput(
-    authenticatedUser,
-    "read:session",
-    newSession,
-  );
-
-  return response.status(201).json(secureOutputValues);
+  return response.status(202).json({
+    login_code_id: sentCode.id,
+    expires_at: sentCode.expires_at,
+  });
 }
 
 async function deleteHandler(request, response) {

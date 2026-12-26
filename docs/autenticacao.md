@@ -7,7 +7,7 @@ Este documento descreve o ciclo de vida de contas e sessões e o controle de ace
 O sistema separa três conceitos:
 
 - **Cadastro:** cria uma conta ainda não ativada e envia um link por e-mail.
-- **Autenticação:** valida e-mail e senha e cria uma sessão identificada pelo cookie `session_id`.
+- **Autenticação:** valida e-mail e senha, confirma um código enviado por e-mail e cria uma sessão identificada pelo cookie `session_id`.
 - **Autorização:** verifica se o usuário possui a _feature_ necessária para executar uma operação.
 
 Estar autenticado não significa ter acesso a todas as operações. As permissões são armazenadas no campo `users.features` e avaliadas por `models/authorization.js`.
@@ -126,22 +126,43 @@ Contado no banco (tabela `rate_limits`) por `controller.limitRequests`. Acima do
 | Rota                                      | Limite por IP                                  |
 | ----------------------------------------- | ---------------------------------------------- |
 | `POST /sessions`                          | 50 a cada 15 minutos, e 10 para o mesmo e-mail |
+| `POST /login-codes/{login_code_id}`       | 50 a cada 15 minutos                           |
 | `POST /users`                             | 20 por hora                                    |
 | `POST /password-resets`                   | 10 por hora                                    |
 | `POST /usage/events`, `/usage/characters` | 120 por minuto, somando as duas                |
 
+O envio do código de acesso tem um limite por conta: 10 por hora.
+
 ## Login
+
+O login é feito em duas etapas, obrigatórias em todo acesso: a senha e um código de 6 dígitos enviado por e-mail.
+
+### 1. E-mail e senha
 
 `POST /api/v1/sessions` recebe um objeto JSON com `email` e `password`, ambos como strings não vazias. Corpo ausente, `null`, array, valor primitivo, campos ausentes, vazios ou com tipo diferente de string retornam `400 ValidationError`. Espaços no início e no fim do e-mail são removidos antes da consulta.
 
 1. `models/authentication.js` procura o usuário pelo e-mail, sem diferenciar maiúsculas de minúsculas.
 2. A senha é comparada com o hash armazenado.
 3. O usuário precisa possuir `create:session`; contas ainda não ativadas não recebem essa permissão.
-4. Uma sessão é criada e o token é enviado **somente** no cookie `session_id` (`HttpOnly`); o corpo da resposta não inclui o token.
+4. `models/login-code.js` envia o código por e-mail, e a resposta `202` traz `login_code_id` e `expires_at`. Nenhuma sessão é criada nesta etapa.
 
 Se a requisição trouxer um cookie `session_id` inválido ou expirado, o login o trata como visitante anônimo, segue para a verificação de e-mail e senha e remove o cookie antigo. Assim, ninguém precisa tentar entrar duas vezes. O mesmo comportamento de tolerância a cookies antigos é aplicado ao cadastro (`POST /api/v1/users`), à ativação (`PATCH /api/v1/activations/{token_id}`) e à consulta de status (`GET /api/v1/status`). No status, o usuário anônimo recebe a resposta pública sem a versão do PostgreSQL.
 
 Credenciais incorretas retornam `401 UnauthorizedError` com a mesma mensagem, independentemente de o e-mail não existir ou de a senha estar errada. Quando o e-mail não é encontrado, o fluxo executa uma comparação contra um hash descartável para aproximar o tempo de resposta.
+
+### 2. Código de acesso
+
+`POST /api/v1/login-codes/{login_code_id}` recebe `{ "code": "012345" }`. Com o código correto, a sessão é criada e o token é enviado **somente** no cookie `session_id` (`HttpOnly`); o corpo da resposta não inclui o token.
+
+- O código vale por **10 minutos**, serve uma única vez e aceita no máximo **5 tentativas**.
+- A tabela `login_codes` tem uma linha por usuário: pedir outro código invalida o anterior.
+- O banco guarda só o HMAC-SHA256 do código com o `PASSWORD_PEPPER`.
+- Trocar o e-mail ou a senha, banir ou suspender a conta cancela o código pendente.
+- Sem envio de e-mail ninguém consegue entrar. Se o SMTP estiver fora do ar, a API responde `503`.
+
+**Primeiro deploy.** Enquanto a migration `create-login-codes` não for aplicada, a tabela não existe e o login aceita só a senha (`201`, com a sessão). Sem isso, o administrador não conseguiria entrar para aplicá-la. Aplique a migration logo após o deploy.
+
+A tela usa o componente `OtpField` (`components/OtpField`): um quadrado por dígito, mas um único `<input>`, o que mantém o comportamento normal ao digitar, apagar e colar.
 
 ## Sessões
 

@@ -97,7 +97,7 @@ describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
           password: "Senha_Padrao_V@l1d@_1234",
         }),
       });
-      expect(loginResponse.status).toBe(201);
+      expect(loginResponse.status).toBe(202);
     });
   });
 });

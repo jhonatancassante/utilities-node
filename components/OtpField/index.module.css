@@ -1,0 +1,57 @@
+.field {
+  --otp-length: 6;
+  --otp-gap: 8px;
+
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+/* `clip` impede que o navegador role o campo e desalinhe os dígitos. */
+.wrapper {
+  position: relative;
+  max-width: calc(var(--otp-length) * 64px);
+  height: 58px;
+  margin-inline: auto;
+  overflow: clip;
+  container-type: inline-size;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(var(--otp-length), 1fr);
+  gap: var(--otp-gap);
+  height: 100%;
+}
+
+.slots span {
+  border: 1px solid var(--input-border);
+  border-radius: var(--radius-md);
+  background: var(--bg-elevated);
+  transition: border-color var(--transition-fast);
+}
+
+.wrapper:focus-within .current {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.invalid .slots span {
+  border-color: var(--danger);
+}
+
+/* O espaçamento entre letras leva cada dígito ao centro do seu quadrado. */
+.input {
+  --otp-step: calc((100cqw + var(--otp-gap)) / var(--otp-length));
+
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(100% + var(--otp-step));
+  padding: 0 0 0 calc((var(--otp-step) - var(--otp-gap) - 1ch) / 2);
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: var(--fs-24);
+  letter-spacing: calc(var(--otp-step) - 1ch);
+}

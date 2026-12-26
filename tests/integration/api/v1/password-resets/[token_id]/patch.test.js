@@ -62,7 +62,7 @@ describe("PATCH /api/v1/password-resets/[token_id]", () => {
 
       expect(
         (await login("patch-login@example.com", NEW_PASSWORD)).status,
-      ).toBe(201);
+      ).toBe(202);
       expect(
         (await login("patch-login@example.com", OLD_PASSWORD)).status,
       ).toBe(401);

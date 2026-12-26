@@ -32,10 +32,10 @@ describe("lib/client/session.js", () => {
   });
 
   describe(".login()", () => {
-    test("Cria uma sessão enviando e-mail e senha", async () => {
+    test("Pede o código de acesso enviando e-mail e senha", async () => {
       jest.spyOn(globalThis, "fetch").mockResolvedValue({
         ok: true,
-        json: jest.fn().mockResolvedValue({ id: "session-id" }),
+        json: jest.fn().mockResolvedValue({ login_code_id: "code-id" }),
       });
 
       await session.login("jhow@example.com", "senha-segura");
@@ -46,6 +46,26 @@ describe("lib/client/session.js", () => {
           email: "jhow@example.com",
           password: "senha-segura",
         }),
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+        },
+      });
+    });
+  });
+
+  describe(".confirmLogin()", () => {
+    test("Cria uma sessão enviando o código", async () => {
+      jest.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        json: jest.fn().mockResolvedValue({ id: "session-id" }),
+      });
+
+      await session.confirmLogin("code-id", "012345");
+
+      expect(fetch).toHaveBeenCalledWith("/api/v1/login-codes/code-id", {
+        method: "POST",
+        body: JSON.stringify({ code: "012345" }),
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
