@@ -2,6 +2,7 @@ import { BROAD_DEVOTION_FAVORED_WEAPONS } from "./devotion.js";
 import { classPowers } from "./data/class-powers/index.js";
 import { deities } from "./data/deities.js";
 import { resolveRaceVariant } from "./data/races.js";
+import { stoneAxeWeaponIds } from "./data/weapons.js";
 
 // Proficiências do personagem e o que acontece sem elas (Tormenta20, p. 142 e
 // 152): atacar com arma sem proficiência impõe –5 nos testes de ataque; vestir
@@ -20,6 +21,20 @@ export const CHOOSABLE_PROFICIENCIES = Object.freeze([
   "shields",
   "exotic-weapons",
 ]);
+
+/**
+ * Soma às proficiências da classe as comuns a todas (armas simples e armaduras
+ * leves), que o Machado de Pedra não recebe.
+ */
+export function withCommonProficiencies(base = []) {
+  return [
+    ...new Set(
+      base.includes("stone-axe-weapons")
+        ? base
+        : ["simple-weapons", "light-armor", ...base],
+    ),
+  ];
+}
 
 export function getChoosableProficiencies(owned = []) {
   return CHOOSABLE_PROFICIENCIES.filter(
@@ -49,7 +64,7 @@ const hasEffect = (powers, predicate) =>
  *
  * @param {object} sources
  * @param {string[]} sources.base categorias já conhecidas (classe, origem e o
- * poder Proficiência), como `simple-weapons` e `shields`
+ * poder Proficiência), como `simple-weapons` e `shields`, ou o id de uma arma
  * @param {string} [sources.raceId]
  * @param {object} [sources.raceChoices]
  * @param {object} [sources.originEffects] de `getOriginEffects`
@@ -68,8 +83,11 @@ export function collectProficiencies({
   deityId = null,
   broadDevotion = null,
 } = {}) {
-  const categories = new Set(["simple-weapons", "light-armor", ...base]);
-  const weapons = new Set(originEffects?.weaponProficiencies || []);
+  const categories = new Set(withCommonProficiencies(base));
+  const weapons = new Set([
+    ...(categories.has("stone-axe-weapons") ? stoneAxeWeaponIds : []),
+    ...(originEffects?.weaponProficiencies || []),
+  ]);
   const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
   const traits = race?.traits || {};
 
@@ -117,13 +135,18 @@ export function collectProficiencies({
 }
 
 function isWeaponProficientAs(weapon, proficiency, { categories, weapons }) {
-  if (weapons.has(weapon.id)) {
+  // Uma arma mágica específica é usada como a arma de que ela parte.
+  if (
+    [weapon.id, weapon.baseId].some(
+      (id) => weapons.has(id) || categories.has(id),
+    )
+  ) {
     return true;
   }
 
   switch (proficiency) {
     case "simple":
-      return true;
+      return categories.has("simple-weapons");
     case "martial":
       return (
         categories.has("martial-weapons") ||
@@ -161,7 +184,6 @@ export function isWeaponProficient(weapon, proficiencies) {
   );
 }
 
-/** Armadura pesada e escudo exigem proficiência; armadura leve, não. */
 export function isArmorProficient(armor, proficiencies) {
   if (!armor || !proficiencies) {
     return true;
@@ -175,5 +197,5 @@ export function isArmorProficient(armor, proficiencies) {
     return proficiencies.categories.has("shields");
   }
 
-  return true;
+  return proficiencies.categories.has("light-armor");
 }

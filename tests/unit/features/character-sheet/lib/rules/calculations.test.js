@@ -37,6 +37,10 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
         land: 9,
         flight: { movement: 12, costPerRound: 1 },
       });
+      expect(calculateMovement({ raceId: "harpy" })).toEqual({
+        land: 12,
+        flight: { movement: 12, costPerRound: 1 },
+      });
     });
 
     test("Zera ou reduz o deslocamento com armadura pesada e sobrecarga", () => {

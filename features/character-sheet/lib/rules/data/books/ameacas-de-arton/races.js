@@ -217,12 +217,19 @@ export function createThreatsOfArtonRaces(baseRaces) {
       race("harpy", "Harpia", 201, {
         attributeModifiers: { dexterity: 2, charisma: 1, intelligence: -1 },
         features: [
+          "harpy-vulture-wings",
           "harpy-dungeon-spawn",
           "harpy-terrifying-screech",
           "harpy-raptor-feet",
         ],
         traits: {
           creatureType: "monster",
+          movement: 12,
+          hoverHeight: 1.5,
+          ignoresDifficultTerrain: true,
+          immuneToFallDamage: true,
+          fallDamageImmunityEndsWhenUnconscious: true,
+          flight: FLIGHT,
           darkvision: true,
           skillBonuses: { intimidation: 2, survival: 2 },
         },
@@ -571,7 +578,7 @@ export function createThreatsOfArtonRaces(baseRaces) {
         traits: {
           twilightVision: true,
           swimmingMovement: 9,
-          naturalWeapon: naturalWeapon("tongue", "1d6", "impact"),
+          naturalWeapon: naturalWeapon("tongue", "1d4", "impact"),
         },
         devotees: ["allihanna", "megalokk", "nimb", "sszzaas", "tenebra"],
       }),

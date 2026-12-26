@@ -19,7 +19,7 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
           critical: "19",
         }),
       ]);
-      expect(model.proficiencies).toEqual(["Armas Simples"]);
+      expect(model.proficiencies).toEqual(["Armas Simples", "Armaduras Leves"]);
       expect(skillById("stealth")).toMatchObject({
         total: 4,
         halfLevel: 0,

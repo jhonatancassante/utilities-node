@@ -27,6 +27,7 @@ import {
   getStartingGeneralPowers,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
 import { isAgeSmaller } from "@/features/character-sheet/lib/rules/age.js";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
 import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
@@ -161,7 +162,7 @@ function useCharacterProgression({
   );
   const proficiencies = useMemo(
     () => [
-      ...(classes[draft.classId]?.proficiencies || []),
+      ...withCommonProficiencies(classes[draft.classId]?.proficiencies),
       ...getOriginEffects(draft.originId, draft.originSpecialSelections)
         .proficiencies,
     ],
@@ -267,10 +268,13 @@ function useCharacterProgression({
       equipmentLoad: progression.equipmentLoad,
       effectiveAttributes: progression.effectiveAttributes,
       trainedSkills: progression.trainedSkills,
+      proficiencies: progression.proficiencies,
       skillScores: progression.skillScores,
       classFeaturesByLevel: progression.classFeaturesByLevel,
       selectedPowers: progression.selectedPowers,
       powerChoices: progression.powerChoices,
+      bloodlineGrantedPowerIds: progression.bloodlineGrantedPowerIds,
+      trainerBuild: progression.trainerBuild,
       levels,
       classChoices: localClassChoices,
     });

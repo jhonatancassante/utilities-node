@@ -25,6 +25,7 @@ function StartingEquipment({
   setClassChoices,
   simpleWeapons,
   martialWeapons,
+  wearsStartingArmor,
 }) {
   return (
     <InventorySection title="Equipamento inicial da classe">
@@ -69,7 +70,7 @@ function StartingEquipment({
             label="Armadura inicial"
             name="Armadura inicial"
             compact
-            allowEmpty={false}
+            allowEmpty={!wearsStartingArmor}
             options={startingArmorOptions.filter(
               ({ heavy }) =>
                 !heavy || selectedClass?.proficiencies.includes("heavy-armor"),
@@ -87,6 +88,12 @@ function StartingEquipment({
       {selectedClass?.proficiencies.includes("shields") && (
         <InventoryNote>
           Escudo leve adicionado automaticamente por sua proficiência.
+        </InventoryNote>
+      )}
+      {classId !== "arcanist" && !wearsStartingArmor && (
+        <InventoryNote>
+          Sua classe não usa armaduras leves: a armadura inicial fica guardada
+          na mochila.
         </InventoryNote>
       )}
       {classId === "arcanist" && (

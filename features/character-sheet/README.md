@@ -25,7 +25,7 @@ Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de a
 
 Esta camada concentra os dados e regras de domínio necessários para criação e evolução de personagens: atributos, raças, classes, origens, divindades, perícias, habilidades e progressões, poderes, magias, equipamentos, proficiências, requisitos, escolhas condicionais e cálculos derivados.
 
-Os catálogos de raças, classes e equipamentos não recebem descrições próprias. Regras e opções que possuam texto descritivo no livro — como poderes e magias — devem registrar suas descrições para permitir consulta contextual durante a seleção no site. As magias também devem expor, quando aplicáveis, execução, alcance, efeito, alvo, duração, resistência e custos especiais, mantendo os aprimoramentos na descrição completa. Equipamentos registram os nomes de suas habilidades, sem reproduzir os textos explicativos dessas habilidades.
+Os catálogos de raças, classes, origens e divindades guardam só regras; a apresentação curta de cada opção fica em `lib/rules/data/choice-descriptions.js` (ver "Guia de escolhas"). Equipamentos não recebem descrições próprias. Regras e opções que possuam texto descritivo no livro — como poderes e magias — devem registrar suas descrições para permitir consulta contextual durante a seleção no site. As magias também devem expor, quando aplicáveis, execução, alcance, efeito, alvo, duração, resistência e custos especiais, mantendo os aprimoramentos na descrição completa. Equipamentos registram os nomes de suas habilidades, sem reproduzir os textos explicativos dessas habilidades.
 
 ## Dados descritivos
 
@@ -36,6 +36,16 @@ Os catálogos de raças, classes e equipamentos não recebem descrições própr
 - Habilidades de armas são armazenadas em `abilities` como nomes, sem textos explicativos.
 
 As descrições são paráfrases para consulta no site e devem preservar efeitos, requisitos, condições, números e aprimoramentos, sem reproduzir literalmente o texto editorial. Os testes automatizados verificam a presença e a estrutura dos dados descritivos e dos aprimoramentos.
+
+### Guia de escolhas
+
+Na criação, as listas de raça, classe, origem e divindade ajudam a comparar antes de escolher. Cada opção mostra um resumo e uma descrição curta; o "?" abre o guia completo (`components/ChoiceGuideModal`), que também permite escolher ali mesmo.
+
+- `lib/choice-guide.js` monta o guia a partir dos catálogos: atributos, tamanho, deslocamento, habilidades e desvantagens da raça; PV, PM, perícias, proficiências e habilidades por nível da classe; benefícios e poderes da origem; obrigações, restrições e poderes concedidos da divindade.
+- `lib/rules/data/choice-descriptions.js` traz os textos próprios. `raceDrawbacks` marca as habilidades que são desvantagem (`true`) ou o porém de uma habilidade vantajosa (texto).
+- `components/PowerChoiceList` exibe o guia de qualquer opção que tenha a chave `guide`.
+
+Raça, classe, origem ou divindade nova precisa de descrição (deus menor usa `beliefs`): o teste `choice-guide.test.js` falha se faltar.
 
 ## Livros e suplementos
 
@@ -86,7 +96,7 @@ Cada livro é uma _fonte_ (`lib/rules/data/sources.js`): o Livro Base e os suple
 ### Proficiências
 
 - `lib/rules/proficiency.js` reúne as proficiências do personagem: classe, origem (categorias e armas específicas), raça (Tradição anã, Kliren e hobgoblin), poder geral Proficiência, poderes de classe (Pistoleiro, Armeiro, Balística, Abençoar Arma com a arma preferida da divindade) e as variantes de armas marciais corpo a corpo, à distância e de fogo.
-- Regras aplicadas (Tormenta20, pp. 142 e 152): atacar com arma sem proficiência impõe –5 nos testes de ataque (avisado no inventário e marcado na arma da ficha); armadura pesada ou escudo sem proficiência aplicam a penalidade de armadura a todas as perícias de Força e Destreza (`nonProficiencyPenalty` em `calculateSkillBonus`, somada às perícias que já recebem a penalidade uma única vez). Armas simples e armaduras leves são de todos; espada bastarda e katana contam como proficientes quem sabe usá-las em qualquer das duas categorias.
+- Regras aplicadas (Tormenta20, pp. 142 e 152): atacar com arma sem proficiência impõe –5 nos testes de ataque (avisado no inventário e marcado na arma da ficha); armadura pesada ou escudo sem proficiência aplicam a penalidade de armadura a todas as perícias de Força e Destreza (`nonProficiencyPenalty` em `calculateSkillBonus`, somada às perícias que já recebem a penalidade uma única vez). Armas simples e armaduras leves são de todos, menos do Machado de Pedra, que troca as duas pela categoria `stone-axe-weapons` (sete armas) e aprende outra arma no 9º nível; espada bastarda e katana contam como proficientes quem sabe usá-las em qualquer das duas categorias.
 - O poder Proficiência oferece armas marciais, de fogo, armaduras pesadas, escudos e, só para quem já tem marciais, armas exóticas.
 - Nada é bloqueado: o jogador pode equipar o que quiser; o criador avisa e calcula a penalidade.
 
@@ -133,7 +143,7 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 
 ### Perfis, deuses menores e dádivas (Deuses de Arton, cap. 3)
 
-- **Perfis dos vinte deuses** (`deity-profiles.js`): outros nomes, áreas de influência, símbolo sagrado, cores e lema, exibidos sob o seletor de divindade. São descritivos.
+- **Perfis dos vinte deuses** (`deity-profiles.js`): outros nomes, áreas de influência, símbolo sagrado, cores e lema, exibidos no guia da divindade. São descritivos.
 - **Deuses menores** (`minor-deities.js`): Gwendolynn, Mauziell e Tibar entram em `deities` com `minor: true`. Cada um tem um único poder concedido (ids `minorDeity` em `granted-powers.js`) e, no lugar do segundo poder, a classe ganha PM igual a 1 + status divino do deus, limitado ao nível (`getMinorDeityMana`). Paladino só pode ser o "paladino único" listado. Linhagem Abençoada e a escolha arcana de devoção rejeitam deuses menores.
 - **Jogar como deus menor** (`divine-gifts.js`, `lib/rules/divine-gifts.js`): `divineStatus` de 1 a 5 no rascunho, até 2 × status dádivas divinas (poder do tipo `gift`), com requisitos `divineStatus` e `divineNature`. Calculam-se Defesa, PV, PM, resistências, perícias, atributo (Aprimoramento Divino) e círculo máximo (Milagre). Um deus menor não pode ter devoção. Os desafios divinos (1d10 + status) ficam em texto e em `getDivineChallenge`.
 - **Antigos Deuses** (`ancient-gods.js`): Glórienn, Keenn, Ragnar, Tauron e Tilliann, só consulta. O livro não traz regras de devoção para eles, então não entram em `deities`.

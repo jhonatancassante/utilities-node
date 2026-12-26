@@ -11,7 +11,6 @@ import {
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { spellManaCosts } from "@/features/character-sheet/lib/rules/data/spellcasting.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 
 // Dados da ficha em PDF: só texto e números já calculados, sem React nem
 // pdf-lib. Assim a ficha impressa e a da tela saem do mesmo cálculo e este
@@ -105,24 +104,13 @@ function buildAttacks({ equipmentItems, skillRows }) {
     .filter(Boolean);
 }
 
-function buildProficiencies(classLevels) {
-  const ids = new Set(["simple-weapons"]);
-
-  Object.keys(classLevels || {}).forEach((classId) =>
-    (classes[classId]?.proficiencies || []).forEach((id) => ids.add(id)),
-  );
-
-  return [...ids].map(getProficiencyLabel);
-}
-
 /**
  * Monta o modelo da ficha em PDF a partir do estado da criação.
  *
  * @param {object} character Retorno de `useCharacterDraft`.
  */
 export function buildCharacterPdfModel(character) {
-  const { view, draft, selectedOrigin, selectedDeity, progressionSummary } =
-    character;
+  const { view, draft, selectedOrigin, selectedDeity } = character;
   const sheet = buildSheetView(character);
   const attributes = view.summaryAttributes || {};
   const skillRows = buildSkillRows({
@@ -155,7 +143,7 @@ export function buildCharacterPdfModel(character) {
       equipmentItems: draft.equipment?.items,
       skillRows,
     }),
-    proficiencies: buildProficiencies(progressionSummary?.classLevels),
+    proficiencies: sheet.proficiencies.map(getProficiencyLabel),
     skills: skillRows,
     powerGroups: [
       { label: "Habilidades raciais", entries: sheet.powerGroups.racial },

@@ -18,6 +18,7 @@ import { raceFeatureDescriptions } from "@/features/character-sheet/lib/rules/da
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 
 // Rótulos em português usados pela interface. Os ids ficam em inglês. Um id
 // sem rótulo volta como o próprio id (nunca um texto inventado);
@@ -47,6 +48,8 @@ export const PROFICIENCY_LABELS = Object.freeze({
   "light-armor": "Armaduras Leves",
   "heavy-armor": "Armaduras Pesadas",
   shields: "Escudos",
+  "stone-axe-weapons":
+    "Armas do Machado de Pedra (adaga, azagaia, clava, funda, lança, machadinha e tacape)",
   "chosen-weapon": "Arma Escolhida",
 });
 
@@ -192,7 +195,11 @@ const labelOf = (labels, id) => labels[id] ?? id;
 
 export const getFeatureLabel = (id) => labelOf(FEATURE_LABELS, id);
 
-export const getProficiencyLabel = (id) => labelOf(PROFICIENCY_LABELS, id);
+// Além das categorias, o personagem pode ter proficiência com uma arma só.
+export const getProficiencyLabel = (id) =>
+  PROFICIENCY_LABELS[id] ??
+  weapons.find((weapon) => weapon.id === id)?.name ??
+  id;
 
 export const getCraftSpecializationLabel = (id) =>
   labelOf(CRAFT_SPECIALIZATION_LABELS, id);

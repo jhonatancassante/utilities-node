@@ -278,6 +278,7 @@ function evaluateSingleRequirement(requirement, character) {
   if (requirement.proficiency === "chosen-weapon") {
     const weaponProficiencies = [
       "simple-weapons",
+      "stone-axe-weapons",
       "martial-weapons",
       "exotic-weapons",
       "firearms",
@@ -1235,6 +1236,24 @@ export function deityAllowsClass(deity, classId) {
   );
 }
 
+// Raças de suplementos trazem a própria lista de deuses maiores (`devotees`:
+// "any" ou ids) ou herdam a de outra raça (`devoteesLikeRace`). Quem lista as
+// raças de um deus menor é o próprio deus.
+export function deityAllowsRace(deity, race) {
+  if (race?.devotees === "any") {
+    return true;
+  }
+
+  if (race?.devotees && !deity.minor) {
+    return race.devotees.includes(deity.id);
+  }
+
+  return (
+    deity.allowedRaces === "any" ||
+    deity.allowedRaces.includes(race?.devoteesLikeRace || race?.id)
+  );
+}
+
 export function canChooseDeity({
   deityId,
   raceId,
@@ -1325,24 +1344,12 @@ export function canChooseDeity({
     return { eligible: true, reason: null };
   }
 
-  // Raças de suplementos trazem a própria lista de devotos (`devotees`: "any"
-  // ou ids de divindades) ou herdam a de outra raça (`devoteesLikeRace`).
-  const race = racesById[raceId];
-  const raceDevotees = race?.devotees;
-  const listedRaceId = race?.devoteesLikeRace || raceId;
-  const isSuraggel = raceId === "suraggel";
   const lineageAllowed =
-    isSuraggel &&
-    (!deity.allowedRaceLineages || deity.allowedRaceLineages.includes(lineage));
-  const raceAllowed =
-    raceDevotees === "any" ||
-    (Array.isArray(raceDevotees)
-      ? raceDevotees.includes(deityId)
-      : deity.allowedRaces === "any" ||
-        (deity.allowedRaces.includes(listedRaceId) &&
-          (!isSuraggel || !deity.allowedRaceLineages || lineageAllowed)));
+    raceId !== "suraggel" ||
+    !deity.allowedRaceLineages ||
+    deity.allowedRaceLineages.includes(lineage);
 
-  if (raceAllowed) {
+  if (deityAllowsRace(deity, racesById[raceId]) && lineageAllowed) {
     return { eligible: true, reason: null };
   }
 

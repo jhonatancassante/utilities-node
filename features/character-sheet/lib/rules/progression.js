@@ -2,6 +2,7 @@ import {
   calculateDefenseAttributeBonus,
   calculateMovement,
   getBuccaneerDefenseBonus,
+  getLoinclothDefenseBonus,
 } from "./calculations.js";
 import { getClassLevelFeatures } from "./data/class-progressions.js";
 import { classes } from "./data/classes.js";
@@ -84,6 +85,7 @@ export function calculateMulticlassStats({
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
+  wearingArmor = false,
   wearingHeavyArmor = false,
   armorIgnoresMovementPenalty = false,
   immobile = false,
@@ -253,6 +255,10 @@ export function calculateMulticlassStats({
       getBuccaneerDefenseBonus(classLevels.buccaneer || 0, {
         wearingHeavyArmor,
         immobile,
+      }) +
+      getLoinclothDefenseBonus(classLevels["stone-axe"], {
+        constitution: attributes?.constitution,
+        wearingArmor,
       }) +
       (typeof race?.traits?.defenseBonus === "number"
         ? race.traits.defenseBonus

@@ -210,6 +210,17 @@ export function getBuccaneerDefenseBonus(
   return Math.floor((classLevel + 1) / 4);
 }
 
+// Tanga de Peles (Machado de Pedra): sem armadura, soma a Constituição na
+// Defesa, com +1 no 3º nível e a cada quatro níveis.
+export function getLoinclothDefenseBonus(
+  classLevel = 0,
+  { constitution = 0, wearingArmor = false } = {},
+) {
+  return classLevel > 0 && !wearingArmor
+    ? constitution + Math.floor((classLevel + 1) / 4)
+    : 0;
+}
+
 export function calculateDerivedStats({
   attributes,
   classId,
@@ -220,6 +231,7 @@ export function calculateDerivedStats({
   armorDefense = 0,
   shieldDefense = 0,
   otherDefense = 0,
+  wearingArmor = false,
   wearingHeavyArmor = false,
   armorIgnoresMovementPenalty = false,
   immobile = false,
@@ -323,6 +335,10 @@ export function calculateDerivedStats({
       (classId === "buccaneer"
         ? getBuccaneerDefenseBonus(level, { wearingHeavyArmor, immobile })
         : 0) +
+      getLoinclothDefenseBonus(classId === "stone-axe" ? level : 0, {
+        constitution,
+        wearingArmor,
+      }) +
       (typeof race?.traits?.defenseBonus === "number"
         ? race.traits.defenseBonus
         : 0) +

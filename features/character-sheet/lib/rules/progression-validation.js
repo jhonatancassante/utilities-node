@@ -706,6 +706,11 @@ export function validateCharacterProgression({
 
     classLevels[entry.classId] = (classLevels[entry.classId] || 0) + 1;
     const classLevel = classLevels[entry.classId];
+    effectiveProficiencies.push(
+      ...(
+        classes[entry.classId]?.proficienciesByLevel?.[classLevel] || []
+      ).filter((id) => !effectiveProficiencies.includes(id)),
+    );
 
     if (characterLevel > 20) {
       continue;
@@ -870,6 +875,8 @@ export function validateCharacterProgression({
         errors.push(
           `Nível ${characterLevel}: escolha ${variantChoice.label} (${classes[entry.classId].name}).`,
         );
+      } else if (variantChoice.id === "learnedWeaponId") {
+        effectiveProficiencies.push(selected);
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
@@ -1754,6 +1761,7 @@ export function validateCharacterProgression({
         additionalFlight: raceEffects.flight,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
+        wearingArmor: equipmentLoad.wearingArmor,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
         armorIgnoresMovementPenalty: equipmentLoad.armorIgnoresMovementPenalty,
         overloaded: equipmentLoad.overloaded,

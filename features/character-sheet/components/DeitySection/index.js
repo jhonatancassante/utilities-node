@@ -6,11 +6,10 @@ import SelectField from "@/components/SelectField";
 import MinorGodFields from "@/features/character-sheet/components/MinorGodFields";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import { getDeityGuide } from "@/features/character-sheet/lib/choice-guide.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { canChooseDeity } from "@/features/character-sheet/lib/rules/choices.js";
-import { DIVINE_NATURES } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.js";
 import { ancientGods } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/ancient-gods.js";
-import { deityProfiles } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/deity-profiles.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import {
   DOGMA_KINDS,
@@ -28,6 +27,10 @@ import SheetSection, {
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
 import styles from "./index.module.css";
+
+const deityGuides = Object.fromEntries(
+  Object.keys(deities).map((id) => [id, getDeityGuide(id)]),
+);
 
 function DeitySection({ character }) {
   const { draft, actions, view, getFieldErrors, selectedDeity } = character;
@@ -62,6 +65,7 @@ function DeitySection({ character }) {
         id: deity.id,
         name: deity.minor ? `${deity.name} (deus menor)` : deity.name,
         source: deity.source,
+        guide: deityGuides[deity.id],
         disabled: !eligibility.eligible,
         unavailableReason: eligibility.eligible ? "" : eligibility.reason,
       };
@@ -102,34 +106,6 @@ function DeitySection({ character }) {
         onChange={(deityId) => actions.changeDeity(deityId)}
         emptyLabel="Sem devoção"
       />
-      {selectedDeity?.minor && (
-        <SheetHelper>
-          <strong>
-            {selectedDeity.name}, {selectedDeity.title}.
-          </strong>{" "}
-          Deus menor ({DIVINE_NATURES[selectedDeity.nature]}, status divino{" "}
-          {selectedDeity.divineStatus}). Oferece um único poder concedido;
-          clérigos, druidas e frades recebem, no lugar do segundo, 1 PM por
-          status divino (+1), limitado ao nível. Símbolo sagrado:{" "}
-          {selectedDeity.holySymbol} Arma preferida:{" "}
-          {selectedDeity.favoredWeaponLabel}. Crenças: {selectedDeity.beliefs}
-        </SheetHelper>
-      )}
-      {deityProfiles[draft.deityId] && (
-        <SheetHelper>
-          <strong>
-            {selectedDeity?.name}, {deityProfiles[draft.deityId].title}.
-          </strong>{" "}
-          Outros nomes: {deityProfiles[draft.deityId].otherNames.join("; ")}.
-          Áreas de influência:{" "}
-          {deityProfiles[draft.deityId].influence.join(", ")}. Símbolo sagrado:{" "}
-          {deityProfiles[draft.deityId].holySymbol}
-          {deityProfiles[draft.deityId].colors.length > 0
-            ? ` Cores: ${deityProfiles[draft.deityId].colors.join(", ")}.`
-            : ""}{" "}
-          Lema: “{deityProfiles[draft.deityId].motto}”
-        </SheetHelper>
-      )}
       <div className={styles.minorGod}>
         <MinorGodFields draft={draft} actions={actions} />
       </div>

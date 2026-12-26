@@ -17,6 +17,10 @@ import {
   getItemUseSlot,
 } from "@/features/character-sheet/lib/rules/equipment-use.js";
 import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
+import {
+  collectProficiencies,
+  isWeaponProficient,
+} from "@/features/character-sheet/lib/rules/proficiency.js";
 import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
@@ -160,12 +164,27 @@ function EquipmentInventory({
     () => originStartingEquipment[originId] || [],
     [originId],
   );
-  const simpleWeapons = useMemo(
-    () => weapons.filter(({ proficiency }) => proficiency === "simple"),
-    [],
-  );
+  // Itens mágicos específicos não são equipamento inicial.
+  const { simpleWeapons, wearsStartingArmor } = useMemo(() => {
+    const proficiencies = collectProficiencies({
+      base: selectedClass?.proficiencies,
+    });
+
+    return {
+      simpleWeapons: weapons.filter(
+        (weapon) =>
+          weapon.proficiency === "simple" &&
+          !weapon.specific &&
+          isWeaponProficient(weapon, proficiencies),
+      ),
+      wearsStartingArmor: proficiencies.categories.has("light-armor"),
+    };
+  }, [selectedClass]);
   const martialWeapons = useMemo(
-    () => weapons.filter(({ proficiency }) => proficiency === "martial"),
+    () =>
+      weapons.filter(
+        ({ proficiency, specific }) => proficiency === "martial" && !specific,
+      ),
     [],
   );
   const originItems = useMemo(
@@ -262,7 +281,7 @@ function EquipmentInventory({
     onStartingEquipmentChange({
       classId,
       originId,
-      armorId,
+      armorId: wearsStartingArmor ? armorId : "",
       shieldId,
       items: [...classItems, ...gearItems, ...originItems],
       choices: { class: classChoices, origin: originChoices },
@@ -275,6 +294,7 @@ function EquipmentInventory({
     originId,
     originItems,
     selectedClass,
+    wearsStartingArmor,
   ]);
 
   function updateEquipment(changes) {
@@ -374,6 +394,7 @@ function EquipmentInventory({
         setClassChoices={setClassChoices}
         simpleWeapons={simpleWeapons}
         martialWeapons={martialWeapons}
+        wearsStartingArmor={wearsStartingArmor}
       />
       <OriginEquipment
         originId={originId}

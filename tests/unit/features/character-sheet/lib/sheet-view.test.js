@@ -7,6 +7,7 @@ import {
   buildKnownSpells,
   buildMovementRows,
   buildPowerGroups,
+  buildSheetView,
   getCharacterMoney,
   getLevelExperience,
   getPowerDescription,
@@ -14,6 +15,7 @@ import {
   needsInitialMoneyRoll,
   buildDefenseTraits,
 } from "@/features/character-sheet/lib/sheet-view.js";
+import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.js";
 
 describe("features/character-sheet/lib/sheet-view.js", () => {
   describe(".metersToSquares()", () => {
@@ -144,6 +146,46 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       expect(list.groups[0].entries[0].description).toContain(
         "Dano +2 (origem).",
       );
+    });
+  });
+
+  describe(".buildSheetView()", () => {
+    test("Machado de Pedra mostra o +1 nas armas da classe e a penalidade nas outras", () => {
+      const sheet = buildSheetView(
+        makeSheetCharacter({
+          classId: "stone-axe",
+          equipment: {
+            armorId: "",
+            shieldId: "",
+            items: [
+              { type: "weapon", id: "club", quantity: 1 },
+              { type: "weapon", id: "mace", quantity: 1 },
+            ],
+          },
+        }),
+      );
+      const [club, mace] = sheet.equipment.groups[0].entries.map(
+        ({ description }) => description,
+      );
+
+      expect(sheet.proficiencies).toEqual(["shields", "stone-axe-weapons"]);
+      expect(club).toContain("Machado de Pedra: +1");
+      expect(club).not.toContain("Sem proficiência");
+      expect(mace).toContain("Sem proficiência: -5");
+      expect(mace).not.toContain("Machado de Pedra: +1");
+    });
+
+    test("Em multiclasse, só a primeira classe concede proficiências", () => {
+      const sheet = buildSheetView(
+        makeSheetCharacter({
+          progressionSummary: {
+            classLevels: { arcanist: 1, warrior: 1 },
+            proficiencies: [],
+          },
+        }),
+      );
+
+      expect(sheet.proficiencies).toEqual(["simple-weapons", "light-armor"]);
     });
   });
 

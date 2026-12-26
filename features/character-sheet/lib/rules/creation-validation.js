@@ -56,7 +56,10 @@ import {
   mergeOriginEffects,
   validateOriginChoices,
 } from "./origin-effects.js";
-import { collectProficiencies } from "./proficiency.js";
+import {
+  collectProficiencies,
+  withCommonProficiencies,
+} from "./proficiency.js";
 import {
   collectOwnedRacePowers,
   getArmorWornItemAdjustment,
@@ -525,10 +528,9 @@ export function validateCharacterCreation(draft) {
             raceId: draft.raceId,
             raceChoices: draft.raceSelections,
             classLevels: { [draft.classId]: 1 },
-            proficiencies: [
-              "simple-weapons",
-              ...(characterClass?.proficiencies || []),
-            ],
+            proficiencies: withCommonProficiencies(
+              characterClass?.proficiencies,
+            ),
           }).eligible,
       },
     ),
@@ -549,10 +551,7 @@ export function validateCharacterCreation(draft) {
           raceChoices: draft.raceSelections,
           classLevels: { [draft.classId]: 1 },
           classIds: [devotionClassId].filter(Boolean),
-          proficiencies: [
-            "simple-weapons",
-            ...(characterClass?.proficiencies || []),
-          ],
+          proficiencies: withCommonProficiencies(characterClass?.proficiencies),
         },
         isGeneralPowerEligible: (power) =>
           evaluateRequirements(power.requirements, {
@@ -562,10 +561,9 @@ export function validateCharacterCreation(draft) {
             raceId: draft.raceId,
             raceChoices: draft.raceSelections,
             classLevels: { [draft.classId]: 1 },
-            proficiencies: [
-              "simple-weapons",
-              ...(characterClass?.proficiencies || []),
-            ],
+            proficiencies: withCommonProficiencies(
+              characterClass?.proficiencies,
+            ),
           }).eligible,
       }),
     );
@@ -751,6 +749,7 @@ export function validateCharacterCreation(draft) {
         generalPowerIds: selectedPowerEntries,
         armorDefense: equipmentLoad.armorDefense,
         shieldDefense: equipmentLoad.shieldDefense,
+        wearingArmor: equipmentLoad.wearingArmor,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
         armorIgnoresMovementPenalty: equipmentLoad.armorIgnoresMovementPenalty,
         overloaded: equipmentLoad.overloaded,

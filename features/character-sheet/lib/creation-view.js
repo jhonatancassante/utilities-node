@@ -26,6 +26,7 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
 import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
 import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
@@ -184,8 +185,7 @@ export function buildCreationView({
       ...(selectedSkillIds.length > 0 ? ["chosen-skill"] : []),
     ],
     proficiencies: [
-      "simple-weapons",
-      ...(selectedClass?.proficiencies || []),
+      ...withCommonProficiencies(selectedClass?.proficiencies),
       ...getOriginEffects(draft.originId, draft.originSpecialSelections)
         .proficiencies,
     ],
@@ -359,6 +359,10 @@ export function buildCreationView({
   const summaryMana =
     progressionSummary?.stats?.maximumMana ??
     validation.derivedStats?.maximumMana;
+  const summaryEquipmentLoad =
+    progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
+  const summaryMovement =
+    progressionSummary?.stats?.movement ?? validation.derivedStats?.movement;
   const summaryDefense =
     progressionSummary?.stats?.defense ?? validation.derivedStats?.defense;
   const summaryLevel = progressionSummary?.characterLevel || 1;
@@ -438,6 +442,8 @@ export function buildCreationView({
     summaryHitPoints,
     summaryMana,
     summaryDefense,
+    summaryEquipmentLoad,
+    summaryMovement,
     summaryLevel,
     summaryClassLabel,
     summarySkillRows,

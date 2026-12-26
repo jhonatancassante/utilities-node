@@ -1087,6 +1087,13 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       });
     });
 
+    test("Com deus menor: vale a lista de raças do próprio deus", () => {
+      expect(canFollow("goharom", { raceId: "galokk" })).toBe(true);
+      expect(canFollow("goharom", { raceId: "satyr" })).toBe(false);
+      expect(canFollow("gwendolynn", { raceId: "satyr" })).toBe(true);
+      expect(canFollow("anilatir", { raceId: "harpy" })).toBe(true);
+    });
+
     test("Com raça de suplemento: lista própria, qualquer divindade ou herdada", () => {
       expect(canFollow("linwu", { raceId: "mashin" })).toBe(true);
       expect(canFollow("khalmyr", { raceId: "mashin" })).toBe(false);
