@@ -329,7 +329,6 @@ function AdminFeaturesPage() {
                     setEditingFeature(null);
                   }}
                   isSaving={isSaving}
-                  title={creating ? "Nova feature" : "Editar feature"}
                 />
               </Modal>
             )}

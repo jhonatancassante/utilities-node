@@ -117,7 +117,10 @@ function RealEstatePropertiesPage() {
     setDialog({
       type: "delete",
       ids,
-      message: "Deseja excluir " + ids.length + " imóvel(is) selecionado(s)?",
+      message:
+        "Excluir os imóveis selecionados (" +
+        ids.length +
+        ")? Essa ação não pode ser desfeita.",
     });
   }
 
@@ -329,6 +332,7 @@ function RealEstatePropertiesPage() {
       {dialog && (
         <StatusMessage
           type="confirmation"
+          confirmLabel={dialog.type === "delete" ? "Excluir" : undefined}
           resetKey={dialog.type + "-" + (dialog.ids?.join(",") || "bulk")}
           onConfirm={confirmDialog}
           onCancel={() => {

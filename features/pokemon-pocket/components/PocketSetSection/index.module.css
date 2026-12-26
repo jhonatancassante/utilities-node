@@ -156,7 +156,7 @@
 
 .complete {
   margin: 0;
-  color: var(--success);
+  color: var(--success-fg);
   font-weight: 600;
 }
 

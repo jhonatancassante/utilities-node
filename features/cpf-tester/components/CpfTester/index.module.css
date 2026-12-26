@@ -33,7 +33,7 @@
 }
 
 .status.valid {
-  color: var(--success);
+  color: var(--success-fg);
 }
 
 .status.invalid {
@@ -80,7 +80,7 @@
   border: 1px dashed var(--success);
   border-radius: var(--radius-sm);
   background: var(--bg-card);
-  color: var(--success);
+  color: var(--success-fg);
   font-family: var(--font-mono);
   font-size: var(--fs-20);
   font-weight: 700;

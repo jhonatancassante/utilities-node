@@ -3,12 +3,17 @@
   text-align: left;
 }
 
+.header {
+  /* Espaço para o botão de voltar, que flutua sobre o canto do cartão. */
+  padding: 0 52px;
+  text-align: center;
+}
+
 .card h1 {
   margin: 0 0 20px;
   color: var(--text-primary);
   font-size: var(--fs-32);
   line-height: 1.2;
-  text-align: center;
 }
 
 .card p {
@@ -131,7 +136,7 @@
   align-items: center;
 }
 
-/* Tags (OK / CARGA ALTA / ERROR) */
+/* Tags (OK / ATENÇÃO / FALHA) */
 
 .tagSuccess,
 .tagWarning,

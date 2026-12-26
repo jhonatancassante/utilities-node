@@ -24,22 +24,21 @@ function Home() {
 
   return (
     <>
-      <AppHead description="Utilitários de apoio ao trabalho: QR Code, PDF, conversores de arquivos e mais." />
+      <AppHead description="Ferramentas de apoio ao trabalho: QR Code, PDF, conversores de arquivos e mais." />
 
       <Layout>
         <main id="conteudo" tabIndex={-1} className={styles.main}>
           <section className={styles.intro}>
-            <h1>Utilitários</h1>
+            <h1>Ferramentas</h1>
             <p>
-              Ferramentas simples para o trabalho do dia a dia. Escolha uma
-              abaixo para começar.
+              Soluções simples para o trabalho do dia a dia. Escolha uma abaixo
+              para começar.
             </p>
           </section>
 
           <section className={styles.section} aria-labelledby="tools-title">
             <div className={styles.sectionHeading}>
               <div>
-                <span className={styles.sectionEyebrow}>Utilitários</span>
                 <h2 id="tools-title">
                   Encontre a ferramenta certa para sua tarefa
                 </h2>

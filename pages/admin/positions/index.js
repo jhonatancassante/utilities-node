@@ -77,9 +77,9 @@ function PositionsPage() {
     setDeleteDialog({
       ids: selection.selectedIds,
       message:
-        "Deseja excluir " +
+        "Excluir os cargos selecionados (" +
         selection.selectedIds.length +
-        " cargo(s) selecionado(s)? A exclusão será lógica.",
+        ")? Essa ação não pode ser desfeita.",
     });
   }
 
@@ -236,6 +236,7 @@ function PositionsPage() {
       {deleteDialog && (
         <StatusMessage
           type="confirmation"
+          confirmLabel="Excluir"
           resetKey={"delete-positions-" + deleteDialog.ids.join(",")}
           onConfirm={deleteSelected}
           onCancel={() => setDeleteDialog(null)}

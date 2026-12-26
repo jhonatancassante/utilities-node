@@ -142,7 +142,7 @@ export default function AdminBannedAuditPage() {
           <input
             className={shared.input}
             type="search"
-            placeholder="Username, e-mail ou responsável"
+            placeholder="Nome de usuário, e-mail ou responsável"
             value={searchTerm}
             onChange={(event) => {
               setSearchTerm(event.target.value);

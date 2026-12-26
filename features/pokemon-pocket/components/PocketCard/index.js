@@ -14,6 +14,8 @@ function PocketCard({ card, set, isLocked, onToggle }) {
   const boosterNames = getCardBoosterNames(card, set);
   const status = card.collected ? "obtida" : "não obtida";
 
+  const hasImageError = !imageUrl || imageStatus === "error";
+
   return (
     <li className={styles.card}>
       <button
@@ -22,7 +24,7 @@ function PocketCard({ card, set, isLocked, onToggle }) {
         onClick={() => onToggle(card)}
         disabled={isLocked}
         aria-pressed={card.collected}
-        aria-label={`${formatCardCode(card)} ${card.name}, ${status}${isLocked ? ". Marcação bloqueada" : ""}`}
+        aria-label={`${formatCardCode(card)} ${card.name}, ${status}${isLocked ? ". Marcação bloqueada" : ""}${hasImageError ? ". Imagem indisponível" : ""}`}
         title={isLocked ? "Desbloqueie para marcar cartas" : undefined}
       >
         {imageUrl && imageStatus === "loading" && (
@@ -30,8 +32,8 @@ function PocketCard({ card, set, isLocked, onToggle }) {
             <span className={styles.loader}></span>
           </span>
         )}
-        {(!imageUrl || imageStatus === "error") && (
-          <span className={styles.imageError} role="status">
+        {hasImageError && (
+          <span className={styles.imageError}>
             <i className="fas fa-image" aria-hidden="true"></i>
             Imagem indisponível
           </span>

@@ -79,9 +79,9 @@ function AssessedValuesPage() {
     setDeleteDialog({
       ids: selection.selectedIds,
       message:
-        "Deseja excluir " +
+        "Excluir os valores venais selecionados (" +
         selection.selectedIds.length +
-        " registro(s) selecionado(s)?",
+        ")? Essa ação não pode ser desfeita.",
     });
   }
 
@@ -232,6 +232,7 @@ function AssessedValuesPage() {
       {deleteDialog && (
         <StatusMessage
           type="confirmation"
+          confirmLabel="Excluir"
           resetKey={"delete-assessed-values-" + deleteDialog.ids.join(",")}
           onConfirm={deleteSelected}
           onCancel={() => setDeleteDialog(null)}

@@ -38,7 +38,7 @@ function StatusPage() {
   return (
     <>
       <AppHead
-        title="Status do Sistema"
+        title="Status do sistema"
         description="Painel de monitoramento do sistema e banco de dados em tempo real."
       />
 
@@ -50,8 +50,8 @@ function StatusPage() {
               onClick={() => goBack(router)}
             />
 
-            <div style={{ textAlign: "center" }}>
-              <h1>Status do Sistema</h1>
+            <div className={styles.header}>
+              <h1>Status do sistema</h1>
               <span className={`${shared.badge} ${statusBadgeClass}`}>
                 {statusBadgeText}
               </span>
@@ -106,12 +106,12 @@ const STATUS = {
   warning: {
     tag: styles.tagWarning,
     badge: styles.valueBadgeWarning,
-    label: "WARNING",
+    label: "ATENÇÃO",
   },
   error: {
     tag: styles.tagError,
     badge: styles.valueBadgeError,
-    label: "ERROR",
+    label: "FALHA",
   },
 };
 
@@ -145,7 +145,7 @@ function DatabaseStatus({ isLoading, error, data }) {
   if (error) {
     return (
       <div className={styles.metricsBoxError}>
-        <p>🔴 Não foi possível conectar ao banco de dados.</p>
+        <p>Não foi possível conectar ao banco de dados.</p>
       </div>
     );
   }
@@ -157,7 +157,7 @@ function DatabaseStatus({ isLoading, error, data }) {
           <div className={styles.progressBar}></div>
         </div>
         <p style={{ textAlign: "center", margin: 0 }}>
-          🟡 Carregando métricas do banco de dados...
+          Carregando métricas do banco de dados...
         </p>
       </div>
     );
@@ -165,20 +165,14 @@ function DatabaseStatus({ isLoading, error, data }) {
 
   return (
     <div className={styles.metricsBox}>
-      {error ? (
-        <div className={styles.metricsBoxError}>
-          <p>🔴 Não foi possível conectar ao banco de dados.</p>
-        </div>
-      ) : (
-        <div className={styles.metricsBoxTitle}>
-          <strong>🟢 Database</strong>
-        </div>
-      )}
+      <div className={styles.metricsBoxTitle}>
+        <strong>Banco de dados</strong>
+      </div>
 
       {version && <MetricRow title="Versão" value={version} />}
-      <MetricRow title="Máximo de Conexões" value={max} />
+      <MetricRow title="Máximo de conexões" value={max} />
       <MetricRow
-        title="Conexões Abertas"
+        title="Conexões abertas"
         value={opened}
         isWarning={isHighLoad}
       />

@@ -11,7 +11,7 @@ import styles from "./index.module.css";
 
 // Formulário de cadastro e edição de features. `onSubmit` devolve o erro da
 // requisição, quando houver.
-function FeatureForm({ feature, onSubmit, onCancel, isSaving, title }) {
+function FeatureForm({ feature, onSubmit, onCancel, isSaving }) {
   const [form, setForm] = useState({
     name: feature?.name ?? "",
     label: feature?.label ?? "",
@@ -86,11 +86,8 @@ function FeatureForm({ feature, onSubmit, onCancel, isSaving, title }) {
   }
 
   return (
-    <section aria-label={title}>
-      <div className={styles.heading}>
-        <h2>{title}</h2>
-        {feature && <span className={styles.featureId}>ID: {feature.id}</span>}
-      </div>
+    <>
+      {feature && <p className={styles.featureId}>ID: {feature.id}</p>}
 
       <form onSubmit={handleSubmit} noValidate>
         <div className={styles.formGrid}>
@@ -200,7 +197,7 @@ function FeatureForm({ feature, onSubmit, onCancel, isSaving, title }) {
           </Button>
           <Button
             type="button"
-            variant="danger"
+            variant="outline"
             icon="fa-times"
             onClick={onCancel}
             disabled={isSaving}
@@ -209,7 +206,7 @@ function FeatureForm({ feature, onSubmit, onCancel, isSaving, title }) {
           </Button>
         </div>
       </form>
-    </section>
+    </>
   );
 }
 
