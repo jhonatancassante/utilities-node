@@ -251,7 +251,7 @@ Os testes de API cobrem status, migrations, cadastro, consulta/atualização de 
 
 **Cuidado:** `clearDatabase()` executa `DROP SCHEMA public CASCADE` e recria o schema. Os testes usam as variáveis do ambiente de teste; nunca aponte esse ambiente para um banco com dados que devam ser preservados.
 
-O teste de status depende dos valores da imagem PostgreSQL: `max_connections=100` e uma conexão aberta no momento da consulta.
+O teste de status depende dos valores da imagem PostgreSQL: `max_connections=100` e no máximo 10 conexões abertas (5 do servidor e 5 do processo de testes; `tests/close-database-pool.js` fecha o pool ao fim de cada arquivo).
 
 ## Hooks locais
 
