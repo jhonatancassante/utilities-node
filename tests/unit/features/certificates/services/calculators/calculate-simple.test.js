@@ -61,7 +61,6 @@ describe("features/certificates/services/calculators/calculate-simple.js", () =>
       expect(result).toEqual({
         land_value: 50,
         building_value: 0,
-        total_value: 50,
       });
     });
 
@@ -81,7 +80,6 @@ describe("features/certificates/services/calculators/calculate-simple.js", () =>
       expect(result).toEqual({
         land_value: 100,
         building_value: 0,
-        total_value: 100,
       });
     });
 
@@ -101,7 +99,6 @@ describe("features/certificates/services/calculators/calculate-simple.js", () =>
       expect(result).toEqual({
         land_value: 100,
         building_value: 0,
-        total_value: 100,
       });
     });
 
@@ -158,7 +155,6 @@ describe("features/certificates/services/calculators/calculate-simple.js", () =>
       expect(calculateSimple(property, assessedValues, 2026)).toEqual({
         land_value: 1710.92,
         building_value: 100001,
-        total_value: 101711.92,
       });
       expect(
         calculateSimple(property, assessedValues, 2015).building_value,

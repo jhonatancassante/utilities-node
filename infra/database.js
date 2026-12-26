@@ -1,6 +1,6 @@
 import { attachDatabasePool } from "@vercel/functions";
 import { Client, Pool } from "pg";
-import { ConfigurationError, ServiceError } from "./errors.js";
+import { ConfigurationError, ServiceError, ValidationError } from "./errors.js";
 
 function getConfig() {
   const isDevelopment =
@@ -53,14 +53,26 @@ function getPool() {
   return globalThis.databasePool;
 }
 
+// O Postgres não guarda o caractere nulo em textos: é um dado inválido enviado
+// por quem chamou, e não uma falha do serviço.
+function toDatabaseError(error, message) {
+  return error.code === "22021"
+    ? new ValidationError({
+        message: "Os dados enviados contêm caracteres inválidos.",
+        action: "Remova os caracteres especiais e tente novamente.",
+        cause: error,
+      })
+    : new ServiceError({ message, cause: error });
+}
+
 async function query(queryObject) {
   try {
     return await getPool().query(queryObject);
   } catch (error) {
-    throw new ServiceError({
-      message: "Erro na conexão com o banco de dados ou na query.",
-      cause: error,
-    });
+    throw toDatabaseError(
+      error,
+      "Erro na conexão com o banco de dados ou na query.",
+    );
   }
 }
 
@@ -82,10 +94,10 @@ async function transaction(callback) {
       throw error;
     }
 
-    throw new ServiceError({
-      message: "Erro na conexão com o banco de dados ou na transação.",
-      cause: error,
-    });
+    throw toDatabaseError(
+      error,
+      "Erro na conexão com o banco de dados ou na transação.",
+    );
   } finally {
     // Com `rollbackError` o pool descarta a conexão em vez de reutilizá-la.
     client?.release(rollbackError);
