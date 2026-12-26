@@ -174,7 +174,6 @@ Migrations existentes na branch principal:
 | `1798254257780_create-user-email-change-tokens.js`               | Cria `user_email_change_tokens` (confirmação da troca de e-mail)                                 |
 | `1798254257781_create-rate-limits.js`                            | Cria `rate_limits` (limite de tentativas)                                                        |
 | `1798254257782_add-is-updated-to-certificates.js`                | Adiciona `certificates.is_updated`                                                               |
-| `1798283582780_refresh-pocket-catalog.js`                        | Faz o catálogo do Pokémon TCG Pocket ser buscado de novo na próxima visita                       |
 
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 
@@ -293,7 +292,7 @@ Os workflows em `.github/workflows/` são:
 | Automated Tests | `tests.yaml`    | Jest no Node.js 24, `next build` e pytest do serviço MarkItDown |
 | Gitleaks        | `gitleaks.yaml` | Varredura de segredos no histórico                              |
 
-As actions são fixadas pelo SHA do commit; o Dependabot (`.github/dependabot.yml`) propõe as atualizações delas e das dependências npm, pip e Docker.
+As actions são fixadas pelo SHA do commit. As atualizações delas e das dependências npm, pip e Docker são manuais.
 
 Antes de abrir um Pull Request, execute localmente:
 

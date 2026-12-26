@@ -246,7 +246,7 @@ A cobertura automatizada pode ser gerada com `npm run test:coverage`. O relatór
 3. Use `npm run commit` para gerar uma mensagem no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
 4. Abra um Pull Request.
 
-O Husky executa verificações de segredos, lint-staged e Commitlint nos hooks locais. No Pull Request, o GitHub Actions executa Prettier, ESLint, Commitlint, Jest, `next build`, os testes do serviço MarkItDown (pytest) e Gitleaks. O Dependabot propõe as atualizações de dependências. Mais detalhes em [Guia de desenvolvimento](docs/desenvolvimento.md).
+O Husky executa verificações de segredos, lint-staged e Commitlint nos hooks locais. No Pull Request, o GitHub Actions executa Prettier, ESLint, Commitlint, Jest, `next build`, os testes do serviço MarkItDown (pytest) e Gitleaks. Mais detalhes em [Guia de desenvolvimento](docs/desenvolvimento.md).
 
 ## Deploy
 
