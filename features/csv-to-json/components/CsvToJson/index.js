@@ -13,6 +13,7 @@ import {
 import shared from "@/styles/shared.module.css";
 import { createJson, parseCsv } from "../../lib/csv.js";
 import useTransientFlag from "@/hooks/use-transient-flag.js";
+import converter from "@/styles/converter.module.css";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo CSV aqui";
@@ -193,7 +194,7 @@ function CsvToJson() {
   }
 
   return (
-    <div className={styles.converter}>
+    <div className={converter.converter}>
       <HelpToggle>
         <strong>Como funciona:</strong> envie um arquivo CSV e ajuste, se
         necessário, a codificação e o delimitador. Escolha a linha que contém os
@@ -213,11 +214,11 @@ function CsvToJson() {
 
       {rawLines.length > 0 && (
         <section
-          className={styles.configPanel}
+          className={converter.configPanel}
           aria-label="Configurações do CSV"
         >
-          <div className={styles.settingsRow}>
-            <div className={styles.settingField}>
+          <div className={converter.settingsRow}>
+            <div className={converter.settingField}>
               <label htmlFor="csv-encoding" className={shared.label}>
                 Codificação do arquivo
               </label>
@@ -235,7 +236,7 @@ function CsvToJson() {
               </select>
             </div>
 
-            <div className={styles.settingField}>
+            <div className={converter.settingField}>
               <label htmlFor="csv-delimiter" className={shared.label}>
                 Delimitador
               </label>
@@ -253,8 +254,8 @@ function CsvToJson() {
             </div>
           </div>
 
-          <div className={styles.settingBlock}>
-            <h2 className={styles.sectionTitle}>
+          <div className={converter.settingBlock}>
+            <h2 className={converter.sectionTitle}>
               Selecione a linha de cabeçalho
             </h2>
             <p className={styles.settingHint}>
@@ -282,13 +283,15 @@ function CsvToJson() {
             </div>
           </div>
 
-          <div className={styles.settingBlock}>
-            <div className={styles.columnsHeader}>
-              <h2 className={styles.sectionTitle}>Colunas a incluir no JSON</h2>
-              <div className={styles.selectGroup}>
+          <div className={converter.settingBlock}>
+            <div className={converter.columnsHeader}>
+              <h2 className={converter.sectionTitle}>
+                Colunas a incluir no JSON
+              </h2>
+              <div className={converter.selectGroup}>
                 <button
                   type="button"
-                  className={styles.linkButton}
+                  className={converter.linkButton}
                   onClick={handleSelectAll}
                   disabled={!parsed.fields.length}
                 >
@@ -296,7 +299,7 @@ function CsvToJson() {
                 </button>
                 <button
                   type="button"
-                  className={styles.linkButton}
+                  className={converter.linkButton}
                   onClick={handleSelectNone}
                   disabled={!parsed.fields.length}
                 >
@@ -306,14 +309,14 @@ function CsvToJson() {
             </div>
 
             {parsed.fields.length > 0 ? (
-              <div className={styles.columnsGrid}>
+              <div className={converter.columnsGrid}>
                 {parsed.fields.map((field, index) => {
                   const label =
                     field && field.trim() ? field : `(coluna ${index + 1})`;
                   const id = `csv-column-${index}`;
 
                   return (
-                    <div key={id} className={styles.columnItem}>
+                    <div key={id} className={converter.columnItem}>
                       <input
                         id={id}
                         type="checkbox"
@@ -337,15 +340,18 @@ function CsvToJson() {
       )}
 
       {rawLines.length > 0 && (
-        <section className={styles.jsonContainer} aria-labelledby="json-title">
-          <div className={styles.outputHeader}>
-            <h2 id="json-title" className={styles.sectionTitle}>
+        <section
+          className={converter.outputContainer}
+          aria-labelledby="json-title"
+        >
+          <div className={converter.outputHeader}>
+            <h2 id="json-title" className={converter.sectionTitle}>
               Resultado do JSON
             </h2>
             {generatedJson && (
               <button
                 type="button"
-                className={`${styles.copyButton} ${isCopied ? styles.copied : ""}`}
+                className={`${converter.copyButton} ${isCopied ? converter.copied : ""}`}
                 onClick={handleCopy}
                 aria-label="Copiar código JSON"
                 title="Copiar código"
@@ -358,14 +364,14 @@ function CsvToJson() {
               </button>
             )}
           </div>
-          <pre className={styles.jsonOutput}>
+          <pre className={converter.output}>
             <code>{outputMessage}</code>
           </pre>
         </section>
       )}
 
       {generatedJson && (
-        <div className={styles.actions}>
+        <div className={converter.actions}>
           <Button icon="fa-download" onClick={handleDownload}>
             Baixar JSON
           </Button>
@@ -376,7 +382,7 @@ function CsvToJson() {
       )}
 
       {currentFile && !generatedJson && (
-        <div className={styles.actions}>
+        <div className={converter.actions}>
           <Button variant="danger" icon="fa-trash-alt" onClick={handleClear}>
             Limpar
           </Button>

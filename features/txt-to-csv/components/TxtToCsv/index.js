@@ -14,6 +14,7 @@ import {
   toCsv,
 } from "../../lib/txt.js";
 import Switch from "@/components/Switch";
+import converter from "@/styles/converter.module.css";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo TXT aqui";
@@ -112,7 +113,7 @@ function TxtToCsv() {
   }
 
   return (
-    <div className={styles.converter}>
+    <div className={converter.converter}>
       <HelpToggle>
         <strong>Como funciona:</strong> envie um relatório <strong>.txt</strong>{" "}
         com colunas de largura fixa. A primeira linha pode conter apenas um
@@ -130,9 +131,12 @@ function TxtToCsv() {
 
       <StatusMessage type="error">{displayedError}</StatusMessage>
 
-      <section className={styles.configPanel} aria-label="Configurações do CSV">
-        <div className={styles.settingsRow}>
-          <div className={styles.settingField}>
+      <section
+        className={converter.configPanel}
+        aria-label="Configurações do CSV"
+      >
+        <div className={converter.settingsRow}>
+          <div className={converter.settingField}>
             <label htmlFor="txt-csv-separator" className={shared.label}>
               Separador do CSV
             </label>
@@ -149,8 +153,8 @@ function TxtToCsv() {
           </div>
         </div>
 
-        <div className={styles.settingBlock}>
-          <h2 className={styles.sectionTitle}>Opções de conversão</h2>
+        <div className={converter.settingBlock}>
+          <h2 className={converter.sectionTitle}>Opções de conversão</h2>
           <div className={styles.switchesContainer}>
             <SwitchOption
               id="txt-csv-bom"
@@ -208,7 +212,7 @@ function TxtToCsv() {
 
           <p className={styles.settingHint}>Prévia das primeiras 15 linhas.</p>
 
-          <div className={styles.actions}>
+          <div className={converter.actions}>
             <Button
               icon="fa-download"
               onClick={handleDownload}

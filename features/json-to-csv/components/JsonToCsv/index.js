@@ -18,7 +18,7 @@ import {
   stringToLatin1Bytes,
 } from "../../lib/json.js";
 import useTransientFlag from "@/hooks/use-transient-flag.js";
-import styles from "./index.module.css";
+import styles from "@/styles/converter.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo JSON aqui";
 
@@ -281,7 +281,7 @@ function JsonToCsv() {
       )}
 
       {parsedRows.length > 0 && (
-        <section className={styles.csvContainer} aria-labelledby="csv-title">
+        <section className={styles.outputContainer} aria-labelledby="csv-title">
           <div className={styles.outputHeader}>
             <h2 id="csv-title" className={styles.sectionTitle}>
               Resultado do CSV
@@ -306,7 +306,7 @@ function JsonToCsv() {
               </button>
             )}
           </div>
-          <pre className={styles.csvOutput}>
+          <pre className={styles.output}>
             <code>{outputMessage}</code>
           </pre>
         </section>
