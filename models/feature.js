@@ -355,11 +355,11 @@ function validateFeatureInput(
   }
 
   if (Object.hasOwn(feature, "name")) {
-    if (!/^[a-z][a-z0-9]*(?::[a-z][a-z0-9]*)*$/.test(feature.name)) {
+    if (!/^[a-z][a-z0-9_]*(?::[a-z][a-z0-9_]*)*$/.test(feature.name)) {
       throw new ValidationError({
         message: "O nome da feature possui um formato inválido.",
         action:
-          "Utilize letras minúsculas, números e dois-pontos para separar os níveis (ex.: read:user).",
+          "Utilize letras minúsculas, números, sublinhado e dois-pontos para separar os níveis (ex.: read:user).",
       });
     }
   }

@@ -139,7 +139,7 @@ describe("POST /api/v1/admin/features", () => {
         name: "ValidationError",
         message: "O nome da feature possui um formato inválido.",
         action:
-          "Utilize letras minúsculas, números e dois-pontos para separar os níveis (ex.: read:user).",
+          "Utilize letras minúsculas, números, sublinhado e dois-pontos para separar os níveis (ex.: read:user).",
         status_code: 400,
       });
     });

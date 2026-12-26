@@ -40,7 +40,7 @@ async function getUser(providedEmail, providedPassword) {
       new Date(storedUser.timeout_until) > new Date()
     ) {
       throw new TimedOutUserError({
-        message: `Esta conta está suspensa até ${new Date(storedUser.timeout_until).toLocaleString("pt-BR")}.`,
+        message: `Esta conta está suspensa até ${new Date(storedUser.timeout_until).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}.`,
       });
     }
 

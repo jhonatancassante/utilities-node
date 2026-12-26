@@ -111,6 +111,19 @@ describe("models/feature.js", () => {
       ]);
     });
 
+    test("Com sublinhado no nome", async () => {
+      const querySpy = mockQueries([
+        ["SELECT", []],
+        ["INSERT", [existingFeature]],
+      ]);
+
+      await feature.create(createFeatureInput({ name: "read:monthly_report" }));
+
+      expect(getCallsContaining(querySpy, "INSERT")[0].values[0]).toBe(
+        "read:monthly_report",
+      );
+    });
+
     test("Com nome já cadastrado", async () => {
       mockQueries([["SELECT", [{ id: existingFeature.id }]]]);
 

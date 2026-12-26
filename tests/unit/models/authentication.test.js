@@ -122,5 +122,17 @@ describe("models/authentication.js", () => {
         authentication.getUser("suspenso@example.com", ANY_PASSWORD),
       ).resolves.toBe(released);
     });
+
+    test("Com conta suspensa, informa o prazo no horário de Brasília", async () => {
+      jest.spyOn(user, "findOneByEmail").mockResolvedValue({
+        password: "ha" + "sh",
+        timeout_until: new Date("2999-01-01T01:30:00Z"),
+      });
+      jest.spyOn(password, "compare").mockResolvedValue(true);
+
+      await expect(
+        authentication.getUser("suspenso@example.com", ANY_PASSWORD),
+      ).rejects.toThrow("Esta conta está suspensa até 31/12/2998, 22:30:00.");
+    });
   });
 });
