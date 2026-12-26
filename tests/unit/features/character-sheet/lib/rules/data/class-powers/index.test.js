@@ -2,7 +2,6 @@ import {
   classPowers,
   getClassPowers,
 } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { getBaseClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
@@ -26,13 +25,9 @@ describe("features/character-sheet/lib/rules/data/class-powers/index.js", () => 
     test("Com variante que exclui ou acrescenta poderes à classe básica", () => {
       expect(idsOf("druid")).toContain("wild-shape");
       expect(idsOf("hermit")).not.toContain("wild-shape");
-      expect(
-        getClassPowers("hermit").filter(({ requirements }) =>
-          requirements.some((requirement) =>
-            requirement.startsWith("power:wild-shape"),
-          ),
-        ),
-      ).toEqual([]);
+      // Depende de um poder que depende da Forma Selvagem.
+      expect(idsOf("druid")).toContain("elemental-eruption");
+      expect(idsOf("hermit")).not.toContain("elemental-eruption");
       expect(idsOf("necromancer")).toContain("lich-ritual");
       expect(idsOf("arcanist")).not.toContain("lich-ritual");
     });
@@ -47,11 +42,7 @@ describe("features/character-sheet/lib/rules/data/class-powers/index.js", () => 
     test("Pré-requisitos de poder e de magia apontam para ids existentes", () => {
       const spellIds = new Set(spells.map(({ id }) => id));
       const missing = Object.keys(classes).flatMap((classId) => {
-        const ids = new Set([
-          ...idsOf(getBaseClassId(classId, classes)),
-          ...idsOf(classId),
-          ...Object.keys(generalPowers),
-        ]);
+        const ids = new Set([...idsOf(classId), ...Object.keys(generalPowers)]);
         return getClassPowers(classId).flatMap((power) =>
           [
             ...(power.requirements || []).flatMap((requirement) => {

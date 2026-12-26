@@ -1,30 +1,6 @@
-import {
-  getAddablePartners,
-  isPartnerRequirementMet,
-} from "@/features/character-sheet/lib/partner-options.js";
+import { getAddablePartners } from "@/features/character-sheet/lib/partner-options.js";
 
 describe("features/character-sheet/lib/partner-options.js", () => {
-  describe(".isPartnerRequirementMet()", () => {
-    test("Sem requisito, com divindade, classe e status divino", () => {
-      const isMet = (requirement, context = {}) =>
-        isPartnerRequirementMet(
-          { requirement },
-          { deityId: null, classLevels: {}, divineStatus: 0, ...context },
-        );
-
-      expect(isMet(null)).toBe(true);
-      expect(isMet({ deity: "khalmyr" })).toBe(false);
-      expect(isMet({ deity: "khalmyr" }, { deityId: "nimb" })).toBe(false);
-      expect(isMet({ deity: "khalmyr" }, { deityId: "khalmyr" })).toBe(true);
-      expect(isMet({ classId: "druid" })).toBe(false);
-      expect(isMet({ classId: "druid" }, { classLevels: { druid: 1 } })).toBe(
-        true,
-      );
-      expect(isMet({ divineStatus: true })).toBe(false);
-      expect(isMet({ divineStatus: true }, { divineStatus: 1 })).toBe(true);
-    });
-  });
-
   describe(".getAddablePartners()", () => {
     const list = (options) =>
       getAddablePartners({

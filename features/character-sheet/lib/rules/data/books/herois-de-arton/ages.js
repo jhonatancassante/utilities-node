@@ -229,7 +229,7 @@ export const AGE_COMPLICATIONS = Object.freeze(
       "in-my-day",
       "“No Meu Tempo...”",
       "Você se prende a visões idealizadas de um passado que nunca existiu e se torna presa fácil para manipulação. Você sofre –5 em Intuição e Vontade.",
-      { skillBonuses: { intuition: -5, will: -5 } },
+      { skillBonuses: { insight: -5, will: -5 } },
     ],
     [
       "bad-lungs",

@@ -1,3 +1,5 @@
+import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.js";
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import { partnerList } from "@/features/character-sheet/lib/rules/data/partners.js";
 import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
@@ -145,6 +147,7 @@ const SOURCE_LOOKUPS = [
   ["class", sourceMap(classes)],
   ["origin", sourceMap(origins)],
   ["deity", sourceMap(deities)],
+  ["distinction", sourceMap(distinctions)],
   ["power", powerSources],
   ["spell", sourceMap(spells)],
   ["partner", sourceMap(partnerList)],
@@ -175,14 +178,23 @@ function collectReferencedIds(snapshot) {
     draft.versatilityPower,
     draft.deformityPower,
     draft.agePower,
+    draft.fundamentalistPowerId,
+    draft.raceSelections?.generalPower,
+    draft.originSpecialSelections?.combatPower,
+    draft.originSpecialSelections?.tormentaPower,
+    draft.originSpecialSelections?.gameMasterPower,
     ...progression.levels.map((level) => level.power?.id),
   ].filter(Boolean);
 
   return {
     race: [draft.raceId],
     class: [draft.classId, ...progression.levels.map((l) => l.classId)],
-    origin: [draft.originId],
+    origin: [draft.originId].filter(Boolean),
     deity: [draft.deityId].filter(Boolean),
+    distinction: [
+      ...(draft.distinctionIds || []),
+      ...progression.levels.map((level) => level.distinctionId),
+    ].filter(Boolean),
     power: powers,
     partner: (Array.isArray(draft.partners) ? draft.partners : [])
       .map((entry) => entry?.id)
@@ -338,7 +350,12 @@ function validateDraft(draft, errors) {
 
   checkId(errors, raceIds, draft.raceId, "Raça");
   checkId(errors, classIds, draft.classId, "Classe");
-  checkId(errors, originIds, draft.originId, "Origem");
+  // Golens e algumas faixas etárias não têm origem.
+  checkId(errors, originIds, draft.originId, "Origem", {
+    allowEmpty: !(
+      raceAllowsOrigin(draft.raceId) && ageAllowsOrigin(draft.ageBracket)
+    ),
+  });
   checkId(errors, deityIds, draft.deityId, "Divindade", { allowEmpty: true });
   checkId(errors, ageBracketIds, draft.ageBracket, "Faixa etária");
   checkIdList(
@@ -387,9 +404,6 @@ function validateDraft(draft, errors) {
     "versatilitySkills",
     "deformitySkills",
   ].forEach((key) => checkIdList(errors, skillIds, draft[key], "Perícia"));
-  Object.keys(draft.skillSpecializations || {}).forEach((id) =>
-    checkId(errors, skillIds, id, "Perícia"),
-  );
 
   ["originPowers", "deityPowers"].forEach((key) =>
     checkIdList(errors, allPowerIds, draft[key], "Poder"),

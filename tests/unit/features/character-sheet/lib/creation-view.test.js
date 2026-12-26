@@ -76,5 +76,27 @@ describe("features/character-sheet/lib/creation-view.js", () => {
       expect(armorer.name).toBe("Ofício (Armeiro)");
       expect(armorer.score - alchemist.score).toBe(2);
     });
+
+    test("Com a evolução calculada, o bônus do kliren não se repete nos outros Ofícios", () => {
+      const { view } = makeSheetCharacter({
+        raceId: "kliren",
+        flexibleAttributes: [],
+        raceSelections: { vanguardCraftSpecialization: "Armeiro" },
+        versatilitySkills: [],
+        racialSkills: ["craft"],
+        classSkills: ["craft", "perception"],
+        skillSpecializations: {
+          racialSkills: "armeiro",
+          classSkills: "alquimista",
+        },
+        progressionSummary: { skillScores: { craft: 7 } },
+      });
+
+      expect(
+        view.summarySkillRows
+          .filter(({ id }) => id.startsWith("craft-"))
+          .map(({ score }) => score),
+      ).toEqual([9, 7]);
+    });
   });
 });

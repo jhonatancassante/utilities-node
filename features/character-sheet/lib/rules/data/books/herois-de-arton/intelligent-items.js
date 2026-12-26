@@ -105,7 +105,7 @@ const majorRows = [
   [56, 65, { skills: ["diplomacy", "nobility"] }],
   [66, 75, { skills: ["deception", "gambling"] }],
   [76, 80, { skills: ["intimidation", "survival"] }],
-  [81, 90, { skills: ["intuition", "perception"] }],
+  [81, 90, { skills: ["insight", "perception"] }],
   [91, 100, { skills: ["mysticism"] }],
 ];
 // A tabela de menores termina em 90; 91–100 dá +1 em atributo do usuário.

@@ -40,6 +40,8 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
   describe(".getWeaponOptions()", () => {
     test("Com rótulo que não é de arma", () => {
       expect(getWeaponOptions("Gazua")).toEqual([]);
+      expect(getWeaponOptions("Armadura leve")).toEqual([]);
+      expect(getWeaponOptions("Armadilha")).toEqual([]);
     });
 
     test("Com proficiência no rótulo", () => {
@@ -72,6 +74,16 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
 
       expect(proficiencies).toEqual(new Set(["martial", "exotic"]));
     });
+
+    test("Com armas simples ou marciais no rótulo", () => {
+      const proficiencies = new Set(
+        getWeaponOptions("Uma arma simples ou marcial").map(
+          ({ proficiency }) => proficiency,
+        ),
+      );
+
+      expect(proficiencies).toEqual(new Set(["simple", "martial"]));
+    });
   });
 
   describe(".findCatalogItem()", () => {
@@ -94,6 +106,15 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
         type: "ammunition",
         item: { id: "arrows" },
       });
+    });
+
+    test.each([
+      ["Pá (mesmas estatísticas de uma lança)", "spear"],
+      ["Cutelo (mesmas estatísticas de uma foice)", "sickle"],
+      ["Instrumentos de Ofício (carpinteiro)", "craft-tools"],
+      ["Ração de viagem", "travel-ration"],
+    ])("Com o rótulo %s", (label, id) => {
+      expect(findCatalogItem(label)?.item.id).toBe(id);
     });
 
     test("Com item desconhecido", () => {

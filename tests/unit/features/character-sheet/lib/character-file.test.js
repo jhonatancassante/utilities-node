@@ -13,6 +13,7 @@ import {
   draftReducer,
   initialDraft,
 } from "@/features/character-sheet/lib/rules/creation-draft.js";
+import { distinctions } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
 
 function makeState() {
@@ -113,6 +114,18 @@ describe("features/character-sheet/lib/character-file.js", () => {
         "livro-base",
       ]);
       expect(validateSnapshot(snapshot).ok).toBe(true);
+    });
+
+    test("Com distinção e poder da origem vindos de suplementos", () => {
+      const state = makeState();
+      const { sources } = buildCharacterSnapshot({
+        ...state,
+        draft: { ...state.draft, distinctionIds: ["black-hat"] },
+      });
+
+      expect(sources.map(({ id }) => id)).toContain(
+        distinctions["black-hat"].source,
+      );
     });
 
     test("Com chassi de Ameaças de Arton em um golem", () => {
@@ -339,6 +352,41 @@ describe("features/character-sheet/lib/character-file.js", () => {
   });
 
   describe(".validateSnapshot()", () => {
+    test("Com origem vazia, aceita só raça ou idade sem origem", () => {
+      const isValid = (overrides) => {
+        const state = makeState();
+        return validateSnapshot(
+          buildCharacterSnapshot({
+            ...state,
+            draft: { ...state.draft, originId: "", ...overrides },
+          }),
+        ).ok;
+      };
+
+      expect(isValid({ raceId: "golem" })).toBe(true);
+      expect(isValid({ ageBracket: "child" })).toBe(true);
+      expect(isValid({})).toBe(false);
+    });
+
+    test("Com Ofício escolhido em mais de uma fonte de perícias", () => {
+      const state = makeState();
+
+      expect(
+        validateSnapshot(
+          buildCharacterSnapshot({
+            ...state,
+            draft: {
+              ...state.draft,
+              skillSpecializations: {
+                classSkills: ["alchemist"],
+                fixedClassSkills: ["armorer"],
+              },
+            },
+          }),
+        ).errors,
+      ).toEqual([]);
+    });
+
     test("Com versão mais nova, ausente e inválida", () => {
       const base = buildCharacterSnapshot(makeState());
       const errorsOf = (schemaVersion) =>

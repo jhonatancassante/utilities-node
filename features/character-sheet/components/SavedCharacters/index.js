@@ -72,7 +72,7 @@ function SavedCharacters({ saved, currentId, openingId, onOpen, onDelete }) {
       {!saved.isLoading && !saved.error && saved.characters.length === 0 && (
         <p className={styles.muted}>
           Você ainda não salvou nenhum personagem. Crie uma ficha e use
-          &quot;Salvar ficha&quot;.
+          &quot;Salvar&quot;.
         </p>
       )}
 

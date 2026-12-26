@@ -5,10 +5,12 @@ import {
   getPartnerLimit,
   getPowerPartnerBonuses,
   getSacredMountLevel,
+  isPartnerRequirementMet,
   parseAlikunhaChoice,
   resolvePartnerEntries,
   validatePartners,
 } from "@/features/character-sheet/lib/rules/partners.js";
+import { partners } from "@/features/character-sheet/lib/rules/data/partners.js";
 
 describe("features/character-sheet/lib/rules/partners.js", () => {
   describe(".getPartnerLimit()", () => {
@@ -175,6 +177,37 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
           { id: "guardiao", level: "lendario" },
         ]),
       ).toEqual({ defense: 0, savingThrows: 0, skillBonuses: {} });
+    });
+  });
+
+  describe(".isPartnerRequirementMet()", () => {
+    test("Sem requisito, com divindade, classe e status divino", () => {
+      const isMet = (requirement, context = {}) =>
+        isPartnerRequirementMet(
+          { requirement },
+          { deityId: null, classLevels: {}, divineStatus: 0, ...context },
+        );
+
+      expect(isMet(null)).toBe(true);
+      expect(isMet({ deity: "khalmyr" })).toBe(false);
+      expect(isMet({ deity: "khalmyr" }, { deityId: "nimb" })).toBe(false);
+      expect(isMet({ deity: "khalmyr" }, { deityId: "khalmyr" })).toBe(true);
+      expect(isMet({ classId: "druid" })).toBe(false);
+      expect(isMet({ classId: "druid" }, { classLevels: { druid: 1 } })).toBe(
+        true,
+      );
+      expect(isMet({ divineStatus: true })).toBe(false);
+      expect(isMet({ divineStatus: true }, { divineStatus: 1 })).toBe(true);
+    });
+
+    test("Com montaria só para devotos de deuses que têm paladinos", () => {
+      const isMet = (deityId) =>
+        isPartnerRequirementMet(partners.pegaso, { deityId, classLevels: {} });
+
+      expect(isMet(null)).toBe(false);
+      expect(isMet("megalokk")).toBe(false);
+      expect(isMet("khalmyr")).toBe(true);
+      expect(isMet("valkaria")).toBe(true);
     });
   });
 

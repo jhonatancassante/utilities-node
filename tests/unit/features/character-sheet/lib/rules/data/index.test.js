@@ -1,3 +1,9 @@
+import { AGE_COMPLICATIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.js";
+import { heroesArtifacts } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/artifacts.js";
+import {
+  intelligentItemMajorPowers,
+  intelligentItemMinorPowers,
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/intelligent-items.js";
 import {
   ammunition,
   armors,
@@ -72,6 +78,21 @@ describe("features/character-sheet/lib/rules/data/index.js", () => {
   });
 
   describe("skills", () => {
+    test("Bônus de idade, artefatos e itens inteligentes citam perícias existentes", () => {
+      const cited = [
+        ...[...AGE_COMPLICATIONS, ...heroesArtifacts].flatMap(
+          ({ skillBonuses }) => Object.keys(skillBonuses || {}),
+        ),
+        ...[
+          ...intelligentItemMinorPowers,
+          ...intelligentItemMajorPowers,
+        ].flatMap(({ skills: ids }) => ids || []),
+      ];
+
+      expect(cited.length).toBeGreaterThan(0);
+      expect(cited.filter((id) => !(id in skills))).toEqual([]);
+    });
+
     test("Com a chave igual ao id de cada entrada", () => {
       expect(idsOf(Object.values(skills))).toEqual(Object.keys(skills));
     });

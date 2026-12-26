@@ -235,7 +235,6 @@ export const classVariantDefinitions = [
       "improved-wild-shape",
       "superior-wild-shape",
     ],
-    excludeDependentsOf: ["wild-shape"],
   }),
   variant("innovator", "warrior", "Inovador", 30, {
     trainedSkills: {

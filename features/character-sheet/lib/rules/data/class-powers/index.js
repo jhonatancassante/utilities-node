@@ -92,16 +92,24 @@ const lichRitual = {
 // não pode escolher e os que dependem deles.
 function variantPowers(definition) {
   const excluded = new Set(definition.excludedPowerIds || []);
-  const dependsOnExcluded = (power) =>
-    (power.requirements || []).some((requirement) =>
-      (definition.excludeDependentsOf || []).some((id) =>
-        requirement.startsWith(`power:${id}`),
-      ),
+  const isUnavailable = ({ id, requirements = [] }) =>
+    excluded.has(id) ||
+    requirements.some(
+      (requirement) =>
+        requirement.startsWith("power:") &&
+        requirement
+          .slice("power:".length)
+          .split("-or-")
+          .every((powerId) => excluded.has(powerId)),
     );
 
-  const powers = baseClassPowers[definition.baseClassId]
-    .filter((power) => !excluded.has(power.id) && !dependsOnExcluded(power))
-    .map((power) => ({ ...power }));
+  let powers = baseClassPowers[definition.baseClassId];
+  // Em cadeia: quem depende de um poder excluído também sai.
+  while (powers.some(isUnavailable)) {
+    powers.filter(isUnavailable).forEach(({ id }) => excluded.add(id));
+    powers = powers.filter(({ id }) => !excluded.has(id));
+  }
+  powers = powers.map((power) => ({ ...power }));
 
   return definition.id === "necromancer"
     ? [...powers, { ...lichRitual, description: lichRitual.effectDescription }]
