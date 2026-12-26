@@ -116,6 +116,11 @@ export const threatsOfArtonRaceFeatureDescriptions = Object.freeze({
   },
 
   // Harpia
+  "harpy-vulture-wings": {
+    name: "Asas de Abutre",
+    description:
+      "Você tem asas no lugar dos braços. Paira a 1,5 m do chão com deslocamento 12 m, ignora terreno difícil e é imune a dano por queda enquanto estiver consciente. Sem armadura pesada, pode gastar 1 PM por rodada para voar a 12 m.",
+  },
   "harpy-dungeon-spawn": {
     name: "Cria de Masmorra",
     description:
@@ -128,7 +133,7 @@ export const threatsOfArtonRaceFeatureDescriptions = Object.freeze({
   },
   "harpy-raptor-feet": {
     name: "Pés Rapinantes",
-    description: FEET_CLAWS,
+    description: FEET_CLAWS.replace("(ou mãos)", "(que também servem de mãos)"),
   },
 
   // Hobgoblin
@@ -371,7 +376,7 @@ export const threatsOfArtonRaceFeatureDescriptions = Object.freeze({
   "tabrachi-tonguelash": {
     name: "Linguarudo",
     description:
-      "Sua língua é uma arma natural (1d6, crítico x2, impacto) que ataca inimigos a até 3 m. Ela fornece +2 em testes para desarmar e derrubar. Uma vez por rodada, depois de atacar com outra arma, gaste 1 PM para um ataque extra com a língua.",
+      "Sua língua é uma arma natural versátil (1d4, crítico x2, impacto) que ataca inimigos a até 3 m. Ela fornece +2 em testes para desarmar e derrubar. Uma vez por rodada, depois de atacar com outra arma, gaste 1 PM para um ataque extra com a língua.",
   },
   "tabrachi-leaper": {
     name: "Saltador",
@@ -499,7 +504,7 @@ export const threatsOfArtonRaceFeatureDescriptions = Object.freeze({
     description: `Você possui uma arma natural de mordida (1d6, crítico x2, perfuração). ${NATURAL_WEAPON_EXTRA}`,
   },
   "moreau-fox-run": {
-    name: "Agarre-se Se Puder",
+    name: "Agarra-me Se Puderes",
     description:
       "Seu deslocamento é 12 m (em vez de 9 m) e você tem visão na penumbra.",
   },
@@ -614,6 +619,6 @@ export const threatsOfArtonRaceFeatureDescriptions = Object.freeze({
   },
   "moreau-bear-bite": {
     name: "Mordida",
-    description: `Você possui uma arma natural de mordida (1d6, crítico x2, perfuração). ${NATURAL_WEAPON_EXTRA}`,
+    description: `Você possui uma arma natural de mordida (1d8, crítico x2, perfuração). ${NATURAL_WEAPON_EXTRA}`,
   },
 });

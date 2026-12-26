@@ -105,10 +105,10 @@ function buildAttacks({ equipmentItems, skillRows }) {
     .filter(Boolean);
 }
 
-function buildProficiencies(classLevels) {
-  const ids = new Set(["simple-weapons"]);
+function buildProficiencies({ classLevels = {}, proficiencies = [] } = {}) {
+  const ids = new Set(["simple-weapons", ...proficiencies]);
 
-  Object.keys(classLevels || {}).forEach((classId) =>
+  Object.keys(classLevels).forEach((classId) =>
     (classes[classId]?.proficiencies || []).forEach((id) => ids.add(id)),
   );
 
@@ -155,7 +155,7 @@ export function buildCharacterPdfModel(character) {
       equipmentItems: draft.equipment?.items,
       skillRows,
     }),
-    proficiencies: buildProficiencies(progressionSummary?.classLevels),
+    proficiencies: buildProficiencies(progressionSummary || {}),
     skills: skillRows,
     powerGroups: [
       { label: "Habilidades raciais", entries: sheet.powerGroups.racial },

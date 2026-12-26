@@ -238,7 +238,7 @@ export const atlasOrigins = Object.freeze(
     origin("cosmopolita", "Cosmopolita", ["Valkaria"], 472, {
       choice: "generalPower",
       benefit:
-        "Você recebe um poder geral cujos requisitos cumpra. Uma vez por aventura, após concluir um descanso (oito horas de sono), pode trocar esse poder por outro. (Poderes de classe só podem ser escolhidos com pelo menos dois níveis na classe.)",
+        "Você recebe um poder geral cujos requisitos cumpra, exceto poderes concedidos ou da Tormenta. Uma vez por aventura, após concluir um descanso (oito horas de sono), pode trocar esse poder por outro. (Poderes de classe só podem ser escolhidos com pelo menos dois níveis na classe.)",
       items: [
         item("Equipamento de viagem"),
         item("Traje de viajante"),

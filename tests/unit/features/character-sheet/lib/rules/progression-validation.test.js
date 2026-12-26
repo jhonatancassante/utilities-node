@@ -219,6 +219,17 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
       ]);
     });
 
+    test("Vassalo só recebe armaduras pesadas no 3º nível", () => {
+      const proficienciesAt = (level) =>
+        validateCharacterProgression({
+          levels: Array.from({ length: level }, () => ({ classId: "vassal" })),
+          proficiencies: ["martial-weapons", "shields"],
+        }).proficiencies;
+
+      expect(proficienciesAt(2)).not.toContain("heavy-armor");
+      expect(proficienciesAt(3)).toContain("heavy-armor");
+    });
+
     test("Exige dois poderes concedidos quando a progressão inclui Abençoado do Paladino", () => {
       const result = validateCharacterProgression({
         levels: [{ classId: "warrior" }, { classId: "paladin" }],

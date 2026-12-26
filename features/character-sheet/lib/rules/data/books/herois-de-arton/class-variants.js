@@ -287,6 +287,9 @@ export const classVariantDefinitions = [
       ],
     },
     proficiencies: ["shields"],
+    // Não recebe armas simples nem armaduras leves, comuns às outras classes.
+    proficiencyLabel:
+      "Escudos, adaga, azagaia, clava, funda, lança, machadinha e tacape",
     featuresByLevel: {
       1: ["rage-2", "grunts", "stone-axe-weapons", "skin-loincloth"],
       2: ["primitive-rage"],
@@ -515,6 +518,9 @@ export const classVariantDefinitions = [
       ],
     },
     trainedSkillsFrom: "knight",
+    proficiencies: ["martial-weapons", "shields"],
+    // Escudeiro Aprendiz (p. 42).
+    proficienciesByLevel: { 3: ["heavy-armor"] },
     classPowerLevels: [2, 4, 6, 7, 12, 14, 16, 18],
     featuresByLevel: {
       1: ["bulwark-2", "code-of-honor", "young-page", "suzerain"],

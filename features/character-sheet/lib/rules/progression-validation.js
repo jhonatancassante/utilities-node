@@ -706,6 +706,11 @@ export function validateCharacterProgression({
 
     classLevels[entry.classId] = (classLevels[entry.classId] || 0) + 1;
     const classLevel = classLevels[entry.classId];
+    effectiveProficiencies.push(
+      ...(
+        classes[entry.classId]?.proficienciesByLevel?.[classLevel] || []
+      ).filter((id) => !effectiveProficiencies.includes(id)),
+    );
 
     if (characterLevel > 20) {
       continue;
