@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
+import useSWR from "swr";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
+import requestAPI from "@/lib/client/api.js";
 import { readCsvFile } from "@/lib/client/csv-import.js";
 import { parsePropertiesCsv } from "@/lib/client/real-estate-property-csv.js";
 import getGroupingIssues from "@/lib/client/real-estate-property-grouping.js";
@@ -20,11 +22,28 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [encoding, setEncoding] = useState("UTF-8");
   const [delimiter, setDelimiter] = useState(";");
-  const [isUpdated, setIsUpdated] = useState(false);
+  // `null` enquanto a pessoa não escolhe: vale o padrão do ano informado.
+  const [updatedChoice, setUpdatedChoice] = useState(null);
   const [records, setRecords] = useState(null);
   const [groupingIssues, setGroupingIssues] = useState([]);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(null);
+
+  const {
+    data: registry,
+    isLoading: isLoadingRegistry,
+    mutate: reloadRegistry,
+  } = useSWR(
+    /^\d{4}$/.test(year)
+      ? `/api/v1/admin/real-estate-properties?annual=true&year=${year}&page_size=1`
+      : null,
+    requestAPI,
+    { revalidateOnFocus: false, shouldRetryOnError: false },
+  );
+  const isUpdated = updatedChoice ?? registry?.total > 0;
+  // Mesma regra do servidor, que decide de fato (models/real-estate-property.js).
+  const isNewExercise =
+    registry?.years.every((existing) => existing < Number(year)) ?? false;
 
   useEffect(() => {
     let active = true;
@@ -35,7 +54,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
         }
         setRecords(draft);
         setYear(String(draft[0]?.year ?? new Date().getFullYear()));
-        setIsUpdated(!draft[0]?.annual);
+        setUpdatedChoice(!draft[0]?.annual);
         setGroupingIssues(getGroupingIssues(draft));
       })
       .catch(() => {
@@ -90,6 +109,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
         annual: !isUpdated,
       });
       setRecords(parsed);
+      setUpdatedChoice(isUpdated);
       setGroupingIssues(getGroupingIssues(parsed));
       setProgress(null);
       setError("");
@@ -124,6 +144,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
             value={year}
             onChange={(event) => {
               setYear(event.target.value);
+              setUpdatedChoice(null);
               resetPreview();
             }}
             required
@@ -134,11 +155,17 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
           <Switch
             checked={isUpdated}
             onChange={(event) => {
-              setIsUpdated(event.target.checked);
+              setUpdatedChoice(event.target.checked);
               resetPreview();
             }}
           />
         </label>
+        {isNewExercise && (
+          <p className={styles.newExercise} role="status">
+            O exercício {year} ainda não existe no cadastro. O arquivo será
+            lançado no anual e no atualizado de uma só vez.
+          </p>
+        )}
       </div>
       <div className={styles.fileField}>
         <span className={shared.label}>Arquivo CSV *</span>
@@ -215,7 +242,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
           variant="outline"
           icon="fa-eye"
           onClick={handleReadFile}
-          disabled={!file || isSaving || !year.trim()}
+          disabled={!file || isSaving || !year.trim() || isLoadingRegistry}
         >
           Ler e validar CSV
         </Button>
@@ -239,6 +266,8 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
               if (succeeded) {
                 setFile(null);
                 resetPreview();
+                setUpdatedChoice(null);
+                await reloadRegistry();
               }
             }}
             disabled={isSaving}
@@ -276,7 +305,12 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
           <div className={styles.previewHeading}>
             <strong>{records.length} imóvel(is) lidos.</strong>
             <span>
-              Ano: {year} · Atualizado: {isUpdated ? "Sim" : "Não"}
+              Ano: {year} · Cadastro:{" "}
+              {isNewExercise
+                ? "anual e atualizado"
+                : isUpdated
+                  ? "atualizado"
+                  : "anual"}
             </span>
           </div>
           {groupingIssues.length > 0 ? (
