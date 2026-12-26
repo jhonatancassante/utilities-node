@@ -98,5 +98,21 @@ describe("features/character-sheet/lib/creation-view.js", () => {
           .map(({ score }) => score),
       ).toEqual([9, 7]);
     });
+
+    test("A carga e o deslocamento vêm da evolução e, sem ela, da criação", () => {
+      const { view, validation } = makeSheetCharacter();
+      const progressionSummary = {
+        equipmentLoad: { carryingCapacity: 24, useWarnings: [] },
+        stats: { movement: { land: 12 } },
+      };
+      const { view: evolved } = makeSheetCharacter({ progressionSummary });
+
+      expect(view.summaryEquipmentLoad).toBe(validation.equipmentLoad);
+      expect(view.summaryMovement).toBe(validation.derivedStats.movement);
+      expect(evolved.summaryEquipmentLoad).toBe(
+        progressionSummary.equipmentLoad,
+      );
+      expect(evolved.summaryMovement).toBe(progressionSummary.stats.movement);
+    });
   });
 });

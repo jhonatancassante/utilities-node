@@ -27,9 +27,13 @@ export const CHOOSABLE_PROFICIENCIES = Object.freeze([
  * leves), que o Machado de Pedra não recebe.
  */
 export function withCommonProficiencies(base = []) {
-  return base.includes("stone-axe-weapons")
-    ? base
-    : [...new Set(["simple-weapons", "light-armor", ...base])];
+  return [
+    ...new Set(
+      base.includes("stone-axe-weapons")
+        ? base
+        : ["simple-weapons", "light-armor", ...base],
+    ),
+  ];
 }
 
 export function getChoosableProficiencies(owned = []) {

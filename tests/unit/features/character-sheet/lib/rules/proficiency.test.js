@@ -6,6 +6,7 @@ import {
   getChoosableProficiencies,
   isArmorProficient,
   isWeaponProficient,
+  withCommonProficiencies,
 } from "@/features/character-sheet/lib/rules/proficiency.js";
 
 const weapon = (id) => weapons.find((entry) => entry.id === id);
@@ -140,6 +141,20 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
 
       expect(isWeaponProficient(weapon("longsword"), learned)).toBe(true);
       expect(isWeaponProficient(weapon("mace"), learned)).toBe(false);
+    });
+  });
+
+  describe(".withCommonProficiencies()", () => {
+    test("Soma as comuns a todas as classes, menos ao Machado de Pedra, sem repetir", () => {
+      expect(withCommonProficiencies(["shields"])).toEqual([
+        "simple-weapons",
+        "light-armor",
+        "shields",
+      ]);
+      // O segundo "shields" vem de origens como Legionário.
+      expect(
+        withCommonProficiencies(["shields", "stone-axe-weapons", "shields"]),
+      ).toEqual(["shields", "stone-axe-weapons"]);
     });
   });
 

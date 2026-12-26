@@ -7,13 +7,14 @@ import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import styles from "./index.module.css";
 
 function CharacterSummary({ character }) {
-  const { draft, view, validation, selectedRace, selectedDeity } = character;
+  const { draft, view, selectedRace, selectedDeity } = character;
   const {
     raceFeatureNames,
     summaryAttributes,
     summaryHitPoints,
     summaryMana,
     summaryDefense,
+    summaryEquipmentLoad,
     summaryLevel,
     summaryClassLabel,
     summarySkillRows,
@@ -45,8 +46,8 @@ function CharacterSummary({ character }) {
           <div>
             <span>Carga</span>
             <strong>
-              {validation.equipmentLoad
-                ? `${validation.equipmentLoad.carriedSpaces}/${validation.equipmentLoad.carryingCapacity}`
+              {summaryEquipmentLoad
+                ? `${summaryEquipmentLoad.carriedSpaces}/${summaryEquipmentLoad.carryingCapacity}`
                 : "—"}
             </strong>
           </div>

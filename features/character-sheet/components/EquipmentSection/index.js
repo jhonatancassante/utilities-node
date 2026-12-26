@@ -10,8 +10,14 @@ import SheetSection, {
 import styles from "./index.module.css";
 
 function EquipmentSection({ character, level, editing = false }) {
-  const { draft, actions, validation, initialMoneyState, originMoneyBonus } =
-    character;
+  const {
+    draft,
+    actions,
+    validation,
+    view,
+    initialMoneyState,
+    originMoneyBonus,
+  } = character;
   // Na criação a evolução ainda está no 1º nível; o nível que vale é o inicial
   // escolhido (mais os extras da idade). Ao editar, vale o nível registrado.
   const characterLevel =
@@ -41,8 +47,8 @@ function EquipmentSection({ character, level, editing = false }) {
         originMoneyBonus={originMoneyBonus}
         classId={draft.classId}
         originId={draft.originId}
-        summary={validation.equipmentLoad}
-        movement={validation.derivedStats?.movement}
+        summary={view.summaryEquipmentLoad}
+        movement={view.summaryMovement}
         trainedSkillIds={validation.trainedSkills}
       />
       <SheetSubSection>

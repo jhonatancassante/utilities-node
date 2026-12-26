@@ -1066,8 +1066,7 @@ export function buildSheetView(character) {
   const { draft, validation, progressionSummary, view, selectedRace } =
     character;
   const stats = progressionSummary?.stats ?? validation.derivedStats;
-  const equipmentLoad =
-    progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
+  const equipmentLoad = view.summaryEquipmentLoad;
 
   const characterLevel = Math.max(
     1,

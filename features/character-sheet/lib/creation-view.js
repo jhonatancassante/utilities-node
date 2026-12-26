@@ -359,6 +359,10 @@ export function buildCreationView({
   const summaryMana =
     progressionSummary?.stats?.maximumMana ??
     validation.derivedStats?.maximumMana;
+  const summaryEquipmentLoad =
+    progressionSummary?.equipmentLoad ?? validation.equipmentLoad;
+  const summaryMovement =
+    progressionSummary?.stats?.movement ?? validation.derivedStats?.movement;
   const summaryDefense =
     progressionSummary?.stats?.defense ?? validation.derivedStats?.defense;
   const summaryLevel = progressionSummary?.characterLevel || 1;
@@ -438,6 +442,8 @@ export function buildCreationView({
     summaryHitPoints,
     summaryMana,
     summaryDefense,
+    summaryEquipmentLoad,
+    summaryMovement,
     summaryLevel,
     summaryClassLabel,
     summarySkillRows,
