@@ -54,7 +54,6 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `GET`    | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `read:real_estate_property`                                             |
 | `PATCH`  | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `update:real_estate_property`                                           |
 | `DELETE` | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `delete:real_estate_property`                                           |
-| `POST`   | `/api/v1/admin/real-estate-properties/bulk`                       | Feature `create:real_estate_property`; corpo `{ records }`                      |
 | `DELETE` | `/api/v1/admin/real-estate-properties/bulk`                       | Feature `delete:real_estate_property`; corpo `{ ids }`                          |
 | `POST`   | `/api/v1/admin/real-estate-properties/bulk/imports`               | Feature `create:real_estate_property`; abre uma importação em lotes             |
 | `POST`   | `/api/v1/admin/real-estate-properties/bulk/imports/{id}/chunks`   | Feature `create:real_estate_property`; envia um lote                            |
@@ -75,6 +74,7 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `GET`    | `/api/v1/usage/summary`                                           | Público; números agregados exibidos na página inicial                           |
 | `GET`    | `/api/v1/admin/usage?days=30&kind=tool&slug=qr-code`              | Feature `read:usage`; detalhamento de uso por período, ferramenta e dia         |
 | `PATCH`  | `/api/v1/activations/{token_id}`                                  | Feature `read:activation_token`                                                 |
+| `PATCH`  | `/api/v1/email-changes/{token_id}`                                | Público; a posse do link enviado ao novo e-mail é a autorização                 |
 | `GET`    | `/api/v1/entertainment/pokemon-pocket/sets`                       | Feature `read:pocket_collection`                                                |
 | `GET`    | `/api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards`        | Feature `read:pocket_collection`                                                |
 | `PATCH`  | `/api/v1/entertainment/pokemon-pocket/cards/{card_id}`            | Feature `update:pocket_collection`                                              |
@@ -114,6 +114,7 @@ Os erros seguem o formato:
 | `409`  | `ConflictError`         | Operação incompatível em andamento                        |
 | `404`  | `NotFoundError`         | Usuário ou token não encontrado, expirado ou já utilizado |
 | `405`  | `MethodNotAllowedError` | Método não aceito; a resposta informa `Allow`             |
+| `429`  | `QuotaExceededError`    | Limite de tentativas ou cota atingida; veja `Retry-After` |
 | `500`  | `InternalServerError`   | Falha inesperada; detalhes ficam no log                   |
 
 O controller limpa o cookie `session_id` em qualquer resposta `401`. O cookie inválido ou expirado é tolerado e removido em `POST /api/v1/sessions`, `POST /api/v1/users`, `PATCH /api/v1/activations/{token_id}` e `GET /api/v1/status`; nessas operações, a requisição continua como visitante anônimo. Nas demais rotas, um cookie inválido pode resultar em `401`. Em particular, `DELETE /api/v1/sessions` continua exigindo uma sessão válida, mesmo que use o middleware tolerante antes de executar o handler. As respostas que definem ou removem o cookie também usam `Cache-Control: no-store, no-cache, max-age=0, must-revalidate`.
@@ -174,7 +175,6 @@ O cadastro cria um token de ativação e envia um e-mail com o link corresponden
 {
   "id": "5c5b0c0e-2f6e-4a39-9a4a-0d0d9d0a6f10",
   "username": "jhow",
-  "features": ["read:activation_token"],
   "created_at": "2026-11-16T13:06:00.000Z",
   "updated_at": "2026-11-16T13:06:00.000Z"
 }
@@ -186,9 +186,9 @@ Respostas relevantes: `201` criado; `400` dados obrigatórios ausentes, username
 
 Os endpoints administrativos de consulta exigem uma sessão válida e a feature `read:user:others`. A edição de dados gerais exige `update:user:others`. A alteração do campo `features` exige `update:user:features` e `read:user:others`; quando a mesma requisição altera dados gerais e features, exige também `update:user:others`. O banimento, o desbanimento e o gerenciamento de timeout são operações separadas: exigem `update:user:status` e `read:user:others`. A autorização é sempre verificada no servidor; ocultar controles na interface não substitui essa validação.
 
-### `GET /api/v1/admin/users?search=...`
+### `GET /api/v1/admin/users`
 
-Pesquisa usuários por trecho do nome de usuário ou do e-mail, sem diferenciar maiúsculas de minúsculas. O parâmetro `search` é obrigatório e deve conter ao menos dois caracteres. Retorna até 10 resultados com `id`, `username`, `email`, `features`, `banned_at`, `timeout_until`, `created_at` e `updated_at`; pode incluir a própria conta do administrador e nunca inclui o hash de senha.
+Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) com `id`, `username`, `name`, `email`, `features`, `privileged_features`, `banned_at`, `timeout_until`, `created_at` e `updated_at`. A pesquisa procura no nome de usuário, no nome e no e-mail. Nunca inclui o hash de senha.
 
 ### `GET /api/v1/admin/users/{username}`
 
@@ -218,7 +218,7 @@ Remove a foto de perfil do usuário. Exige simultaneamente `update:user:others` 
 
 ### `GET /api/v1/admin/audit/banned`
 
-Exige sessão válida e `read:audit`. Retorna os eventos em ordem cronológica decrescente, com snapshots do usuário e do responsável pela ação quando disponíveis, data de criação da conta, data do evento e situação atual. Eventos anteriores à implantação da auditoria podem não identificar o responsável. A resposta usa `Cache-Control: no-store` e a saída é filtrada para expor somente os campos previstos. Os snapshots preservam o histórico mesmo após a exclusão da conta.
+Exige sessão válida e `read:audit`. Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) em ordem cronológica decrescente, com snapshots do usuário e do responsável pela ação quando disponíveis, data de criação da conta, data do evento e situação atual. Eventos anteriores à implantação da auditoria podem não identificar o responsável. A resposta usa `Cache-Control: no-store` e a saída é filtrada para expor somente os campos previstos. Os snapshots preservam o histórico mesmo após a exclusão da conta.
 
 ### `GET /api/v1/admin/audit/migrations`
 
@@ -234,7 +234,7 @@ Exige `read:activation_token`. O identificador é o UUID enviado no link por e-m
 - Token de conta que já foi ativada resulta em `403`.
 - Em caso de sucesso, responde `200` com os dados do token de ativação, incluindo `used_at`.
 
-A ativação substitui as permissões iniciais da conta por `create:session`, `read:session` e `update:user`.
+A ativação substitui as permissões iniciais da conta pelas de `ACTIVE_USER_FEATURES` (`configs/features.js`): sessão, dados próprios, coleção do Pokémon TCG Pocket e personagens.
 
 ## Uso do site
 
@@ -262,11 +262,11 @@ Exige login. Os dados do catálogo vêm do PocketDecks (JSON estático no GitHub
 
 ### `GET /api/v1/entertainment/pokemon-pocket/sets`
 
-Exige `read:pocket_collection`. Lista as coleções (`id`, `name`, `card_total`, `release_date`, `boosters`) com `collected_count`, a quantidade de cartas que o usuário já marcou. O catálogo é atualizado a cada 1 dia. Se o PocketDecks estiver indisponível, responde `503`.
+Exige `read:pocket_collection`. Lista as coleções (`id`, `name`, `card_total`, `release_date`, `boosters`) com `collected_count`, a quantidade de cartas que o usuário já marcou. O catálogo é atualizado a cada 1 dia. Se o PocketDecks estiver indisponível, devolve o que já está salvo; só responde erro quando ainda não há dados.
 
 ### `GET /api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards`
 
-Exige `read:pocket_collection`. Devolve `{ set, cards }`. Cada carta traz `id` (ex.: `a1-001`), `set_id`, `local_id`, `name`, `image` (URL completa), `rarity`, `boosters`, `collected` e `collected_at`. Na primeira consulta de uma coleção (e depois a cada 1 dia), sincroniza com o PocketDecks em uma única requisição. Coleção inexistente ou código inválido responde `404`.
+Exige `read:pocket_collection`. Devolve `{ set, cards }`. Cada carta traz `id` (ex.: `a1-001`), `set_id`, `local_id`, `name`, `image` (URL completa), `rarity`, `boosters`, `collected` e `collected_at`. Na primeira consulta de uma coleção (e depois a cada 1 dia), sincroniza com o PocketDecks em uma única requisição. Cartas que saíram do catálogo são removidas, menos as que alguém marcou. Coleção inexistente ou código inválido responde `404`.
 
 ### `PATCH /api/v1/entertainment/pokemon-pocket/cards/{card_id}`
 
@@ -307,7 +307,7 @@ Exige `update:password_reset`. Recebe `{ "password": "..." }`.
 
 ## `GET /api/v1/users/{username}`
 
-Consulta um usuário sem diferenciar maiúsculas de minúsculas. A rota é pública, mas a resposta é filtrada: inclui `id`, `username`, `features`, `created_at` e `updated_at`. Não inclui e-mail nem hash de senha.
+Consulta um usuário sem diferenciar maiúsculas de minúsculas. A rota é pública, mas a resposta é filtrada: inclui `id`, `username`, `name`, `created_at` e `updated_at` (e cargo e foto, quando houver). `features` só aparece para o próprio usuário. Não inclui e-mail nem hash de senha.
 
 Respostas: `200` encontrado; `404` usuário inexistente.
 
@@ -317,17 +317,24 @@ Exige `update:user`. O usuário pode atualizar a própria conta; para alterar ou
 
 O corpo deve ser um objeto JSON e aceita os campos `username`, `email`, `password` e o campo opcional `profile_photo` (Data URL de imagem JPEG, PNG ou WebP estática, até 2 MB, dimensões de 128 a 2048 pixels por lado):
 
+Na própria conta, `email` e `password` exigem também `current_password`. Trocar a senha encerra as outras sessões. O novo e-mail não é gravado na hora: a API envia um link de confirmação para ele (veja `PATCH /api/v1/email-changes/{token_id}`). Para trocar e-mail ou senha de outra conta, é preciso ter todas as features privilegiadas dela.
+
 ```json
 {
   "email": "novo@example.com",
   "username": "novo-nome",
-  "password": "nova-senha"
+  "password": "nova-senha",
+  "current_password": "senha-atual"
 }
 ```
 
 Campos protegidos ou desconhecidos (como `id`, `features` e `created_at`) fazem a requisição inteira ser rejeitada com `400 ValidationError`; eles não são ignorados. Corpos que não sejam objetos JSON também retornam `400`. Os campos não enviados permanecem inalterados. A senha, quando enviada, é novamente processada com HMAC e bcrypt. A resposta `200` usa a representação pública do usuário e não expõe e-mail nem hash.
 
 Respostas: `200` atualizado; `400` validação ou duplicidade; `403` permissão insuficiente; `404` usuário inexistente.
+
+## `PATCH /api/v1/email-changes/{token_id}`
+
+Confirma a troca de e-mail pedida em `PATCH /api/v1/users/{username}`. Não exige login nem corpo: quem recebeu o link no novo endereço está autorizado. Responde `200` com `{ "confirmed": true }`; link inexistente, expirado ou já utilizado responde `404`.
 
 ## `POST /api/v1/sessions`
 
@@ -370,7 +377,19 @@ A cada consulta, renova a sessão para mais 30 dias, reenvia o cookie e aplica c
 
 ## Administração de cadastros e certidões
 
-Os módulos abaixo seguem o mesmo padrão: listas completas (sem paginação no servidor; a interface pagina e ordena no cliente), `201` na criação, `200` na consulta, edição e exclusão, e **exclusão lógica** (`deleted_at`). Toda resposta passa por `authorization.filterOutput`, que não expõe `deleted_at`. Erros de validação respondem `400`, registros inexistentes `404`.
+Os módulos abaixo seguem o mesmo padrão: features, cargos e valores venais devolvem a lista completa (são poucos registros), imóveis e certidões são [paginados](#listagens-paginadas), `201` na criação, `200` na consulta, edição e exclusão, e **exclusão lógica** (`deleted_at`). Toda resposta passa por `authorization.filterOutput`, que não expõe `deleted_at`. Erros de validação respondem `400`, registros inexistentes `404`.
+
+### Listagens paginadas
+
+`GET /admin/users`, `GET /admin/audit/banned`, `GET /admin/real-estate-properties` e `GET /certificates` devolvem `{ records, total, page }`. Parâmetros, todos opcionais:
+
+| Parâmetro           | Significado                                                      |
+| ------------------- | ---------------------------------------------------------------- |
+| `page`, `page_size` | Página (padrão 1) e registros por página (padrão 10, até 500)    |
+| `search`            | Trecho a procurar, sem diferenciar maiúsculas nem acentos        |
+| `sort`, `direction` | Coluna e sentido (`asc` ou `desc`); coluna desconhecida dá `400` |
+
+Se a página pedida não existir mais, a API devolve a última e informa qual em `page`. Os filtros próprios de cada lista estão no [openapi.yaml](openapi.yaml).
 
 ### Features (`/admin/features`)
 
@@ -386,11 +405,11 @@ Valores por ano (`year`, `decree`, setores, tipo e padrão construtivo, limpeza,
 
 ### Imóveis (`/admin/real-estate-properties`)
 
-Cadastro de imóveis por ano. `POST /bulk` e `DELETE /bulk` operam em vários registros (`{ "records": [...] }` e `{ "ids": [...] }`). Para arquivos grandes há a **importação em lotes temporários**: `POST /bulk/imports` (`{ totalRecords, totalChunks }`, até 1000 lotes) abre a importação; `POST /bulk/imports/{id}/chunks` envia cada lote (`{ chunkIndex, records }`, até 1 MB por lote); `POST /bulk/imports/{id}/finalize` (`{ overwriteExisting }`) grava tudo em uma transação; `DELETE /bulk/imports/{id}` cancela. Importações expiram e pertencem a quem as abriu.
+Cadastro de imóveis por ano. `DELETE /bulk` exclui vários (`{ "ids": [...] }`). Para gravar vários há a **importação em lotes temporários**: `POST /bulk/imports` (`{ totalRecords, totalChunks }`, até 1000 lotes) abre a importação; `POST /bulk/imports/{id}/chunks` envia cada lote (`{ chunkIndex, records }`, até 1 MB por lote); `POST /bulk/imports/{id}/finalize` (`{ overwriteExisting }`) grava tudo em uma transação; `DELETE /bulk/imports/{id}` cancela. Importações expiram e pertencem a quem as abriu. Se a importação for substituir registros existentes, `finalize` responde `409` até receber `overwriteExisting: true`; no cadastro atualizado (`annual: false`), a substituição vale para o cadastro inteiro.
 
 ### Certidões (`/certificates`)
 
-`POST /certificates/calculate` calcula o valor venal (terreno e construção) para um imóvel e ano sem gravar nada; `POST /certificates` calcula e grava a certidão, guardando o emissor (`issuer_name`, `issuer_position`). A alteração exige `update:certificate` ou `update:certificate:others`. `DELETE /certificates/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs únicos) e responde `404` se algum não existir ou já tiver sido excluído.
+`POST /certificates/calculate` calcula o valor venal (terreno e construção) para um imóvel e ano sem gravar nada; `POST /certificates` calcula e grava a certidão, guardando o emissor (`issuer_name`, `issuer_position`). A alteração exige `update:certificate` ou `update:certificate:others` e só aceita os campos de texto da certidão (requerente, finalidade, protocolo, observações e validade); os dados do imóvel e os valores calculados não mudam depois da emissão. `DELETE /certificates/bulk` recebe `{ "ids": [...] }` (de 1 a 500 IDs únicos) e responde `404` se algum não existir ou já tiver sido excluído.
 
 ### Criador de Aventuras de Magic
 
@@ -398,7 +417,7 @@ Cadastro de imóveis por ano. `POST /bulk` e `DELETE /bulk` operam em vários re
 
 ## Limitações conhecidas e observações de segurança
 
-- Não há _rate limiting_ para tentativas de login.
+- O limite de tentativas é por IP (veja [Autenticação](../autenticacao.md#limite-de-tentativas)); não há captcha.
 - A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.js`; não há verificação de vazamento em bases de senhas comprometidas.
 - No cadastro, o e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
 - Um JSON sintaticamente inválido pode ser rejeitado pelo parser de corpo do Next.js antes de chegar ao controller; nesse caso, a resposta `400` pode não usar o envelope JSON padronizado da API.

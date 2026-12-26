@@ -58,7 +58,7 @@ Os endpoints usam `next-connect` por meio de `infra/controller.js`. Cada rota de
 | `models/password-reset.js`                                                             | Tokens e e-mail de recuperação de senha                                              |
 | `models/pocket-collection.js`                                                          | Catálogo do Pokémon TCG Pocket (PocketDecks) e cartas obtidas por usuário            |
 | `models/certificate.js`, `real-estate-property.js`, `assessed-value.js`, `position.js` | Certidões, imóveis, valores venais e cargos                                          |
-| `lib/server/`                                                                          | Utilitários do servidor (`record-helpers.js`, `cloudinary.js`)                       |
+| `lib/server/`                                                                          | Utilitários do servidor (`record-helpers.js`, `find-page.js`, `cloudinary.js`)       |
 | `configs/admin.js`                                                                     | Registro declarativo das seções e features exigidas pelo painel administrativo       |
 | `models/session.js`                                                                    | Criação, validação, renovação e expiração de sessões                                 |
 | `models/activation.js`                                                                 | Tokens de ativação, e-mail e ativação da conta                                       |
@@ -98,7 +98,7 @@ As pastas principais representam responsabilidades diferentes. Ao adicionar um m
 
 As rotas que usam `injectAnonymousOrUser` recebem um usuário em `request.context.user`.
 
-- Sem cookie `session_id`, o controller injeta o perfil anônimo com `create:session`, `create:user` e `read:activation_token`.
+- Sem cookie `session_id`, o controller injeta o perfil anônimo com as features de `ANONYMOUS_USER_FEATURES` (`configs/features.js`).
 - Com cookie, o controller procura uma sessão não expirada e carrega o usuário correspondente.
 - Um token inválido ou expirado gera `UnauthorizedError` nas rotas que usam esse middleware. O middleware `injectUserOrAnonymousOnInvalidSession` (usado em `POST /api/v1/sessions`, `POST /api/v1/users`, `PATCH /api/v1/activations/{token_id}` e `GET /api/v1/status`) trata sessões inexistentes ou expiradas como visitante anônimo e remove o cookie antigo. `DELETE /api/v1/sessions` também usa esse middleware, mas o próprio handler ainda exige uma sessão válida para concluir o logout.
 - `canRequest(feature)` verifica a feature necessária e gera `ForbiddenError` quando não há permissão.
@@ -111,7 +111,7 @@ A função `filterOutput(user, feature, resource)` controla os campos que podem 
 
 A interface fica em `pages/admin/`. O menu do avatar exibe o acesso à administração quando `models/authorization.js` identifica ao menos uma feature privilegiada no usuário, conforme os metadados (`is_privileged`) da tabela `features`. As opções disponíveis são registradas declarativamente em `configs/admin.js`, cada uma com sua própria `requiredFeature`; `models/authorization.js` concentra as verificações de acesso e filtra as seções disponíveis. Adicionar uma nova seção exige incluir seu registro e sua página/endpoint correspondente.
 
-A área de gerenciamento de usuários exige `update:user:others` tanto na interface quanto nos endpoints `pages/api/v1/admin/users`. A tela carrega todas as contas (`GET /api/v1/admin/users` sem `search`), filtra por nome, username ou e-mail enquanto você digita (`lib/client/search.js`, sem diferenciar acento ou maiúsculas) e usa o paginador do site. A pesquisa no servidor (`?search=`) continua existindo e retorna até dez contas. O editor permite alterar username, e-mail, senha e a lista completa de features. Também permite banir e desbanir outras contas, mas bloqueia o auto banimento. O catálogo de permissões vem da tabela `features` e é compartilhado entre o backend e a interface. A pesquisa pode apresentar a própria conta do administrador, que também pode alterar seus dados e suas permissões pelo painel.
+A área de gerenciamento de usuários exige `update:user:others` tanto na interface quanto nos endpoints `pages/api/v1/admin/users`. A listagem é paginada e pesquisada no banco (`lib/server/find-page.js`), por nome, username ou e-mail, sem diferenciar acento ou maiúsculas. O editor permite alterar username, e-mail, senha e a lista completa de features. Também permite banir e desbanir outras contas, mas bloqueia o auto banimento. O catálogo de permissões vem da tabela `features` e é compartilhado entre o backend e a interface. A pesquisa pode apresentar a própria conta do administrador, que também pode alterar seus dados e suas permissões pelo painel.
 
 A seção de auditoria fica em `/admin/audit`, com a consulta em `/admin/audit/banned`. O endpoint `GET /api/v1/admin/audit/banned` exige `read:audit`. O model `models/audit.js` consulta `user_ban_events`, que mantém snapshots do usuário e do responsável pela ação; os eventos não são apagados junto com a conta. A API filtra os campos retornados e envia `Cache-Control: no-store`.
 

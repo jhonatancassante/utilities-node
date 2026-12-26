@@ -21,6 +21,7 @@ git clone https://github.com/jhonatancassante/utilities-node.git
 cd utilities-node
 nvm use
 npm install
+cp .env.example .env.development
 npm run dev
 ```
 
@@ -35,7 +36,7 @@ Ao pressionar `Ctrl+C`, o script encerra o processo e executa `npm run services:
 
 ### Variáveis de ambiente
 
-O arquivo `.env.development` é versionado intencionalmente com credenciais descartáveis de desenvolvimento. Não armazene segredos reais nele.
+O arquivo `.env.development` não é versionado (está no `.gitignore`). Crie-o copiando o `.env.example`, que traz credenciais descartáveis para o ambiente local. Não armazene segredos reais no `.env.example`.
 
 | Variável                                                                              | Finalidade                                                      |
 | ------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -157,7 +158,7 @@ Migrations existentes na branch principal:
 | `1795705500123_create-real-estate-property-imports.js`           | Cria `real_estate_property_imports` e `real_estate_property_import_chunks` (importação em lotes) |
 | `1795775536751_add-issuer-snapshot-to-certificates.js`           | Guarda o emissor (`issuer_name`, `issuer_position`) na certidão                                  |
 | `1795784041012_add-position-administration-features.js`          | Cria as features de cargos                                                                       |
-| `1795790000000_create-user-password-reset-tokens.js`             | Cria `user_password_reset_tokens` e as features de recuperação de senha                          |
+| `1795899016774_create-user-password-reset-tokens.js`             | Cria `user_password_reset_tokens` e as features de recuperação de senha                          |
 | `1795915889223_create-pocket-collection-tables.js`               | Cria `pocket_sets`, `pocket_cards` e `user_pocket_cards` (sem chaves estrangeiras)               |
 | `1795915889224_add-pocket-collection-features.js`                | Cria `read:pocket_collection` e `update:pocket_collection`                                       |
 | `1796081423517_create-usage-daily-counts.js`                     | Cria `usage_daily_counts` (contadores diários de uso, sem dados pessoais)                        |
@@ -168,6 +169,19 @@ Migrations existentes na branch principal:
 | `1797541203454_create-markitdown-monthly-usage.js`               | Cria `markitdown_monthly_usage` (consumo mensal do conversor)                                    |
 | `1797541203455_add-markdown-conversion-feature.js`               | Cria `create:markdown_conversion` (não é concedida sozinha)                                      |
 | `1797552000123_create-character-daily-counts.js`                 | Cria `character_daily_counts` e conta as fichas já salvas                                        |
+| `1798254257778_add-unique-indexes.js`                            | Impede e-mail, nome de usuário e exercício de valores venais repetidos                           |
+| `1798254257779_hash-session-tokens.js`                           | Guarda só o resumo (SHA-256) dos tokens de sessão                                                |
+| `1798254257780_create-user-email-change-tokens.js`               | Cria `user_email_change_tokens` (confirmação da troca de e-mail)                                 |
+| `1798254257781_create-rate-limits.js`                            | Cria `rate_limits` (limite de tentativas)                                                        |
+| `1798254257782_add-is-updated-to-certificates.js`                | Adiciona `certificates.is_updated`                                                               |
+
+A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
+
+```sql
+SELECT LOWER(username), COUNT(*) FROM users GROUP BY 1 HAVING COUNT(*) > 1;
+SELECT LOWER(email), COUNT(*) FROM users GROUP BY 1 HAVING COUNT(*) > 1;
+SELECT year, COUNT(*) FROM assessed_values WHERE deleted_at IS NULL GROUP BY 1 HAVING COUNT(*) > 1;
+```
 
 O histórico das execuções fica em `pgmigrations`. As migrations atuais exportam `down = false`; não existe rollback automático.
 
@@ -176,7 +190,7 @@ Regras:
 - Nunca altere uma migration já aplicada em produção. Crie uma migration nova.
 - Nunca renomeie o arquivo de uma migration já aplicada: o `node-pg-migrate` compara os nomes com a tabela `pgmigrations` e passa a recusar o histórico. Os nomes em português acima ficam como estão.
 - Migrations novas usam nome em inglês, no formato `create-...`, `add-...-to-...`, `rename-...` ou `drop-...`; tabelas e colunas em inglês e `snake_case`.
-- Consultas que usam `LOWER(coluna)` não aproveitam o índice normal da coluna; se esse caminho passar a ser lento, crie um índice por expressão (`CREATE INDEX ... ON users (LOWER(username))`).
+- Consultas que usam `LOWER(coluna)` não aproveitam o índice normal da coluna; crie um índice por expressão, como o `users_lower_email_key`.
 - Em produção, migrations não são executadas automaticamente no deploy. Após publicar uma alteração de esquema, execute `POST /api/v1/migrations` com uma sessão que possua `create:migration`.
 - `next.config.js` inclui `infra/migrations` e `package.json` no pacote da função serverless da rota. Não remova essa configuração sem validar o funcionamento na Vercel.
 
@@ -272,11 +286,13 @@ O `.gitleaks.toml` contém exclusões para artefatos e arquivos locais conhecido
 
 Os workflows em `.github/workflows/` são:
 
-| Workflow        | Arquivo         | Responsabilidade                   |
-| --------------- | --------------- | ---------------------------------- |
-| Linting         | `linting.yaml`  | Prettier, ESLint e Commitlint      |
-| Automated Tests | `tests.yaml`    | Jest no Node.js 24                 |
-| Gitleaks        | `gitleaks.yaml` | Varredura de segredos no histórico |
+| Workflow        | Arquivo         | Responsabilidade                                                |
+| --------------- | --------------- | --------------------------------------------------------------- |
+| Linting         | `linting.yaml`  | Prettier, ESLint e Commitlint                                   |
+| Automated Tests | `tests.yaml`    | Jest no Node.js 24, `next build` e pytest do serviço MarkItDown |
+| Gitleaks        | `gitleaks.yaml` | Varredura de segredos no histórico                              |
+
+As actions são fixadas pelo SHA do commit; o Dependabot (`.github/dependabot.yml`) propõe as atualizações delas e das dependências npm, pip e Docker.
 
 Antes de abrir um Pull Request, execute localmente:
 
