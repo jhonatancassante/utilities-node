@@ -154,9 +154,8 @@ describe("models/pocket-collection.js", () => {
         boosters: [],
         collected: false,
       });
-      expect(result.cards[1].boosters).toEqual([
-        { id: "x1-a", name: "Pacote A" },
-      ]);
+      // Pacote único: a carta usa o da coleção.
+      expect(result.cards[1].boosters).toEqual([]);
     });
 
     test("Com coleção já sincronizada, não consulta o PocketDecks", async () => {

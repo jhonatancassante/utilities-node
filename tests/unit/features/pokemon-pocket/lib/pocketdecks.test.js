@@ -44,6 +44,30 @@ describe("features/pokemon-pocket/lib/pocketdecks.js", () => {
       });
     });
 
+    test.each([
+      ["a2b", "Shining Revelry", ["Booster"]],
+      ["pa", "Promo-A", ["Campaign", "Promo V1", "Shop"]],
+      ["pb", "Promo-B", ["Booster"]],
+    ])("%s tem um pacote só, com o nome da coleção", (id, name, packs) => {
+      expect(
+        normalizeSet({
+          id,
+          name,
+          packs: packs.map((pack) => ({ id: `${id}-${pack}`, name: pack })),
+        }).boosters,
+      ).toEqual([{ id: `${id}-booster`, name }]);
+    });
+
+    test("Pacote único com nome próprio mantém o nome", () => {
+      expect(
+        normalizeSet({
+          id: "a1a",
+          name: "Mythical Island",
+          packs: [{ id: "a1a-mew", name: "Mew" }],
+        }).boosters,
+      ).toEqual([{ id: "a1a-mew", name: "Mew" }]);
+    });
+
     test("Com dados ausentes", () => {
       expect(normalizeSet({ id: "x", name: "X" })).toEqual({
         id: "x",
@@ -86,6 +110,27 @@ describe("features/pokemon-pocket/lib/pocketdecks.js", () => {
         normalizeCard({ ...base, pack: "Shared(Genetic Apex)" }, set).boosters,
       ).toEqual([]);
       expect(normalizeCard(base, set).boosters).toEqual([]);
+    });
+
+    test("Em coleção de pacote único, vale o pacote da coleção", () => {
+      expect(
+        normalizeCard(
+          { id: "pa-001", pack: "Shop" },
+          { id: "pa", boosters: [{ id: "pa-booster", name: "Promo-A" }] },
+        ).boosters,
+      ).toEqual([]);
+    });
+
+    test.each([
+      ["☆", true, "✹"],
+      ["☆☆", true, "✹✹"],
+      ["☆", false, "☆"],
+      ["☆☆", undefined, "☆☆"],
+      [undefined, true, null],
+    ])("Raridade %s com shiny %s vira %s", (rarity, shiny, expected) => {
+      expect(normalizeCard({ ...base, rarity, shiny }, set).rarity).toBe(
+        expected,
+      );
     });
 
     test("Sem imagem, raridade e nome", () => {

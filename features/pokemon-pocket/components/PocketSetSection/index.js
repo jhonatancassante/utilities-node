@@ -76,7 +76,7 @@ function PocketSetSection({
       <div id={contentId} hidden={isCollapsed}>
         {allCards && allCards.length > 0 && (
           <div className={styles.summary}>
-            {packStats.length > 1 && (
+            {packStats.length > 0 && (
               <div className={styles.packs}>
                 {packStats.map((pack) => (
                   <PocketProgress
