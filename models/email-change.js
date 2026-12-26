@@ -10,6 +10,7 @@ import {
   assertRecordId,
   translateUniqueViolation,
 } from "@/lib/server/record-helpers.js";
+import session from "@/models/session.js";
 import user from "@/models/user.js";
 
 const EXPIRATION_IN_MILLISECONDS = 30 * 60 * 1000; // 30 minutos
@@ -96,6 +97,7 @@ async function confirm(tokenId) {
         ;`,
         values: [token.user_id, token.new_email],
       });
+      await session.cancelPendingLinks(token.user_id, client);
 
       return token;
     }),

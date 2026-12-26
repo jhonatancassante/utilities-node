@@ -69,6 +69,48 @@ describe("models/email-change.js", () => {
     expect((await user.findOneById(account.id)).email).toBe(NEW_EMAIL);
   });
 
+  test.each([
+    [
+      "confirmar o novo e-mail",
+      async (account) => {
+        const tokenId = await emailChange.sendLink(account, NEW_EMAIL);
+        await emailChange.save(tokenId, account.id, NEW_EMAIL);
+        await emailChange.confirm(tokenId);
+      },
+    ],
+    [
+      "trocar o e-mail pela administração",
+      (account) => user.update(account.username, { email: NEW_EMAIL }),
+    ],
+    [
+      "trocar a senha",
+      (account) => user.update(account.username, { password: NEW_PASSWORD }),
+    ],
+  ])("O link de recuperação de senha é cancelado ao %s", async (_, change) => {
+    const account = await createAccount();
+    const resetToken = await passwordReset.create(account.id);
+
+    await change(account);
+
+    await expect(
+      passwordReset.resetPassword(resetToken.id, "Senha-Invasor-123456!!"),
+    ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  test("Alterar só o nome mantém o link de recuperação de senha", async () => {
+    const account = await createAccount();
+    const resetToken = await passwordReset.create(account.id);
+
+    await user.update(account.username, {
+      name: "Outro Nome",
+      email: account.email,
+    });
+
+    await expect(
+      passwordReset.findOneValidById(resetToken.id),
+    ).resolves.toBeDefined();
+  });
+
   test("Falha no envio do link não altera a senha nem encerra a sessão", async () => {
     const account = await createAccount();
     const { token } = await orchestrator.createSession(account);

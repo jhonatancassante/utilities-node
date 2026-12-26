@@ -173,14 +173,30 @@ async function expireById(sessionId) {
   }
 }
 
-// Cancela junto a troca de e-mail pendente: quem perdeu o acesso não pode
-// confirmar o link depois e tomar a conta.
-async function expireAllByUserId(userId, client = database) {
-  const results = await client.query({
+// Links já enviados (troca de e-mail e recuperação de senha) deixam de valer
+// quando o e-mail ou a senha muda: podem estar com quem perdeu o acesso.
+async function cancelPendingLinks(userId, client) {
+  await client.query({
     text: `
       WITH canceled_email_changes AS (
         DELETE FROM user_email_change_tokens WHERE user_id = $1
       )
+      UPDATE
+        user_password_reset_tokens
+      SET
+        used_at = timezone('utc', now()),
+        updated_at = timezone('utc', now())
+      WHERE
+        user_id = $1
+        AND used_at IS NULL
+    ;`,
+    values: [userId],
+  });
+}
+
+async function expireAllByUserId(userId, client = database) {
+  const results = await client.query({
+    text: `
       UPDATE
         sessions
       SET
@@ -193,6 +209,7 @@ async function expireAllByUserId(userId, client = database) {
     ;`,
     values: [userId],
   });
+  await cancelPendingLinks(userId, client);
 
   return results.rows;
 }
@@ -206,6 +223,7 @@ const session = {
   findOneValidByToken,
   renew,
   expireById,
+  cancelPendingLinks,
   expireAllByUserId,
   EXPIRATION_IN_MILLISECONDS,
 };

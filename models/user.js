@@ -269,6 +269,8 @@ async function update(
 
         if ("password" in allowedInputValues) {
           await session.expireAllByUserId(currentUser.id, client);
+        } else if (results.rows[0].email !== currentUser.email) {
+          await session.cancelPendingLinks(currentUser.id, client);
         }
 
         return results.rows[0];
