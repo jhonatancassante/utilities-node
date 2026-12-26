@@ -76,6 +76,12 @@ export async function fetchServiceInfo({ baseUrl, fetchImpl = fetch, signal }) {
   };
 }
 
+// O serviço não chegou a usar o tíquete: a cota já reservada vale para uma nova
+// tentativa com o mesmo arquivo.
+function keepTicket(error) {
+  return Object.assign(error, { ticketUnused: true });
+}
+
 /**
  * Envia o arquivo para conversão.
  *
@@ -112,19 +118,23 @@ export async function convertFile({
       throw error;
     }
 
-    throw new Error(
-      "Não foi possível falar com o serviço de conversão. Verifique sua conexão e tente novamente.",
-      { cause: error },
+    throw keepTicket(
+      new Error(
+        "Não foi possível falar com o serviço de conversão. Verifique sua conexão e tente novamente.",
+        { cause: error },
+      ),
     );
   }
 
   if (!response.ok) {
-    throw new Error(
+    const error = new Error(
       await readErrorMessage(
         response,
         "Não foi possível converter este arquivo.",
       ),
     );
+
+    throw response.status === 503 ? keepTicket(error) : error;
   }
 
   return response.json();
@@ -162,6 +172,21 @@ export function requestUploadTicket({ filename, size, signal }) {
     body: JSON.stringify({ filename, size }),
     signal,
   });
+}
+
+/**
+ * Tíquete que sobrou de uma tentativa sem sucesso, se ainda serve ao arquivo.
+ *
+ * @param {{ filename: string, max_bytes: number, expires_at: string } | null} ticket
+ * @param {{ name: string, size: number }} file
+ */
+export function findUnusedTicket(ticket, file) {
+  return ticket &&
+    ticket.filename === file.name &&
+    ticket.max_bytes === file.size &&
+    new Date(ticket.expires_at) > new Date()
+    ? ticket
+    : null;
 }
 
 /**

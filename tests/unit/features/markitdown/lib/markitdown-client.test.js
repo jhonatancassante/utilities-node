@@ -5,6 +5,7 @@ import {
   describeApiError,
   fetchQuota,
   fetchServiceInfo,
+  findUnusedTicket,
   formatFileSize,
   formatResetDate,
   getMarkdownFilename,
@@ -279,6 +280,41 @@ describe("features/markitdown/lib/markitdown-client.js", () => {
     test("Sem limite", () => {
       expect(getQuotaUsagePercent({ used_bytes: 1, limit_bytes: 0 })).toBe(0);
       expect(getQuotaUsagePercent(null)).toBe(0);
+    });
+  });
+
+  describe(".findUnusedTicket()", () => {
+    const file = { name: "a.pdf", size: 10 };
+    const ticket = {
+      filename: "a.pdf",
+      max_bytes: 10,
+      expires_at: "2999-01-01T00:00:00.000Z",
+    };
+
+    test("reaproveita só para o mesmo arquivo e dentro da validade", () => {
+      expect(findUnusedTicket(ticket, file)).toBe(ticket);
+      expect(findUnusedTicket(null, file)).toBeNull();
+      expect(findUnusedTicket(ticket, { ...file, size: 11 })).toBeNull();
+      expect(findUnusedTicket(ticket, { ...file, name: "b.pdf" })).toBeNull();
+      expect(
+        findUnusedTicket(
+          { ...ticket, expires_at: "2020-01-01T00:00:00.000Z" },
+          file,
+        ),
+      ).toBeNull();
+    });
+
+    test("o erro avisa quando o tíquete não foi usado", async () => {
+      const convert = (status) =>
+        convertFile({
+          baseUrl: "https://x",
+          file: new File(["a"], "a.txt"),
+          ticket: "t",
+          fetchImpl: async () => jsonResponse({ detail: "erro" }, status),
+        }).catch((error) => error.ticketUnused);
+
+      expect(await convert(503)).toBe(true);
+      expect(await convert(422)).toBeUndefined();
     });
   });
 });

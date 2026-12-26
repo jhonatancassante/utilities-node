@@ -21,6 +21,7 @@ import hashlib
 import hmac
 import io
 import json
+import logging
 import os
 import threading
 import time
@@ -277,13 +278,6 @@ def create_app(
 
             limit = min(limit, ticket["max"])
 
-            if not used_tickets.consume(ticket["jti"], ticket["exp"]):
-                raise HTTPException(
-                    status_code=401,
-                    detail="Este envio já foi usado. Recarregue a página e "
-                    "tente novamente.",
-                )
-
         size = measure_upload(file, limit)
 
         if size == 0:
@@ -311,6 +305,17 @@ def create_app(
             )
 
         try:
+            # Só depois de conseguir a vaga: com o serviço ocupado, o mesmo
+            # tíquete (e a cota já reservada) serve para tentar de novo.
+            if ticket is not None and not used_tickets.consume(
+                ticket["jti"], ticket["exp"]
+            ):
+                raise HTTPException(
+                    status_code=401,
+                    detail="Este envio já foi usado. Recarregue a página e "
+                    "tente novamente.",
+                )
+
             columns_markdown = read_pdf_columns(source) if extension == ".pdf" else None
 
             if columns_markdown is not None:
@@ -367,6 +372,7 @@ def read_pdf_columns(source: Any) -> str | None:
     try:
         return extract_columns_markdown(source)
     except Exception:  # noqa: BLE001 - o MarkItDown assume a conversão
+        logging.exception("Falha ao ler o PDF em colunas")
         return None
     finally:
         source.seek(0)
