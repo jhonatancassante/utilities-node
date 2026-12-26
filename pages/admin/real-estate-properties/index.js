@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import Switch from "@/components/Switch";
 import { useRouter } from "next/router";
 import AccessFallback from "@/components/AccessFallback";
@@ -6,9 +6,8 @@ import AppHead from "@/components/AppHead";
 import AdminBackButton from "@/components/AdminBackButton";
 import Button from "@/components/Button";
 import DataTable from "@/components/DataTable";
-import usePagination from "@/hooks/use-pagination.js";
+import usePagedRecords from "@/hooks/use-paged-records.js";
 import useRowSelection from "@/hooks/use-row-selection.js";
-import useSortableData from "@/hooks/use-sortable-data.js";
 import Layout from "@/components/Layout";
 import RealEstatePropertyBulkModal from "@/components/RealEstatePropertyBulkModal";
 import StatusMessage from "@/components/StatusMessage";
@@ -16,6 +15,7 @@ import TableSection from "@/components/TableSection";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import requestAPI from "@/lib/client/api.js";
+import { importProperties } from "@/lib/client/real-estate-property-import.js";
 import { hasAdminSectionAccess } from "@/models/authorization.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -48,12 +48,9 @@ function RealEstatePropertiesPage() {
     checks: [adminSectionCheck("real-estate-properties")],
   });
   const { user } = access;
-  const [records, setRecords] = useState([]);
-  const [isLoadingRecords, setIsLoadingRecords] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const selection = useRowSelection();
-  const clearSelection = selection.clear;
   const [search, setSearch] = useState("");
   const [yearFilter, setYearFilter] = useState(
     String(new Date().getFullYear()),
@@ -65,172 +62,54 @@ function RealEstatePropertiesPage() {
   const canUpdate = user?.features?.includes("update:real_estate_property");
   const canDelete = user?.features?.includes("delete:real_estate_property");
 
-  const loadRecords = useCallback(async () => {
-    setIsLoadingRecords(true);
-    try {
-      const data = await requestAPI("/api/v1/admin/real-estate-properties");
-      setRecords(data);
-      clearSelection();
-    } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
-    } finally {
-      setIsLoadingRecords(false);
-    }
-  }, [clearSelection]);
-
-  useEffect(() => {
-    if (user && hasAdminSectionAccess(user, "real-estate-properties")) {
-      Promise.resolve().then(loadRecords);
-    }
-  }, [loadRecords, user]);
-
-  const availableYears = useMemo(
-    () =>
-      Array.from(new Set(records.map((record) => Number(record.year))))
-        .filter((year) => Number.isInteger(year))
-        .sort((first, second) => second - first),
-    [records],
+  const table = usePagedRecords(
+    "/api/v1/admin/real-estate-properties",
+    { search, year: yearFilter, annual: !updatedFilter },
+    {
+      enabled:
+        Boolean(user) && hasAdminSectionAccess(user, "real-estate-properties"),
+    },
   );
-  const filteredRecords = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    return records.filter((record) => {
-      const matchesYear = String(record.year) === yearFilter;
-      const matchesUpdated = Boolean(record.annual) !== updatedFilter;
-      const matchesSearch =
-        !term ||
-        [
-          record.id,
-          record.physical_property_id,
-          record.physical_registration,
-          record.ctm,
-        ].some((value) =>
-          String(value ?? "")
-            .toLowerCase()
-            .includes(term),
-        );
-      return matchesYear && matchesUpdated && matchesSearch;
-    });
-  }, [records, search, yearFilter, updatedFilter]);
-  const sort = useSortableData(filteredRecords);
-  const pagination = usePagination(sort.sortedRecords);
+  const { pagination, years = [] } = table;
+  const shownFeedback =
+    feedback ?? (table.error ? feedbackFromError(table.error) : null);
+
+  async function reloadRecords() {
+    selection.clear();
+    await table.reload();
+  }
 
   async function handleBulkImport(records, onProgress) {
     setIsSaving(true);
     setFeedback(null);
-    let importId;
     try {
-      const targetChunkBytes = 750 * 1024;
-      const encoder = new TextEncoder();
-      const chunks = [];
-      let currentChunk = [];
-      let currentChunkBytes = 2;
-
-      for (const record of records) {
-        const recordBytes = encoder.encode(JSON.stringify(record)).length;
-        const additionalBytes = recordBytes + (currentChunk.length ? 1 : 0);
-        if (
-          currentChunk.length &&
-          currentChunkBytes + additionalBytes > targetChunkBytes
-        ) {
-          chunks.push(currentChunk);
-          currentChunk = [];
-          currentChunkBytes = 2;
-        }
-        if (recordBytes + 2 > targetChunkBytes) {
-          throw new Error(
-            "Um registro excede o tamanho máximo permitido para um lote.",
-          );
-        }
-        currentChunk.push(record);
-        currentChunkBytes += recordBytes + (currentChunk.length > 1 ? 1 : 0);
-      }
-      if (currentChunk.length) {
-        chunks.push(currentChunk);
-      }
-
-      const importSession = await requestAPI(
-        "/api/v1/admin/real-estate-properties/bulk/imports",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            totalRecords: records.length,
-            totalChunks: chunks.length,
+      const imported = await importProperties(records, {
+        onProgress,
+        confirmOverwrite: (message) =>
+          new Promise((resolve) => {
+            setDialog({
+              type: "bulk-import",
+              resolve,
+              message: message + "\n\nDeseja continuar?",
+            });
           }),
-        },
-      );
-      importId = importSession.id;
-
-      for (let index = 0; index < chunks.length; index += 1) {
-        onProgress?.({
-          stage: "uploading",
-          current: index + 1,
-          total: chunks.length,
-        });
-        await requestAPI(
-          "/api/v1/admin/real-estate-properties/bulk/imports/" +
-            encodeURIComponent(importId) +
-            "/chunks",
-          {
-            method: "POST",
-            body: JSON.stringify({ chunkIndex: index, records: chunks[index] }),
-          },
-        );
-      }
-
-      onProgress?.({ stage: "finalizing" });
-      try {
-        await requestAPI(
-          "/api/v1/admin/real-estate-properties/bulk/imports/" +
-            encodeURIComponent(importId) +
-            "/finalize",
-          {
-            method: "POST",
-            body: JSON.stringify({ overwriteExisting: false }),
-          },
-        );
-      } catch (requestError) {
-        if (
-          requestError.statusCode !== 409 ||
-          !records.every((record) => record.annual === true)
-        ) {
-          throw requestError;
-        }
-        return await new Promise((resolve) => {
-          setDialog({
-            type: "bulk-import",
-            importId,
-            resolve,
-            message:
-              requestError.message +
-              "\n\nDeseja continuar com a atualização dos registros existentes?",
-          });
-        });
-      }
-
-      await loadRecords();
-      setFeedback({
-        type: "success",
-        message: records.length + " imóvel(is) importado(s) com sucesso.",
       });
-      return true;
-    } catch (requestError) {
-      if (importId) {
-        try {
-          await requestAPI(
-            "/api/v1/admin/real-estate-properties/bulk/imports/" +
-              encodeURIComponent(importId),
-            { method: "DELETE" },
-          );
-        } catch {
-          // A sessão expira automaticamente se a limpeza não puder ser concluída.
-        }
+      if (imported) {
+        await reloadRecords();
+        setFeedback({
+          type: "success",
+          message: records.length + " imóvel(is) importado(s) com sucesso.",
+        });
       }
+      return imported;
+    } catch (requestError) {
       setFeedback(feedbackFromError(requestError));
       return false;
     } finally {
       setIsSaving(false);
     }
   }
+
   async function handleDelete(ids) {
     if (!ids.length) {
       return;
@@ -250,39 +129,10 @@ function RealEstatePropertiesPage() {
     setDialog(null);
 
     if (currentDialog.type === "bulk-import") {
-      setFeedback(null);
-      try {
-        await requestAPI(
-          "/api/v1/admin/real-estate-properties/bulk/imports/" +
-            encodeURIComponent(currentDialog.importId) +
-            "/finalize",
-          { method: "POST", body: JSON.stringify({ overwriteExisting: true }) },
-        );
-        await loadRecords();
-        setFeedback({
-          type: "success",
-          message: "Importação concluída e imóveis existentes atualizados.",
-        });
-        currentDialog.resolve(true);
-      } catch (requestError) {
-        try {
-          await requestAPI(
-            "/api/v1/admin/real-estate-properties/bulk/imports/" +
-              encodeURIComponent(currentDialog.importId),
-            { method: "DELETE" },
-          );
-        } catch {
-          // A sessão expira automaticamente se a limpeza não puder ser concluída.
-        }
-        setFeedback(feedbackFromError(requestError));
-        currentDialog.resolve(false);
-      }
+      currentDialog.resolve(true);
       return;
     }
 
-    if (currentDialog.type !== "delete") {
-      return;
-    }
     const ids = currentDialog.ids;
     setIsDeleting(true);
     setFeedback(null);
@@ -298,7 +148,7 @@ function RealEstatePropertiesPage() {
           body: JSON.stringify({ ids }),
         });
       }
-      await loadRecords();
+      await reloadRecords();
       setFeedback({
         type: "success",
         message: ids.length + " imóvel(is) excluído(s) com sucesso.",
@@ -343,16 +193,18 @@ function RealEstatePropertiesPage() {
                 utilizados na emissão das certidões de valor venal.
               </p>
             </header>
-            {feedback && (
+            {shownFeedback && (
               <div className={styles.feedback}>
                 <StatusMessage
                   type={
-                    feedback.type === "success" ? "success" : "inline-error"
+                    shownFeedback.type === "success"
+                      ? "success"
+                      : "inline-error"
                   }
-                  name={feedback.name}
-                  action={feedback.action}
+                  name={shownFeedback.name}
+                  action={shownFeedback.action}
                 >
-                  {feedback.message}
+                  {shownFeedback.message}
                 </StatusMessage>
               </div>
             )}
@@ -389,10 +241,10 @@ function RealEstatePropertiesPage() {
                       pagination.resetPage();
                     }}
                   >
-                    {!availableYears.includes(Number(yearFilter)) && (
+                    {!years.includes(Number(yearFilter)) && (
                       <option value={yearFilter}>{yearFilter}</option>
                     )}
-                    {availableYears.map((year) => (
+                    {years.map((year) => (
                       <option key={year} value={year}>
                         {year}
                       </option>
@@ -427,7 +279,7 @@ function RealEstatePropertiesPage() {
             </div>
             <TableSection
               title="Imóveis cadastrados"
-              countLabel={filteredRecords.length + " registro(s)"}
+              countLabel={table.total + " registro(s)"}
               actions={
                 canDelete &&
                 selection.selectedIds.length > 0 && (
@@ -448,12 +300,12 @@ function RealEstatePropertiesPage() {
               }
             >
               <DataTable
-                records={pagination.visibleRecords}
-                loading={isLoadingRecords}
+                records={table.records}
+                loading={table.isLoading}
                 loadingMessage="Carregando imóveis..."
                 emptyMessage="Nenhum imóvel encontrado."
                 columns={TABLE_FIELDS.map(([key, label]) => ({ key, label }))}
-                sort={sort}
+                sort={table.sort}
                 pagination={pagination}
                 caption="Cadastros de imóveis"
                 selection={canDelete ? selection : null}
@@ -479,18 +331,7 @@ function RealEstatePropertiesPage() {
           type="confirmation"
           resetKey={dialog.type + "-" + (dialog.ids?.join(",") || "bulk")}
           onConfirm={confirmDialog}
-          onCancel={async () => {
-            if (dialog.type === "bulk-import" && dialog.importId) {
-              try {
-                await requestAPI(
-                  "/api/v1/admin/real-estate-properties/bulk/imports/" +
-                    encodeURIComponent(dialog.importId),
-                  { method: "DELETE" },
-                );
-              } catch {
-                // A sessão expira automaticamente se a limpeza não puder ser concluída.
-              }
-            }
+          onCancel={() => {
             dialog.resolve?.(false);
             setDialog(null);
           }}

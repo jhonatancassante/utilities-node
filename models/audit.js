@@ -1,34 +1,59 @@
 import database from "@/infra/database.js";
+import findPage from "@/lib/server/find-page.js";
 
-async function findBanEvents() {
-  const results = await database.query({
-    text: `
-      SELECT
-        events.id,
-        events.user_id,
-        events.actor_user_id,
-        events.action,
-        events.username,
-        events.email,
-        events.account_created_at,
-        events.actor_username,
-        events.actor_email,
-        events.created_at,
-        COALESCE(users.banned_at IS NOT NULL, false) AS is_currently_banned,
-        users.banned_at AS current_banned_at
-      FROM
-        user_ban_events AS events
-      LEFT JOIN
-        users
-        ON users.id = events.user_id
-      ORDER BY
-        events.created_at DESC,
-        events.id DESC
-      ;
+// Uma página dos banimentos e desbanimentos, com o resumo de todo o histórico.
+// `query`: page, page_size, sort, direction, search e action (ban ou unban).
+async function listBanEvents(query = {}) {
+  const page = await findPage({
+    from: `
+      user_ban_events AS events
+      LEFT JOIN users ON users.id = events.user_id
     `,
+    select: `
+      events.id,
+      events.user_id,
+      events.actor_user_id,
+      events.action,
+      events.username,
+      events.email,
+      events.account_created_at,
+      events.actor_username,
+      events.actor_email,
+      events.created_at,
+      users.banned_at IS NOT NULL AS is_currently_banned,
+      users.banned_at AS current_banned_at
+    `,
+    conditions: ["ban", "unban"].includes(query.action)
+      ? [["events.action = ?", query.action]]
+      : [],
+    searchColumns: [
+      "events.username",
+      "events.email",
+      "events.actor_username",
+      "events.actor_email",
+    ],
+    sortColumns: {
+      username: "events.username",
+      account_created_at: "events.account_created_at",
+      action: "events.action",
+      created_at: "events.created_at",
+      account_age: "events.created_at - events.account_created_at",
+      actor_username: "events.actor_username",
+      is_currently_banned: "users.banned_at IS NOT NULL",
+    },
+    defaultOrder: "events.created_at DESC, events.id DESC",
+    query,
   });
 
-  return results.rows;
+  const summary = await database.query(`
+    SELECT
+      COUNT(*) FILTER (WHERE events.action = 'ban')::int AS bans,
+      COUNT(*) FILTER (WHERE events.action = 'unban')::int AS unbans,
+      COUNT(DISTINCT users.id) FILTER (WHERE users.banned_at IS NOT NULL)::int AS currently_banned
+    FROM user_ban_events AS events
+    LEFT JOIN users ON users.id = events.user_id
+  ;`);
+  return { ...page, summary: summary.rows[0] };
 }
 
 async function findMigrationEvents() {
@@ -51,7 +76,7 @@ async function findMigrationEvents() {
 }
 
 const audit = {
-  findBanEvents,
+  listBanEvents,
   findMigrationEvents,
 };
 

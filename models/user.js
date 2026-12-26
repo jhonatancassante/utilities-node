@@ -1,4 +1,5 @@
 import database from "@/infra/database.js";
+import findPage from "@/lib/server/find-page.js";
 import password from "@/models/password.js";
 import session from "@/models/session.js";
 import {
@@ -129,67 +130,18 @@ async function findOneByEmail(email) {
 
 const UPDATABLE_FIELDS = ["name", "username", "email", "password"];
 
-async function search(searchTerm) {
-  if (typeof searchTerm !== "string" || searchTerm.trim().length < 2) {
-    throw new ValidationError({
-      message: "Informe ao menos dois caracteres para pesquisar um usuário.",
-      action: "Pesquise pelo nome, nome de usuário ou e-mail.",
-    });
-  }
-
-  const normalizedSearch = `%${searchTerm.trim()}%`;
-  const results = await database.query({
-    text: `
-      SELECT
-        id,
-        username,
-        name,
-        email,
-        features,
-        banned_at,
-        timeout_until,
-        profile_photo_url,
-        created_at,
-        updated_at
-      FROM
-        users
-      WHERE
-        username ILIKE $1
-        OR name ILIKE $1
-        OR email ILIKE $1
-      ORDER BY
-        username
-      LIMIT 10
-      ;
+// Uma página das contas, em ordem alfabética. `query`: page, page_size e search.
+async function list(query) {
+  return findPage({
+    from: "users",
+    select: `
+      id, username, name, email, features, banned_at, timeout_until,
+      profile_photo_url, created_at, updated_at
     `,
-    values: [normalizedSearch],
+    searchColumns: ["username", "name", "email"],
+    defaultOrder: "username, id",
+    query,
   });
-
-  return results.rows;
-}
-
-// Todas as contas, em ordem alfabética, para a listagem da administração.
-async function list() {
-  const results = await database.query(`
-    SELECT
-      id,
-      username,
-      name,
-      email,
-      features,
-      banned_at,
-      timeout_until,
-      profile_photo_url,
-      created_at,
-      updated_at
-    FROM
-      users
-    ORDER BY
-      username
-    ;
-  `);
-
-  return results.rows;
 }
 
 async function update(
@@ -904,7 +856,6 @@ const user = {
   validateNewEmail,
   toUniqueViolationError,
   setPassword,
-  search,
   list,
   findOneById,
   findOneByUsername,

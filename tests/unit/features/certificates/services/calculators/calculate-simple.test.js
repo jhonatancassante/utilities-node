@@ -1,6 +1,7 @@
 import {
   calculateSimple,
   getPropertyClassification,
+  roundMoney,
 } from "@/features/certificates/services/calculators/calculate-simple.js";
 
 describe("features/certificates/services/calculators/calculate-simple.js", () => {
@@ -28,6 +29,19 @@ describe("features/certificates/services/calculators/calculate-simple.js", () =>
         );
       },
     );
+  });
+
+  describe(".roundMoney()", () => {
+    test.each([
+      [170.75 * 10.02, 1710.92],
+      [1.005, 1.01],
+      [1.004, 1],
+      [0.1 + 0.2, 0.3],
+      [0, 0],
+      [9999999999.985, 9999999999.99],
+    ])("arredonda %s para %s", (value, expected) => {
+      expect(roundMoney(value)).toBe(expected);
+    });
   });
 
   describe(".calculateSimple()", () => {

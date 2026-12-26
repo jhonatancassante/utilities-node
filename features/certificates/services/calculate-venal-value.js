@@ -1,7 +1,10 @@
 import { NotFoundError, ValidationError } from "@/infra/errors.js";
 import assessedValue from "@/models/assessed-value.js";
 import realEstateProperty from "@/models/real-estate-property.js";
-import { calculateSimple } from "@/features/certificates/services/calculators/calculate-simple.js";
+import {
+  calculateSimple,
+  roundMoney,
+} from "@/features/certificates/services/calculators/calculate-simple.js";
 
 function validateRequest(physicalPropertyId, requestedYear) {
   if (!Number.isInteger(physicalPropertyId) || physicalPropertyId < 1) {
@@ -41,7 +44,17 @@ function formatPhysicalRegistration(properties) {
 }
 
 function sum(values) {
-  return Number(values.reduce((total, value) => total + value, 0).toFixed(2));
+  return roundMoney(values.reduce((total, value) => total + value, 0));
+}
+
+// O servidor roda em UTC: na noite de 31/12 ele já estaria no ano seguinte.
+function getCurrentYear() {
+  return Number(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Sao_Paulo",
+      year: "numeric",
+    }).format(new Date()),
+  );
 }
 
 async function calculateVenalValue({
@@ -50,7 +63,7 @@ async function calculateVenalValue({
   owner_rg: ownerRg = null,
   is_updated: isUpdated = true,
 } = {}) {
-  const requestedYear = year ?? new Date().getFullYear();
+  const requestedYear = year ?? getCurrentYear();
   validateRequest(physicalPropertyId, requestedYear);
   if (typeof isUpdated !== "boolean") {
     throw new ValidationError({
@@ -69,7 +82,7 @@ async function calculateVenalValue({
   );
 
   if (!property) {
-    propertyYear = new Date().getFullYear();
+    propertyYear = getCurrentYear();
     property = await realEstateProperty.findByPhysicalPropertyIdAndYear(
       physicalPropertyId,
       propertyYear,
@@ -100,26 +113,11 @@ async function calculateVenalValue({
   let properties = [property];
 
   if (ctmCount > 1) {
-    let groupedProperties = await realEstateProperty.findByCtmAndYear(
+    const groupedProperties = await realEstateProperty.findByCtmAndYear(
       property.ctm,
       propertyYear,
       annual,
     );
-
-    if (groupedProperties.length !== ctmCount) {
-      const normalizedCtm = String(property.ctm).replace(/\D/g, "");
-      const allProperties = await realEstateProperty.findAll();
-      const matchingProperties = allProperties.filter(
-        (item) =>
-          String(item.ctm).replace(/\D/g, "") === normalizedCtm &&
-          Number(item.year) === propertyYear &&
-          item.annual === annual,
-      );
-
-      if (matchingProperties.length > groupedProperties.length) {
-        groupedProperties = matchingProperties;
-      }
-    }
 
     if (groupedProperties.length !== ctmCount) {
       throw new ValidationError({

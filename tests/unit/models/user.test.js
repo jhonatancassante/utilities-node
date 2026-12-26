@@ -339,39 +339,6 @@ describe("models/user.js", () => {
     });
   });
 
-  describe(".search()", () => {
-    test("Pesquisa por nome de usuário ou e-mail", async () => {
-      const querySpy = mockQueries([["SELECT", [existingUser]]]);
-
-      const results = await user.search("usuario");
-
-      expect(results).toEqual([existingUser]);
-      const [searchQuery] = querySpy.mock.calls.map(([query]) => query);
-      expect(searchQuery.values).toEqual(["%usuario%"]);
-      expect(searchQuery.text).toContain("username ILIKE $1");
-      expect(searchQuery.text).toContain("email ILIKE $1");
-      expect(searchQuery.text).toContain("LIMIT 10");
-    });
-
-    test("Com termo de pesquisa menor que dois caracteres", async () => {
-      await expect(user.search("a")).rejects.toThrow(ValidationError);
-    });
-  });
-
-  describe(".list()", () => {
-    test("Sem filtro nem limite de resultados", async () => {
-      const querySpy = mockQueries([["SELECT", [existingUser]]]);
-
-      const results = await user.list();
-
-      expect(results).toEqual([existingUser]);
-      const [listQuery] = querySpy.mock.calls.map(([query]) => query);
-      expect(listQuery).not.toContain("LIMIT");
-      expect(listQuery).not.toContain("WHERE");
-      expect(listQuery).toContain("ORDER BY");
-    });
-  });
-
   describe(".create()", () => {
     test("Define a feature inicial e guarda hash da senha", async () => {
       const querySpy = mockQueries([

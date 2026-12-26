@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/router";
 import Image from "next/image";
 
@@ -10,9 +10,8 @@ import Pagination from "@/components/Pagination";
 import StatusMessage from "@/components/StatusMessage";
 import UserEditor from "@/components/UserEditor";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import usePagination from "@/hooks/use-pagination.js";
+import usePagedRecords from "@/hooks/use-paged-records.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
-import { matchesSearch } from "@/lib/client/search.js";
 import requestAPI from "@/lib/client/api.js";
 import {
   hasAdminAccess,
@@ -28,53 +27,18 @@ function AdminUsersPage() {
   });
   const { user, setUser } = access;
   const [searchTerm, setSearchTerm] = useState("");
-  const [allUsers, setAllUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
-  const [isLoadingList, setIsLoadingList] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const canListUsers = Boolean(user) && hasAdminSectionAccess(user, "users");
 
-  const filteredUsers = useMemo(
-    () =>
-      allUsers.filter((listedUser) =>
-        matchesSearch(
-          [listedUser.username, listedUser.name, listedUser.email],
-          searchTerm,
-        ),
-      ),
-    [allUsers, searchTerm],
+  const table = usePagedRecords(
+    "/api/v1/admin/users",
+    { search: searchTerm },
+    { enabled: canListUsers },
   );
-  const pagination = usePagination(filteredUsers);
-
-  useEffect(() => {
-    if (!canListUsers) {
-      return undefined;
-    }
-
-    let active = true;
-
-    setIsLoadingList(true);
-    requestAPI("/api/v1/admin/users")
-      .then((users) => {
-        if (active) {
-          setAllUsers(users);
-        }
-      })
-      .catch((requestError) => {
-        if (active) {
-          setFeedback({ id: 1, ...feedbackFromError(requestError) });
-        }
-      })
-      .finally(() => {
-        if (active) {
-          setIsLoadingList(false);
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [canListUsers]);
+  const { records: users, pagination } = table;
+  const shownFeedback =
+    feedback ?? (table.error ? feedbackFromError(table.error) : null);
 
   useEffect(() => {
     if (feedback?.type !== "success") {
@@ -148,17 +112,7 @@ function AdminUsersPage() {
 
   async function handleBanStatusChanged(updatedUser, successMessage) {
     setSelectedUser(updatedUser);
-    setAllUsers((currentUsers) =>
-      currentUsers.map((result) =>
-        result.id === updatedUser.id
-          ? {
-              ...result,
-              banned_at: updatedUser.banned_at,
-              timeout_until: updatedUser.timeout_until,
-            }
-          : result,
-      ),
-    );
+    table.reload();
     setFeedback({
       type: "success",
       message:
@@ -171,7 +125,6 @@ function AdminUsersPage() {
 
   async function handleUserUpdated(updatedUser) {
     setSelectedUser(null);
-    setIsLoadingList(true);
     setFeedback(null);
 
     try {
@@ -184,16 +137,13 @@ function AdminUsersPage() {
         }
       }
 
-      const refreshedUsers = await requestAPI("/api/v1/admin/users");
-      setAllUsers(refreshedUsers);
+      await table.reload();
       setFeedback({
         type: "success",
         message: "Alterações salvas e lista de usuários atualizada.",
       });
     } catch (requestError) {
       setFeedback(feedbackFromError(requestError));
-    } finally {
-      setIsLoadingList(false);
     }
   }
 
@@ -255,41 +205,35 @@ function AdminUsersPage() {
               </small>
             </form>
 
-            {feedback && (
+            {shownFeedback && (
               <StatusMessage
-                type={feedback.type}
-                name={feedback.name}
-                action={feedback.action}
-                resetKey={feedback}
+                type={shownFeedback.type}
+                name={shownFeedback.name}
+                action={shownFeedback.action}
+                resetKey={shownFeedback}
               >
-                {feedback.message}
+                {shownFeedback.message}
               </StatusMessage>
             )}
 
-            {isLoadingList && allUsers.length === 0 && (
-              <p role="status">Carregando usuários...</p>
-            )}
+            {table.isLoading && <p role="status">Carregando usuários...</p>}
 
-            {allUsers.length > 0 && (
+            {!table.isLoading && !table.error && (
               <section
                 className={styles.results}
                 aria-label="Lista de usuários"
               >
                 <div className={styles.sectionHeading}>
                   <h2>Usuários</h2>
-                  <span role="status">
-                    {searchTerm.trim()
-                      ? `${filteredUsers.length} de ${allUsers.length} usuário(s)`
-                      : `${allUsers.length} usuário(s)`}
-                  </span>
+                  <span role="status">{table.total} usuário(s)</span>
                 </div>
-                {filteredUsers.length === 0 && (
+                {users.length === 0 && (
                   <p className={styles.hint}>
                     Nenhum usuário encontrado para “{searchTerm.trim()}”.
                   </p>
                 )}
                 <ul className={styles.userList}>
-                  {pagination.visibleRecords.map((result) => (
+                  {users.map((result) => (
                     <li key={result.id}>
                       <button
                         type="button"
@@ -345,7 +289,7 @@ function AdminUsersPage() {
                     </li>
                   ))}
                 </ul>
-                {filteredUsers.length > 0 && <Pagination {...pagination} />}
+                {users.length > 0 && <Pagination {...pagination} />}
               </section>
             )}
 

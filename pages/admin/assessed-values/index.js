@@ -3,214 +3,22 @@ import Link from "next/link";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
 import AppHead from "@/components/AppHead";
+import AssessedValueImport from "@/components/AssessedValueImport";
 import Button from "@/components/Button";
 import DataTable from "@/components/DataTable";
 import usePagination from "@/hooks/use-pagination.js";
 import useRowSelection from "@/hooks/use-row-selection.js";
 import useSortableData from "@/hooks/use-sortable-data.js";
-import FileDropzone from "@/components/FileDropzone";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import requestAPI from "@/lib/client/api.js";
+import { ASSESSED_VALUE_COLUMNS } from "@/lib/client/assessed-value-columns.js";
 import { hasAdminSectionAccess } from "@/models/authorization.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
-
-const CSV_FIELDS = [
-  "year",
-  "decree",
-  "sector_1",
-  "sector_2",
-  "sector_3",
-  "sector_4",
-  "sector_5",
-  "sector_6",
-  "sector_7",
-  "sector_8",
-  "sector_9",
-  "sector_9a",
-  "sector_10",
-  "sector_11",
-  "sector_11a",
-  "sector_11b",
-  "sector_12",
-  "sector_13",
-  "sector_14",
-  "sector_15",
-  "sector_16",
-  "sector_17",
-  "residential_precarious",
-  "residential_simple",
-  "residential_regular",
-  "residential_medium",
-  "residential_good",
-  "residential_sophisticated",
-  "commercial_precarious",
-  "commercial_simple",
-  "commercial_regular",
-  "commercial_medium",
-  "commercial_good",
-  "commercial_sophisticated",
-  "industrial_precarious",
-  "industrial_simple",
-  "industrial_regular",
-  "industrial_medium",
-  "industrial_good",
-  "industrial_sophisticated",
-  "cleaning",
-  "garbage",
-  "rural",
-];
-const COLUMNS = [
-  { name: "year", label: "Ano" },
-  { name: "decree", label: "Decreto" },
-  { name: "cleaning", label: "Limpeza" },
-  { name: "garbage", label: "Lixo" },
-  { name: "rural", label: "Rural" },
-];
-const SECTOR_COLUMNS = [
-  1,
-  2,
-  3,
-  4,
-  5,
-  6,
-  7,
-  8,
-  9,
-  "9a",
-  10,
-  11,
-  "11a",
-  "11b",
-  12,
-  13,
-  14,
-  15,
-  16,
-  17,
-].map((number) => ({ name: "sector_" + number, label: "Setor " + number }));
-const PROPERTY_LABELS = {
-  precarious: "Precário",
-  simple: "Simples",
-  regular: "Regular",
-  medium: "Médio",
-  good: "Bom",
-  sophisticated: "Sofisticado",
-};
-const PROPERTY_COLUMNS = ["residential", "commercial", "industrial"].flatMap(
-  (type) =>
-    Object.entries(PROPERTY_LABELS).map(([level, label]) => ({
-      name: type + "_" + level,
-      label:
-        (type === "residential"
-          ? "Residencial"
-          : type === "commercial"
-            ? "Comercial"
-            : "Industrial") +
-        " - " +
-        label,
-    })),
-);
-const TABLE_COLUMNS = [
-  { name: "year", label: "Ano" },
-  { name: "decree", label: "Decreto" },
-  ...SECTOR_COLUMNS,
-  ...PROPERTY_COLUMNS,
-  { name: "cleaning", label: "Limpeza" },
-  { name: "garbage", label: "Coleta de lixo" },
-  { name: "rural", label: "Área rural" },
-];
-
-function formatTableValue(value) {
-  if (value === null || value === undefined || value === "") {
-    return "—";
-  }
-  const number = Number(value);
-  return Number.isFinite(number)
-    ? number.toLocaleString("pt-BR", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      })
-    : value;
-}
-
-function parseDelimitedText(source, delimiter) {
-  const rows = [];
-  let row = [];
-  let cell = "";
-  let quoted = false;
-  for (let index = 0; index < source.length; index += 1) {
-    const character = source[index];
-    if (character === '"') {
-      if (quoted && source[index + 1] === '"') {
-        cell += '"';
-        index += 1;
-      } else {
-        quoted = !quoted;
-      }
-    } else if (character === delimiter && !quoted) {
-      row.push(cell);
-      cell = "";
-    } else if ((character === "\n" || character === "\r") && !quoted) {
-      if (character === "\r" && source[index + 1] === "\n") {
-        index += 1;
-      }
-      row.push(cell);
-      if (row.some((value) => value.trim() !== "")) {
-        rows.push(row);
-      }
-      row = [];
-      cell = "";
-    } else {
-      cell += character;
-    }
-  }
-  if (quoted) {
-    throw new Error("O arquivo contém aspas não fechadas.");
-  }
-  row.push(cell);
-  if (row.some((value) => value.trim() !== "")) {
-    rows.push(row);
-  }
-  return rows;
-}
-
-function parseCsvValue(field, rawValue, rowNumber) {
-  const value = rawValue.trim();
-  if (!value) {
-    return null;
-  }
-  if (field === "decree") {
-    return value;
-  }
-  const normalized = value.includes(",")
-    ? value.replace(/\./g, "").replace(",", ".")
-    : value;
-  const parsed = Number(normalized);
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    throw new Error(
-      "Linha " + rowNumber + ": valor inválido na coluna " + field + ".",
-    );
-  }
-  if (field === "year") {
-    if (!Number.isInteger(parsed) || parsed < 1 || parsed > 9999) {
-      throw new Error(
-        "Linha " + rowNumber + ": o ano deve ser um inteiro entre 1 e 9999.",
-      );
-    }
-    return parsed;
-  }
-  if (parsed > 9999999999.99 || Math.round(parsed * 100) / 100 !== parsed) {
-    throw new Error(
-      "Linha " + rowNumber + ": " + field + " aceita até duas casas decimais.",
-    );
-  }
-  return parsed;
-}
 
 function AssessedValuesPage() {
   const access = useAccessGate({
@@ -225,11 +33,6 @@ function AssessedValuesPage() {
   const clearSelection = selection.clear;
   const [search, setSearch] = useState("");
   const [feedback, setFeedback] = useState(null);
-  const [csvFile, setCsvFile] = useState(null);
-  const [encoding, setEncoding] = useState("UTF-8");
-  const [delimiter, setDelimiter] = useState(";");
-  const [preview, setPreview] = useState(null);
-  const [isImporting, setIsImporting] = useState(false);
   const canCreate = user?.features?.includes("create:assessed_value");
   const canUpdate = user?.features?.includes("update:assessed_value");
   const canDelete = user?.features?.includes("delete:assessed_value");
@@ -268,12 +71,6 @@ function AssessedValuesPage() {
   }, [records, search]);
   const sort = useSortableData(filteredRecords);
   const pagination = usePagination(sort.sortedRecords);
-  const previewSample = useMemo(
-    () => preview?.records.slice(0, 5) ?? [],
-    [preview],
-  );
-  const previewSort = useSortableData(previewSample);
-
   function handleDeleteSelected() {
     if (!selection.selectedIds.length) {
       return;
@@ -308,132 +105,6 @@ function AssessedValuesPage() {
       setFeedback(feedbackFromError(requestError));
     }
     setIsDeleting(false);
-  }
-
-  function handleDownloadTemplate() {
-    const content = "\uFEFF" + CSV_FIELDS.join(";") + "\r\n";
-    const blob = new Blob([content], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "modelo-valores-venais.csv";
-    link.click();
-    URL.revokeObjectURL(url);
-  }
-
-  function handleReadCsv() {
-    if (!csvFile) {
-      setFeedback({
-        type: "error",
-        message: "Selecione um arquivo CSV antes de continuar.",
-      });
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const rows = parseDelimitedText(
-          String(reader.result || "").replace(/^\uFEFF/, ""),
-          delimiter,
-        );
-        if (rows.length < 2) {
-          throw new Error(
-            "O arquivo precisa conter cabeçalho e ao menos um registro.",
-          );
-        }
-        const headers = rows[0].map((header) => header.trim().toLowerCase());
-        const missing = CSV_FIELDS.filter((field) => !headers.includes(field));
-        const duplicates = headers.filter(
-          (header, index) => headers.indexOf(header) !== index,
-        );
-        if (missing.length) {
-          throw new Error("Colunas ausentes: " + missing.join(", ") + ".");
-        }
-        if (duplicates.length) {
-          throw new Error(
-            "O cabeçalho contém colunas duplicadas: " +
-              Array.from(new Set(duplicates)).join(", ") +
-              ".",
-          );
-        }
-        if (rows.length - 1 > 500) {
-          throw new Error("O limite por importação é de 500 registros.");
-        }
-        const indexes = Object.fromEntries(
-          CSV_FIELDS.map((field) => [field, headers.indexOf(field)]),
-        );
-        const parsedRecords = rows.slice(1).map((row, index) => {
-          if (row.length !== headers.length) {
-            throw new Error(
-              "Linha " +
-                (index + 2) +
-                ": quantidade de colunas diferente do cabeçalho.",
-            );
-          }
-          const record = {};
-          for (const field of CSV_FIELDS) {
-            record[field] = parseCsvValue(
-              field,
-              row[indexes[field]],
-              index + 2,
-            );
-          }
-          if (record.year === null) {
-            throw new Error("Linha " + (index + 2) + ": o ano é obrigatório.");
-          }
-          if (record.decree && record.decree.length > 12) {
-            throw new Error(
-              "Linha " +
-                (index + 2) +
-                ": o decreto deve ter até 12 caracteres.",
-            );
-          }
-          return record;
-        });
-        setPreview({ records: parsedRecords, fileName: csvFile.name });
-        setFeedback({
-          type: "success",
-          message:
-            parsedRecords.length +
-            " registro(s) lido(s) e validados. Confira a prévia antes de importar.",
-        });
-      } catch (parseError) {
-        setPreview(null);
-        setFeedback({ type: "error", message: parseError.message });
-      }
-    };
-    reader.onerror = () =>
-      setFeedback({
-        type: "error",
-        message: "Não foi possível ler o arquivo selecionado.",
-      });
-    reader.readAsText(csvFile, encoding);
-  }
-
-  async function handleImport() {
-    if (!preview || !preview.records.length) {
-      return;
-    }
-    setIsImporting(true);
-    setFeedback(null);
-    try {
-      const importedCount = preview.records.length;
-      await requestAPI("/api/v1/admin/assessed-values/bulk", {
-        method: "POST",
-        body: JSON.stringify({ records: preview.records }),
-      });
-      setPreview(null);
-      setCsvFile(null);
-      await loadRecords();
-      setFeedback({
-        type: "success",
-        message: importedCount + " registro(s) importado(s) com sucesso.",
-      });
-    } catch (requestError) {
-      setFeedback(feedbackFromError(requestError));
-    } finally {
-      setIsImporting(false);
-    }
   }
 
   if (access.state !== "allowed") {
@@ -483,152 +154,10 @@ function AssessedValuesPage() {
               </div>
             )}
             {canCreate && (
-              <section className={styles.importSection}>
-                <div className={styles.sectionTitle}>
-                  <div>
-                    <h2>Importar arquivo CSV</h2>
-                    <p>
-                      Leia, valide e confira os registros antes de gravá-los no
-                      banco.
-                    </p>
-                  </div>
-                  <i className="fas fa-file-csv" aria-hidden="true"></i>
-                </div>
-                <div className={styles.importControls}>
-                  <div className={styles.fileField}>
-                    <span className={shared.label}>Arquivo CSV</span>
-                    <FileDropzone
-                      label="Arraste um arquivo CSV ou clique para selecionar"
-                      accept=".csv,text/csv"
-                      onFiles={(files) => {
-                        const file = files[0];
-                        if (!file) {
-                          return;
-                        }
-                        if (!file.name.toLowerCase().endsWith(".csv")) {
-                          setFeedback({
-                            type: "error",
-                            message: "Selecione um arquivo com extensão .csv.",
-                          });
-                          return;
-                        }
-                        setCsvFile(file);
-                        setPreview(null);
-                        setFeedback(null);
-                      }}
-                    />
-                    {csvFile && (
-                      <div className={styles.selectedFile}>
-                        <span>{csvFile.name}</span>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          onClick={() => {
-                            setCsvFile(null);
-                            setPreview(null);
-                            setFeedback(null);
-                          }}
-                        >
-                          Limpar arquivo
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                  <label>
-                    <span className={shared.label}>Codificação</span>
-                    <select
-                      className={shared.input}
-                      value={encoding}
-                      onChange={(event) => setEncoding(event.target.value)}
-                    >
-                      <option value="UTF-8">UTF-8</option>
-                      <option value="windows-1252">Windows-1252</option>
-                      <option value="ISO-8859-1">ISO-8859-1</option>
-                    </select>
-                  </label>
-                  <label>
-                    <span className={shared.label}>Delimitador</span>
-                    <select
-                      className={shared.input}
-                      value={delimiter}
-                      onChange={(event) => setDelimiter(event.target.value)}
-                    >
-                      <option value=";">Ponto e vírgula (;)</option>
-                      <option value=",">Vírgula (,)</option>
-                      <option value={"\t"}>Tabulação</option>
-                      <option value="|">Barra vertical (|)</option>
-                    </select>
-                  </label>
-                </div>
-                <div className={styles.importActions}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    icon="fa-download"
-                    onClick={handleDownloadTemplate}
-                    disabled={isImporting}
-                  >
-                    Baixar modelo CSV
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    icon="fa-eye"
-                    onClick={handleReadCsv}
-                    disabled={!csvFile || isImporting}
-                  >
-                    Ler e validar CSV
-                  </Button>
-                  {preview && (
-                    <Button
-                      type="button"
-                      icon="fa-file-import"
-                      onClick={handleImport}
-                      disabled={isImporting}
-                    >
-                      {isImporting
-                        ? "Importando..."
-                        : "Importar " + preview.records.length + " registro(s)"}
-                    </Button>
-                  )}
-                </div>
-                {preview && (
-                  <div className={styles.preview}>
-                    <div className={styles.previewHeading}>
-                      <strong>Prévia: {preview.fileName}</strong>
-                      <span>
-                        {preview.records.length} registro(s) validados
-                      </span>
-                    </div>
-                    <p>
-                      Os dados abaixo são uma amostra. Todos os registros foram
-                      validados antes da importação.
-                    </p>
-                    <DataTable
-                      records={previewSort.sortedRecords}
-                      columns={COLUMNS.map((column) => ({
-                        key: column.name,
-                        label: column.label,
-                        render: (record) =>
-                          column.name === "year"
-                            ? record.year
-                            : column.name === "decree"
-                              ? record.decree || "—"
-                              : formatTableValue(record[column.name]),
-                      }))}
-                      getRowKey={(record, index) => record.id ?? index}
-                      sort={previewSort}
-                      caption="Prévia dos valores venais do arquivo CSV"
-                    />
-                    {preview.records.length > 5 && (
-                      <small>
-                        Exibindo os primeiros 5 registros de{" "}
-                        {preview.records.length}.
-                      </small>
-                    )}
-                  </div>
-                )}
-              </section>
+              <AssessedValueImport
+                onFeedback={setFeedback}
+                onImported={loadRecords}
+              />
             )}
             <div className={styles.toolbar}>
               <label className={styles.searchField}>
@@ -683,18 +212,7 @@ function AssessedValuesPage() {
                 loading={isLoadingRecords}
                 loadingMessage="Carregando registros..."
                 emptyMessage="Nenhum registro encontrado."
-                columns={TABLE_COLUMNS.map((column) => ({
-                  key: column.name,
-                  label: column.label,
-                  render: (record) =>
-                    column.name === "year" ? (
-                      <strong>{record.year}</strong>
-                    ) : column.name === "decree" ? (
-                      record.decree || "—"
-                    ) : (
-                      formatTableValue(record[column.name])
-                    ),
-                }))}
+                columns={ASSESSED_VALUE_COLUMNS}
                 sort={sort}
                 pagination={pagination}
                 caption="Valores venais cadastrados"

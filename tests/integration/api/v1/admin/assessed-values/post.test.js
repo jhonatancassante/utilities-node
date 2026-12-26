@@ -69,6 +69,29 @@ describe("POST /api/v1/admin/assessed-values", () => {
       expect(body).not.toHaveProperty("deleted_at");
     });
 
+    test("Rejeitando um segundo cadastro para o mesmo exercício", async () => {
+      const sessionObject = await createSessionWithFeatures([
+        "create:assessed_value",
+        "read:assessed_value",
+      ]);
+      const create = () =>
+        fetch(endpoint(), {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${sessionObject.token}`,
+          },
+          body: JSON.stringify({ year: 1999 }),
+        });
+
+      expect((await create()).status).toBe(201);
+      const response = await create();
+      expect(response.status).toBe(400);
+      expect((await response.json()).message).toBe(
+        "Já existem valores venais cadastrados para este exercício.",
+      );
+    });
+
     test("Rejeitando ano inválido", async () => {
       const sessionObject = await createSessionWithFeatures([
         "create:assessed_value",
@@ -106,7 +129,7 @@ describe("POST /api/v1/admin/assessed-values", () => {
       expect(await response.json()).toMatchObject({
         name: "ValidationError",
         message:
-          "O campo sector_1 deve ser um número não negativo com até duas casas decimais ou nulo.",
+          "O campo sector_1 deve ser um número com até duas casas decimais entre 0 e 9999999999.99.",
       });
     });
   });

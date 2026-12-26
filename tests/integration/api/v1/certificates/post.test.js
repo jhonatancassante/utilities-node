@@ -128,7 +128,7 @@ describe("POST /api/v1/certificates", () => {
         building_value: "120000.00",
         total_value: "170000.00",
       });
-      expect(body.is_updated).toBeNull();
+      expect(body.is_updated).toBe(true);
       expect(body).not.toHaveProperty("deleted_at");
       expect(body).toHaveProperty("user_id");
       expect(body.issuer_name).toBe("Jhonatan de Teste");

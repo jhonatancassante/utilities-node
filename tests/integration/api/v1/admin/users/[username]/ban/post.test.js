@@ -231,7 +231,7 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
         { headers },
       );
       expect(searchResponse.status).toBe(200);
-      const searchResults = await searchResponse.json();
+      const { records: searchResults } = await searchResponse.json();
       expect(searchResults[0].banned_at).toBe(bannedUser.banned_at);
 
       const auditResponse = await fetch(
@@ -239,7 +239,7 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
         { headers },
       );
       expect(auditResponse.status).toBe(200);
-      const banEvents = await auditResponse.json();
+      const { records: banEvents } = await auditResponse.json();
       expect(banEvents).toEqual(
         expect.arrayContaining([
           expect.objectContaining({

@@ -102,6 +102,26 @@ describe("PATCH /api/v1/certificates/[id]", () => {
       });
     });
 
+    test("Rejeitando a troca dos valores e do imóvel depois da emissão", async () => {
+      const session = await createSessionWithFeatures([
+        "update:certificate",
+        "read:certificate",
+      ]);
+      const record = await createCertificate({}, session.userId);
+      const response = await fetch(itemEndpoint(record.id), {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({ total_value: 1, owner_name: "Outra pessoa" }),
+      });
+      expect(response.status).toBe(400);
+      expect((await response.json()).message).toBe(
+        "Os campos a seguir não podem ser alterados: total_value, owner_name.",
+      );
+    });
+
     test("Atualizando e limpando número e ano opcionais do protocolo", async () => {
       const session = await createSessionWithFeatures([
         "update:certificate",

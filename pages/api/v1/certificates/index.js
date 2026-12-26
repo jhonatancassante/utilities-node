@@ -20,13 +20,13 @@ export default controller.createController(
 
 async function getHandler(request, response) {
   const userTryingToGet = request.context.user;
-  const records = await certificate.findAll();
+  const { records, ...page } = await certificate.list(request.query);
   const secureOutputValues = authorization.filterOutput(
     userTryingToGet,
     "read:certificate",
     records,
   );
-  return response.status(200).json(secureOutputValues);
+  return response.status(200).json({ ...page, records: secureOutputValues });
 }
 
 async function postHandler(request, response) {
@@ -39,7 +39,7 @@ async function postHandler(request, response) {
     is_updated: isUpdated,
   });
   const record = await certificate.create(
-    { ...certificateInput, ...calculatedValues },
+    { ...certificateInput, ...calculatedValues, is_updated: isUpdated },
     userTryingToCreate.id,
   );
   const secureOutputValues = authorization.filterOutput(

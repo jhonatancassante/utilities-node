@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 
 import AdminAuditShell from "@/components/AdminAuditShell";
 import AccessFallback from "@/components/AccessFallback";
 import DataTable from "@/components/DataTable";
-import useSortableData from "@/hooks/use-sortable-data.js";
+import usePagedRecords from "@/hooks/use-paged-records.js";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import { formatDateTime } from "@/lib/client/format.js";
-import requestAPI from "@/lib/client/api.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -94,93 +93,19 @@ export default function AdminBannedAuditPage() {
   const access = useAccessGate({
     checks: [featureCheck("read:audit")],
   });
-  const { user, isLoading } = access;
-  const [events, setEvents] = useState([]);
-  const [isLoadingEvents, setIsLoadingEvents] = useState(false);
-  const [feedback, setFeedback] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [actionFilter, setActionFilter] = useState("all");
 
-  useEffect(() => {
-    if (isLoading || !user?.features?.includes("read:audit")) {
-      return undefined;
-    }
-
-    let active = true;
-
-    async function loadEvents() {
-      setIsLoadingEvents(true);
-
-      try {
-        const result = await requestAPI("/api/v1/admin/audit/banned");
-
-        if (active) {
-          setEvents(result);
-        }
-      } catch (requestError) {
-        if (active) {
-          setFeedback({
-            ...feedbackFromError(requestError),
-          });
-        }
-      } finally {
-        if (active) {
-          setIsLoadingEvents(false);
-        }
-      }
-    }
-
-    loadEvents();
-
-    return () => {
-      active = false;
-    };
-  }, [isLoading, user]);
-
-  const filteredEvents = useMemo(() => {
-    const term = searchTerm.trim().toLocaleLowerCase("pt-BR");
-
-    return events.filter((event) => {
-      if (actionFilter !== "all" && event.action !== actionFilter) {
-        return false;
-      }
-
-      if (!term) {
-        return true;
-      }
-
-      return [
-        event.username,
-        event.email,
-        event.actor_username,
-        event.actor_email,
-      ]
-        .filter(Boolean)
-        .some((value) => value.toLocaleLowerCase("pt-BR").includes(term));
-    });
-  }, [actionFilter, events, searchTerm]);
-  const sortableEvents = useMemo(
-    () =>
-      filteredEvents.map((event) => ({
-        ...event,
-        account_age_sort:
-          Number.isFinite(new Date(event.created_at).getTime()) &&
-          Number.isFinite(new Date(event.account_created_at).getTime())
-            ? new Date(event.created_at).getTime() -
-              new Date(event.account_created_at).getTime()
-            : null,
-      })),
-    [filteredEvents],
+  const table = usePagedRecords(
+    "/api/v1/admin/audit/banned",
+    {
+      search: searchTerm,
+      action: actionFilter === "all" ? undefined : actionFilter,
+    },
+    { enabled: access.state === "allowed" },
   );
-  const sort = useSortableData(sortableEvents);
-
-  const banCount = events.filter((event) => event.action === "ban").length;
-  const unbanCount = events.filter((event) => event.action === "unban").length;
-  const currentlyBannedCount = new Set(
-    events
-      .filter((event) => event.is_currently_banned)
-      .map((event) => event.user_id),
-  ).size;
+  const { pagination, summary } = table;
+  const feedback = table.error ? feedbackFromError(table.error) : null;
 
   if (access.state !== "allowed") {
     return (
@@ -198,15 +123,15 @@ export default function AdminBannedAuditPage() {
     >
       <section className={styles.summary} aria-label="Resumo da auditoria">
         <div>
-          <strong>{banCount}</strong>
+          <strong>{summary?.bans ?? 0}</strong>
           <span>Banimentos registrados</span>
         </div>
         <div>
-          <strong>{unbanCount}</strong>
+          <strong>{summary?.unbans ?? 0}</strong>
           <span>Desbanimentos registrados</span>
         </div>
         <div>
-          <strong>{currentlyBannedCount}</strong>
+          <strong>{summary?.currently_banned ?? 0}</strong>
           <span>Contas atualmente banidas</span>
         </div>
       </section>
@@ -219,7 +144,10 @@ export default function AdminBannedAuditPage() {
             type="search"
             placeholder="Username, e-mail ou responsável"
             value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
+            onChange={(event) => {
+              setSearchTerm(event.target.value);
+              pagination.resetPage();
+            }}
           />
         </label>
         <label>
@@ -227,7 +155,10 @@ export default function AdminBannedAuditPage() {
           <select
             className={shared.input}
             value={actionFilter}
-            onChange={(event) => setActionFilter(event.target.value)}
+            onChange={(event) => {
+              setActionFilter(event.target.value);
+              pagination.resetPage();
+            }}
           >
             <option value="all">Todas as ações</option>
             <option value="ban">Banimentos</option>
@@ -247,11 +178,11 @@ export default function AdminBannedAuditPage() {
       )}
 
       <DataTable
-        records={sort.sortedRecords}
-        loading={isLoadingEvents}
+        records={table.records}
+        loading={table.isLoading}
         loadingMessage="Carregando registros..."
         emptyMessage={
-          events.length
+          summary?.bans || summary?.unbans
             ? "Nenhum registro corresponde aos filtros."
             : "Ainda não há registros de banimento ou desbanimento."
         }
@@ -300,7 +231,7 @@ export default function AdminBannedAuditPage() {
             render: (event) => formatDateTime(event.created_at),
           },
           {
-            key: "account_age_sort",
+            key: "account_age",
             label: "Idade da conta na ação",
             render: (event) =>
               formatAccountAge(event.account_created_at, event.created_at),
@@ -334,7 +265,8 @@ export default function AdminBannedAuditPage() {
             ),
           },
         ]}
-        sort={sort}
+        sort={table.sort}
+        pagination={pagination}
         caption="Auditoria de contas banidas"
       />
 

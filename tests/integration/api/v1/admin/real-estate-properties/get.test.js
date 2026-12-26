@@ -69,10 +69,53 @@ describe("GET /api/v1/admin/real-estate-properties", () => {
       });
       expect(response.status).toBe(200);
       const body = await response.json();
-      expect(body.map((item) => item.id)).toContain(created.id);
-      expect(body.map((item) => item.id)).not.toContain(removed.id);
-      expect(body[0]).not.toHaveProperty("deleted_at");
-      expect(body[0]).toHaveProperty("physical_registration");
+      expect(body.total).toBe(1);
+      expect(body.records[0].id).toBe(created.id);
+      expect(body.records[0]).not.toHaveProperty("deleted_at");
+      expect(body.records[0]).toHaveProperty("physical_registration");
+    });
+
+    test("Paginando, filtrando e ordenando no servidor", async () => {
+      const sessionObject = await createSessionWithFeatures([
+        "read:real_estate_property",
+      ]);
+      for (let index = 1; index <= 5; index++) {
+        await realEstateProperty.create(
+          createPropertyInput({
+            year: 2020,
+            annual: index === 5,
+            physical_property_id: 70000 + index,
+            physical_registration: `070.00${index}`,
+            property_number: index === 1 ? null : index,
+          }),
+        );
+      }
+      const list = async (query) => {
+        const response = await fetch(`${collectionEndpoint()}?${query}`, {
+          headers: { Cookie: `session_id=${sessionObject.token}` },
+        });
+        return { status: response.status, ...(await response.json()) };
+      };
+      const ids = (page) =>
+        page.records.map((record) => record.physical_property_id - 70000);
+
+      const firstPage = await list(
+        "year=2020&annual=false&page_size=3&sort=property_number&direction=desc",
+      );
+      expect(ids(firstPage)).toEqual([4, 3, 2]);
+      expect(firstPage).toMatchObject({ total: 4, page: 1 });
+      expect(firstPage.years).toEqual([2026, 2020]);
+
+      // Uma página que não existe mais volta para a última.
+      const lastPage = await list(
+        "year=2020&annual=false&page_size=3&page=9&sort=property_number&direction=desc",
+      );
+      expect(ids(lastPage)).toEqual([1]);
+      expect(lastPage.page).toBe(2);
+
+      expect(ids(await list("search=070.005"))).toEqual([5]);
+      expect((await list("sort=deleted_at")).status).toBe(400);
+      expect((await list("page_size=501")).status).toBe(400);
     });
   });
 });

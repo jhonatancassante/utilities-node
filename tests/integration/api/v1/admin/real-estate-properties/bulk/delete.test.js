@@ -49,7 +49,7 @@ describe("DELETE /api/v1/admin/real-estate-properties/bulk", () => {
         "delete:real_estate_property",
         "read:real_estate_property",
       ]);
-      const records = await realEstateProperty.createMany([
+      const inputs = [
         createPropertyInput({
           physical_property_id: 30001,
           physical_registration: "003.001",
@@ -60,7 +60,11 @@ describe("DELETE /api/v1/admin/real-estate-properties/bulk", () => {
           physical_registration: "003.002",
           ctm: "03.002",
         }),
-      ]);
+      ];
+      const records = [];
+      for (const input of inputs) {
+        records.push(await realEstateProperty.create(input));
+      }
       const response = await fetch(bulkEndpoint(), {
         method: "DELETE",
         headers: {

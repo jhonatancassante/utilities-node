@@ -1,6 +1,14 @@
 import database from "@/infra/database.js";
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
-import { assertRecordId, softDeleteMany } from "@/lib/server/record-helpers.js";
+import { ValidationError } from "@/infra/errors.js";
+import {
+  findRecordById,
+  insertRecord,
+  softDeleteMany,
+  softDeleteRecord,
+  updateRecord,
+} from "@/lib/server/record-helpers.js";
+
+const NOT_FOUND_MESSAGE = "O cargo informado não foi encontrado.";
 
 const UPDATABLE_FIELDS = ["name"];
 
@@ -11,16 +19,7 @@ async function create(inputValues) {
 
   await validateUniqueName(position.name);
 
-  const results = await database.query({
-    text: `
-      INSERT INTO positions (name)
-      VALUES ($1)
-      RETURNING *
-    ;`,
-    values: [position.name],
-  });
-
-  return results.rows[0];
+  return insertRecord("positions", position);
 }
 
 async function findAll() {
@@ -37,97 +36,20 @@ async function findAll() {
 }
 
 async function findOneById(id) {
-  assertRecordId(id, {
-    message: "O cargo informado não foi encontrado.",
-    action: "Verifique o ID e tente novamente.",
-  });
-
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM positions
-      WHERE id = $1 AND deleted_at IS NULL
-      LIMIT 1
-    ;`,
-    values: [id],
-  });
-
-  if (results.rowCount === 0) {
-    throw new NotFoundError({
-      message: "O cargo informado não foi encontrado.",
-      action: "Verifique o ID e tente novamente.",
-    });
-  }
-
-  return results.rows[0];
+  return findRecordById("positions", id, NOT_FOUND_MESSAGE);
 }
 
 async function update(id, inputValues) {
-  assertRecordId(id, {
-    message: "O cargo informado não foi encontrado.",
-    action: "Atualize a lista e tente novamente.",
-  });
-
   const position = validateInput(inputValues);
-
-  if (Object.keys(position).length === 0) {
-    throw new ValidationError({
-      message: "Nenhum dado foi informado para atualização.",
-      action: "Informe o nome do cargo que deseja alterar.",
-    });
+  if (position.name) {
+    await findOneById(id);
+    await validateUniqueName(position.name, { exceptId: id });
   }
-
-  await findOneById(id);
-  await validateUniqueName(position.name, { exceptId: id });
-
-  const results = await database.query({
-    text: `
-      UPDATE positions
-      SET
-        name = $2,
-        updated_at = timezone('utc', now())
-      WHERE id = $1 AND deleted_at IS NULL
-      RETURNING *
-    ;`,
-    values: [id, position.name],
-  });
-
-  if (results.rowCount === 0) {
-    throw new NotFoundError({
-      message: "O cargo informado não foi encontrado.",
-      action: "Atualize a lista e tente novamente.",
-    });
-  }
-
-  return results.rows[0];
+  return updateRecord("positions", id, position, NOT_FOUND_MESSAGE);
 }
 
 async function deletePosition(id) {
-  assertRecordId(id, {
-    message: "O cargo informado não foi encontrado.",
-    action: "Atualize a lista e tente novamente.",
-  });
-
-  const results = await database.query({
-    text: `
-      UPDATE positions
-      SET
-        deleted_at = timezone('utc', now()),
-        updated_at = timezone('utc', now())
-      WHERE id = $1 AND deleted_at IS NULL
-      RETURNING *
-    ;`,
-    values: [id],
-  });
-
-  if (results.rowCount === 0) {
-    throw new NotFoundError({
-      message: "O cargo informado não foi encontrado.",
-      action: "Atualize a lista e tente novamente.",
-    });
-  }
-
-  return results.rows[0];
+  return softDeleteRecord("positions", id, NOT_FOUND_MESSAGE);
 }
 
 async function deleteMany(ids) {
