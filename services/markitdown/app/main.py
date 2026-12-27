@@ -283,13 +283,6 @@ def create_app(
         if size == 0:
             raise HTTPException(status_code=400, detail="O arquivo enviado está vazio.")
 
-        if extension == ".csv":
-            source: Any = io.BytesIO(normalize_csv(file.file.read()))
-        else:
-            # O upload já está em um arquivo temporário: o MarkItDown lê dele
-            # direto, sem copiar até 100 MB para a memória.
-            source = as_buffered_stream(file)
-
         stream_info = StreamInfo(
             extension=extension,
             filename=filename,
@@ -315,6 +308,13 @@ def create_app(
                     detail="Este envio já foi usado. Recarregue a página e "
                     "tente novamente.",
                 )
+
+            if extension == ".csv":
+                source: Any = io.BytesIO(normalize_csv(file.file.read()))
+            else:
+                # O upload já está em um arquivo temporário: o MarkItDown lê dele
+                # direto, sem copiar até 100 MB para a memória.
+                source = as_buffered_stream(file)
 
             columns_markdown = read_pdf_columns(source) if extension == ".pdf" else None
 
@@ -394,15 +394,26 @@ def normalize_csv(data: bytes) -> bytes:
 
     try:
         dialect = csv.Sniffer().sniff(text[:4096], delimiters=",;\t|")
+
     except csv.Error:
         return data
 
     if dialect.delimiter == ",":
         return data
 
+    dialect.doublequote = True
+    dialect.strict = True
+
+    try:
+        rows = list(csv.reader(io.StringIO(text), dialect))
+    except csv.Error:
+        # Aspas sem par, como em `3/4"`: são só mais um caractere do texto.
+        rows = csv.reader(
+            io.StringIO(text), delimiter=dialect.delimiter, quoting=csv.QUOTE_NONE
+        )
+
     output = io.StringIO()
-    writer = csv.writer(output, lineterminator="\n")
-    writer.writerows(csv.reader(io.StringIO(text), dialect))
+    csv.writer(output, lineterminator="\n").writerows(rows)
 
     return output.getvalue().encode("utf-8")
 

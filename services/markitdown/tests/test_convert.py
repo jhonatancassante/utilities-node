@@ -58,6 +58,27 @@ def test_csv_com_ponto_e_virgula_e_latin1(client):
     assert "| José | São Paulo |" in markdown
 
 
+@pytest.mark.parametrize("row_count", [6, 12000])
+def test_csv_com_aspas_sem_par(client, row_count):
+    rows = [f"{n};Tubo;9,90" for n in range(row_count)]
+    rows[3] = '3;"Tubo 3/4;9,90'
+    content = "\n".join(["item;nome;valor", *rows]).encode()
+    response = post(client, "itens.csv", content, "text/csv")
+
+    assert response.status_code == 200
+    markdown = response.json()["markdown"]
+    assert '| 3 | "Tubo 3/4 | 9,90 |' in markdown
+    assert "| 4 | Tubo | 9,90 |" in markdown
+
+
+def test_csv_com_separador_e_aspas_dentro_do_texto(client):
+    content = b'item;nome\n1;"a;b"\n2;"x ""y"""\n'
+    markdown = post(client, "itens.csv", content, "text/csv").json()["markdown"]
+
+    assert "| 1 | a;b |" in markdown
+    assert '| 2 | x "y" |' in markdown
+
+
 def test_converte_html(client):
     html = b"<html><body><h1>Titulo</h1><p>Ola <b>mundo</b></p></body></html>"
     response = post(client, "pagina.html", html, "text/html")
