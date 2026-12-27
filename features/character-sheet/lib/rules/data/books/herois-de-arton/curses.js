@@ -4,7 +4,6 @@ import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/dat
 // negativos: o mestre acrescenta até 3 a um item. `appliesTo` é "weapon" ou
 // "equipment" (armaduras, escudos e acessórios). Os efeitos ficam em texto,
 // pois dependem de ação, teste ou cena.
-export const MAX_CURSES_PER_ITEM = 3;
 
 const rows = [
   [

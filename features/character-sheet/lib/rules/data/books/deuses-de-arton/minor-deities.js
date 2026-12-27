@@ -151,12 +151,3 @@ export const minorGrantedPowerEntries = [
     "A cada T$ 50 x seu nível que gastar em uma aventura, você recebe +1 PM cumulativo até o fim da aventura.",
   ],
 ];
-
-// Paladino único (p. 236): benefícios do parceiro, por nível de parceiro.
-export const uniquePaladinPartner = Object.freeze({
-  beginner: "+2 em testes de ataque e na Defesa.",
-  veteran:
-    "Pode usar Golpe Divino como paladino de nível igual ao seu (ou, se já tem, o custo cai 1 PM).",
-  master:
-    "+3 em testes de ataque e na Defesa e pode usar Cura pelas Mãos como paladino de nível igual ao seu (ou, se já tem, o custo cai 1 PM).",
-});

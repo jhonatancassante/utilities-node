@@ -123,8 +123,3 @@ export const heroesClericPowers = [
     "Quando você lança uma magia de luz dentro de uma área de Consagrar, criaturas a sua escolha nessa área recebem RD igual ao dobro do círculo da magia contra o próximo dano que sofrerem até o início do seu próximo turno.",
   ),
 ];
-
-// Regras da Missa do poder Mestre Celebrante (Tormenta20, p. 58), detalhadas
-// em Heróis de Arton (p. 65).
-export const MASTER_CELEBRANT_RULES =
-  "O poder Mestre Celebrante dobra os benefícios de Missas celebradas pelo personagem. Se a Missa fornece um bônus numérico que se aplica por toda sua duração, como o de Mente Abençoada, esse bônus é dobrado. Se fornece uma quantidade de PV ou PM, como Elevação do Espírito, essa quantidade é dobrada. Se permite usar uma habilidade ou receber um benefício uma vez, como Compartilhar Milagre, esse efeito pode ser usado uma vez adicional pela duração da Missa.";

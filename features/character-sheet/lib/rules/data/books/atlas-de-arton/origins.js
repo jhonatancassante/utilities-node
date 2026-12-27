@@ -837,9 +837,3 @@ export const atlasOrigins = Object.freeze(
     }),
   ].map((entry) => Object.freeze(entry)),
 );
-
-export const atlasRegions = Object.freeze(
-  [...new Set(atlasOrigins.flatMap(({ regions }) => regions))].sort((a, b) =>
-    a.localeCompare(b, "pt-BR"),
-  ),
-);

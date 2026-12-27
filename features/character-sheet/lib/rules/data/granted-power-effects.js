@@ -104,7 +104,3 @@ export const grantedPowerEffects = Object.freeze({
   },
   "visao-nas-trevas": { darkvision: true },
 });
-
-export const grantedPowersWithEffects = Object.freeze(
-  Object.keys(grantedPowerEffects),
-);
