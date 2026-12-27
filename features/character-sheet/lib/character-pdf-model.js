@@ -42,7 +42,7 @@ export function getTrainingBonus(level) {
 function buildSkillRows({ rows, attributes, level }) {
   return rows.map((row) => {
     const catalogId = row.id.startsWith("craft-") ? "craft" : row.id;
-    const attribute = skills[catalogId]?.attribute;
+    const { attribute } = row;
     const total = Number.isFinite(row.score) ? row.score : null;
     const halfLevel = Math.floor(level / 2);
     const attributeBonus = Number(attributes?.[attribute]) || 0;

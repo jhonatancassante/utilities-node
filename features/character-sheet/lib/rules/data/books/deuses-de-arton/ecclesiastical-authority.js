@@ -3,9 +3,6 @@
 // elas vale o benefício geral: +5 em Diplomacia e Intimidação ao lidar com
 // devotos da própria divindade. Pré-requisitos: 5º nível de clérigo ou frade e
 // devoção a um deus maior. Textos parafraseados.
-export const ECCLESIASTICAL_AUTHORITY_GENERAL =
-  "Você tem uma posição formal reconhecida na igreja: +5 em Diplomacia e Intimidação ao lidar com devotos da sua divindade, além do benefício específico dela.";
-
 export const ecclesiasticalAuthorityByDeity = Object.freeze({
   aharadak:
     "Você aprende e pode lançar Sussurros Insanos como magia divina. Em um templo de Aharadak (ou com ao menos 5 outros devotos), pode gastar 1 hora num ritual que lhe dá um embrião rubro (ocupa 1 espaço): até o fim da aventura, ou até repetir o ritual, você pode despertá-lo para receber 1 poder da Tormenta à escolha, cujos pré-requisitos cumpra, até o fim da cena.",

@@ -194,6 +194,7 @@ Migrations existentes na branch principal:
 | `1798372800004_create-default-roles.js`                          | Cria os perfis Administrador geral, dado a quem já era administrador completo, e Usuário         |
 | `1798372800005_remove-feature-management.js`                     | Retira as 4 features da tela de features e a coluna `is_protected`                               |
 | `1798385074678_add-foreign-keys.js`                              | Cria as chaves estrangeiras e os índices que faltavam e limpa o que ficou sem dono               |
+| `1798400360000_add-unique-name-to-positions.js`                  | Impede dois cargos ativos com o mesmo nome; dos repetidos, fica o mais antigo                    |
 
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 

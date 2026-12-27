@@ -5,7 +5,7 @@ import {
   resolveSorcererBloodline,
 } from "./bloodlines.js";
 import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.js";
-import { calculateSkillBonus } from "./calculations.js";
+import { calculateSkillBonus, getSkillAttribute } from "./calculations.js";
 import {
   AUTOMATON_TYPES,
   GENERAL_PARTNER_TYPES,
@@ -1461,6 +1461,7 @@ export function validateCharacterProgression({
   let stats = null;
   let equipmentLoad = null;
   let skillScores = {};
+  let skillAttributes = {};
   let skillTestOptions = { rerollWithAdvantage: [], chooseTen: [] };
   const explorerTerrainBonuses = Object.fromEntries(
     Object.entries(explorerTerrainImprovements).map(
@@ -1804,6 +1805,26 @@ export function validateCharacterProgression({
           : 0,
       };
 
+      const skillAttributeOverrides = {
+        ...raceEffects.originSkillAttributes,
+        ...(selectedPowers.general.includes("acrobatico")
+          ? { athletics: "dexterity" }
+          : {}),
+        ...(raceEffects.fortitudeUsesKeyAttribute
+          ? { fortitude: keyAttribute }
+          : {}),
+      };
+      skillAttributes = Object.fromEntries(
+        Object.keys(skills).map((skillId) => [
+          skillId,
+          getSkillAttribute({
+            skillId,
+            raceId,
+            raceChoices,
+            skillAttributeOverrides,
+          }),
+        ]),
+      );
       skillScores = Object.fromEntries(
         Object.keys(skills).map((skillId) => {
           const trained = effectiveTrainedSkills.includes(skillId);
@@ -1839,15 +1860,7 @@ export function validateCharacterProgression({
                     (equipmentLoad.skillPenalties?.[skillId] || 0),
                   raceId,
                   raceChoices,
-                  skillAttributeOverrides: {
-                    ...raceEffects.originSkillAttributes,
-                    ...(selectedPowers.general.includes("acrobatico")
-                      ? { athletics: "dexterity" }
-                      : {}),
-                    ...(raceEffects.fortitudeUsesKeyAttribute
-                      ? { fortitude: keyAttribute }
-                      : {}),
-                  },
+                  skillAttributeOverrides,
                 });
           return [
             skillId,
@@ -1932,6 +1945,7 @@ export function validateCharacterProgression({
     craftSkillIds: [...new Set(effectiveCraftSkillIds)],
     proficiencies: effectiveProficiencies,
     skillScores,
+    skillAttributes,
     skillBonuses,
     skillTestOptions,
     deityPowers,

@@ -5,6 +5,7 @@ import {
   insertRecord,
   softDeleteMany,
   softDeleteRecord,
+  translateUniqueViolation,
   updateRecord,
   validateRecordInput,
 } from "@/lib/server/record-helpers.js";
@@ -16,9 +17,10 @@ const RULES = { name: { type: "string", maxLength: 60 } };
 async function create(inputValues) {
   const position = validateInput(inputValues, ["name"]);
 
-  await validateUniqueName(position.name);
-
-  return insertRecord("positions", position);
+  return translateUniqueViolation(
+    insertRecord("positions", position),
+    toUniqueViolationError,
+  );
 }
 
 async function findAll() {
@@ -53,9 +55,12 @@ async function update(id, inputValues) {
   const position = validateInput(inputValues);
   if (position.name) {
     await findOneById(id);
-    await validateUniqueName(position.name, { exceptId: id });
   }
-  return updateRecord("positions", id, position, NOT_FOUND_MESSAGE);
+
+  return translateUniqueViolation(
+    updateRecord("positions", id, position, NOT_FOUND_MESSAGE),
+    toUniqueViolationError,
+  );
 }
 
 async function deletePosition(id) {
@@ -83,36 +88,11 @@ function validateInput(inputValues, requiredFields = []) {
   });
 }
 
-async function validateUniqueName(name, { exceptId = null } = {}) {
-  await runSelectQuery(name, exceptId);
-
-  async function runSelectQuery(name, exceptId) {
-    const results = await database.query({
-      text: `
-        SELECT
-          id
-        FROM
-          positions
-        WHERE
-          LOWER(name) = LOWER($1)
-          AND deleted_at IS NULL
-          AND (
-            $2::uuid IS NULL
-            OR id <> $2
-          )
-        LIMIT
-          1
-      ;`,
-      values: [name, exceptId],
-    });
-
-    if (results.rowCount > 0) {
-      throw new ValidationError({
-        message: "Já existe um cargo cadastrado com este nome.",
-        action: "Escolha outro nome para o cargo.",
-      });
-    }
-  }
+function toUniqueViolationError() {
+  return new ValidationError({
+    message: "Já existe um cargo cadastrado com este nome.",
+    action: "Escolha outro nome para o cargo.",
+  });
 }
 
 const position = {

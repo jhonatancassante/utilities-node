@@ -1,7 +1,6 @@
 import { PDFDocument } from "pdf-lib";
 import JSZip from "jszip";
 import {
-  addPdfFiles,
   buildOutputName,
   extractPages,
   splitPdfFiles,
@@ -55,34 +54,6 @@ describe("features/pdf-splitter/lib/pdf.js", () => {
         expect(result.error).toMatch(/número de páginas/);
       },
     );
-  });
-
-  describe(".addPdfFiles()", () => {
-    test("Aceita só .pdf, em qualquer caixa", () => {
-      const result = addPdfFiles(
-        [],
-        [{ name: "a.PDF" }, { name: "b.txt" }, { name: "c.pdf" }],
-      );
-      expect(result.ok).toBe(true);
-      expect(result.files.map((file) => file.name)).toEqual(["a.PDF", "c.pdf"]);
-    });
-
-    test("Rejeita quando não há nenhum .pdf", () => {
-      expect(addPdfFiles([], [{ name: "b.txt" }])).toEqual({
-        ok: false,
-        error: "Por favor, selecione apenas arquivos .pdf.",
-      });
-    });
-
-    test("Não repete nomes já selecionados", () => {
-      const current = [{ name: "a.pdf" }];
-      const result = addPdfFiles(current, [
-        { name: "a.pdf" },
-        { name: "b.pdf" },
-        { name: "b.pdf" },
-      ]);
-      expect(result.files.map((file) => file.name)).toEqual(["a.pdf", "b.pdf"]);
-    });
   });
 
   describe(".buildOutputName()", () => {
@@ -179,6 +150,24 @@ describe("features/pdf-splitter/lib/pdf.js", () => {
       expect(Object.keys(zip.files).sort()).toEqual([
         "2_pages_from_1_a.pdf",
         "2_pages_from_1_b.pdf",
+      ]);
+    });
+
+    test("Arquivos com o mesmo nome ficam todos no ZIP, sem um substituir o outro", async () => {
+      const files = [
+        await createPdfFile("doc.pdf", 5),
+        await createPdfFile("DOC.pdf", 5),
+        await createPdfFile("doc.pdf", 5),
+        await createPdfFile("doc (2).pdf", 5),
+      ];
+      const result = await splitPdfFiles(files, { pageInit: 1, pageCount: 2 });
+      const zip = await JSZip.loadAsync(await result.blob.arrayBuffer());
+
+      expect(Object.keys(zip.files)).toEqual([
+        "2_pages_from_1_doc.pdf",
+        "2_pages_from_1_DOC (2).pdf",
+        "2_pages_from_1_doc (3).pdf",
+        "2_pages_from_1_doc (2) (2).pdf",
       ]);
     });
 

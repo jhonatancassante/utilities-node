@@ -33,7 +33,8 @@ export function normalizeUrl(input) {
   }
 
   const hasDomain = url.hostname.includes(".") || url.hostname === "localhost";
-  if (!ALLOWED_PROTOCOLS.includes(url.protocol) || !hasDomain) {
+  // Um e-mail ("mailto:ana@exemplo.com") viraria um link para o site exemplo.com.
+  if (!ALLOWED_PROTOCOLS.includes(url.protocol) || !hasDomain || url.username) {
     return invalid;
   }
 
