@@ -551,6 +551,33 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       expect(responseBody.privileged_features).toEqual(["read:usage"]);
     });
 
+    test("Atribuindo a mesma feature duas vezes", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:features",
+      ]);
+      const targetUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ features: ["read:usage", "read:usage"] }),
+        },
+      );
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.standalone_features).toEqual([
+        "read:usage",
+        "read:activation_token",
+      ]);
+    });
+
     test("Atribuindo uma feature inexistente", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "update:user:features",
@@ -840,6 +867,36 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
           "As seguintes features não podem ser removidas deste usuário: read:session.",
         action:
           "Uma feature não removível pode ser atribuída, mas não pode ser retirada pelo próprio usuário.",
+        status_code: 400,
+      });
+    });
+
+    test("Com email inválido", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:others",
+      ]);
+      const targetUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ email: "emailInvalido" }),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "O e-mail informado não possui um formato válido.",
+        action:
+          "Verifique se digitou o e-mail corretamente (ex: nome@dominio.com).",
         status_code: 400,
       });
     });

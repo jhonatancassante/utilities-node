@@ -172,6 +172,46 @@ describe("PATCH /api/v1/users/[username]", () => {
       });
     });
 
+    test.each([
+      [
+        "nome de usuário inválido",
+        { username: "usuario!" },
+        "O nome de usuário contém caracteres não permitidos.",
+        "Utilize somente letras sem acento, números, hífen (-) e sublinhado (_).",
+      ],
+      [
+        "senha fraca",
+        { password: "cur" + "ta", current_password: currentPassword },
+        "A senha deve ter pelo menos 16 caracteres.",
+        "Utilize uma senha com pelo menos 16 caracteres.",
+      ],
+    ])("Com %s", async (_description, body, message, action) => {
+      const createdUser = await orchestrator.createUser();
+      await orchestrator.activateUser(createdUser);
+      const createdUserSessionObject =
+        await orchestrator.createSession(createdUser);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/users/${createdUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${createdUserSessionObject.token}`,
+          },
+          body: JSON.stringify(body),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message,
+        action,
+        status_code: 400,
+      });
+    });
+
     test("Com email duplicado", async () => {
       await orchestrator.createUser({
         email: "email1@jhonatancassante.com.br",
@@ -246,6 +286,31 @@ describe("PATCH /api/v1/users/[username]", () => {
       expect(Date.parse(responseBody.created_at)).not.toBeNaN();
       expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
       expect(responseBody.updated_at > responseBody.created_at).toBe(true);
+    });
+
+    test("Com o próprio nome de usuário em maiúsculas", async () => {
+      const createdUser = await orchestrator.createUser();
+      await orchestrator.activateUser(createdUser);
+      const createdUserSessionObject =
+        await orchestrator.createSession(createdUser);
+      const newUsername = createdUser.username.toUpperCase();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/users/${createdUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${createdUserSessionObject.token}`,
+          },
+          body: JSON.stringify({ username: newUsername }),
+        },
+      );
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.username).toBe(newUsername);
     });
 
     test("Com email único", async () => {

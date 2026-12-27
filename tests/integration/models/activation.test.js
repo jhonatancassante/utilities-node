@@ -26,6 +26,18 @@ async function findTokenById(id) {
 }
 
 describe("models/activation.js", () => {
+  describe(".create()", () => {
+    test("O link vale por 15 minutos", async () => {
+      const account = await orchestrator.createUser();
+      const before = Date.now();
+
+      const { expires_at } = await activation.create(account.id);
+
+      const lifetime = expires_at.getTime() - before;
+      expect(lifetime / 60_000).toBeCloseTo(15, 0);
+    });
+  });
+
   describe(".activate()", () => {
     test("Com falha ao ativar o usuário, o token continua sem uso", async () => {
       const createdUser = await orchestrator.createUser();

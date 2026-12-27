@@ -85,6 +85,38 @@ describe("POST /api/v1/users", () => {
       expect(responseBody.username).toBe("tipoemmaiusculas");
     });
 
+    test.each([
+      [
+        "que não é um JSON válido",
+        "{errado",
+        {
+          name: "ValidationError",
+          message: "O corpo da requisição não é um JSON válido.",
+          action: "Corrija o JSON enviado e tente novamente.",
+          status_code: 400,
+        },
+      ],
+      [
+        "acima de 3 MB",
+        JSON.stringify("a".repeat(3 * 1024 * 1024)),
+        {
+          name: "PayloadTooLargeError",
+          message: "O conteúdo enviado é grande demais.",
+          action: "Envie no máximo 3 MB por requisição.",
+          status_code: 413,
+        },
+      ],
+    ])("Com um corpo %s", async (_description, body, expectedError) => {
+      const response = await fetch(`${orchestrator.API_URL}/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      expect(response.status).toBe(expectedError.status_code);
+
+      expect(await response.json()).toEqual(expectedError);
+    });
+
     test("Com `features` no corpo, que são ignoradas", async () => {
       const response = await fetch(`${orchestrator.API_URL}/users`, {
         method: "POST",

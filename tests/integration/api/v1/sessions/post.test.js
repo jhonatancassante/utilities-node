@@ -4,6 +4,7 @@ import { version as uuidVersion } from "uuid";
 import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import session from "@/models/session.js";
+import user from "@/models/user.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -191,7 +192,7 @@ describe("POST /api/v1/sessions", () => {
       });
     });
 
-    test("Com a conta suspensa", async () => {
+    test("Com a conta suspensa, que recebe o prazo no horário de Brasília", async () => {
       const newUser = await orchestrator.createUser({
         password: validPassword,
       });
@@ -201,7 +202,7 @@ describe("POST /api/v1/sessions", () => {
           UPDATE
             users
           SET
-            timeout_until = NOW() + interval '1 day'
+            timeout_until = '2999-01-01T01:30:00.000Z'
           WHERE
             id = $1
         ;`,
@@ -216,10 +217,32 @@ describe("POST /api/v1/sessions", () => {
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
         name: "TimedOutUserError",
-        message: expect.stringContaining("Esta conta está suspensa até "),
+        message: "Esta conta está suspensa até 31/12/2998, 22:30:00.",
         action:
           "Aguarde o término do prazo de suspensão ou entre em contato com a administração.",
         status_code: 403,
+      });
+    });
+
+    test("Com a conta banida e a senha incorreta, sem revelar o banimento", async () => {
+      const newUser = await orchestrator.createUser();
+      await user.setBanStatus(newUser.username, true);
+
+      const response = await fetch(`${orchestrator.API_URL}/sessions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: newUser.email,
+          password: incorrectPassword,
+        }),
+      });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({
+        name: "UnauthorizedError",
+        message: "Não foi possível autenticar seu usuário no sistema.",
+        action:
+          "Verifique se digitou o e-mail e a senha corretamente e tente novamente.",
+        status_code: 401,
       });
     });
 
