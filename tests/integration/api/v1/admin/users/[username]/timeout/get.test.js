@@ -1,5 +1,5 @@
 import orchestrator from "tests/orchestrator.js";
-import feature from "@/models/feature.js";
+import { ADMIN_ROLE_ID } from "@/configs/features.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -71,15 +71,15 @@ describe("GET /api/v1/admin/users/[username]/timeout", () => {
       expect(await response.json()).toEqual({ allowed: true });
     });
 
-    test("Conferindo o único administrador com todas as permissões protegidas", async () => {
+    test("Conferindo o único Administrador geral", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "read:user:others",
       ]);
-      const protectedFeatures = (await feature.findAll())
-        .filter((item) => item.is_protected)
-        .map((item) => item.name);
       const { user: lastAdministrator } =
-        await orchestrator.createUserWithFeatures(protectedFeatures);
+        await orchestrator.createUserWithFeatures([]);
+      await orchestrator.giveRoleToUser(lastAdministrator, {
+        id: ADMIN_ROLE_ID,
+      });
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${lastAdministrator.username}/timeout`,
@@ -94,9 +94,9 @@ describe("GET /api/v1/admin/users/[username]/timeout", () => {
       expect(responseBody).toEqual({
         name: "ConflictError",
         message:
-          "Esta operação não pode ser realizada porque o usuário é o último administrador com todas as permissões protegidas.",
+          "Esta operação não pode ser realizada porque o usuário é o último Administrador geral.",
         action:
-          "Conceda todas as permissões protegidas a outra conta antes de banir ou suspender este usuário.",
+          "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
         status_code: 409,
       });
     });

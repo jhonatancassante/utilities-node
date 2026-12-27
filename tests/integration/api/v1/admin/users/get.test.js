@@ -80,6 +80,8 @@ describe("GET /api/v1/admin/users", () => {
             name: "adminSearchUsername",
             email: "admin-search@example.com",
             features: targetUser.features,
+            standalone_features: targetUser.features,
+            role: null,
             privileged_features: [],
             banned_at: null,
             timeout_until: null,

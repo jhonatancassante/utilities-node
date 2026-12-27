@@ -41,6 +41,11 @@
   text-align: center;
 }
 
+/* O erro da API abre em modal e deixa a caixa vazia depois de fechado. */
+.feedback:empty {
+  display: none;
+}
+
 .featureGroup {
   min-width: 0;
 }

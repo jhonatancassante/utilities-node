@@ -220,6 +220,18 @@ describe("infra/controller.js", () => {
       expect(next).toHaveBeenCalledTimes(1);
     });
 
+    test("Com uma das features aceitas, chama next()", () => {
+      const next = jest.fn();
+
+      controller.canRequest("create:migration", "read:session")(
+        { context: { user: loggedUser } },
+        {},
+        next,
+      );
+
+      expect(next).toHaveBeenCalledTimes(1);
+    });
+
     test("Sem a feature, lança ForbiddenError", () => {
       const next = jest.fn();
 

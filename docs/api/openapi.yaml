@@ -48,6 +48,8 @@ tags:
     description: Criação, consulta e encerramento de sessões.
   - name: Features
     description: Catálogo de features (permissões).
+  - name: Roles
+    description: Perfis de acesso, conjuntos de features dados às contas.
   - name: Positions
     description: Cargos usados no perfil dos usuários e nas certidões.
   - name: AssessedValues
@@ -72,8 +74,7 @@ paths:
       description: |
         Rota pública. Retorna informações de conexão do banco.
         A versão do PostgreSQL só é incluída quando o usuário autenticado
-        possui a feature read:status:all. A feature read:status não é exigida
-        pelo endpoint. Quando a requisição traz um cookie session_id inválido
+        possui a feature read:status:all. Quando a requisição traz um cookie session_id inválido
         ou expirado, ele é removido e a consulta continua como visitante anônimo.
       responses:
         "200":
@@ -388,8 +389,8 @@ paths:
       tags: [Admin]
       operationId: updateAdminUser
       summary: Atualiza dados e permissões de um usuário
-      description: Alterações de name, username, email, password, position e profile_photo exigem update:user:others; alterações de features exigem update:user:features. Requisições que alteram ambos os grupos exigem as duas features. Permite alterar qualquer conta, inclusive a própria conta do administrador; nela, email e password exigem current_password. A lista de features enviada substitui as permissões atuais e só aceita valores do catálogo da aplicação.
-      x-required-feature: update:user:others (dados gerais) / update:user:features (features)
+      description: Alterações de name, username, email, password, position e profile_photo exigem update:user:others; alterações de features exigem update:user:features; alterações de role_id exigem update:user:role. Requisições que misturam os grupos exigem todas as features correspondentes. Permite alterar qualquer conta, inclusive a própria conta do administrador; nela, email e password exigem current_password. A lista de features enviada substitui as avulsas (standalone_features), só aceita valores do catálogo e não pode acrescentar nem retirar uma feature dada pelo perfil de acesso.
+      x-required-feature: update:user:others (dados gerais) / update:user:features (features) / update:user:role (role_id)
       security:
         - SessionCookie: []
       requestBody:
@@ -491,7 +492,7 @@ paths:
       tags: [Admin]
       operationId: checkAdminUserStatusChange
       summary: Verifica se uma conta pode ser banida ou suspensa
-      description: Exige read:user:others. Não altera nada. Responde 409 para o último administrador com todas as permissões protegidas.
+      description: Exige read:user:others. Não altera nada. Responde 409 para o último Administrador geral.
       x-required-feature: read:user:others
       security:
         - SessionCookie: []
@@ -1496,10 +1497,10 @@ paths:
     get:
       tags: [Features]
       operationId: listFeatures
-      summary: Lista o catálogo de features
+      summary: Lista as features que podem ser dadas
       description: |
-        Exige read:feature. Retorna as features ativas do catálogo.
-      x-required-feature: read:feature
+        Exige ao menos uma das features indicadas. Retorna as features que a administração pode dar (is_visible).
+      x-required-feature: update:user:features / create:role / update:role
       security:
         - SessionCookie: []
       responses:
@@ -1521,14 +1522,43 @@ paths:
           $ref: "#/components/responses/InternalServerError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /api/v1/admin/roles:
+    get:
+      tags: [Roles]
+      operationId: listRoles
+      summary: Lista os perfis de acesso
+      description: |
+        Exige ao menos uma das features indicadas. Retorna os perfis de acesso ativos, com a quantidade de contas de cada um.
+      x-required-feature: create:role / update:role / delete:role / update:user:role
+      security:
+        - SessionCookie: []
+      responses:
+        "200":
+          description: Perfis de acesso.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Role"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "405":
+          $ref: "#/components/responses/MethodNotAllowed"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 
     post:
-      tags: [Features]
-      operationId: createFeature
-      summary: Cria uma feature
+      tags: [Roles]
+      operationId: createRole
+      summary: Cria um perfil de acesso
       description: |
-        Exige create:feature. O name é único.
-      x-required-feature: create:feature
+        Exige create:role. O name é único, sem diferenciar maiúsculas.
+      x-required-feature: create:role
       security:
         - SessionCookie: []
       requestBody:
@@ -1536,14 +1566,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FeatureInput"
+              $ref: "#/components/schemas/RoleInput"
       responses:
         "201":
-          description: Feature criada.
+          description: Perfil de acesso criado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Feature"
+                $ref: "#/components/schemas/Role"
         "400":
           $ref: "#/components/responses/Validation"
         "401":
@@ -1557,7 +1587,7 @@ paths:
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
-  /api/v1/admin/features/{id}:
+  /api/v1/admin/roles/{id}:
     parameters:
       - name: id
         in: path
@@ -1567,12 +1597,12 @@ paths:
           type: string
           format: uuid
     patch:
-      tags: [Features]
-      operationId: updateFeature
-      summary: Atualiza uma feature
+      tags: [Roles]
+      operationId: updateRole
+      summary: Atualiza um perfil de acesso
       description: |
-        Exige update:feature. Features protegidas (is_protected) não podem ser alteradas, e as exigidas pelo sistema não podem ser renomeadas.
-      x-required-feature: update:feature
+        Exige update:role. A mudança vale para todas as contas com o perfil de acesso. Os perfis do sistema (Administrador geral e Usuário) não podem ser alterados (400).
+      x-required-feature: update:role
       security:
         - SessionCookie: []
       requestBody:
@@ -1580,14 +1610,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FeatureInput"
+              $ref: "#/components/schemas/RoleInput"
       responses:
         "200":
-          description: Feature atualizada.
+          description: Perfil de acesso atualizado.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Feature"
+                $ref: "#/components/schemas/Role"
         "400":
           $ref: "#/components/responses/Validation"
         "401":
@@ -1604,21 +1634,21 @@ paths:
           $ref: "#/components/responses/ServiceUnavailable"
 
     delete:
-      tags: [Features]
-      operationId: deleteFeature
-      summary: Exclui uma feature
+      tags: [Roles]
+      operationId: deleteRole
+      summary: Exclui um perfil de acesso
       description: |
-        Exige delete:feature. Features protegidas e as exigidas pelo sistema não podem ser excluídas.
-      x-required-feature: delete:feature
+        Exige delete:role. As contas com o perfil de acesso ficam sem ele e mantêm as features avulsas. Os perfis do sistema (Administrador geral e Usuário) não podem ser excluídos (400).
+      x-required-feature: delete:role
       security:
         - SessionCookie: []
       responses:
         "200":
-          description: Feature excluída.
+          description: Perfil de acesso excluído.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Feature"
+                $ref: "#/components/schemas/Role"
         "400":
           $ref: "#/components/responses/Validation"
         "401":
@@ -3392,6 +3422,10 @@ components:
           type: string
           minLength: 16
           maxLength: 64
+        role_id:
+          type: [string, "null"]
+          format: uuid
+          description: Perfil de acesso da conta; null para retirar.
         features:
           type: array
           items:
@@ -3448,6 +3482,20 @@ components:
         - $ref: "#/components/schemas/PrivateUser"
         - type: object
           properties:
+            standalone_features:
+              type: array
+              description: Só as features avulsas; `features` traz também as do perfil de acesso.
+              items:
+                type: string
+            role:
+              description: Perfil de acesso da conta, ou null.
+              type: [object, "null"]
+              properties:
+                id: { type: string, format: uuid }
+                name: { type: string }
+                features:
+                  type: array
+                  items: { type: string }
             banned_at:
               type: [string, "null"]
               format: date-time
@@ -3516,20 +3564,31 @@ components:
         description: { type: string }
         is_self_removable: { type: boolean }
         is_privileged: { type: boolean }
-        is_protected: { type: boolean }
+    Role:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, example: Suporte }
+        description: { type: string }
+        features:
+          type: array
+          items: { type: string }
+        users_count:
+          type: integer
+          description: Quantidade de contas com o perfil de acesso; só na listagem.
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
-    FeatureInput:
+    RoleInput:
       type: object
-      description: No POST, name, label, group_name e description são obrigatórios; no PATCH, apenas os campos enviados são alterados.
+      additionalProperties: false
+      description: No POST, todos os campos são obrigatórios; no PATCH, apenas os campos enviados são alterados.
       properties:
-        name: { type: string, maxLength: 50 }
-        label: { type: string, maxLength: 50 }
-        group_name: { type: string, maxLength: 50 }
-        description: { type: string }
-        is_self_removable: { type: boolean, default: true }
-        is_privileged: { type: boolean, default: false }
-        is_protected: { type: boolean, default: false }
+        name: { type: string, minLength: 1, maxLength: 50 }
+        description: { type: string, minLength: 1 }
+        features:
+          type: array
+          description: Nomes de features ativas do catálogo; pode ser vazia.
+          items: { type: string }
     Position:
       type: object
       properties:

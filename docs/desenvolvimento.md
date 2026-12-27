@@ -74,8 +74,11 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/cadastro`, `/login`, `/login/recover`, `/perfil` e `/perfil/confirmar-email/{token_id}`: cadastro, login com código, recuperação de senha, perfil e troca de e-mail.
 - `/status`: painel de monitoramento da conexão com o banco de dados, com botão para voltar à página anterior.
 - `/admin`: painel administrativo, visível para usuários com ao menos uma feature privilegiada.
-- `/admin/users`: pesquisa, edição de dados, gerenciamento de features, remoção da foto, suspensão e banimento/desbanimento de usuários; exige `read:user:others` (cada ação exige a própria feature).
-- `/admin/features`, `/admin/migrations`, `/admin/positions`, `/admin/assessed-values` e `/admin/real-estate-properties`: catálogo de features, migrations, cargos, valores venais e imóveis (com importação e revisão em `/admin/real-estate-properties/import-review`); cada uma exige a feature `read` correspondente.
+- `/admin/users`: pesquisa, edição de dados, perfil de acesso, features avulsas, remoção da foto, suspensão e banimento/desbanimento de usuários; exige `read:user:others` (cada ação exige a própria feature).
+- `/admin/roles`: perfis de acesso e as features de cada um; exige `create:role`, `update:role` ou `delete:role`.
+- `/admin/migrations`: migrations pendentes; exige `read:migration` (aplicar exige `create:migration`).
+- `/admin/positions`: cargos da prefeitura; exige `read:position`.
+- `/admin/assessed-values` e `/admin/real-estate-properties`: valores venais e imóveis (com importação e revisão em `/admin/real-estate-properties/import-review`); cada uma exige a feature `read` correspondente.
 - `/admin/audit`: área de auditoria administrativa; exige `read:audit`.
 - `/admin/audit/banned`: histórico de banimentos e desbanimentos.
 - `/admin/audit/migrations`: histórico de migrations aplicadas.
@@ -183,6 +186,12 @@ Migrations existentes na branch principal:
 | `1798254257782_add-is-updated-to-certificates.js`                | Adiciona `certificates.is_updated`                                                               |
 | `1798283582780_refresh-pocket-catalog.js`                        | Faz o catálogo do Pokémon TCG Pocket ser buscado de novo na próxima visita                       |
 | `1798286327829_create-login-codes.js`                            | Cria `login_codes` (código de acesso enviado por e-mail no login)                                |
+| `1798372800000_create-roles.js`                                  | Cria `roles` (perfis de acesso)                                                                  |
+| `1798372800001_add-role-id-to-users.js`                          | Adiciona o perfil de acesso da conta a `users`                                                   |
+| `1798372800002_add-role-features.js`                             | Cadastra as 4 features de perfis de acesso                                                       |
+| `1798372800003_add-is-visible-to-features.js`                    | Adiciona `is_visible` e oculta as features que a administração não dá                            |
+| `1798372800004_create-default-roles.js`                          | Cria os perfis Administrador geral, dado a quem já era administrador completo, e Usuário         |
+| `1798372800005_remove-feature-management.js`                     | Retira as 4 features da tela de features e a coluna `is_protected`                               |
 
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 
@@ -245,7 +254,8 @@ A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração 
 - `clearDatabase()`: apaga e recria o schema `public`.
 - `runPendingMigrations()`: aplica migrations pendentes.
 - `createUser(userObject)`: cria usuário de teste pelo model.
-- `activateUser(user)`: concede as features padrão de conta ativada para o usuário de teste.
+- `activateUser(user)`: ativa o usuário de teste, com o perfil de acesso Usuário.
+- `giveRoleToUser(user, role)` e `removeRoleFromUser(user)`: dão e retiram o perfil de acesso.
 - `createSession(user)`: cria sessão de teste.
 - `deleteAllEmail()` e `getLastEmail()`: limpam e recuperam mensagens do Mailcatcher.
 - `getSessionCookieObject(response)`: interpreta o cookie `session_id`.
@@ -253,6 +263,8 @@ A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração 
 - `extractUUID(emailText)`: extrai UUID do texto do e-mail.
 - `addFeaturesToUser(user, features)`: adiciona permissões para cenários privilegiados.
 - `createUserWithFeatures(features, userInputValues)`: cria um usuário ativado com as features informadas e devolve `{ user, session }`.
+- `createRole(features, { name })`: cria um perfil de acesso de teste.
+- `giveRoleToUser(user, role)`: dá o perfil de acesso ao usuário direto no banco.
 - `createPocketCatalog()`: semeia no banco uma coleção de teste (`T1`, com 3 cartas) para os testes do Pokémon TCG Pocket, já que o servidor do Next.js não pode ter o `fetch` simulado.
 
 **Cuidado:** `clearDatabase()` executa `DROP SCHEMA public CASCADE` e recria o schema. O `.env.test` usa o **mesmo banco local** do `.env.example`: rodar os testes apaga os dados de desenvolvimento. Nunca aponte esse ambiente para um banco com dados que devam ser preservados.

@@ -3,6 +3,7 @@ import Image from "next/image";
 
 import AccountField from "@/components/AccountField";
 import Button from "@/components/Button";
+import FeaturesPicker from "@/components/FeaturesPicker";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
 import requestAPI from "@/lib/client/api.js";
@@ -13,8 +14,8 @@ import {
   validateUsername,
 } from "@/lib/shared/user-validation.js";
 import shared from "@/styles/shared.module.css";
-import FeaturesPicker from "./FeaturesPicker.js";
 import styles from "./index.module.css";
+import RoleSelect from "./RoleSelect.js";
 import TimeoutModal from "./TimeoutModal.js";
 
 function UserEditor({
@@ -25,6 +26,7 @@ function UserEditor({
   canManageUserStatus,
   canManageUserData,
   canManageUserFeatures,
+  canManageUserRole,
   onCancel,
 }) {
   const isEditingSelf = user.id === currentUserId;
@@ -36,7 +38,8 @@ function UserEditor({
     currentPassword: "",
     password: "",
     passwordConfirmation: "",
-    features: [...user.features],
+    features: [...user.standalone_features],
+    role: user.role,
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdatingBan, setIsUpdatingBan] = useState(false);
@@ -118,6 +121,20 @@ function UserEditor({
     setFeedback(null);
   }
 
+  // As features que o perfil de acesso dá ficam travadas: voltam a como estavam na conta.
+  function changeRole(role) {
+    const isFromRole = (name) => Boolean(role?.features.includes(name));
+    setForm((current) => ({
+      ...current,
+      role,
+      features: [
+        ...current.features.filter((name) => !isFromRole(name)),
+        ...user.standalone_features.filter(isFromRole),
+      ],
+    }));
+    setFeedback(null);
+  }
+
   function handleCancel() {
     setForm({
       username: user.username,
@@ -127,7 +144,8 @@ function UserEditor({
       currentPassword: "",
       password: "",
       passwordConfirmation: "",
-      features: [...user.features],
+      features: [...user.standalone_features],
+      role: user.role,
     });
     setFeedback(null);
     onCancel();
@@ -261,11 +279,15 @@ function UserEditor({
     }
 
     if (canManageUserFeatures) {
-      const currentFeatures = [...user.features].sort();
+      const currentFeatures = [...user.standalone_features].sort();
       const nextFeatures = [...new Set(form.features)].sort();
       if (JSON.stringify(currentFeatures) !== JSON.stringify(nextFeatures)) {
         payload.features = nextFeatures;
       }
+    }
+
+    if (canManageUserRole && form.role?.id !== user.role?.id) {
+      payload.role_id = form.role?.id ?? null;
     }
 
     if (Object.keys(payload).length === 0) {
@@ -493,8 +515,19 @@ function UserEditor({
           </div>
         )}
 
+        {canManageUserRole && (
+          <RoleSelect
+            role={form.role}
+            onChange={changeRole}
+            onError={setFeedback}
+            disabled={isSaving}
+          />
+        )}
+
         {canManageUserFeatures && (
           <FeaturesPicker
+            description="Marque as permissões avulsas desta conta. As do perfil de acesso já vêm incluídas."
+            role={form.role}
             selected={form.features}
             onToggle={toggleFeature}
             onError={setFeedback}
@@ -524,7 +557,7 @@ function UserEditor({
             </div>
           ))}
 
-        {canManageUserFeatures && (
+        {(canManageUserFeatures || canManageUserRole) && (
           <div className={styles.formActions}>
             <Button type="submit" icon="fa-save" disabled={isSaving}>
               {isSaving ? "Salvando..." : "Salvar alterações"}

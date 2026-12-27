@@ -5,6 +5,7 @@ import session from "@/models/session.js";
 import user from "@/models/user.js";
 import orchestrator from "@/tests/orchestrator.js";
 import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
+import { DEFAULT_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -158,6 +159,24 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
 
       const activatedUser = await user.findOneById(responseBody.user_id);
       expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
+      expect(activatedUser.standalone_features).toEqual(ESSENTIAL_FEATURES);
+      expect(activatedUser.role.id).toBe(DEFAULT_ROLE_ID);
+    });
+
+    test("Com um perfil de acesso já dado pela administração, que é mantido", async () => {
+      const createdUser = await orchestrator.createUser();
+      const role = await orchestrator.createRole(["read:usage"]);
+      await orchestrator.giveRoleToUser(createdUser, role);
+      const activationToken = await activation.create(createdUser.id);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/activations/${activationToken.id}`,
+        { method: "PATCH" },
+      );
+      expect(response.status).toBe(200);
+
+      const activatedUser = await user.findOneById(createdUser.id);
+      expect(activatedUser.role.id).toBe(role.id);
     });
 
     test("Com duas requisições simultâneas e o mesmo token", async () => {

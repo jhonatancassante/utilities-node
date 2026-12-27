@@ -3,7 +3,11 @@ import dedent from "dedent";
 import email from "@/infra/email.js";
 import database from "@/infra/database.js";
 import webserver from "@/infra/webserver.js";
-import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
+import {
+  ACTIVE_USER_FEATURES,
+  DEFAULT_ROLE_ID,
+  ESSENTIAL_FEATURES,
+} from "@/configs/features.js";
 import { NotFoundError, ForbiddenError } from "@/infra/errors.js";
 import { assertRecordId } from "@/lib/server/record-helpers.js";
 import user from "@/models/user.js";
@@ -186,20 +190,25 @@ async function activate(activationTokenId) {
       });
     }
 
-    await client.query({
-      text: `
-        UPDATE
-          users
-        SET
-          features = $2,
-          updated_at = timezone('utc', now())
-        WHERE
-          id = $1
-      ;`,
-      values: [usedToken.user_id, ACTIVE_USER_FEATURES],
-    });
+    await grantInitialAccess(client, usedToken.user_id);
 
     return usedToken;
+  });
+}
+
+async function grantInitialAccess(client, userId) {
+  await client.query({
+    text: `
+      UPDATE
+        users
+      SET
+        features = $2,
+        role_id = COALESCE(role_id, $3),
+        updated_at = timezone('utc', now())
+      WHERE
+        id = $1
+    ;`,
+    values: [userId, ESSENTIAL_FEATURES, DEFAULT_ROLE_ID],
   });
 }
 
@@ -213,8 +222,8 @@ async function activateUserByUserId(userId) {
     });
   }
 
-  const activatedUser = await user.setFeatures(userId, ACTIVE_USER_FEATURES);
-  return activatedUser;
+  await grantInitialAccess(database, userId);
+  return await user.findOneById(userId);
 }
 
 const activation = {

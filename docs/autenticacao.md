@@ -206,27 +206,25 @@ O tratamento central de erros limpa o cookie sempre que uma requisição termina
 
 ## Autorização por features
 
-O catálogo de features fica na tabela `features` (criado pelas migrations e editável em `/admin/features`); `models/user.js` valida contra ele as features atribuídas a uma conta e `models/authorization.js` verifica as permissões. As features principais, por grupo:
+O catálogo de features fica na tabela `features` (alterado só por migration); `models/user.js` valida contra ele as features atribuídas a uma conta e `models/authorization.js` verifica as permissões. As features principais, por grupo:
 
 | Feature                                                                             | Finalidade                                                                                                    |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `create:user`                                                                       | Permite iniciar um cadastro                                                                                   |
-| `read:user`                                                                         | Permite obter a representação pública de um usuário                                                           |
-| `read:user:self`                                                                    | Seleciona a representação privada do próprio usuário em `filterOutput`; não é exigida por middleware de rota  |
 | `update:user`                                                                       | Permite atualizar o próprio usuário                                                                           |
 | `read:user:others`, `update:user:others`                                            | Consultar e atualizar outras contas (painel de usuários)                                                      |
-| `update:user:features`                                                              | Alterar as features de uma conta                                                                              |
+| `update:user:role`                                                                  | Dar, trocar e retirar o perfil de acesso de uma conta                                                         |
+| `update:user:features`                                                              | Alterar as features avulsas de uma conta                                                                      |
 | `update:user:status`                                                                | Banir, desbanir e suspender contas                                                                            |
 | `create:session`, `read:session`                                                    | Criar e consultar a própria sessão                                                                            |
 | `read:activation_token`                                                             | Permite utilizar o fluxo de ativação                                                                          |
 | `create:password_reset`, `update:password_reset`                                    | Pedir a recuperação e trocar a senha pelo link                                                                |
 | `create:migration`, `read:migration`                                                | Aplicar e consultar migrations                                                                                |
-| `read:status`                                                                       | Seleciona a representação do status; não restringe o endpoint público                                         |
 | `read:status:all`                                                                   | Permite incluir a versão do banco na resposta de status                                                       |
 | `read:usage`                                                                        | Consultar o detalhamento de uso das ferramentas e aplicações (`/admin/usage`)                                 |
 | `read:audit`                                                                        | Consultar a trilha de auditoria de banimentos e as migrations aplicadas                                       |
-| `create/read/update/delete:feature`                                                 | Gerenciar o catálogo de features                                                                              |
-| `create/read/update/delete:position`                                                | Gerenciar cargos                                                                                              |
+| `create/update/delete:role`                                                         | Gerenciar os perfis de acesso                                                                                 |
+| `create/read/update/delete:position`                                                | Gerenciar os cargos da prefeitura, usados no usuário e nas certidões                                          |
 | `create/read/update/delete:assessed_value`                                          | Gerenciar valores venais                                                                                      |
 | `create/read/update/delete:real_estate_property`                                    | Gerenciar imóveis (inclusive importação em lotes)                                                             |
 | `create/read/delete:certificate`, `update:certificate`, `update:certificate:others` | Emitir, consultar, alterar (as próprias ou de outros) e excluir certidões                                     |
@@ -234,59 +232,132 @@ O catálogo de features fica na tabela `features` (criado pelas migrations e edi
 | `read:pocket_collection`, `update:pocket_collection`                                | Ver a coleção do Pokémon TCG Pocket e marcar cartas                                                           |
 | `create/read/update/delete:character`                                               | Salvar, listar, abrir, alterar e excluir os próprios personagens de Tormenta20 (até 10 por conta)             |
 
+### Features que só escolhem a resposta
+
+`read:user`, `read:user:self` e `read:status` estão no catálogo, mas nenhuma rota as exige: são usadas em `authorization.filterOutput` para escolher os campos da resposta. Tirá-las de alguém não muda o que a pessoa consegue fazer.
+
+`canRequest` aceita várias features, e basta ter uma. `GET /admin/features` usa isso: a lista de features é necessária para quem dá features a uma conta e para quem monta perfis de acesso.
+
 ### Perfis iniciais
 
-| Situação                            | Features                                                                                                                |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Visitante sem cookie                | `create:session`, `create:user`, `read:activation_token`, `create:password_reset`, `update:password_reset`              |
-| Conta cadastrada, ainda não ativada | `read:activation_token`                                                                                                 |
-| Conta ativada                       | `create:session`, `read:session`, `update:user`, `read/update:pocket_collection`, `create/read/update/delete:character` |
-| Conta privilegiada                  | Features adicionais atribuídas explicitamente                                                                           |
+| Situação                            | Features                                                                                                                                              |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visitante sem cookie                | `create:session`, `create:user`, `read:activation_token`, `create:password_reset`, `update:password_reset`                                            |
+| Conta cadastrada, ainda não ativada | `read:activation_token`                                                                                                                               |
+| Conta ativada                       | Perfil de acesso **Usuário**: `create:session`, `read:session`, `update:user`, `read/update:pocket_collection`, `create/read/update/delete:character` |
+| Conta privilegiada                  | Features adicionais atribuídas explicitamente                                                                                                         |
 
-As features da conta ativada ficam em `ACTIVE_USER_FEATURES` (`configs/features.js`). Ao incluir uma feature ali, crie também uma migration que a conceda a quem já está ativado (veja `grant-default-features-to-active-users`). As features desse arquivo não podem ser renomeadas nem excluídas em `/admin/features`: sem elas, ninguém mais entra.
+O perfil **Usuário** é criado pela migration `create-default-roles` e dado na ativação (`models/activation.js`). Ele tem as features de `ACTIVE_USER_FEATURES` (`configs/features.js`). Ele é um [perfil do sistema](#perfis-do-sistema).
 
-A lista de features de um usuário pode ser alterada pelo model `user.setFeatures` ou ampliada por `user.addFeatures`. A concessão de permissões é feita no painel administrativo (`PATCH /admin/users/{username}` com `update:user:features`) ou por migration. Os endpoints de `/admin/features` gerenciam o catálogo e exigem features próprias; nenhum deles é público.
+- As três de `ESSENTIAL_FEATURES` (`create:session`, `read:session` e `update:user`) ficam também avulsas em cada conta. Sem elas a pessoa não entra, então trocar ou retirar o perfil não pode levá-las embora.
+- Quem troca o perfil Usuário por outro deixa de ter as demais. Inclua-as no outro perfil se a pessoa ainda precisar da coleção do Pokémon e dos personagens.
+- Contas ativadas antes desse perfil continuam com as features avulsas, sem perfil.
+- Ao incluir uma feature em `ACTIVE_USER_FEATURES`, crie uma migration que a inclua no perfil Usuário e nas contas ativadas sem perfil.
+
+Uma conta que recebeu outro perfil antes de ser ativada continua com ele.
+
+A lista de features de um usuário pode ser alterada pelo model `user.setFeatures` ou ampliada por `user.addFeatures`. A concessão de permissões é feita no painel administrativo (`PATCH /admin/users/{username}` com `update:user:features`) ou por migration.
+
+### Perfis de acesso
+
+Um perfil de acesso (tabela `roles`, `models/role.js`, tela `/admin/roles`) é um conjunto de features com nome e descrição. As verificações de acesso continuam sendo por feature. O código só procura um perfil pelo ID nos dois [perfis do sistema](#perfis-do-sistema).
+
+- **Cada conta tem no máximo um perfil de acesso** (`users.role_id`). O que faltar para uma pessoa é dado avulso. Assim, cada feature tem no máximo duas origens, fáceis de mostrar na tela.
+- `users.features` guarda **só as avulsas**. Ao ler a conta, `models/user.js` devolve em `features` as avulsas somadas às do perfil de acesso, e é essa lista que `can`, `filterOutput` e as telas usam. A administração recebe também `standalone_features` (só as avulsas) e `role` (`id`, `name` e `features`).
+- **A feature que o perfil de acesso dá fica travada.** Ela não pode ser dada nem retirada como avulsa: a tela mostra "Dada pelo perfil de acesso X" e a API responde `400`. Se ela já era avulsa antes do perfil de acesso, continua guardada e volta a valer sozinha quando o perfil de acesso sai.
+- Mudar as features de um perfil de acesso vale na requisição seguinte para todos que o possuem, sem novo login.
+- Excluir um perfil de acesso o retira das contas, que ficam com as avulsas.
+
+As travas das features valem para os perfis de acesso: trocar o próprio perfil de acesso, ou alterar e excluir o perfil de acesso que se tem, não pode retirar de si uma feature com `is_self_removable = false` (`400`).
+
+#### Perfis do sistema
+
+A migration `create-default-roles` cria dois perfis que a administração não pode alterar nem excluir (`SYSTEM_ROLE_IDS`, em `configs/features.js`; a API responde `400`). Eles mudam só por migration, como o catálogo:
+
+- **Administrador geral:** todas as features visíveis. Sempre precisa existir uma conta ativa com ele: retirar o perfil da última, bani-la ou suspendê-la responde `409`. Contas banidas ou suspensas não contam.
+- **Usuário:** dado na ativação (veja [Perfis iniciais](#perfis-iniciais)).
+
+Em um banco novo, dê o Administrador geral à primeira conta pelo SQL:
+
+```sql
+UPDATE users
+SET role_id = (SELECT id FROM roles WHERE name = 'Administrador geral' AND deleted_at IS NULL)
+WHERE username = 'SEU_USUARIO';
+```
+
+#### Mudar o catálogo
+
+Toda feature nova vem de uma migration, junto com o código que a usa. Na mesma migration:
+
+1. Insira a feature em `features`. Use `is_visible = false` se ninguém deve dá-la à mão.
+2. Se for visível, inclua-a no Administrador geral. O teste de `GET /admin/roles` falha se faltar alguma.
+3. Se for para todas as contas, inclua-a também no perfil Usuário e em `ACTIVE_USER_FEATURES`.
+
+```js
+pgm.sql(`
+  UPDATE roles
+  SET features = array_append(features, 'read:report'), updated_at = timezone('utc', now())
+  WHERE name = 'Administrador geral';
+`);
+```
+
+Ao renomear, ocultar ou excluir uma feature, atualize também as colunas `features` de `users` e `roles`, como em `remove-feature-management`.
+
+> Quem tem `update:role` ou `update:user:role` consegue dar qualquer feature a si mesmo, como já acontece com `update:user:features`. Conceda-as só a administradores de confiança.
+
+No SQL, para listar o que uma conta pode fazer, some as duas origens:
+
+```sql
+SELECT users.username, users.features AS avulsas, roles.name AS perfil_de_acesso, roles.features AS do_perfil
+FROM users
+LEFT JOIN roles ON roles.id = users.role_id;
+```
 
 ### Regras de acesso por endpoint
 
-| Endpoint                                                                                         | Regra                                                                                                               |
-| ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `GET /status`                                                                                    | Público; a versão do banco só aparece com `read:status:all`                                                         |
-| `POST /admin/users/{username}/ban`                                                               | Exige `update:user:status`; bane outra conta                                                                        |
-| `DELETE /admin/users/{username}/ban`                                                             | Exige `update:user:status`; desbane outra conta                                                                     |
-| `POST`, `DELETE /admin/users/{username}/timeout`                                                 | Exige `update:user:status`; suspende e libera outra conta                                                           |
-| `GET /admin/users/{username}/timeout`                                                            | Exige `read:user:others`; verifica se a conta pode ser suspensa                                                     |
-| `GET /admin/users`, `GET /admin/users/{username}`                                                | Exige `read:user:others`                                                                                            |
-| `PATCH /admin/users/{username}`                                                                  | Exige `update:user:others` (dados) e/ou `update:user:features` (features)                                           |
-| `DELETE /admin/users/{username}/photo`, `GET /admin/users/positions`                             | Exige `update:user:others`                                                                                          |
-| `/admin/features`, `/admin/positions`, `/admin/assessed-values`, `/admin/real-estate-properties` | Exigem a feature `create`, `read`, `update` ou `delete` correspondente ao método (ver [guia da API](api/README.md)) |
-| `/certificates`                                                                                  | Exige `read`, `create` ou `delete:certificate`; alteração exige `update:certificate` ou `update:certificate:others` |
-| `/entertainment/pokemon-pocket/*`                                                                | Exige `read:pocket_collection` (consulta) ou `update:pocket_collection` (marcar cartas)                             |
-| `/characters`, `/characters/{id}`                                                                | Exigem `create`, `read`, `update` ou `delete:character`; só o dono acessa (outra conta recebe `404`)                |
-| `GET /admin/usage`                                                                               | Exige `read:usage`                                                                                                  |
-| `GET /admin/audit/banned`, `GET /admin/audit/migrations`                                         | Exige `read:audit`                                                                                                  |
-| `POST /users`                                                                                    | Exige `create:user`; disponível ao visitante padrão                                                                 |
-| `GET /users/{username}`                                                                          | Público; retorna somente a representação pública                                                                    |
-| `PATCH /users/{username}`                                                                        | Exige `update:user`; o model também verifica se é o próprio usuário ou se há `update:user:others`                   |
-| `PATCH /activations/{token_id}`                                                                  | Exige `read:activation_token`; o token precisa estar válido e não utilizado                                         |
-| `POST /password-resets`                                                                          | Exige `create:password_reset`; disponível ao visitante padrão                                                       |
-| `GET/PATCH /password-resets/{id}`                                                                | Exige `update:password_reset`; disponível ao visitante padrão; o token precisa estar válido                         |
-| `PATCH /email-changes/{token_id}`                                                                | Público; a posse do link é a autorização                                                                            |
-| `POST /sessions`                                                                                 | Exige `create:session`                                                                                              |
-| `POST /login-codes/{login_code_id}`                                                              | Exige `create:session`                                                                                              |
-| `DELETE /sessions`                                                                               | Exige sessão válida na prática; encerra a sessão identificada pelo cookie                                           |
-| `GET /user`                                                                                      | Exige `read:session`                                                                                                |
-| `GET /migrations`                                                                                | Exige `read:migration`                                                                                              |
-| `POST /migrations`                                                                               | Exige `create:migration`                                                                                            |
-| `/markitdown/quota`, `/markitdown/tickets`                                                       | Exige `create:markdown_conversion`                                                                                  |
-| `/usage/events`, `/usage/characters`, `/usage/summary`                                           | Público                                                                                                             |
-| `GET /entertainment/mtg-adventure`                                                               | Público                                                                                                             |
+| Endpoint                                                             | Regra                                                                                                               |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `GET /status`                                                        | Público; a versão do banco só aparece com `read:status:all`                                                         |
+| `POST /admin/users/{username}/ban`                                   | Exige `update:user:status`; bane outra conta                                                                        |
+| `DELETE /admin/users/{username}/ban`                                 | Exige `update:user:status`; desbane outra conta                                                                     |
+| `POST`, `DELETE /admin/users/{username}/timeout`                     | Exige `update:user:status`; suspende e libera outra conta                                                           |
+| `GET /admin/users/{username}/timeout`                                | Exige `read:user:others`; verifica se a conta pode ser suspensa                                                     |
+| `GET /admin/users`, `GET /admin/users/{username}`                    | Exige `read:user:others`                                                                                            |
+| `PATCH /admin/users/{username}`                                      | Exige `update:user:others` (dados) e/ou `update:user:features` (features)                                           |
+| `DELETE /admin/users/{username}/photo`, `GET /admin/users/positions` | Exige `update:user:others`                                                                                          |
+| `GET /admin/roles`                                                   | Exige `create:role`, `update:role`, `delete:role` ou `update:user:role`                                             |
+| `POST`, `PATCH`, `DELETE /admin/roles`                               | Exigem `create:role`, `update:role` ou `delete:role`, conforme o método                                             |
+| `GET /admin/features`                                                | Exige `update:user:features`, `create:role` ou `update:role`                                                        |
+| `GET /admin/positions`                                               | Exige `read:position`                                                                                               |
+| `POST`, `PATCH`, `DELETE /admin/positions`                           | Exigem `create:position`, `update:position` ou `delete:position`, conforme o método                                 |
+| `/admin/assessed-values`, `/admin/real-estate-properties`            | Exigem a feature `create`, `read`, `update` ou `delete` correspondente ao método (ver [guia da API](api/README.md)) |
+| `/certificates`                                                      | Exige `read`, `create` ou `delete:certificate`; alteração exige `update:certificate` ou `update:certificate:others` |
+| `/entertainment/pokemon-pocket/*`                                    | Exige `read:pocket_collection` (consulta) ou `update:pocket_collection` (marcar cartas)                             |
+| `/characters`, `/characters/{id}`                                    | Exigem `create`, `read`, `update` ou `delete:character`; só o dono acessa (outra conta recebe `404`)                |
+| `GET /admin/usage`                                                   | Exige `read:usage`                                                                                                  |
+| `GET /admin/audit/banned`, `GET /admin/audit/migrations`             | Exige `read:audit`                                                                                                  |
+| `POST /users`                                                        | Exige `create:user`; disponível ao visitante padrão                                                                 |
+| `GET /users/{username}`                                              | Público; retorna somente a representação pública                                                                    |
+| `PATCH /users/{username}`                                            | Exige `update:user`; o model também verifica se é o próprio usuário ou se há `update:user:others`                   |
+| `PATCH /activations/{token_id}`                                      | Exige `read:activation_token`; o token precisa estar válido e não utilizado                                         |
+| `POST /password-resets`                                              | Exige `create:password_reset`; disponível ao visitante padrão                                                       |
+| `GET/PATCH /password-resets/{id}`                                    | Exige `update:password_reset`; disponível ao visitante padrão; o token precisa estar válido                         |
+| `PATCH /email-changes/{token_id}`                                    | Público; a posse do link é a autorização                                                                            |
+| `POST /sessions`                                                     | Exige `create:session`                                                                                              |
+| `POST /login-codes/{login_code_id}`                                  | Exige `create:session`                                                                                              |
+| `DELETE /sessions`                                                   | Exige sessão válida na prática; encerra a sessão identificada pelo cookie                                           |
+| `GET /user`                                                          | Exige `read:session`                                                                                                |
+| `GET /migrations`                                                    | Exige `read:migration`                                                                                              |
+| `POST /migrations`                                                   | Exige `create:migration`                                                                                            |
+| `/markitdown/quota`, `/markitdown/tickets`                           | Exige `create:markdown_conversion`                                                                                  |
+| `/usage/events`, `/usage/characters`, `/usage/summary`               | Público                                                                                                             |
+| `GET /entertainment/mtg-adventure`                                   | Público                                                                                                             |
 
 A autorização de saída também é centralizada em `authorization.filterOutput`. Ela define quais campos podem ser devolvidos para cada tipo de recurso. A representação pública de usuário não inclui e-mail ou hash da senha; a representação privada do próprio usuário inclui o e-mail, mas não a senha.
 
 ## Banimento de contas
 
-O campo `users.banned_at` registra quando a conta foi banida. Um administrador com `update:user:status` pode banir outra conta, mas não a própria, nem a do último administrador com todas as permissões protegidas (`409`). A operação expira todas as sessões existentes e registra o evento em `user_ban_events` dentro da mesma transação.
+O campo `users.banned_at` registra quando a conta foi banida. Um administrador com `update:user:status` pode banir outra conta, mas não a própria, nem a do último Administrador geral (`409`). A operação expira todas as sessões existentes e registra o evento em `user_ban_events` dentro da mesma transação.
 
 Uma conta banida não consegue iniciar sessão. A criação e a renovação de sessões também verificam o estado de banimento, e sessões existentes deixam de ser válidas. A tentativa de login com senha correta retorna `403 BannedUserError`; credenciais incorretas continuam recebendo a resposta genérica de autenticação.
 
@@ -294,7 +365,7 @@ O desbanimento remove `banned_at` e registra o evento, mas não reativa sessões
 
 ## Suspensão temporária
 
-O campo `users.timeout_until` guarda o fim da suspensão. Aplicá-la exige `update:user:status` e uma data futura, encerra as sessões e bloqueia login, renovação e uso de sessões até o prazo, com `403 TimedOutUserError`. Não vale para a própria conta, para uma conta banida nem para o último administrador com todas as permissões protegidas. No fim do prazo o acesso volta sozinho, com novo login.
+O campo `users.timeout_until` guarda o fim da suspensão. Aplicá-la exige `update:user:status` e uma data futura, encerra as sessões e bloqueia login, renovação e uso de sessões até o prazo, com `403 TimedOutUserError`. Não vale para a própria conta, para uma conta banida nem para o último Administrador geral. No fim do prazo o acesso volta sozinho, com novo login.
 
 ## Cuidados e limitações conhecidas
 

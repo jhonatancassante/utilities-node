@@ -178,17 +178,25 @@ function injectAnonymousUser(request) {
   };
 }
 
-function canRequest(feature) {
+// Com mais de uma feature, basta ter uma delas.
+function canRequest(...features) {
   return function canRequestMiddleware(request, response, next) {
     const userTryingToRequest = request.context.user;
 
-    if (authorization.can(userTryingToRequest, feature)) {
+    if (
+      features.some((feature) =>
+        authorization.can(userTryingToRequest, feature),
+      )
+    ) {
       return next();
     }
 
     throw new ForbiddenError({
       message: "Você não possui permissão para executar esta ação.",
-      action: `Verifique se o seu usuário possui a feature "${feature}".`,
+      action:
+        features.length === 1
+          ? `Verifique se o seu usuário possui a feature "${features[0]}".`
+          : `Verifique se o seu usuário possui uma das features: "${features.join('", "')}".`,
     });
   };
 }

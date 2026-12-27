@@ -18,6 +18,8 @@ const existingUser = {
   email: "atual@example.com",
   password: "hash" + "-atual",
   features: ["create:session", "read:session", "update:user"],
+  standalone_features: ["create:session", "read:session", "update:user"],
+  role_id: null,
 };
 
 function mockQueries(handlers) {
@@ -43,12 +45,12 @@ function mockQueries(handlers) {
   return queryMock;
 }
 
-const existingFeatureMetadata = [
-  { name: "create:session", is_self_removable: false, deleted_at: null },
-  { name: "read:session", is_self_removable: false, deleted_at: null },
-  { name: "update:user", is_self_removable: false, deleted_at: null },
-  { name: "update:user:others", is_self_removable: true, deleted_at: null },
-  { name: "read:status:all", is_self_removable: true, deleted_at: null },
+const activeFeatures = [
+  { name: "create:session" },
+  { name: "read:session" },
+  { name: "update:user" },
+  { name: "update:user:others" },
+  { name: "read:status:all" },
 ];
 
 function getCallsContaining(querySpy, pattern) {
@@ -184,8 +186,8 @@ describe("models/user.js", () => {
     test("Com permissão administrativa, atualiza as features", async () => {
       const querySpy = mockQueries([
         [
-          "name,\n          is_self_removable,\n          deleted_at\n        FROM\n          features",
-          existingFeatureMetadata,
+          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL;",
+          activeFeatures,
         ],
         ["SELECT", [existingUser]],
         ["UPDATE", [existingUser]],
@@ -208,8 +210,8 @@ describe("models/user.js", () => {
     test("Permite que um administrador retire feature não removível de outro usuário", async () => {
       const querySpy = mockQueries([
         [
-          "name,\n          is_self_removable,\n          deleted_at\n        FROM\n          features",
-          existingFeatureMetadata,
+          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL;",
+          activeFeatures,
         ],
         ["SELECT", [existingUser]],
         ["UPDATE", [existingUser]],
@@ -235,8 +237,8 @@ describe("models/user.js", () => {
     test("Rejeita retirar da própria conta uma feature não removível", async () => {
       const querySpy = mockQueries([
         [
-          "name,\n          is_self_removable,\n          deleted_at\n        FROM\n          features",
-          existingFeatureMetadata,
+          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL;",
+          activeFeatures,
         ],
         [
           "SELECT name, is_self_removable FROM features",
@@ -528,7 +530,7 @@ describe("models/user.js", () => {
       const actor = { username: "Administrador", email: "admin@example.com" };
       const querySpy = mockQueries([
         ["LOWER(users.username) = LOWER($1)", [lockedUser]],
-        ["SELECT name", []],
+        ["AND role_id = $2", []],
         ["pg_advisory_xact_lock", []],
         ["SELECT * FROM users WHERE id = $1 FOR UPDATE;", [lockedUser]],
         ["UPDATE\n          users", [bannedUser]],

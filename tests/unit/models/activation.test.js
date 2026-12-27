@@ -4,7 +4,8 @@ import database from "@/infra/database.js";
 import email from "@/infra/email.js";
 import webserver from "@/infra/webserver.js";
 import { ForbiddenError, NotFoundError } from "@/infra/errors.js";
-import activation, { ACTIVE_USER_FEATURES } from "@/models/activation.js";
+import { DEFAULT_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.js";
+import activation from "@/models/activation.js";
 import user from "@/models/user.js";
 
 function mockQuery(rows) {
@@ -89,16 +90,15 @@ describe("models/activation.js", () => {
         id: "user-1",
         features: ["read:activation_token"],
       });
-      const setFeaturesSpy = jest
-        .spyOn(user, "setFeatures")
-        .mockResolvedValue({ id: "user-1" });
+      const querySpy = jest.spyOn(database, "query").mockResolvedValue({});
 
       await activation.activateUserByUserId("user-1");
 
-      expect(setFeaturesSpy).toHaveBeenCalledWith(
+      expect(querySpy.mock.calls[0][0].values).toEqual([
         "user-1",
-        ACTIVE_USER_FEATURES,
-      );
+        ESSENTIAL_FEATURES,
+        DEFAULT_ROLE_ID,
+      ]);
     });
 
     test("Com usuário já ativo lança ForbiddenError", async () => {
@@ -106,12 +106,12 @@ describe("models/activation.js", () => {
         id: "user-1",
         features: ["create:session", "read:session", "update:user"],
       });
-      const setFeaturesSpy = jest.spyOn(user, "setFeatures");
+      const querySpy = jest.spyOn(database, "query");
 
       await expect(activation.activateUserByUserId("user-1")).rejects.toThrow(
         ForbiddenError,
       );
-      expect(setFeaturesSpy).not.toHaveBeenCalled();
+      expect(querySpy).not.toHaveBeenCalled();
     });
   });
 });

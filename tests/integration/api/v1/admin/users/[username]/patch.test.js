@@ -1,5 +1,9 @@
 import orchestrator from "tests/orchestrator.js";
-import feature from "@/models/feature.js";
+import {
+  ADMIN_ROLE_ID,
+  DEFAULT_ROLE_ID,
+  ESSENTIAL_FEATURES,
+} from "@/configs/features.js";
 import position from "@/models/position.js";
 import user from "@/models/user.js";
 
@@ -9,16 +13,10 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-// Sem um administrador com todas as permissões protegidas, a trava de "último
-// administrador" bloqueia a alteração de features.
 async function createAdministrator() {
-  const protectedFeatures = (await feature.findAll())
-    .filter((item) => item.is_protected)
-    .map((item) => item.name);
-  return orchestrator.createUserWithFeatures([
-    ...protectedFeatures,
-    "update:user:features",
-  ]);
+  const administrator = await orchestrator.createUserWithFeatures([]);
+  await orchestrator.giveRoleToUser(administrator.user, { id: ADMIN_ROLE_ID });
+  return administrator;
 }
 
 describe("PATCH /api/v1/admin/users/[username]", () => {
@@ -137,7 +135,6 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
     });
 
     test("Alterando permissões com apenas a feature de editar permissões", async () => {
-      await createAdministrator();
       const { session } = await orchestrator.createUserWithFeatures([
         "update:user:features",
       ]);
@@ -158,10 +155,11 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
         },
       );
       expect(response.status).toBe(200);
-      expect((await response.json()).features).toEqual(["read:status:all"]);
-      expect((await user.findOneById(targetUser.id)).features).toEqual([
-        "read:status:all",
-      ]);
+      const newFeatures = ["read:status:all", "read:activation_token"];
+      expect((await response.json()).features).toEqual(newFeatures);
+      expect((await user.findOneById(targetUser.id)).features).toEqual(
+        newFeatures,
+      );
     });
 
     test("Alterando dados gerais e permissões juntos com apenas a feature de editar permissões", async () => {
@@ -232,7 +230,11 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
         name: "Nome Atualizado",
         username: "adminUpdatedUsername",
         email: "admin-updated@example.com",
-        features: ["update:user:others", "read:status:all"],
+        features: [
+          "update:user:others",
+          "read:status:all",
+          "read:activation_token",
+        ],
       };
 
       expect(responseBody).toMatchObject(expectedUser);
@@ -416,10 +418,15 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
     });
 
     test("Alterando as próprias permissões", async () => {
-      const { user: administrator, session } = await createAdministrator();
+      const { user: administrator, session } =
+        await orchestrator.createUserWithFeatures([
+          "update:user:features",
+          "read:audit",
+        ]);
+      await orchestrator.removeRoleFromUser(administrator);
       const { features } = await user.findOneById(administrator.id);
       const newFeatures = [
-        ...features.filter((name) => name !== "update:pocket_collection"),
+        ...features.filter((name) => name !== "read:audit"),
         "read:status:all",
       ];
 
@@ -446,6 +453,7 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
     test("Retirando de si uma feature que o próprio usuário não pode remover", async () => {
       const { user: featureManager, session } =
         await orchestrator.createUserWithFeatures(["update:user:features"]);
+      await orchestrator.removeRoleFromUser(featureManager);
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${featureManager.username}`,
@@ -479,6 +487,7 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       const { user: targetUser } = await orchestrator.createUserWithFeatures(
         [],
       );
+      await orchestrator.removeRoleFromUser(targetUser);
       const { features } = await user.findOneById(targetUser.id);
       expect(features).toContain("read:session");
 
@@ -490,28 +499,20 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({ features: ["read:activation_token"] }),
+          body: JSON.stringify({ features: ["create:session"] }),
         },
       );
       expect(response.status).toBe(200);
-      expect((await response.json()).features).toEqual([
-        "read:activation_token",
-      ]);
+      expect((await response.json()).features).toEqual(["create:session"]);
       expect((await user.findOneById(targetUser.id)).features).toEqual([
-        "read:activation_token",
+        "create:session",
       ]);
     });
 
-    test("Atribuindo uma feature criada pela administração", async () => {
+    test("Dando features a uma conta que tem uma feature oculta, que é mantida", async () => {
       const { session } = await createAdministrator();
       const targetUser = await orchestrator.createUser();
-      await feature.create({
-        name: "read:dynamicreports",
-        label: "Consultar relatórios dinâmicos",
-        group_name: "Relatórios",
-        description: "Permite consultar relatórios criados dinamicamente.",
-        is_privileged: true,
-      });
+      expect(targetUser.features).toEqual(["read:activation_token"]);
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
@@ -521,9 +522,7 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({
-            features: ["read:activation_token", "read:dynamicreports"],
-          }),
+          body: JSON.stringify({ features: ["read:usage"] }),
         },
       );
       expect(response.status).toBe(200);
@@ -531,14 +530,10 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       const responseBody = await response.json();
 
       expect(responseBody.features).toEqual([
+        "read:usage",
         "read:activation_token",
-        "read:dynamicreports",
       ]);
-      expect(responseBody.privileged_features).toEqual(["read:dynamicreports"]);
-      expect((await user.findOneById(targetUser.id)).features).toEqual([
-        "read:activation_token",
-        "read:dynamicreports",
-      ]);
+      expect(responseBody.privileged_features).toEqual(["read:usage"]);
     });
 
     test("Atribuindo uma feature inexistente", async () => {
@@ -565,24 +560,18 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       expect(responseBody).toEqual({
         name: "ValidationError",
         message:
-          "As features a seguir não são reconhecidas ou estão excluídas: feature:inexistente.",
-        action: "Selecione apenas features ativas no sistema.",
+          "As features a seguir não existem ou não podem ser dadas pela administração: feature:inexistente.",
+        action: "Selecione apenas features da lista.",
         status_code: 400,
       });
     });
 
-    test("Atribuindo uma feature excluída", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:features",
-      ]);
+    test.each([
+      ["oculta", "create:user"],
+      ["excluída", "read:feature"],
+    ])("Atribuindo uma feature %s", async (_situation, name) => {
+      const { session } = await createAdministrator();
       const targetUser = await orchestrator.createUser();
-      const deletedFeature = await feature.create({
-        name: "read:deletedreports",
-        label: "Consultar relatórios excluídos",
-        group_name: "Relatórios",
-        description: "Feature usada para validar exclusão lógica.",
-      });
-      await feature.delete(deletedFeature.id);
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
@@ -592,9 +581,131 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({
-            features: ["read:activation_token", "read:deletedreports"],
-          }),
+          body: JSON.stringify({ features: ["read:usage", name] }),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: `As features a seguir não existem ou não podem ser dadas pela administração: ${name}.`,
+        action: "Selecione apenas features da lista.",
+        status_code: 400,
+      });
+      expect((await user.findOneById(targetUser.id)).features).toEqual([
+        "read:activation_token",
+      ]);
+    });
+
+    test("Dando um perfil de acesso a outro usuário, com efeito imediato nas permissões", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:role",
+      ]);
+      const { user: targetUser, session: targetSession } =
+        await orchestrator.createUserWithFeatures([]);
+      const role = await orchestrator.createRole(["read:usage"]);
+      const usageRequest = () =>
+        fetch(`${orchestrator.API_URL}/admin/usage`, {
+          headers: { Cookie: `session_id=${targetSession.token}` },
+        });
+      expect((await usageRequest()).status).toBe(403);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ role_id: role.id }),
+        },
+      );
+      expect(response.status).toBe(200);
+
+      expect(await response.json()).toMatchObject({
+        features: [...ESSENTIAL_FEATURES, "read:usage"],
+        standalone_features: ESSENTIAL_FEATURES,
+        role: { id: role.id, name: role.name },
+      });
+      expect((await usageRequest()).status).toBe(200);
+    });
+
+    test("Retirando o perfil de acesso, com as features avulsas mantidas", async () => {
+      const { session } = await createAdministrator();
+      const { user: targetUser } = await orchestrator.createUserWithFeatures([
+        "read:usage",
+      ]);
+      const role = await orchestrator.createRole(["read:usage", "read:audit"]);
+      await orchestrator.giveRoleToUser(targetUser, role);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ role_id: null }),
+        },
+      );
+      expect(response.status).toBe(200);
+
+      expect(await response.json()).toMatchObject({
+        features: [...ESSENTIAL_FEATURES, "read:usage"],
+        role: null,
+      });
+    });
+
+    test("Dando um perfil de acesso sem a feature de gerenciar perfis de acesso de usuários", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:others",
+        "update:user:features",
+      ]);
+      const targetUser = await orchestrator.createUser();
+      const role = await orchestrator.createRole(["read:usage"]);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ role_id: role.id }),
+        },
+      );
+      expect(response.status).toBe(403);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ForbiddenError",
+        message: "Você não possui permissão para executar esta ação.",
+        action:
+          'Verifique se o seu usuário possui a feature "update:user:role".',
+        status_code: 403,
+      });
+    });
+
+    test.each([
+      ["que não existe", "99999999-9999-4999-8999-999999999999"],
+      ["com ID inválido", "suporte"],
+    ])("Dando um perfil de acesso %s", async (_situation, roleId) => {
+      const { session } = await createAdministrator();
+      const targetUser = await orchestrator.createUser();
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ role_id: roleId }),
         },
       );
       expect(response.status).toBe(400);
@@ -603,11 +714,114 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
 
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message:
-          "As features a seguir não são reconhecidas ou estão excluídas: read:deletedreports.",
-        action: "Selecione apenas features ativas no sistema.",
+        message: "O perfil de acesso informado não existe ou foi excluído.",
+        action: "Atualize a lista de perfis de acesso e escolha outro.",
         status_code: 400,
       });
+    });
+
+    test.each([
+      ["Dando avulsa", [], ["read:usage"]],
+      ["Retirando das avulsas", ["read:usage"], []],
+    ])(
+      "%s uma feature que o perfil de acesso já dá",
+      async (_situation, currentFeatures, newFeatures) => {
+        const { session } = await createAdministrator();
+        const { user: targetUser } =
+          await orchestrator.createUserWithFeatures(currentFeatures);
+        const role = await orchestrator.createRole(["read:usage"]);
+        await orchestrator.giveRoleToUser(targetUser, role);
+
+        const response = await fetch(
+          `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Cookie: `session_id=${session.token}`,
+            },
+            body: JSON.stringify({
+              features: [...ESSENTIAL_FEATURES, ...newFeatures],
+            }),
+          },
+        );
+        expect(response.status).toBe(400);
+
+        const responseBody = await response.json();
+
+        expect(responseBody).toEqual({
+          name: "ValidationError",
+          message: `As features a seguir são dadas pelo perfil de acesso ${role.name} e não podem ser alteradas separadamente: read:usage.`,
+          action:
+            "Altere as features do perfil de acesso ou troque o perfil de acesso do usuário.",
+          status_code: 400,
+        });
+        expect(
+          (await user.findOneById(targetUser.id)).standalone_features,
+        ).toEqual([...ESSENTIAL_FEATURES, ...currentFeatures]);
+      },
+    );
+
+    test("Trocando o perfil de acesso e dando avulsa a feature que só o perfil de acesso antigo dava", async () => {
+      const { session } = await createAdministrator();
+      const { user: targetUser } = await orchestrator.createUserWithFeatures(
+        [],
+      );
+      await orchestrator.giveRoleToUser(
+        targetUser,
+        await orchestrator.createRole(["read:usage"]),
+      );
+      const newRole = await orchestrator.createRole(["read:audit"]);
+      const newFeatures = [...ESSENTIAL_FEATURES, "read:usage"];
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ role_id: newRole.id, features: newFeatures }),
+        },
+      );
+      expect(response.status).toBe(200);
+
+      expect(await response.json()).toMatchObject({
+        features: [...newFeatures, "read:audit"],
+        standalone_features: newFeatures,
+      });
+    });
+
+    test("Retirando de si o perfil de acesso que dá uma feature que o próprio usuário não pode remover", async () => {
+      const { user: administrator, session } =
+        await orchestrator.createUserWithFeatures(["update:user:role"]);
+      const { features } = await user.findOneById(administrator.id);
+      const role = await orchestrator.createRole(["read:session"]);
+      await user.setFeatures(
+        administrator.id,
+        features.filter((name) => name !== "read:session"),
+      );
+      await orchestrator.giveRoleToUser(administrator, role);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${administrator.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ role_id: null }),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.message).toBe(
+        "As seguintes features não podem ser removidas deste usuário: read:session.",
+      );
     });
 
     test("Com corpo que não é um objeto", async () => {
@@ -668,26 +882,57 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       });
     });
 
-    test("Retirando do último administrador ativo uma permissão protegida", async () => {
-      await orchestrator.clearDatabase();
-      await orchestrator.runPendingMigrations();
-      await feature.create({
-        name: "read:protectedreports",
-        label: "Consultar relatórios protegidos",
-        group_name: "Relatórios",
-        description: "Feature protegida criada dinamicamente para o teste.",
-        is_protected: true,
-      });
-      const { user: administrator, session } = await createAdministrator();
-      const { features } = await user.findOneById(administrator.id);
+    test.each([
+      ["de si mesmo", true],
+      ["de outro usuário", false],
+    ])(
+      "Retirando %s o perfil do último Administrador geral que consegue entrar",
+      async (_situation, isSelf) => {
+        await orchestrator.clearDatabase();
+        await orchestrator.runPendingMigrations();
+        const { user: administrator, session: ownSession } =
+          await createAdministrator();
+        const { session: otherSession } =
+          await orchestrator.createUserWithFeatures(["update:user:role"]);
+        const session = isSelf ? ownSession : otherSession;
+        // Um segundo administrador que não consegue entrar não conta.
+        const { user: bannedAdministrator } = await createAdministrator();
+        await user.setBanStatus(
+          bannedAdministrator.username,
+          true,
+          administrator.id,
+        );
 
-      // Um segundo administrador que não consegue entrar não conta.
-      const { user: bannedAdministrator } = await createAdministrator();
-      await user.setBanStatus(
-        bannedAdministrator.username,
-        true,
-        administrator.id,
-      );
+        const response = await fetch(
+          `${orchestrator.API_URL}/admin/users/${administrator.username}`,
+          {
+            method: "PATCH",
+            headers: {
+              "Content-Type": "application/json",
+              Cookie: `session_id=${session.token}`,
+            },
+            body: JSON.stringify({ role_id: DEFAULT_ROLE_ID }),
+          },
+        );
+        expect(response.status).toBe(409);
+
+        expect(await response.json()).toEqual({
+          name: "ConflictError",
+          message:
+            "Esta alteração não pode ser realizada porque deixaria o site sem um Administrador geral.",
+          action:
+            "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
+          status_code: 409,
+        });
+        expect((await user.findOneById(administrator.id)).role.id).toBe(
+          ADMIN_ROLE_ID,
+        );
+      },
+    );
+
+    test("Trocando o próprio perfil de Administrador geral, com outro administrador ativo", async () => {
+      const { user: administrator, session } = await createAdministrator();
+      await createAdministrator();
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${administrator.username}`,
@@ -697,25 +942,11 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
             "Content-Type": "application/json",
             Cookie: `session_id=${session.token}`,
           },
-          body: JSON.stringify({
-            features: features.filter(
-              (name) => name !== "read:protectedreports",
-            ),
-          }),
+          body: JSON.stringify({ role_id: DEFAULT_ROLE_ID }),
         },
       );
-      expect(response.status).toBe(409);
-
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        name: "ConflictError",
-        message:
-          "Esta alteração não pode ser realizada porque deixaria o sistema sem um administrador com todas as permissões protegidas.",
-        action:
-          "Atribua todas as permissões protegidas a outro usuário antes de tentar novamente.",
-        status_code: 409,
-      });
+      expect(response.status).toBe(200);
+      expect((await response.json()).role.id).toBe(DEFAULT_ROLE_ID);
     });
   });
 });

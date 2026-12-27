@@ -41,6 +41,7 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
     test("Com acesso somente de leitura", async () => {
       const { user: createdUser, session } =
         await orchestrator.createUserWithFeatures([]);
+      await orchestrator.removeRoleFromUser(createdUser);
       await user.setFeatures(createdUser.id, [
         "create:session",
         "read:session",

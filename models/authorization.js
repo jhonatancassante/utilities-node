@@ -59,7 +59,9 @@ export function hasAdminAccess(user) {
 
 export function hasAdminSectionAccess(user, sectionId) {
   const section = adminSections.find((item) => item.id === sectionId);
-  return Boolean(section && user?.features?.includes(section.requiredFeature));
+  return Boolean(
+    section?.requiredFeatures.some((name) => user?.features?.includes(name)),
+  );
 }
 
 export function getAvailableAdminSections(user) {
@@ -68,21 +70,10 @@ export function getAvailableAdminSections(user) {
   );
 }
 
-// Campos devolvidos por permissão, quando não há regra de dono nem objeto
+// Campos devolvidos por nome de leitura (que nem sempre é uma feature do
+// catálogo, como `read:role`), quando não há regra de dono nem objeto
 // aninhado (esses casos ficam explícitos em `filterOutput`).
 const OUTPUT_FIELDS = {
-  "read:feature": [
-    "id",
-    "name",
-    "label",
-    "group_name",
-    "description",
-    "is_self_removable",
-    "is_privileged",
-    "is_protected",
-    "created_at",
-    "updated_at",
-  ],
   "read:real_estate_property": [
     "id",
     "year",
@@ -142,6 +133,15 @@ const OUTPUT_FIELDS = {
     "updated_at",
   ],
   "read:position": ["id", "name", "created_at", "updated_at"],
+  "read:role": [
+    "id",
+    "name",
+    "description",
+    "features",
+    "users_count",
+    "created_at",
+    "updated_at",
+  ],
   "read:activation_token": [
     "id",
     "user_id",
@@ -243,6 +243,8 @@ function filterOutput(user, feature, resource) {
         "name",
         "email",
         "features",
+        "standalone_features",
+        "role",
         "banned_at",
         "timeout_until",
         "created_at",

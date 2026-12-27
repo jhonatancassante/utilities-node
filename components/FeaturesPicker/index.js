@@ -5,20 +5,24 @@ import { feedbackFromError } from "@/lib/client/feedback.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-// Lista pesquisável das permissões, com as marcadas para o usuário editado.
+// Lista pesquisável das permissões, com as de `selected` marcadas. As de `role`
+// (o perfil de acesso do usuário editado) aparecem marcadas e travadas, com a origem.
+// Vem recolhida; `defaultOpen` a deixa aberta ao carregar.
 // `onError` precisa ser estável (ex.: um `setState`).
 function FeaturesPicker({
   selected,
   onToggle,
   onError,
-  isEditingSelf,
+  description,
+  role = null,
+  defaultOpen = false,
+  isEditingSelf = false,
   disabled,
 }) {
   const [features, setFeatures] = useState([]);
   const [isLoadingFeatures, setIsLoadingFeatures] = useState(true);
   const [featureSearch, setFeatureSearch] = useState("");
   const [privilegedOnly, setPrivilegedOnly] = useState(false);
-  const [protectedOnly, setProtectedOnly] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -59,25 +63,32 @@ function FeaturesPicker({
     return features.filter(
       (feature) =>
         (!privilegedOnly || feature.is_privileged) &&
-        (!protectedOnly || feature.is_protected) &&
         (!term ||
           feature.name.toLowerCase().includes(term) ||
           feature.label.toLowerCase().includes(term) ||
           feature.description.toLowerCase().includes(term)),
     );
-  }, [featureSearch, features, privilegedOnly, protectedOnly]);
+  }, [featureSearch, features, privilegedOnly]);
+
+  // As ocultas que o usuário já tem não aparecem na lista.
+  const standaloneCount = features.filter((feature) =>
+    selected.includes(feature.name),
+  ).length;
 
   return (
-    <div className={styles.featureSection}>
-      <div className={styles.sectionHeading}>
+    <details className={styles.featureSection} open={defaultOpen}>
+      <summary className={styles.sectionHeading}>
+        <i className="fas fa-chevron-right" aria-hidden="true"></i>
         <div>
           <h3>Permissões e features</h3>
-          <span>Selecione as permissões que esta conta poderá utilizar.</span>
+          <span>{description}</span>
         </div>
         <span className={styles.featureCount}>
-          {selected.length} selecionada(s)
+          {role
+            ? `${standaloneCount} avulsa(s) e ${role.features.length} do perfil de acesso`
+            : `${standaloneCount} selecionada(s)`}
         </span>
-      </div>
+      </summary>
 
       {isLoadingFeatures && <p>Carregando permissões disponíveis...</p>}
 
@@ -88,6 +99,12 @@ function FeaturesPicker({
         placeholder="Pesquisar por nome ou descrição da feature"
         value={featureSearch}
         onChange={(event) => setFeatureSearch(event.target.value)}
+        onKeyDown={(event) => {
+          // A lista já filtra ao digitar; o Enter salvaria o formulário em volta.
+          if (event.key === "Enter") {
+            event.preventDefault();
+          }
+        }}
         disabled={disabled}
       />
 
@@ -101,16 +118,6 @@ function FeaturesPicker({
           />
           <span className={styles.switch} aria-hidden="true"></span>
           <span>Privilegiadas</span>
-        </label>
-        <label className={styles.filterSwitch}>
-          <input
-            type="checkbox"
-            checked={protectedOnly}
-            onChange={(event) => setProtectedOnly(event.target.checked)}
-            disabled={disabled}
-          />
-          <span className={styles.switch} aria-hidden="true"></span>
-          <span>Protegidas</span>
         </label>
       </div>
 
@@ -128,23 +135,29 @@ function FeaturesPicker({
               <h4>{group}</h4>
               <div className={styles.featureList}>
                 {groupFeatures.map((feature) => {
+                  const isSelected = selected.includes(feature.name);
+                  const isFromRole = Boolean(
+                    role?.features.includes(feature.name),
+                  );
                   const isLockedForSelf =
-                    isEditingSelf && feature.is_self_removable === false;
+                    isEditingSelf &&
+                    feature.is_self_removable === false &&
+                    isSelected;
+                  const isLocked = isFromRole || isLockedForSelf;
 
                   return (
                     <label
                       className={`${styles.featureOption} ${
-                        isLockedForSelf ? styles.featureOptionLocked : ""
+                        isLocked ? styles.featureOptionLocked : ""
                       } ${
                         feature.is_privileged ||
-                        feature.is_protected ||
                         feature.is_self_removable === false
                           ? styles.featureOptionBadged
                           : ""
                       }`}
                       key={feature.name}
                       title={
-                        isLockedForSelf && selected.includes(feature.name)
+                        isLockedForSelf
                           ? "Esta feature não pode ser removida pelo próprio usuário"
                           : undefined
                       }
@@ -160,19 +173,6 @@ function FeaturesPicker({
                             <i className="fas fa-crown" aria-hidden="true"></i>
                           </span>
                         )}
-                        {feature.is_protected && (
-                          <span
-                            className={`${styles.featureBadge} ${styles.protectedFeatureBadge}`}
-                            title="Feature protegida: não pode ser alterada ou excluída"
-                            role="img"
-                            aria-label="Feature protegida"
-                          >
-                            <i
-                              className="fas fa-shield-alt"
-                              aria-hidden="true"
-                            ></i>
-                          </span>
-                        )}
                         {feature.is_self_removable === false && (
                           <span
                             className={`${styles.featureBadge} ${styles.protectedBadge}`}
@@ -186,16 +186,13 @@ function FeaturesPicker({
                       </span>
                       <input
                         type="checkbox"
-                        checked={selected.includes(feature.name)}
+                        checked={isSelected || isFromRole}
                         onChange={() => onToggle(feature.name)}
-                        disabled={
-                          disabled ||
-                          (isLockedForSelf && selected.includes(feature.name))
-                        }
+                        disabled={disabled || isLocked}
                       />
                       <span
                         className={`${styles.switch} ${
-                          isLockedForSelf ? styles.switchLocked : ""
+                          isLocked ? styles.switchLocked : ""
                         }`}
                         aria-hidden="true"
                       ></span>
@@ -203,6 +200,15 @@ function FeaturesPicker({
                         <strong>{feature.label}</strong>
                         <small>{feature.description}</small>
                         <code>{feature.name}</code>
+                        {isFromRole && (
+                          <span className={styles.featureOrigin}>
+                            <i className="fas fa-lock" aria-hidden="true"></i>
+                            <span>
+                              Dada pelo perfil de acesso {role.name}
+                              {isSelected && " e também avulsa"}
+                            </span>
+                          </span>
+                        )}
                       </span>
                     </label>
                   );
@@ -218,7 +224,7 @@ function FeaturesPicker({
           Nenhuma feature corresponde à pesquisa ou aos filtros.
         </p>
       )}
-    </div>
+    </details>
   );
 }
 
