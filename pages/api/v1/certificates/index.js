@@ -20,13 +20,13 @@ export default controller.createController(
 
 async function getHandler(request, response) {
   const userTryingToGet = request.context.user;
-  const { records, ...page } = await certificate.list(request.query);
+  const page = await certificate.list(request.query);
   const secureOutputValues = authorization.filterOutput(
     userTryingToGet,
     "read:certificate",
-    records,
+    page,
   );
-  return response.status(200).json({ ...page, records: secureOutputValues });
+  return response.status(200).json(secureOutputValues);
 }
 
 async function postHandler(request, response) {

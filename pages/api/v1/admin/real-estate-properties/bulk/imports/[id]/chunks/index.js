@@ -1,4 +1,5 @@
 import controller from "@/infra/controller.js";
+import authorization from "@/models/authorization.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
 export const config = {
@@ -17,11 +18,17 @@ export default controller.createController(
 );
 
 async function postHandler(request, response) {
+  const userTryingToImport = request.context.user;
   const result = await realEstateProperty.addImportChunk({
     importId: request.query.id,
-    userId: request.context.user.id,
+    userId: userTryingToImport.id,
     chunkIndex: request.body?.chunkIndex,
     records: request.body?.records,
   });
-  return response.status(200).json(result);
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToImport,
+    "read:real_estate_property:import",
+    result,
+  );
+  return response.status(200).json(secureOutputValues);
 }

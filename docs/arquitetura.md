@@ -113,12 +113,32 @@ As rotas que usam `injectAnonymousOrUser` recebem um usuário em `request.contex
 
 - Sem cookie `session_id`, o controller injeta o perfil anônimo com as features de `ANONYMOUS_USER_FEATURES` (`configs/features.js`).
 - Com cookie, o controller procura uma sessão não expirada e carrega o usuário correspondente.
-- Um token inválido ou expirado gera `UnauthorizedError` nas rotas que usam esse middleware. O middleware `injectUserOrAnonymousOnInvalidSession` (usado em `POST /api/v1/sessions`, `POST /api/v1/login-codes/{login_code_id}`, `POST /api/v1/users`, `GET /api/v1/users/{username}`, `PATCH /api/v1/activations/{token_id}`, `/api/v1/password-resets` (todas), `GET /api/v1/status`, `GET /api/v1/entertainment/mtg-adventure`, `POST /api/v1/usage/*` e `GET /api/v1/usage/summary`) trata sessões inexistentes ou expiradas como visitante anônimo e remove o cookie antigo. `DELETE /api/v1/sessions` também usa esse middleware, mas o próprio handler ainda exige uma sessão válida para concluir o logout.
+- Um token inválido ou expirado gera `UnauthorizedError` nas rotas que usam esse middleware. O middleware `injectUserOrAnonymousOnInvalidSession` (usado em `POST /api/v1/sessions`, `POST /api/v1/login-codes/{login_code_id}`, `POST /api/v1/users`, `GET /api/v1/users/{username}`, `PATCH /api/v1/activations/{token_id}`, `PATCH /api/v1/email-changes/{token_id}`, `/api/v1/password-resets` (todas), `GET /api/v1/status`, `GET /api/v1/entertainment/mtg-adventure`, `POST /api/v1/usage/*` e `GET /api/v1/usage/summary`) trata sessões inexistentes ou expiradas como visitante anônimo e remove o cookie antigo. `DELETE /api/v1/sessions` também usa esse middleware, mas o próprio handler ainda exige uma sessão válida para concluir o logout.
 - `canRequest(...features)` verifica se a pessoa tem a feature necessária (com várias, basta uma) e gera `ForbiddenError` quando não há permissão.
 
 O catálogo de permissões fica na tabela `features` (lida por `models/feature.js` e alterada só por migration); `models/authorization.js` implementa a função `can(user, feature, resource)`. Para atualização de usuário, a autorização considera o recurso: o próprio usuário pode ser atualizado com `update:user`; outro usuário exige `update:user:others`.
 
+### Filtro de saída
+
 A função `filterOutput(user, feature, resource)` controla os campos que podem ser enviados em cada resposta. A representação pública de usuário não inclui e-mail ou hash de senha; a representação privada do próprio usuário inclui e-mail, mas não senha. A representação de sessão não inclui o token: ele é enviado exclusivamente no cookie `session_id`, configurado como `HttpOnly`.
+
+**Toda rota da API responde por esse filtro**, mesmo quando hoje devolve todos os dados. Assim, um campo sensível criado depois no banco não sai na resposta por engano:
+
+```js
+const secureOutputValues = authorization.filterOutput(
+  userTryingToGet,
+  "read:certificate",
+  record,
+);
+
+return response.status(200).json(secureOutputValues);
+```
+
+- Os campos ficam em `models/authorization.js`: uma lista em `OUTPUT_FIELDS` ou, quando há regra de dono ou objeto aninhado, um `if` em `filterOutput`.
+- O nome segue o padrão das features (`ação:recurso`), mas só escolhe os campos. Quem libera a rota é o `canRequest`.
+- Nas listagens paginadas, passe o retorno inteiro do model: o filtro trata `records` e os demais campos da página.
+- Um nome sem regra devolve `undefined`, e a resposta sai vazia.
+- `tests/unit/infra/api-output.test.js` falha se uma rota responder sem o filtro.
 
 ### Painel administrativo
 

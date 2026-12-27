@@ -20,8 +20,16 @@ export default controller.createController(
 );
 
 async function getHandler(request, response) {
+  const userTryingToGet = request.context.user;
   await user.validateStatusChangeEligibility(request.query.username);
-  return response.status(200).json({ allowed: true });
+
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:user:timeout",
+    { allowed: true },
+  );
+
+  return response.status(200).json(secureOutputValues);
 }
 
 async function postHandler(request, response) {

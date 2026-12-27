@@ -85,9 +85,9 @@ describe("PATCH /api/v1/certificates/[id]", () => {
       expect(response.status).toBe(403);
       expect(await response.json()).toEqual({
         name: "ForbiddenError",
-        message: "Você não possui permissão para alterar certidões.",
+        message: "Você não possui permissão para executar esta ação.",
         action:
-          'Solicite a feature "update:certificate" ou "update:certificate:others".',
+          'Verifique se o seu usuário possui uma das features: "update:certificate", "update:certificate:others".',
         status_code: 403,
       });
     });

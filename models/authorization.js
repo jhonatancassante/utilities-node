@@ -155,6 +155,60 @@ const OUTPUT_FIELDS = {
   "read:position:options": ["name"],
   "create:usage_event": ["kind", "slug"],
   "create:usage_character": ["recorded"],
+  "create:login_code": ["login_code_id", "expires_at"],
+  "create:password_reset": ["message"],
+  "read:password_reset": ["expires_at"],
+  "update:password_reset": ["used_at"],
+  "update:email_change": ["confirmed"],
+  "read:user:timeout": ["allowed"],
+  "read:feature": [
+    "id",
+    "name",
+    "label",
+    "group_name",
+    "description",
+    "is_self_removable",
+    "is_privileged",
+  ],
+  "read:certificate:calculation": [
+    "year",
+    "physical_property_id",
+    "physical_registration",
+    "owner_name",
+    "promissory_buyer",
+    "property_street",
+    "property_number",
+    "property_neighborhood",
+    "property_block",
+    "property_lots",
+    "property_complement",
+    "owner_rg",
+    "land_area",
+    "built_area",
+    "land_value",
+    "building_value",
+    "total_value",
+  ],
+  // Cada etapa da importação devolve só alguns destes campos.
+  "read:real_estate_property:import": [
+    "id",
+    "received",
+    "duplicate",
+    "importedCount",
+    "cancelled",
+  ],
+  "read:markdown_quota": [
+    "month",
+    "limit_bytes",
+    "used_bytes",
+    "remaining_bytes",
+    "files_count",
+    "max_file_bytes",
+    "available_file_bytes",
+    "is_available",
+    "resets_at",
+    "extensions",
+  ],
   "read:assessed_value": [
     "id",
     "year",
@@ -198,6 +252,21 @@ const BAN_EVENT_FIELDS = [
   "is_currently_banned",
   "current_banned_at",
 ];
+// Só as listagens que têm esses filtros devolvem `years` e `latest_exercise`.
+const PAGE_FIELDS = ["total", "page", "years", "latest_exercise"];
+const BAN_SUMMARY_FIELDS = ["bans", "unbans", "currently_banned"];
+const MTG_CARD_FIELDS = [
+  "id",
+  "oracleId",
+  "name",
+  "typeLine",
+  "flavorText",
+  "thumbnailImage",
+  "expandedImage",
+  "scryfallUri",
+  "language",
+  "slotId",
+];
 const MONTH_FIELDS = ["month", "total"];
 const USAGE_ITEM_FIELDS = ["kind", "slug", "total"];
 
@@ -219,6 +288,17 @@ function filterOutput(user, feature, resource) {
   validateUser(user);
   validateFeature(feature);
   validateResource(resource);
+
+  // Página de uma listagem (`lib/server/find-page.js`).
+  if (Array.isArray(resource.records)) {
+    return {
+      ...pick(resource, PAGE_FIELDS),
+      ...(resource.summary
+        ? { summary: pick(resource.summary, BAN_SUMMARY_FIELDS) }
+        : {}),
+      records: filterOutput(user, feature, resource.records),
+    };
+  }
 
   if (Object.hasOwn(OUTPUT_FIELDS, feature)) {
     return pick(resource, OUTPUT_FIELDS[feature]);
@@ -321,9 +401,23 @@ function filterOutput(user, feature, resource) {
       updated_at: item.updated_at,
     });
 
-    return Array.isArray(resource)
-      ? resource.map(filterCharacter)
+    return resource.characters
+      ? {
+          characters: resource.characters.map(filterCharacter),
+          limit: resource.limit,
+        }
       : filterCharacter(resource);
+  }
+
+  if (feature === "read:mtg_adventure") {
+    return { cards: pick(resource.cards, MTG_CARD_FIELDS) };
+  }
+
+  if (feature === "create:markdown_ticket") {
+    return {
+      ...pick(resource, ["ticket", "expires_at", "max_bytes"]),
+      quota: filterOutput(user, "read:markdown_quota", resource.quota),
+    };
   }
 
   if (feature === "read:usage") {

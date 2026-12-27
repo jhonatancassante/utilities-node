@@ -567,26 +567,82 @@ describe("models/authorization.js", () => {
 
     test("read:character em lista não inclui o JSON da ficha", () => {
       const user = { id: "user-1", features: ["read:character"] };
-      const [item] = authorization.filterOutput(user, "read:character", [
-        {
-          id: "c1",
-          user_id: "user-1",
-          name: "Ana",
-          schema_version: 1,
-          summary: { level: 2 },
-          created_at: "a",
-          updated_at: "b",
-          deleted_at: "x",
-        },
-      ]);
+      const result = authorization.filterOutput(user, "read:character", {
+        characters: [
+          {
+            id: "c1",
+            user_id: "user-1",
+            name: "Ana",
+            schema_version: 1,
+            summary: { level: 2 },
+            created_at: "a",
+            updated_at: "b",
+            deleted_at: "x",
+          },
+        ],
+        limit: 10,
+        internal: "não deve sair",
+      });
 
-      expect(item).toEqual({
-        id: "c1",
-        name: "Ana",
-        schema_version: 1,
-        summary: { level: 2 },
-        created_at: "a",
-        updated_at: "b",
+      expect(result).toEqual({
+        characters: [
+          {
+            id: "c1",
+            name: "Ana",
+            schema_version: 1,
+            summary: { level: 2 },
+            created_at: "a",
+            updated_at: "b",
+          },
+        ],
+        limit: 10,
+      });
+    });
+
+    test("Página de listagem filtra os registros, o resumo e os demais campos", () => {
+      expect(
+        authorization.filterOutput({ features: [] }, "read:position", {
+          total: 1,
+          page: 1,
+          years: [2026],
+          latest_exercise: 2026,
+          summary: { bans: 1, unbans: 0, currently_banned: 1, email: "x" },
+          internal: "não deve sair",
+          records: [{ id: "p1", name: "Agente", deleted_at: null }],
+        }),
+      ).toEqual({
+        total: 1,
+        page: 1,
+        years: [2026],
+        latest_exercise: 2026,
+        summary: { bans: 1, unbans: 0, currently_banned: 1 },
+        records: [{ id: "p1", name: "Agente" }],
+      });
+    });
+
+    test("read:mtg_adventure expõe somente os campos das cartas", () => {
+      expect(
+        authorization.filterOutput({ features: [] }, "read:mtg_adventure", {
+          cards: [{ id: "c1", name: "Ilha", prices: { usd: "1" } }],
+          internal: "não deve sair",
+        }),
+      ).toEqual({ cards: [{ id: "c1", name: "Ilha" }] });
+    });
+
+    test("create:markdown_ticket filtra o tíquete e a cota", () => {
+      expect(
+        authorization.filterOutput({ features: [] }, "create:markdown_ticket", {
+          ticket: "tiquete",
+          expires_at: "a",
+          max_bytes: 1,
+          user_id: "não deve sair",
+          quota: { month: "2026-12", used_bytes: 1, user_id: "não deve sair" },
+        }),
+      ).toEqual({
+        ticket: "tiquete",
+        expires_at: "a",
+        max_bytes: 1,
+        quota: { month: "2026-12", used_bytes: 1 },
       });
     });
   });

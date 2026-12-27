@@ -32,6 +32,7 @@ export default controller.createController(
 );
 
 async function postHandler(request, response) {
+  const userTryingToCreate = request.context.user;
   const userInputValues = request.body;
   const hasRequiredCredentials =
     userInputValues !== null &&
@@ -69,10 +70,13 @@ async function postHandler(request, response) {
     return startSession(response, authenticatedUser);
   }
 
-  return response.status(202).json({
-    login_code_id: sentCode.id,
-    expires_at: sentCode.expires_at,
-  });
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToCreate,
+    "create:login_code",
+    { login_code_id: sentCode.id, expires_at: sentCode.expires_at },
+  );
+
+  return response.status(202).json(secureOutputValues);
 }
 
 async function deleteHandler(request, response) {

@@ -24,14 +24,13 @@ async function getHandler(request, response) {
   const userTryingToList = request.context.user;
   const records = await character.listByUser(userTryingToList.id);
 
-  return response.status(200).json({
-    characters: authorization.filterOutput(
-      userTryingToList,
-      "read:character",
-      records,
-    ),
-    limit: MAX_CHARACTERS_PER_USER,
-  });
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToList,
+    "read:character",
+    { characters: records, limit: MAX_CHARACTERS_PER_USER },
+  );
+
+  return response.status(200).json(secureOutputValues);
 }
 
 async function postHandler(request, response) {
@@ -41,9 +40,11 @@ async function postHandler(request, response) {
     request.body.content,
   );
 
-  return response
-    .status(201)
-    .json(
-      authorization.filterOutput(userTryingToCreate, "read:character", record),
-    );
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToCreate,
+    "read:character",
+    record,
+  );
+
+  return response.status(201).json(secureOutputValues);
 }

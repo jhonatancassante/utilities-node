@@ -1,4 +1,5 @@
 import controller from "@/infra/controller.js";
+import authorization from "@/models/authorization.js";
 import { getAdventureCards } from "@/features/mtg-adventure-creator/lib/scryfall.js";
 
 export default controller.createController(
@@ -16,7 +17,14 @@ export default controller.createController(
 );
 
 async function getHandler(request, response) {
+  const userTryingToGet = request.context.user;
   const cards = await getAdventureCards();
 
-  return response.status(200).json({ cards });
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:mtg_adventure",
+    { cards },
+  );
+
+  return response.status(200).json(secureOutputValues);
 }

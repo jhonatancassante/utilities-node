@@ -1,4 +1,5 @@
 import controller from "@/infra/controller.js";
+import authorization from "@/models/authorization.js";
 import feature from "@/models/feature.js";
 
 export default controller.createController(
@@ -17,5 +18,14 @@ export default controller.createController(
 );
 
 async function getHandler(request, response) {
-  return response.status(200).json(await feature.findAllVisible());
+  const userTryingToGet = request.context.user;
+  const features = await feature.findAllVisible();
+
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:feature",
+    features,
+  );
+
+  return response.status(200).json(secureOutputValues);
 }

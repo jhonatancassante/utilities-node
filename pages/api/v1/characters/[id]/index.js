@@ -36,17 +36,16 @@ async function findOwnCharacter(request, feature) {
 }
 
 async function getHandler(request, response) {
+  const userTryingToGet = request.context.user;
   const record = await findOwnCharacter(request, "read:character");
 
-  return response
-    .status(200)
-    .json(
-      authorization.filterOutput(
-        request.context.user,
-        "read:character",
-        record,
-      ),
-    );
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:character",
+    record,
+  );
+
+  return response.status(200).json(secureOutputValues);
 }
 
 async function patchHandler(request, response) {
@@ -58,9 +57,13 @@ async function patchHandler(request, response) {
     request.body.content,
   );
 
-  return response
-    .status(200)
-    .json(authorization.filterOutput(user, "read:character", record));
+  const secureOutputValues = authorization.filterOutput(
+    user,
+    "read:character",
+    record,
+  );
+
+  return response.status(200).json(secureOutputValues);
 }
 
 async function deleteHandler(request, response) {
@@ -68,7 +71,11 @@ async function deleteHandler(request, response) {
   const existing = await findOwnCharacter(request, "delete:character");
   const record = await character.delete(existing.id, user.id);
 
-  return response
-    .status(200)
-    .json(authorization.filterOutput(user, "read:character", record));
+  const secureOutputValues = authorization.filterOutput(
+    user,
+    "read:character",
+    record,
+  );
+
+  return response.status(200).json(secureOutputValues);
 }
