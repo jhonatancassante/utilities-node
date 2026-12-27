@@ -202,7 +202,7 @@ SELECT LOWER(email), COUNT(*) FROM users GROUP BY 1 HAVING COUNT(*) > 1;
 SELECT year, COUNT(*) FROM assessed_values WHERE deleted_at IS NULL GROUP BY 1 HAVING COUNT(*) > 1;
 ```
 
-O histórico das execuções fica em `pgmigrations`. As migrations exportam `down = false` (exceto `create-real-estate-property-imports`, que não define `down`); não use rollback.
+O histórico das execuções fica em `pgmigrations`. Toda migration termina com `export const down = false;`: para desfazer algo, crie uma migration nova, em vez de um `down`.
 
 Regras:
 
@@ -223,26 +223,7 @@ O script sobe os containers, inicia `next dev` e executa Jest com `--runInBand -
 
 Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm run test:watch`.
 
-### Padrão obrigatório dos testes
-
-- **Integração:** primeiro `describe` = método e rota (`"PATCH /api/v1/users/[username]"`); segundo = quem chama (`"Usuário anônimo"`, `"Usuário padrão"` ou `"Usuário privilegiado"`); `test` = o que é feito e como (`"Alterando um usuário"`, `"Com nome de usuário inexistente"`). Há um arquivo por método (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.test.js`), na pasta que espelha a rota em `pages/api`. Usa o `orchestrator`, `fetch` em `orchestrator.API_URL` e compara o status e o corpo completo (`name`, `message`, `action`, `status_code`).
-- **Unitário:** primeiro `describe` = caminho do arquivo testado (`"models/authorization.js"`); segundo = função (`".can()"`; para dados, o nome do export); `test` = a situação (`"Sem usuário"`). O arquivo de teste espelha a pasta do original.
-- **`_use-cases` é a exceção:** cada arquivo testa um fluxo completo, passo a passo.
-- **O que testar:** cálculo, requisito, filtro, permissão, validação e integridade entre catálogos (ids únicos, referências válidas). Não se testa dado fixo: "Paladino não pode seguir Megalokk" é uma regra; "o paladino vem com Golpe Divino" é só uma cópia do catálogo.
-- Não se testa o texto-fonte por `readFileSync` + `toContain`; para isso existem ESLint e o build. As exceções são `tests/unit/styles/globals.test.js` (contraste e uso dos tokens) e `tests/unit/configs/` (registro de uso das ferramentas e aplicações).
-- **Segredos de exemplo** (senhas, tokens, chaves) ficam quebrados com `+`, para não acionar GitGuardian e Gitleaks:
-
-```js
-const segredo = "isso-" + "e-um-segredo" + "d3" + "_" + "3xempl0" + "@_";
-```
-
-### Organização dos testes
-
-- `tests/integration/api/v1/`: endpoints.
-- `tests/integration/models/`, `tests/integration/infra/` (com `migrations/`) e `tests/integration/lib/server/`: o que depende do banco ou do servidor de e-mail e não é exercitado por uma rota só.
-- `tests/integration/_use-cases/`: fluxos completos.
-- `tests/unit/`: espelha a árvore do código (`configs/`, `features/`, `infra/`, `lib/`, `models/`, `styles/`), sem banco e sem rede; consultas e `fetch` são simulados.
-- `tests/orchestrator.js`: utilitários compartilhados. `tests/fixtures/`: dados de apoio. `tests/close-database-pool.js`: fecha o pool ao fim de cada arquivo.
+Como nomear, organizar e escrever cada teste está em [Padrões do projeto](padroes.md#3-testes). `tests/orchestrator.js` reúne os utilitários compartilhados, `tests/fixtures/` os dados de apoio, e `tests/close-database-pool.js` fecha o pool ao fim de cada arquivo.
 
 A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração porque depende da Scryfall; a lógica é coberta em `tests/unit/features/mtg-adventure-creator/lib/`.
 

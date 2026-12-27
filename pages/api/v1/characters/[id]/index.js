@@ -49,16 +49,16 @@ async function getHandler(request, response) {
 }
 
 async function patchHandler(request, response) {
-  const user = request.context.user;
+  const userTryingToUpdate = request.context.user;
   const existing = await findOwnCharacter(request, "update:character");
   const record = await character.update(
     existing.id,
-    user.id,
+    userTryingToUpdate.id,
     request.body.content,
   );
 
   const secureOutputValues = authorization.filterOutput(
-    user,
+    userTryingToUpdate,
     "read:character",
     record,
   );
@@ -67,12 +67,12 @@ async function patchHandler(request, response) {
 }
 
 async function deleteHandler(request, response) {
-  const user = request.context.user;
+  const userTryingToDelete = request.context.user;
   const existing = await findOwnCharacter(request, "delete:character");
-  const record = await character.delete(existing.id, user.id);
+  const record = await character.delete(existing.id, userTryingToDelete.id);
 
   const secureOutputValues = authorization.filterOutput(
-    user,
+    userTryingToDelete,
     "read:character",
     record,
   );

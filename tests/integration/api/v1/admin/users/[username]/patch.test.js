@@ -819,9 +819,14 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody.message).toBe(
-        "As seguintes features não podem ser removidas deste usuário: read:session.",
-      );
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message:
+          "As seguintes features não podem ser removidas deste usuário: read:session.",
+        action:
+          "Uma feature não removível pode ser atribuída, mas não pode ser retirada pelo próprio usuário.",
+        status_code: 400,
+      });
     });
 
     test("Com corpo que não é um objeto", async () => {

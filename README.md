@@ -285,6 +285,7 @@ O `next.config.js` inclui `infra/migrations` e `package.json` no pacote da funç
 
 - [Índice da documentação](docs/README.md)
 - [Guia de desenvolvimento](docs/desenvolvimento.md)
+- [Padrões do projeto](docs/padroes.md)
 - [Arquitetura](docs/arquitetura.md)
 - [Autenticação, sessões e autorização](docs/autenticacao.md)
 - [Guia da API](docs/api/README.md)

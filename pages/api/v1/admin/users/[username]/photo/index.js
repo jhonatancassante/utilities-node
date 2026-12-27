@@ -11,6 +11,7 @@ export default controller.createController(
 );
 
 async function deleteHandler(request, response) {
+  const userTryingToDelete = request.context.user;
   const targetUser = await user.findOneByUsername(request.query.username);
   await user.setProfilePhoto(targetUser.id, null);
 
@@ -34,7 +35,7 @@ async function deleteHandler(request, response) {
   }
 
   const secureOutputValues = authorization.filterOutput(
-    request.context.user,
+    userTryingToDelete,
     "read:user:others",
     await user.findOneById(targetUser.id),
   );
