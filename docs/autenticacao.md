@@ -60,7 +60,7 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"
 }
 ```
 
-O nome de usuário e o e-mail são verificados quanto à unicidade sem diferenciar maiúsculas de minúsculas. O e-mail também passa por validação estrutural. A senha é armazenada com HMAC e bcrypt. `name` é opcional (até 150 caracteres); sem ele, vale o nome de usuário. Um cadastro nunca ativado, com o link vencido, é apagado quando alguém se cadastra com o mesmo nome de usuário ou e-mail. Se o e-mail de ativação não puder ser enviado, a resposta é `503` e o token é invalidado.
+O nome de usuário e o e-mail são verificados quanto à unicidade sem diferenciar maiúsculas de minúsculas. O e-mail também passa por validação estrutural. A senha é armazenada com HMAC e bcrypt. `name` é opcional (até 150 caracteres); sem ele, vale o nome de usuário. Um cadastro nunca ativado, com o link vencido e sem perfil de acesso, é apagado quando alguém se cadastra com o mesmo nome de usuário ou e-mail. Se o e-mail de ativação não puder ser enviado, a resposta é `503` e o token é invalidado.
 
 Uma conta recém-criada recebe somente a feature:
 

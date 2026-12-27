@@ -1,3 +1,4 @@
+import { ADMIN_ROLE_ID } from "@/configs/features.js";
 import { version as uuidVersion } from "uuid";
 
 import activation from "@/models/activation.js";
@@ -207,6 +208,33 @@ describe("POST /api/v1/users", () => {
         "UPDATE user_activation_tokens SET expires_at = NOW();",
       );
       expect((await signUp()).status).toBe(400);
+    });
+
+    test("Com os dados de um cadastro vencido que já recebeu um perfil de acesso", async () => {
+      const administrator = await orchestrator.createUser();
+      await orchestrator.giveRoleToUser(administrator, { id: ADMIN_ROLE_ID });
+      const token = await activation.create(administrator.id);
+      await activation.expireToken(token.id);
+
+      const response = await fetch(`${orchestrator.API_URL}/users`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: administrator.username,
+          email: administrator.email,
+          password: validPassword,
+        }),
+      });
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "O nome de usuário informado já está sendo utilizado.",
+        action: "Utilize outro nome de usuário para realizar esta operação.",
+        status_code: 400,
+      });
+      expect((await user.findOneById(administrator.id)).role.id).toBe(
+        ADMIN_ROLE_ID,
+      );
     });
 
     test("Com email duplicado", async () => {

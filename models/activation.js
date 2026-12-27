@@ -77,7 +77,8 @@ async function findOneValidById(id) {
 }
 
 // Libera o e-mail e o nome de usuário de cadastros que nunca foram ativados e
-// cujo link já venceu. Devolve as contas removidas (para apagar as fotos).
+// cujo link já venceu. Quem já recebeu um perfil de acesso fica: pode ser o último
+// Administrador geral. Devolve as contas removidas (para apagar as fotos).
 async function removeExpiredSignups({ username, email }) {
   return await database.transaction(async (client) => {
     const removed = await client.query({
@@ -86,6 +87,7 @@ async function removeExpiredSignups({ username, email }) {
         WHERE
           (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2))
           AND features = ARRAY['read:activation_token']::varchar[]
+          AND role_id IS NULL
           AND banned_at IS NULL
           AND EXISTS (
             SELECT 1 FROM user_activation_tokens WHERE user_id = users.id
