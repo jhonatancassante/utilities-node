@@ -78,12 +78,7 @@ function AdminUsersPage() {
   useEffect(() => {
     const username = router.query.username;
 
-    if (
-      !router.isReady ||
-      typeof username !== "string" ||
-      !user ||
-      !hasAdminSectionAccess(user, "users")
-    ) {
+    if (!router.isReady || typeof username !== "string" || !canListUsers) {
       return undefined;
     }
 
@@ -108,7 +103,7 @@ function AdminUsersPage() {
     return () => {
       active = false;
     };
-  }, [router.isReady, router.query.username, user]);
+  }, [router.isReady, router.query.username, canListUsers]);
 
   async function handleBanStatusChanged(updatedUser, successMessage) {
     setSelectedUser(updatedUser);

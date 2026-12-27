@@ -292,6 +292,10 @@ function CharacterCreator() {
   }
 
   function handleNewSheet() {
+    if (!confirmReplace()) {
+      return;
+    }
+
     actions.reset();
     clearLocalDraft();
     setSavedId(null);
@@ -308,6 +312,9 @@ function CharacterCreator() {
       : savedId
         ? "Salvar alterações"
         : "Salvar";
+  // Trocar de ficha enquanto uma é salva (ou salvar enquanto outra abre) faria o
+  // próximo "Salvar" gravar por cima do personagem errado.
+  const isSwitching = saveState.status === "saving" || openingId !== null;
   const pdfBusy = pdfStatus === "compact" || pdfStatus === "full";
 
   function handleImportClick() {
@@ -334,6 +341,7 @@ function CharacterCreator() {
       icon: "fa-plus",
       variant: "outline",
       onClick: handleNewSheet,
+      disabled: isSwitching,
     },
     {
       id: "save",
@@ -343,7 +351,7 @@ function CharacterCreator() {
       icon: "fa-save",
       variant: "success",
       onClick: handleSave,
-      disabled: saveState.status === "saving",
+      disabled: isSwitching,
     },
     {
       id: "edit",
@@ -386,6 +394,7 @@ function CharacterCreator() {
       icon: "fa-file-import",
       variant: "outline",
       onClick: handleImportClick,
+      disabled: isSwitching,
     },
   ].filter((item) => !item.onlyLoggedIn || saved.isLoggedIn);
 
@@ -445,6 +454,7 @@ function CharacterCreator() {
           saved={saved}
           currentId={savedId}
           openingId={openingId}
+          disabled={isSwitching}
           onOpen={handleOpenSaved}
           onDelete={handleDeleteSaved}
         />
@@ -502,7 +512,12 @@ function CharacterCreator() {
             role="toolbar"
             aria-label="Ações da ficha"
           >
-            <Button variant="outline" icon="fa-plus" onClick={handleNewSheet}>
+            <Button
+              variant="outline"
+              icon="fa-plus"
+              onClick={handleNewSheet}
+              disabled={isSwitching}
+            >
               Nova
             </Button>
             <ActionsMenu

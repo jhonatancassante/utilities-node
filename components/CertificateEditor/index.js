@@ -162,13 +162,23 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     }
   }
 
+  // Durante o cálculo, os campos que entram na conta ficam travados: o resultado
+  // que chega precisa ser o do que está na tela.
+  function isFieldDisabled(name) {
+    return (
+      isReadOnly ||
+      isSaving ||
+      (isCalculating && CALCULATION_FIELDS.includes(name))
+    );
+  }
+
   function fieldProps(name) {
     return {
       name,
       value: form[name],
       error: fieldErrors[name],
       onChange: (event) => updateField(name, event.target.value),
-      disabled: isReadOnly || isSaving,
+      disabled: isFieldDisabled(name),
     };
   }
 
@@ -470,7 +480,7 @@ function CertificateEditor({ recordId, viewOnly = false }) {
                         onChange={(event) =>
                           updateField("is_updated", event.target.checked)
                         }
-                        disabled={isSaving}
+                        disabled={isFieldDisabled("is_updated")}
                       />
                     </label>
                     <Button
