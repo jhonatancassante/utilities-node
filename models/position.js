@@ -6,16 +6,15 @@ import {
   softDeleteMany,
   softDeleteRecord,
   updateRecord,
+  validateRecordInput,
 } from "@/lib/server/record-helpers.js";
 
 const NOT_FOUND_MESSAGE = "O cargo informado não foi encontrado.";
 
-const UPDATABLE_FIELDS = ["name"];
+const RULES = { name: { type: "string", maxLength: 60 } };
 
 async function create(inputValues) {
-  const position = validateInput(inputValues, {
-    requiredFields: ["name"],
-  });
+  const position = validateInput(inputValues, ["name"]);
 
   await validateUniqueName(position.name);
 
@@ -23,16 +22,27 @@ async function create(inputValues) {
 }
 
 async function findAll() {
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM positions
-      WHERE deleted_at IS NULL
-      ORDER BY name, created_at
-    ;`,
-  });
+  const positionsFound = await runSelectQuery();
 
-  return results.rows;
+  return positionsFound;
+
+  async function runSelectQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          *
+        FROM
+          positions
+        WHERE
+          deleted_at IS NULL
+        ORDER BY
+          name,
+          created_at
+      ;`,
+    });
+
+    return results.rows;
+  }
 }
 
 async function findOneById(id) {
@@ -61,81 +71,47 @@ async function deleteMany(ids) {
   });
 }
 
-function validateInput(inputValues, { requiredFields = [] } = {}) {
-  const isPlainObject =
-    inputValues !== null &&
-    typeof inputValues === "object" &&
-    !Array.isArray(inputValues);
-
-  if (!isPlainObject) {
-    throw new ValidationError({
+function validateInput(inputValues, requiredFields = []) {
+  return validateRecordInput(inputValues, {
+    rules: RULES,
+    requiredFields,
+    objectError: {
       message: "Os dados do cargo devem ser enviados em um objeto.",
       action: "Envie um objeto com o campo name.",
-    });
-  }
-
-  const unknownFields = Object.keys(inputValues).filter(
-    (field) => !UPDATABLE_FIELDS.includes(field),
-  );
-
-  if (unknownFields.length > 0) {
-    throw new ValidationError({
-      message: `Os campos a seguir não podem ser alterados: ${unknownFields.join(", ")}.`,
-      action: "Envie apenas o campo name.",
-    });
-  }
-
-  const missingFields = requiredFields.filter(
-    (field) => !Object.hasOwn(inputValues, field),
-  );
-
-  if (missingFields.length > 0) {
-    throw new ValidationError({
-      message: "O campo obrigatório não foi informado: name.",
-      action: "Informe o nome do cargo.",
-    });
-  }
-
-  const position = {};
-
-  if (Object.hasOwn(inputValues, "name")) {
-    const { name } = inputValues;
-
-    if (
-      typeof name !== "string" ||
-      name.trim().length === 0 ||
-      name.trim().length > 60
-    ) {
-      throw new ValidationError({
-        message: "O campo name deve ser um texto entre 1 e 60 caracteres.",
-        action: "Informe um nome de cargo válido, com até 60 caracteres.",
-      });
-    }
-
-    position.name = name.trim();
-  }
-
-  return position;
+    },
+    missingAction: "Informe o nome do cargo.",
+  });
 }
 
 async function validateUniqueName(name, { exceptId = null } = {}) {
-  const results = await database.query({
-    text: `
-      SELECT id
-      FROM positions
-      WHERE LOWER(name) = LOWER($1)
-        AND deleted_at IS NULL
-        AND ($2::uuid IS NULL OR id <> $2)
-      LIMIT 1
-    ;`,
-    values: [name, exceptId],
-  });
+  await runSelectQuery(name, exceptId);
 
-  if (results.rowCount > 0) {
-    throw new ValidationError({
-      message: "Já existe um cargo cadastrado com este nome.",
-      action: "Escolha outro nome para o cargo.",
+  async function runSelectQuery(name, exceptId) {
+    const results = await database.query({
+      text: `
+        SELECT
+          id
+        FROM
+          positions
+        WHERE
+          LOWER(name) = LOWER($1)
+          AND deleted_at IS NULL
+          AND (
+            $2::uuid IS NULL
+            OR id <> $2
+          )
+        LIMIT
+          1
+      ;`,
+      values: [name, exceptId],
     });
+
+    if (results.rowCount > 0) {
+      throw new ValidationError({
+        message: "Já existe um cargo cadastrado com este nome.",
+        action: "Escolha outro nome para o cargo.",
+      });
+    }
   }
 }
 

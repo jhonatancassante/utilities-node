@@ -36,12 +36,7 @@ async function runPendingMigrations() {
   try {
     dbClient = await database.getNewClient();
 
-    const lockResult = await dbClient.query({
-      text: "SELECT pg_try_advisory_lock($1) AS locked;",
-      values: [MIGRATION_LOCK_KEY],
-    });
-
-    lockAcquired = lockResult.rows[0].locked;
+    lockAcquired = await runSelectLockQuery(dbClient);
 
     if (!lockAcquired) {
       throw new ConflictError({
@@ -58,20 +53,37 @@ async function runPendingMigrations() {
     });
   } finally {
     if (lockAcquired && dbClient) {
-      await dbClient
-        .query({
-          text: "SELECT pg_advisory_unlock($1);",
-          values: [MIGRATION_LOCK_KEY],
-        })
-        .catch((error) => {
-          console.error(
-            "Não foi possível liberar o bloqueio de migrations.",
-            error,
-          );
-        });
+      await runSelectUnlockQuery(dbClient).catch((error) => {
+        console.error(
+          "Não foi possível liberar o bloqueio de migrations.",
+          error,
+        );
+      });
     }
 
     await dbClient?.end();
+  }
+
+  async function runSelectLockQuery(client) {
+    const results = await client.query({
+      text: `
+        SELECT
+          pg_try_advisory_lock($1) AS locked
+      ;`,
+      values: [MIGRATION_LOCK_KEY],
+    });
+
+    return results.rows[0].locked;
+  }
+
+  async function runSelectUnlockQuery(client) {
+    await client.query({
+      text: `
+        SELECT
+          pg_advisory_unlock($1)
+      ;`,
+      values: [MIGRATION_LOCK_KEY],
+    });
   }
 }
 

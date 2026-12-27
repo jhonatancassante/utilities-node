@@ -49,6 +49,13 @@ const FIELD_RULES = {
 const WRITABLE_FIELDS = Object.keys(FIELD_RULES);
 const MAX_BULK_RECORDS = 100000;
 const INSERT_BATCH_SIZE = 500;
+const MAX_IMPORT_CHUNKS = 1000;
+const MAX_IMPORT_CHUNK_BYTES = 1024 * 1024; // 1 MB
+
+const IMPORT_NOT_FOUND = {
+  message: "A sessão de importação não foi encontrada ou expirou.",
+  action: "Inicie uma nova importação do arquivo.",
+};
 
 function formatCtm(value) {
   const digits = value.replace(/\D/g, "");
@@ -108,41 +115,65 @@ async function upsertRecords(client, properties, annual) {
     }
 
     const batch = properties.slice(start, end);
-    const values = batch.flatMap((property) =>
-      columns.map((field) => property[field]),
-    );
+    records.push(...(await runInsertQuery(client, columns, batch, annual)));
+    start = end;
+  }
+
+  return records;
+
+  async function runInsertQuery(client, columns, batch, annual) {
     const valueGroups = batch.map((_, rowIndex) => {
       const placeholders = columns.map(
         (_, columnIndex) => `$${rowIndex * columns.length + columnIndex + 1}`,
       );
       return `(${placeholders.join(", ")})`;
     });
-    const updateFields = columns.filter((field) =>
-      annual
-        ? !["year", "physical_property_id"].includes(field)
-        : field !== "physical_property_id",
-    );
-    const updates = updateFields.map((field) => `${field} = EXCLUDED.${field}`);
-    updates.push("updated_at = timezone('utc', now())");
-    const conflictTarget = annual
-      ? "(year, physical_property_id) WHERE annual = true AND deleted_at IS NULL"
-      : "(physical_property_id) WHERE annual = false AND deleted_at IS NULL";
-    const result = await client.query({
+    const conflictColumns = annual
+      ? ["year", "physical_property_id"]
+      : ["physical_property_id"];
+    const updates = columns
+      .filter((field) => !conflictColumns.includes(field))
+      .map((field) => `${field} = EXCLUDED.${field}`);
+
+    const results = await client.query({
       text: `
-        INSERT INTO real_estate_properties (${columns.join(", ")})
-        VALUES ${valueGroups.join(", ")}
-        ON CONFLICT ${conflictTarget}
-        DO UPDATE SET ${updates.join(", ")}
-        RETURNING *
+        INSERT INTO
+          real_estate_properties (${columns.join(", ")})
+        VALUES
+          ${valueGroups.join(", ")}
+        ON CONFLICT (${conflictColumns.join(", ")})
+        WHERE
+          annual = ${annual}
+          AND deleted_at IS NULL
+        DO UPDATE
+        SET
+          ${updates.join(", ")},
+          updated_at = timezone('utc', now())
+        RETURNING
+          *
       ;`,
-      values,
+      values: batch.flatMap((property) =>
+        columns.map((field) => property[field]),
+      ),
     });
 
-    records.push(...result.rows);
-    start = end;
+    return results.rows;
   }
+}
 
-  return records;
+// Escritas simultâneas esperam: a conferência do que já existe continua valendo
+// até a gravação.
+async function lockProperties(client) {
+  await runLockQuery(client);
+
+  async function runLockQuery(client) {
+    await client.query({
+      text: `
+        LOCK TABLE
+          real_estate_properties IN SHARE ROW EXCLUSIVE MODE
+      ;`,
+    });
+  }
 }
 
 async function create(inputValues) {
@@ -157,9 +188,7 @@ async function create(inputValues) {
 
   return translateUniqueViolation(
     database.transaction(async (client) => {
-      await client.query(
-        "LOCK TABLE real_estate_properties IN SHARE ROW EXCLUSIVE MODE;",
-      );
+      await lockProperties(client);
 
       if (property.annual) {
         return insertRecord("real_estate_properties", property, client);
@@ -205,14 +234,26 @@ async function list(query = {}) {
     defaultOrder: "year DESC, physical_registration, ctm, id",
     query,
   });
-  const years = await database.query(
-    "SELECT DISTINCT year FROM real_estate_properties WHERE deleted_at IS NULL ORDER BY year DESC;",
-  );
-  return {
-    ...page,
-    years: years.rows.map((row) => row.year),
-    latest_exercise: await findLatestExercise(),
-  };
+  const years = await runSelectYearsQuery();
+
+  return { ...page, years, latest_exercise: await findLatestExercise() };
+
+  async function runSelectYearsQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          DISTINCT year
+        FROM
+          real_estate_properties
+        WHERE
+          deleted_at IS NULL
+        ORDER BY
+          year DESC
+      ;`,
+    });
+
+    return results.rows.map((row) => row.year);
+  }
 }
 
 async function findOneById(id) {
@@ -295,15 +336,36 @@ function prepareBulkRecords(inputValues) {
 // O último exercício lançado. No atualizado vale o ano da maioria: um imóvel
 // avulso cadastrado com o ano novo não é o lançamento do exercício.
 async function findLatestExercise(client = database) {
-  const result = await client.query(`
-    SELECT GREATEST(
-      MAX(year) FILTER (WHERE annual),
-      mode() WITHIN GROUP (ORDER BY year) FILTER (WHERE NOT annual)
-    ) AS latest
-    FROM real_estate_properties
-    WHERE deleted_at IS NULL
-  ;`);
-  return result.rows[0].latest;
+  const latestExercise = await runSelectQuery(client);
+
+  return latestExercise;
+
+  async function runSelectQuery(client) {
+    const results = await client.query({
+      text: `
+        SELECT
+          GREATEST(
+            MAX(year) FILTER (
+              WHERE
+                annual
+            ),
+            mode() WITHIN GROUP (
+              ORDER BY
+                year
+            ) FILTER (
+              WHERE
+                NOT annual
+            )
+          ) AS latest
+        FROM
+          real_estate_properties
+        WHERE
+          deleted_at IS NULL
+      ;`,
+    });
+
+    return results.rows[0].latest;
+  }
 }
 
 // Um exercício mais novo que o último é lançado no anual e no atualizado, que
@@ -318,10 +380,7 @@ async function isNewExercise(client, properties) {
 
 async function launchNewExercise(client, properties, overwriteExisting) {
   const { year } = properties[0];
-  const current = await client.query(
-    "SELECT COUNT(*)::int AS total FROM real_estate_properties WHERE annual = false AND deleted_at IS NULL;",
-  );
-  const { total } = current.rows[0];
+  const total = await runSelectQuery(client);
   if (total && !overwriteExisting) {
     throw new ConflictError({
       message: `O exercício ${year} ainda não foi lançado e será gravado no anual e no atualizado. Os ${total} imóvel(is) do cadastro atualizado atual serão substituídos pelos ${properties.length} do arquivo. Os cadastros anuais dos outros anos não mudam.`,
@@ -334,48 +393,67 @@ async function launchNewExercise(client, properties, overwriteExisting) {
     properties.map((property) => ({ ...property, annual: true })),
     true,
   );
-  await client.query(
-    "DELETE FROM real_estate_properties WHERE annual = false;",
-  );
-  const columns = WRITABLE_FIELDS.filter((field) => field !== "annual").join(
-    ", ",
-  );
-  await client.query({
-    text: `
-      INSERT INTO real_estate_properties (${columns}, annual)
-      SELECT ${columns}, false
-      FROM real_estate_properties
-      WHERE annual = true AND year = $1 AND deleted_at IS NULL
-    ;`,
-    values: [year],
-  });
+  await runDeleteQuery(client);
+  await runInsertQuery(client, year);
+
+  async function runSelectQuery(client) {
+    const results = await client.query({
+      text: `
+        SELECT
+          COUNT(*)::int AS total
+        FROM
+          real_estate_properties
+        WHERE
+          annual = false
+          AND deleted_at IS NULL
+      ;`,
+    });
+
+    return results.rows[0].total;
+  }
+
+  async function runDeleteQuery(client) {
+    await client.query({
+      text: `
+        DELETE FROM
+          real_estate_properties
+        WHERE
+          annual = false
+      ;`,
+    });
+  }
+
+  async function runInsertQuery(client, year) {
+    const columns = WRITABLE_FIELDS.filter((field) => field !== "annual").join(
+      ", ",
+    );
+
+    await client.query({
+      text: `
+        INSERT INTO
+          real_estate_properties (${columns}, annual)
+        SELECT
+          ${columns},
+          false
+        FROM
+          real_estate_properties
+        WHERE
+          annual = true
+          AND year = $1
+          AND deleted_at IS NULL
+      ;`,
+      values: [year],
+    });
+  }
 }
 
 async function persistBulkRecords(client, properties, overwriteExisting) {
-  await client.query(
-    "LOCK TABLE real_estate_properties IN SHARE ROW EXCLUSIVE MODE;",
-  );
+  await lockProperties(client);
   if (await isNewExercise(client, properties)) {
     return launchNewExercise(client, properties, overwriteExisting);
   }
   const { annual } = properties[0];
-  // O atualizado tem um só registro por imóvel, qualquer que seja o ano.
-  const existing = await client.query({
-    text: `
-      SELECT COUNT(*)::int AS total
-      FROM real_estate_properties AS property
-      JOIN unnest($1::integer[], $2::integer[]) AS file (year, physical_property_id)
-        ON file.physical_property_id = property.physical_property_id
-       AND (property.annual = false OR file.year = property.year)
-      WHERE property.annual = $3 AND property.deleted_at IS NULL
-    ;`,
-    values: [
-      properties.map((property) => property.year),
-      properties.map((property) => property.physical_property_id),
-      annual,
-    ],
-  });
-  const { total } = existing.rows[0];
+  const total = await runSelectQuery(client, properties, annual);
   if (total && !overwriteExisting) {
     throw new ConflictError({
       message: `No cadastro ${annual ? "anual" : "atualizado"}, ${total} imóvel(is) do arquivo já existe(m) e será(ão) atualizado(s), e ${properties.length - total} será(ão) incluído(s). Os imóveis que não estão no arquivo não mudam.`,
@@ -384,10 +462,34 @@ async function persistBulkRecords(client, properties, overwriteExisting) {
     });
   }
   await upsertRecords(client, properties, annual);
-}
 
-const MAX_IMPORT_CHUNKS = 1000;
-const MAX_IMPORT_CHUNK_BYTES = 1024 * 1024;
+  // O atualizado tem um só registro por imóvel, qualquer que seja o ano.
+  async function runSelectQuery(client, properties, annual) {
+    const results = await client.query({
+      text: `
+        SELECT
+          COUNT(*)::int AS total
+        FROM
+          real_estate_properties AS property
+          INNER JOIN unnest($1::integer[], $2::integer[]) AS file (year, physical_property_id) ON file.physical_property_id = property.physical_property_id
+          AND (
+            property.annual = false
+            OR file.year = property.year
+          )
+        WHERE
+          property.annual = $3
+          AND property.deleted_at IS NULL
+      ;`,
+      values: [
+        properties.map((property) => property.year),
+        properties.map((property) => property.physical_property_id),
+        annual,
+      ],
+    });
+
+    return results.rows[0].total;
+  }
+}
 
 async function createImport({ userId, totalRecords, totalChunks }) {
   if (
@@ -406,22 +508,74 @@ async function createImport({ userId, totalRecords, totalChunks }) {
     });
   }
   return database.transaction(async (client) => {
-    await client.query(
-      "DELETE FROM real_estate_property_imports WHERE expires_at <= now();",
-    );
-    const result = await client.query({
-      text: "INSERT INTO real_estate_property_imports (user_id, total_records, total_chunks) VALUES ($1, $2, $3) RETURNING id;",
+    await runDeleteQuery(client);
+    return runInsertQuery(client, userId, totalRecords, totalChunks);
+  });
+
+  async function runDeleteQuery(client) {
+    await client.query({
+      text: `
+        DELETE FROM
+          real_estate_property_imports
+        WHERE
+          expires_at <= now()
+      ;`,
+    });
+  }
+
+  async function runInsertQuery(client, userId, totalRecords, totalChunks) {
+    const results = await client.query({
+      text: `
+        INSERT INTO
+          real_estate_property_imports (user_id, total_records, total_chunks)
+        VALUES
+          ($1, $2, $3)
+        RETURNING
+          id
+      ;`,
       values: [userId, totalRecords, totalChunks],
     });
-    return { id: result.rows[0].id };
-  });
+
+    return results.rows[0];
+  }
+}
+
+// A linha fica travada até o fim da transação: dois pedidos da mesma importação
+// não se misturam.
+async function findOneImportForUpdate(client, importId, userId) {
+  const importFound = await runSelectQuery(client, importId, userId);
+
+  return importFound;
+
+  async function runSelectQuery(client, importId, userId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          id,
+          total_records,
+          total_chunks,
+          status
+        FROM
+          real_estate_property_imports
+        WHERE
+          id = $1
+          AND user_id = $2
+          AND expires_at > now()
+        FOR UPDATE
+      ;`,
+      values: [importId, userId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError(IMPORT_NOT_FOUND);
+    }
+
+    return results.rows[0];
+  }
 }
 
 async function addImportChunk({ importId, userId, chunkIndex, records }) {
-  assertRecordId(importId, {
-    message: "A sessão de importação não foi encontrada ou expirou.",
-    action: "Inicie uma nova importação do arquivo.",
-  });
+  assertRecordId(importId, IMPORT_NOT_FOUND);
 
   if (
     !Array.isArray(records) ||
@@ -436,17 +590,11 @@ async function addImportChunk({ importId, userId, chunkIndex, records }) {
     });
   }
   return database.transaction(async (client) => {
-    const importResult = await client.query({
-      text: "SELECT id, total_chunks, status FROM real_estate_property_imports WHERE id = $1 AND user_id = $2 AND expires_at > now() FOR UPDATE;",
-      values: [importId, userId],
-    });
-    if (!importResult.rowCount) {
-      throw new NotFoundError({
-        message: "A sessão de importação não foi encontrada ou expirou.",
-        action: "Inicie uma nova importação do arquivo.",
-      });
-    }
-    const importSession = importResult.rows[0];
+    const importSession = await findOneImportForUpdate(
+      client,
+      importId,
+      userId,
+    );
     if (importSession.status !== "receiving") {
       throw new ConflictError({
         message: "A importação não está mais recebendo lotes.",
@@ -459,12 +607,14 @@ async function addImportChunk({ importId, userId, chunkIndex, records }) {
         action: "Reenvie o lote usando o índice informado pela importação.",
       });
     }
-    const existing = await client.query({
-      text: "SELECT records = $3::jsonb AS matches FROM real_estate_property_import_chunks WHERE import_id = $1 AND chunk_index = $2;",
-      values: [importId, chunkIndex, JSON.stringify(records)],
-    });
-    if (existing.rowCount) {
-      if (!existing.rows[0].matches) {
+    const existingChunk = await runSelectQuery(
+      client,
+      importId,
+      chunkIndex,
+      records,
+    );
+    if (existingChunk) {
+      if (!existingChunk.matches) {
         throw new ConflictError({
           message: "O lote já foi recebido com conteúdo diferente.",
           action: "Não altere os dados de uma importação em andamento.",
@@ -472,43 +622,56 @@ async function addImportChunk({ importId, userId, chunkIndex, records }) {
       }
       return { received: true, duplicate: true };
     }
-    await client.query({
-      text: "INSERT INTO real_estate_property_import_chunks (import_id, chunk_index, records, record_count) VALUES ($1, $2, $3::jsonb, $4);",
-      values: [importId, chunkIndex, JSON.stringify(records), records.length],
-    });
+    await runInsertQuery(client, importId, chunkIndex, records);
     return { received: true, duplicate: false };
   });
+
+  async function runSelectQuery(client, importId, chunkIndex, records) {
+    const results = await client.query({
+      text: `
+        SELECT
+          records = $3::jsonb AS matches
+        FROM
+          real_estate_property_import_chunks
+        WHERE
+          import_id = $1
+          AND chunk_index = $2
+      ;`,
+      values: [importId, chunkIndex, JSON.stringify(records)],
+    });
+
+    return results.rows[0];
+  }
+
+  async function runInsertQuery(client, importId, chunkIndex, records) {
+    await client.query({
+      text: `
+        INSERT INTO
+          real_estate_property_import_chunks (import_id, chunk_index, records, record_count)
+        VALUES
+          ($1, $2, $3::jsonb, $4)
+      ;`,
+      values: [importId, chunkIndex, JSON.stringify(records), records.length],
+    });
+  }
 }
 
 async function finalizeImport({ importId, userId, overwriteExisting = false }) {
-  assertRecordId(importId, {
-    message: "A sessão de importação não foi encontrada ou expirou.",
-    action: "Inicie uma nova importação do arquivo.",
-  });
+  assertRecordId(importId, IMPORT_NOT_FOUND);
 
   return database.transaction(async (client) => {
-    const importResult = await client.query({
-      text: "SELECT id, total_records, total_chunks, status FROM real_estate_property_imports WHERE id = $1 AND user_id = $2 AND expires_at > now() FOR UPDATE;",
-      values: [importId, userId],
-    });
-    if (!importResult.rowCount) {
-      throw new NotFoundError({
-        message: "A sessão de importação não foi encontrada ou expirou.",
-        action: "Inicie uma nova importação do arquivo.",
-      });
-    }
-    const importSession = importResult.rows[0];
+    const importSession = await findOneImportForUpdate(
+      client,
+      importId,
+      userId,
+    );
     if (importSession.status !== "receiving") {
       throw new ConflictError({
         message: "A importação já está sendo finalizada.",
         action: "Aguarde a conclusão da operação.",
       });
     }
-    const chunksResult = await client.query({
-      text: "SELECT chunk_index, records, record_count FROM real_estate_property_import_chunks WHERE import_id = $1 ORDER BY chunk_index;",
-      values: [importId],
-    });
-    const chunks = chunksResult.rows;
+    const chunks = await runSelectQuery(client, importId);
     const complete =
       chunks.length === importSession.total_chunks &&
       chunks.every((chunk, index) => chunk.chunk_index === index);
@@ -525,76 +688,166 @@ async function finalizeImport({ importId, userId, overwriteExisting = false }) {
     const records = chunks.flatMap((chunk) => chunk.records);
     const properties = prepareBulkRecords(records);
     await persistBulkRecords(client, properties, overwriteExisting);
-    await client.query(
-      "DELETE FROM real_estate_property_imports WHERE id = $1;",
-      [importId],
-    );
+    await runDeleteQuery(client, importId);
     return { importedCount: properties.length };
   });
+
+  async function runSelectQuery(client, importId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          chunk_index,
+          records,
+          record_count
+        FROM
+          real_estate_property_import_chunks
+        WHERE
+          import_id = $1
+        ORDER BY
+          chunk_index
+      ;`,
+      values: [importId],
+    });
+
+    return results.rows;
+  }
+
+  async function runDeleteQuery(client, importId) {
+    await client.query({
+      text: `
+        DELETE FROM
+          real_estate_property_imports
+        WHERE
+          id = $1
+      ;`,
+      values: [importId],
+    });
+  }
 }
 
 async function cancelImport({ importId, userId }) {
-  assertRecordId(importId, {
-    message: "A sessão de importação não foi encontrada ou expirou.",
-    action: "Inicie uma nova importação do arquivo.",
-  });
+  assertRecordId(importId, IMPORT_NOT_FOUND);
 
-  const result = await database.query({
-    text: "DELETE FROM real_estate_property_imports WHERE id = $1 AND user_id = $2 RETURNING id;",
-    values: [importId, userId],
-  });
-  if (!result.rowCount) {
-    throw new NotFoundError({
-      message: "A sessão de importação não foi encontrada.",
-      action: "Atualize a página e tente novamente.",
+  const cancelledImport = await runDeleteQuery(importId, userId);
+
+  return { id: cancelledImport.id, cancelled: true };
+
+  async function runDeleteQuery(importId, userId) {
+    const results = await database.query({
+      text: `
+        DELETE FROM
+          real_estate_property_imports
+        WHERE
+          id = $1
+          AND user_id = $2
+        RETURNING
+          id
+      ;`,
+      values: [importId, userId],
     });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message: "A sessão de importação não foi encontrada.",
+        action: "Atualize a página e tente novamente.",
+      });
+    }
+
+    return results.rows[0];
   }
-  return { cancelled: true };
 }
 
 // O atualizado é um só por imóvel, qualquer que seja o ano; o ano só separa os
-// lançamentos anuais.
-async function findByPhysicalPropertyIdAndYear(
+// lançamentos anuais. Sem cadastro em `year`, vale o de `fallbackYear`.
+async function findOneByPhysicalPropertyIdAndYear(
   physicalPropertyId,
   year,
-  annual,
+  { annual, fallbackYear },
 ) {
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM real_estate_properties
-      WHERE physical_property_id = $1
-        AND annual = $3
-        AND (annual = false OR year = $2)
-        AND deleted_at IS NULL
-      LIMIT 1
-    ;`,
-    values: [physicalPropertyId, year, annual],
-  });
-  return results.rows[0] || null;
+  const propertyFound = await runSelectQuery(
+    physicalPropertyId,
+    year,
+    annual,
+    fallbackYear,
+  );
+
+  return propertyFound;
+
+  async function runSelectQuery(
+    physicalPropertyId,
+    year,
+    annual,
+    fallbackYear,
+  ) {
+    const results = await database.query({
+      text: `
+        SELECT
+          *
+        FROM
+          real_estate_properties
+        WHERE
+          physical_property_id = $1
+          AND annual = $3
+          AND (
+            annual = false
+            OR year IN ($2, $4)
+          )
+          AND deleted_at IS NULL
+        ORDER BY
+          year = $2 DESC
+        LIMIT
+          1
+      ;`,
+      values: [physicalPropertyId, year, annual, fallbackYear],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message:
+          "O imóvel não foi encontrado no exercício solicitado nem no cadastro do ano corrente.",
+        action:
+          "Confira o código físico informado e verifique se o imóvel está cadastrado.",
+      });
+    }
+
+    return results.rows[0];
+  }
 }
 
-async function findByCtmAndYear(ctm, year, annual) {
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM real_estate_properties
-      WHERE regexp_replace(ctm, '[^0-9]', '', 'g') =
-            regexp_replace($1, '[^0-9]', '', 'g')
-        AND annual = $3
-        AND (annual = false OR year = $2)
-        AND deleted_at IS NULL
-      ORDER BY physical_registration
-    ;`,
-    values: [ctm, year, annual],
-  });
-  return results.rows;
+async function findAllByCtmAndYear(ctm, year, annual) {
+  const propertiesFound = await runSelectQuery(ctm, year, annual);
+
+  return propertiesFound;
+
+  async function runSelectQuery(ctm, year, annual) {
+    const results = await database.query({
+      text: `
+        SELECT
+          *
+        FROM
+          real_estate_properties
+        WHERE
+          regexp_replace(ctm, '[^0-9]', '', 'g') = regexp_replace($1, '[^0-9]', '', 'g')
+          AND annual = $3
+          AND (
+            annual = false
+            OR year = $2
+          )
+          AND deleted_at IS NULL
+        ORDER BY
+          physical_registration
+      ;`,
+      values: [ctm, year, annual],
+    });
+
+    return results.rows;
+  }
 }
 
 const realEstateProperty = {
   create,
-  findByPhysicalPropertyIdAndYear,
-  findByCtmAndYear,
+  findOneByPhysicalPropertyIdAndYear,
+  findAllByCtmAndYear,
   createImport,
   addImportChunk,
   finalizeImport,

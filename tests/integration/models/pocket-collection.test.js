@@ -70,7 +70,12 @@ describe("models/pocket-collection.js", () => {
     test("Com o catálogo antigo, atualiza as coleções", async () => {
       const createdUser = await orchestrator.createUser();
       await database.query({
-        text: "UPDATE pocket_sets SET updated_at = NOW() - interval '2 days';",
+        text: `
+          UPDATE
+            pocket_sets
+          SET
+            updated_at = NOW() - interval '2 days'
+        ;`,
       });
       const fetchMock = mockPocketDecks();
 
@@ -90,7 +95,14 @@ describe("models/pocket-collection.js", () => {
 
     test("Com uma coleção que saiu da origem, não considera o catálogo vencido", async () => {
       await database.query({
-        text: "UPDATE pocket_sets SET updated_at = NOW() - interval '9 days' WHERE id = 'T1';",
+        text: `
+          UPDATE
+            pocket_sets
+          SET
+            updated_at = NOW() - interval '9 days'
+          WHERE
+            id = 'T1'
+        ;`,
       });
       const fetchMock = mockPocketDecks();
 
@@ -99,23 +111,47 @@ describe("models/pocket-collection.js", () => {
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    test("Com o catálogo antigo e o PocketDecks fora do ar, mantém as coleções", async () => {
-      await database.query({
-        text: "UPDATE pocket_sets SET updated_at = NOW() - interval '2 days';",
-      });
-      jest.spyOn(console, "error").mockImplementation(() => {});
-      jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fora"));
+    test.each([
+      ["fora do ar", () => Promise.reject(new Error("fora"))],
+      [
+        "com outro formato",
+        () => Promise.resolve(respond([{ id: "x1", packs: {} }])),
+      ],
+    ])(
+      "Com o catálogo antigo e o PocketDecks %s, mantém as coleções",
+      async (_, answer) => {
+        await database.query({
+          text: `
+          UPDATE
+            pocket_sets
+          SET
+            updated_at = NOW() - interval '2 days'
+        ;`,
+        });
+        jest.spyOn(console, "error").mockImplementation(() => {});
+        jest.spyOn(globalThis, "fetch").mockImplementation(answer);
 
-      const sets = await pocketCollection.listSets(
-        "00000000-0000-4000-8000-000000000000",
-      );
+        const sets = await pocketCollection.listSets(
+          "00000000-0000-4000-8000-000000000000",
+        );
 
-      expect(sets).toHaveLength(2);
-    });
+        expect(sets).toHaveLength(2);
+      },
+    );
 
     test("Com o catálogo vazio e o PocketDecks indisponível", async () => {
-      await database.query({ text: "DELETE FROM pocket_cards;" });
-      await database.query({ text: "DELETE FROM pocket_sets;" });
+      await database.query({
+        text: `
+          DELETE FROM
+            pocket_cards
+        ;`,
+      });
+      await database.query({
+        text: `
+          DELETE FROM
+            pocket_sets
+        ;`,
+      });
       jest
         .spyOn(globalThis, "fetch")
         .mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
@@ -133,7 +169,12 @@ describe("models/pocket-collection.js", () => {
       const createdUser = await orchestrator.createUser();
       const fetchMock = mockPocketDecks();
       await database.query({
-        text: `INSERT INTO pocket_sets (id, name, card_total, boosters) VALUES ('x1', 'Coleção X', 3, '[{"id":"x1-a","name":"Pacote A"}]');`,
+        text: `
+          INSERT INTO
+            pocket_sets (id, name, card_total, boosters)
+          VALUES
+            ('x1', 'Coleção X', 3, '[{"id":"x1-a","name":"Pacote A"}]')
+        ;`,
       });
 
       const result = await pocketCollection.findCardsBySet(
@@ -172,7 +213,14 @@ describe("models/pocket-collection.js", () => {
       await pocketCollection.setCollected(createdUser.id, "x1-003", true);
       await pocketCollection.setCollected(createdUser.id, "x1-001", true);
       await database.query({
-        text: "UPDATE pocket_sets SET cards_synced_at = NOW() - interval '2 days' WHERE id = 'x1';",
+        text: `
+          UPDATE
+            pocket_sets
+          SET
+            cards_synced_at = NOW() - interval '2 days'
+          WHERE
+            id = 'x1'
+        ;`,
       });
       mockPocketDecks({ removedFromIndex: 2 });
 
@@ -186,14 +234,28 @@ describe("models/pocket-collection.js", () => {
 
       await pocketCollection.setCollected(createdUser.id, "x1-003", false);
       await database.query({
-        text: "UPDATE pocket_sets SET cards_synced_at = NOW() - interval '2 days' WHERE id = 'x1';",
+        text: `
+          UPDATE
+            pocket_sets
+          SET
+            cards_synced_at = NOW() - interval '2 days'
+          WHERE
+            id = 'x1'
+        ;`,
       });
       result = await pocketCollection.findCardsBySet("x1", createdUser.id);
 
       expect(result.cards.map((card) => card.id)).toEqual(["x1-001", "x1-002"]);
 
       const marks = await database.query({
-        text: "SELECT card_id FROM user_pocket_cards WHERE user_id = $1;",
+        text: `
+          SELECT
+            card_id
+          FROM
+            user_pocket_cards
+          WHERE
+            user_id = $1
+        ;`,
         values: [createdUser.id],
       });
       expect(marks.rows).toEqual([{ card_id: "x1-001" }]);
@@ -202,7 +264,14 @@ describe("models/pocket-collection.js", () => {
     test("Com o PocketDecks devolvendo uma lista vazia, mantém as cartas", async () => {
       const createdUser = await orchestrator.createUser();
       await database.query({
-        text: "UPDATE pocket_sets SET cards_synced_at = NOW() - interval '2 days' WHERE id = 'x1';",
+        text: `
+          UPDATE
+            pocket_sets
+          SET
+            cards_synced_at = NOW() - interval '2 days'
+          WHERE
+            id = 'x1'
+        ;`,
       });
       jest.spyOn(globalThis, "fetch").mockResolvedValue(respond([]));
 
@@ -217,7 +286,14 @@ describe("models/pocket-collection.js", () => {
     test("Com o PocketDecks fora do ar, mantém as cartas salvas", async () => {
       const createdUser = await orchestrator.createUser();
       await database.query({
-        text: "UPDATE pocket_sets SET cards_synced_at = NOW() - interval '2 days' WHERE id = 'x1';",
+        text: `
+          UPDATE
+            pocket_sets
+          SET
+            cards_synced_at = NOW() - interval '2 days'
+          WHERE
+            id = 'x1'
+        ;`,
       });
       jest.spyOn(console, "error").mockImplementation(() => {});
       jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("fora"));

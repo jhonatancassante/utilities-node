@@ -51,12 +51,22 @@ async function create(userInputValues) {
     const results = await database.query({
       text: `
         INSERT INTO
-          users (id, username, name, position, email, password, features, profile_photo_url, profile_photo_public_id)
+          users (
+            id,
+            username,
+            name,
+            position,
+            email,
+            password,
+            features,
+            profile_photo_url,
+            profile_photo_public_id
+          )
         VALUES
           (COALESCE($1, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9)
         RETURNING
           *
-        ;`,
+      ;`,
       values: [
         userInputValues.id ?? null,
         userInputValues.username,
@@ -83,21 +93,33 @@ async function create(userInputValues) {
 const EFFECTIVE_FEATURES = `
   (
     users.features || ARRAY(
-      SELECT role_feature
-      FROM roles, unnest(roles.features) AS role_feature
-      WHERE roles.id = users.role_id
-        AND role_feature <> ALL(users.features)
+      SELECT
+        role_feature
+      FROM
+        roles,
+        unnest(roles.features) AS role_feature
+      WHERE
+        roles.id = users.role_id
+        AND role_feature <> ALL (users.features)
     )
   )
 `;
 
 const ROLE = `
   (
-    SELECT json_build_object(
-      'id', roles.id, 'name', roles.name, 'features', roles.features
-    )
-    FROM roles
-    WHERE roles.id = users.role_id
+    SELECT
+      json_build_object(
+        'id',
+        roles.id,
+        'name',
+        roles.name,
+        'features',
+        roles.features
+      )
+    FROM
+      roles
+    WHERE
+      roles.id = users.role_id
   )
 `;
 
@@ -105,9 +127,12 @@ const ROLE = `
 const PRIVILEGED_FEATURES = `
   COALESCE(
     (
-      SELECT array_agg(features.name)
-      FROM features
-      WHERE features.is_privileged = true
+      SELECT
+        array_agg(features.name)
+      FROM
+        features
+      WHERE
+        features.is_privileged = TRUE
         AND features.deleted_at IS NULL
         AND features.name = ANY(${EFFECTIVE_FEATURES})
     ),
@@ -117,28 +142,35 @@ const PRIVILEGED_FEATURES = `
 
 // `condition` é sempre um texto fixo deste arquivo; o valor vai como parâmetro.
 async function findOneBy(condition, value, notFoundError) {
-  const results = await database.query({
-    text: `
-      SELECT
-        users.*,
-        users.features AS standalone_features,
-        ${EFFECTIVE_FEATURES} AS features,
-        ${ROLE} AS role,
-        ${PRIVILEGED_FEATURES} AS privileged_features
-      FROM
-        users
-      WHERE
-        ${condition}
-      LIMIT 1
-    ;`,
-    values: [value],
-  });
+  const userFound = await runSelectQuery(condition, value);
 
-  if (results.rowCount === 0) {
-    throw new NotFoundError(notFoundError);
+  return userFound;
+
+  async function runSelectQuery(condition, value) {
+    const results = await database.query({
+      text: `
+        SELECT
+          users.*,
+          users.features AS standalone_features,
+          ${EFFECTIVE_FEATURES} AS features,
+          ${ROLE} AS role,
+          ${PRIVILEGED_FEATURES} AS privileged_features
+        FROM
+          users
+        WHERE
+          ${condition}
+        LIMIT
+          1
+      ;`,
+      values: [value],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError(notFoundError);
+    }
+
+    return results.rows[0];
   }
-
-  return results.rows[0];
 }
 
 async function findOneById(id) {
@@ -256,49 +288,59 @@ async function update(
     throw new ValidationError(ROLE_NOT_FOUND);
   }
 
-  return runUpdate();
-
-  async function runUpdate() {
-    return translateUniqueViolation(
-      database.transaction(async (client) => {
-        if (
-          "features" in allowedInputValues ||
-          "role_id" in allowedInputValues
-        ) {
-          await validatePermissionsChange(client, {
-            currentUser,
-            newFeatures: allowedInputValues.features,
-            newRoleId: allowedInputValues.role_id,
-            isSelfUpdate: !actorUserId || actorUserId === currentUser.id,
-          });
-        }
-
-        // Só os campos enviados: regravar o usuário inteiro desfaria uma
-        // alteração simultânea (ex.: a senha trocada enquanto o nome é editado).
-        const fields = Object.keys(allowedInputValues);
-        const results = await client.query({
-          text: `
-            UPDATE users
-            SET ${fields.map((field, index) => `${field} = $${index + 2}, `).join("")}updated_at = timezone('utc', now())
-            WHERE id = $1
-            RETURNING *
-          ;`,
-          values: [
-            currentUser.id,
-            ...fields.map((field) => allowedInputValues[field]),
-          ],
+  return translateUniqueViolation(
+    database.transaction(async (client) => {
+      if ("features" in allowedInputValues || "role_id" in allowedInputValues) {
+        await validatePermissionsChange(client, {
+          currentUser,
+          newFeatures: allowedInputValues.features,
+          newRoleId: allowedInputValues.role_id,
+          isSelfUpdate: !actorUserId || actorUserId === currentUser.id,
         });
+      }
 
-        if ("password" in allowedInputValues) {
-          await session.expireAllByUserId(currentUser.id, client);
-        } else if (results.rows[0].email !== currentUser.email) {
-          await session.cancelPendingLinks(currentUser.id, client);
-        }
+      const updatedUser = await runUpdateQuery(
+        client,
+        currentUser.id,
+        allowedInputValues,
+      );
 
-        return results.rows[0];
-      }),
-      toUniqueViolationError,
-    );
+      if ("password" in allowedInputValues) {
+        await session.expireAllByUserId(currentUser.id, client);
+      } else if (updatedUser.email !== currentUser.email) {
+        await session.cancelPendingLinks(currentUser.id, client);
+      }
+
+      return updatedUser;
+    }),
+    toUniqueViolationError,
+  );
+
+  // Só os campos enviados: regravar o usuário inteiro desfaria uma alteração
+  // simultânea (ex.: a senha trocada enquanto o nome é editado).
+  async function runUpdateQuery(client, userId, newValues) {
+    const assignments = [
+      ...Object.keys(newValues).map(
+        (field, index) => `${field} = $${index + 2}`,
+      ),
+      "updated_at = timezone('utc', now())",
+    ];
+
+    const results = await client.query({
+      text: `
+        UPDATE
+          users
+        SET
+          ${assignments.join(", ")}
+        WHERE
+          id = $1
+        RETURNING
+          *
+      ;`,
+      values: [userId, ...Object.values(newValues)],
+    });
+
+    return results.rows[0];
   }
 }
 
@@ -308,18 +350,8 @@ async function validatePermissionsChange(
   { currentUser, newFeatures, newRoleId, isSelfUpdate },
 ) {
   await lockPermissionChanges(client);
-  const currentResults = await client.query({
-    text: "SELECT id, features, role_id FROM users WHERE id = $1 FOR UPDATE;",
-    values: [currentUser.id],
-  });
-  if (currentResults.rowCount === 0) {
-    throw new NotFoundError({
-      message: "O usuário não foi encontrado.",
-      action: "Atualize a lista e tente novamente.",
-    });
-  }
   const { features: currentFeatures, role_id: currentRoleId } =
-    currentResults.rows[0];
+    await runSelectQuery(client, currentUser.id);
   if (
     currentRoleId !== currentUser.role_id ||
     JSON.stringify([...currentFeatures].sort()) !==
@@ -370,20 +402,64 @@ async function validatePermissionsChange(
         "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
     });
   }
+
+  async function runSelectQuery(client, userId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          id,
+          features,
+          role_id
+        FROM
+          users
+        WHERE
+          id = $1
+        FOR UPDATE
+      ;`,
+      values: [userId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message: "O usuário não foi encontrado.",
+        action: "Atualize a lista e tente novamente.",
+      });
+    }
+
+    return results.rows[0];
+  }
 }
 
 async function findRole(client, roleId) {
   if (!roleId) {
     return { name: null, features: [] };
   }
-  const results = await client.query({
-    text: "SELECT name, features FROM roles WHERE id = $1 AND deleted_at IS NULL;",
-    values: [roleId],
-  });
-  if (results.rowCount === 0) {
-    throw new ValidationError(ROLE_NOT_FOUND);
+
+  const roleFound = await runSelectQuery(client, roleId);
+
+  return roleFound;
+
+  async function runSelectQuery(client, roleId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          name,
+          features
+        FROM
+          roles
+        WHERE
+          id = $1
+          AND deleted_at IS NULL
+      ;`,
+      values: [roleId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new ValidationError(ROLE_NOT_FOUND);
+    }
+
+    return results.rows[0];
   }
-  return results.rows[0];
 }
 
 // Impede que a própria pessoa perca uma feature como a de entrar no site.
@@ -391,19 +467,35 @@ async function assertSelfRemovable(client, removedFeatures) {
   if (removedFeatures.length === 0) {
     return;
   }
-  const metadata = await client.query({
-    text: "SELECT name, is_self_removable FROM features WHERE name = ANY($1);",
-    values: [removedFeatures],
-  });
-  const locked = metadata.rows
+
+  const featuresFound = await runSelectQuery(client, removedFeatures);
+  const locked = featuresFound
     .filter((item) => !item.is_self_removable)
     .map((item) => item.name);
+
   if (locked.length) {
     throw new ValidationError({
       message: `As seguintes features não podem ser removidas deste usuário: ${locked.join(", ")}.`,
       action:
         "Uma feature não removível pode ser atribuída, mas não pode ser retirada pelo próprio usuário.",
     });
+  }
+
+  async function runSelectQuery(client, names) {
+    const results = await client.query({
+      text: `
+        SELECT
+          name,
+          is_self_removable
+        FROM
+          features
+        WHERE
+          name = ANY($1)
+      ;`,
+      values: [names],
+    });
+
+    return results.rows;
   }
 }
 
@@ -454,56 +546,88 @@ function pickUpdatableFields(
 }
 
 async function setProfilePhoto(userId, profilePhoto) {
-  const results = await database.query({
-    text: `
-      UPDATE users
-      SET
-        profile_photo_url = $2,
-        profile_photo_public_id = $3,
-        updated_at = timezone('utc', now())
-      WHERE id = $1
-      RETURNING *
-    ;`,
-    values: [userId, profilePhoto?.url ?? null, profilePhoto?.publicId ?? null],
-  });
-  return results.rows[0];
+  const updatedUser = await runUpdateQuery(
+    userId,
+    profilePhoto?.url ?? null,
+    profilePhoto?.publicId ?? null,
+  );
+
+  return updatedUser;
+
+  async function runUpdateQuery(userId, photoUrl, photoPublicId) {
+    const results = await database.query({
+      text: `
+        UPDATE
+          users
+        SET
+          profile_photo_url = $2,
+          profile_photo_public_id = $3,
+          updated_at = timezone('utc', now())
+        WHERE
+          id = $1
+        RETURNING
+          *
+      ;`,
+      values: [userId, photoUrl, photoPublicId],
+    });
+
+    return results.rows[0];
+  }
 }
 
 // Serializa o que muda o acesso das contas: duas operações ao mesmo tempo poderiam
 // deixar o site sem Administrador geral, ou dar um perfil que está sendo excluído.
 async function lockPermissionChanges(client) {
-  await client.query({
-    text: "SELECT pg_advisory_xact_lock(hashtext($1));",
-    values: ["permission-changes"],
-  });
+  await runSelectQuery(client);
+
+  async function runSelectQuery(client) {
+    await client.query({
+      text: `
+        SELECT
+          pg_advisory_xact_lock(hashtext($1))
+      ;`,
+      values: ["permission-changes"],
+    });
+  }
 }
 
 // Contas banidas ou suspensas não conseguem entrar: não contam.
 async function hasOtherActiveAdmin(client, userId) {
-  const results = await client.query({
-    text: `
-      SELECT id
-      FROM users
-      WHERE id <> $1
-        AND role_id = $2
-        AND banned_at IS NULL
-        AND (timeout_until IS NULL OR timeout_until <= NOW())
-        AND deleted_at IS NULL
-      LIMIT 1
-    ;`,
-    values: [userId, ADMIN_ROLE_ID],
-  });
-  return results.rowCount > 0;
+  const otherAdmins = await runSelectQuery(client, userId);
+
+  return otherAdmins.length > 0;
+
+  async function runSelectQuery(client, userId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          id
+        FROM
+          users
+        WHERE
+          id <> $1
+          AND role_id = $2
+          AND banned_at IS NULL
+          AND (
+            timeout_until IS NULL
+            OR timeout_until <= NOW()
+          )
+          AND deleted_at IS NULL
+        LIMIT
+          1
+      ;`,
+      values: [userId, ADMIN_ROLE_ID],
+    });
+
+    return results.rows;
+  }
 }
 
 async function ensureAdminCoverage(client, targetUserId) {
-  const targetAdmin = await client.query({
-    text: "SELECT id FROM users WHERE id = $1 AND role_id = $2;",
-    values: [targetUserId, ADMIN_ROLE_ID],
-  });
+  const targetAdmins = await runSelectQuery(client, targetUserId);
 
   if (
-    targetAdmin.rowCount > 0 &&
+    targetAdmins.length > 0 &&
     !(await hasOtherActiveAdmin(client, targetUserId))
   ) {
     throw new ConflictError({
@@ -512,6 +636,23 @@ async function ensureAdminCoverage(client, targetUserId) {
       action:
         "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
     });
+  }
+
+  async function runSelectQuery(client, userId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          id
+        FROM
+          users
+        WHERE
+          id = $1
+          AND role_id = $2
+      ;`,
+      values: [userId, ADMIN_ROLE_ID],
+    });
+
+    return results.rows;
   }
 }
 
@@ -545,84 +686,134 @@ async function setBanStatus(username, isBanned, actorUserId) {
       await lockPermissionChanges(client);
     }
 
-    const lockedUser = await client.query({
-      text: "SELECT * FROM users WHERE id = $1 FOR UPDATE;",
-      values: [currentUser.id],
-    });
+    const lockedUser = await runSelectUserQuery(client, currentUser.id);
 
-    if (lockedUser.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O usuário não foi encontrado.",
-        action: "Atualize a lista e tente novamente.",
-      });
-    }
-
-    const lockedUserData = lockedUser.rows[0];
-    if (Boolean(lockedUserData.banned_at) === isBanned) {
-      return lockedUserData;
+    if (Boolean(lockedUser.banned_at) === isBanned) {
+      return lockedUser;
     }
 
     if (isBanned) {
       await ensureAdminCoverage(client, currentUser.id);
     }
 
-    const results = await client.query({
-      text: `
-        UPDATE
-          users
-        SET
-          banned_at = CASE WHEN $2 THEN now() ELSE NULL END,
-          updated_at = timezone('utc', now())
-        WHERE
-          id = $1
-        RETURNING
-          *
-      ;`,
-      values: [currentUser.id, isBanned],
-    });
+    const updatedUser = await runUpdateQuery(client, currentUser.id, isBanned);
+    const actor = actorUserId
+      ? await runSelectActorQuery(client, actorUserId)
+      : null;
 
-    const actorResults = actorUserId
-      ? await client.query({
-          text: "SELECT username, email FROM users WHERE id = $1;",
-          values: [actorUserId],
-        })
-      : { rows: [] };
-    const actor = actorResults.rows[0] ?? {};
-
-    await client.query({
-      text: `
-        INSERT INTO user_ban_events (
-          user_id,
-          actor_user_id,
-          action,
-          username,
-          email,
-          account_created_at,
-          actor_username,
-          actor_email,
-          created_at
-        )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9);
-      `,
-      values: [
-        lockedUserData.id,
-        actorUserId ?? null,
-        isBanned ? "ban" : "unban",
-        lockedUserData.username,
-        lockedUserData.email,
-        lockedUserData.created_at,
-        actor.username ?? null,
-        actor.email ?? null,
-        results.rows[0].updated_at,
-      ],
+    await runInsertQuery(client, {
+      user_id: lockedUser.id,
+      actor_user_id: actorUserId ?? null,
+      action: isBanned ? "ban" : "unban",
+      username: lockedUser.username,
+      email: lockedUser.email,
+      account_created_at: lockedUser.created_at,
+      actor_username: actor?.username ?? null,
+      actor_email: actor?.email ?? null,
+      created_at: updatedUser.updated_at,
     });
 
     if (isBanned) {
       await session.expireAllByUserId(currentUser.id, client);
     }
 
-    return results.rows[0];
+    return updatedUser;
   });
+
+  async function runSelectUserQuery(client, userId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          *
+        FROM
+          users
+        WHERE
+          id = $1
+        FOR UPDATE
+      ;`,
+      values: [userId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message: "O usuário não foi encontrado.",
+        action: "Atualize a lista e tente novamente.",
+      });
+    }
+
+    return results.rows[0];
+  }
+
+  async function runUpdateQuery(client, userId, isBanned) {
+    const results = await client.query({
+      text: `
+        UPDATE
+          users
+        SET
+          banned_at = CASE
+            WHEN $2 THEN now()
+            ELSE NULL
+          END,
+          updated_at = timezone('utc', now())
+        WHERE
+          id = $1
+        RETURNING
+          *
+      ;`,
+      values: [userId, isBanned],
+    });
+
+    return results.rows[0];
+  }
+
+  async function runSelectActorQuery(client, actorUserId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          username,
+          email
+        FROM
+          users
+        WHERE
+          id = $1
+      ;`,
+      values: [actorUserId],
+    });
+
+    return results.rows[0];
+  }
+
+  async function runInsertQuery(client, banEvent) {
+    await client.query({
+      text: `
+        INSERT INTO
+          user_ban_events (
+            user_id,
+            actor_user_id,
+            action,
+            username,
+            email,
+            account_created_at,
+            actor_username,
+            actor_email,
+            created_at
+          )
+        VALUES
+          ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      ;`,
+      values: [
+        banEvent.user_id,
+        banEvent.actor_user_id,
+        banEvent.action,
+        banEvent.username,
+        banEvent.email,
+        banEvent.account_created_at,
+        banEvent.actor_username,
+        banEvent.actor_email,
+        banEvent.created_at,
+      ],
+    });
+  }
 }
 
 async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
@@ -662,19 +853,9 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
       await lockPermissionChanges(client);
     }
 
-    const lockedUser = await client.query({
-      text: "SELECT id, banned_at FROM users WHERE id = $1 FOR UPDATE;",
-      values: [currentUser.id],
-    });
+    const lockedUser = await runSelectQuery(client, currentUser.id);
 
-    if (lockedUser.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O usuário não foi encontrado.",
-        action: "Atualize a lista e tente novamente.",
-      });
-    }
-
-    if (normalizedTimeout && lockedUser.rows[0].banned_at) {
+    if (normalizedTimeout && lockedUser.banned_at) {
       throw new ForbiddenError({
         message: "Não é possível suspender uma conta que já está banida.",
         action: "Remova o banimento antes de aplicar uma suspensão temporária.",
@@ -685,54 +866,112 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
       await ensureAdminCoverage(client, currentUser.id);
     }
 
-    const result = await client.query({
-      text: `
-        UPDATE users
-        SET
-          timeout_until = $2,
-          updated_at = timezone('utc', now())
-        WHERE id = $1
-        RETURNING *
-      ;`,
-      values: [currentUser.id, normalizedTimeout],
-    });
+    const updatedUser = await runUpdateQuery(
+      client,
+      currentUser.id,
+      normalizedTimeout,
+    );
 
     if (normalizedTimeout) {
       await session.expireAllByUserId(currentUser.id, client);
     }
 
-    return result.rows[0];
+    return updatedUser;
   });
+
+  async function runSelectQuery(client, userId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          id,
+          banned_at
+        FROM
+          users
+        WHERE
+          id = $1
+        FOR UPDATE
+      ;`,
+      values: [userId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message: "O usuário não foi encontrado.",
+        action: "Atualize a lista e tente novamente.",
+      });
+    }
+
+    return results.rows[0];
+  }
+
+  async function runUpdateQuery(client, userId, timeoutUntil) {
+    const results = await client.query({
+      text: `
+        UPDATE
+          users
+        SET
+          timeout_until = $2,
+          updated_at = timezone('utc', now())
+        WHERE
+          id = $1
+        RETURNING
+          *
+      ;`,
+      values: [userId, timeoutUntil],
+    });
+
+    return results.rows[0];
+  }
 }
 
 async function setFeatures(userId, userFeatures) {
-  const results = await database.query({
-    text: `
-      UPDATE users
-      SET features = $2, updated_at = timezone('utc', now())
-      WHERE id = $1
-      RETURNING *
-    ;`,
-    values: [userId, userFeatures],
-  });
+  const updatedUser = await runUpdateQuery(userId, userFeatures);
 
-  return results.rows[0];
+  return updatedUser;
+
+  async function runUpdateQuery(userId, userFeatures) {
+    const results = await database.query({
+      text: `
+        UPDATE
+          users
+        SET
+          features = $2,
+          updated_at = timezone('utc', now())
+        WHERE
+          id = $1
+        RETURNING
+          *
+      ;`,
+      values: [userId, userFeatures],
+    });
+
+    return results.rows[0];
+  }
 }
 
 async function addFeatures(userId, userFeatures) {
-  const results = await database.query({
-    text: `
-      UPDATE users
-      SET
-        features = array_cat(features, $2),
-        updated_at = timezone('utc', now())
-      WHERE id = $1
-      RETURNING *
-    ;`,
-    values: [userId, userFeatures],
-  });
+  const updatedUser = await runUpdateQuery(userId, userFeatures);
 
-  return results.rows[0];
+  return updatedUser;
+
+  async function runUpdateQuery(userId, userFeatures) {
+    const results = await database.query({
+      text: `
+        UPDATE
+          users
+        SET
+          features = array_cat(features, $2),
+          updated_at = timezone('utc', now())
+        WHERE
+          id = $1
+        RETURNING
+          *
+      ;`,
+      values: [userId, userFeatures],
+    });
+
+    return results.rows[0];
+  }
 }
 
 const USERNAME_IN_USE = {
@@ -751,21 +990,28 @@ function toUniqueViolationError(constraint) {
 }
 
 async function validateUniqueUsername(username) {
-  const results = await database.query({
-    text: `
+  const usersFound = await runSelectQuery(username);
+
+  if (usersFound.length > 0) {
+    throw new ValidationError(USERNAME_IN_USE);
+  }
+
+  async function runSelectQuery(username) {
+    const results = await database.query({
+      text: `
         SELECT
           username
         FROM
           users
         WHERE
           LOWER(username) = LOWER($1)
-        LIMIT 1
-        ;`,
-    values: [username],
-  });
+        LIMIT
+          1
+      ;`,
+      values: [username],
+    });
 
-  if (results.rowCount > 0) {
-    throw new ValidationError(USERNAME_IN_USE);
+    return results.rows;
   }
 }
 
@@ -776,18 +1022,36 @@ async function validatePositionName(positionName) {
       action: "Selecione um cargo cadastrado no sistema.",
     });
   }
-  const normalizedPosition = positionName.trim();
-  const results = await database.query({
-    text: `SELECT name FROM positions WHERE LOWER(name) = LOWER($1) AND deleted_at IS NULL LIMIT 1;`,
-    values: [normalizedPosition],
-  });
-  if (results.rowCount === 0) {
-    throw new ValidationError({
-      message: "O cargo informado não existe ou está inativo.",
-      action: "Selecione um cargo ativo na lista de cargos cadastrados.",
+
+  const positionFound = await runSelectQuery(positionName.trim());
+
+  return positionFound.name;
+
+  async function runSelectQuery(name) {
+    const results = await database.query({
+      text: `
+        SELECT
+          name
+        FROM
+          positions
+        WHERE
+          LOWER(name) = LOWER($1)
+          AND deleted_at IS NULL
+        LIMIT
+          1
+      ;`,
+      values: [name],
     });
+
+    if (results.rowCount === 0) {
+      throw new ValidationError({
+        message: "O cargo informado não existe ou está inativo.",
+        action: "Selecione um cargo ativo na lista de cargos cadastrados.",
+      });
+    }
+
+    return results.rows[0];
   }
-  return results.rows[0].name;
 }
 
 function normalizeName(name) {
@@ -829,21 +1093,28 @@ function validatePasswordFormat(password) {
 }
 
 async function validateUniqueEmail(email) {
-  const results = await database.query({
-    text: `
+  const usersFound = await runSelectQuery(email);
+
+  if (usersFound.length > 0) {
+    throw new ValidationError(EMAIL_IN_USE);
+  }
+
+  async function runSelectQuery(email) {
+    const results = await database.query({
+      text: `
         SELECT
           email
         FROM
           users
         WHERE
           LOWER(email) = LOWER($1)
-        LIMIT 1
-        ;`,
-    values: [email],
-  });
+        LIMIT
+          1
+      ;`,
+      values: [email],
+    });
 
-  if (results.rowCount > 0) {
-    throw new ValidationError(EMAIL_IN_USE);
+    return results.rows;
   }
 }
 
@@ -856,29 +1127,35 @@ async function setPassword(userId, newPassword, client = database) {
   validatePasswordFormat(newPassword);
   const hashedPassword = await password.hash(newPassword);
 
-  const results = await client.query({
-    text: `
-      UPDATE
-        users
-      SET
-        password = $2,
-        updated_at = timezone('utc', now())
-      WHERE
-        id = $1
-      RETURNING
-        *
-    ;`,
-    values: [userId, hashedPassword],
-  });
+  const updatedUser = await runUpdateQuery(client, userId, hashedPassword);
 
-  if (results.rowCount === 0) {
-    throw new NotFoundError({
-      message: "O usuário informado não foi encontrado no sistema.",
-      action: "Verifique os dados informados e tente novamente.",
+  return updatedUser;
+
+  async function runUpdateQuery(client, userId, hashedPassword) {
+    const results = await client.query({
+      text: `
+        UPDATE
+          users
+        SET
+          password = $2,
+          updated_at = timezone('utc', now())
+        WHERE
+          id = $1
+        RETURNING
+          *
+      ;`,
+      values: [userId, hashedPassword],
     });
-  }
 
-  return results.rows[0];
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message: "O usuário informado não foi encontrado no sistema.",
+        action: "Verifique os dados informados e tente novamente.",
+      });
+    }
+
+    return results.rows[0];
+  }
 }
 
 async function hashPasswordInObject(userInputValues) {

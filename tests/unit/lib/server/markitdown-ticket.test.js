@@ -7,7 +7,7 @@ const input = {
   userId: "user-1",
   maxBytes: 1024,
   extension: ".pdf",
-  ttlSeconds: 600,
+  ttlInSeconds: 600,
 };
 
 describe("lib/server/markitdown-ticket.js", () => {

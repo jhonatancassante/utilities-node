@@ -47,10 +47,11 @@ const FIELD_RULES = {
   building_value: { ...AMOUNT, required: true },
   total_value: { ...AMOUNT, required: true },
   observations: { type: "string", nullable: true, maxLength: 150 },
-  validity_days: { type: "integer", min: 1 },
+  validity_days: { type: "integer", min: 1, max: 3650 }, // 10 anos
   // Emitida pelo cadastro atualizado (true) ou pelo lançamento anual (false).
   is_updated: { type: "boolean" },
 };
+
 // Os valores calculados e os dados do imóvel não mudam depois da emissão.
 const EDITABLE_FIELDS = [
   "applicant_name",
@@ -73,45 +74,75 @@ function validateInput(inputValues, options) {
   });
 }
 
-async function validatePhysicalPropertyReference(physicalPropertyId) {
-  const result = await database.query({
-    text: "SELECT physical_property_id FROM real_estate_properties WHERE physical_property_id = $1 AND deleted_at IS NULL LIMIT 1;",
-    values: [physicalPropertyId],
-  });
-  if (!result.rowCount) {
-    throw new NotFoundError({
-      message:
-        "O código físico do imóvel vinculado à certidão não foi encontrado.",
-      action: "Informe um código físico de imóvel cadastrado e ativo.",
-    });
-  }
-}
-
 async function create(inputValues, userId) {
   const certificate = validateInput(inputValues, {
     requiredFields: Object.keys(FIELD_RULES).filter(
       (field) => FIELD_RULES[field].required,
     ),
   });
-  await validatePhysicalPropertyReference(certificate.physical_property_id);
-  const issuerResult = await database.query({
-    text: "SELECT name, position FROM users WHERE id = $1 LIMIT 1;",
-    values: [userId],
-  });
-  if (!issuerResult.rowCount) {
-    throw new NotFoundError({
-      message:
-        "O usuário responsável pela emissão da certidão não foi encontrado.",
-      action: "Verifique a conta utilizada para emitir a certidão.",
-    });
-  }
-  const issuer = issuerResult.rows[0];
+  await runSelectPropertyQuery(certificate.physical_property_id);
+  const issuer = await runSelectIssuerQuery(userId);
+
   return insertRecord("certificates", {
     user_id: userId,
     issuer_name: issuer.name,
     issuer_position: issuer.position,
     ...certificate,
   });
+
+  async function runSelectPropertyQuery(physicalPropertyId) {
+    const results = await database.query({
+      text: `
+        SELECT
+          physical_property_id
+        FROM
+          real_estate_properties
+        WHERE
+          physical_property_id = $1
+          AND deleted_at IS NULL
+        LIMIT
+          1
+      ;`,
+      values: [physicalPropertyId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message:
+          "O código físico do imóvel vinculado à certidão não foi encontrado.",
+        action: "Informe um código físico de imóvel cadastrado e ativo.",
+      });
+    }
+
+    return results.rows[0];
+  }
+
+  async function runSelectIssuerQuery(userId) {
+    const results = await database.query({
+      text: `
+        SELECT
+          name,
+          position
+        FROM
+          users
+        WHERE
+          id = $1
+        LIMIT
+          1
+      ;`,
+      values: [userId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message:
+          "O usuário responsável pela emissão da certidão não foi encontrado.",
+        action: "Verifique a conta utilizada para emitir a certidão.",
+      });
+    }
+
+    return results.rows[0];
+  }
 }
 
 // `query`: page, page_size, sort, direction, search e year.
@@ -142,10 +173,26 @@ async function list(query = {}) {
       "year DESC, protocol_year DESC NULLS LAST, protocol_number DESC NULLS LAST, created_at DESC, id",
     query,
   });
-  const years = await database.query(
-    "SELECT DISTINCT year FROM certificates WHERE deleted_at IS NULL ORDER BY year DESC;",
-  );
-  return { ...page, years: years.rows.map((row) => row.year) };
+  const years = await runSelectYearsQuery();
+
+  return { ...page, years };
+
+  async function runSelectYearsQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          DISTINCT year
+        FROM
+          certificates
+        WHERE
+          deleted_at IS NULL
+        ORDER BY
+          year DESC
+      ;`,
+    });
+
+    return results.rows.map((row) => row.year);
+  }
 }
 
 async function findOneById(id) {
@@ -180,4 +227,5 @@ const certificate = {
   delete: deleteCertificate,
   deleteMany,
 };
+
 export default certificate;
