@@ -122,23 +122,7 @@ O catálogo de permissões fica na tabela `features` (lida por `models/feature.j
 
 A função `filterOutput(user, feature, resource)` controla os campos que podem ser enviados em cada resposta. A representação pública de usuário não inclui e-mail ou hash de senha; a representação privada do próprio usuário inclui e-mail, mas não senha. A representação de sessão não inclui o token: ele é enviado exclusivamente no cookie `session_id`, configurado como `HttpOnly`.
 
-**Toda rota da API responde por esse filtro**, mesmo quando hoje devolve todos os dados. Assim, um campo sensível criado depois no banco não sai na resposta por engano:
-
-```js
-const secureOutputValues = authorization.filterOutput(
-  userTryingToGet,
-  "read:certificate",
-  record,
-);
-
-return response.status(200).json(secureOutputValues);
-```
-
-- Os campos ficam em `models/authorization.js`: uma lista em `OUTPUT_FIELDS` ou, quando há regra de dono ou objeto aninhado, um `if` em `filterOutput`.
-- O nome segue o padrão das features (`ação:recurso`), mas só escolhe os campos. Quem libera a rota é o `canRequest`.
-- Nas listagens paginadas, passe o retorno inteiro do model: o filtro trata `records` e os demais campos da página.
-- Um nome sem regra devolve `undefined`, e a resposta sai vazia.
-- `tests/unit/infra/api-output.test.js` falha se uma rota responder sem o filtro.
+Toda rota da API responde por esse filtro. Como usar e como nomear: [Padrões do projeto](padroes.md#2-toda-resposta-da-api-passa-pelo-filtro).
 
 ### Painel administrativo
 
@@ -245,7 +229,7 @@ Em produção, as páginas também recebem `Content-Security-Policy-Report-Only`
 
 - **Para analisar:** use o site em produção com o console aberto e procure mensagens com `Content Security Policy`. Cada uma diz o que ficou fora da lista e em qual regra. Os avisos aparecem só no navegador de quem está usando; nada é enviado ao servidor.
 - **Para liberar um endereço:** acrescente-o à regra citada em `buildContentSecurityPolicy`. Toda chamada nova do navegador para outro domínio precisa entrar em `connect-src`.
-- **Para passar a bloquear:** troque a chave `Content-Security-Policy-Report-Only` por `Content-Security-Policy` no `next.config.js` (e em `tests/unit/configs/next-config.test.js`) e publique. Para voltar atrás, desfaça a troca.
+- **Para passar a bloquear:** troque a chave `Content-Security-Policy-Report-Only` por `Content-Security-Policy` no `next.config.js` (e em `tests/unit/next.config.test.js`) e publique. Para voltar atrás, desfaça a troca.
 
 A regra de scripts aceita `'unsafe-inline'` porque o Next embute em cada página um script que muda a cada build. Ela recusa scripts de outros domínios e `eval`, mas não um script escrito direto no HTML; dispensar essa exceção exigiria gerar todas as páginas no servidor a cada acesso.
 

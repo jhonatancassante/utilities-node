@@ -236,7 +236,7 @@ O catálogo de features fica na tabela `features` (alterado só por migration); 
 
 `read:user`, `read:user:self` e `read:status` estão no catálogo, mas nenhuma rota as exige: são usadas em `authorization.filterOutput` para escolher os campos da resposta. Tirá-las de alguém não muda o que a pessoa consegue fazer.
 
-Outros nomes, como `read:feature` ou `read:certificate:calculation`, só existem em `filterOutput` e não precisam estar no catálogo. Veja [Filtro de saída](arquitetura.md#filtro-de-saída).
+Outros nomes, como `read:feature` ou `read:certificate:calculation`, só existem em `filterOutput` e não precisam estar no catálogo. Veja [Padrões do projeto](padroes.md#2-toda-resposta-da-api-passa-pelo-filtro).
 
 `canRequest` aceita várias features, e basta ter uma. `GET /admin/features` usa isso: a lista de features é necessária para quem dá features a uma conta e para quem monta perfis de acesso.
 

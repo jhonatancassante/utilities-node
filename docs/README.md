@@ -5,6 +5,7 @@
 | Documento                                                             | Conteúdo                                                                                                                    |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | [Guia de desenvolvimento](desenvolvimento.md)                         | Ambiente local, variáveis, scripts, migrations, testes, hooks, CI e solução de problemas                                    |
+| [Padrões do projeto](padroes.md)                                      | As regras que todo código segue: `index.js`, filtro de saída, testes, segredos, dependências, migrations e commits          |
 | [Arquitetura](arquitetura.md)                                         | Organização do código, camadas, banco de dados, migrations, autorização e erros                                             |
 | [Autenticação, sessões e autorização](autenticacao.md)                | Senhas, ativação, recuperação de senha, login em dois fatores, sessões, limite de tentativas, _features_ e perfis de acesso |
 | [Guia da API](api/README.md)                                          | Endpoints, regras de acesso, payloads, códigos HTTP e limitações conhecidas                                                 |
@@ -24,6 +25,7 @@ A documentação deve acompanhar o comportamento efetivamente implementado, não
 - Mudou scripts, dependências, variáveis, serviços locais ou workflows? Atualize o [README principal](../README.md) e [desenvolvimento.md](desenvolvimento.md).
 - Mudou a organização de camadas, banco, migrations ou tratamento de erros? Atualize [arquitetura.md](arquitetura.md).
 - Criou uma migration? Registre-a na seção de migrations de [desenvolvimento.md](desenvolvimento.md) e revise o esquema descrito em [arquitetura.md](arquitetura.md).
+- Combinou uma regra nova para o código? Registre-a em [padroes.md](padroes.md).
 - Uma funcionalidade ainda não está implementada? Identifique-a explicitamente como pendência; não a descreva como comportamento atual.
 
 Antes de concluir uma alteração documental, confira os endpoints e os testes de integração correspondentes. Exemplos de JSON, status HTTP, permissões e nomes de variáveis devem refletir o código atual.
