@@ -83,10 +83,11 @@ describe("GET /api/v1/usage/summary", () => {
         `${CURRENT_MONTH} - interval '2 years'`,
       );
 
+      await orchestrator.createPocketCatalog();
       await database.query({
         text: `
           INSERT INTO user_pocket_cards (user_id, card_id)
-          VALUES ($1, 'a1-001'), ($1, 'a1-002'), ($2, 'a1-003')
+          VALUES ($1, 'T1-001'), ($1, 'T1-002'), ($2, 'T1-003')
         ;`,
         values: [user.id, deletedUser.id],
       });

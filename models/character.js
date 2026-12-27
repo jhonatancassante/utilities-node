@@ -11,9 +11,8 @@ import {
 } from "@/features/character-sheet/lib/character-file.js";
 import { assertRecordId } from "@/lib/server/record-helpers.js";
 
-// Não há chaves estrangeiras no banco: a integridade entre personagens e
-// usuários é garantida aqui. Todas as consultas de escrita são restritas ao
-// dono (`user_id`), além da checagem de autorização feita na API.
+// Todas as consultas de escrita são restritas ao dono (`user_id`), além da
+// checagem de autorização feita na API.
 export const MAX_CHARACTERS_PER_USER = 10;
 export const MAX_CONTENT_BYTES = MAX_FILE_BYTES;
 

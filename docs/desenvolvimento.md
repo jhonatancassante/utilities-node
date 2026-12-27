@@ -193,6 +193,7 @@ Migrations existentes na branch principal:
 | `1798372800003_add-is-visible-to-features.js`                    | Adiciona `is_visible` e oculta as features que a administração não dá                            |
 | `1798372800004_create-default-roles.js`                          | Cria os perfis Administrador geral, dado a quem já era administrador completo, e Usuário         |
 | `1798372800005_remove-feature-management.js`                     | Retira as 4 features da tela de features e a coluna `is_protected`                               |
+| `1798385074678_add-foreign-keys.js`                              | Cria as chaves estrangeiras e os índices que faltavam e limpa o que ficou sem dono               |
 
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 
@@ -201,6 +202,65 @@ SELECT LOWER(username), COUNT(*) FROM users GROUP BY 1 HAVING COUNT(*) > 1;
 SELECT LOWER(email), COUNT(*) FROM users GROUP BY 1 HAVING COUNT(*) > 1;
 SELECT year, COUNT(*) FROM assessed_values WHERE deleted_at IS NULL GROUP BY 1 HAVING COUNT(*) > 1;
 ```
+
+A migration `add-foreign-keys` apaga de vez o que aponta para um usuário, uma coleção ou uma carta que não existe mais; em certidões e banimentos só esvazia o vínculo. Antes de aplicá-la em produção, guarde um backup e veja quantas linhas sairiam. O esperado é zero nas três consultas:
+
+```sql
+SELECT
+  COUNT(*)
+FROM
+  characters
+WHERE
+  NOT EXISTS (
+    SELECT
+      1
+    FROM
+      users
+    WHERE
+      users.id = characters.user_id
+  );
+
+-- Marcações sem usuário, sem carta ou de uma carta sem coleção.
+SELECT
+  COUNT(*)
+FROM
+  user_pocket_cards
+WHERE
+  NOT EXISTS (
+    SELECT
+      1
+    FROM
+      pocket_cards
+      INNER JOIN pocket_sets ON pocket_sets.id = pocket_cards.set_id
+    WHERE
+      pocket_cards.id = user_pocket_cards.card_id
+  )
+  OR NOT EXISTS (
+    SELECT
+      1
+    FROM
+      users
+    WHERE
+      users.id = user_pocket_cards.user_id
+  );
+
+SELECT
+  COUNT(*)
+FROM
+  users
+WHERE
+  role_id IS NOT NULL
+  AND NOT EXISTS (
+    SELECT
+      1
+    FROM
+      roles
+    WHERE
+      roles.id = users.role_id
+  );
+```
+
+Aplique em um horário de pouco uso: ela trava várias tabelas ao mesmo tempo, e o banco pode cancelar uma operação feita naquele instante. Se a cancelada for a própria migration, nada é alterado; basta rodar de novo.
 
 O histórico das execuções fica em `pgmigrations`. Toda migration termina com `export const down = false;`: para desfazer algo, crie uma migration nova, em vez de um `down`.
 

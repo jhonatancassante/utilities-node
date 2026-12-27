@@ -5,6 +5,7 @@ beforeAll(async () => {
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
   await orchestrator.runPendingMigrations();
+  await orchestrator.createPocketCatalog();
 });
 
 beforeEach(async () => {
@@ -191,7 +192,7 @@ describe("GET /api/v1/admin/usage", () => {
         "UPDATE certificates SET deleted_at = now() WHERE protocol_number = 5;",
       );
       await database.query({
-        text: "INSERT INTO user_pocket_cards (user_id, card_id) VALUES ($1, 'a1-001'), ($1, 'a1-002');",
+        text: "INSERT INTO user_pocket_cards (user_id, card_id) VALUES ($1, 'T1-001'), ($1, 'T1-002');",
         values: [user.id],
       });
       await database.query({

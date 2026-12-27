@@ -122,6 +122,7 @@ describe("GET /api/v1/admin/audit/banned", () => {
         records: [
           {
             ...createExpectedEvent(deletedUser),
+            user_id: null,
             is_currently_banned: false,
             current_banned_at: null,
           },

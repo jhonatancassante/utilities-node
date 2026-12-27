@@ -43,7 +43,7 @@ A aplicação `/entertainment/pokemon-pocket` rastreia as cartas obtidas no Pok�
 
 - `pocket_sets` e `pocket_cards`: catálogo, atualizado a cada 1 dia.
 - `user_pocket_cards`: cartas obtidas por usuário (`user_id`, `card_id`, `collected_at`).
-- Não há chaves estrangeiras: a integridade entre as tabelas é garantida em `models/pocket-collection.js` (carta e coleção precisam existir para marcar; ao sincronizar, cartas que saíram do catálogo são apagadas, menos as que alguém marcou).
+- As marcações somem junto com a conta. Ao sincronizar, cartas que saíram do catálogo são apagadas, menos as que alguém marcou: a chave estrangeira impede apagá-las.
 
 **Sincronização.** As coleções vêm de `data/v5/expansions.min.json` e as cartas de cada coleção de `data/v5/{id}/{id}.collection.min.json`: uma requisição por coleção, já com raridade e pacote. A listagem de cartas (`GET .../sets/{set_id}/cards`) sincroniza a coleção na primeira consulta e, depois, a cada 1 dia. Se o PocketDecks não responder em 5 segundos, valem os dados já salvos; só há erro quando ainda não há nada salvo. Cartas `Shared(...)` valem para todos os pacotes da coleção. Os dados do PocketDecks (v5) usam a licença AGPL-3.0-or-later.
 
