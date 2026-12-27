@@ -73,7 +73,4 @@ export const up = (pgm) => {
   );
 };
 
-export const down = (pgm) => {
-  pgm.dropTable("real_estate_property_import_chunks");
-  pgm.dropTable("real_estate_property_imports");
-};
+export const down = false;
