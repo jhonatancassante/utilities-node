@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Itens inteligentes (pp. 269–270): tabelas de geração e ego. O item segue
 // sendo menor, médio, maior ou artefato; ganha nível, atributos mentais,

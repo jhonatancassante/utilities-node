@@ -1,6 +1,9 @@
+"use client";
+
 import { Fragment, useEffect, useRef, useState } from "react";
 
 import Button from "@/components/Button";
+import StatusMessage from "@/components/StatusMessage";
 import ActionsMenu from "@/features/character-sheet/components/ActionsMenu";
 import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
 import CharacterSheet from "@/features/character-sheet/components/CharacterSheet";
@@ -30,6 +33,9 @@ import useSavedCharacters from "@/features/character-sheet/hooks/use-saved-chara
 
 import styles from "./index.module.css";
 
+// Espera a pessoa parar de mexer antes de gravar o rascunho.
+const DRAFT_SAVE_DELAY_IN_MILLISECONDS = 800;
+
 function CharacterCreator() {
   const character = useCharacterDraft();
   const { draft, actions, validation, characterValid, progressionErrors } =
@@ -50,6 +56,8 @@ function CharacterCreator() {
   const [openingId, setOpeningId] = useState(null);
   const [savedPanelOpen, setSavedPanelOpen] = useState(false);
   const [saveState, setSaveState] = useState({ status: "idle" });
+  // Ação à espera de confirmação, por apagar uma ficha: `{ message, label, run }`.
+  const [confirming, setConfirming] = useState(null);
   const { save: saveLocalDraft, clear: clearLocalDraft } = localDraft;
 
   function currentSnapshotInput() {
@@ -83,7 +91,7 @@ function CharacterCreator() {
           originMoneyBonus: character.originMoneyBonus,
         }),
       );
-    }, 800);
+    }, DRAFT_SAVE_DELAY_IN_MILLISECONDS);
 
     return () => clearTimeout(timer);
   }, [
@@ -170,10 +178,6 @@ function CharacterCreator() {
       return;
     }
 
-    if (!confirmReplace()) {
-      return;
-    }
-
     const result = parseCharacterFile(await file.text());
 
     if (!result.ok) {
@@ -181,7 +185,7 @@ function CharacterCreator() {
       return;
     }
 
-    applySnapshot(result.snapshot, null);
+    replaceSheet(() => applySnapshot(result.snapshot, null));
   }
 
   // A evolução da ficha carregada só vale enquanto a classe do 1º nível é a
@@ -206,11 +210,37 @@ function CharacterCreator() {
     setStartLevel(1);
   }
 
-  function confirmReplace() {
-    return (
-      !completed ||
-      window.confirm("Isto substitui a ficha atual. Deseja continuar?")
-    );
+  // Há uma ficha a perder se ela está aberta ou guardada neste navegador.
+  function replaceSheet(run) {
+    if (!completed && !localDraft.stored) {
+      run();
+      return;
+    }
+
+    setConfirming({
+      message: completed
+        ? "Isto substitui a ficha atual. Deseja continuar?"
+        : "Isto substitui a ficha guardada neste navegador. Deseja continuar?",
+      label: "Substituir",
+      run,
+    });
+  }
+
+  function handleStartCreation() {
+    if (character.hasStarted) {
+      setWizardOpen(true);
+    } else {
+      replaceSheet(() => setWizardOpen(true));
+    }
+  }
+
+  function handleDiscardLocalDraft() {
+    setConfirming({
+      message:
+        "Deseja descartar a ficha guardada neste navegador? Não é possível desfazer.",
+      label: "Descartar",
+      run: clearLocalDraft,
+    });
   }
 
   async function handleSave() {
@@ -252,11 +282,7 @@ function CharacterCreator() {
     }
   }
 
-  async function handleOpenSaved(id) {
-    if (!confirmReplace()) {
-      return;
-    }
-
+  async function openSaved(id) {
     setOpeningId(id);
 
     try {
@@ -291,11 +317,7 @@ function CharacterCreator() {
     }
   }
 
-  function handleNewSheet() {
-    if (!confirmReplace()) {
-      return;
-    }
-
+  function startNewSheet() {
     actions.reset();
     clearLocalDraft();
     setSavedId(null);
@@ -340,7 +362,7 @@ function CharacterCreator() {
       label: "Nova",
       icon: "fa-plus",
       variant: "outline",
-      onClick: handleNewSheet,
+      onClick: () => replaceSheet(startNewSheet),
       disabled: isSwitching,
     },
     {
@@ -399,7 +421,7 @@ function CharacterCreator() {
   ].filter((item) => !item.onlyLoggedIn || saved.isLoggedIn);
 
   return (
-    <main id="conteudo" tabIndex={-1} className={styles.main}>
+    <main id="content" tabIndex={-1} className={styles.main}>
       <header className={styles.header}>
         <span className={styles.eyebrow}>
           Tormenta20 · Edição Jogo do Ano v1.3
@@ -413,7 +435,7 @@ function CharacterCreator() {
 
       {!completed && (
         <section className={styles.start}>
-          <Button onClick={() => setWizardOpen(true)}>
+          <Button onClick={handleStartCreation}>
             {character.hasStarted ? "Continuar criação" : "Criar ficha"}
           </Button>
           <Button
@@ -442,7 +464,7 @@ function CharacterCreator() {
           </p>
           <div className={styles.actions}>
             <Button onClick={handleRestoreLocalDraft}>Retomar</Button>
-            <Button variant="outline" onClick={clearLocalDraft}>
+            <Button variant="outline" onClick={handleDiscardLocalDraft}>
               Descartar
             </Button>
           </div>
@@ -455,9 +477,23 @@ function CharacterCreator() {
           currentId={savedId}
           openingId={openingId}
           disabled={isSwitching}
-          onOpen={handleOpenSaved}
+          onOpen={(id) => replaceSheet(() => openSaved(id))}
           onDelete={handleDeleteSaved}
         />
+      )}
+
+      {confirming && (
+        <StatusMessage
+          type="confirmation"
+          confirmLabel={confirming.label}
+          onConfirm={() => {
+            setConfirming(null);
+            confirming.run();
+          }}
+          onCancel={() => setConfirming(null)}
+        >
+          {confirming.message}
+        </StatusMessage>
       )}
 
       <input
@@ -515,7 +551,7 @@ function CharacterCreator() {
             <Button
               variant="outline"
               icon="fa-plus"
-              onClick={handleNewSheet}
+              onClick={() => replaceSheet(startNewSheet)}
               disabled={isSwitching}
             >
               Nova

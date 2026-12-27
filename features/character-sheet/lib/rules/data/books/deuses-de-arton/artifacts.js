@@ -1,4 +1,4 @@
-import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Artefatos Divinos (Deuses de Arton, pp. 246–249). São itens únicos, sem
 // preço. Só o que vale sempre para quem os usa é calculado (bônus em testes de

@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Presentes de Magia e de Caos do duende (Heróis de Arton, pp. 9–11). O duende
 // escolhe três na criação e, uma vez por patamar, pode escolher um presente no

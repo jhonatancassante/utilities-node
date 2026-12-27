@@ -212,6 +212,30 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
         }),
       ]);
     });
+
+    test("Truque Mágico do Ladino não se mistura com o Truque de Mágica da origem", () => {
+      const groups = buildPowerGroups({
+        raceId: "human",
+        raceSelections: {},
+        classId: "rogue",
+        classFeaturesByLevel: [],
+        selectedPowerIds: ["magic-trick"],
+        powerChoices: [{ type: "class", id: "magic-trick", classId: "rogue" }],
+      });
+
+      expect(groups.classFeatures).toEqual([
+        expect.objectContaining({ name: "Truque Mágico" }),
+      ]);
+      expect(groups.powers).toEqual([
+        expect.objectContaining({
+          name: "Truque de Mágica",
+          description: getPowerDescription("magic-trick"),
+        }),
+      ]);
+      expect(groups.classFeatures[0].description).not.toBe(
+        groups.powers[0].description,
+      );
+    });
   });
 
   describe(".buildKnownSpells()", () => {

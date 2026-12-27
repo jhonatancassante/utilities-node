@@ -1,6 +1,5 @@
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import {
-  getSpellSource,
   spellsByName,
   toSpellChoiceOptions,
 } from "@/features/character-sheet/lib/spell-options.js";
@@ -14,13 +13,6 @@ describe("features/character-sheet/lib/spell-options.js", () => {
         [...names].sort((a, b) => a.localeCompare(b, "pt-BR")),
       );
       expect(spellsByName).not.toBe(spells);
-    });
-  });
-
-  describe(".getSpellSource()", () => {
-    test("Informa a fonte de uma magia pelo id", () => {
-      expect(getSpellSource("arma-espiritual")).toBe("livro-base");
-      expect(getSpellSource("inexistente")).toBeUndefined();
     });
   });
 

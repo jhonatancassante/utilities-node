@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novas melhorias de itens superiores (Tabela 3-5, p. 240; textos na p. 239).
 const heroesImprovement = (improvement) => ({

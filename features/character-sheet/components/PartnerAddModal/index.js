@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 
 import Button from "@/components/Button";
@@ -27,7 +29,6 @@ function PartnerAddModal({ title, options, onSelect, onClose }) {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Digite o nome"
-          autoFocus
         />
         {visible.length === 0 ? (
           <p className={styles.empty}>Nenhuma opção encontrada.</p>

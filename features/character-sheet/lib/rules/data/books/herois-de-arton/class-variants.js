@@ -1,5 +1,8 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
-import { stoneAxeWeaponIds, weapons } from "../../weapons.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import {
+  stoneAxeWeaponIds,
+  weapons,
+} from "@/features/character-sheet/lib/rules/data/weapons.js";
 
 // Classes variantes (Heróis de Arton, pp. 22–45). Cada variante é uma classe
 // própria ligada à classe básica por `baseClassId`: usa a mesma lista de

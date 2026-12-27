@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+"use client";
+
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import FieldError from "@/components/FieldError";
 import ChoiceGuideModal from "@/features/character-sheet/components/ChoiceGuideModal";
@@ -57,6 +59,7 @@ function PowerChoiceList({
     () => filterBySource(allOptions, enabledSources, [selected]),
     [allOptions, enabledSources, selected],
   );
+  const triggerId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [guideOption, setGuideOption] = useState(null);
@@ -204,15 +207,17 @@ function PowerChoiceList({
     <div className={styles.powerChoiceDropdown} ref={rootRef}>
       <button
         ref={triggerRef}
+        id={triggerId}
         type="button"
         className={styles.powerChoiceTrigger}
         aria-haspopup={hasGuide ? undefined : "listbox"}
         aria-expanded={open}
         aria-label={name}
+        aria-labelledby={`${triggerId} ${triggerId}-value`}
         disabled={readOnly || (disabled && !selected)}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <span>
+        <span id={`${triggerId}-value`}>
           {selectedOption?.name || emptyLabel}
           {selectedOption && <SourceBadge source={selectedOption.source} />}
         </span>

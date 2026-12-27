@@ -1,7 +1,10 @@
-import { generalPowers } from "./data/general-powers.js";
-import { barbarianTotems, classPowers } from "./data/class-powers/index.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import {
+  barbarianTotems,
+  classPowers,
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { getBloodlineSpellAccess, getBloodlineTier } from "./bloodlines.js";
-import { classes } from "./data/classes.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 
 // Funções puras que derivam seleções (níveis, poderes e magias) da lista de
 // níveis do personagem.

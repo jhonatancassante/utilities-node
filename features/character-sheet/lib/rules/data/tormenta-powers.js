@@ -1,5 +1,5 @@
 import { SOURCE_BASE_BOOK } from "./sources.js";
-import { heroesTormentaPowers } from "./books/herois-de-arton/general-powers/index.js";
+import { heroesTormentaPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/general-powers/index.js";
 
 const tormentaPowerDescriptions = {
   "anatomia-insana":

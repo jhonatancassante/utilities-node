@@ -1,6 +1,6 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
-import { skills } from "../../skills.js";
-import { heroesRaceDevotees } from "../deuses-de-arton/heroes-devotees.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { heroesRaceDevotees } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/heroes-devotees.js";
 
 // Novas raças de Heróis de Arton (pp. 8–15): duende, eiradaan, galokk,
 // meio-elfo e sátiro. Os ids `duende`, `eiradaan`, `galokk` e `satyr` já

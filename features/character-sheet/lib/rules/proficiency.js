@@ -1,8 +1,8 @@
 import { BROAD_DEVOTION_FAVORED_WEAPONS } from "./devotion.js";
-import { classPowers } from "./data/class-powers/index.js";
-import { deities } from "./data/deities.js";
-import { resolveRaceVariant } from "./data/races.js";
-import { stoneAxeWeaponIds } from "./data/weapons.js";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
+import { stoneAxeWeaponIds } from "@/features/character-sheet/lib/rules/data/weapons.js";
 
 // Proficiências do personagem e o que acontece sem elas (Tormenta20, p. 142 e
 // 152): atacar com arma sem proficiência impõe –5 nos testes de ataque; vestir

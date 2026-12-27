@@ -1,7 +1,10 @@
 import { deityAllowsClass } from "./choices.js";
-import { deities } from "./data/deities.js";
-import { PARTNER_LEVELS, partners as partnerCatalog } from "./data/partners.js";
-import { skills } from "./data/skills.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import {
+  PARTNER_LEVELS,
+  partners as partnerCatalog,
+} from "@/features/character-sheet/lib/rules/data/partners.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 
 // Limite de parceiros (Tormenta20, p. 261): iniciantes (até o 4º nível) têm
 // um, veteranos e campeões (5º ao 16º) até dois e lendas (17º em diante) até
@@ -444,10 +447,6 @@ function trimExcessSkills(entry) {
     entry.skills.length > choice.count
     ? { ...entry, skills: entry.skills.slice(0, choice.count) }
     : entry;
-}
-
-export function isMountPartner(partnerId) {
-  return partnerCatalog[partnerId]?.kind === "mount";
 }
 
 // Perícias que o parceiro escolhe (Ajudante): quantas e quanto cada uma dá.

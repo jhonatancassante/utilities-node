@@ -1,7 +1,7 @@
-import { godsOfArtonSpells } from "../books/deuses-de-arton/spells.js";
-import { heroesOfArtonSpells } from "../books/herois-de-arton/spells.js";
-import { threatsOfArtonSpells } from "../books/ameacas-de-arton/spells.js";
-import { SOURCE_BASE_BOOK } from "../sources.js";
+import { godsOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/spells.js";
+import { heroesOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/spells.js";
+import { threatsOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/spells.js";
+import { SOURCE_BASE_BOOK } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { circle1Spells } from "./circle-1.js";
 import { circle2Spells } from "./circle-2.js";
 import { circle3Spells } from "./circle-3.js";

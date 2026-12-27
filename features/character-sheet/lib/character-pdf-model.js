@@ -8,6 +8,7 @@ import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.js";
+import { WEAPON_PROFICIENCY_PENALTY } from "@/features/character-sheet/lib/rules/proficiency.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { spellManaCosts } from "@/features/character-sheet/lib/rules/data/spellcasting.js";
@@ -64,7 +65,7 @@ function buildSkillRows({ rows, attributes, level }) {
   });
 }
 
-function buildAttacks({ equipmentItems, skillRows }) {
+function buildAttacks({ equipmentItems, skillRows, unproficientWeaponIds }) {
   const score = (id) => skillRows.find((row) => row.id === id)?.total ?? null;
 
   return (equipmentItems || [])
@@ -83,7 +84,12 @@ function buildAttacks({ equipmentItems, skillRows }) {
         entry.enchantmentIds || [],
         "weapon",
       );
-      const attackBonus = (weapon.attackBonus || 0) + enchant.attackBonus;
+      const attackBonus =
+        (weapon.attackBonus || 0) +
+        enchant.attackBonus +
+        (unproficientWeaponIds?.includes(weapon.id)
+          ? WEAPON_PROFICIENCY_PENALTY
+          : 0);
       const damageBonus = (weapon.damageBonus || 0) + enchant.damageBonus;
       const baseScore = score(ranged ? "aim" : "fight");
 
@@ -142,6 +148,7 @@ export function buildCharacterPdfModel(character) {
     attacks: buildAttacks({
       equipmentItems: draft.equipment?.items,
       skillRows,
+      unproficientWeaponIds: view.summaryEquipmentLoad?.unproficientWeaponIds,
     }),
     proficiencies: sheet.proficiencies.map(getProficiencyLabel),
     skills: skillRows,

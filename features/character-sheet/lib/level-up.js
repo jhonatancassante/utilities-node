@@ -20,16 +20,6 @@ export function canLevelUp(currentLevel) {
   return Number.isInteger(currentLevel) && currentLevel < MAX_CHARACTER_LEVEL;
 }
 
-// Quantos níveis faltam para chegar ao nível inicial pedido.
-export function levelsToReach(startLevel, currentLevel) {
-  const target = Math.min(
-    Math.max(Number(startLevel) || 1, 1),
-    MAX_CHARACTER_LEVEL,
-  );
-
-  return Math.max(target - currentLevel, 0);
-}
-
 // Classes já presentes antes do nível `index`, sem repetir, na ordem de entrada.
 export function previousClassIds(levels, index) {
   return [...new Set(levels.slice(0, index).map(({ classId }) => classId))];

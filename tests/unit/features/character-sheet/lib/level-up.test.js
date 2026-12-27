@@ -4,7 +4,6 @@ import {
   canLevelUp,
   describeClassGains,
   featuresGainedAt,
-  levelsToReach,
   previousClassIds,
 } from "@/features/character-sheet/lib/level-up.js";
 
@@ -15,16 +14,6 @@ describe("features/character-sheet/lib/level-up.js", () => {
       expect(canLevelUp(19)).toBe(true);
       expect(canLevelUp(20)).toBe(false);
       expect(canLevelUp(undefined)).toBe(false);
-    });
-  });
-
-  describe(".levelsToReach()", () => {
-    test("Com nível acima, igual, abaixo, inválido e além do 20º", () => {
-      expect(levelsToReach(5, 1)).toBe(4);
-      expect(levelsToReach(1, 1)).toBe(0);
-      expect(levelsToReach(30, 1)).toBe(19);
-      expect(levelsToReach("abc", 1)).toBe(0);
-      expect(levelsToReach(3, 5)).toBe(0);
     });
   });
 

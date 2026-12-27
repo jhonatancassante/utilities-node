@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Esotéricos e acessórios mágicos específicos (Tabelas 3-11 e 3-12, pp. 262–268).
 // [id, nome, categoria, preço, espaços, página]. `grade` é a classe do item.

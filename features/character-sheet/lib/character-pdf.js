@@ -1,3 +1,4 @@
+import { toSupportedText } from "@/lib/client/pdf-text.js";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 
 // Gera a ficha em PDF no navegador (texto vetorial, A4), sem servidor. A
@@ -28,30 +29,8 @@ const plain = (value) =>
   value === null || value === undefined ? "—" : String(value);
 
 function createWriter(pdf, fonts) {
-  const supported = new Map();
-  const charset = (font) => {
-    if (!supported.has(font)) {
-      supported.set(font, new Set(font.getCharacterSet()));
-    }
-    return supported.get(font);
-  };
-
-  // As fontes padrão do PDF não têm todos os símbolos; o que faltar vira "?"
-  // para o texto nunca derrubar a geração.
-  function clean(font, value) {
-    const set = charset(font);
-    let result = "";
-
-    for (const character of String(value ?? "").normalize("NFC")) {
-      const code = character.codePointAt(0);
-      result += set.has(code) ? character : /\s/u.test(character) ? " " : "?";
-    }
-
-    return result;
-  }
-
   function width(font, size, text) {
-    return font.widthOfTextAtSize(clean(font, text), size);
+    return font.widthOfTextAtSize(toSupportedText(font, text), size);
   }
 
   function wrap(font, size, text, maxWidth) {
@@ -78,7 +57,7 @@ function createWriter(pdf, fonts) {
   }
 
   function fit(font, size, text, maxWidth) {
-    let result = clean(font, text);
+    let result = toSupportedText(font, text);
 
     if (font.widthOfTextAtSize(result, size) <= maxWidth) {
       return result;
@@ -103,7 +82,7 @@ function createWriter(pdf, fonts) {
     const chosen = font || fonts.regular;
     const content = maxWidth
       ? fit(chosen, size, value, maxWidth)
-      : clean(chosen, value);
+      : toSupportedText(chosen, value);
     let left = x;
 
     if (align && align !== "left" && maxWidth) {
@@ -155,7 +134,7 @@ function createWriter(pdf, fonts) {
     );
   }
 
-  return { clean, width, wrap, fit, text, rect, line, shield };
+  return { width, wrap, fit, text, rect, line, shield };
 }
 
 async function embedPortrait(pdf, url) {

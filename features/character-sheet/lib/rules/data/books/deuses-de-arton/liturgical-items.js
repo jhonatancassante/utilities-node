@@ -1,4 +1,4 @@
-import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Itens litúrgicos (pp. 55–58): itens mágicos ligados a uma divindade. Só
 // aparecem com benefício pleno para devotos; não são identificados com

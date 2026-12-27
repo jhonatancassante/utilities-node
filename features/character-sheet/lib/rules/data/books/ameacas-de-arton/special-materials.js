@@ -1,4 +1,4 @@
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novos materiais especiais (pp. 399–401 e Tabela 3-4). Os materiais que o
 // livro não lista na tabela de preços são raros e não são vendidos: ficam com

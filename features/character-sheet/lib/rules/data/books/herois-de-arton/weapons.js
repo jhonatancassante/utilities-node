@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novas armas (Tabela 3-1, pp. 218–219 do livro; textos nas pp. 216–222).
 const heroesWeapon = (weapon) => ({

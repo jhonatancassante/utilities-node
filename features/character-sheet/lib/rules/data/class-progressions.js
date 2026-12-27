@@ -2,7 +2,7 @@ import { classFeatureDescriptions } from "./class-feature-descriptions.js";
 import {
   classVariantDefinitions,
   DEFAULT_VARIANT_POWER_LEVELS,
-} from "./books/herois-de-arton/class-variants.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.js";
 
 const classPowerLevels = Object.freeze(
   Array.from({ length: 19 }, (_, index) => index + 2),

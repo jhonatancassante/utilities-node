@@ -1,4 +1,4 @@
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { threatsOfArtonItemEffects } from "./item-effects.js";
 
 // Novos itens gerais (Tabela 3-3, pp. 396–398 do livro).

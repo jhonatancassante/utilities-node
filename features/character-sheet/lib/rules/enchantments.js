@@ -1,4 +1,4 @@
-import { itemEnchantments } from "./data/enchantments.js";
+import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
 
 // Encantos de itens mágicos (Livro Base pp. 333–334 e Heróis de Arton). Um
 // item encantado funciona como um item superior, mas com encantos em vez de

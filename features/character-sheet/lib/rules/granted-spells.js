@@ -1,17 +1,20 @@
-import { specialOrigins } from "./data/special-origins.js";
-import { races, resolveRaceVariant } from "./data/races.js";
-import { spells } from "./data/spells/index.js";
+import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
+import {
+  races,
+  resolveRaceVariant,
+} from "@/features/character-sheet/lib/rules/data/races.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import {
   OUTSIDER_MODES,
   OUTSIDER_NATURES,
   getClassFeatureName,
 } from "./origin-effects.js";
-import { classes } from "./data/classes.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { getSuraggelHeritage } from "./suraggel-heritage.js";
-import { grantedPowers } from "./data/granted-powers.js";
-import { distinctionPowers } from "./data/books/deuses-de-arton/distinctions/index.js";
-import { racePowers } from "./data/race-powers.js";
-import { ELEMENTAL_AFFINITIES } from "./data/books/herois-de-arton/race-powers.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+import { ELEMENTAL_AFFINITIES } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/race-powers.js";
 
 // Magias que a raça ou a origem concedem. Não entram no limite de magias
 // conhecidas da classe: a ficha as lista à parte, com o atributo-chave e a CD

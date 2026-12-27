@@ -7,6 +7,15 @@ import {
   getSkillTrainingBonus,
 } from "@/features/character-sheet/lib/rules/progression.js";
 
+const ZERO = {
+  strength: 0,
+  dexterity: 0,
+  constitution: 0,
+  intelligence: 0,
+  wisdom: 0,
+  charisma: 0,
+};
+
 describe("features/character-sheet/lib/rules/progression.js", () => {
   describe(".getCharacterLevel()", () => {
     test("Determina o nível a partir da experiência acumulada", () => {
@@ -51,6 +60,247 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
   });
 
   describe(".calculateMulticlassStats()", () => {
+    const statsOf = ({ classId, level = 1, classChoices, ...options }) =>
+      calculateMulticlassStats({
+        classLevels: { [classId]: level },
+        classChoices: { [classId]: classChoices },
+        ...options,
+      });
+
+    test("Calcula PV, PM e Defesa de um arcanista de 1º nível", () => {
+      expect(
+        statsOf({
+          attributes: { constitution: 2, dexterity: 3 },
+          classId: "arcanist",
+          classChoices: { magicPath: "wizard" },
+        }),
+      ).toEqual({
+        characterLevel: 1,
+        classLevels: { arcanist: 1 },
+        maximumHitPoints: 10,
+        maximumMana: 6,
+        size: "medium",
+        movement: { land: 9 },
+        defense: 13,
+        savingThrowBonuses: { fortitude: 0, reflexes: 0, will: 0 },
+        situationalAbilities: {
+          avoidsBeingUnawareOfUnperceivedEnemies: false,
+          rerollsConcealmentFailure: false,
+        },
+        skillTrainingBonus: 2,
+        halfLevel: 0,
+      });
+    });
+
+    test("Nobre pode usar Carisma no lugar de Destreza na Defesa", () => {
+      expect(
+        statsOf({
+          attributes: { dexterity: 2, charisma: 4 },
+          classId: "noble",
+        }).defense,
+      ).toBe(14);
+    });
+
+    test("Bucaneiro usa Carisma na Defesa com Insolência", () => {
+      expect(
+        statsOf({
+          attributes: { dexterity: 2, charisma: 3 },
+          classId: "buccaneer",
+        }).defense,
+      ).toBe(13);
+    });
+
+    test("Insolência acompanha o nível do bucaneiro", () => {
+      expect(
+        statsOf({
+          attributes: { dexterity: 2, charisma: 4 },
+          classId: "buccaneer",
+          level: 3,
+        }).defense,
+      ).toBe(16);
+    });
+
+    test("Nobre com armadura pesada soma só a armadura", () => {
+      expect(
+        statsOf({
+          attributes: { dexterity: 2, charisma: 4 },
+          classId: "noble",
+          armorDefense: 8,
+          wearingHeavyArmor: true,
+        }).defense,
+      ).toBe(18);
+    });
+
+    test("Armadura pesada anula a Insolência", () => {
+      expect(
+        statsOf({
+          attributes: { dexterity: 2, charisma: 4 },
+          classId: "buccaneer",
+          level: 3,
+          wearingHeavyArmor: true,
+        }).defense,
+      ).toBe(10);
+    });
+
+    test("Imobilizado anula a Insolência", () => {
+      expect(
+        statsOf({
+          attributes: { dexterity: 2, charisma: 4 },
+          classId: "buccaneer",
+          level: 3,
+          immobile: true,
+        }).defense,
+      ).toBe(12);
+    });
+
+    test("Aplica os efeitos derivados de Vitalidade, Vontade de Ferro e Esquiva", () => {
+      const result = statsOf({
+        attributes: { constitution: 1, dexterity: 1, wisdom: 1 },
+        classId: "warrior",
+        level: 4,
+        generalPowerIds: ["vitalidade", "vontade-de-ferro", "esquiva"],
+      });
+
+      expect(result.maximumHitPoints).toBe(43);
+      expect(result.maximumMana).toBe(14);
+      expect(result.defense).toBe(13);
+      expect(result.savingThrowBonuses).toEqual({
+        fortitude: 2,
+        reflexes: 2,
+        will: 2,
+      });
+    });
+
+    test("Registra os efeitos situacionais de Sentidos Aguçados", () => {
+      const result = statsOf({
+        attributes: {},
+        classId: "warrior",
+        generalPowerIds: ["sentidos-agucados"],
+      });
+
+      expect(result.situationalAbilities).toEqual({
+        avoidsBeingUnawareOfUnperceivedEnemies: true,
+        rerollsConcealmentFailure: true,
+      });
+    });
+
+    test("Calcula PV por nível respeitando o mínimo de 1 PV por nível ganho", () => {
+      const result = statsOf({
+        attributes: { constitution: -5, dexterity: 0 },
+        classId: "arcanist",
+        classChoices: { magicPath: "wizard" },
+        level: 3,
+      });
+
+      expect(result.maximumHitPoints).toBe(5);
+    });
+
+    test("Soma o atributo-chave aos PM das classes conjuradoras", () => {
+      const attributes = { charisma: 3, wisdom: 2 };
+
+      expect(statsOf({ attributes, classId: "bard" }).maximumMana).toBe(7);
+      expect(statsOf({ attributes, classId: "cleric" }).maximumMana).toBe(7);
+      expect(statsOf({ attributes, classId: "druid" }).maximumMana).toBe(6);
+    });
+
+    test("Aplica o Carisma de Abençoado uma única vez aos PM do paladino", () => {
+      const attributes = { charisma: 3 };
+
+      expect(statsOf({ attributes, classId: "paladin" }).maximumMana).toBe(6);
+      expect(
+        statsOf({ attributes, classId: "paladin", level: 3 }).maximumMana,
+      ).toBe(12);
+    });
+
+    test("Exige a escolha do atributo-chave do arcanista", () => {
+      expect(() => statsOf({ attributes: {}, classId: "arcanist" })).toThrow(
+        "Escolha um atributo-chave válido para a classe Arcanista.",
+      );
+    });
+
+    test("Com uma classe acima do 20º nível", () => {
+      expect(() =>
+        statsOf({
+          attributes: {},
+          classId: "arcanist",
+          level: 21,
+        }),
+      ).toThrow("O nível de cada classe deve estar entre 0 e 20.");
+    });
+
+    test("Aplica bônus raciais de PV, PM e Defesa", () => {
+      const dwarf = statsOf({
+        attributes: { constitution: 2, dexterity: 0 },
+        classId: "barbarian",
+        raceId: "dwarf",
+        level: 2,
+      });
+
+      expect(dwarf.maximumHitPoints).toBe(38);
+
+      const elf = statsOf({
+        attributes: { constitution: 0, dexterity: 0, intelligence: 2 },
+        classId: "arcanist",
+        raceId: "elf",
+        classChoices: { magicPath: "wizard" },
+        level: 3,
+      });
+
+      expect(elf.maximumMana).toBe(23);
+
+      const golem = statsOf({
+        attributes: { constitution: 0, dexterity: 1 },
+        classId: "warrior",
+        raceId: "golem",
+      });
+
+      expect(golem.defense).toBe(13);
+    });
+
+    test("Orc soma a Força aos pontos de vida", () => {
+      const hitPoints = (raceId, strength) =>
+        statsOf({
+          attributes: { ...ZERO, strength, constitution: 1 },
+          classId: "warrior",
+          raceId,
+        }).maximumHitPoints;
+
+      expect(hitPoints("orc", 3) - hitPoints("orc", 0)).toBe(3);
+      expect(hitPoints("minotaur", 3) - hitPoints("minotaur", 0)).toBe(0);
+    });
+
+    test("Com raça de tamanho e deslocamento próprios", () => {
+      const derived = (raceId) =>
+        statsOf({ attributes: ZERO, classId: "warrior", raceId });
+
+      expect(derived("centaur").size).toBe("large");
+      expect(derived("centaur").movement.land).toBe(12);
+      expect(derived("pteros").movement.flight.movement).toBe(12);
+    });
+
+    test("Golem usa Defesa, tamanho e deslocamento do chassi escolhido", () => {
+      const derived = (raceChoices, extra) =>
+        statsOf({
+          attributes: ZERO,
+          classId: "warrior",
+          raceId: "golem",
+          raceChoices,
+          ...extra,
+        });
+      const burdened = { wearingHeavyArmor: true, overloaded: true };
+
+      expect(derived({}).defense).toBe(12);
+      expect(derived({}).movement.land).toBe(6);
+      expect(derived({ chassis: "barro" }).defense).toBe(10);
+      expect(derived({ chassis: "barro" }).movement.land).toBe(9);
+      expect(derived({ chassis: "pedra" }).movement.land).toBe(6);
+      expect(derived({ golemSize: "large" }).size).toBe("large");
+      expect(derived({ golemSize: "medium" }).size).toBe("medium");
+      // Bronze ignora a penalidade de armaduras pesadas e de carga.
+      expect(derived({ chassis: "bronze" }, burdened).movement.land).toBe(9);
+      expect(derived({ chassis: "barro" }, burdened).movement.land).toBe(3);
+    });
+
     test("Calcula PV e PM de personagem multiclasse", () => {
       const result = calculateMulticlassStats({
         attributes: { constitution: 2, dexterity: 1, intelligence: 3 },
@@ -108,7 +358,7 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
         primaryClassId: "noble",
       });
 
-      expect(nobleBuccaneer.defense).toBe(14);
+      expect(nobleBuccaneer.defense).toBe(18);
     });
 
     test("Não concede PV iniciais da segunda classe na multiclasse", () => {

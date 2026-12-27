@@ -2,7 +2,7 @@
 // Cada nível é cumulativo em relação ao anterior; `effects` traz só o que muda
 // números da ficha (Defesa, testes de resistência e perícias). O restante fica
 // descritivo em `levels`.
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 export const threatsPartners = [
   {

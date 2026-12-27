@@ -2,16 +2,16 @@ import { SOURCE_BASE_BOOK } from "./sources.js";
 import {
   SURAGGEL_HERITAGE_IDS,
   suraggelHeritagesById,
-} from "./books/deuses-de-arton/suraggel-heritages.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.js";
 import { raceFeatureDescriptions } from "./race-feature-descriptions.js";
-import { createThreatsOfArtonRaces } from "./books/ameacas-de-arton/races.js";
-import { extendGolemRace } from "./books/ameacas-de-arton/golem-variants.js";
+import { createThreatsOfArtonRaces } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/races.js";
+import { extendGolemRace } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/golem-variants.js";
 import {
   createHeroesOfArtonRaces,
   duendeNatures,
   duendeSizes,
   resolveDuende,
-} from "./books/herois-de-arton/races.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/races.js";
 
 const baseRaces = Object.freeze({
   human: {

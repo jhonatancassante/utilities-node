@@ -1,6 +1,6 @@
 import { CHARACTER_TIERS } from "./constants.js";
-import { getFundamentalistDogmaKinds } from "./data/books/deuses-de-arton/fundamentalist-dogmas.js";
-import { generalPowers } from "./data/general-powers.js";
+import { getFundamentalistDogmaKinds } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 
 // Formas de devoção ampla (Deuses de Arton, p. 11): o clérigo e o frade do
 // Panteão, o druida de Arton e o paladino do bem não têm poderes concedidos e,

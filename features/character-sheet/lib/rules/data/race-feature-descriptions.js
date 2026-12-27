@@ -1,5 +1,5 @@
-import { threatsOfArtonRaceFeatureDescriptions } from "./books/ameacas-de-arton/race-feature-descriptions.js";
-import { heroesOfArtonRaceFeatureDescriptions } from "./books/herois-de-arton/race-feature-descriptions.js";
+import { threatsOfArtonRaceFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/race-feature-descriptions.js";
+import { heroesOfArtonRaceFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/race-feature-descriptions.js";
 
 const baseRaceFeatureDescriptions = Object.freeze({
   versatile: {

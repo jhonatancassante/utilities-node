@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novas armaduras e escudos (Tabela 3-3, p. 224 do livro; textos nas pp. 223–226).
 export const heroesOfArtonArmors = Object.freeze([

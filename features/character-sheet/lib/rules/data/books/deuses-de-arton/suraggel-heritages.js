@@ -1,4 +1,4 @@
-import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Heranças planares do suraggel (Deuses de Arton, pp. 36–37). Cada uma pode
 // substituir a Luz Sagrada (aggelus) ou a Sombra Profana (sulfure).

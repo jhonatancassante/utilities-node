@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Maldições de itens amaldiçoados (pp. 271–273). Funcionam como encantos
 // negativos: o mestre acrescenta até 3 a um item. `appliesTo` é "weapon" ou

@@ -13,9 +13,9 @@ import {
   trainerMovementModes,
   trainerNaturalWeaponTypes,
   trainerSpiritEnergies,
-} from "./data/books/herois-de-arton/trainer.js";
-import { skills } from "./data/skills.js";
-import { spells } from "./data/spells/index.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 export {
   trainerCompanionSizes,

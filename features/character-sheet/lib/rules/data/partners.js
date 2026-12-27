@@ -2,10 +2,10 @@
 // Parceiros não têm ficha nem turno: cada um dá um bônus ao personagem que
 // ajudam, conforme o tipo e o poder (iniciante, veterano ou mestre).
 import { SOURCE_BASE_BOOK } from "./sources.js";
-import { threatsPartners } from "./books/ameacas-de-arton/partners.js";
-import { atlasPartners } from "./books/atlas-de-arton/partners.js";
-import { godsPartners } from "./books/deuses-de-arton/partners.js";
-import { heroesPartners } from "./books/herois-de-arton/partners.js";
+import { threatsPartners } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/partners.js";
+import { atlasPartners } from "@/features/character-sheet/lib/rules/data/books/atlas-de-arton/partners.js";
+import { godsPartners } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/partners.js";
+import { heroesPartners } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/partners.js";
 
 export const PARTNER_LEVELS = Object.freeze(["beginner", "veteran", "master"]);
 

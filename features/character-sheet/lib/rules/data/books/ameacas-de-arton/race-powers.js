@@ -1,5 +1,5 @@
-import { arcanistFamiliarOptions } from "../../class-powers/arcanist.js";
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { arcanistFamiliarOptions } from "@/features/character-sheet/lib/rules/data/class-powers/arcanist.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Poderes de raça escolhidos por opção (maravilhas mecânicas do mashin,
 // bênçãos de Kallyadranoch dos kallyanach e talentos do bando dos kobolds).

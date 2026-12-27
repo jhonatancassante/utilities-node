@@ -73,6 +73,7 @@ export const CREATION_STEPS = Object.freeze([
       "atributos escolhidos",
       "memória póstuma",
       "versátil",
+      "ao trocar uma perícia",
       "deformidade",
       "habilidade racial",
       "magias escolhidas",
@@ -192,16 +193,4 @@ export function canAdvanceFrom(
   }
 
   return groups[step.id].length === 0;
-}
-
-// Primeira etapa com pendência; a última (revisão) se estiver tudo certo.
-export function firstBlockedStepIndex(
-  errors,
-  forced = {},
-  steps = CREATION_STEPS,
-) {
-  const groups = groupErrorsByStep(errors, forced, steps);
-  const index = steps.findIndex(({ id }) => groups[id].length > 0);
-
-  return index === -1 ? steps.length - 1 : index;
 }

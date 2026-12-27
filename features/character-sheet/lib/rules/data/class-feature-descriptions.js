@@ -1,5 +1,5 @@
-import { classVariantFeatureDescriptions } from "./books/herois-de-arton/class-variant-descriptions.js";
-import { heroesOfArtonClassFeatureDescriptions } from "./books/herois-de-arton/class-feature-descriptions.js";
+import { classVariantFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variant-descriptions.js";
+import { heroesOfArtonClassFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-feature-descriptions.js";
 
 const scaled = (values, idFor, nameFor, descriptionFor) =>
   Object.fromEntries(

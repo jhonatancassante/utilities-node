@@ -7,7 +7,7 @@ import {
   trainerMascots,
   trainerMovementModes,
   trainerNaturalWeaponTypes,
-} from "./rules/data/books/herois-de-arton/trainer.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import {
   PARTNER_LEVEL_LABELS,
@@ -17,10 +17,13 @@ import {
 import {
   collectTrainerBuild,
   getTrainerCompanionSheet,
-} from "./rules/trainer.js";
-import { ecclesiasticalAuthorityByDeity } from "./rules/data/books/deuses-de-arton/ecclesiastical-authority.js";
-import { getFundamentalistDogma } from "./rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
-import { BROAD_DEVOTION_NAMES, getBroadDevotion } from "./rules/devotion.js";
+} from "@/features/character-sheet/lib/rules/trainer.js";
+import { ecclesiasticalAuthorityByDeity } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/ecclesiastical-authority.js";
+import { getFundamentalistDogma } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
+import {
+  BROAD_DEVOTION_NAMES,
+  getBroadDevotion,
+} from "@/features/character-sheet/lib/rules/devotion.js";
 import { spellsByName } from "@/features/character-sheet/lib/spell-options.js";
 import {
   getInventoryItemName,
@@ -338,7 +341,7 @@ export function buildPowerGroups({
   }
 
   const counts = new Map();
-  const classOf = new Map();
+  const choices = new Map();
 
   for (const id of selectedPowerIds) {
     counts.set(id, (counts.get(id) || 0) + 1);
@@ -373,17 +376,27 @@ export function buildPowerGroups({
   for (const choice of powerChoices.filter(
     ({ type }) => type !== "race" && type !== "distinction",
   )) {
-    counts.set(choice.id, (counts.get(choice.id) || 0) + 1);
-    classOf.set(choice.id, choice.classId);
+    // "Truque Mágico" (classe) e "Truque de Mágica" (origem) têm o mesmo id.
+    const key =
+      choice.type === "class" && originPowers[choice.id]
+        ? `class-${choice.id}`
+        : choice.id;
+
+    counts.set(key, (counts.get(key) || 0) + 1);
+    choices.set(key, choice);
   }
 
   const powers = [];
 
-  for (const [id, count] of counts.entries()) {
-    const owner = classOf.get(id) || classId;
-    const isClassPower = Boolean(
-      classPowers[owner]?.some((power) => power.id === id),
-    );
+  for (const [key, count] of counts.entries()) {
+    const choice = choices.get(key);
+    const id = choice?.id ?? key;
+    const owner = choice?.classId || classId;
+    const classPower =
+      originPowers[id] && choice?.type !== "class"
+        ? undefined
+        : classPowers[owner]?.find((power) => power.id === id);
+    const name = classPower?.name ?? getPowerName(id);
     const choiceLines =
       id === originId
         ? describeOriginChoices(originId, originSelections, {
@@ -391,10 +404,10 @@ export function buildPowerGroups({
           })
         : [];
     const entry = {
-      id: `power-${id}`,
-      name: count > 1 ? `${getPowerName(id)} (${count}x)` : getPowerName(id),
+      id: `power-${key}`,
+      name: count > 1 ? `${name} (${count}x)` : name,
       description: [
-        getPowerDescription(id, owner),
+        classPower?.description || getPowerDescription(id, owner),
         ...choiceLines,
         id === "ecclesiastical-authority" && devotion?.deityId
           ? `Variante de Deuses de Arton: ${ecclesiasticalAuthorityByDeity[devotion.deityId] || ""}`
@@ -404,7 +417,7 @@ export function buildPowerGroups({
         .join(" "),
     };
 
-    (isClassPower ? classEntries : powers).push(entry);
+    (classPower ? classEntries : powers).push(entry);
   }
 
   powers.push(...distinctionEntries);

@@ -1,6 +1,6 @@
-import { heroesOfArtonItemImprovements } from "./books/herois-de-arton/item-improvements.js";
-import { godsOfArtonItemImprovements } from "./books/deuses-de-arton/item-improvements.js";
-import { threatsOfArtonItemImprovements } from "./books/ameacas-de-arton/item-improvements.js";
+import { heroesOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/item-improvements.js";
+import { godsOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/item-improvements.js";
+import { threatsOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/item-improvements.js";
 
 export const superiorItemPriceIncreases = Object.freeze({
   1: 300,

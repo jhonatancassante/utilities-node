@@ -1,5 +1,5 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
-import { CRAFT_OPTIONS } from "../../../craft.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
 
 // Novas origens de Heróis de Arton (cap. 1, pp. 46–53). Como as origens
 // regionais do Atlas de Arton, cada uma dá um benefício único (não há "escolha

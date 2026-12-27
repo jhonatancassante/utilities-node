@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Armas, armaduras e escudos mágicos específicos (Tabelas 3-9 e 3-10, pp. 257–260).
 // [id, nome, categoria, preço, espaços, página]. `grade` é a classe do item.

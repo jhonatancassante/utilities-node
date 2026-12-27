@@ -1,5 +1,8 @@
-import { attributes } from "./data/attributes.js";
-import { races, resolveRaceVariant } from "./data/races.js";
+import { attributes } from "@/features/character-sheet/lib/rules/data/attributes.js";
+import {
+  races,
+  resolveRaceVariant,
+} from "@/features/character-sheet/lib/rules/data/races.js";
 
 export function convertRollToAttribute(roll) {
   if (!Number.isInteger(roll) || roll < 3 || roll > 18) {

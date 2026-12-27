@@ -1,4 +1,4 @@
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novas armas (Tabela 3-1, p. 394 do livro). Armas híbridas (pistola-punhal e
 // lança de fogo) usam o modo corpo a corpo como base; o modo de arma de fogo

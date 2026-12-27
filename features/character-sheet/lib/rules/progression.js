@@ -4,9 +4,9 @@ import {
   getBuccaneerDefenseBonus,
   getLoinclothDefenseBonus,
 } from "./calculations.js";
-import { getClassLevelFeatures } from "./data/class-progressions.js";
-import { classes } from "./data/classes.js";
-import { resolveRaceVariant } from "./data/races.js";
+import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
 
 export const characterLevels = Object.freeze([
   { level: 1, experience: 0 },
@@ -89,7 +89,6 @@ export function calculateMulticlassStats({
   wearingHeavyArmor = false,
   armorIgnoresMovementPenalty = false,
   immobile = false,
-  allowCharismaInHeavyArmor = false,
   maxDexterityInHeavyArmor = null,
   overloaded = false,
   fanatic = false,
@@ -249,7 +248,6 @@ export function calculateMulticlassStats({
         classLevels,
         wearingHeavyArmor,
         immobile,
-        allowCharismaInHeavyArmor,
         maxDexterityInHeavyArmor,
       }) +
       getBuccaneerDefenseBonus(classLevels.buccaneer || 0, {

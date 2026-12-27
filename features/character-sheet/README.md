@@ -106,7 +106,7 @@ Fonte normativa desta atualização: livro básico oficial **Tormenta20 — Edi�
 
 As cópias dos livros identificadas como versão 1.2 não são fonte normativa.
 
-Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/licenca-aberta/) (v1.0, de 24/06/2026) não permite publicação em sites e aplicativos, salvo fichas com campos preenchíveis; portanto, esta ferramenta **não declara** estar publicada sob ela nem usar as marcas com permissão. O aviso exibido (`components/AboutNotice`) diz apenas que a ferramenta é gratuita, não oficial, que as marcas são da Jambô Editora Ltda. e que não há afiliação; o rodapé do PDF traz a versão curta (marca da Jambô Editora e ferramenta não oficial). Veja a situação completa e os caminhos possíveis em [docs/criador-de-personagens.md](../../docs/criador-de-personagens.md#licença-e-uso-das-marcas).
+Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/licenca-aberta/) (v1.0, de 24/06/2026) não permite publicação em sites e aplicativos, salvo fichas com campos preenchíveis; portanto, esta ferramenta **não declara** estar publicada sob ela nem usar as marcas com permissão. O aviso exibido (`components/AboutNotice`) diz apenas que a ferramenta é gratuita, não oficial, que as marcas são da Jambô Editora Ltda. e que não há afiliação; o rodapé do PDF traz a versão curta (marca da Jambô Editora e ferramenta não oficial). Veja a situação completa e os caminhos possíveis em [docs/character-creator.md](../../docs/character-creator.md#licença-e-uso-das-marcas).
 
 ## Acessibilidade
 

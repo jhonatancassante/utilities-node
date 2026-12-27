@@ -1,5 +1,8 @@
-import { SOURCE_BASE_BOOK, SOURCE_HEROES_OF_ARTON } from "../sources.js";
-import { classVariantDefinitions } from "../books/herois-de-arton/class-variants.js";
+import {
+  SOURCE_BASE_BOOK,
+  SOURCE_HEROES_OF_ARTON,
+} from "@/features/character-sheet/lib/rules/data/sources.js";
+import { classVariantDefinitions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.js";
 import { arcanistPowers } from "./arcanist.js";
 import { barbarianPowers } from "./barbarian.js";
 import { bardPowers } from "./bard.js";
@@ -15,9 +18,9 @@ import { noblePowers } from "./noble.js";
 import { paladinPowers } from "./paladin.js";
 import { roguePowers } from "./rogue.js";
 import { warriorPowers } from "./warrior.js";
-import { PERSONAL_BLOW_NEW_EFFECTS } from "../books/herois-de-arton/class-powers/warrior.js";
-import { heroesClassPowers } from "../books/herois-de-arton/class-powers/index.js";
-import { trainerPowers } from "../books/herois-de-arton/class-powers/trainer.js";
+import { PERSONAL_BLOW_NEW_EFFECTS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/warrior.js";
+import { heroesClassPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/index.js";
+import { trainerPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/trainer.js";
 
 // Tabelas auxiliares de cada classe ficam no arquivo da própria classe.
 export { arcanistFamiliarOptions, sorcererBloodlines } from "./arcanist.js";

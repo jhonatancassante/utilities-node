@@ -1,12 +1,12 @@
 import {
   akzathInnerConcepts,
   akzathOuterConcepts,
-} from "./data/books/deuses-de-arton/distinctions/exegete-of-akzath.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/exegete-of-akzath.js";
 import {
   DISTINCTION_MINIMUM_LEVEL,
   distinctionPowers,
   distinctions,
-} from "./data/books/deuses-de-arton/distinctions/index.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
 
 export { DISTINCTION_MINIMUM_LEVEL };
 

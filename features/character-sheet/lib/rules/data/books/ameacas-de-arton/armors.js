@@ -1,4 +1,4 @@
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novas armaduras e escudos (Tabela 3-2, p. 395 do livro).
 export const threatsOfArtonArmors = Object.freeze([

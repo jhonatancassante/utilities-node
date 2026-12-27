@@ -1,4 +1,4 @@
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novas melhorias de itens superiores (p. 399 do livro).
 export const threatsOfArtonItemImprovements = Object.freeze([

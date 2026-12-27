@@ -1,19 +1,22 @@
-import { classes as classesById } from "./data/classes.js";
+import { classes as classesById } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { validateSuraggelHeritage } from "./suraggel-heritage.js";
-import { deities as deitiesById } from "./data/deities.js";
-import { generalPowers as generalPowersById } from "./data/general-powers.js";
-import { origins } from "./data/origins.js";
+import { deities as deitiesById } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { generalPowers as generalPowersById } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
 import { getExpectedOriginPowers, getOriginSkills } from "./origin-effects.js";
-import { racePowers } from "./data/race-powers.js";
-import { races as racesById, resolveRaceVariant } from "./data/races.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+import {
+  races as racesById,
+  resolveRaceVariant,
+} from "@/features/character-sheet/lib/rules/data/races.js";
 import {
   getRacePowerMissingRequirements,
   validateRacePowerOptions,
 } from "./race-powers.js";
-import { skills as skillsById } from "./data/skills.js";
-import { spells as spellsCatalog } from "./data/spells/index.js";
-import { tormentaPowers as tormentaPowersById } from "./data/tormenta-powers.js";
-import { distinctionPowers as distinctionPowersById } from "./data/books/deuses-de-arton/distinctions/index.js";
+import { skills as skillsById } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { spells as spellsCatalog } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { tormentaPowers as tormentaPowersById } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import { distinctionPowers as distinctionPowersById } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
 
 function describeMissingRequirement(requirement) {
   if (requirement.specialGroup) {

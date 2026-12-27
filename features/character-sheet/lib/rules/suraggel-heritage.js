@@ -1,13 +1,13 @@
 import { ATTRIBUTE_IDS, CHARACTER_TIERS } from "./constants.js";
-import { skills as skillsCatalog } from "./data/skills.js";
+import { skills as skillsCatalog } from "@/features/character-sheet/lib/rules/data/skills.js";
 import {
   SURAGGEL_ELF_ABILITIES,
   SURAGGEL_HERITAGE_ELEMENT_TYPES,
   SURAGGEL_HERITAGE_FORMS,
   suraggelHeritagesById,
-} from "./data/books/deuses-de-arton/suraggel-heritages.js";
-import { spells } from "./data/spells/index.js";
-import { weapons } from "./data/weapons.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { getOriginEffects } from "./origin-effects.js";
 
 const unique = (values) => new Set(values).size === values.length;

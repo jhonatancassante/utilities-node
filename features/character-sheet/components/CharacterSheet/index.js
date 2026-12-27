@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 
 import Button from "@/components/Button";
@@ -33,6 +35,7 @@ const TABS = [
 ];
 
 const signed = (value) => (value > 0 ? `+${value}` : String(value));
+const formatScore = (score) => (score == null ? "—" : signed(score));
 
 function Stat({ label, value }) {
   return (
@@ -496,7 +499,7 @@ function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
                   onClick={() =>
                     setUsesSkillId(skills[skill.id] ? skill.id : "craft")
                   }
-                  aria-label={`Ver usos de ${skill.name}`}
+                  aria-label={`${skill.name} ${formatScore(skill.score)}, ver usos`}
                 >
                   <span>
                     {skill.trained && (
@@ -510,11 +513,7 @@ function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
                       <span title="Sofre penalidade de armadura"> 🛡️</span>
                     )}
                   </span>
-                  <strong>
-                    {skill.score === null || skill.score === undefined
-                      ? "—"
-                      : signed(skill.score)}
-                  </strong>
+                  <strong>{formatScore(skill.score)}</strong>
                 </button>
               </li>
             ))}

@@ -1,7 +1,7 @@
 import {
   classVariantDefinitions,
   DEFAULT_VARIANT_POWER_LEVELS,
-} from "./books/herois-de-arton/class-variants.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.js";
 
 // Monta as classes variantes a partir das básicas: o que a variante não
 // define vem da classe básica ("como o X básico").

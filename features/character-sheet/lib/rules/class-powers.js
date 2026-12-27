@@ -6,7 +6,7 @@ import {
   hunterTrapRules,
   classPowers,
   getClassPowers,
-} from "./data/class-powers/index.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 
 function getClassLevel(classId, character) {
   if (character.classLevels != null) {
@@ -228,7 +228,7 @@ export function validateClassPowerSelection({
   };
 }
 
-export { getClassPowers } from "./data/class-powers/index.js";
+export { getClassPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 
 export function getArcanistFamiliarOption(optionId) {
   const option = arcanistFamiliarOptions[optionId];

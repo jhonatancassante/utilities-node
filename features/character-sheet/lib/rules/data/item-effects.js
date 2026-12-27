@@ -1,4 +1,4 @@
-import { threatsOfArtonItemEffects } from "./books/ameacas-de-arton/item-effects.js";
+import { threatsOfArtonItemEffects } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/item-effects.js";
 
 // Efeitos de itens gerais (Tabela 3-6 e descrições, pp. 157–161 do livro).
 //

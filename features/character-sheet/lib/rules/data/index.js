@@ -12,7 +12,7 @@ export {
   druidAnimalCompanionTypes,
   druidWildShapeForms,
   hunterTrapRules,
-} from "./class-powers/index.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 export { magicPowers, bardMusicRules } from "./magic-powers.js";
 export { deities } from "./deities.js";
 export { generalPowers } from "./general-powers.js";
@@ -39,6 +39,6 @@ export {
   SOURCE_BASE_BOOK,
   SOURCE_THREATS_OF_ARTON,
 } from "./sources.js";
-export { spells } from "./spells/index.js";
+export { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 export { spellManaCosts, spellcastingRules } from "./spellcasting.js";
 export { weapons } from "./weapons.js";
