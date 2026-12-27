@@ -1,4 +1,5 @@
 import controller from "@/infra/controller.js";
+import authorization from "@/models/authorization.js";
 import { ValidationError } from "@/infra/errors.js";
 import passwordReset from "@/models/password-reset.js";
 
@@ -17,12 +18,20 @@ export default controller.createController(
 );
 
 async function getHandler(request, response) {
+  const userTryingToGet = request.context.user;
   const token = await passwordReset.findOneValidById(request.query.token_id);
 
-  return response.status(200).json({ expires_at: token.expires_at });
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToGet,
+    "read:password_reset",
+    token,
+  );
+
+  return response.status(200).json(secureOutputValues);
 }
 
 async function patchHandler(request, response) {
+  const userTryingToPatch = request.context.user;
   const newPassword = request.body.password;
 
   if (typeof newPassword !== "string" || !newPassword) {
@@ -37,5 +46,11 @@ async function patchHandler(request, response) {
     newPassword,
   );
 
-  return response.status(200).json({ used_at: usedToken.used_at });
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToPatch,
+    "update:password_reset",
+    usedToken,
+  );
+
+  return response.status(200).json(secureOutputValues);
 }

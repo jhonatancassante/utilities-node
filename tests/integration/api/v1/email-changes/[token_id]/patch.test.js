@@ -26,9 +26,10 @@ async function createEmailChange(newEmail) {
   return { createdUser, tokenId };
 }
 
-function confirm(tokenId) {
+function confirm(tokenId, headers) {
   return fetch(`${orchestrator.API_URL}/email-changes/${tokenId}`, {
     method: "PATCH",
+    headers,
   });
 }
 
@@ -45,6 +46,20 @@ describe("PATCH /api/v1/email-changes/[token_id]", () => {
 
       const userInDatabase = await user.findOneById(createdUser.id);
       expect(userInDatabase.email).toBe("confirmado@example.com");
+    });
+
+    test("Com um cookie de sessão inválido", async () => {
+      const { createdUser, tokenId } = await createEmailChange(
+        "cookie-antigo@example.com",
+      );
+
+      const response = await confirm(tokenId, {
+        Cookie: "session_id=sessao-inexistente",
+      });
+      expect(response.status).toBe(200);
+
+      const userInDatabase = await user.findOneById(createdUser.id);
+      expect(userInDatabase.email).toBe("cookie-antigo@example.com");
     });
 
     test.each([[randomUUID()], ["nao-e-uuid"]])(

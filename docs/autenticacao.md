@@ -147,7 +147,7 @@ O login é feito em duas etapas, obrigatórias em todo acesso: a senha e um cód
 3. O usuário precisa possuir `create:session`; contas ainda não ativadas não recebem essa permissão.
 4. `models/login-code.js` envia o código por e-mail, e a resposta `202` traz `login_code_id` e `expires_at`. Nenhuma sessão é criada nesta etapa.
 
-Se a requisição trouxer um cookie `session_id` inválido ou expirado, o login o trata como visitante anônimo, segue para a verificação de e-mail e senha e remove o cookie antigo. Assim, ninguém precisa tentar entrar duas vezes. O mesmo comportamento de tolerância a cookies antigos vale para o código de acesso, o cadastro, a consulta pública de usuário, a ativação, a recuperação de senha, o status, o registro e o resumo de uso e o Criador de Aventuras de Magic. No status, o usuário anônimo recebe a resposta pública sem a versão do PostgreSQL.
+Se a requisição trouxer um cookie `session_id` inválido ou expirado, o login o trata como visitante anônimo, segue para a verificação de e-mail e senha e remove o cookie antigo. Assim, ninguém precisa tentar entrar duas vezes. O mesmo comportamento de tolerância a cookies antigos vale para o código de acesso, o cadastro, a consulta pública de usuário, a ativação, a confirmação do novo e-mail, a recuperação de senha, o status, o registro e o resumo de uso e o Criador de Aventuras de Magic. No status, o usuário anônimo recebe a resposta pública sem a versão do PostgreSQL.
 
 Credenciais incorretas retornam `401 UnauthorizedError` com a mesma mensagem, independentemente de o e-mail não existir ou de a senha estar errada. Quando o e-mail não é encontrado, o fluxo executa uma comparação contra um hash descartável para aproximar o tempo de resposta.
 
@@ -235,6 +235,8 @@ O catálogo de features fica na tabela `features` (alterado só por migration); 
 ### Features que só escolhem a resposta
 
 `read:user`, `read:user:self` e `read:status` estão no catálogo, mas nenhuma rota as exige: são usadas em `authorization.filterOutput` para escolher os campos da resposta. Tirá-las de alguém não muda o que a pessoa consegue fazer.
+
+Outros nomes, como `read:feature` ou `read:certificate:calculation`, só existem em `filterOutput` e não precisam estar no catálogo. Veja [Filtro de saída](arquitetura.md#filtro-de-saída).
 
 `canRequest` aceita várias features, e basta ter uma. `GET /admin/features` usa isso: a lista de features é necessária para quem dá features a uma conta e para quem monta perfis de acesso.
 

@@ -1,4 +1,5 @@
 import controller from "@/infra/controller.js";
+import authorization from "@/models/authorization.js";
 import { MARKITDOWN_FEATURE } from "@/configs/markitdown.js";
 import markitdown from "@/models/markitdown.js";
 
@@ -16,10 +17,17 @@ export default controller.createController(
 );
 
 async function postHandler(request, response) {
+  const userTryingToCreate = request.context.user;
   const ticket = await markitdown.createUploadTicket(
-    request.context.user,
+    userTryingToCreate,
     request.body,
   );
 
-  return response.status(201).json(ticket);
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToCreate,
+    "create:markdown_ticket",
+    ticket,
+  );
+
+  return response.status(201).json(secureOutputValues);
 }

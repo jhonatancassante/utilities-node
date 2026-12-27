@@ -11,13 +11,13 @@ export default controller.createController(
 
 async function getHandler(request, response) {
   const userTryingToGet = request.context.user;
-  const { records: users, ...page } = await user.list(request.query);
+  const page = await user.list(request.query);
 
   const secureOutputValues = authorization.filterOutput(
     userTryingToGet,
     "read:user:others",
-    users,
+    page,
   );
 
-  return response.status(200).json({ ...page, records: secureOutputValues });
+  return response.status(200).json(secureOutputValues);
 }

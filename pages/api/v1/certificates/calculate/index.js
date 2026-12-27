@@ -1,4 +1,5 @@
 import controller from "@/infra/controller.js";
+import authorization from "@/models/authorization.js";
 import calculateVenalValue from "@/features/certificates/services/calculate-venal-value.js";
 
 export default controller.createController(
@@ -16,6 +17,13 @@ export default controller.createController(
 );
 
 async function postHandler(request, response) {
+  const userTryingToCreate = request.context.user;
   const calculatedValues = await calculateVenalValue(request.body);
-  return response.status(200).json(calculatedValues);
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToCreate,
+    "read:certificate:calculation",
+    calculatedValues,
+  );
+
+  return response.status(200).json(secureOutputValues);
 }

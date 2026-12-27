@@ -1,4 +1,5 @@
 import controller from "@/infra/controller.js";
+import authorization from "@/models/authorization.js";
 import { ValidationError } from "@/infra/errors.js";
 import passwordReset from "@/models/password-reset.js";
 import { validateEmail } from "@/lib/shared/user-validation.js";
@@ -21,6 +22,7 @@ export default controller.createController(
 );
 
 async function postHandler(request, response) {
+  const userTryingToCreate = request.context.user;
   const providedEmail = request.body.email;
   const emailError = validateEmail(providedEmail);
 
@@ -31,8 +33,14 @@ async function postHandler(request, response) {
   await passwordReset.requestByEmail(providedEmail);
 
   // Resposta idêntica exista ou não uma conta, para não revelar e-mails.
-  return response.status(200).json({
-    message:
-      "Se o e-mail informado estiver cadastrado, enviaremos as instruções para redefinir a senha.",
-  });
+  const secureOutputValues = authorization.filterOutput(
+    userTryingToCreate,
+    "create:password_reset",
+    {
+      message:
+        "Se o e-mail informado estiver cadastrado, enviaremos as instruções para redefinir a senha.",
+    },
+  );
+
+  return response.status(200).json(secureOutputValues);
 }
