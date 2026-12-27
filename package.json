@@ -61,7 +61,7 @@
     "jszip": "3.10.2",
     "next": "16.4.6",
     "next-connect": "1.0.0",
-    "node-pg-migrate": "9.0.0",
+    "node-pg-migrate": "9.0.1",
     "nodemailer": "10.2.1",
     "papaparse": "5.7.2",
     "pdf-lib": "1.17.1",
