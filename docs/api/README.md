@@ -9,89 +9,90 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 - **Produção:** `https://utilities-node.vercel.app`.
 - **Desenvolvimento:** `http://localhost:3000`.
 - **Autenticação:** cookie `session_id`, quando a operação exige uma sessão.
-- **Autorização:** permissões granulares armazenadas em `users.features`; estar autenticado não concede acesso automaticamente.
+- **Autorização:** permissões granulares armazenadas em `users.features` e no perfil de acesso da conta (`roles.features`); estar autenticado não concede acesso automaticamente.
 - **Campos:** `snake_case`.
 
 ## Resumo dos endpoints
 
-| Método   | Caminho                                                           | Acesso                                                                          |
-| -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/status`                                                  | Público; detalhes de versão condicionados a `read:status:all`                   |
-| `GET`    | `/api/v1/migrations`                                              | Feature `read:migration`                                                        |
-| `POST`   | `/api/v1/migrations`                                              | Feature `create:migration`                                                      |
-| `POST`   | `/api/v1/users`                                                   | Feature `create:user` (visitante padrão)                                        |
-| `GET`    | `/api/v1/users/{username}`                                        | Público; saída filtrada                                                         |
-| `GET`    | `/api/v1/admin/users?search=...`                                  | Feature `read:user:others`; sem `search`, lista todas as contas                 |
-| `GET`    | `/api/v1/admin/users/{username}`                                  | Feature `read:user:others`                                                      |
-| `PATCH`  | `/api/v1/admin/users/{username}`                                  | `update:user:others`; features exigem também `update:user:features`             |
-| `POST`   | `/api/v1/admin/users/{username}/ban`                              | Feature `update:user:status`; bane a conta                                      |
-| `DELETE` | `/api/v1/admin/users/{username}/ban`                              | Feature `update:user:status`; desbane a conta                                   |
-| `GET`    | `/api/v1/admin/users/{username}/timeout`                          | Feature `read:user:others`; verifica se a conta pode ser banida ou suspensa     |
-| `POST`   | `/api/v1/admin/users/{username}/timeout`                          | Feature `update:user:status`; aplica suspensão temporária                       |
-| `DELETE` | `/api/v1/admin/users/{username}/timeout`                          | Feature `update:user:status`; remove suspensão temporária                       |
-| `DELETE` | `/api/v1/admin/users/{username}/photo`                            | Feature `update:user:others`; remove a foto de perfil                           |
-| `GET`    | `/api/v1/admin/audit/banned`                                      | Feature `read:audit`; consulta a trilha de auditoria                            |
-| `GET`    | `/api/v1/admin/audit/migrations`                                  | Feature `read:audit`; consulta migrations aplicadas                             |
-| `PATCH`  | `/api/v1/users/{username}`                                        | Feature `update:user`; próprio usuário ou `update:user:others`                  |
-| `GET`    | `/api/v1/admin/users/positions`                                   | Feature `update:user:others`; lista os cargos para o editor de usuários         |
-| `GET`    | `/api/v1/admin/features`                                          | Feature `read:feature`                                                          |
-| `POST`   | `/api/v1/admin/features`                                          | Feature `create:feature`                                                        |
-| `PATCH`  | `/api/v1/admin/features/{id}`                                     | Feature `update:feature`                                                        |
-| `DELETE` | `/api/v1/admin/features/{id}`                                     | Feature `delete:feature`                                                        |
-| `GET`    | `/api/v1/admin/positions`                                         | Feature `read:position`                                                         |
-| `POST`   | `/api/v1/admin/positions`                                         | Feature `create:position`                                                       |
-| `GET`    | `/api/v1/admin/positions/{id}`                                    | Feature `read:position`                                                         |
-| `PATCH`  | `/api/v1/admin/positions/{id}`                                    | Feature `update:position`                                                       |
-| `DELETE` | `/api/v1/admin/positions/{id}`                                    | Feature `delete:position`                                                       |
-| `DELETE` | `/api/v1/admin/positions/bulk`                                    | Feature `delete:position`; corpo `{ ids }`                                      |
-| `GET`    | `/api/v1/admin/assessed-values`                                   | Feature `read:assessed_value`                                                   |
-| `POST`   | `/api/v1/admin/assessed-values`                                   | Feature `create:assessed_value`                                                 |
-| `GET`    | `/api/v1/admin/assessed-values/{id}`                              | Feature `read:assessed_value`                                                   |
-| `PATCH`  | `/api/v1/admin/assessed-values/{id}`                              | Feature `update:assessed_value`                                                 |
-| `DELETE` | `/api/v1/admin/assessed-values/{id}`                              | Feature `delete:assessed_value`                                                 |
-| `POST`   | `/api/v1/admin/assessed-values/bulk`                              | Feature `create:assessed_value`; corpo `{ records }`                            |
-| `DELETE` | `/api/v1/admin/assessed-values/bulk`                              | Feature `delete:assessed_value`; corpo `{ ids }`                                |
-| `GET`    | `/api/v1/admin/real-estate-properties`                            | Feature `read:real_estate_property`                                             |
-| `POST`   | `/api/v1/admin/real-estate-properties`                            | Feature `create:real_estate_property`                                           |
-| `GET`    | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `read:real_estate_property`                                             |
-| `PATCH`  | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `update:real_estate_property`                                           |
-| `DELETE` | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `delete:real_estate_property`                                           |
-| `DELETE` | `/api/v1/admin/real-estate-properties/bulk`                       | Feature `delete:real_estate_property`; corpo `{ ids }`                          |
-| `POST`   | `/api/v1/admin/real-estate-properties/bulk/imports`               | Feature `create:real_estate_property`; abre uma importação em lotes             |
-| `POST`   | `/api/v1/admin/real-estate-properties/bulk/imports/{id}/chunks`   | Feature `create:real_estate_property`; envia um lote                            |
-| `POST`   | `/api/v1/admin/real-estate-properties/bulk/imports/{id}/finalize` | Feature `create:real_estate_property`; grava os lotes enviados                  |
-| `DELETE` | `/api/v1/admin/real-estate-properties/bulk/imports/{id}`          | Feature `create:real_estate_property`; cancela a importação                     |
-| `GET`    | `/api/v1/certificates`                                            | Feature `read:certificate`                                                      |
-| `POST`   | `/api/v1/certificates`                                            | Feature `create:certificate`                                                    |
-| `POST`   | `/api/v1/certificates/calculate`                                  | Feature `create:certificate`; calcula o valor venal sem gravar                  |
-| `GET`    | `/api/v1/certificates/{id}`                                       | Feature `read:certificate`                                                      |
-| `PATCH`  | `/api/v1/certificates/{id}`                                       | `update:certificate` ou `update:certificate:others`                             |
-| `DELETE` | `/api/v1/certificates/{id}`                                       | Feature `delete:certificate`                                                    |
-| `DELETE` | `/api/v1/certificates/bulk`                                       | Feature `delete:certificate`; corpo `{ ids }`                                   |
-| `GET`    | `/api/v1/entertainment/mtg-adventure`                             | Público; sorteia as cartas do Criador de Aventuras de Magic (Scryfall)          |
-| `POST`   | `/api/v1/usage/events`                                            | Público; registra o uso anônimo de uma ferramenta ou aplicação                  |
-| `GET`    | `/api/v1/markitdown/quota`                                        | Feature `create:markdown_conversion`; cota mensal do conversor de Markdown      |
-| `POST`   | `/api/v1/markitdown/tickets`                                      | Feature `create:markdown_conversion`; reserva a cota e emite o tíquete de envio |
-| `POST`   | `/api/v1/usage/characters`                                        | Público; registra uma ficha de personagem criada (sem dados pessoais)           |
-| `GET`    | `/api/v1/usage/summary`                                           | Público; números agregados exibidos na página inicial                           |
-| `GET`    | `/api/v1/admin/usage?days=30&kind=tool&slug=qr-code`              | Feature `read:usage`; detalhamento de uso por período, ferramenta e dia         |
-| `PATCH`  | `/api/v1/activations/{token_id}`                                  | Feature `read:activation_token`                                                 |
-| `PATCH`  | `/api/v1/email-changes/{token_id}`                                | Público; a posse do link enviado ao novo e-mail é a autorização                 |
-| `GET`    | `/api/v1/entertainment/pokemon-pocket/sets`                       | Feature `read:pocket_collection`                                                |
-| `GET`    | `/api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards`        | Feature `read:pocket_collection`                                                |
-| `PATCH`  | `/api/v1/entertainment/pokemon-pocket/cards/{card_id}`            | Feature `update:pocket_collection`                                              |
-| `GET`    | `/api/v1/characters`                                              | Feature `read:character`                                                        |
-| `POST`   | `/api/v1/characters`                                              | Feature `create:character`                                                      |
-| `GET`    | `/api/v1/characters/{id}`                                         | Feature `read:character` e ser o dono                                           |
-| `PATCH`  | `/api/v1/characters/{id}`                                         | Feature `update:character` e ser o dono                                         |
-| `DELETE` | `/api/v1/characters/{id}`                                         | Feature `delete:character` e ser o dono                                         |
-| `POST`   | `/api/v1/password-resets`                                         | Feature `create:password_reset` (visitante padrão)                              |
-| `GET`    | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                              |
-| `PATCH`  | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                              |
-| `POST`   | `/api/v1/sessions`                                                | Feature `create:session`                                                        |
-| `DELETE` | `/api/v1/sessions`                                                | Sessão válida; encerra a sessão atual                                           |
-| `POST`   | `/api/v1/login-codes/{login_code_id}`                             | Feature `create:session`                                                        |
-| `GET`    | `/api/v1/user`                                                    | Sessão válida e feature `read:session`                                          |
+| Método   | Caminho                                                           | Acesso                                                                                         |
+| -------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/v1/status`                                                  | Público; detalhes de versão condicionados a `read:status:all`                                  |
+| `GET`    | `/api/v1/migrations`                                              | Feature `read:migration`                                                                       |
+| `POST`   | `/api/v1/migrations`                                              | Feature `create:migration`                                                                     |
+| `POST`   | `/api/v1/users`                                                   | Feature `create:user` (visitante padrão)                                                       |
+| `GET`    | `/api/v1/users/{username}`                                        | Público; saída filtrada                                                                        |
+| `GET`    | `/api/v1/admin/users?search=...`                                  | Feature `read:user:others`; sem `search`, lista todas as contas                                |
+| `GET`    | `/api/v1/admin/users/{username}`                                  | Feature `read:user:others`                                                                     |
+| `PATCH`  | `/api/v1/admin/users/{username}`                                  | `update:user:others`; `features` exige `update:user:features`, e `role_id`, `update:user:role` |
+| `POST`   | `/api/v1/admin/users/{username}/ban`                              | Feature `update:user:status`; bane a conta                                                     |
+| `DELETE` | `/api/v1/admin/users/{username}/ban`                              | Feature `update:user:status`; desbane a conta                                                  |
+| `GET`    | `/api/v1/admin/users/{username}/timeout`                          | Feature `read:user:others`; verifica se a conta pode ser banida ou suspensa                    |
+| `POST`   | `/api/v1/admin/users/{username}/timeout`                          | Feature `update:user:status`; aplica suspensão temporária                                      |
+| `DELETE` | `/api/v1/admin/users/{username}/timeout`                          | Feature `update:user:status`; remove suspensão temporária                                      |
+| `DELETE` | `/api/v1/admin/users/{username}/photo`                            | Feature `update:user:others`; remove a foto de perfil                                          |
+| `GET`    | `/api/v1/admin/audit/banned`                                      | Feature `read:audit`; consulta a trilha de auditoria                                           |
+| `GET`    | `/api/v1/admin/audit/migrations`                                  | Feature `read:audit`; consulta migrations aplicadas                                            |
+| `PATCH`  | `/api/v1/users/{username}`                                        | Feature `update:user`; próprio usuário ou `update:user:others`                                 |
+| `GET`    | `/api/v1/admin/users/positions`                                   | Feature `update:user:others`; lista os cargos para o editor de usuários                        |
+| `GET`    | `/api/v1/admin/features`                                          | Uma destas: `update:user:features`, `create:role`, `update:role`                               |
+| `GET`    | `/api/v1/admin/roles`                                             | Uma destas: `create:role`, `update:role`, `delete:role`, `update:user:role`                    |
+| `POST`   | `/api/v1/admin/roles`                                             | Feature `create:role`                                                                          |
+| `PATCH`  | `/api/v1/admin/roles/{id}`                                        | Feature `update:role`                                                                          |
+| `DELETE` | `/api/v1/admin/roles/{id}`                                        | Feature `delete:role`                                                                          |
+| `GET`    | `/api/v1/admin/positions`                                         | Feature `read:position`                                                                        |
+| `POST`   | `/api/v1/admin/positions`                                         | Feature `create:position`                                                                      |
+| `GET`    | `/api/v1/admin/positions/{id}`                                    | Feature `read:position`                                                                        |
+| `PATCH`  | `/api/v1/admin/positions/{id}`                                    | Feature `update:position`                                                                      |
+| `DELETE` | `/api/v1/admin/positions/{id}`                                    | Feature `delete:position`                                                                      |
+| `DELETE` | `/api/v1/admin/positions/bulk`                                    | Feature `delete:position`; corpo `{ ids }`                                                     |
+| `GET`    | `/api/v1/admin/assessed-values`                                   | Feature `read:assessed_value`                                                                  |
+| `POST`   | `/api/v1/admin/assessed-values`                                   | Feature `create:assessed_value`                                                                |
+| `GET`    | `/api/v1/admin/assessed-values/{id}`                              | Feature `read:assessed_value`                                                                  |
+| `PATCH`  | `/api/v1/admin/assessed-values/{id}`                              | Feature `update:assessed_value`                                                                |
+| `DELETE` | `/api/v1/admin/assessed-values/{id}`                              | Feature `delete:assessed_value`                                                                |
+| `POST`   | `/api/v1/admin/assessed-values/bulk`                              | Feature `create:assessed_value`; corpo `{ records }`                                           |
+| `DELETE` | `/api/v1/admin/assessed-values/bulk`                              | Feature `delete:assessed_value`; corpo `{ ids }`                                               |
+| `GET`    | `/api/v1/admin/real-estate-properties`                            | Feature `read:real_estate_property`                                                            |
+| `POST`   | `/api/v1/admin/real-estate-properties`                            | Feature `create:real_estate_property`                                                          |
+| `GET`    | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `read:real_estate_property`                                                            |
+| `PATCH`  | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `update:real_estate_property`                                                          |
+| `DELETE` | `/api/v1/admin/real-estate-properties/{id}`                       | Feature `delete:real_estate_property`                                                          |
+| `DELETE` | `/api/v1/admin/real-estate-properties/bulk`                       | Feature `delete:real_estate_property`; corpo `{ ids }`                                         |
+| `POST`   | `/api/v1/admin/real-estate-properties/bulk/imports`               | Feature `create:real_estate_property`; abre uma importação em lotes                            |
+| `POST`   | `/api/v1/admin/real-estate-properties/bulk/imports/{id}/chunks`   | Feature `create:real_estate_property`; envia um lote                                           |
+| `POST`   | `/api/v1/admin/real-estate-properties/bulk/imports/{id}/finalize` | Feature `create:real_estate_property`; grava os lotes enviados                                 |
+| `DELETE` | `/api/v1/admin/real-estate-properties/bulk/imports/{id}`          | Feature `create:real_estate_property`; cancela a importação                                    |
+| `GET`    | `/api/v1/certificates`                                            | Feature `read:certificate`                                                                     |
+| `POST`   | `/api/v1/certificates`                                            | Feature `create:certificate`                                                                   |
+| `POST`   | `/api/v1/certificates/calculate`                                  | Feature `create:certificate`; calcula o valor venal sem gravar                                 |
+| `GET`    | `/api/v1/certificates/{id}`                                       | Feature `read:certificate`                                                                     |
+| `PATCH`  | `/api/v1/certificates/{id}`                                       | `update:certificate` ou `update:certificate:others`                                            |
+| `DELETE` | `/api/v1/certificates/{id}`                                       | Feature `delete:certificate`                                                                   |
+| `DELETE` | `/api/v1/certificates/bulk`                                       | Feature `delete:certificate`; corpo `{ ids }`                                                  |
+| `GET`    | `/api/v1/entertainment/mtg-adventure`                             | Público; sorteia as cartas do Criador de Aventuras de Magic (Scryfall)                         |
+| `POST`   | `/api/v1/usage/events`                                            | Público; registra o uso anônimo de uma ferramenta ou aplicação                                 |
+| `GET`    | `/api/v1/markitdown/quota`                                        | Feature `create:markdown_conversion`; cota mensal do conversor de Markdown                     |
+| `POST`   | `/api/v1/markitdown/tickets`                                      | Feature `create:markdown_conversion`; reserva a cota e emite o tíquete de envio                |
+| `POST`   | `/api/v1/usage/characters`                                        | Público; registra uma ficha de personagem criada (sem dados pessoais)                          |
+| `GET`    | `/api/v1/usage/summary`                                           | Público; números agregados exibidos na página inicial                                          |
+| `GET`    | `/api/v1/admin/usage?days=30&kind=tool&slug=qr-code`              | Feature `read:usage`; detalhamento de uso por período, ferramenta e dia                        |
+| `PATCH`  | `/api/v1/activations/{token_id}`                                  | Feature `read:activation_token`                                                                |
+| `PATCH`  | `/api/v1/email-changes/{token_id}`                                | Público; a posse do link enviado ao novo e-mail é a autorização                                |
+| `GET`    | `/api/v1/entertainment/pokemon-pocket/sets`                       | Feature `read:pocket_collection`                                                               |
+| `GET`    | `/api/v1/entertainment/pokemon-pocket/sets/{set_id}/cards`        | Feature `read:pocket_collection`                                                               |
+| `PATCH`  | `/api/v1/entertainment/pokemon-pocket/cards/{card_id}`            | Feature `update:pocket_collection`                                                             |
+| `GET`    | `/api/v1/characters`                                              | Feature `read:character`                                                                       |
+| `POST`   | `/api/v1/characters`                                              | Feature `create:character`                                                                     |
+| `GET`    | `/api/v1/characters/{id}`                                         | Feature `read:character` e ser o dono                                                          |
+| `PATCH`  | `/api/v1/characters/{id}`                                         | Feature `update:character` e ser o dono                                                        |
+| `DELETE` | `/api/v1/characters/{id}`                                         | Feature `delete:character` e ser o dono                                                        |
+| `POST`   | `/api/v1/password-resets`                                         | Feature `create:password_reset` (visitante padrão)                                             |
+| `GET`    | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                                             |
+| `PATCH`  | `/api/v1/password-resets/{token_id}`                              | Feature `update:password_reset` (visitante padrão)                                             |
+| `POST`   | `/api/v1/sessions`                                                | Feature `create:session`                                                                       |
+| `DELETE` | `/api/v1/sessions`                                                | Sessão válida; encerra a sessão atual                                                          |
+| `POST`   | `/api/v1/login-codes/{login_code_id}`                             | Feature `create:session`                                                                       |
+| `GET`    | `/api/v1/user`                                                    | Sessão válida e feature `read:session`                                                         |
 
 ## Autorização e erros
 
@@ -142,7 +143,7 @@ Verifica a conectividade com o banco de dados. A página `/status` consulta o en
 }
 ```
 
-Com `read:status:all`, a resposta inclui também `dependencies.database.version`. A rota é pública e não exige a feature `read:status`; essa feature consta no catálogo, mas não é verificada por middleware. Se a requisição trouxer um cookie `session_id` inválido ou expirado, a API o remove e continua como visitante anônimo. Se a consulta ao banco falhar, a API responde `503`.
+Com `read:status:all`, a resposta inclui também `dependencies.database.version`. A rota é pública. Se a requisição trouxer um cookie `session_id` inválido ou expirado, a API o remove e continua como visitante anônimo. Se a consulta ao banco falhar, a API responde `503`.
 
 ## `GET /api/v1/migrations`
 
@@ -190,21 +191,21 @@ Respostas relevantes: `201` criado; `400` dados obrigatórios ausentes, username
 
 ## Administração de usuários
 
-Os endpoints administrativos de consulta exigem uma sessão válida e a feature `read:user:others`. A edição de dados gerais exige `update:user:others`. A alteração do campo `features` exige `update:user:features`; quando a mesma requisição altera dados gerais e features, exige também `update:user:others`. O banimento, o desbanimento e o gerenciamento de timeout são operações separadas: exigem `update:user:status`. A autorização é sempre verificada no servidor; ocultar controles na interface não substitui essa validação.
+Os endpoints administrativos de consulta exigem uma sessão válida e a feature `read:user:others`. A edição de dados gerais exige `update:user:others`. A alteração do campo `features` exige `update:user:features`, e a do campo `role_id`, `update:user:role`; uma requisição que mistura campos exige todas as permissões correspondentes. O banimento, o desbanimento e o gerenciamento de timeout são operações separadas: exigem `update:user:status`. A autorização é sempre verificada no servidor; ocultar controles na interface não substitui essa validação.
 
 ### `GET /api/v1/admin/users`
 
-Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) com `id`, `username`, `name`, `email`, `features`, `banned_at`, `timeout_until`, `created_at` e `updated_at` (e `profile_photo_url`, quando há foto). A pesquisa procura no nome de usuário, no nome e no e-mail. Nunca inclui o hash de senha.
+Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) com `id`, `username`, `name`, `email`, `features` (todas as que valem para a conta), `standalone_features` (só as avulsas), `role` (`id`, `name` e `features`, ou `null`), `privileged_features`, `banned_at`, `timeout_until`, `created_at` e `updated_at` (e `profile_photo_url`, quando há foto). A pesquisa procura no nome de usuário, no nome e no e-mail. Nunca inclui o hash de senha.
 
 ### `GET /api/v1/admin/users/{username}`
 
-Consulta os dados administrativos de uma conta, incluindo e-mail e features, mas sem expor o hash da senha.
+Consulta os dados administrativos de uma conta, incluindo e-mail, perfil de acesso e features, com os mesmos campos da listagem, mas sem expor o hash da senha.
 
 ### `PATCH /api/v1/admin/users/{username}`
 
-Permite alterar `name`, `username`, `email`, `password`, `position` (cargo) e, com a autorização específica, `features` de qualquer conta, inclusive a própria conta do administrador. Os campos gerais exigem `update:user:others`; o campo `features` exige `update:user:features`. Requisições que misturam os dois tipos de alteração exigem ambas as permissões de atualização. Também aceita `profile_photo` com uma imagem em Data URL nos formatos JPEG, PNG ou WebP, estática, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A imagem é enviada ao Cloudinary com o identificador estável `{CLOUDINARY_PROFILE_PHOTOS_FOLDER}/{user_id}` e `overwrite: true`, substituindo a foto anterior e invalidando o cache. Quando a conta ainda possui uma foto legada com identificador aleatório, ela é excluída após a persistência da nova referência. A senha segue as mesmas regras de validação e hash do fluxo de edição do perfil. A lista de features é validada contra o catálogo da tabela `features`; valores desconhecidos são rejeitados com `400 ValidationError`. A lista enviada substitui integralmente as permissões atuais, inclusive quando vazia. Campos omitidos permanecem inalterados.
+Permite alterar `name`, `username`, `email`, `password`, `position` (cargo) e, com a autorização específica, `features` e `role_id` de qualquer conta, inclusive a própria conta do administrador. Os campos gerais exigem `update:user:others`; `features`, `update:user:features`; `role_id`, `update:user:role`. Também aceita `profile_photo` com uma imagem em Data URL nos formatos JPEG, PNG ou WebP, estática, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A imagem é enviada ao Cloudinary com o identificador estável `{CLOUDINARY_PROFILE_PHOTOS_FOLDER}/{user_id}` e `overwrite: true`, substituindo a foto anterior e invalidando o cache. Quando a conta ainda possui uma foto legada com identificador aleatório, ela é excluída após a persistência da nova referência. A senha segue as mesmas regras de validação e hash do fluxo de edição do perfil. A lista de features é validada contra o catálogo da tabela `features`; valores desconhecidos são rejeitados com `400 ValidationError`. A lista enviada substitui integralmente as features **avulsas** (`standalone_features`), inclusive quando vazia. Ela não pode acrescentar nem retirar uma feature que o perfil de acesso já dá (`400`). `role_id` recebe o ID de um perfil de acesso ou `null` para retirá-lo; um perfil de acesso inexistente dá `400`. Campos omitidos permanecem inalterados.
 
-A consulta retorna `403` quando falta `read:user:others`; a edição de dados gerais, quando falta `update:user:others`; a alteração de features, quando falta `update:user:features`. Requisições mistas exigem ambas as permissões de atualização. Os endpoints de banimento, desbanimento e timeout retornam `403` quando falta `update:user:status`, para a própria conta e, no timeout, para conta já banida. Tirar uma permissão protegida, banir ou suspender o último administrador com todas elas retorna `409`. As operações retornam `404` quando o usuário alvo não existe e `400` quando a pesquisa ou os dados enviados são inválidos.
+A consulta retorna `403` quando falta `read:user:others`; a edição de dados gerais, quando falta `update:user:others`; a alteração de features, quando falta `update:user:features`; a do perfil de acesso, quando falta `update:user:role`. Os endpoints de banimento, desbanimento e timeout retornam `403` quando falta `update:user:status`, para a própria conta e, no timeout, para conta já banida. Retirar o perfil do último Administrador geral ativo, bani-lo ou suspendê-lo retorna `409`. As operações retornam `404` quando o usuário alvo não existe e `400` quando a pesquisa ou os dados enviados são inválidos.
 
 ### `DELETE /api/v1/admin/users/{username}/photo`
 
@@ -222,7 +223,7 @@ Remove a foto de perfil do usuário. Exige `update:user:others`. A URL e o ident
 
 `DELETE /api/v1/admin/users/{username}/timeout` exige a mesma feature e remove a suspensão antes do prazo. Sessões encerradas não são reativadas. A suspensão temporária não altera `banned_at`; uma conta banida continua banida mesmo que a suspensão seja removida.
 
-`GET /api/v1/admin/users/{username}/timeout` exige `read:user:others` e confere, sem alterar nada, se banir ou suspender a conta deixaria o sistema sem administrador: responde `200` com `{ "allowed": true }`, `409` para o último administrador com todas as permissões protegidas ou `404`.
+`GET /api/v1/admin/users/{username}/timeout` exige `read:user:others` e confere, sem alterar nada, se banir ou suspender a conta deixaria o sistema sem administrador: responde `200` com `{ "allowed": true }`, `409` para o último Administrador geral ou `404`.
 
 ### `GET /api/v1/admin/audit/banned`
 
@@ -242,7 +243,7 @@ Exige `read:activation_token`. O identificador é o UUID enviado no link por e-m
 - Token de conta que já foi ativada resulta em `403`.
 - Em caso de sucesso, responde `200` com os dados do token de ativação, incluindo `used_at`.
 
-A ativação substitui as permissões iniciais da conta pelas de `ACTIVE_USER_FEATURES` (`configs/features.js`): sessão, dados próprios, coleção do Pokémon TCG Pocket e personagens.
+A ativação troca a permissão inicial da conta pelo perfil de acesso **Usuário** (veja [Perfis iniciais](../autenticacao.md#perfis-iniciais)): sessão, dados próprios, coleção do Pokémon TCG Pocket e personagens.
 
 ## Uso do site
 
@@ -408,7 +409,7 @@ A cada consulta, renova a sessão para mais 30 dias, reenvia o cookie e aplica c
 
 ## Administração de cadastros e certidões
 
-Os módulos abaixo seguem o mesmo padrão: features, cargos e valores venais devolvem a lista completa (são poucos registros), imóveis e certidões são [paginados](#listagens-paginadas), `201` na criação, `200` na consulta, edição e exclusão, e **exclusão lógica** (`deleted_at`). Toda resposta passa por `authorization.filterOutput`, que não expõe `deleted_at`. Erros de validação respondem `400`, registros inexistentes `404`.
+Os módulos abaixo seguem o mesmo padrão: features, perfis de acesso, cargos e valores venais devolvem a lista completa (são poucos registros), imóveis e certidões são [paginados](#listagens-paginadas), `201` na criação, `200` na consulta, edição e exclusão, e **exclusão lógica** (`deleted_at`). Toda resposta passa por `authorization.filterOutput`, que não expõe `deleted_at`. Erros de validação respondem `400`, registros inexistentes `404`.
 
 ### Listagens paginadas
 
@@ -424,7 +425,21 @@ Se a página pedida não existir mais, a API devolve a última e informa qual em
 
 ### Features (`/admin/features`)
 
-Gerencia o catálogo da tabela `features` (`name`, `label`, `group_name`, `description`, `is_self_removable`, `is_privileged`, `is_protected`). Features protegidas não podem ser alteradas ou excluídas, e `name` é único. No `POST`, `name`, `label`, `group_name` e `description` são obrigatórios. As features exigidas pelo próprio sistema (`REQUIRED_FEATURES`) não podem ser renomeadas nem excluídas.
+Só tem `GET`: devolve as features que a administração pode dar (`is_visible = true`), com `id`, `name`, `label`, `group_name`, `description`, `is_self_removable` e `is_privileged`. É a lista usada no editor de usuários e no de perfis de acesso. O catálogo muda só por migration (veja [Mudar o catálogo](../autenticacao.md#mudar-o-catálogo)).
+
+### Perfis de acesso (`/admin/roles`)
+
+Gerencia a tabela `roles`: `name` (até 50 caracteres, único sem diferenciar maiúsculas), `description` e `features` (nomes do catálogo). No `POST`, os três são obrigatórios; `features` pode ser uma lista vazia.
+
+```json
+{
+  "name": "Suporte",
+  "description": "Atende os usuários e acompanha o uso do site.",
+  "features": ["read:user:others", "read:usage"]
+}
+```
+
+`GET` devolve também `users_count`, a quantidade de contas com o perfil de acesso. `PATCH` altera só os campos enviados, e a mudança vale para todos que têm o perfil de acesso. `DELETE` retira o perfil de acesso das contas, que mantêm as features avulsas. `PATCH` e `DELETE` respondem `400` nos perfis do sistema (**Administrador geral** e **Usuário**), que só mudam por migration, e também se quem pede perderia uma feature que não pode retirar de si. As regras completas estão em [Perfis de acesso](../autenticacao.md#perfis-de-acesso).
 
 ### Cargos (`/admin/positions`)
 
@@ -456,8 +471,8 @@ As duas rotas exigem `create:markdown_conversion`. `GET /api/v1/markitdown/quota
 - A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.js`; não há verificação de vazamento em bases de senhas comprometidas.
 - No cadastro, o e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
 - Um JSON sintaticamente inválido pode ser rejeitado pelo parser de corpo do Next.js antes de chegar ao controller; nesse caso, a resposta `400` pode não usar o envelope JSON padronizado da API.
-- A feature `read:status` consta no catálogo e é usada nos testes, mas a rota de status não possui middleware `canRequest`; o acesso ao endpoint permanece público. A feature `read:status:all` controla apenas a inclusão da versão do banco.
-- A administração de features exige `update:user:features`; a edição de dados gerais continua exigindo `update:user:others`. O catálogo da tabela `features` alimenta a validação do backend e a interface de seleção.
+- A rota de status é pública. A feature `read:status:all` controla apenas a inclusão da versão do banco.
+- Dar features avulsas exige `update:user:features`, e dar um perfil de acesso, `update:user:role`; a edição de dados gerais continua exigindo `update:user:others`. As features ocultas (`is_visible = false`) não podem ser dadas; as que a conta já tem são mantidas.
 - Contas banidas não conseguem iniciar sessão; sessões existentes são expiradas no banimento. O desbanimento não restaura sessões anteriores.
 - `read:audit` permite consultar os eventos de banimento e desbanimento e o histórico de migrations aplicadas, sem conceder acesso às demais operações administrativas.
 
