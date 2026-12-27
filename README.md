@@ -68,7 +68,7 @@ O sistema de autorização é baseado em _features_, dadas uma a uma ou em conju
 | Framework      | Next.js 16 (Pages Router) e React 19                 |
 | Runtime        | Node.js 24                                           |
 | Interface      | React, CSS Modules e SWR                             |
-| Banco de dados | PostgreSQL 16 e cliente `pg`, sem ORM                |
+| Banco de dados | PostgreSQL 19 e cliente `pg`, sem ORM                |
 | Migrations     | `node-pg-migrate`                                    |
 | Senhas         | HMAC-SHA256 com pepper e `bcryptjs`                  |
 | API            | `next-connect` e `cookie`                            |
