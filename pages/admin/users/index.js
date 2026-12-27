@@ -278,6 +278,15 @@ function AdminUsersPage() {
                                   ? "Suspenso"
                                   : "Ativo"}
                             </span>
+                            {result.role && (
+                              <span className={styles.userRole}>
+                                <i
+                                  className="fas fa-user-tag"
+                                  aria-hidden="true"
+                                ></i>
+                                {result.role.name}
+                              </span>
+                            )}
                           </span>
                           <small>{result.email}</small>
                         </span>
@@ -307,6 +316,7 @@ function AdminUsersPage() {
                 canManageUserFeatures={user.features.includes(
                   "update:user:features",
                 )}
+                canManageUserRole={user.features.includes("update:user:role")}
                 onCancel={() => setSelectedUser(null)}
               />
             )}
