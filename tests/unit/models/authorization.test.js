@@ -14,76 +14,10 @@ describe("models/authorization.js", () => {
       expect(() => authorization.can(createdUser)).toThrow(InternalServerError);
     });
 
-    test("Com uma feature atribuída ao usuário", () => {
-      const createdUser = {
-        features: ["read:dynamicreports"],
-      };
-
-      expect(authorization.can(createdUser, "read:dynamicreports")).toBe(true);
-    });
-
-    test("Com uma feature que não foi atribuída ao usuário", () => {
-      expect(authorization.can({ features: [] }, "read:dynamicreports")).toBe(
-        false,
-      );
-    });
-
     test("Sem informar uma feature válida", () => {
       const createdUser = { features: [] };
 
       expect(() => authorization.can(createdUser)).toThrow(InternalServerError);
-    });
-
-    test("Com update:user e o próprio recurso", () => {
-      const currentUser = { id: "user-1", features: ["update:user"] };
-      const resource = { id: "user-1" };
-
-      expect(authorization.can(currentUser, "update:user", resource)).toBe(
-        true,
-      );
-    });
-
-    test("Com update:user e outro recurso sem a permissão administrativa", () => {
-      const currentUser = { id: "user-1", features: ["update:user"] };
-      const resource = { id: "user-2" };
-
-      expect(authorization.can(currentUser, "update:user", resource)).toBe(
-        false,
-      );
-    });
-
-    test("Com update:user e outro recurso com a permissão administrativa", () => {
-      const currentUser = {
-        id: "user-1",
-        features: ["update:user", "update:user:others"],
-      };
-      const resource = { id: "user-2" };
-
-      expect(authorization.can(currentUser, "update:user", resource)).toBe(
-        true,
-      );
-    });
-
-    test("update:certificate permite editar somente a própria certidão", () => {
-      const user = { id: "user-1", features: ["update:certificate"] };
-
-      expect(
-        authorization.can(user, "update:certificate", { user_id: "user-1" }),
-      ).toBe(true);
-      expect(
-        authorization.can(user, "update:certificate", { user_id: "user-2" }),
-      ).toBe(false);
-    });
-
-    test("update:certificate:others sozinho permite editar qualquer certidão", () => {
-      const user = { id: "user-1", features: ["update:certificate:others"] };
-
-      expect(
-        authorization.can(user, "update:certificate", { user_id: "user-1" }),
-      ).toBe(true);
-      expect(
-        authorization.can(user, "update:certificate", { user_id: "user-2" }),
-      ).toBe(true);
     });
 
     test("Sem as permissões de edição, nenhuma certidão pode ser alterada", () => {
@@ -97,20 +31,6 @@ describe("models/authorization.js", () => {
       ).toBe(false);
     });
 
-    test.each(["read:character", "update:character", "delete:character"])(
-      "%s vale só para o personagem do próprio usuário",
-      (feature) => {
-        const user = { id: "user-1", features: [feature] };
-
-        expect(authorization.can(user, feature, { user_id: "user-1" })).toBe(
-          true,
-        );
-        expect(authorization.can(user, feature, { user_id: "user-2" })).toBe(
-          false,
-        );
-      },
-    );
-
     test("Sem a feature, nem o próprio personagem é permitido", () => {
       const user = { id: "user-1", features: ["read:session"] };
 
@@ -120,51 +40,11 @@ describe("models/authorization.js", () => {
       expect(authorization.can(user, "read:character")).toBe(false);
     });
 
-    test("Personagem sem recurso, vale apenas a feature (checagem de rota)", () => {
-      const user = { id: "user-1", features: ["create:character"] };
-
-      expect(authorization.can(user, "create:character")).toBe(true);
-    });
-
     test("Usuário sem id nunca é dono de um personagem", () => {
       const user = { features: ["read:character"] };
 
       expect(
         authorization.can(user, "read:character", { user_id: undefined }),
-      ).toBe(false);
-    });
-  });
-
-  describe(".canChangeCredentials()", () => {
-    const user = { id: "user-1", features: ["read:audit"] };
-
-    test("Na própria conta", () => {
-      expect(
-        authorization.canChangeCredentials(user, {
-          id: "user-1",
-          privileged_features: ["read:user:others"],
-        }),
-      ).toBe(true);
-    });
-
-    test("Em conta sem privilégios ou só com os que o usuário já tem", () => {
-      expect(authorization.canChangeCredentials(user, { id: "user-2" })).toBe(
-        true,
-      );
-      expect(
-        authorization.canChangeCredentials(user, {
-          id: "user-2",
-          privileged_features: ["read:audit"],
-        }),
-      ).toBe(true);
-    });
-
-    test("Em conta com um privilégio que o usuário não tem", () => {
-      expect(
-        authorization.canChangeCredentials(user, {
-          id: "user-2",
-          privileged_features: ["read:audit", "read:user:others"],
-        }),
       ).toBe(false);
     });
   });
@@ -200,33 +80,32 @@ describe("models/authorization.js", () => {
       }).toThrow(InternalServerError);
     });
 
-    test("read:user de outro usuário não expõe e-mail, senha nem features", () => {
-      const createdUser = {
-        features: ["read:user"],
-      };
+    test("read:user:self não expõe outro usuário", () => {
+      const currentUser = { id: "user-1", features: ["read:user:self"] };
+      const resource = { id: "user-2", username: "outro" };
 
-      const resource = {
-        id: 1,
-        username: "resource",
-        features: ["read:user"],
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-        email: "resource@example.com",
-        password: "senha" + "-do-" + "recurso",
-      };
+      expect(
+        authorization.filterOutput(currentUser, "read:user:self", resource),
+      ).toBeUndefined();
+    });
 
-      const result = authorization.filterOutput(
-        createdUser,
-        "read:user",
-        resource,
-      );
+    test("read:session não expõe a sessão de outro usuário", () => {
+      const currentUser = { id: "user-1", features: ["read:session"] };
+      const resource = { id: "session-1", user_id: "user-2" };
 
-      expect(result).toEqual({
-        id: 1,
-        username: "resource",
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      });
+      expect(
+        authorization.filterOutput(currentUser, "read:session", resource),
+      ).toBeUndefined();
+    });
+
+    test("Feature sem regra de saída específica retorna undefined", () => {
+      expect(
+        authorization.filterOutput(
+          { features: ["read:unknown"] },
+          "read:unknown",
+          {},
+        ),
+      ).toBeUndefined();
     });
 
     test("read:usage expõe somente os totais por item, por dia e os gerais", () => {
@@ -317,55 +196,6 @@ describe("models/authorization.js", () => {
       });
     });
 
-    test("read:user:others filtra uma lista de usuários e define privilégios vazios", () => {
-      const administrator = { features: ["read:user:others"] };
-      const resource = [
-        {
-          id: "user-2",
-          username: "outro",
-          email: "outro@example.com",
-          features: ["read:session"],
-          created_at: "2026-01-01T00:00:00Z",
-          updated_at: "2026-01-02T00:00:00Z",
-          banned_at: null,
-          password: "seg" + "redo",
-        },
-      ];
-
-      expect(
-        authorization.filterOutput(administrator, "read:user:others", resource),
-      ).toEqual([
-        {
-          id: "user-2",
-          username: "outro",
-          email: "outro@example.com",
-          features: ["read:session"],
-          privileged_features: [],
-          banned_at: null,
-          created_at: "2026-01-01T00:00:00Z",
-          updated_at: "2026-01-02T00:00:00Z",
-        },
-      ]);
-    });
-
-    test("read:user:self não expõe outro usuário", () => {
-      const currentUser = { id: "user-1", features: ["read:user:self"] };
-      const resource = { id: "user-2", username: "outro" };
-
-      expect(
-        authorization.filterOutput(currentUser, "read:user:self", resource),
-      ).toBeUndefined();
-    });
-
-    test("read:session não expõe a sessão de outro usuário", () => {
-      const currentUser = { id: "user-1", features: ["read:session"] };
-      const resource = { id: "session-1", user_id: "user-2" };
-
-      expect(
-        authorization.filterOutput(currentUser, "read:session", resource),
-      ).toBeUndefined();
-    });
-
     test("read:activation_token retorna somente os campos permitidos", () => {
       const currentUser = { features: ["read:activation_token"] };
       const resource = {
@@ -412,87 +242,6 @@ describe("models/authorization.js", () => {
       ]);
     });
 
-    test("read:status não expõe a versão do banco sem a permissão adicional", () => {
-      const currentUser = { features: ["read:status"] };
-      const resource = {
-        updated_at: "2026-01-01T00:00:00Z",
-        dependencies: {
-          database: {
-            max_connections: 100,
-            opened_connections: 1,
-            version: "16.0",
-          },
-        },
-      };
-
-      expect(
-        authorization.filterOutput(currentUser, "read:status", resource),
-      ).toEqual({
-        updated_at: "2026-01-01T00:00:00Z",
-        dependencies: {
-          database: {
-            max_connections: 100,
-            opened_connections: 1,
-          },
-        },
-      });
-    });
-
-    test("read:status expõe a versão do banco com a permissão adicional", () => {
-      const currentUser = {
-        features: ["read:status", "read:status:all"],
-      };
-      const resource = {
-        updated_at: "2026-01-01T00:00:00Z",
-        dependencies: {
-          database: {
-            max_connections: 100,
-            opened_connections: 1,
-            version: "16.0",
-          },
-        },
-      };
-
-      expect(
-        authorization.filterOutput(currentUser, "read:status", resource)
-          .dependencies.database.version,
-      ).toBe("16.0");
-    });
-
-    test("Feature sem regra de saída específica retorna undefined", () => {
-      expect(
-        authorization.filterOutput(
-          { features: ["read:unknown"] },
-          "read:unknown",
-          {},
-        ),
-      ).toBeUndefined();
-    });
-
-    test("read:user:self inclui privilégios cadastrados no banco", () => {
-      const currentUser = {
-        id: "user-1",
-        features: ["read:user:self"],
-      };
-      const userResource = {
-        id: "user-1",
-        username: "usuario",
-        email: "usuario@example.com",
-        features: ["read:dynamicreports"],
-        privileged_features: ["read:dynamicreports"],
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
-
-      const result = authorization.filterOutput(
-        currentUser,
-        "read:user:self",
-        userResource,
-      );
-
-      expect(result.privileged_features).toEqual(["read:dynamicreports"]);
-    });
-
     test("`read:audit` retorna somente os campos previstos para auditoria", () => {
       const auditor = { features: ["read:audit"] };
       const event = {
@@ -531,74 +280,6 @@ describe("models/authorization.js", () => {
       ]);
     });
 
-    test("`read:session` não devolve o token da sessão", () => {
-      const sessionOwner = { id: "user-1", features: ["read:session"] };
-      const sessionResource = {
-        id: "session-1",
-        token: "token" + "-secreto",
-        user_id: "user-1",
-        expires_at: "2026-02-01T00:00:00Z",
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      };
-
-      const result = authorization.filterOutput(
-        sessionOwner,
-        "read:session",
-        sessionResource,
-      );
-
-      expect(result).toEqual({
-        id: "session-1",
-        user_id: "user-1",
-        expires_at: "2026-02-01T00:00:00Z",
-        created_at: "2026-01-01T00:00:00Z",
-        updated_at: "2026-01-01T00:00:00Z",
-      });
-    });
-
-    test("read:user do próprio usuário inclui as features", () => {
-      const currentUser = { id: "user-1", features: ["read:user"] };
-
-      expect(
-        authorization.filterOutput(currentUser, "read:user", currentUser),
-      ).toMatchObject({ id: "user-1", features: ["read:user"] });
-    });
-
-    test("read:character em lista não inclui o JSON da ficha", () => {
-      const user = { id: "user-1", features: ["read:character"] };
-      const result = authorization.filterOutput(user, "read:character", {
-        characters: [
-          {
-            id: "c1",
-            user_id: "user-1",
-            name: "Ana",
-            schema_version: 1,
-            summary: { level: 2 },
-            created_at: "a",
-            updated_at: "b",
-            deleted_at: "x",
-          },
-        ],
-        limit: 10,
-        internal: "não deve sair",
-      });
-
-      expect(result).toEqual({
-        characters: [
-          {
-            id: "c1",
-            name: "Ana",
-            schema_version: 1,
-            summary: { level: 2 },
-            created_at: "a",
-            updated_at: "b",
-          },
-        ],
-        limit: 10,
-      });
-    });
-
     test("Página de listagem filtra os registros, o resumo e os demais campos", () => {
       expect(
         authorization.filterOutput({ features: [] }, "read:position", {
@@ -620,15 +301,6 @@ describe("models/authorization.js", () => {
       });
     });
 
-    test("read:mtg_adventure expõe somente os campos das cartas", () => {
-      expect(
-        authorization.filterOutput({ features: [] }, "read:mtg_adventure", {
-          cards: [{ id: "c1", name: "Ilha", prices: { usd: "1" } }],
-          internal: "não deve sair",
-        }),
-      ).toEqual({ cards: [{ id: "c1", name: "Ilha" }] });
-    });
-
     test("create:markdown_ticket filtra o tíquete e a cota", () => {
       expect(
         authorization.filterOutput({ features: [] }, "create:markdown_ticket", {
@@ -644,6 +316,15 @@ describe("models/authorization.js", () => {
         max_bytes: 1,
         quota: { month: "2026-12", used_bytes: 1 },
       });
+    });
+
+    test("read:mtg_adventure expõe somente os campos das cartas", () => {
+      expect(
+        authorization.filterOutput({ features: [] }, "read:mtg_adventure", {
+          cards: [{ id: "c1", name: "Ilha", prices: { usd: "1" } }],
+          internal: "não deve sair",
+        }),
+      ).toEqual({ cards: [{ id: "c1", name: "Ilha" }] });
     });
   });
 

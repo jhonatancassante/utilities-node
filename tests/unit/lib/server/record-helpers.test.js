@@ -1,6 +1,5 @@
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
+import { ValidationError } from "@/infra/errors.js";
 import {
-  assertRecordId,
   isUuid,
   softDeleteMany,
   translateUniqueViolation,
@@ -27,28 +26,6 @@ describe("lib/server/record-helpers.js", () => {
       " " + VALID_ID,
     ])("Rejeita valor inválido: %p", (value) => {
       expect(isUuid(value)).toBe(false);
-    });
-  });
-
-  describe(".assertRecordId()", () => {
-    const options = { message: "Não encontrado.", action: "Verifique o ID." };
-
-    test("Não lança erro para UUID válido", () => {
-      expect(() => assertRecordId(VALID_ID, options)).not.toThrow();
-    });
-
-    test("Lança NotFoundError com a mensagem informada para ID inválido", () => {
-      const error = (() => {
-        try {
-          assertRecordId("nao-e-uuid", options);
-        } catch (thrown) {
-          return thrown;
-        }
-      })();
-
-      expect(error).toBeInstanceOf(NotFoundError);
-      expect(error.message).toBe("Não encontrado.");
-      expect(error.action).toBe("Verifique o ID.");
     });
   });
 

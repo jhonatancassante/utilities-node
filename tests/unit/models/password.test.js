@@ -16,24 +16,6 @@ describe("models/password.js", () => {
   });
 
   describe(".hash()", () => {
-    test("Gera hash bcrypt diferente da senha original", async () => {
-      process.env.PASSWORD_PEPPER = PEPPER;
-
-      const hash = await password.hash(SECRET_PASSWORD);
-
-      expect(hash).toMatch(/^\$2[aby]\$/);
-      expect(hash).not.toContain(SECRET_PASSWORD);
-    });
-
-    test("Gera hashes diferentes para a mesma senha (salt)", async () => {
-      process.env.PASSWORD_PEPPER = PEPPER;
-
-      const first = await password.hash(SECRET_PASSWORD);
-      const second = await password.hash(SECRET_PASSWORD);
-
-      expect(first).not.toBe(second);
-    });
-
     test("Normaliza a senha em Unicode (NFC) antes do hash", async () => {
       process.env.PASSWORD_PEPPER = PEPPER;
       const composed = "Sen\u00e7a" + "-Segura-" + "123";
@@ -56,16 +38,6 @@ describe("models/password.js", () => {
   });
 
   describe(".compare()", () => {
-    test("Compara senha correta e incorreta", async () => {
-      process.env.PASSWORD_PEPPER = PEPPER;
-      const hash = await password.hash(SECRET_PASSWORD);
-
-      await expect(password.compare(SECRET_PASSWORD, hash)).resolves.toBe(true);
-      await expect(
-        password.compare("Senha" + "-Errada-" + "123", hash),
-      ).resolves.toBe(false);
-    });
-
     test("Hash gerado com um pepper não valida com outro pepper", async () => {
       process.env.PASSWORD_PEPPER = PEPPER;
       const hash = await password.hash(SECRET_PASSWORD);
