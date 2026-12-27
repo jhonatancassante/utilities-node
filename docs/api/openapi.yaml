@@ -104,7 +104,7 @@ paths:
                     updated_at: "2026-11-16T13:06:00.000Z"
                     dependencies:
                       database:
-                        version: "16.0"
+                        version: "19.0"
                         max_connections: 100
                         opened_connections: 1
         "405":

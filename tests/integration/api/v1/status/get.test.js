@@ -1,6 +1,7 @@
 import { jest } from "@jest/globals";
 
 import orchestrator from "tests/orchestrator.js";
+import database from "@/infra/database.js";
 import session from "@/models/session.js";
 
 beforeAll(async () => {
@@ -129,7 +130,10 @@ describe("GET /api/v1/status", () => {
 
       expect(responseBody.dependencies.database.max_connections).toEqual(100);
       expectPooledConnections(responseBody);
-      expect(responseBody.dependencies.database.version).toEqual("16.0");
+      const versionResult = await database.query("SHOW server_version;");
+      expect(responseBody.dependencies.database.version).toEqual(
+        versionResult.rows[0].server_version,
+      );
     });
 
     test("Com uma sessão expirada", async () => {
