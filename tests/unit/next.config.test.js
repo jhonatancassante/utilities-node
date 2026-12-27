@@ -1,6 +1,45 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import nextConfig from "@/next.config.js";
 
 describe("next.config.js", () => {
+  describe(".redirects()", () => {
+    test.each([
+      ["/cadastro", "/signup", "app/signup/page.js"],
+      [
+        "/cadastro/ativar/:token_id",
+        "/signup/activate/:token_id",
+        "app/signup/activate/[token_id]/page.js",
+      ],
+      ["/perfil", "/profile", "app/profile/page.js"],
+      [
+        "/perfil/confirmar-email/:token_id",
+        "/profile/confirm-email/:token_id",
+        "app/profile/confirm-email/[token_id]/page.js",
+      ],
+      [
+        "/diario-oficial/edicao-0012026",
+        "/official-gazette/edition-0012026",
+        "app/official-gazette/edition-0012026/page.js",
+      ],
+      [
+        "/diario-oficial/edicao-0012026/:file",
+        "/official-gazette/edition-0012026/:file",
+        "public/official-gazette/edition-0012026/diario-oficial-edicao-0012026.pdf",
+      ],
+    ])("%s leva a %s, que existe", async (source, destination, file) => {
+      const redirects = await nextConfig.redirects();
+
+      expect(redirects).toContainEqual({
+        source,
+        destination,
+        permanent: true,
+      });
+      expect(fs.existsSync(path.join(process.cwd(), file))).toBe(true);
+    });
+  });
+
   describe(".headers()", () => {
     const originalNodeEnv = process.env.NODE_ENV;
     const originalMarkitdownUrl = process.env.NEXT_PUBLIC_MARKITDOWN_API_URL;

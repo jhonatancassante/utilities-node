@@ -1,0 +1,108 @@
+.card {
+  max-width: 1320px;
+}
+.header {
+  margin-bottom: 28px;
+  text-align: center;
+}
+.header h1 {
+  margin: 0 0 10px;
+  color: var(--text-primary);
+  font-size: var(--fs-32);
+}
+.header p {
+  max-width: 760px;
+  margin: 0 auto;
+  color: var(--text-secondary);
+  font-size: var(--fs-14);
+  line-height: 1.6;
+}
+.feedback {
+  margin: 14px 0;
+}
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.toolbarFilters {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-width: 0;
+  flex: 1;
+}
+.searchField {
+  width: 100%;
+  max-width: 420px;
+  min-width: 220px;
+}
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-left: auto;
+}
+.linkButton {
+  min-height: 44px;
+  padding: 11px 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--fs-14);
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: filter var(--transition-fast);
+}
+.linkButton:hover {
+  filter: brightness(1.08);
+}
+@media (max-width: 768px) {
+  .toolbar,
+  .toolbarFilters {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .searchField {
+    max-width: none;
+  }
+  .filterField {
+    width: 100%;
+  }
+  .toolbarActions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .toolbarActions button {
+    flex: 1;
+  }
+}
+
+.filterField {
+  width: 130px;
+  flex-shrink: 0;
+}
+.switchField {
+  display: grid;
+  gap: 7px;
+  min-width: 105px;
+}
+@media (max-width: 768px) {
+  .filterField {
+    width: 100%;
+  }
+  .switchField {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
