@@ -70,7 +70,7 @@ Sempre que possível, reutilize:
 - `@/styles/shared.module.css` para classes comuns de formulário, mensagens de erro e caixas informativas.
 - `@/components/ToolPage` para manter o padrão visual e estrutural das páginas.
 - `@/components/FileDropzone` para o envio de arquivos por clique ou arrastar e soltar.
-- `@/components/StatusMessage` para mensagens de andamento, sucesso e erro.
+- `@/components/StatusMessage` para mensagens de andamento, sucesso e erro. Por padrão elas somem sozinhas; use `type="inline-error"` para o que precisa continuar na tela, como um erro do arquivo enviado ou um serviço fora do ar.
 - `@/components/WarningList` para avisos em destaque amarelo com uma lista rolável de itens, usada quando a operação foi concluída, mas com ressalvas.
 - `@/components/HelpToggle` para a caixa informativa "Como funciona?".
 - `@/lib/client/files.js` para `getFormattedTimestamp` e `downloadBlob` (download de arquivos gerados no navegador).

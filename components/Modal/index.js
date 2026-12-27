@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 
 import useDialogFocus from "@/hooks/use-dialog-focus.js";
 import styles from "./index.module.css";
@@ -13,6 +13,7 @@ function Modal({
   showCloseButton = true,
 }) {
   const dialogRef = useRef(null);
+  const titleId = useId();
 
   useDialogFocus(dialogRef);
 
@@ -22,7 +23,13 @@ function Modal({
     }
 
     function handleKeyDown(event) {
-      if (event.key === "Escape") {
+      // Um diálogo aberto por cima (o recorte da foto) trata o próprio Escape.
+      const targetDialog = event.target?.closest?.("[role='dialog']");
+
+      if (
+        event.key === "Escape" &&
+        (!targetDialog || targetDialog === dialogRef.current)
+      ) {
         onClose();
       }
     }
@@ -46,10 +53,10 @@ function Modal({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="modal-title"
+        aria-labelledby={titleId}
       >
         <header className={styles.header}>
-          <h2 id="modal-title">{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           {showCloseButton && (
             <button type="button" onClick={onClose} aria-label="Fechar modal">
               <i className="fas fa-times" aria-hidden="true"></i>

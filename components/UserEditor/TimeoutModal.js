@@ -63,7 +63,7 @@ function TimeoutModal({ user, onClose, onChanged }) {
     if (Number.isNaN(expiresAt.getTime()) || expiresAt <= new Date()) {
       setFeedback({
         type: "error",
-        message: "Informe uma data e hora futuras para o timeout.",
+        message: "Informe uma data e hora futuras para a suspensão.",
       });
       return;
     }

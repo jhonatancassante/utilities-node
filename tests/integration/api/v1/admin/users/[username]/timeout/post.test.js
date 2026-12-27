@@ -202,7 +202,7 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
 
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "A data e hora do timeout devem ser válidas e futuras.",
+        message: "A data e hora da suspensão devem ser válidas e futuras.",
         action: "Informe uma data e hora posteriores ao momento atual.",
         status_code: 400,
       });
@@ -232,7 +232,7 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
 
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "Informe a data e hora de término do timeout.",
+        message: "Informe a data e hora de término da suspensão.",
         action: "Envie timeout_until como uma data/hora ISO 8601 futura.",
         status_code: 400,
       });
@@ -260,7 +260,7 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
       expect(responseBody).toEqual({
         name: "ForbiddenError",
         message:
-          "Não é permitido aplicar ou remover timeout da própria conta administrativa.",
+          "Não é permitido aplicar ou remover a suspensão da própria conta administrativa.",
         action: "Selecione outro usuário para realizar esta operação.",
         status_code: 403,
       });
@@ -293,8 +293,7 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
 
       expect(responseBody).toEqual({
         name: "ForbiddenError",
-        message:
-          "Não é possível aplicar timeout a uma conta que já está banida.",
+        message: "Não é possível suspender uma conta que já está banida.",
         action: "Remova o banimento antes de aplicar uma suspensão temporária.",
         status_code: 403,
       });

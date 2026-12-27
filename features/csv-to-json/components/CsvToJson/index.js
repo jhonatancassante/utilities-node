@@ -210,7 +210,9 @@ function CsvToJson() {
         onFiles={handleFiles}
       />
 
-      <StatusMessage type="error">{displayedError}</StatusMessage>
+      {displayedError && (
+        <StatusMessage type="inline-error">{displayedError}</StatusMessage>
+      )}
 
       {rawLines.length > 0 && (
         <section

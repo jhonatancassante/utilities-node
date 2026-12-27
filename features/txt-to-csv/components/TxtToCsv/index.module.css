@@ -41,6 +41,10 @@
   text-align: left;
 }
 
+.result > [role="alert"] {
+  margin-bottom: 12px;
+}
+
 .stats {
   margin: 0 0 12px;
   color: var(--text-secondary);

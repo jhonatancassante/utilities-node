@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 const FOCUSABLE = [
   "a[href]",
@@ -21,6 +21,18 @@ function getFocusable(container) {
 // a quem o abriu. `onEscape` é opcional; um Escape que já foi tratado por um
 // campo interno (por exemplo, uma lista aberta) não chega a ele.
 export default function useDialogFocus(dialogRef, { onEscape } = {}) {
+  // Lido no momento do evento: mudar de função não reinicia o foco do diálogo.
+  const handleEscape = useEffectEvent((event) => {
+    const hasOpenPopup = dialogRef.current.querySelector(
+      "[aria-expanded='true']",
+    );
+
+    if (onEscape && !event.defaultPrevented && !hasOpenPopup) {
+      event.preventDefault();
+      onEscape();
+    }
+  });
+
   useEffect(() => {
     const dialog = dialogRef.current;
     const opener = document.activeElement;
@@ -43,15 +55,7 @@ export default function useDialogFocus(dialogRef, { onEscape } = {}) {
       }
 
       if (event.key === "Escape") {
-        const hasOpenPopup = dialogRef.current.querySelector(
-          "[aria-expanded='true']",
-        );
-
-        if (onEscape && !event.defaultPrevented && !hasOpenPopup) {
-          event.preventDefault();
-          onEscape();
-        }
-
+        handleEscape(event);
         return;
       }
 
@@ -92,8 +96,5 @@ export default function useDialogFocus(dialogRef, { onEscape } = {}) {
         opener.focus({ preventScroll: true });
       }
     };
-    // `onEscape` é lido no momento do evento; mudar de função não deve
-    // reiniciar o foco do diálogo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dialogRef]);
 }

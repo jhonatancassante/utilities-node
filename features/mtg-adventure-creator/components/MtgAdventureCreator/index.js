@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import useSWRMutation from "swr/mutation";
 import Image from "next/image";
 import { ADVENTURE_SLOTS } from "@/features/mtg-adventure-creator/lib/scryfall.js";
+import useDialogFocus from "@/hooks/use-dialog-focus.js";
 import styles from "./index.module.css";
 
 const fetcher = async (url) => {
@@ -79,21 +80,67 @@ function AdventureCard({ card, slot, index, onSelect }) {
   );
 }
 
+function EnlargedCard({ card, onClose }) {
+  const [imageStatus, setImageStatus] = useState("loading");
+  const dialogRef = useRef(null);
+
+  useDialogFocus(dialogRef, { onEscape: onClose });
+
+  return (
+    <div className={styles.imageModal} role="presentation" onClick={onClose}>
+      <div
+        className={styles.imageModalContent}
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Carta ampliada: ${card.name}`}
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          className={styles.imageModalClose}
+          onClick={onClose}
+          aria-label="Fechar visualização da carta"
+        >
+          <i className="fas fa-times" aria-hidden="true"></i>
+        </button>
+        {imageStatus === "loading" && (
+          <div className={styles.imageModalLoading} role="status">
+            <span className={styles.cardImageLoader}></span>
+            <span>Carregando ampliação...</span>
+          </div>
+        )}
+        {imageStatus === "error" && (
+          <div className={styles.imageModalError} role="alert">
+            <i className="fas fa-image" aria-hidden="true"></i>
+            <span>Não foi possível carregar a imagem ampliada.</span>
+          </div>
+        )}
+        <Image
+          className={`${styles.imageModalImage} ${imageStatus === "loaded" ? styles.imageModalImageLoaded : ""}`}
+          src={card.expandedImage}
+          alt={`Carta ${card.name}, ${card.typeLine}`}
+          width={488}
+          height={680}
+          unoptimized
+          priority
+          onLoad={() => setImageStatus("loaded")}
+          onError={() => setImageStatus("error")}
+        />
+      </div>
+    </div>
+  );
+}
+
 function MtgAdventureCreator() {
   const [selectedCard, setSelectedCard] = useState(null);
-  const [selectedCardImageStatus, setSelectedCardImageStatus] =
-    useState("loading");
   const [cards, setCards] = useState([]);
   const {
     error,
     isMutating,
     trigger: generateAdventure,
   } = useSWRMutation("/api/v1/entertainment/mtg-adventure", fetcher);
-
-  function handleSelectCard(card) {
-    setSelectedCardImageStatus("loading");
-    setSelectedCard(card);
-  }
 
   async function handleGenerateAdventure() {
     setCards([]);
@@ -106,21 +153,6 @@ function MtgAdventureCreator() {
       // O erro é apresentado pelo estado de erro do SWR.
     }
   }
-
-  useEffect(() => {
-    if (!selectedCard) {
-      return undefined;
-    }
-
-    function handleKeyDown(event) {
-      if (event.key === "Escape") {
-        setSelectedCard(null);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [selectedCard]);
 
   return (
     <main id="conteudo" tabIndex={-1} className={styles.main}>
@@ -230,7 +262,7 @@ function MtgAdventureCreator() {
                   card={card}
                   slot={slot}
                   index={index}
-                  onSelect={handleSelectCard}
+                  onSelect={setSelectedCard}
                 />
               );
             })}
@@ -239,51 +271,10 @@ function MtgAdventureCreator() {
       )}
 
       {selectedCard && (
-        <div
-          className={styles.imageModal}
-          role="presentation"
-          onClick={() => setSelectedCard(null)}
-        >
-          <div
-            className={styles.imageModalContent}
-            role="dialog"
-            aria-modal="true"
-            aria-label={`Carta ampliada: ${selectedCard.name}`}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              className={styles.imageModalClose}
-              onClick={() => setSelectedCard(null)}
-              aria-label="Fechar visualização da carta"
-            >
-              <i className="fas fa-times" aria-hidden="true"></i>
-            </button>
-            {selectedCardImageStatus === "loading" && (
-              <div className={styles.imageModalLoading} role="status">
-                <span className={styles.cardImageLoader}></span>
-                <span>Carregando ampliação...</span>
-              </div>
-            )}
-            {selectedCardImageStatus === "error" && (
-              <div className={styles.imageModalError} role="alert">
-                <i className="fas fa-image" aria-hidden="true"></i>
-                <span>Não foi possível carregar a imagem ampliada.</span>
-              </div>
-            )}
-            <Image
-              className={`${styles.imageModalImage} ${selectedCardImageStatus === "loaded" ? styles.imageModalImageLoaded : ""}`}
-              src={selectedCard.expandedImage}
-              alt={`Carta ${selectedCard.name}, ${selectedCard.typeLine}`}
-              width={488}
-              height={680}
-              unoptimized
-              priority
-              onLoad={() => setSelectedCardImageStatus("loaded")}
-              onError={() => setSelectedCardImageStatus("error")}
-            />
-          </div>
-        </div>
+        <EnlargedCard
+          card={selectedCard}
+          onClose={() => setSelectedCard(null)}
+        />
       )}
 
       <footer className={styles.attribution}>
