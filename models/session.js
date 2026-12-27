@@ -6,7 +6,7 @@ import {
   UnauthorizedError,
 } from "@/infra/errors.js";
 
-const EXPIRATION_IN_MILLISECONDS = 30 * 24 * 60 * 60 * 1000; // 30 DIAS
+const EXPIRATION_IN_MILLISECONDS = 30 * 24 * 60 * 60 * 1000; // 30 dias
 
 // O banco guarda só o hash: quem ler a tabela não consegue usar as sessões.
 function hashToken(token) {
@@ -19,12 +19,44 @@ async function create(userId) {
   const expiresAt = getExpiresAt();
 
   return database.transaction(async (client) => {
-    const userResults = await client.query({
-      text: "SELECT banned_at, timeout_until > NOW() AS timeout_active FROM users WHERE id = $1 FOR UPDATE;",
+    const userFound = await runSelectQuery(client, userId);
+
+    if (userFound.banned_at) {
+      throw new BannedUserError({});
+    }
+
+    if (userFound.timeout_active) {
+      throw new TimedOutUserError({});
+    }
+
+    // Limpeza das sessões vencidas (inclusive as encerradas no logout).
+    await runDeleteQuery(client, userId);
+    const newSession = await runInsertQuery(
+      client,
+      hashToken(token),
+      userId,
+      expiresAt,
+    );
+
+    return { ...newSession, token };
+  });
+
+  async function runSelectQuery(client, userId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          banned_at,
+          timeout_until > NOW() AS timeout_active
+        FROM
+          users
+        WHERE
+          id = $1
+        FOR UPDATE
+      ;`,
       values: [userId],
     });
 
-    if (userResults.rowCount === 0) {
+    if (results.rowCount === 0) {
       throw new UnauthorizedError({
         message: "Não foi possível autenticar seu usuário no sistema.",
         action:
@@ -32,20 +64,23 @@ async function create(userId) {
       });
     }
 
-    if (userResults.rows[0].banned_at) {
-      throw new BannedUserError({});
-    }
+    return results.rows[0];
+  }
 
-    if (userResults.rows[0].timeout_active) {
-      throw new TimedOutUserError({});
-    }
-
-    // Limpeza das sessões vencidas (inclusive as encerradas no logout).
+  async function runDeleteQuery(client, userId) {
     await client.query({
-      text: "DELETE FROM sessions WHERE user_id = $1 AND expires_at < NOW() - interval '30 days';",
+      text: `
+        DELETE FROM
+          sessions
+        WHERE
+          user_id = $1
+          AND expires_at < NOW() - interval '30 days'
+      ;`,
       values: [userId],
     });
+  }
 
+  async function runInsertQuery(client, tokenHash, userId, expiresAt) {
     const results = await client.query({
       text: `
         INSERT INTO
@@ -54,12 +89,12 @@ async function create(userId) {
           ($1, $2, $3)
         RETURNING
           *
-        ;`,
-      values: [hashToken(token), userId, expiresAt],
+      ;`,
+      values: [tokenHash, userId, expiresAt],
     });
 
-    return { ...results.rows[0], token };
-  });
+    return results.rows[0];
+  }
 }
 
 async function findOneValidByToken(sessionToken) {
@@ -74,15 +109,17 @@ async function findOneValidByToken(sessionToken) {
           sessions.*
         FROM
           sessions
-        INNER JOIN
-          users
-          ON users.id = sessions.user_id
+          INNER JOIN users ON users.id = sessions.user_id
         WHERE
           sessions.token = $1
           AND sessions.expires_at > NOW()
           AND users.banned_at IS NULL
-          AND (users.timeout_until IS NULL OR users.timeout_until <= NOW())
-        LIMIT 1
+          AND (
+            users.timeout_until IS NULL
+            OR users.timeout_until <= NOW()
+          )
+        LIMIT
+          1
       ;`,
       values: [hashToken(sessionToken)],
     });
@@ -102,34 +139,46 @@ async function renew(sessionId) {
   const expiresAt = getExpiresAt();
 
   return database.transaction(async (client) => {
-    const userResults = await client.query({
-      text: `
-        SELECT
-          users.banned_at,
-          users.timeout_until > NOW() AS timeout_active
-        FROM
-          sessions
-        INNER JOIN
-          users
-          ON users.id = sessions.user_id
-        WHERE
-          sessions.id = $1
-        FOR UPDATE OF users
-      ;`,
-      values: [sessionId],
-    });
+    const sessionOwner = await runSelectQuery(client, sessionId);
 
-    if (
-      userResults.rowCount === 0 ||
-      userResults.rows[0].banned_at ||
-      userResults.rows[0].timeout_active
-    ) {
+    const canRenew =
+      sessionOwner && !sessionOwner.banned_at && !sessionOwner.timeout_active;
+    const renewedSession =
+      canRenew && (await runUpdateQuery(client, sessionId, expiresAt));
+
+    if (!renewedSession) {
       throw new UnauthorizedError({
         message: "Usuário não possui sessão ativa.",
         action: "Verifique se este usuário está logado e tente novamente.",
       });
     }
 
+    return renewedSession;
+  });
+
+  async function runSelectQuery(client, sessionId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          users.banned_at,
+          users.timeout_until > NOW() AS timeout_active
+        FROM
+          sessions
+          INNER JOIN users ON users.id = sessions.user_id
+        WHERE
+          sessions.id = $1
+        FOR UPDATE OF
+          users
+      ;`,
+      values: [sessionId],
+    });
+
+    return results.rows[0];
+  }
+
+  // Sair ou trocar a senha enquanto isto espera a trava da conta vence a sessão:
+  // ela não pode voltar a valer.
+  async function runUpdateQuery(client, sessionId, expiresAt) {
     const results = await client.query({
       text: `
         UPDATE
@@ -139,6 +188,7 @@ async function renew(sessionId) {
           updated_at = timezone('utc', now())
         WHERE
           id = $1
+          AND expires_at > NOW()
         RETURNING
           *
       ;`,
@@ -146,7 +196,7 @@ async function renew(sessionId) {
     });
 
     return results.rows[0];
-  });
+  }
 }
 
 async function expireById(sessionId) {
@@ -176,44 +226,62 @@ async function expireById(sessionId) {
 // Links e códigos já enviados (troca de e-mail, senha e login) deixam de valer
 // quando o e-mail ou a senha muda: podem estar com quem perdeu o acesso.
 async function cancelPendingLinks(userId, client) {
-  await client.query({
-    text: `
-      WITH canceled_email_changes AS (
-        DELETE FROM user_email_change_tokens WHERE user_id = $1
-      ), canceled_login_codes AS (
-        DELETE FROM login_codes WHERE user_id = $1
-      )
-      UPDATE
-        user_password_reset_tokens
-      SET
-        used_at = timezone('utc', now()),
-        updated_at = timezone('utc', now())
-      WHERE
-        user_id = $1
-        AND used_at IS NULL
-    ;`,
-    values: [userId],
-  });
+  await runUpdateQuery(client, userId);
+
+  async function runUpdateQuery(client, userId) {
+    await client.query({
+      text: `
+        WITH
+          canceled_email_changes AS (
+            DELETE FROM
+              user_email_change_tokens
+            WHERE
+              user_id = $1
+          ),
+          canceled_login_codes AS (
+            DELETE FROM
+              login_codes
+            WHERE
+              user_id = $1
+          )
+        UPDATE
+          user_password_reset_tokens
+        SET
+          used_at = timezone('utc', now()),
+          updated_at = timezone('utc', now())
+        WHERE
+          user_id = $1
+          AND used_at IS NULL
+      ;`,
+      values: [userId],
+    });
+  }
 }
 
 async function expireAllByUserId(userId, client = database) {
-  const results = await client.query({
-    text: `
-      UPDATE
-        sessions
-      SET
-        expires_at = expires_at - interval '1 year',
-        updated_at = timezone('utc', now())
-      WHERE
-        user_id = $1
-      RETURNING
-        id
-    ;`,
-    values: [userId],
-  });
+  const expiredSessions = await runUpdateQuery(client, userId);
   await cancelPendingLinks(userId, client);
 
-  return results.rows;
+  return expiredSessions;
+
+  async function runUpdateQuery(client, userId) {
+    const results = await client.query({
+      text: `
+        UPDATE
+          sessions
+        SET
+          expires_at = expires_at - interval '1 year',
+          updated_at = timezone('utc', now())
+        WHERE
+          user_id = $1
+        RETURNING
+          id
+      ;`,
+      values: [userId],
+    });
+
+    return results.rows;
+  }
 }
 
 function getExpiresAt() {

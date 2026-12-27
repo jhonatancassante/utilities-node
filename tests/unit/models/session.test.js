@@ -174,8 +174,8 @@ describe("models/session.js", () => {
       await session.expireAllByUserId("user-1", client);
 
       const [query] = client.query.mock.calls[1];
-      expect(query.text).toContain("DELETE FROM user_email_change_tokens");
-      expect(query.text).toContain("DELETE FROM login_codes");
+      expect(query.text).toMatch(/DELETE FROM\s+user_email_change_tokens/);
+      expect(query.text).toMatch(/DELETE FROM\s+login_codes/);
       expect(query.text).toContain("user_password_reset_tokens");
       expect(query.values).toEqual(["user-1"]);
     });
