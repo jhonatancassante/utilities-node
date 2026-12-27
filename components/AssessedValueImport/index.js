@@ -143,7 +143,10 @@ function AssessedValueImport({ onFeedback, onImported }) {
           <select
             className={shared.input}
             value={encoding}
-            onChange={(event) => setEncoding(event.target.value)}
+            onChange={(event) => {
+              setEncoding(event.target.value);
+              setPreview(null);
+            }}
           >
             <option value="UTF-8">UTF-8</option>
             <option value="windows-1252">Windows-1252</option>
@@ -155,7 +158,10 @@ function AssessedValueImport({ onFeedback, onImported }) {
           <select
             className={shared.input}
             value={delimiter}
-            onChange={(event) => setDelimiter(event.target.value)}
+            onChange={(event) => {
+              setDelimiter(event.target.value);
+              setPreview(null);
+            }}
           >
             <option value=";">Ponto e vírgula (;)</option>
             <option value=",">Vírgula (,)</option>

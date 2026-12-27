@@ -9,7 +9,7 @@ export default controller.createController(
     POST: [
       controller.canRequest("update:user:status"),
       controller.requireJsonObjectBody({
-        message: "Informe a data e hora de término do timeout.",
+        message: "Informe a data e hora de término da suspensão.",
         action: "Envie timeout_until como uma data/hora ISO 8601 futura.",
       }),
       postHandler,
@@ -35,7 +35,7 @@ async function getHandler(request, response) {
 async function postHandler(request, response) {
   if (typeof request.body.timeout_until !== "string") {
     throw new ValidationError({
-      message: "Informe a data e hora de término do timeout.",
+      message: "Informe a data e hora de término da suspensão.",
       action: "Envie timeout_until como uma data/hora ISO 8601 futura.",
     });
   }

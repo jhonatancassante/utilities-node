@@ -4,6 +4,11 @@
   min-width: 0;
 }
 
+/* Mensagem que fica na tela (erro do arquivo ou serviço fora do ar). */
+.converter > [role="alert"] {
+  margin: var(--space-4) 0;
+}
+
 .limitHint {
   margin: 8px 0 0;
   color: var(--text-secondary);

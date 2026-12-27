@@ -52,8 +52,6 @@ function TxtToCsv() {
     });
   }, [parsed, separator, dateOnly, decimalDot]);
 
-  const displayedError = fileError;
-
   async function handleFiles(files) {
     const file = files[0];
 
@@ -129,7 +127,9 @@ function TxtToCsv() {
         onFiles={handleFiles}
       />
 
-      <StatusMessage type="error">{displayedError}</StatusMessage>
+      {fileError && (
+        <StatusMessage type="inline-error">{fileError}</StatusMessage>
+      )}
 
       <section
         className={converter.configPanel}
@@ -188,7 +188,7 @@ function TxtToCsv() {
           </p>
 
           {parsed.misaligned > 0 && (
-            <StatusMessage type="error">
+            <StatusMessage type="inline-error">
               {parsed.misaligned} linha(s) têm texto cruzando o limite de uma
               coluna. Confira a prévia: o arquivo pode não ser de largura fixa
               exata.

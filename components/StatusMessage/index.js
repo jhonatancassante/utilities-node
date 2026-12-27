@@ -91,25 +91,27 @@ function StatusMessage({
       type,
     );
 
+  if (isToast && !children && lastToastKey !== null) {
+    // Mensagem limpa: a mesma mensagem pode aparecer de novo depois.
+    setLastToastKey(null);
+  }
+
   if (isToast && children && messageKey !== lastToastKey) {
     setLastToastKey(messageKey);
-    setToastState((currentState) =>
-      currentState.items.length >= 3
-        ? currentState
-        : {
-            items: [
-              ...currentState.items,
-              {
-                id: currentState.nextId,
-                type,
-                children,
-                action,
-                duration: DISPLAY_DURATION[type] ?? DISPLAY_DURATION.info,
-              },
-            ],
-            nextId: currentState.nextId + 1,
-          },
-    );
+    // No máximo 3 na tela: a mais nova sempre entra e a mais antiga sai.
+    setToastState((currentState) => ({
+      items: [
+        ...currentState.items.slice(-2),
+        {
+          id: currentState.nextId,
+          type,
+          children,
+          action,
+          duration: DISPLAY_DURATION[type] ?? DISPLAY_DURATION.info,
+        },
+      ],
+      nextId: currentState.nextId + 1,
+    }));
   }
 
   const dismissToast = useCallback((id) => {

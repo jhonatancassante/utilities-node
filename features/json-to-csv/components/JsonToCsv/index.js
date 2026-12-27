@@ -186,7 +186,9 @@ function JsonToCsv() {
         onFiles={handleFiles}
       />
 
-      <StatusMessage type="error">{fileError}</StatusMessage>
+      {fileError && (
+        <StatusMessage type="inline-error">{fileError}</StatusMessage>
+      )}
 
       {parsedRows.length > 0 && (
         <section

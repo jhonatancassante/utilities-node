@@ -121,7 +121,7 @@ function AssessedValueEditor({ recordId }) {
               <h1>{title}</h1>
               <p>
                 {canUpdate
-                  ? "Informe o ano, o decreto e os valores correspondentes. Campos numéricos não preenchidos serão armazenados como nulos."
+                  ? "Informe o ano, o decreto e os valores correspondentes. Campos numéricos não preenchidos ficam em branco."
                   : "Consulta dos valores cadastrados para este exercício."}
               </p>
             </header>

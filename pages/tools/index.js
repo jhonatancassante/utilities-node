@@ -24,7 +24,10 @@ function Home() {
 
   return (
     <>
-      <AppHead description="Ferramentas de apoio ao trabalho: QR Code, PDF, conversores de arquivos e mais." />
+      <AppHead
+        title="Ferramentas"
+        description="Ferramentas de apoio ao trabalho: QR Code, PDF, conversores de arquivos e mais."
+      />
 
       <Layout>
         <main id="conteudo" tabIndex={-1} className={styles.main}>

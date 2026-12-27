@@ -165,7 +165,9 @@ function PdfSplitter() {
         )}
       </form>
 
-      <StatusMessage type={status.type}>{status.message}</StatusMessage>
+      <StatusMessage type={status.type} resetKey={status}>
+        {status.message}
+      </StatusMessage>
 
       <WarningList
         title={

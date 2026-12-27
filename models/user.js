@@ -631,7 +631,7 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
   if (currentUser.id === actorUserId) {
     throw new ForbiddenError({
       message:
-        "Não é permitido aplicar ou remover timeout da própria conta administrativa.",
+        "Não é permitido aplicar ou remover a suspensão da própria conta administrativa.",
       action: "Selecione outro usuário para realizar esta operação.",
     });
   }
@@ -640,7 +640,7 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
   if (timeoutUntil !== null) {
     if (typeof timeoutUntil !== "string") {
       throw new ValidationError({
-        message: "A data e hora do timeout devem ser informadas como texto.",
+        message: "A data e hora da suspensão devem ser informadas como texto.",
         action: "Envie uma data e hora ISO 8601 futura.",
       });
     }
@@ -651,7 +651,7 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
       normalizedTimeout <= new Date()
     ) {
       throw new ValidationError({
-        message: "A data e hora do timeout devem ser válidas e futuras.",
+        message: "A data e hora da suspensão devem ser válidas e futuras.",
         action: "Informe uma data e hora posteriores ao momento atual.",
       });
     }
@@ -676,8 +676,7 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
 
     if (normalizedTimeout && lockedUser.rows[0].banned_at) {
       throw new ForbiddenError({
-        message:
-          "Não é possível aplicar timeout a uma conta que já está banida.",
+        message: "Não é possível suspender uma conta que já está banida.",
         action: "Remova o banimento antes de aplicar uma suspensão temporária.",
       });
     }

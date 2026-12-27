@@ -244,24 +244,26 @@ function MarkItDown() {
       </HelpToggle>
 
       {!isConfigured && (
-        <StatusMessage type="warning">
+        <StatusMessage type="inline-error">
           O serviço de conversão ainda não foi configurado neste ambiente.
         </StatusMessage>
       )}
 
       {isUnavailable && (
-        <StatusMessage type="error">
+        <StatusMessage type="inline-error">
           O serviço de conversão está indisponível no momento. Tente novamente
           mais tarde.
         </StatusMessage>
       )}
 
-      {quotaError && <StatusMessage type="error">{quotaError}</StatusMessage>}
+      {quotaError && (
+        <StatusMessage type="inline-error">{quotaError}</StatusMessage>
+      )}
 
       {quota && <QuotaSummary quota={quota} />}
 
       {isQuotaExhausted && (
-        <StatusMessage type="warning">
+        <StatusMessage type="inline-error">
           {`A cota mensal do conversor foi atingida. Ele volta a funcionar em ${formatResetDate(quota.resets_at)}.`}
         </StatusMessage>
       )}
@@ -285,7 +287,7 @@ function MarkItDown() {
         </>
       )}
 
-      <StatusMessage type="error">{error}</StatusMessage>
+      {error && <StatusMessage type="inline-error">{error}</StatusMessage>}
 
       {isConverting && (
         <p className={styles.progress} role="status">

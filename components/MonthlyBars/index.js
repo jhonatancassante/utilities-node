@@ -4,9 +4,16 @@ import styles from "./index.module.css";
 
 function MonthlyBars({ items, ariaLabel }) {
   const max = Math.max(...items.map((item) => item.value), 1);
+  const description = items
+    .map((item) => `${item.label} ${item.value}`)
+    .join(", ");
 
   return (
-    <div className={styles.chart} role="img" aria-label={ariaLabel}>
+    <div
+      className={styles.chart}
+      role="img"
+      aria-label={`${ariaLabel}: ${description}`}
+    >
       {items.map((item) => (
         <div key={item.key} className={styles.column}>
           <span className={styles.value}>{item.value}</span>
