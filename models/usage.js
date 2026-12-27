@@ -30,7 +30,8 @@ function validateEvent(inputValues) {
   const { kind, slug } = inputValues ?? {};
 
   if (
-    !Object.hasOwn(TRACKABLE_SLUGS, String(kind)) ||
+    typeof kind !== "string" ||
+    !Object.hasOwn(TRACKABLE_SLUGS, kind) ||
     !TRACKABLE_SLUGS[kind].includes(slug)
   ) {
     throw new ValidationError({

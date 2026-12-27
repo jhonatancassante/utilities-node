@@ -157,14 +157,15 @@ async function reserveQuota(size) {
 async function createUploadTicket(user, inputValues) {
   const { size, extension } = validateUploadRequest(inputValues);
 
-  await reserveQuota(size);
-
+  // Antes da reserva: sem o segredo configurado, o erro não consome a cota.
   const { token, expiresAt } = createTicket({
     userId: user.id,
     maxBytes: size,
     extension,
     ttlSeconds: TICKET_TTL_SECONDS,
   });
+
+  await reserveQuota(size);
 
   return {
     ticket: token,
