@@ -66,7 +66,7 @@ O sistema de autorização é baseado em _features_, dadas uma a uma ou em conju
 | Área           | Ferramentas                                          |
 | -------------- | ---------------------------------------------------- |
 | Framework      | Next.js 16 (Pages Router) e React 19                 |
-| Runtime        | Node.js 24                                           |
+| Runtime        | Node.js 26                                           |
 | Interface      | React, CSS Modules e SWR                             |
 | Banco de dados | PostgreSQL 19 e cliente `pg`, sem ORM                |
 | Migrations     | `node-pg-migrate`                                    |
@@ -81,7 +81,7 @@ O sistema de autorização é baseado em _features_, dadas uma a uma ou em conju
 
 ## Pré-requisitos
 
-- **Node.js 24.** A versão principal está em `.nvmrc` e o requisito `engines` do `package.json`; com [nvm](https://github.com/nvm-sh/nvm), execute `nvm use`.
+- **Node.js 26.** A versão principal está em `.nvmrc` e o requisito `engines` do `package.json`; com [nvm](https://github.com/nvm-sh/nvm), execute `nvm use`.
 - **Docker** com Docker Compose.
 - **Git**.
 - **ggshield** instalado e autenticado (`ggshield auth login`). O hook de pre-commit executa `ggshield secret scan pre-commit`.
@@ -147,6 +147,7 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 | `npm run secrets:scan`                | Procura segredos nos arquivos do projeto                                   |
 | `npm run secrets:history`             | Procura segredos no histórico Git                                          |
 | `npm run commit`                      | Abre o assistente Commitizen                                               |
+| `npm run deps:update`                 | Lista as dependências com versão nova e atualiza as escolhidas             |
 
 ## Estrutura de pastas
 
