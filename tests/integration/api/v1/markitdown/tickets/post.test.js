@@ -201,6 +201,38 @@ describe("POST /api/v1/markitdown/tickets", () => {
       });
     });
 
+    test("Com arquivo sem extensão", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([FEATURE]);
+
+      const response = await post(session, { filename: "arquivo", size: 10 });
+
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.message).toBe(
+        "Este tipo de arquivo não é suportado pelo conversor.",
+      );
+    });
+
+    test.each([0, 1.5, "10"])("Com o tamanho inválido %p", async (size) => {
+      const { session } = await orchestrator.createUserWithFeatures([FEATURE]);
+
+      const response = await post(session, { filename: "a.pdf", size });
+
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "O tamanho do arquivo informado não é válido.",
+        action:
+          "Envie em `size` o tamanho do arquivo em bytes (maior que zero).",
+        status_code: 400,
+      });
+    });
+
     test("Sem corpo na requisição", async () => {
       const { session } = await orchestrator.createUserWithFeatures([FEATURE]);
 

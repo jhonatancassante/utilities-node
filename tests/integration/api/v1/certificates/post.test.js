@@ -159,6 +159,46 @@ describe("POST /api/v1/certificates", () => {
       expect(stored.total_value).toBe("170000.00");
     });
 
+    test("Com o dono e os valores no corpo, que são ignorados", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:certificate",
+      ]);
+      const property = await createProperty({ physical_property_id: 987653 });
+      await assessedValue.create({
+        year: 2026,
+        sector_1: 200,
+        residential_medium: 1200,
+      });
+
+      const response = await fetch(collectionEndpoint(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({
+          applicant_name: "Requerente",
+          purpose: "Valor venal",
+          physical_property_id: property.physical_property_id,
+          year: 2026,
+          owner_name: "Outro dono",
+          land_value: 1,
+          building_value: 1,
+          total_value: 1,
+        }),
+      });
+      expect(response.status).toBe(201);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toMatchObject({
+        owner_name: "Proprietário de teste",
+        land_value: "50000.00",
+        building_value: "120000.00",
+        total_value: "170000.00",
+      });
+    });
+
     test.each([
       [true, "50000.00", "12000.00", "62000.00"],
       [false, "60000.00", "24000.00", "84000.00"],

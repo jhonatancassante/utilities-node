@@ -187,7 +187,7 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 ├── styles/               # Estilos globais e compartilhados
 └── tests/
     ├── integration/      # Testes da API, infraestrutura e fluxos
-    ├── unit/             # Testes unitários de models, infra, lib e features
+    ├── unit/             # Só o que a integração não alcança: navegador, cálculos e falhas
     └── orchestrator.js   # Utilitários para os testes
 ```
 

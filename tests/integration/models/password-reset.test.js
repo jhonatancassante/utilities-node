@@ -1,3 +1,7 @@
+import { jest } from "@jest/globals";
+
+import email from "@/infra/email.js";
+import { ServiceError } from "@/infra/errors.js";
 import emailChange from "@/models/email-change.js";
 import passwordReset from "@/models/password-reset.js";
 import user from "@/models/user.js";
@@ -11,7 +15,28 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe("models/password-reset.js", () => {
+  describe(".requestByEmail()", () => {
+    test("Com falha no envio do e-mail, registra o erro sem revelar a conta", async () => {
+      const account = await orchestrator.createUser();
+      await orchestrator.activateUser(account);
+      const failure = new ServiceError({
+        message: "Não foi possível enviar o e-mail.",
+      });
+      jest.spyOn(email, "send").mockRejectedValue(failure);
+      const log = jest.spyOn(console, "error").mockImplementation(() => {});
+
+      await expect(
+        passwordReset.requestByEmail(account.email),
+      ).resolves.toMatchObject({ user_id: account.id });
+      expect(log).toHaveBeenCalledWith(failure);
+    });
+  });
+
   describe(".create()", () => {
     test("Com a conta sendo banida ao mesmo tempo", async () => {
       const account = await orchestrator.createUser();

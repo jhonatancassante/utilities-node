@@ -256,6 +256,36 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
       });
     });
 
+    test("Banindo uma conta já banida, sem registrar outro evento", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:status",
+        "read:audit",
+      ]);
+      const targetUser = await orchestrator.createUser();
+      const { banned_at } = await user.setBanStatus(targetUser.username, true);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/ban`,
+        {
+          method: "POST",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.banned_at).toBe(banned_at.toISOString());
+
+      const auditResponse = await fetch(
+        `${orchestrator.API_URL}/admin/audit/banned?search=${targetUser.username}`,
+        {
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect((await auditResponse.json()).total).toBe(1);
+    });
+
     test("Banindo a própria conta", async () => {
       const { user: statusManager, session } =
         await orchestrator.createUserWithFeatures(["update:user:status"]);
