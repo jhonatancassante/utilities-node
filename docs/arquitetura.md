@@ -232,6 +232,13 @@ O painel não identifica ninguém:
 - **Detalhamento no `/admin`.** A seção "Uso do site" (`pages/admin/usage`, feature `read:usage`, privilegiada) usa `GET /api/v1/admin/usage` para mostrar o total por ferramenta e por dia, com filtro de período (7, 30, 90 ou 365 dias) e de ferramenta. A mesma tela repete os números da página inicial com mais detalhe: certidões emitidas (no período, no mês e por mês nos últimos 12 meses), usuários cadastrados (e novos no período), cartas do Pokémon TCG Pocket marcadas, fichas de personagem criadas e acessos por mês. A feature precisa ser atribuída a quem deve ver a tela, em `/admin/users`.
 - **Novas ferramentas.** Ferramentas novas (via `ToolPage`) são contabilizadas automaticamente. Páginas com layout próprio (como as de certidões) precisam chamar `useUsageTracking("tool", "<slug>")` (sem isso, o teste `tests/unit/configs/tools.test.js` falha); uma nova aplicação de entretenimento precisa chamar `useUsageTracking("entertainment", "<slug>")` na página (coberto por `tests/unit/configs/entertainment.test.js`).
 
+## Cabeçalhos de segurança
+
+O `next.config.js` envia estes cabeçalhos em todas as páginas e rotas:
+
+- `X-Frame-Options: SAMEORIGIN`: outros sites não conseguem abrir este dentro de uma moldura. O próprio site pode, e precisa disso para mostrar o PDF do Diário Oficial.
+- `X-Content-Type-Options: nosniff` e `Referrer-Policy: strict-origin-when-cross-origin`.
+
 ## Banco de dados
 
 `infra/database.js` exporta:
