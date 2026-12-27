@@ -1,4 +1,4 @@
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
+import { ValidationError } from "@/infra/errors.js";
 import assessedValue from "@/models/assessed-value.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 import { getCertificateDiscountPercentage } from "@/lib/shared/certificate-discount.js";
@@ -82,30 +82,11 @@ async function calculateVenalValue({
   }
   const annual = !isUpdated;
 
-  let propertyYear = requestedYear;
-  let property = await realEstateProperty.findByPhysicalPropertyIdAndYear(
+  const property = await realEstateProperty.findOneByPhysicalPropertyIdAndYear(
     physicalPropertyId,
     requestedYear,
-    annual,
+    { annual, fallbackYear: getCurrentYear() },
   );
-
-  if (!property) {
-    propertyYear = getCurrentYear();
-    property = await realEstateProperty.findByPhysicalPropertyIdAndYear(
-      physicalPropertyId,
-      propertyYear,
-      annual,
-    );
-  }
-
-  if (!property) {
-    throw new NotFoundError({
-      message:
-        "O imóvel não foi encontrado no exercício solicitado nem no cadastro do ano corrente.",
-      action:
-        "Confira o código físico informado e verifique se o imóvel está cadastrado.",
-    });
-  }
 
   const ctmCount = Number(property.ctm_count);
 
@@ -121,9 +102,9 @@ async function calculateVenalValue({
   let properties = [property];
 
   if (ctmCount > 1) {
-    const groupedProperties = await realEstateProperty.findByCtmAndYear(
+    const groupedProperties = await realEstateProperty.findAllByCtmAndYear(
       property.ctm,
-      propertyYear,
+      property.year,
       annual,
     );
 

@@ -1,9 +1,10 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import Switch from "@/components/Switch";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
@@ -317,7 +318,6 @@ function CertificateEditor({ recordId, viewOnly = false }) {
   if (access.state !== "allowed" || (isEditing && isLoadingRecord)) {
     return (
       <AccessFallback
-        title={title}
         access={access}
         isBusy={isEditing && isLoadingRecord}
         loadingMessage="Carregando dados..."
@@ -327,13 +327,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
 
   return (
     <>
-      <AppHead
-        title={title}
-        description="Emita e mantenha Certidões de Valor Venal."
-      />
       <Layout>
         <main
-          id="conteudo"
+          id="content"
           tabIndex={-1}
           className={shared.container + " " + shared.containerUltraWide}
         >
@@ -562,9 +558,11 @@ function CertificateEditor({ recordId, viewOnly = false }) {
                     <CertificateField
                       {...fieldProps("validity_days")}
                       className={styles.third}
-                      label="Validade (dias)"
+                      label="Validade (dias) *"
                       type="number"
                       min="1"
+                      max="3650"
+                      required
                       step="1"
                     />
                     <label className={styles.full}>
