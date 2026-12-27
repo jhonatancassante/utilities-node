@@ -1,6 +1,6 @@
 # Autenticação, sessões e autorização
 
-Este documento descreve o ciclo de vida de contas e sessões e o controle de acesso implementado em `models/`, `infra/controller.js` e nos endpoints de `pages/api/v1/`.
+Este documento descreve o ciclo de vida de contas e sessões e o controle de acesso implementado em `models/`, `infra/controller.js` e nos endpoints de `app/api/v1/`.
 
 ## Visão geral
 
@@ -10,7 +10,7 @@ O sistema separa três conceitos:
 - **Autenticação:** valida e-mail e senha, confirma um código enviado por e-mail e cria uma sessão identificada pelo cookie `session_id`.
 - **Autorização:** verifica se o usuário possui a _feature_ necessária para executar uma operação.
 
-Estar autenticado não significa ter acesso a todas as operações. As permissões são armazenadas no campo `users.features` e avaliadas por `models/authorization.js`.
+Estar autenticado não significa ter acesso a todas as operações. As permissões são armazenadas em `users.features` (avulsas) e no perfil de acesso da conta (`roles.features`), e avaliadas por `models/authorization.js`.
 
 ## Senhas
 
@@ -116,7 +116,7 @@ As permissões `create:password_reset` e `update:password_reset` pertencem ao vi
 
 - Na própria conta, trocar o e-mail ou a senha exige a senha atual (`current_password` em `PATCH /api/v1/users/{username}`).
 - A troca de senha encerra as outras sessões da conta; a sessão que fez a troca continua ativa.
-- O novo e-mail só passa a valer depois de confirmado: a pessoa recebe um link em `/perfil/confirmar-email/{token_id}` no novo endereço, válido por 30 minutos, e `PATCH /api/v1/email-changes/{token_id}` conclui a troca. Quem tem o link está autorizado; não é preciso estar logado.
+- O novo e-mail só passa a valer depois de confirmado: a pessoa recebe um link em `/profile/confirm-email/{token_id}` no novo endereço, válido por 30 minutos, e `PATCH /api/v1/email-changes/{token_id}` conclui a troca. Quem tem o link está autorizado; não é preciso estar logado.
 - Um administrador só troca o e-mail ou a senha de outra conta se tiver todas as features privilegiadas dela (`authorization.canChangeCredentials`). Assim, ninguém assume uma conta com mais poder que a própria.
 
 ## Limite de tentativas
@@ -160,8 +160,6 @@ Credenciais incorretas retornam `401 UnauthorizedError` com a mesma mensagem, in
 - O banco guarda só o HMAC-SHA256 do código com o `PASSWORD_PEPPER`.
 - Trocar o e-mail ou a senha, banir ou suspender a conta cancela o código pendente.
 - Sem envio de e-mail ninguém consegue entrar. Se o SMTP estiver fora do ar, a API responde `503`.
-
-**Primeiro deploy.** Enquanto a migration `create-login-codes` não for aplicada, a tabela não existe e o login aceita só a senha (`201`, com a sessão). Sem isso, o administrador não conseguiria entrar para aplicá-la. Aplique a migration logo após o deploy.
 
 A tela usa o componente `OtpField` (`components/OtpField`): um quadrado por dígito, mas um único `<input>`, o que mantém o comportamento normal ao digitar, apagar e colar.
 
@@ -236,7 +234,7 @@ O catálogo de features fica na tabela `features` (alterado só por migration); 
 
 `read:user`, `read:user:self` e `read:status` estão no catálogo, mas nenhuma rota as exige: são usadas em `authorization.filterOutput` para escolher os campos da resposta. Tirá-las de alguém não muda o que a pessoa consegue fazer.
 
-Outros nomes, como `read:feature` ou `read:certificate:calculation`, só existem em `filterOutput` e não precisam estar no catálogo. Veja [Padrões do projeto](padroes.md#2-toda-resposta-da-api-passa-pelo-filtro).
+Outros nomes, como `read:feature` ou `read:certificate:calculation`, só existem em `filterOutput` e não precisam estar no catálogo. Veja [Padrões do projeto](standards.md#3-toda-resposta-da-api-passa-pelo-filtro).
 
 `canRequest` aceita várias features, e basta ter uma. `GET /admin/features` usa isso: a lista de features é necessária para quem dá features a uma conta e para quem monta perfis de acesso.
 
@@ -282,9 +280,21 @@ A migration `create-default-roles` cria dois perfis que a administração não p
 Em um banco novo, dê o Administrador geral à primeira conta pelo SQL:
 
 ```sql
-UPDATE users
-SET role_id = (SELECT id FROM roles WHERE name = 'Administrador geral' AND deleted_at IS NULL)
-WHERE username = 'SEU_USUARIO';
+UPDATE
+  users
+SET
+  role_id = (
+    SELECT
+      id
+    FROM
+      roles
+    WHERE
+      name = 'Administrador geral'
+      AND deleted_at IS NULL
+  )
+WHERE
+  username = 'SEU_USUARIO'
+;
 ```
 
 #### Mudar o catálogo
@@ -297,9 +307,14 @@ Toda feature nova vem de uma migration, junto com o código que a usa. Na mesma 
 
 ```js
 pgm.sql(`
-  UPDATE roles
-  SET features = array_append(features, 'read:report'), updated_at = timezone('utc', now())
-  WHERE name = 'Administrador geral';
+  UPDATE
+    roles
+  SET
+    features = array_append(features, 'read:report'),
+    updated_at = timezone('utc', now())
+  WHERE
+    name = 'Administrador geral'
+  ;
 `);
 ```
 
@@ -310,9 +325,15 @@ Ao renomear, ocultar ou excluir uma feature, atualize também as colunas `featur
 No SQL, para listar o que uma conta pode fazer, some as duas origens:
 
 ```sql
-SELECT users.username, users.features AS avulsas, roles.name AS perfil_de_acesso, roles.features AS do_perfil
-FROM users
-LEFT JOIN roles ON roles.id = users.role_id;
+SELECT
+  users.username,
+  users.features AS avulsas,
+  roles.name AS perfil_de_acesso,
+  roles.features AS do_perfil
+FROM
+  users
+  LEFT JOIN roles ON roles.id = users.role_id
+;
 ```
 
 ### Regras de acesso por endpoint
@@ -325,7 +346,7 @@ LEFT JOIN roles ON roles.id = users.role_id;
 | `POST`, `DELETE /admin/users/{username}/timeout`                     | Exige `update:user:status`; suspende e libera outra conta                                                           |
 | `GET /admin/users/{username}/timeout`                                | Exige `read:user:others`; verifica se a conta pode ser suspensa                                                     |
 | `GET /admin/users`, `GET /admin/users/{username}`                    | Exige `read:user:others`                                                                                            |
-| `PATCH /admin/users/{username}`                                      | Exige `update:user:others` (dados) e/ou `update:user:features` (features)                                           |
+| `PATCH /admin/users/{username}`                                      | Exige `update:user:others` (dados), `update:user:features` (features) e/ou `update:user:role` (perfil de acesso)    |
 | `DELETE /admin/users/{username}/photo`, `GET /admin/users/positions` | Exige `update:user:others`                                                                                          |
 | `GET /admin/roles`                                                   | Exige `create:role`, `update:role`, `delete:role` ou `update:user:role`                                             |
 | `POST`, `PATCH`, `DELETE /admin/roles`                               | Exigem `create:role`, `update:role` ou `delete:role`, conforme o método                                             |
@@ -376,7 +397,6 @@ O campo `users.timeout_until` guarda o fim da suspensão. Aplicá-la exige `upda
 - O e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
 - Cookie `session_id` inválido ou expirado é tolerado nas rotas listadas em [E-mail e senha](#1-e-mail-e-senha), onde a requisição segue como visitante anônimo e o cookie é removido. Nas demais rotas, um cookie inválido resulta em `401`; o logout (`DELETE /api/v1/sessions`) também exige sessão válida.
 - O controller limpa o cookie `session_id` em qualquer resposta `401`, inclusive em um login com credenciais inválidas: quem já está logado e erra a senha ao tentar entrar de novo perde o cookie no navegador (a sessão continua válida no banco, mas deixa de ser enviada).
-- Um JSON sintaticamente inválido pode ser rejeitado pelo parser de corpo do Next.js antes de chegar ao controller; nesse caso, a resposta `400` pode não seguir o envelope JSON padronizado da API.
 - A cada novo login, as sessões da conta vencidas há mais de 30 dias são apagadas (inclui as encerradas por logout, cuja expiração é antecipada em 1 ano). Sessões de quem não volta a entrar permanecem no banco.
 
 Consulte também o [guia da API](api/README.md) para exemplos de requisições e respostas.

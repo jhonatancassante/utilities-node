@@ -13,16 +13,16 @@ Guia de uso, regras de uso, acessibilidade, verificação final e situação de 
 
 ## Regras de uso
 
-| Regra                          | Valor                                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Conta necessária               | Só para salvar. Criar, exportar, importar e baixar o PDF funcionam sem conta.                          |
-| Personagens salvos por conta   | 10. Excluir um libera uma vaga.                                                                        |
-| Tamanho de uma ficha           | Até 1 MB de JSON (arquivo importado ou salvo).                                                         |
-| Quem vê os personagens salvos  | Só o dono. Outra conta recebe 404, igual a um personagem que não existe.                               |
-| Exclusão                       | Lógica (`deleted_at`): a ficha some da conta e deixa de contar no limite.                              |
-| Rascunho de quem não tem conta | A ficha pronta fica no `localStorage` do navegador e pode ser retomada ou descartada.                  |
-| Formato do arquivo             | `format: "tormenta20-character"` com `schemaVersion`; versão desconhecida é recusada.                  |
-| Permissões                     | Toda conta ativada recebe `create/read/update/delete:character` (ver [autenticação](autenticacao.md)). |
+| Regra                          | Valor                                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Conta necessária               | Só para salvar. Criar, exportar, importar e baixar o PDF funcionam sem conta.                            |
+| Personagens salvos por conta   | 10. Excluir um libera uma vaga.                                                                          |
+| Tamanho de uma ficha           | Até 1 MB de JSON (arquivo importado ou salvo).                                                           |
+| Quem vê os personagens salvos  | Só o dono. Outra conta recebe 404, igual a um personagem que não existe.                                 |
+| Exclusão                       | Lógica (`deleted_at`): a ficha some da conta e deixa de contar no limite.                                |
+| Rascunho de quem não tem conta | A ficha pronta fica no `localStorage` do navegador e pode ser retomada ou descartada.                    |
+| Formato do arquivo             | `format: "tormenta20-character"` com `schemaVersion`; versão desconhecida é recusada.                    |
+| Permissões                     | Toda conta ativada recebe `create/read/update/delete:character` (ver [autenticação](authentication.md)). |
 
 O servidor revalida toda ficha com o mesmo schema da importação e recalcula `sources` e `summary`; campos enviados a mais são ignorados. `sources` lista cada livro cujas regras a ficha usa (raça, classe, poderes, magias, itens e materiais); veja [livros e suplementos](../features/character-sheet/README.md#livros-e-suplementos).
 

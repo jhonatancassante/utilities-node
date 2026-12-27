@@ -71,7 +71,7 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/tools/ar-generator`: Gerador de AR (ARs e etiquetas).
 - `/tools/certificates`: Certidão de Valor Venal; exige `read:certificate`.
 - `/entertainment`: catálogo com a Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`), o Criador de Personagens (`/entertainment/character-sheet`) e o Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`).
-- `/cadastro`, `/login`, `/login/recover`, `/perfil` e `/perfil/confirmar-email/{token_id}`: cadastro, login com código, recuperação de senha, perfil e troca de e-mail.
+- `/signup`, `/login`, `/login/recover`, `/profile` e `/profile/confirm-email/{token_id}`: cadastro, login com código, recuperação de senha, perfil e troca de e-mail.
 - `/status`: painel de monitoramento da conexão com o banco de dados, com botão para voltar à página anterior.
 - `/admin`: painel administrativo, visível para usuários com ao menos uma feature privilegiada.
 - `/admin/users`: pesquisa, edição de dados, perfil de acesso, features avulsas, remoção da foto, suspensão e banimento/desbanimento de usuários; exige `read:user:others` (cada ação exige a própria feature). Banir e remover a foto pedem confirmação antes.
@@ -83,9 +83,9 @@ Durante o desenvolvimento, a interface fica disponível em `http://localhost:300
 - `/admin/audit/banned`: histórico de banimentos e desbanimentos.
 - `/admin/audit/migrations`: histórico de migrations aplicadas.
 - `/admin/usage`: uso das ferramentas e aplicações por período, ferramenta e dia; exige `read:usage`.
-- `/diario-oficial/edicao-0012026`: página de leitura e download da edição 001/2026 do Diário Oficial.
+- `/official-gazette/edition-0012026`: página de leitura e download da edição 001/2026 do Diário Oficial.
 
-As páginas de ferramentas seguem a estrutura `pages/tools/<slug>/index.js`, com componentes e lógica isolados em `features/<slug>/`. Para adicionar uma ferramenta, atualizar seu status ou conhecer os componentes compartilhados, consulte o [guia Adicionando uma nova ferramenta](adicionando-ferramentas.md).
+As páginas de ferramentas seguem a estrutura `app/tools/<slug>/page.js`, com componentes e lógica isolados em `features/<slug>/`. Para adicionar uma ferramenta, atualizar seu status ou conhecer os componentes compartilhados, consulte o [guia Adicionando uma nova ferramenta](adding-tools.md).
 
 O Gerador de QR Code executa a validação da URL e a renderização no navegador. A captura para PNG usa `html2canvas`, importado dinamicamente para não incluir a dependência no carregamento inicial.
 
@@ -170,7 +170,7 @@ Migrations existentes na branch principal:
 | `1795775536751_add-issuer-snapshot-to-certificates.js`           | Guarda o emissor (`issuer_name`, `issuer_position`) na certidão                                  |
 | `1795784041012_add-position-administration-features.js`          | Cria as features de cargos                                                                       |
 | `1795899016774_create-user-password-reset-tokens.js`             | Cria `user_password_reset_tokens` e as features de recuperação de senha                          |
-| `1795915889223_create-pocket-collection-tables.js`               | Cria `pocket_sets`, `pocket_cards` e `user_pocket_cards` (sem chaves estrangeiras)               |
+| `1795915889223_create-pocket-collection-tables.js`               | Cria `pocket_sets`, `pocket_cards` e `user_pocket_cards`                                         |
 | `1795915889224_add-pocket-collection-features.js`                | Cria `read:pocket_collection` e `update:pocket_collection`                                       |
 | `1796081423517_create-usage-daily-counts.js`                     | Cria `usage_daily_counts` (contadores diários de uso, sem dados pessoais)                        |
 | `1796090512846_add-usage-feature.js`                             | Cria `read:usage`                                                                                |
@@ -198,9 +198,40 @@ Migrations existentes na branch principal:
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 
 ```sql
-SELECT LOWER(username), COUNT(*) FROM users GROUP BY 1 HAVING COUNT(*) > 1;
-SELECT LOWER(email), COUNT(*) FROM users GROUP BY 1 HAVING COUNT(*) > 1;
-SELECT year, COUNT(*) FROM assessed_values WHERE deleted_at IS NULL GROUP BY 1 HAVING COUNT(*) > 1;
+SELECT
+  LOWER(username),
+  COUNT(*)
+FROM
+  users
+GROUP BY
+  LOWER(username)
+HAVING
+  COUNT(*) > 1
+;
+
+SELECT
+  LOWER(email),
+  COUNT(*)
+FROM
+  users
+GROUP BY
+  LOWER(email)
+HAVING
+  COUNT(*) > 1
+;
+
+SELECT
+  year,
+  COUNT(*)
+FROM
+  assessed_values
+WHERE
+  deleted_at IS NULL
+GROUP BY
+  year
+HAVING
+  COUNT(*) > 1
+;
 ```
 
 A migration `add-foreign-keys` apaga de vez o que aponta para um usuário, uma coleção ou uma carta que não existe mais; em certidões e banimentos só esvazia o vínculo. Antes de aplicá-la em produção, guarde um backup e veja quantas linhas sairiam. O esperado é zero nas três consultas:
@@ -266,7 +297,7 @@ O histórico das execuções fica em `pgmigrations`. Toda migration termina com 
 
 Regras:
 
-- Nunca altere uma migration já aplicada em produção. Crie uma migration nova.
+- **Nunca altere uma migration já aplicada**, nem para formatar. Crie uma migration nova.
 - Nunca renomeie o arquivo de uma migration já aplicada: o `node-pg-migrate` compara os nomes com a tabela `pgmigrations` e passa a recusar o histórico. Os nomes em português acima ficam como estão.
 - Migrations novas usam nome em inglês, no formato `create-...`, `add-...-to-...`, `rename-...` ou `drop-...`; tabelas e colunas em inglês e `snake_case`.
 - Consultas que usam `LOWER(coluna)` não aproveitam o índice normal da coluna; crie um índice por expressão, como o `users_lower_email_key`.
@@ -279,13 +310,13 @@ Regras:
 npm test
 ```
 
-O script sobe os containers, inicia `next dev` e executa Jest com `--runInBand --verbose`. Os testes compartilham o mesmo banco, por isso são executados em sequência. Quando todos os testes passam, o `posttest` para os serviços; se algum falhar, use `npm run services:stop`. Para executar com cobertura, use `npm run test:coverage`; são gerados relatórios de texto, LCOV e resumo JSON em `coverage/`, ignorado pelo Git. O percentual cobre os módulos instrumentados de `features/**/lib`, `infra`, `lib` e `models`; as rotas `pages/api` são exercitadas pelos testes de integração, mas não entram no cálculo porque o Next.js executa em processo separado.
+O script sobe os containers, inicia `next dev` e executa Jest com `--runInBand --verbose`. Os testes compartilham o mesmo banco, por isso são executados em sequência. Quando todos os testes passam, o `posttest` para os serviços; se algum falhar, use `npm run services:stop`. Para executar com cobertura, use `npm run test:coverage`; são gerados relatórios de texto, LCOV e resumo JSON em `coverage/`, ignorado pelo Git. O percentual cobre os módulos instrumentados de `features/**/lib`, `infra`, `lib` e `models`; as rotas de `app/api` são exercitadas pelos testes de integração, mas não entram no cálculo porque o Next.js executa em processo separado.
 
 Para modo contínuo, deixe `npm run dev` ativo em outro terminal e execute `npm run test:watch`.
 
-Como nomear, organizar e escrever cada teste está em [Padrões do projeto](padroes.md#3-testes). `tests/orchestrator.js` reúne os utilitários compartilhados, `tests/fixtures/` os dados de apoio, e `tests/close-database-pool.js` fecha o pool ao fim de cada arquivo.
+Como nomear, organizar e escrever cada teste está em [Padrões do projeto](standards.md#8-testes). `tests/orchestrator.js` reúne os utilitários compartilhados, `tests/fixtures/` os dados de apoio, e `tests/close-database-pool.js` fecha o pool ao fim de cada arquivo.
 
-A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração porque depende da Scryfall; a lógica é coberta em `tests/unit/features/mtg-adventure-creator/lib/`.
+Da rota `GET /api/v1/entertainment/mtg-adventure`, a integração testa só o limite de tentativas, porque o sorteio depende da Scryfall; ele é coberto em `tests/unit/features/mtg-adventure-creator/lib/`.
 
 ### Orchestrator
 
@@ -297,7 +328,7 @@ A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração 
 - `runPendingMigrations()`: aplica migrations pendentes.
 - `createUser(userObject)`: cria usuário de teste pelo model.
 - `activateUser(user)`: ativa o usuário de teste, com o perfil de acesso Usuário.
-- `giveRoleToUser(user, role)` e `removeRoleFromUser(user)`: dão e retiram o perfil de acesso.
+- `giveRoleToUser(user, role)` e `removeRoleFromUser(user)`: dão e retiram o perfil de acesso direto no banco.
 - `createSession(user)`: cria sessão de teste.
 - `deleteAllEmail()` e `getLastEmail()`: limpam e recuperam mensagens do Mailcatcher.
 - `getSessionCookieObject(response)`: interpreta o cookie `session_id`.
@@ -306,7 +337,7 @@ A rota `GET /api/v1/entertainment/mtg-adventure` não tem teste de integração 
 - `addFeaturesToUser(user, features)`: adiciona permissões para cenários privilegiados.
 - `createUserWithFeatures(features, userInputValues)`: cria um usuário ativado com as features informadas e devolve `{ user, session }`.
 - `createRole(features, { name })`: cria um perfil de acesso de teste.
-- `giveRoleToUser(user, role)`: dá o perfil de acesso ao usuário direto no banco.
+- `runDuringBan(userId, action)`: executa a ação enquanto a conta é banida, para testar operações simultâneas.
 - `createPocketCatalog()`: semeia no banco uma coleção de teste (`T1`, com 3 cartas) para os testes do Pokémon TCG Pocket, já que o servidor do Next.js não pode ter o `fetch` simulado.
 
 **Cuidado:** `clearDatabase()` executa `DROP SCHEMA public CASCADE` e recria o schema. O `.env.test` usa o **mesmo banco local** do `.env.example`: rodar os testes apaga os dados de desenvolvimento. Nunca aponte esse ambiente para um banco com dados que devam ser preservados.
@@ -331,7 +362,7 @@ git add .
 npm run commit
 ```
 
-O projeto segue [Conventional Commits](https://www.conventionalcommits.org/pt-br/), por exemplo `docs: atualiza o guia de desenvolvimento`.
+O projeto segue [Conventional Commits](https://www.conventionalcommits.org/pt-br/), com o verbo no presente e os nomes de código entre crases: ``docs: atualiza `development.md` ``. Veja [A mensagem do commit](standards.md#a-mensagem-do-commit).
 
 ## Verificação de segredos
 
@@ -360,6 +391,7 @@ Antes de abrir um Pull Request, execute localmente:
 npm run lint:prettier:check
 npm run lint:eslint:check
 npm test
+npm run build
 ```
 
 ## Atualização de dependências

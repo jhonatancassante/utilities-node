@@ -4,20 +4,20 @@ As ferramentas da aplicação seguem uma estrutura comum para manter a navegaç�
 
 ## Estrutura
 
-Cada ferramenta é registrada em `configs/tools.js` e possui uma rota própria no Pages Router. A implementação específica fica isolada em `features/`.
+Cada ferramenta é registrada em `configs/tools.js` e possui uma rota própria no App Router. A implementação específica fica isolada em `features/`.
 
 ```text
 configs/tools.js                              registro central das ferramentas
 components/ToolPage/                          estrutura compartilhada das páginas
 components/Button/                            botão reutilizável
-pages/tools/index.js                          catálogo de ferramentas (/tools)
-pages/tools/<slug>/index.js                   página da ferramenta (/tools/<slug>)
+app/tools/page.js                             catálogo de ferramentas (/tools)
+app/tools/<slug>/page.js                      página da ferramenta (/tools/<slug>)
 features/<slug>/components/                   componentes React e CSS Modules da ferramenta
 features/<slug>/lib/                           lógica auxiliar independente de React
 tests/unit/features/<slug>/                   testes unitários da lógica
 ```
 
-> O uso de cada ferramenta é contabilizado de forma anônima: `components/ToolPage` já chama `useUsageTracking`, então nada precisa ser feito. Se a página não usar o `ToolPage` (layout próprio), chame `useUsageTracking("tool", "<slug>")` nela; o teste `tests/unit/configs/tools.test.js` falha para qualquer ferramenta disponível sem registro. Veja "Página inicial e painel de uso" em `docs/arquitetura.md`.
+> O uso de cada ferramenta é contabilizado de forma anônima: `components/ToolPage` já chama `useUsageTracking`, então nada precisa ser feito. Se a página não usar o `ToolPage` (layout próprio), chame `useUsageTracking("tool", "<slug>")` nela; o teste `tests/unit/configs/tools.test.js` falha para qualquer ferramenta disponível sem registro. Veja "Página inicial e painel de uso" em `docs/architecture.md`.
 
 ## 1. Registrar a ferramenta
 
@@ -25,7 +25,7 @@ Inclua ou atualize um item na lista `toolsList`, em `configs/tools.js`:
 
 ```js
 {
-  slug: "minha-ferramenta",
+  slug: "my-tool",
   title: "Minha Ferramenta",
   description: "Descrição breve do que a ferramenta faz.",
   icon: "fa-wrench",
@@ -33,28 +33,33 @@ Inclua ou atualize um item na lista `toolsList`, em `configs/tools.js`:
 },
 ```
 
-Use `TOOL_STATUS.soon` enquanto a ferramenta não estiver pronta. Quando a página estiver implementada e testada, altere para `TOOL_STATUS.available`. O registro deriva automaticamente o endereço (`href`) a partir de `TOOLS_BASE_PATH` e a propriedade `isAvailable`; não duplique esses valores manualmente. Se a ferramenta for restrita, informe também `requiredFeature`: ela só aparece para quem tem a feature, e a página deve usar `useAccessGate` com `AccessFallback`, como em `pages/tools/markitdown/index.js`. A API usada pela ferramenta precisa conferir a mesma feature.
+Use `TOOL_STATUS.soon` enquanto a ferramenta não estiver pronta. Quando a página estiver implementada e testada, altere para `TOOL_STATUS.available`. O registro deriva automaticamente o endereço (`href`) a partir de `TOOLS_BASE_PATH` e a propriedade `isAvailable`; não duplique esses valores manualmente. Se a ferramenta for restrita, informe também `requiredFeature`: ela só aparece para quem tem a feature, e a página deve usar `useAccessGate` com `AccessFallback`, como em `app/tools/markitdown/client.js`, com o `metadata` no `page.js` ao lado. A API usada pela ferramenta precisa conferir a mesma feature.
 
 O registro central alimenta o catálogo em `/tools`, o submenu do cabeçalho, os atalhos e o painel de uso da página inicial e os metadados das páginas de ferramentas.
 
 ## 2. Criar a página
 
-Crie `pages/tools/<slug>/index.js`:
+Crie `app/tools/<slug>/page.js`:
 
 ```js
 import ToolPage from "@/components/ToolPage";
-import MinhaFerramenta from "@/features/minha-ferramenta/components/MinhaFerramenta";
+import { getToolBySlug } from "@/configs/tools.js";
+import MyTool from "@/features/my-tool/components/MyTool";
 
-export default function MinhaFerramentaPage() {
+const tool = getToolBySlug("my-tool");
+
+export const metadata = { title: tool.title, description: tool.description };
+
+export default function MyToolPage() {
   return (
-    <ToolPage slug="minha-ferramenta">
-      <MinhaFerramenta />
+    <ToolPage slug="my-tool">
+      <MyTool />
     </ToolPage>
   );
 }
 ```
 
-O componente `ToolPage` consulta o registro pelo `slug` e fornece o título, a descrição, o ícone, o cabeçalho, o layout e os estilos compartilhados. A página individual deve permanecer fina, delegando a interface à implementação em `features/<slug>/`.
+O componente `ToolPage` consulta o registro pelo `slug` e monta o layout com ícone, título e descrição. O `metadata` leva os mesmos textos para a aba do navegador. O componente da ferramenta começa com `"use client"`. A página individual deve permanecer fina, delegando a interface à implementação em `features/<slug>/`.
 
 ## 3. Implementar a ferramenta
 
@@ -90,7 +95,7 @@ Para ferramentas que processam arquivos, avalie executar o processamento no nave
 
 O Gerador de QR Code demonstra a organização adotada:
 
-- Rota: `pages/tools/qr-code/index.js`.
+- Rota: `app/tools/qr-code/page.js`.
 - Interface: `features/qr-code/components/QrCodeGenerator/`.
 - Componentes auxiliares: `ColorField/` e `QrCard/`.
 - Lógica auxiliar: `features/qr-code/lib/url.js` e `download.js`.
@@ -102,7 +107,7 @@ A ferramenta valida e normaliza URLs HTTP/HTTPS, permite personalizar as cores d
 
 O Divisor de PDF demonstra uma ferramenta que processa arquivos no navegador:
 
-- Rota: `pages/tools/pdf-splitter/index.js`.
+- Rota: `app/tools/pdf-splitter/page.js`.
 - Interface: `features/pdf-splitter/components/PdfSplitter/`.
 - Lógica auxiliar: `features/pdf-splitter/lib/pdf.js`.
 - Testes: `tests/unit/features/pdf-splitter/lib/`.
@@ -113,7 +118,7 @@ A ferramenta extrai um intervalo de páginas de um ou mais PDFs: com um arquivo,
 
 O Conversor de CSV para JSON interpreta arquivos CSV e permite escolher quais dados entram no resultado:
 
-- Rota: `pages/tools/csv-to-json/index.js`.
+- Rota: `app/tools/csv-to-json/page.js`.
 - Interface: `features/csv-to-json/components/CsvToJson/`.
 - Lógica auxiliar: `features/csv-to-json/lib/csv.js`.
 - Testes: `tests/unit/features/csv-to-json/lib/csv.test.js`.
@@ -124,7 +129,7 @@ A ferramenta permite escolher entre ISO-8859-1 / Latin1 e UTF-8, detectar automa
 
 Esta ferramenta é a única que envia o arquivo a um servidor: o MarkItDown da Microsoft é uma biblioteca Python, então a conversão roda em um serviço separado.
 
-- Rota: `pages/tools/markitdown/index.js`.
+- Rota: `app/tools/markitdown/page.js`.
 - Interface: `features/markitdown/components/MarkItDown/`.
 - Cliente do serviço: `features/markitdown/lib/markitdown-client.js` (envio do arquivo, leitura de `/health`, tratamento de erros).
 - Serviço Python (FastAPI): `services/markitdown/`, com `Dockerfile`, testes em `pytest` e `README.md` próprio.
@@ -138,7 +143,7 @@ O endereço do serviço vem de `NEXT_PUBLIC_MARKITDOWN_API_URL`; sem ele, a pág
 
 O Unificador de PDF combina dois ou mais arquivos em um único documento:
 
-- Rota: `pages/tools/pdf-merger/index.js`.
+- Rota: `app/tools/pdf-merger/page.js`.
 - Interface: `features/pdf-merger/components/PdfMerger/`.
 - Lógica auxiliar: `features/pdf-merger/lib/pdf.js`.
 - Testes: `tests/unit/features/pdf-merger/lib/`.
@@ -149,7 +154,7 @@ Os arquivos são ordenados alfabeticamente com comparação numérica natural (p
 
 O Conversor de JSON para CSV migra o utilitário legado para a aplicação:
 
-- Rota: `pages/tools/json-to-csv/index.js`.
+- Rota: `app/tools/json-to-csv/page.js`.
 - Interface: `features/json-to-csv/components/JsonToCsv/`.
 - Lógica auxiliar: `features/json-to-csv/lib/json.js`.
 - Testes: `tests/unit/features/json-to-csv/lib/json.test.js`.
@@ -160,7 +165,7 @@ A lógica normaliza listas de objetos, listas de valores simples, objetos único
 
 O Conversor de TXT para CSV transforma relatórios com colunas de largura fixa em arquivos CSV:
 
-- Rota: `pages/tools/txt-to-csv/index.js`.
+- Rota: `app/tools/txt-to-csv/page.js`.
 - Interface: `features/txt-to-csv/components/TxtToCsv/`.
 - Lógica auxiliar: `features/txt-to-csv/lib/txt.js`.
 - Testes: `tests/unit/features/txt-to-csv/lib/txt.test.js`.
@@ -171,7 +176,7 @@ A lógica identifica o cabeçalho na primeira ou na segunda linha, considera os 
 
 O Testador de CPF valida um número, calcula os dígitos verificadores corretos e procura variações válidas por substituição de um único dígito:
 
-- Rota: `pages/tools/cpf-tester/index.js`.
+- Rota: `app/tools/cpf-tester/page.js`.
 - Interface: `features/cpf-tester/components/CpfTester/`.
 - Lógica auxiliar: `features/cpf-tester/lib/cpf.js`.
 - Testes: `tests/unit/features/cpf-tester/lib/cpf.test.js`.
@@ -182,7 +187,7 @@ A lógica é independente do React e cobre a máscara de CPF, o cálculo módulo
 
 O Gerador de AR e Etiquetas migra o utilitário legado para a aplicação:
 
-- Rota: `pages/tools/ar-generator/index.js`.
+- Rota: `app/tools/ar-generator/page.js`.
 - Interface: `features/ar-generator/components/ArGenerator/`.
 - Lógica de PDF: `features/ar-generator/lib/pdf.js`.
 - Testes: `tests/unit/features/ar-generator/lib/pdf.test.js`.
@@ -197,10 +202,10 @@ Como a ferramenta produz material destinado à impressão física, além dos tes
 
 A Certidão de Valor Venal calcula o valor no servidor e grava a certidão no banco:
 
-- Rotas: `pages/tools/certificates/index.js`, `new/index.js` e `[id]/index.js`.
+- Rotas: `app/tools/certificates/page.js`, `new/page.js` e `[id]/page.js`.
 - Interface: `components/CertificateEditor/`.
 - Cálculo: `features/certificates/services/`.
-- Persistência: `models/certificate.js` e `pages/api/v1/certificates/`.
+- Persistência: `models/certificate.js` e `app/api/v1/certificates`.
 - PDF: `lib/client/generate-certificate-pdf.js`, gerado no navegador.
 
 Exige `read:certificate`; emitir, alterar e excluir exigem as features próprias. O layout é próprio e a listagem chama `useUsageTracking` diretamente.

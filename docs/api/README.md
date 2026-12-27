@@ -6,7 +6,7 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 
 - **Prefixo:** `/api/v1`.
 - **Formato:** JSON para corpos de requisição e respostas.
-- **Produção:** `https://utilities-node.vercel.app`.
+- **Produção:** `https://jhonatancassante.com.br`.
 - **Desenvolvimento:** `http://localhost:3000`.
 - **Autenticação:** cookie `session_id`, quando a operação exige uma sessão.
 - **Autorização:** permissões granulares armazenadas em `users.features` e no perfil de acesso da conta (`roles.features`); estar autenticado não concede acesso automaticamente.
@@ -111,7 +111,7 @@ Os erros seguem o formato:
 
 | Código | Erro                    | Significado                                                                                                                                                                   |
 | ------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | `ValidationError`       | Dados inválidos ou valor único já usado (usuário, e-mail, cargo, feature ou ano)                                                                                              |
+| `400`  | `ValidationError`       | JSON malformado, dados inválidos ou valor único já usado (usuário, e-mail, cargo, perfil de acesso ou ano)                                                                    |
 | `401`  | `UnauthorizedError`     | Credenciais inválidas ou sessão inválida/expirada                                                                                                                             |
 | `403`  | `ForbiddenError`        | Feature necessária não concedida                                                                                                                                              |
 | `403`  | `BannedUserError`       | Conta banida                                                                                                                                                                  |
@@ -119,6 +119,7 @@ Os erros seguem o formato:
 | `409`  | `ConflictError`         | Operação incompatível com o estado atual: migrations em execução, imóvel anual já cadastrado, importação que exige confirmação, limite de personagens ou último administrador |
 | `404`  | `NotFoundError`         | Registro, usuário ou token não encontrado, expirado ou já utilizado                                                                                                           |
 | `405`  | `MethodNotAllowedError` | Método não aceito; a resposta informa `Allow`                                                                                                                                 |
+| `413`  | `PayloadTooLargeError`  | Corpo da requisição acima de 3 MB                                                                                                                                             |
 | `429`  | `QuotaExceededError`    | Limite de tentativas ou cota atingida; veja `Retry-After`                                                                                                                     |
 | `500`  | `InternalServerError`   | Falha inesperada; detalhes ficam no log                                                                                                                                       |
 | `503`  | `InternalServerError`   | Banco, e-mail ou PocketDecks (sem catálogo salvo) indisponível; mesmo corpo do `500`, com `status_code: 503`                                                                  |
@@ -243,7 +244,7 @@ Exige `read:activation_token`. O identificador é o UUID enviado no link por e-m
 - Token de conta que já foi ativada resulta em `403`.
 - Em caso de sucesso, responde `200` com os dados do token de ativação, incluindo `used_at`.
 
-A ativação troca a permissão inicial da conta pelo perfil de acesso **Usuário** (veja [Perfis iniciais](../autenticacao.md#perfis-iniciais)): sessão, dados próprios, coleção do Pokémon TCG Pocket e personagens.
+A ativação troca a permissão inicial da conta pelo perfil de acesso **Usuário** (veja [Perfis iniciais](../authentication.md#perfis-iniciais)): sessão, dados próprios, coleção do Pokémon TCG Pocket e personagens.
 
 ## Uso do site
 
@@ -369,9 +370,7 @@ Com a senha correta, envia um código de 6 dígitos para o e-mail da conta e res
 }
 ```
 
-Credenciais incorretas respondem `401` com mensagem genérica; contas banidas ou com timeout ativo respondem `403`. Dados de entrada ausentes ou com formato/tipo inválido respondem `400`. Acima do limite de tentativas, ou de 10 códigos por hora para a mesma conta, responde `429`. Se o e-mail não puder ser enviado, responde `503`. Um cookie antigo inválido ou expirado é ignorado e removido.
-
-Enquanto a migration que cria a tabela `login_codes` não for aplicada, a rota responde `201` com a sessão, como na rota abaixo.
+Credenciais incorretas respondem `401` com mensagem genérica; contas banidas ou suspensas respondem `403`. Dados de entrada ausentes ou com formato/tipo inválido respondem `400`. Acima do limite de tentativas, ou de 10 códigos por hora para a mesma conta, responde `429`. Se o e-mail não puder ser enviado, responde `503`. Um cookie antigo inválido ou expirado é ignorado e removido.
 
 ## `POST /api/v1/login-codes/{login_code_id}`
 
@@ -425,7 +424,7 @@ Se a página pedida não existir mais, a API devolve a última e informa qual em
 
 ### Features (`/admin/features`)
 
-Só tem `GET`: devolve as features que a administração pode dar (`is_visible = true`), com `id`, `name`, `label`, `group_name`, `description`, `is_self_removable` e `is_privileged`. É a lista usada no editor de usuários e no de perfis de acesso. O catálogo muda só por migration (veja [Mudar o catálogo](../autenticacao.md#mudar-o-catálogo)).
+Só tem `GET`: devolve as features que a administração pode dar (`is_visible = true`), com `id`, `name`, `label`, `group_name`, `description`, `is_self_removable` e `is_privileged`. É a lista usada no editor de usuários e no de perfis de acesso. O catálogo muda só por migration (veja [Mudar o catálogo](../authentication.md#mudar-o-catálogo)).
 
 ### Perfis de acesso (`/admin/roles`)
 
@@ -439,7 +438,7 @@ Gerencia a tabela `roles`: `name` (até 50 caracteres, único sem diferenciar ma
 }
 ```
 
-`GET` devolve também `users_count`, a quantidade de contas com o perfil de acesso. `PATCH` altera só os campos enviados, e a mudança vale para todos que têm o perfil de acesso. `DELETE` retira o perfil de acesso das contas, que mantêm as features avulsas. `PATCH` e `DELETE` respondem `400` nos perfis do sistema (**Administrador geral** e **Usuário**), que só mudam por migration, e também se quem pede perderia uma feature que não pode retirar de si. As regras completas estão em [Perfis de acesso](../autenticacao.md#perfis-de-acesso).
+`GET` devolve também `users_count`, a quantidade de contas com o perfil de acesso. `PATCH` altera só os campos enviados, e a mudança vale para todos que têm o perfil de acesso. `DELETE` retira o perfil de acesso das contas, que mantêm as features avulsas. `PATCH` e `DELETE` respondem `400` nos perfis do sistema (**Administrador geral** e **Usuário**), que só mudam por migration, e também se quem pede perderia uma feature que não pode retirar de si. As regras completas estão em [Perfis de acesso](../authentication.md#perfis-de-acesso).
 
 ### Cargos (`/admin/positions`)
 
@@ -459,18 +458,17 @@ Cadastro de imóveis por ano. `DELETE /bulk` exclui vários (`{ "ids": [...] }`)
 
 ### Criador de Aventuras de Magic
 
-`GET /api/v1/entertainment/mtg-adventure` devolve `{ cards }` com as cartas sorteadas na Scryfall (ver [Adicionando entretenimento](../adicionando-entretenimento.md)). A rota é pública e depende do serviço externo.
+`GET /api/v1/entertainment/mtg-adventure` devolve `{ cards }` com as cartas sorteadas na Scryfall (ver [Adicionando entretenimento](../adding-entertainment.md)). A rota é pública e depende do serviço externo.
 
 ### Conversor de Arquivos para Markdown
 
-As duas rotas exigem `create:markdown_conversion`. `GET /api/v1/markitdown/quota` devolve a cota mensal, o uso e as extensões aceitas. `POST /api/v1/markitdown/tickets` valida o arquivo, reserva o tamanho na cota e responde `201` com o tíquete que o navegador envia ao serviço; cota esgotada responde `429`. Veja [Adicionando ferramentas](../adicionando-ferramentas.md#referência-conversor-de-arquivos-para-markdown).
+As duas rotas exigem `create:markdown_conversion`. `GET /api/v1/markitdown/quota` devolve a cota mensal, o uso e as extensões aceitas. `POST /api/v1/markitdown/tickets` valida o arquivo, reserva o tamanho na cota e responde `201` com o tíquete que o navegador envia ao serviço; cota esgotada responde `429`. Veja [Adicionando ferramentas](../adding-tools.md#referência-conversor-de-arquivos-para-markdown).
 
 ## Limitações conhecidas e observações de segurança
 
-- O limite de tentativas é por IP e, em alguns casos, por IP e e-mail ou por conta (veja [Autenticação](../autenticacao.md#limite-de-tentativas)); não há captcha.
+- O limite de tentativas é por IP e, em alguns casos, por IP e e-mail ou por conta (veja [Autenticação](../authentication.md#limite-de-tentativas)); não há captcha.
 - A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.js`; não há verificação de vazamento em bases de senhas comprometidas.
 - No cadastro, o e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
-- Um JSON sintaticamente inválido pode ser rejeitado pelo parser de corpo do Next.js antes de chegar ao controller; nesse caso, a resposta `400` pode não usar o envelope JSON padronizado da API.
 - A rota de status é pública. A feature `read:status:all` controla apenas a inclusão da versão do banco.
 - Dar features avulsas exige `update:user:features`, e dar um perfil de acesso, `update:user:role`; a edição de dados gerais continua exigindo `update:user:others`. As features ocultas (`is_visible = false`) não podem ser dadas; as que a conta já tem são mantidas.
 - Contas banidas não conseguem iniciar sessão; sessões existentes são expiradas no banimento. O desbanimento não restaura sessões anteriores.

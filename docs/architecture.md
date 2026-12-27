@@ -1,6 +1,6 @@
 # Arquitetura
 
-Visão da organização atual do **utilities-node**. O projeto utiliza Next.js com Pages Router, PostgreSQL e separação entre interface, funcionalidades das ferramentas, endpoints HTTP, infraestrutura e regras de negócio.
+Visão da organização atual do **utilities-node**. O projeto utiliza Next.js com App Router, PostgreSQL e separação entre interface, funcionalidades das ferramentas, endpoints HTTP, infraestrutura e regras de negócio.
 
 ## Visão geral
 
@@ -8,7 +8,7 @@ Visão da organização atual do **utilities-node**. O projeto utiliza Next.js c
 Cliente HTTP
     │
     ▼
-pages/api/v1/...       Endpoints: recebem a requisição e montam a resposta
+app/api/v1/...         Endpoints: recebem a requisição e montam a resposta
     │
     ▼
 infra/controller.js    Middlewares, contexto de usuário, autorização e erros
@@ -25,40 +25,40 @@ PostgreSQL             Docker local / banco remoto via DATABASE_URL
 
 Fora do backend, `lib/client/` reúne o que só roda no navegador (cliente HTTP, sessão, ativação e download de arquivos), `lib/server/` reúne os utilitários do servidor (registros, paginação, sessão, Cloudinary), `lib/shared/` guarda o que é usado nos dois lados (validação de usuário, pesquisa sem acentos e decimais) e `hooks/use-user.js` é a fonte única do usuário autenticado nas telas (chave `/api/v1/user` do SWR, com `refreshUser`, `setUser` e `clearUser`).
 
-Os endpoints usam `next-connect` por meio de `infra/controller.js`. Cada rota declara os métodos aceitos, middlewares compartilhados e handlers. As regras de negócio ficam nos models; a infraestrutura concentra conexão, e-mail, erros e configuração do servidor.
+Cada endpoint é um _Route Handler_ do Next.js montado por `controller.createController`, em `infra/controller.js`. A rota declara os métodos aceitos, middlewares compartilhados e handlers. O controller lê a requisição do Next.js uma vez e entrega a eles `request.body`, `request.query` (parâmetros do endereço e da pasta), `request.cookies` e `request.context`, e a resposta sai por `response.status(...).json(...)`. O corpo aceita até 3 MB, por causa da foto de perfil. As regras de negócio ficam nos models; a infraestrutura concentra conexão, e-mail, erros e configuração do servidor.
 
 ## Estrutura relevante
 
 | Caminho                                                                                | Responsabilidade                                                                                                                                             |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pages/api/v1/status`                                                                  | Saúde do banco e informações de status                                                                                                                       |
-| `pages/api/v1/migrations`                                                              | Consulta e aplicação de migrations                                                                                                                           |
-| `pages/api/v1/users`                                                                   | Cadastro de usuários                                                                                                                                         |
-| `pages/api/v1/users/[username]`                                                        | Consulta pública e atualização autorizada                                                                                                                    |
-| `pages/api/v1/admin/users`                                                             | Pesquisa administrativa de usuários por nome, nome de usuário ou e-mail                                                                                      |
-| `pages/api/v1/admin/users/[username]`                                                  | Consulta e atualização de dados, perfil de acesso e features avulsas de outras contas                                                                        |
-| `pages/api/v1/admin/users/[username]/ban`                                              | Banimento e desbanimento de contas                                                                                                                           |
-| `pages/api/v1/admin/users/[username]/timeout`                                          | Suspensão temporária e verificação prévia                                                                                                                    |
-| `pages/api/v1/admin/users/[username]/photo`                                            | Remoção da foto de perfil                                                                                                                                    |
-| `pages/api/v1/admin/users/positions`                                                   | Nomes dos cargos para o editor de usuários                                                                                                                   |
-| `pages/api/v1/admin/audit/banned`                                                      | Consulta da trilha de auditoria de banimentos e desbanimentos                                                                                                |
-| `pages/api/v1/admin/audit/migrations`                                                  | Histórico das migrations aplicadas                                                                                                                           |
-| `pages/api/v1/admin/usage` e `pages/api/v1/usage`                                      | Detalhamento administrativo, registro e resumo público de uso                                                                                                |
-| `pages/api/v1/characters`                                                              | Personagens de Tormenta20 salvos na conta                                                                                                                    |
-| `pages/api/v1/markitdown`                                                              | Cota mensal e tíquetes do conversor para Markdown                                                                                                            |
-| `pages/api/v1/email-changes/[token_id]`                                                | Confirmação da troca de e-mail                                                                                                                               |
-| `pages/api/v1/activations/[token_id]`                                                  | Ativação de contas                                                                                                                                           |
-| `pages/api/v1/password-resets`                                                         | Pedido de recuperação, validação do link e troca de senha                                                                                                    |
-| `pages/api/v1/admin/features`                                                          | Features que podem ser dadas (consulta)                                                                                                                      |
-| `pages/api/v1/admin/roles`                                                             | Perfis de acesso (consulta, criação, edição e exclusão)                                                                                                      |
-| `pages/api/v1/admin/positions`                                                         | Cargos                                                                                                                                                       |
-| `pages/api/v1/admin/assessed-values`                                                   | Valores venais por ano                                                                                                                                       |
-| `pages/api/v1/admin/real-estate-properties`                                            | Imóveis, inclusive importação em lotes                                                                                                                       |
-| `pages/api/v1/certificates`                                                            | Certidões de valor venal, cálculo e exclusão em lote                                                                                                         |
-| `pages/api/v1/entertainment`                                                           | Pokémon TCG Pocket (coleção) e Criador de Aventuras de Magic                                                                                                 |
-| `pages/api/v1/sessions`                                                                | Início do login (senha) e encerramento de sessões                                                                                                            |
-| `pages/api/v1/login-codes`                                                             | Confirmação do código de acesso e criação da sessão                                                                                                          |
-| `pages/api/v1/user`                                                                    | Consulta do usuário autenticado e renovação da sessão                                                                                                        |
+| `app/api/v1/status`                                                                    | Saúde do banco e informações de status                                                                                                                       |
+| `app/api/v1/migrations`                                                                | Consulta e aplicação de migrations                                                                                                                           |
+| `app/api/v1/users`                                                                     | Cadastro de usuários                                                                                                                                         |
+| `app/api/v1/users/[username]`                                                          | Consulta pública e atualização autorizada                                                                                                                    |
+| `app/api/v1/admin/users`                                                               | Pesquisa administrativa de usuários por nome, nome de usuário ou e-mail                                                                                      |
+| `app/api/v1/admin/users/[username]`                                                    | Consulta e atualização de dados, perfil de acesso e features avulsas de outras contas                                                                        |
+| `app/api/v1/admin/users/[username]/ban`                                                | Banimento e desbanimento de contas                                                                                                                           |
+| `app/api/v1/admin/users/[username]/timeout`                                            | Suspensão temporária e verificação prévia                                                                                                                    |
+| `app/api/v1/admin/users/[username]/photo`                                              | Remoção da foto de perfil                                                                                                                                    |
+| `app/api/v1/admin/users/positions`                                                     | Nomes dos cargos para o editor de usuários                                                                                                                   |
+| `app/api/v1/admin/audit/banned`                                                        | Consulta da trilha de auditoria de banimentos e desbanimentos                                                                                                |
+| `app/api/v1/admin/audit/migrations`                                                    | Histórico das migrations aplicadas                                                                                                                           |
+| `app/api/v1/admin/usage` e `app/api/v1/usage`                                          | Detalhamento administrativo, registro e resumo público de uso                                                                                                |
+| `app/api/v1/characters`                                                                | Personagens de Tormenta20 salvos na conta                                                                                                                    |
+| `app/api/v1/markitdown`                                                                | Cota mensal e tíquetes do conversor para Markdown                                                                                                            |
+| `app/api/v1/email-changes/[token_id]`                                                  | Confirmação da troca de e-mail                                                                                                                               |
+| `app/api/v1/activations/[token_id]`                                                    | Ativação de contas                                                                                                                                           |
+| `app/api/v1/password-resets`                                                           | Pedido de recuperação, validação do link e troca de senha                                                                                                    |
+| `app/api/v1/admin/features`                                                            | Features que podem ser dadas (consulta)                                                                                                                      |
+| `app/api/v1/admin/roles`                                                               | Perfis de acesso (consulta, criação, edição e exclusão)                                                                                                      |
+| `app/api/v1/admin/positions`                                                           | Cargos                                                                                                                                                       |
+| `app/api/v1/admin/assessed-values`                                                     | Valores venais por ano                                                                                                                                       |
+| `app/api/v1/admin/real-estate-properties`                                              | Imóveis, inclusive importação em lotes                                                                                                                       |
+| `app/api/v1/certificates`                                                              | Certidões de valor venal, cálculo e exclusão em lote                                                                                                         |
+| `app/api/v1/entertainment`                                                             | Pokémon TCG Pocket (coleção) e Criador de Aventuras de Magic                                                                                                 |
+| `app/api/v1/sessions`                                                                  | Início do login (senha) e encerramento de sessões                                                                                                            |
+| `app/api/v1/login-codes`                                                               | Confirmação do código de acesso e criação da sessão                                                                                                          |
+| `app/api/v1/user`                                                                      | Consulta do usuário autenticado e renovação da sessão                                                                                                        |
 | `models/user.js`                                                                       | Cadastro, consulta, atualização, gerenciamento de features e banimento                                                                                       |
 | `models/audit.js`                                                                      | Consulta dos eventos de banimento e desbanimento e das migrations aplicadas                                                                                  |
 | `models/password.js`                                                                   | HMAC-SHA256 com pepper e bcrypt                                                                                                                              |
@@ -122,17 +122,17 @@ O catálogo de permissões fica na tabela `features` (lida por `models/feature.j
 
 A função `filterOutput(user, feature, resource)` controla os campos que podem ser enviados em cada resposta. A representação pública de usuário não inclui e-mail ou hash de senha; a representação privada do próprio usuário inclui e-mail, mas não senha. A representação de sessão não inclui o token: ele é enviado exclusivamente no cookie `session_id`, configurado como `HttpOnly`.
 
-Toda rota da API responde por esse filtro. Como usar e como nomear: [Padrões do projeto](padroes.md#2-toda-resposta-da-api-passa-pelo-filtro).
+Toda rota da API responde por esse filtro. Como usar e como nomear: [Padrões do projeto](standards.md#3-toda-resposta-da-api-passa-pelo-filtro).
 
 ### Painel administrativo
 
-A interface fica em `pages/admin/`. O menu do avatar exibe o acesso à administração quando `models/authorization.js` identifica ao menos uma feature privilegiada no usuário, conforme os metadados (`is_privileged`) da tabela `features`. As opções disponíveis são registradas declarativamente em `configs/admin.js`, cada uma com suas `requiredFeatures` (basta ter uma); `models/authorization.js` concentra as verificações de acesso e filtra as seções disponíveis. Adicionar uma nova seção exige incluir seu registro e sua página/endpoint correspondente.
+A interface fica em `app/admin/`. O menu do avatar exibe o acesso à administração quando `models/authorization.js` identifica ao menos uma feature privilegiada no usuário, conforme os metadados (`is_privileged`) da tabela `features`. As opções disponíveis são registradas declarativamente em `configs/admin.js`, cada uma com suas `requiredFeatures` (basta ter uma); `models/authorization.js` concentra as verificações de acesso e filtra as seções disponíveis. Adicionar uma nova seção exige incluir seu registro e sua página/endpoint correspondente.
 
 A área de gerenciamento de usuários exige `read:user:others` para listar e consultar. Alterar dados exige `update:user:others`; alterar features avulsas, `update:user:features`; dar ou trocar o perfil de acesso, `update:user:role`; banir ou suspender, `update:user:status`. A listagem é paginada e pesquisada no banco (`lib/server/find-page.js`), por nome, username ou e-mail, sem diferenciar acento ou maiúsculas. O editor permite alterar nome, username, e-mail, senha, cargo, foto, perfil de acesso e features avulsas. As features ficam em um card recolhido, e as que vêm do perfil de acesso aparecem travadas, com o nome dele. Também permite banir, desbanir e suspender outras contas, mas não a própria, nem o último Administrador geral (`409`). O catálogo de permissões vem da tabela `features` e é compartilhado entre o backend e a interface. A pesquisa pode apresentar a própria conta do administrador, que também pode alterar seus dados e suas permissões pelo painel.
 
 A seção de auditoria fica em `/admin/audit`, com `/admin/audit/banned` (banimentos) e `/admin/audit/migrations` (migrations aplicadas, lidas de `pgmigrations`). O endpoint `GET /api/v1/admin/audit/banned` exige `read:audit`. O model `models/audit.js` consulta `user_ban_events`, que mantém snapshots do usuário e do responsável pela ação; os eventos não são apagados junto com a conta. A API filtra os campos retornados e envia `Cache-Control: no-store`.
 
-A área de perfis de acesso fica em `/admin/roles` (`models/role.js`). As regras estão em [Perfis de acesso](autenticacao.md#perfis-de-acesso).
+A área de perfis de acesso fica em `/admin/roles` (`models/role.js`). As regras estão em [Perfis de acesso](authentication.md#perfis-de-acesso).
 
 ### Metadados das features
 
@@ -170,25 +170,25 @@ O cadastro recebe `read:activation_token`; após a ativação, a conta recebe o 
 
 ## Interface
 
-- `pages/_app.js` carrega estilos globais.
-- `pages/_document.js` define o documento HTML e aplica o tema salvo antes da primeira pintura.
-- `pages/404/index.js` é a página de endereço não encontrado.
+- Cada página é uma pasta de `app/` com um `page.js`, que roda no servidor e guarda o título e a descrição (`metadata`). A tela com estado, clique ou formulário fica em `client.js`, ao lado, começando com `"use client"`.
+- `app/layout.js` define o documento HTML: fontes, estilos globais, título e descrição padrão (`configs/site.js`) e o tema salvo, aplicado antes da primeira pintura.
+- Os endereços antigos em português (`/cadastro`, `/perfil`, `/diario-oficial/...`) redirecionam para os atuais, em `redirects` do `next.config.js`. Ao mudar um endereço, acrescente o antigo lá.
+- `app/not-found.js` é a página de endereço não encontrado.
 - `components/Layout` compõe cabeçalho, navegação estrutural, conteúdo e rodapé. Os nomes da navegação estrutural ficam em `lib/client/breadcrumb.js`; toda página nova precisa de um nome lá (ferramentas, entretenimento e seções da administração vêm de `configs/`).
 - `components/ThemeToggle` alterna tema claro/escuro.
-- `components/AppHead` define título e descrição.
 - `components/Header` reúne a navegação principal, o submenu de ferramentas e o seletor de tema; `components/Footer` apresenta os links externos e os créditos.
-- `pages/status` apresenta o painel alimentado por SWR, com atualização a cada cinco segundos. Como a página é aberta da administração, de um link ou digitando o endereço, ela tem um botão "Voltar à página anterior" que usa o histórico do navegador (`goBack` em `lib/client/navigation.js`) e, em uma aba nova sem histórico, leva à página inicial.
-- `pages/cadastro`, `pages/login`, `pages/login/recover` e `pages/perfil` cobrem cadastro, ativação, login, recuperação de senha e edição do perfil (inclusive foto, enviada ao Cloudinary por `lib/server/cloudinary.js`).
-- `pages/admin/*` reúne as seções do painel (usuários, features, migrations, auditoria, valores venais, imóveis, cargos, uso do site e status), registradas em `configs/admin.js`.
-- `pages/entertainment/*` reúne as aplicações de entretenimento, registradas em `configs/entertainment.js` (ver [Adicionando entretenimento](adicionando-entretenimento.md)). A página `/entertainment` tem a mesma busca do catálogo de ferramentas, por título e descrição, sem diferenciar acento ou maiúsculas (`filterBySearch` em `lib/client/search.js`, compartilhada com `/tools`).
+- `app/status` apresenta o painel alimentado por SWR, com atualização a cada cinco segundos. Como a página é aberta da administração, de um link ou digitando o endereço, ela tem um botão "Voltar à página anterior" que usa o histórico do navegador (`goBack` em `lib/client/navigation.js`) e, em uma aba nova sem histórico, leva à página inicial.
+- `app/signup`, `app/login`, `app/login/recover` e `app/profile` cobrem cadastro, ativação, login, recuperação de senha e edição do perfil (inclusive foto, enviada ao Cloudinary por `lib/server/cloudinary.js`).
+- `app/admin/*` reúne as seções do painel (usuários, perfis de acesso, migrations, auditoria, valores venais, imóveis, cargos, uso do site e status), registradas em `configs/admin.js`.
+- `app/entertainment/*` reúne as aplicações de entretenimento, registradas em `configs/entertainment.js` (ver [Adicionando entretenimento](adding-entertainment.md)). A página `/entertainment` tem a mesma busca do catálogo de ferramentas, por título e descrição, sem diferenciar acento ou maiúsculas (`filterBySearch` em `lib/client/search.js`, compartilhada com `/tools`).
 - Componentes de apoio da administração: `DataTable`, `Pagination`, `Modal`, `Breadcrumb`, `AccessFallback` (com o hook `useAccessGate`) e `PasswordField`.
-- `pages/diario-oficial/edicao-0012026` apresenta a edição 001/2026 do Diário Oficial em um leitor PDF do navegador, com opção de download e metadados `noindex, nofollow`.
+- `app/official-gazette/edition-0012026` apresenta a edição 001/2026 do Diário Oficial em um leitor PDF do navegador, com opção de download e metadados `noindex, nofollow`.
 
 ### Catálogo e ferramentas
 
-O catálogo de ferramentas é exibido em `/tools`, implementado por `pages/tools/index.js`. A lista é mantida em `configs/tools.js`: cada item possui `slug`, título, descrição, ícone e status (`available` ou `soon`). O módulo deriva o caminho (`href`) e a disponibilidade (`isAvailable`), evitando manter essas informações em mais de um lugar. O cabeçalho e o catálogo consomem o mesmo registro.
+O catálogo de ferramentas é exibido em `/tools`, implementado em `app/tools/client.js`. A lista é mantida em `configs/tools.js`: cada item possui `slug`, título, descrição, ícone e status (`available` ou `soon`). O módulo deriva o caminho (`href`) e a disponibilidade (`isAvailable`), evitando manter essas informações em mais de um lugar. O cabeçalho e o catálogo consomem o mesmo registro.
 
-As páginas individuais ficam em `pages/tools/<slug>/index.js` e utilizam `components/ToolPage` para compartilhar título, descrição, ícone e layout. A implementação específica fica em `features/<slug>/`, separando componentes React de funções auxiliares em `lib/`.
+As páginas individuais ficam em `app/tools/<slug>/page.js` e utilizam `components/ToolPage` para compartilhar título, descrição, ícone e layout. A implementação específica fica em `features/<slug>/`, separando componentes React de funções auxiliares em `lib/`.
 
 O Gerador de QR Code está em `features/qr-code/components/`; a validação e normalização de URLs ficam em `lib/url.js`, e a captura para PNG em `lib/download.js`. O QR Code é renderizado com `qrcode.react`; o download utiliza `html2canvas`, carregado dinamicamente porque depende do DOM. O processamento ocorre no navegador, sem envio do link a um endpoint da aplicação.
 
@@ -200,20 +200,20 @@ O Gerador de AR fica em `features/ar-generator/`: a interface mantém os cadastr
 
 Os conversores de arquivos também ficam isolados em `features/`. O Conversor de CSV para JSON utiliza `features/csv-to-json/`, com interpretação e geração do JSON em `lib/csv.js`. O Conversor de JSON para CSV utiliza `features/json-to-csv/`: `lib/json.js` normaliza objetos e listas em registros, coleta as colunas na ordem de primeira ocorrência, converte valores aninhados em texto e gera o CSV com Papa Parse. O Conversor de TXT para CSV utiliza `features/txt-to-csv/`: `lib/txt.js` detecta a codificação UTF-8 ou Windows-1252, identifica as posições das colunas pelo cabeçalho e converte os registros de largura fixa em CSV. As três ferramentas utilizam componentes compartilhados e processam os arquivos inteiramente no navegador. O Conversor de Arquivos para Markdown é a exceção: `features/markitdown/` contém a interface e o cliente HTTP, e a conversão é feita por um serviço Python independente em `services/markitdown/` (FastAPI com o MarkItDown, limitado a texto, documentos e planilhas, sem OCR, áudio ou vídeo), publicado à parte via Docker. A comunicação é direta do navegador ao serviço, protegida por CORS, por limites de tamanho e concorrência e por um tíquete assinado emitido pelo site apenas para usuários com a feature `create:markdown_conversion`, que também reserva a cota mensal de processamento. O Testador de CPF fica em `features/cpf-tester/`: `lib/cpf.js` concentra a formatação, o cálculo dos dígitos verificadores, a validação e a geração de variações por alteração de uma posição. A interface usa componentes compartilhados e executa todo o processamento localmente.
 
-Componentes e utilitários compartilhados entre ferramentas: `components/FileDropzone` (envio por clique ou arrastar e soltar), `components/StatusMessage` (mensagens de andamento, sucesso e erro), `components/WarningList` (aviso amarelo com lista rolável), `components/HelpToggle` (caixa "Como funciona?") e `lib/client/files.js` (`getFormattedTimestamp` e `downloadBlob`).
+Componentes e utilitários compartilhados entre ferramentas: `components/FileDropzone` (envio por clique ou arrastar e soltar), `components/StatusMessage` (mensagens de andamento, sucesso e erro), `lib/client/pdf-text.js` (troca os caracteres que a fonte do PDF não tem), `components/WarningList` (aviso amarelo com lista rolável), `components/HelpToggle` (caixa "Como funciona?") e `lib/client/files.js` (`getFormattedTimestamp` e `downloadBlob`).
 
-Para incluir novas ferramentas, consulte o [guia Adicionando uma nova ferramenta](adicionando-ferramentas.md).
+Para incluir novas ferramentas, consulte o [guia Adicionando uma nova ferramenta](adding-tools.md).
 
 ### Página inicial e painel de uso
 
-A página inicial (`pages/index.js`) mostra a apresentação, o painel de uso (`components/UsagePanel`) e atalhos (`components/ShortcutCard`) para as ferramentas e aplicações que o visitante pode acessar. A tela "Em construção" que ocupava a home continua no repositório como `components/UnderConstruction`; para exibi-la de novo, basta `export { default } from "@/components/UnderConstruction";` em `pages/index.js`.
+A página inicial (`app/page.js`) mostra a apresentação, o painel de uso (`components/UsagePanel`) e atalhos (`components/ShortcutCard`) para as ferramentas e aplicações que o visitante pode acessar. A tela "Em construção" que ocupava a home continua no repositório como `components/UnderConstruction`; para exibi-la de novo, basta `export { default } from "@/components/UnderConstruction";` em `app/page.js`.
 
 O painel não identifica ninguém:
 
 - **Registro de uso.** `components/ToolPage` e as páginas de entretenimento chamam `hooks/use-usage-tracking.js`, que envia `{ kind, slug }` para `POST /api/v1/usage/events` (no máximo uma vez por ferramenta a cada sessão do navegador; nada é enviado com "Do Not Track"). `models/usage.js` valida o par contra os registros de `configs/` e soma 1 em `usage_daily_counts` (`day`, `kind`, `slug`, `total`), sem usuário, IP ou navegador e sem chaves estrangeiras. O histórico começa na data da migration. As fichas de personagem criadas (de quem tem conta e de visitantes) têm tabela própria, `character_daily_counts` (`day`, `total`), alimentada por `POST /api/v1/usage/characters` quando o assistente de criação é concluído; a migration começou o histórico com as fichas já salvas em `characters`.
 - **Resumo.** `GET /api/v1/usage/summary` agrega certidões emitidas por mês (fuso `America/Sao_Paulo`, sem as excluídas), as mais usadas nos últimos 30 dias, usuários cadastrados, fichas de personagem criadas e cartas do Pokémon TCG Pocket marcadas. Em produção o resultado fica 5 minutos em memória (`lib/server/ttl-cache.js`); em desenvolvimento e testes não há cache.
 - **Exibição.** `lib/client/usage-panel.js` transforma o resumo em cartões e gráficos e descarta o que ainda não tem números, então a seção inteira some enquanto não houver dados.
-- **Detalhamento no `/admin`.** A seção "Uso do site" (`pages/admin/usage`, feature `read:usage`, privilegiada) usa `GET /api/v1/admin/usage` para mostrar o total por ferramenta e por dia, com filtro de período (7, 30, 90 ou 365 dias) e de ferramenta. A mesma tela repete os números da página inicial com mais detalhe: certidões emitidas (no período, no mês e por mês nos últimos 12 meses), usuários cadastrados (e novos no período), cartas do Pokémon TCG Pocket marcadas, fichas de personagem criadas e acessos por mês. A feature precisa ser atribuída a quem deve ver a tela, em `/admin/users`.
+- **Detalhamento no `/admin`.** A seção "Uso do site" (`app/admin/usage`, feature `read:usage`, privilegiada) usa `GET /api/v1/admin/usage` para mostrar o total por ferramenta e por dia, com filtro de período (7, 30, 90 ou 365 dias) e de ferramenta. A mesma tela repete os números da página inicial com mais detalhe: certidões emitidas (no período, no mês e por mês nos últimos 12 meses), usuários cadastrados (e novos no período), cartas do Pokémon TCG Pocket marcadas, fichas de personagem criadas e acessos por mês. A feature precisa ser atribuída a quem deve ver a tela, em `/admin/users`.
 - **Novas ferramentas.** Ferramentas novas (via `ToolPage`) são contabilizadas automaticamente. Páginas com layout próprio (como as de certidões) precisam chamar `useUsageTracking("tool", "<slug>")` (sem isso, o teste `tests/unit/configs/tools.test.js` falha); uma nova aplicação de entretenimento precisa chamar `useUsageTracking("entertainment", "<slug>")` na página (coberto por `tests/unit/configs/entertainment.test.js`).
 
 ## Cabeçalhos de segurança
@@ -254,7 +254,7 @@ O pool tem até 5 conexões por processo e fecha as ociosas depois de 5 segundos
 
 As migrations são executadas por `node-pg-migrate`, ficam em `infra/migrations` e têm seu histórico na tabela `pgmigrations`. O endpoint `GET /api/v1/migrations` usa `dryRun`; `POST` aplica as pendentes. No deploy da Vercel, a pasta de migrations e o `package.json` são incluídos no pacote serverless por `next.config.js`.
 
-A lista completa de migrations está em [desenvolvimento.md](desenvolvimento.md#migrations).
+A lista completa de migrations está em [development.md](development.md#migrations).
 
 | Tabela                                                                | Campos relevantes                                                                                                                                                                             |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -280,13 +280,13 @@ A lista completa de migrations está em [desenvolvimento.md](desenvolvimento.md#
 | `markitdown_monthly_usage`                                            | `month`, `bytes_used`, `files_count` (cota do conversor para Markdown)                                                                                                                        |
 | `pgmigrations`                                                        | Histórico gerenciado pelo `node-pg-migrate`                                                                                                                                                   |
 
-Os identificadores são UUID (exceto os códigos de `pocket_sets` e `pocket_cards`, que vêm do PocketDecks, e as tabelas de contagem, que usam o dia, o mês ou a chave). Toda coluna que guarda o `id` de outra tabela tem chave estrangeira. Apagar uma conta leva junto sessões, códigos, tokens, personagens e cartas marcadas; certidões e histórico de banimento ficam, com `user_id` vazio. A exceção é `certificates.physical_property_id`, o código do imóvel na prefeitura, que se repete a cada ano. Exclusões lógicas usam `deleted_at`. `username` tem até 30 caracteres, `email` até 254, `password` armazena hash de 60 caracteres, `sessions.token` aceita até 96, mas guarda os 64 do SHA-256. As migrations exportam `down = false` (exceto `create-real-estate-property-imports`, que não define `down`); não use rollback. Nunca altere uma migration já aplicada; crie outra.
+Os identificadores são UUID (exceto os códigos de `pocket_sets` e `pocket_cards`, que vêm do PocketDecks, e as tabelas de contagem, que usam o dia, o mês ou a chave). Toda relação tem chave estrangeira, com as exceções explicadas nos [padrões](standards.md#toda-relação-tem-chave-estrangeira). Exclusões lógicas usam `deleted_at`. `username` tem até 30 caracteres, `email` até 254, `password` armazena hash de 60 caracteres, `sessions.token` aceita até 96, mas guarda os 64 do SHA-256. As migrations exportam `down = false`; não use rollback. Nunca altere uma migration já aplicada; crie outra.
 
 ## E-mail, ativação e recuperação de senha
 
 `infra/email.js` cria um transporter Nodemailer a partir de `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER` e `EMAIL_SMTP_PASSWORD`. Em produção, `secure` é habilitado. Falhas de envio são encapsuladas em `ServiceError`, com o erro original em `cause`.
 
-No desenvolvimento, o Docker Compose inicia Mailcatcher: SMTP na porta `1025` e interface web na porta `1080`. `models/activation.js` gera tokens de 15 minutos, envia o link de ativação e marca o token como usado após a ativação. `models/password-reset.js` usa o mesmo transporte para a recuperação de senha, com tokens de 30 minutos (ver [autenticacao.md](autenticacao.md#recuperação-de-senha)). `models/login-code.js` envia o código de acesso (10 minutos) e `models/email-change.js`, o link de troca de e-mail (30 minutos).
+No desenvolvimento, o Docker Compose inicia Mailcatcher: SMTP na porta `1025` e interface web na porta `1080`. `models/activation.js` gera tokens de 15 minutos, envia o link de ativação e marca o token como usado após a ativação. `models/password-reset.js` usa o mesmo transporte para a recuperação de senha, com tokens de 30 minutos (ver [authentication.md](authentication.md#recuperação-de-senha)). `models/login-code.js` envia o código de acesso (10 minutos) e `models/email-change.js`, o link de troca de e-mail (30 minutos).
 
 A origem do link é definida por `infra/webserver.js`: localhost em desenvolvimento/teste, URL de preview da Vercel em preview e domínio de produção definido no código.
 
@@ -303,6 +303,7 @@ O controller serializa erros com `name`, `message`, `action` e `status_code`.
 | `NotFoundError`                        | 404  | Devolvida ao cliente                                                            |
 | `MethodNotAllowedError`                | 405  | Devolvida com cabeçalho `Allow`                                                 |
 | `ConflictError`                        | 409  | Devolvida ao cliente                                                            |
+| `PayloadTooLargeError`                 | 413  | Devolvida ao cliente                                                            |
 | `QuotaExceededError`                   | 429  | Devolvida ao cliente, com `Retry-After` quando houver espera                    |
 | `InternalServerError`                  | 500  | Mensagem genérica                                                               |
 | `ServiceError`                         | 503  | Mensagem genérica: corpo com `name: "InternalServerError"` e `status_code: 503` |

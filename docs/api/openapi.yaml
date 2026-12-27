@@ -21,7 +21,7 @@ info:
     identifier: MIT
 
 servers:
-  - url: https://utilities-node.vercel.app
+  - url: https://jhonatancassante.com.br
     description: Produção (Vercel)
   - url: http://localhost:3000
     description: Desenvolvimento local
@@ -232,6 +232,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -305,6 +307,8 @@ paths:
           $ref: "#/components/responses/UserNotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -418,6 +422,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -559,6 +565,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -855,6 +863,8 @@ paths:
           $ref: "#/components/responses/Conflict"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -927,6 +937,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1006,6 +1018,7 @@ paths:
       description: |
         Exige read:pocket_collection. Na primeira consulta de uma coleção,
         sincroniza com o PocketDecks em uma única requisição; depois, a cada 1 dia.
+        A coleção vem sem collected_count, que só existe na listagem.
       x-required-feature: read:pocket_collection
       security:
         - SessionCookie: []
@@ -1101,6 +1114,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1186,6 +1201,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -1281,6 +1298,8 @@ paths:
                 $ref: "#/components/schemas/NotFoundError"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1303,7 +1322,7 @@ paths:
         retorna ValidationError (400). Espaços no início e no fim do e-mail
         são removidos antes da consulta. Credenciais incorretas retornam uma
         mensagem genérica, sem distinguir e-mail inexistente de senha errada.
-        Contas banidas ou com timeout ativo recebem 403 e não iniciam sessão.
+        Contas banidas ou suspensas recebem 403 e não iniciam sessão.
       x-required-feature: create:session
       requestBody:
         required: true
@@ -1326,22 +1345,6 @@ paths:
                   expires_at:
                     type: string
                     format: date-time
-        "201":
-          description: |
-            Sessão criada sem o código. Só acontece enquanto a migration que
-            cria a tabela login_codes não foi aplicada.
-          headers:
-            Set-Cookie:
-              description: Cookie session_id; em produção inclui Secure.
-              schema:
-                type: string
-              example: session_id=<token>; Max-Age=2592000; Path=/; HttpOnly; SameSite=Lax
-            Cache-Control:
-              $ref: "#/components/headers/NoStore"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Session"
         "400":
           $ref: "#/components/responses/Validation"
         "401":
@@ -1350,6 +1353,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -1447,6 +1452,8 @@ paths:
                 $ref: "#/components/schemas/NotFoundError"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -1582,6 +1589,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1628,6 +1637,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1754,6 +1765,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1827,6 +1840,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1906,6 +1921,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -1969,6 +1986,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2042,6 +2061,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2115,6 +2136,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2164,6 +2187,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2255,6 +2280,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2332,6 +2359,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2411,6 +2440,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2453,6 +2484,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2484,11 +2517,14 @@ paths:
               schema:
                 type: object
                 properties:
+                  id: { type: string, format: uuid }
                   cancelled: { type: boolean }
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
         "500":
@@ -2510,7 +2546,7 @@ paths:
       operationId: addRealEstatePropertyImportChunk
       summary: Envia um lote da importação
       description: |
-        O corpo da requisição tem limite de 2 MB e cada lote de 1 MB. Reenviar o mesmo lote com o mesmo conteúdo é idempotente (duplicate: true); com conteúdo diferente, 409.
+        O corpo da requisição tem limite de 3 MB e cada lote de 1 MB. Reenviar o mesmo lote com o mesmo conteúdo é idempotente (duplicate: true); com conteúdo diferente, 409.
       x-required-feature: create:real_estate_property
       security:
         - SessionCookie: []
@@ -2553,6 +2589,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2607,6 +2645,8 @@ paths:
           $ref: "#/components/responses/MethodNotAllowed"
         "409":
           $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2692,6 +2732,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2731,6 +2773,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2807,6 +2851,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -2886,6 +2932,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -3003,6 +3051,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           description: Cota mensal insuficiente para o arquivo.
           headers:
@@ -3047,6 +3097,8 @@ paths:
           $ref: "#/components/responses/Validation"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           $ref: "#/components/responses/TooManyRequests"
         "500":
@@ -3847,7 +3899,7 @@ components:
         building_value: { type: number }
         total_value: { type: number }
         observations: { type: [string, "null"], maxLength: 150 }
-        validity_days: { type: integer, minimum: 1 }
+        validity_days: { type: integer, minimum: 1, maximum: 3650 }
         is_updated:
           {
             type: boolean,
@@ -3863,7 +3915,7 @@ components:
         protocol_number: { type: [integer, "null"] }
         protocol_year: { type: [integer, "null"], minimum: 1900, maximum: 9999 }
         observations: { type: [string, "null"], maxLength: 150 }
-        validity_days: { type: integer, minimum: 1 }
+        validity_days: { type: integer, minimum: 1, maximum: 3650 }
     Certificate:
       type: object
       properties:
@@ -3959,6 +4011,15 @@ components:
         extensions:
           type: array
           items: { type: string, example: .pdf }
+    PayloadTooLargeError:
+      allOf:
+        - $ref: "#/components/schemas/Error"
+        - type: object
+          properties:
+            name:
+              const: PayloadTooLargeError
+            status_code:
+              const: 413
     QuotaExceededError:
       allOf:
         - $ref: "#/components/schemas/Error"
@@ -4183,6 +4244,12 @@ components:
             status_code:
               const: 503
   responses:
+    PayloadTooLarge:
+      description: Corpo da requisição acima de 3 MB.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/PayloadTooLargeError"
     TooManyRequests:
       description: Limite de tentativas atingido; Retry-After traz a espera em segundos.
       headers:

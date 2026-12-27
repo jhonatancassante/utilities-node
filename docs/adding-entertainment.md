@@ -6,8 +6,9 @@ A área de entretenimento é independente do catálogo de ferramentas de trabalh
 
 ```text
 configs/entertainment.js
-pages/entertainment/index.js
-pages/entertainment/<slug>/index.js
+app/entertainment/page.js
+app/entertainment/<slug>/page.js     título e descrição
+app/entertainment/<slug>/client.js   tela, com "use client"
 features/<slug>/components/
 features/<slug>/lib/
 tests/unit/features/<slug>/
@@ -15,7 +16,7 @@ tests/unit/features/<slug>/
 
 O registro em `configs/entertainment.js` alimenta o submenu do cabeçalho e o catálogo em `/entertainment`. Identificadores, diretórios e URLs permanecem em inglês; os textos apresentados às pessoas usuárias ficam em português.
 
-As aplicações de entretenimento são públicas por padrão. Não devem exigir login nem adicionar permissões administrativas sem uma necessidade específica. Quando uma aplicação precisar de login, informe `requiredFeature` no registro: ela só aparece no menu e no catálogo para quem tem a feature, e a página deve usar `useAccessGate` com `featureCheck` (ver `pages/entertainment/pokemon-pocket/index.js`).
+As aplicações de entretenimento são públicas por padrão. Não devem exigir login nem adicionar permissões administrativas sem uma necessidade específica. Quando uma aplicação precisar de login, informe `requiredFeature` no registro: ela só aparece no menu e no catálogo para quem tem a feature, e a página deve usar `useAccessGate` com `featureCheck` (ver `app/entertainment/pokemon-pocket/client.js`).
 
 ## Criador de Aventuras de Magic
 
@@ -55,4 +56,4 @@ Pacotes: coleção com pacote sem nome (`Booster`) e coleções promocionais fic
 
 ## Criador de Personagens
 
-A aplicação `/entertainment/character-sheet` cria e evolui fichas de Tormenta20. É pública; só salvar na conta exige login. O uso está no [guia do criador de personagens](criador-de-personagens.md) e o código, no [README da feature](../features/character-sheet/README.md).
+A aplicação `/entertainment/character-sheet` cria e evolui fichas de Tormenta20. É pública; só salvar na conta exige login. O uso está no [guia do criador de personagens](character-creator.md) e o código, no [README da feature](../features/character-sheet/README.md).
