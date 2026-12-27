@@ -114,8 +114,8 @@ describe("models/pocket-collection.js", () => {
     });
 
     test("Com o catálogo vazio e o PocketDecks indisponível", async () => {
-      await database.query({ text: "DELETE FROM pocket_sets;" });
       await database.query({ text: "DELETE FROM pocket_cards;" });
+      await database.query({ text: "DELETE FROM pocket_sets;" });
       jest
         .spyOn(globalThis, "fetch")
         .mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
@@ -244,14 +244,32 @@ describe("models/pocket-collection.js", () => {
       expect(set.collected_count).toBe(0);
     });
 
-    test("Com carta cuja coleção não existe mais", async () => {
+    test("Com carta inexistente", async () => {
       const createdUser = await orchestrator.createUser();
-      await database.query({
-        text: "INSERT INTO pocket_cards (id, set_id, local_id, name) VALUES ('orfa-001', 'orfa', '001', 'Órfã');",
-      });
 
       await expect(
-        pocketCollection.setCollected(createdUser.id, "orfa-001", true),
+        pocketCollection.setCollected(createdUser.id, "T1-999", true),
+      ).rejects.toThrow(NotFoundError);
+    });
+
+    test("Com carta apagada durante a marcação", async () => {
+      const createdUser = await orchestrator.createUser();
+      const originalQuery = database.query;
+      jest
+        .spyOn(database, "query")
+        .mockImplementationOnce(async (queryObject) => {
+          const results = await originalQuery(queryObject);
+          await originalQuery(`
+            DELETE FROM
+              pocket_cards
+            WHERE
+              id = 'T1-003'
+          ;`);
+          return results;
+        });
+
+      await expect(
+        pocketCollection.setCollected(createdUser.id, "T1-003", true),
       ).rejects.toThrow(NotFoundError);
     });
 

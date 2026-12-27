@@ -20,6 +20,12 @@ const INVALID_TOKEN_ERROR = {
 
 async function create(userId) {
   return await database.transaction(async (client) => {
+    // A chave estrangeira trava a conta ao gravar o link. Travar antes evita um
+    // impasse com quem bane ou troca a senha, que trava a conta e depois os links.
+    await client.query({
+      text: "SELECT id FROM users WHERE id = $1 FOR KEY SHARE;",
+      values: [userId],
+    });
     // Só o link mais recente continua valendo.
     await client.query({
       text: `

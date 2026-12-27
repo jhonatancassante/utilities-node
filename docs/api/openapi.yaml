@@ -3868,7 +3868,7 @@ components:
       type: object
       properties:
         id: { type: string, format: uuid }
-        user_id: { type: string, format: uuid }
+        user_id: { type: [string, "null"], format: uuid }
         issuer_name: { type: string }
         issuer_position: { type: string }
         protocol_number: { type: [integer, "null"] }

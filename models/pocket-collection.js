@@ -9,8 +9,6 @@ import {
   fetchPocketSets,
 } from "@/features/pokemon-pocket/lib/pocketdecks.js";
 
-// Não há chaves estrangeiras no banco: a integridade entre coleções, cartas e
-// marcações dos usuários é garantida aqui.
 const SETS_MAX_AGE_IN_MILLISECONDS = 24 * 60 * 60 * 1000; // 1 dia
 const CARDS_MAX_AGE_IN_MILLISECONDS = 24 * 60 * 60 * 1000; // 1 dia
 const CODE_PATTERN = /^[A-Za-z0-9-]{1,30}$/;
@@ -284,8 +282,9 @@ async function setCollected(userId, cardId, collected) {
     return { id: cardId, collected: false, collected_at: null };
   }
 
-  const results = await database.query({
-    text: `
+  const results = await database
+    .query({
+      text: `
       INSERT INTO user_pocket_cards (user_id, card_id)
       SELECT users.id, $2
       FROM users
@@ -294,8 +293,15 @@ async function setCollected(userId, cardId, collected) {
         SET collected_at = user_pocket_cards.collected_at
       RETURNING collected_at
     ;`,
-    values: [userId, cardId],
-  });
+      values: [userId, cardId],
+    })
+    .catch((error) => {
+      // A atualização do catálogo pode apagar a carta logo depois da conferência.
+      if (error.cause?.code === "23503") {
+        throw new NotFoundError(CARD_NOT_FOUND);
+      }
+      throw error;
+    });
 
   if (results.rowCount === 0) {
     throw new NotFoundError({

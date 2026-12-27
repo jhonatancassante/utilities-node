@@ -1,3 +1,6 @@
+import { setTimeout } from "node:timers/promises";
+
+import database from "@/infra/database.js";
 import emailChange from "@/models/email-change.js";
 import passwordReset from "@/models/password-reset.js";
 import user from "@/models/user.js";
@@ -12,6 +15,44 @@ beforeAll(async () => {
 });
 
 describe("models/password-reset.js", () => {
+  describe(".create()", () => {
+    // Quem bane trava a conta e depois os links. Se o pedido travasse os links
+    // primeiro, o banco cancelaria um dos dois.
+    test("Com a conta sendo banida ao mesmo tempo", async () => {
+      const account = await orchestrator.createUser();
+      await passwordReset.create(account.id);
+      let request;
+
+      await database.transaction(async (client) => {
+        await client.query({
+          text: `
+            SELECT
+              id
+            FROM
+              users
+            WHERE
+              id = $1
+            FOR UPDATE
+          ;`,
+          values: [account.id],
+        });
+        request = passwordReset.create(account.id);
+        await setTimeout(200);
+        await client.query({
+          text: `
+            DELETE FROM
+              user_password_reset_tokens
+            WHERE
+              user_id = $1
+          ;`,
+          values: [account.id],
+        });
+      });
+
+      await expect(request).resolves.not.toThrow();
+    });
+  });
+
   describe(".findOneValidById()", () => {
     test("Com só o nome da conta alterado depois do pedido", async () => {
       const account = await orchestrator.createUser();
