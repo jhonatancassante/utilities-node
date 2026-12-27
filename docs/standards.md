@@ -599,6 +599,25 @@ export const down = false;
 
 Toda regra nova ou corrigida chega com o seu teste. Os testes espelham as pastas do código original.
 
+### Integração primeiro
+
+**Se dá para testar por uma rota ou com o banco, o teste é de integração.** Ele passa por tudo o que o usuário usa de verdade: rota, permissão, model, SQL e filtro. Um teste unitário do model com o banco simulado continua passando mesmo com o SQL quebrado, e falha quando só a forma de escrever o SQL muda.
+
+Ter teste unitário não é errado. Ele só não repete o que a integração já cobre: entra, e fica, no que ela não alcança.
+
+| Situação                                             | Exemplo                                                                            |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Roda só no navegador                                 | `lib/client/`, a lógica das ferramentas em `features/<slug>/lib/`                  |
+| Conta, texto ou regra com muitas combinações         | Valor venal, validação de e-mail e senha, regras da ficha de personagem            |
+| Falha ou configuração que o teste não provoca na API | Variável de ambiente ausente, erro inesperado, cache, serviço externo (Cloudinary) |
+| Segunda barreira, que a rota não deixa acontecer     | O filtro de saída e as permissões em `models/authorization.js`                     |
+| Estrutura do projeto                                 | `tests/unit/app.test.js`, `tests/unit/next.config.test.js`, `tests/unit/configs/`  |
+
+- **Não repita.** Se um teste de integração já falha quando a regra quebra, não escreva o unitário. Na dúvida, quebre a regra no código e rode a integração: se ela falhar, está coberto.
+- **Achou um caso sem teste?** Acrescente-o no arquivo de integração da rota. Se nenhuma rota chega nele sozinha (duas operações ao mesmo tempo, uma segunda barreira), use `tests/integration/models/`, `infra/` ou `lib/server/`.
+- **Não simule o banco** (`jest.spyOn(database, "query")`) para conferir o texto do SQL. Simule só o que está fora do projeto, como o envio de e-mail que precisa falhar.
+- **Vai apagar um unitário repetido?** Faça antes o teste da quebra acima, para não perder uma proteção que só ele dava.
+
 ### Integração
 
 Um arquivo por método (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.test.js`), na pasta que espelha a rota: `app/api/v1/users/[username]/route.js` é testado em `tests/integration/api/v1/users/[username]/patch.test.js`.
@@ -756,7 +775,7 @@ Os outros testes de sucesso do mesmo método conferem só o que os torna diferen
 
 ### Unitário
 
-Sem banco e sem rede. `models/authorization.js` é testado em `tests/unit/models/authorization.test.js`.
+Só para o que a [integração não alcança](#integração-primeiro), sem banco e sem rede. `models/authorization.js` é testado em `tests/unit/models/authorization.test.js`.
 
 | Nível               | O que diz                                        | Exemplo                                   |
 | ------------------- | ------------------------------------------------ | ----------------------------------------- |
