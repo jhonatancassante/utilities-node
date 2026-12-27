@@ -115,6 +115,29 @@ describe("POST /api/v1/admin/positions", () => {
       });
     });
 
+    test("Com o nome de um cargo já excluído", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:position",
+      ]);
+      const deleted = await position.create({ name: "Tesoureiro" });
+      await position.delete(deleted.id);
+
+      const response = await fetch(`${orchestrator.API_URL}/admin/positions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({ name: "Tesoureiro" }),
+      });
+      expect(response.status).toBe(201);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.name).toBe("Tesoureiro");
+      expect(responseBody.id).not.toBe(deleted.id);
+    });
+
     test("Com nome acima de 60 caracteres", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "create:position",
