@@ -449,7 +449,7 @@ describe("PATCH /api/v1/users/[username]", () => {
           },
           body: JSON.stringify({
             id: "00000000-0000-4000-8000-000000000000",
-            features: ["update:user:others", "read:migration"],
+            features: ["update:user:others", "create:migration"],
             created_at: "2000-01-01T00:00:00.000Z",
             position: "Administrador",
           }),

@@ -30,6 +30,7 @@ describe("GET /api/v1/entertainment/pokemon-pocket/sets/[set_id]/cards", () => {
     test("Sem a feature correspondente", async () => {
       const { user: createdUser, session } =
         await orchestrator.createUserWithFeatures([]);
+      await orchestrator.removeRoleFromUser(createdUser);
       await user.setFeatures(createdUser.id, [
         "create:session",
         "read:session",

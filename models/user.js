@@ -8,7 +8,12 @@ import {
   ValidationError,
   NotFoundError,
 } from "@/infra/errors.js";
-import { translateUniqueViolation } from "@/lib/server/record-helpers.js";
+import {
+  isUuid,
+  translateUniqueViolation,
+} from "@/lib/server/record-helpers.js";
+import { ADMIN_ROLE_ID } from "@/configs/features.js";
+import feature from "@/models/feature.js";
 import {
   validateUsername,
   validateEmail,
@@ -73,6 +78,29 @@ async function create(userInputValues) {
   }
 }
 
+// `users.features` guarda só as features avulsas. As que valem para a conta são
+// essas mais as do perfil de acesso, sem repetir.
+const EFFECTIVE_FEATURES = `
+  (
+    users.features || ARRAY(
+      SELECT role_feature
+      FROM roles, unnest(roles.features) AS role_feature
+      WHERE roles.id = users.role_id
+        AND role_feature <> ALL(users.features)
+    )
+  )
+`;
+
+const ROLE = `
+  (
+    SELECT json_build_object(
+      'id', roles.id, 'name', roles.name, 'features', roles.features
+    )
+    FROM roles
+    WHERE roles.id = users.role_id
+  )
+`;
+
 // Features privilegiadas de cada conta, segundo o catálogo.
 const PRIVILEGED_FEATURES = `
   COALESCE(
@@ -81,7 +109,7 @@ const PRIVILEGED_FEATURES = `
       FROM features
       WHERE features.is_privileged = true
         AND features.deleted_at IS NULL
-        AND features.name = ANY(users.features)
+        AND features.name = ANY(${EFFECTIVE_FEATURES})
     ),
     ARRAY[]::varchar[]
   )
@@ -93,6 +121,9 @@ async function findOneBy(condition, value, notFoundError) {
     text: `
       SELECT
         users.*,
+        users.features AS standalone_features,
+        ${EFFECTIVE_FEATURES} AS features,
+        ${ROLE} AS role,
         ${PRIVILEGED_FEATURES} AS privileged_features
       FROM
         users
@@ -134,14 +165,21 @@ async function findOneByEmail(email) {
 }
 
 const UPDATABLE_FIELDS = ["name", "username", "email", "password"];
+const ROLE_NOT_FOUND = {
+  message: "O perfil de acesso informado não existe ou foi excluído.",
+  action: "Atualize a lista de perfis de acesso e escolha outro.",
+};
 
 // Uma página das contas, em ordem alfabética. `query`: page, page_size e search.
 async function list(query) {
   return findPage({
     from: "users",
     select: `
-      id, username, name, email, features, banned_at, timeout_until,
+      id, username, name, email, banned_at, timeout_until,
       profile_photo_url, created_at, updated_at,
+      users.features AS standalone_features,
+      ${EFFECTIVE_FEATURES} AS features,
+      ${ROLE} AS role,
       ${PRIVILEGED_FEATURES} AS privileged_features
     `,
     searchColumns: ["username", "name", "email"],
@@ -204,44 +242,18 @@ async function update(
       });
     }
 
-    allowedInputValues.features = [...new Set(allowedInputValues.features)];
-
-    const featureResults = await database.query({
-      text: `
-        SELECT
-          name,
-          is_self_removable,
-          deleted_at
-        FROM
-          features
-        WHERE
-          name = ANY($1)
-      ;`,
-      values: [
-        [...new Set([...currentUser.features, ...allowedInputValues.features])],
-      ],
-    });
-    const featureMetadata = new Map(
-      featureResults.rows.map((feature) => [feature.name, feature]),
+    allowedInputValues.features = await feature.resolveSelection(
+      allowedInputValues.features,
+      currentUser.standalone_features,
     );
-    const unknownFeatures = allowedInputValues.features.filter(
-      (featureName) => {
-        const feature = featureMetadata.get(featureName);
-        return !feature || feature.deleted_at !== null;
-      },
-    );
+  }
 
-    if (unknownFeatures.length > 0) {
-      const message = [
-        "As features a seguir não são reconhecidas ou estão excluídas:",
-        unknownFeatures.join(", "),
-      ].join(" ");
-
-      throw new ValidationError({
-        message: `${message}.`,
-        action: "Selecione apenas features ativas no sistema.",
-      });
-    }
+  if (
+    "role_id" in allowedInputValues &&
+    allowedInputValues.role_id !== null &&
+    !isUuid(allowedInputValues.role_id)
+  ) {
+    throw new ValidationError(ROLE_NOT_FOUND);
   }
 
   return runUpdate();
@@ -249,10 +261,14 @@ async function update(
   async function runUpdate() {
     return translateUniqueViolation(
       database.transaction(async (client) => {
-        if ("features" in allowedInputValues) {
-          await validateFeaturesChange(client, {
+        if (
+          "features" in allowedInputValues ||
+          "role_id" in allowedInputValues
+        ) {
+          await validatePermissionsChange(client, {
             currentUser,
             newFeatures: allowedInputValues.features,
+            newRoleId: allowedInputValues.role_id,
             isSelfUpdate: !actorUserId || actorUserId === currentUser.id,
           });
         }
@@ -286,13 +302,14 @@ async function update(
   }
 }
 
-async function validateFeaturesChange(
+// `newFeatures` e `newRoleId` ficam `undefined` quando não foram enviados.
+async function validatePermissionsChange(
   client,
-  { currentUser, newFeatures, isSelfUpdate },
+  { currentUser, newFeatures, newRoleId, isSelfUpdate },
 ) {
-  await lockProtectedFeatures(client);
+  await lockPermissionChanges(client);
   const currentResults = await client.query({
-    text: "SELECT id, features FROM users WHERE id = $1 FOR UPDATE;",
+    text: "SELECT id, features, role_id FROM users WHERE id = $1 FOR UPDATE;",
     values: [currentUser.id],
   });
   if (currentResults.rowCount === 0) {
@@ -301,10 +318,12 @@ async function validateFeaturesChange(
       action: "Atualize a lista e tente novamente.",
     });
   }
-  const currentFeatures = currentResults.rows[0].features;
+  const { features: currentFeatures, role_id: currentRoleId } =
+    currentResults.rows[0];
   if (
+    currentRoleId !== currentUser.role_id ||
     JSON.stringify([...currentFeatures].sort()) !==
-    JSON.stringify([...currentUser.features].sort())
+      JSON.stringify([...currentUser.standalone_features].sort())
   ) {
     throw new ValidationError({
       message:
@@ -312,37 +331,78 @@ async function validateFeaturesChange(
       action: "Atualize os dados do usuário antes de tentar novamente.",
     });
   }
-  const removedFeatures = currentFeatures.filter(
-    (name) => !newFeatures.includes(name),
+
+  const currentRole = await findRole(client, currentRoleId);
+  const nextRole =
+    newRoleId === undefined ? currentRole : await findRole(client, newRoleId);
+  const nextFeatures = newFeatures ?? currentFeatures;
+  const lockedFeatures = nextRole.features.filter(
+    (name) => currentFeatures.includes(name) !== nextFeatures.includes(name),
   );
-  if (removedFeatures.length && isSelfUpdate) {
-    const metadata = await client.query({
-      text: "SELECT name, is_self_removable FROM features WHERE name = ANY($1);",
-      values: [removedFeatures],
+  if (lockedFeatures.length) {
+    throw new ValidationError({
+      message: `As features a seguir são dadas pelo perfil de acesso ${nextRole.name} e não podem ser alteradas separadamente: ${lockedFeatures.join(", ")}.`,
+      action:
+        "Altere as features do perfil de acesso ou troque o perfil de acesso do usuário.",
     });
-    const locked = metadata.rows
-      .filter((item) => !item.is_self_removable)
-      .map((item) => item.name);
-    if (locked.length) {
-      throw new ValidationError({
-        message: `As seguintes features não podem ser removidas deste usuário: ${locked.join(", ")}.`,
-        action:
-          "Uma feature não removível pode ser atribuída, mas não pode ser retirada pelo próprio usuário.",
-      });
-    }
   }
 
-  const protectedFeatures = await findProtectedFeatureNames(client);
+  const nextEffectiveFeatures = [...nextFeatures, ...nextRole.features];
+  if (isSelfUpdate) {
+    await assertSelfRemovable(
+      client,
+      [...currentFeatures, ...currentRole.features].filter(
+        (name) => !nextEffectiveFeatures.includes(name),
+      ),
+    );
+  }
+
   if (
-    protectedFeatures.length &&
-    !protectedFeatures.every((name) => newFeatures.includes(name)) &&
-    !(await hasOtherActiveAdmin(client, currentUser.id, protectedFeatures))
+    currentRoleId === ADMIN_ROLE_ID &&
+    newRoleId !== undefined &&
+    newRoleId !== ADMIN_ROLE_ID &&
+    !(await hasOtherActiveAdmin(client, currentUser.id))
   ) {
     throw new ConflictError({
       message:
-        "Esta alteração não pode ser realizada porque deixaria o sistema sem um administrador com todas as permissões protegidas.",
+        "Esta alteração não pode ser realizada porque deixaria o site sem um Administrador geral.",
       action:
-        "Atribua todas as permissões protegidas a outro usuário antes de tentar novamente.",
+        "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
+    });
+  }
+}
+
+async function findRole(client, roleId) {
+  if (!roleId) {
+    return { name: null, features: [] };
+  }
+  const results = await client.query({
+    text: "SELECT name, features FROM roles WHERE id = $1 AND deleted_at IS NULL;",
+    values: [roleId],
+  });
+  if (results.rowCount === 0) {
+    throw new ValidationError(ROLE_NOT_FOUND);
+  }
+  return results.rows[0];
+}
+
+// Impede que a própria pessoa perca uma feature como a de entrar no site.
+async function assertSelfRemovable(client, removedFeatures) {
+  if (removedFeatures.length === 0) {
+    return;
+  }
+  const metadata = await client.query({
+    text: "SELECT name, is_self_removable FROM features WHERE name = ANY($1);",
+    values: [removedFeatures],
+  });
+  const locked = metadata.rows
+    .filter((item) => !item.is_self_removable)
+    .map((item) => item.name);
+  if (locked.length) {
+    throw new ValidationError({
+      message: `As seguintes features não podem ser removidas deste usuário: ${locked.join(", ")}.`,
+      action:
+        "Uma feature não removível pode ser atribuída, mas não pode ser retirada pelo próprio usuário.",
     });
   }
 }
@@ -366,7 +426,7 @@ function pickUpdatableFields(
   const updatableFields = [
     ...UPDATABLE_FIELDS,
     ...(allowPosition ? ["position"] : []),
-    ...(allowFeatures ? ["features"] : []),
+    ...(allowFeatures ? ["features", "role_id"] : []),
   ];
   const unknownFields = Object.keys(userInputValues).filter(
     (field) => !updatableFields.includes(field),
@@ -409,72 +469,48 @@ async function setProfilePhoto(userId, profilePhoto) {
   return results.rows[0];
 }
 
-// Serializa as operações que podem deixar o sistema sem administrador.
-async function lockProtectedFeatures(client) {
+// Serializa o que muda o acesso das contas: duas operações ao mesmo tempo poderiam
+// deixar o site sem Administrador geral, ou dar um perfil que está sendo excluído.
+async function lockPermissionChanges(client) {
   await client.query({
     text: "SELECT pg_advisory_xact_lock(hashtext($1));",
-    values: ["protected-features-coverage"],
+    values: ["permission-changes"],
   });
-}
-
-async function findProtectedFeatureNames(client) {
-  const results = await client.query({
-    text: `
-      SELECT name
-      FROM features
-      WHERE is_protected = true
-        AND deleted_at IS NULL
-      ORDER BY name
-    ;`,
-  });
-  return results.rows.map((item) => item.name);
 }
 
 // Contas banidas ou suspensas não conseguem entrar: não contam.
-async function hasOtherActiveAdmin(client, userId, protectedFeatures) {
+async function hasOtherActiveAdmin(client, userId) {
   const results = await client.query({
     text: `
       SELECT id
       FROM users
       WHERE id <> $1
-        AND features @> $2::varchar[]
+        AND role_id = $2
         AND banned_at IS NULL
         AND (timeout_until IS NULL OR timeout_until <= NOW())
         AND deleted_at IS NULL
       LIMIT 1
     ;`,
-    values: [userId, protectedFeatures],
+    values: [userId, ADMIN_ROLE_ID],
   });
   return results.rowCount > 0;
 }
 
-async function ensureProtectedAdminCoverage(client, targetUserId) {
-  const protectedFeatures = await findProtectedFeatureNames(client);
-
-  if (protectedFeatures.length === 0) {
-    return;
-  }
-
+async function ensureAdminCoverage(client, targetUserId) {
   const targetAdmin = await client.query({
-    text: `
-      SELECT id
-      FROM users
-      WHERE id = $1
-        AND features @> $2::varchar[]
-      LIMIT 1
-    ;`,
-    values: [targetUserId, protectedFeatures],
+    text: "SELECT id FROM users WHERE id = $1 AND role_id = $2;",
+    values: [targetUserId, ADMIN_ROLE_ID],
   });
 
   if (
     targetAdmin.rowCount > 0 &&
-    !(await hasOtherActiveAdmin(client, targetUserId, protectedFeatures))
+    !(await hasOtherActiveAdmin(client, targetUserId))
   ) {
     throw new ConflictError({
       message:
-        "Esta operação não pode ser realizada porque o usuário é o último administrador com todas as permissões protegidas.",
+        "Esta operação não pode ser realizada porque o usuário é o último Administrador geral.",
       action:
-        "Conceda todas as permissões protegidas a outra conta antes de banir ou suspender este usuário.",
+        "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
     });
   }
 }
@@ -483,7 +519,7 @@ async function validateStatusChangeEligibility(username) {
   const targetUser = await findOneByUsername(username);
 
   await database.transaction(async (client) => {
-    await ensureProtectedAdminCoverage(client, targetUser.id);
+    await ensureAdminCoverage(client, targetUser.id);
   });
 }
 
@@ -506,7 +542,7 @@ async function setBanStatus(username, isBanned, actorUserId) {
 
   return database.transaction(async (client) => {
     if (isBanned) {
-      await lockProtectedFeatures(client);
+      await lockPermissionChanges(client);
     }
 
     const lockedUser = await client.query({
@@ -527,7 +563,7 @@ async function setBanStatus(username, isBanned, actorUserId) {
     }
 
     if (isBanned) {
-      await ensureProtectedAdminCoverage(client, currentUser.id);
+      await ensureAdminCoverage(client, currentUser.id);
     }
 
     const results = await client.query({
@@ -623,7 +659,7 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
 
   return database.transaction(async (client) => {
     if (normalizedTimeout) {
-      await lockProtectedFeatures(client);
+      await lockPermissionChanges(client);
     }
 
     const lockedUser = await client.query({
@@ -647,7 +683,7 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
     }
 
     if (normalizedTimeout) {
-      await ensureProtectedAdminCoverage(client, currentUser.id);
+      await ensureAdminCoverage(client, currentUser.id);
     }
 
     const result = await client.query({
@@ -852,6 +888,8 @@ async function hashPasswordInObject(userInputValues) {
 }
 
 const user = {
+  assertSelfRemovable,
+  lockPermissionChanges,
   create,
   validateNewUser,
   validateNewEmail,

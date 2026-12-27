@@ -12,7 +12,7 @@ export default controller.createController(
 
 async function deleteHandler(request, response) {
   const targetUser = await user.findOneByUsername(request.query.username);
-  const updatedUser = await user.setProfilePhoto(targetUser.id, null);
+  await user.setProfilePhoto(targetUser.id, null);
 
   if (targetUser.profile_photo_public_id) {
     try {
@@ -36,7 +36,7 @@ async function deleteHandler(request, response) {
   const secureOutputValues = authorization.filterOutput(
     request.context.user,
     "read:user:others",
-    updatedUser,
+    await user.findOneById(targetUser.id),
   );
   return response.status(200).json(secureOutputValues);
 }

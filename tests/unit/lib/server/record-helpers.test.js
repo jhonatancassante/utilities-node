@@ -86,6 +86,7 @@ describe("lib/server/record-helpers.js", () => {
         points: { type: "integer" },
         price: { type: "number", min: 0 },
         annual: { type: "boolean" },
+        tags: { type: "string_list" },
       },
       requiredFields: ["name"],
       objectError: { message: "Envie um objeto." },
@@ -95,7 +96,14 @@ describe("lib/server/record-helpers.js", () => {
     test("Devolve só os campos enviados, com textos aparados", () => {
       expect(
         validateRecordInput(
-          { name: " Ana ", note: "  ", year: 9999, price: 0.29, annual: false },
+          {
+            name: " Ana ",
+            note: "  ",
+            year: 9999,
+            price: 0.29,
+            annual: false,
+            tags: ["a", "b", "a"],
+          },
           options,
         ),
       ).toEqual({
@@ -104,6 +112,7 @@ describe("lib/server/record-helpers.js", () => {
         year: 9999,
         price: 0.29,
         annual: false,
+        tags: ["a", "b"],
       });
     });
 
@@ -119,6 +128,8 @@ describe("lib/server/record-helpers.js", () => {
       [{ name: "Ana", points: 2147483648 }, "deve ser um número inteiro."],
       [{ name: "Ana", price: 1.005 }, "até duas casas decimais a partir de 0."],
       [{ name: "Ana", annual: "true" }, "deve ser verdadeiro ou falso."],
+      [{ name: "Ana", tags: "a" }, "deve ser uma lista de textos."],
+      [{ name: "Ana", tags: ["a", 1] }, "deve ser uma lista de textos."],
     ])("Rejeita %j", (input, message) => {
       expect(() => validateRecordInput(input, options)).toThrow(message);
       expect(() => validateRecordInput(input, options)).toThrow(

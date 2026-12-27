@@ -30,19 +30,19 @@ async function getHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-function authorizePatch(request, response, next) {
-  const body = request.body ?? {};
-  const hasFeatures = Object.hasOwn(body, "features");
-  const hasOtherFields = Object.keys(body).some(
-    (field) => field !== "features",
-  );
-  const requiredFeatures = [];
+const PERMISSION_FIELDS = new Map([
+  ["features", "update:user:features"],
+  ["role_id", "update:user:role"],
+]);
 
-  if (hasFeatures) {
-    requiredFeatures.push("update:user:features");
-  }
-  if (!hasFeatures || hasOtherFields) {
-    requiredFeatures.push("update:user:others");
+function authorizePatch(request, response, next) {
+  const fields = Object.keys(request.body ?? {});
+  const requiredFeatures = new Set(
+    fields.map((field) => PERMISSION_FIELDS.get(field) ?? "update:user:others"),
+  );
+
+  if (fields.length === 0) {
+    requiredFeatures.add("update:user:others");
   }
 
   for (const requiredFeature of requiredFeatures) {
@@ -78,12 +78,10 @@ async function patchHandler(request, response) {
     controller.setSessionCookie(response, newSession.token);
   }
 
-  const updatedUserWithPrivileges = await user.findOneById(updatedUser.id);
-
   const secureOutputValues = authorization.filterOutput(
     userTryingToUpdate,
     "read:user:others",
-    updatedUserWithPrivileges,
+    updatedUser,
   );
 
   return response.status(200).json(secureOutputValues);

@@ -1,3 +1,4 @@
+// `requiredFeatures`: basta ter uma delas para a seção aparecer.
 const adminSectionsList = [
   {
     id: "users",
@@ -6,15 +7,16 @@ const adminSectionsList = [
       "Consulte contas e gerencie dados, status e permissões conforme suas autorizações.",
     href: "/admin/users",
     icon: "fa-users-cog",
-    requiredFeature: "read:user:others",
+    requiredFeatures: ["read:user:others"],
   },
   {
-    id: "features",
-    title: "Gerenciar features",
-    description: "Consulte, cadastre e gerencie as permissões do sistema.",
-    href: "/admin/features",
-    icon: "fa-key",
-    requiredFeature: "read:feature",
+    id: "roles",
+    title: "Gerenciar perfis de acesso",
+    description:
+      "Monte conjuntos de features para dar de uma vez a cada usuário.",
+    href: "/admin/roles",
+    icon: "fa-user-tag",
+    requiredFeatures: ["create:role", "update:role", "delete:role"],
   },
   {
     id: "migrations",
@@ -23,7 +25,7 @@ const adminSectionsList = [
       "Consulte e aplique as alterações pendentes do banco de dados.",
     href: "/admin/migrations",
     icon: "fa-database",
-    requiredFeature: "read:migration",
+    requiredFeatures: ["read:migration"],
   },
   {
     id: "audit",
@@ -31,7 +33,7 @@ const adminSectionsList = [
     description: "Consulte ações administrativas e de segurança do sistema.",
     href: "/admin/audit",
     icon: "fa-clipboard-list",
-    requiredFeature: "read:audit",
+    requiredFeatures: ["read:audit"],
   },
   {
     id: "assessed-values",
@@ -40,7 +42,7 @@ const adminSectionsList = [
       "Consulte, cadastre, atualize e importe os valores venais anuais.",
     href: "/admin/assessed-values",
     icon: "fa-calculator",
-    requiredFeature: "read:assessed_value",
+    requiredFeatures: ["read:assessed_value"],
   },
   {
     id: "real-estate-properties",
@@ -48,7 +50,7 @@ const adminSectionsList = [
     description: "Consulte e gerencie os dados cadastrais dos imóveis.",
     href: "/admin/real-estate-properties",
     icon: "fa-home",
-    requiredFeature: "read:real_estate_property",
+    requiredFeatures: ["read:real_estate_property"],
   },
   {
     id: "positions",
@@ -56,7 +58,7 @@ const adminSectionsList = [
     description: "Consulte e mantenha os cargos disponíveis no sistema.",
     href: "/admin/positions",
     icon: "fa-id-badge",
-    requiredFeature: "read:position",
+    requiredFeatures: ["read:position"],
   },
   {
     id: "usage",
@@ -65,7 +67,7 @@ const adminSectionsList = [
       "Acompanhe o uso das ferramentas e aplicações por período e por dia.",
     href: "/admin/usage",
     icon: "fa-chart-bar",
-    requiredFeature: "read:usage",
+    requiredFeatures: ["read:usage"],
   },
   {
     id: "status",
@@ -73,7 +75,7 @@ const adminSectionsList = [
     description: "Acesse as métricas do sistema e a versão do banco de dados.",
     href: "/status",
     icon: "fa-chart-line",
-    requiredFeature: "read:status:all",
+    requiredFeatures: ["read:status:all"],
   },
 ];
 

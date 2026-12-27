@@ -1,5 +1,5 @@
 import orchestrator from "tests/orchestrator.js";
-import feature from "@/models/feature.js";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -18,7 +18,8 @@ describe("GET /api/v1/admin/features", () => {
       expect(responseBody).toEqual({
         name: "ForbiddenError",
         message: "Você não possui permissão para executar esta ação.",
-        action: 'Verifique se o seu usuário possui a feature "read:feature".',
+        action:
+          'Verifique se o seu usuário possui uma das features: "update:user:features", "create:role", "update:role".',
         status_code: 403,
       });
     });
@@ -38,32 +39,18 @@ describe("GET /api/v1/admin/features", () => {
       expect(responseBody).toEqual({
         name: "ForbiddenError",
         message: "Você não possui permissão para executar esta ação.",
-        action: 'Verifique se o seu usuário possui a feature "read:feature".',
+        action:
+          'Verifique se o seu usuário possui uma das features: "update:user:features", "create:role", "update:role".',
         status_code: 403,
       });
     });
   });
 
   describe("Usuário privilegiado", () => {
-    test("Consultando as features ativas, inclusive as criadas pela administração, com saída filtrada", async () => {
+    test("Consultando as features que podem ser dadas, sem os campos internos", async () => {
       const { session } = await orchestrator.createUserWithFeatures([
-        "read:feature",
+        "update:user:features",
       ]);
-      const input = {
-        label: "Consultar relatórios",
-        group_name: "Relatórios",
-        description: "Permite consultar relatórios.",
-        is_privileged: true,
-      };
-      const activeFeature = await feature.create({
-        ...input,
-        name: "read:activereports",
-      });
-      const deletedFeature = await feature.create({
-        ...input,
-        name: "read:deletedreports",
-      });
-      await feature.delete(deletedFeature.id);
 
       const response = await fetch(`${orchestrator.API_URL}/admin/features`, {
         headers: { Cookie: `session_id=${session.token}` },
@@ -73,17 +60,20 @@ describe("GET /api/v1/admin/features", () => {
       const responseBody = await response.json();
 
       expect(responseBody).toContainEqual({
-        ...input,
-        id: activeFeature.id,
-        name: "read:activereports",
+        id: expect.any(String),
+        name: "read:audit",
+        label: "Consultar Auditoria",
+        group_name: "Sistema",
+        description:
+          "Permite consultar as informações de auditoria do sistema.",
         is_self_removable: true,
-        is_protected: false,
-        created_at: activeFeature.created_at.toISOString(),
-        updated_at: activeFeature.updated_at.toISOString(),
+        is_privileged: true,
       });
-      expect(responseBody.map((item) => item.name)).not.toContain(
-        "read:deletedreports",
-      );
+      const names = responseBody.map((item) => item.name);
+      expect(names).toEqual(expect.arrayContaining(ACTIVE_USER_FEATURES));
+      // A primeira é oculta; a segunda saiu do catálogo.
+      expect(names).not.toContain("create:user");
+      expect(names).not.toContain("read:feature");
     });
   });
 });

@@ -635,6 +635,15 @@ describe("models/authorization.js", () => {
       ).toBe(false);
     });
 
+    test("Seção com mais de uma feature aceita, tendo só uma delas", () => {
+      expect(
+        authorization.hasAdminSectionAccess(
+          { features: ["delete:role"] },
+          "roles",
+        ),
+      ).toBe(true);
+    });
+
     test("Seção inexistente", () => {
       expect(
         authorization.hasAdminSectionAccess({ features: [] }, "unknown"),

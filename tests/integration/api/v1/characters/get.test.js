@@ -74,6 +74,7 @@ describe("GET /api/v1/characters", () => {
 
     test("Sem a feature correspondente", async () => {
       const { user: logged, cookie } = await createLoggedUser();
+      await orchestrator.removeRoleFromUser(logged);
       await user.setFeatures(logged.id, [
         "create:session",
         "read:session",

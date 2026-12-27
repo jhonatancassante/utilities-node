@@ -120,6 +120,7 @@ describe("GET /api/v1/characters/[id]", () => {
     test("Sem a feature correspondente, mesmo sendo o dono", async () => {
       const owner = await createLoggedUser();
       const saved = await saveCharacter(owner.cookie);
+      await orchestrator.removeRoleFromUser(owner.user);
       await user.setFeatures(owner.user.id, [
         "create:session",
         "read:session",

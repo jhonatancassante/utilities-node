@@ -1,23 +1,25 @@
 import controller from "@/infra/controller.js";
-import feature from "@/models/feature.js";
+import role from "@/models/role.js";
 import authorization from "@/models/authorization.js";
 
 export default controller.createController(
   {
-    PATCH: [controller.canRequest("update:feature"), patchHandler],
-    DELETE: [controller.canRequest("delete:feature"), deleteHandler],
+    PATCH: [controller.canRequest("update:role"), patchHandler],
+    DELETE: [controller.canRequest("delete:role"), deleteHandler],
   },
   { middlewares: [controller.injectAnonymousOrUser] },
 );
 
 async function patchHandler(request, response) {
   const userTryingToUpdate = request.context.user;
-  const updatedFeature = await feature.update(request.query.id, request.body);
+  const updatedRole = await role.update(request.query.id, request.body, {
+    actorUserId: userTryingToUpdate.id,
+  });
 
   const secureOutputValues = authorization.filterOutput(
     userTryingToUpdate,
-    "read:feature",
-    updatedFeature,
+    "read:role",
+    updatedRole,
   );
 
   return response.status(200).json(secureOutputValues);
@@ -25,12 +27,14 @@ async function patchHandler(request, response) {
 
 async function deleteHandler(request, response) {
   const userTryingToDelete = request.context.user;
-  const deletedFeature = await feature.delete(request.query.id);
+  const deletedRole = await role.delete(request.query.id, {
+    actorUserId: userTryingToDelete.id,
+  });
 
   const secureOutputValues = authorization.filterOutput(
     userTryingToDelete,
-    "read:feature",
-    deletedFeature,
+    "read:role",
+    deletedRole,
   );
 
   return response.status(200).json(secureOutputValues);

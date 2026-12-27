@@ -4,6 +4,7 @@ import * as cookie from "cookie";
 
 import database from "@/infra/database.js";
 import migrator from "@/models/migrator.js";
+import role from "@/models/role.js";
 import user from "@/models/user.js";
 import session from "@/models/session.js";
 import webserver from "@/infra/webserver.js";
@@ -163,6 +164,25 @@ async function createUserWithFeatures(features, userInputValues) {
   return { user: createdUser, session: sessionObject };
 }
 
+async function createRole(features, { name } = {}) {
+  return await role.create({
+    name: name || `perfil_${faker.string.uuid().slice(0, 8)}`,
+    description: "Perfil de acesso criado para o teste.",
+    features,
+  });
+}
+
+async function giveRoleToUser(userObject, roleObject) {
+  await database.query({
+    text: "UPDATE users SET role_id = $2 WHERE id = $1;",
+    values: [userObject.id, roleObject.id],
+  });
+}
+
+async function removeRoleFromUser(userObject) {
+  await giveRoleToUser(userObject, { id: null });
+}
+
 const orchestrator = {
   API_URL,
   waitForAllServices,
@@ -179,6 +199,9 @@ const orchestrator = {
   addFeaturesToUser,
   createPocketCatalog,
   createUserWithFeatures,
+  createRole,
+  giveRoleToUser,
+  removeRoleFromUser,
 };
 
 export default orchestrator;
