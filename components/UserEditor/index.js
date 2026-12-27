@@ -45,6 +45,7 @@ function UserEditor({
   const [isUpdatingBan, setIsUpdatingBan] = useState(false);
   const [isUpdatingTimeout, setIsUpdatingTimeout] = useState(false);
   const [isTimeoutModalOpen, setIsTimeoutModalOpen] = useState(false);
+  const [confirming, setConfirming] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [positions, setPositions] = useState([]);
@@ -173,6 +174,23 @@ function UserEditor({
       }));
     } finally {
       setIsUpdatingBan(false);
+    }
+  }
+
+  async function handleRemovePhoto() {
+    setIsSaving(true);
+    setFeedback(null);
+
+    try {
+      const updatedUser = await requestAPI(
+        `/api/v1/admin/users/${encodeURIComponent(user.username)}/photo`,
+        { method: "DELETE" },
+      );
+      await onUpdated(updatedUser);
+    } catch (requestError) {
+      setFeedback(feedbackFromError(requestError));
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -332,7 +350,9 @@ function UserEditor({
           <Button
             variant={user.banned_at ? "success" : "danger"}
             icon={user.banned_at ? "fa-unlock" : "fa-ban"}
-            onClick={handleToggleBan}
+            onClick={() =>
+              user.banned_at ? handleToggleBan() : setConfirming("ban")
+            }
             disabled={
               isEditingSelf || isSaving || isUpdatingBan || isUpdatingTimeout
             }
@@ -394,21 +414,7 @@ function UserEditor({
                   variant="danger"
                   icon="fa-trash"
                   disabled={isSaving}
-                  onClick={async () => {
-                    setIsSaving(true);
-                    setFeedback(null);
-                    try {
-                      const updatedUser = await requestAPI(
-                        `/api/v1/admin/users/${encodeURIComponent(user.username)}/photo`,
-                        { method: "DELETE" },
-                      );
-                      await onUpdated(updatedUser);
-                    } catch (requestError) {
-                      setFeedback(feedbackFromError(requestError));
-                    } finally {
-                      setIsSaving(false);
-                    }
-                  }}
+                  onClick={() => setConfirming("photo")}
                 >
                   Remover foto de perfil
                 </Button>
@@ -574,6 +580,27 @@ function UserEditor({
           </div>
         )}
       </form>
+
+      {confirming && (
+        <StatusMessage
+          type="confirmation"
+          confirmLabel={confirming === "ban" ? "Banir" : "Remover"}
+          resetKey={confirming}
+          onConfirm={() => {
+            setConfirming(null);
+            if (confirming === "ban") {
+              handleToggleBan();
+            } else {
+              handleRemovePhoto();
+            }
+          }}
+          onCancel={() => setConfirming(null)}
+        >
+          {confirming === "ban"
+            ? `Deseja banir ${user.username}? As sessões abertas são encerradas e a conta não entra mais no site até ser desbanida.`
+            : `Deseja remover a foto de perfil de ${user.username}? Não é possível desfazer: para voltar a ter foto, a pessoa precisa enviar outra.`}
+        </StatusMessage>
+      )}
 
       {isTimeoutModalOpen && (
         <TimeoutModal
