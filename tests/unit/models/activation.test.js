@@ -79,7 +79,7 @@ describe("models/activation.js", () => {
       expect(mail.to).toBe("joao@example.com");
       expect(mail.text).toContain("Olá joao,");
       expect(mail.text).toContain(
-        `${webserver.origin}/cadastro/ativar/token-123`,
+        `${webserver.origin}/signup/activate/token-123`,
       );
     });
   });
