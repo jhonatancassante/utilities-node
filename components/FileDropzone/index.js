@@ -1,4 +1,5 @@
-// components/FileDropzone/index.js
+"use client";
+
 // Área de upload por clique ou arrastar e soltar, reutilizável pelas
 // ferramentas que recebem arquivos (PDF, CSV, JSON, TXT).
 // O nome acessível é o próprio texto visível (WCAG 2.5.3); `ariaLabel` vira

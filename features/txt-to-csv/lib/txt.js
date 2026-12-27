@@ -1,4 +1,3 @@
-// features/txt-to-csv/lib/txt.js
 // Leitura e conversão de relatórios TXT com colunas de largura fixa.
 
 const COLUMN_GAP = /\S {2,}\S/;

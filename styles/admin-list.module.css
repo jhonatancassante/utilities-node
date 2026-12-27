@@ -34,13 +34,6 @@
   background: var(--bg-elevated);
 }
 
-.errorAction {
-  margin: 6px 0 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
-  text-align: center;
-}
-
 /* O erro da API abre em modal e deixa a caixa vazia depois de fechado. */
 .feedback:empty {
   display: none;
@@ -64,6 +57,13 @@
 
 .formActions button {
   flex: 1;
+}
+
+/* Lado a lado, os dois botões não cabem em 320px (zoom de 400%). */
+@media (max-width: 360px) {
+  .formActions {
+    flex-wrap: wrap;
+  }
 }
 
 .searchFilters {

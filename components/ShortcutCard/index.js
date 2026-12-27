@@ -1,4 +1,3 @@
-// components/ShortcutCard/index.js
 // Atalho compacto (ícone + título) para uma ferramenta ou aplicação.
 import Link from "next/link";
 

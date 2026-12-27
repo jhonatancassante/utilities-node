@@ -1,11 +1,12 @@
-// features/pdf-merger/components/PdfMerger/index.js
+"use client";
+
 import { useState } from "react";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
 import { downloadBlob } from "@/lib/client/files.js";
-import { addPdfFiles, mergePdfFiles } from "../../lib/pdf.js";
+import { addPdfFiles, mergePdfFiles } from "@/features/pdf-merger/lib/pdf.js";
 import Switch from "@/components/Switch";
 import styles from "./index.module.css";
 

@@ -1,8 +1,9 @@
+"use client";
+
 import { useEffect, useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import AppHead from "@/components/AppHead";
 import AssessedValueForm from "@/components/AssessedValueForm";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
@@ -79,6 +80,7 @@ function AssessedValueEditor({ recordId }) {
   }
 
   const canUpdate = user?.features?.includes("update:assessed_value");
+  const isReadOnly = isEditing && !canUpdate;
   const title = isEditing
     ? canUpdate
       ? "Editar valores venais"
@@ -87,7 +89,6 @@ function AssessedValueEditor({ recordId }) {
   if (access.state !== "allowed" || (isEditing && isLoadingRecord)) {
     return (
       <AccessFallback
-        title={title}
         access={access}
         isBusy={isEditing && isLoadingRecord}
         loadingMessage="Carregando dados..."
@@ -96,62 +97,59 @@ function AssessedValueEditor({ recordId }) {
   }
 
   return (
-    <>
-      <AppHead title={title} description="Gerencie os valores venais anuais." />
-      <Layout>
-        <main
-          id="conteudo"
-          tabIndex={-1}
-          className={shared.container + " " + shared.containerUltraWide}
+    <Layout>
+      <main
+        id="content"
+        tabIndex={-1}
+        className={shared.container + " " + shared.containerUltraWide}
+      >
+        <section
+          className={
+            shared.card + " " + shared.cardUltraWide + " " + styles.card
+          }
         >
-          <section
-            className={
-              shared.card + " " + shared.cardUltraWide + " " + styles.card
-            }
-          >
-            <AdminBackButton
-              href="/admin/assessed-values"
-              label="Voltar aos valores venais"
+          <AdminBackButton
+            href="/admin/assessed-values"
+            label="Voltar aos valores venais"
+          />
+          <header className={styles.header}>
+            <div className={shared.icon} aria-hidden="true">
+              <i className="fas fa-calculator"></i>
+            </div>
+            <span className={shared.badge}>ADMINISTRAÇÃO</span>
+            <h1>{title}</h1>
+            <p>
+              {isReadOnly
+                ? "Consulta dos valores cadastrados para este exercício."
+                : "Informe o ano, o decreto e os valores correspondentes. Campos numéricos não preenchidos ficam em branco."}
+            </p>
+          </header>
+          {feedback && (
+            <StatusMessage
+              type="inline-error"
+              name={feedback.name}
+              action={feedback.action}
+            >
+              {feedback.message}
+            </StatusMessage>
+          )}
+          {isEditing && !record ? (
+            <p>Não foi possível carregar o registro informado.</p>
+          ) : (
+            <AssessedValueForm
+              initialValue={record}
+              onSubmit={handleSubmit}
+              onCancel={() => router.push("/admin/assessed-values")}
+              isSaving={isSaving}
+              isReadOnly={isReadOnly}
+              submitLabel={
+                isEditing ? "Salvar alterações" : "Cadastrar valores"
+              }
             />
-            <header className={styles.header}>
-              <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-calculator"></i>
-              </div>
-              <span className={shared.badge}>ADMINISTRAÇÃO</span>
-              <h1>{title}</h1>
-              <p>
-                {canUpdate
-                  ? "Informe o ano, o decreto e os valores correspondentes. Campos numéricos não preenchidos ficam em branco."
-                  : "Consulta dos valores cadastrados para este exercício."}
-              </p>
-            </header>
-            {feedback && (
-              <StatusMessage
-                type="inline-error"
-                name={feedback.name}
-                action={feedback.action}
-              >
-                {feedback.message}
-              </StatusMessage>
-            )}
-            {isEditing && !record ? (
-              <p>Não foi possível carregar o registro informado.</p>
-            ) : (
-              <AssessedValueForm
-                initialValue={record}
-                onSubmit={handleSubmit}
-                onCancel={() => router.push("/admin/assessed-values")}
-                isSaving={isSaving}
-                isReadOnly={!canUpdate}
-                submitLabel={
-                  isEditing ? "Salvar alterações" : "Cadastrar valores"
-                }
-              />
-            )}
-          </section>
-        </main>
-      </Layout>
-    </>
+          )}
+        </section>
+      </main>
+    </Layout>
   );
 }
 export default AssessedValueEditor;

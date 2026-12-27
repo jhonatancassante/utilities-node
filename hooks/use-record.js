@@ -1,4 +1,3 @@
-// hooks/use-record.js
 // Carrega um registro administrativo por id (`GET <endpoint>/<id>`) e ignora
 // a resposta se o componente for desmontado ou o id mudar durante a requisição.
 // `onLoad(data)` e `onError(error)` rodam apenas enquanto a requisição ainda vale.

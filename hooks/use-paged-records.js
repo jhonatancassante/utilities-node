@@ -1,4 +1,3 @@
-// hooks/use-paged-records.js
 // Listagem paginada, filtrada e ordenada pelo servidor (ver
 // lib/server/find-page.js). Devolve `sort` e `pagination` no formato que o
 // DataTable e o Pagination já usam.
@@ -9,13 +8,16 @@ import { DEFAULT_PAGE_SIZE } from "@/hooks/use-pagination.js";
 import useSortableData from "@/hooks/use-sortable-data.js";
 import requestAPI from "@/lib/client/api.js";
 
-const TYPING_DELAY = 300;
+const TYPING_DELAY_IN_MILLISECONDS = 300;
 const NO_RECORDS = [];
 
 function useDebouncedValue(value) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
-    const timeoutId = setTimeout(() => setDebounced(value), TYPING_DELAY);
+    const timeoutId = setTimeout(
+      () => setDebounced(value),
+      TYPING_DELAY_IN_MILLISECONDS,
+    );
     return () => clearTimeout(timeoutId);
   }, [value]);
   return debounced;

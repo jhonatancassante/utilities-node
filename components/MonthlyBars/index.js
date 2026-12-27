@@ -1,4 +1,3 @@
-// components/MonthlyBars/index.js
 // Gráfico de colunas simples, um mês por coluna.
 import styles from "./index.module.css";
 

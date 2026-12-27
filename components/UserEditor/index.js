@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import Image from "next/image";
 
@@ -373,7 +375,6 @@ function UserEditor({
               isEditingSelf ||
               isSaving ||
               isUpdatingBan ||
-              isUpdatingTimeout ||
               (Boolean(user.banned_at) &&
                 !(
                   user.timeout_until &&

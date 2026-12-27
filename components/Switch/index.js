@@ -1,4 +1,3 @@
-// components/Switch/index.js
 // Interruptor (checkbox com `role="switch"`) sem rótulo próprio: o rótulo vem
 // do `<label>` que envolve o componente. As demais propriedades vão para o
 // `<input>`. Para um interruptor com texto ao lado, use `CheckboxField`.

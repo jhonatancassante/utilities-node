@@ -1,4 +1,3 @@
-// components/StatCard/index.js
 // Cartão com um número em destaque, um rótulo e um ícone.
 import styles from "./index.module.css";
 

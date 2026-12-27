@@ -1,3 +1,5 @@
+"use client";
+
 import { useCallback, useEffect, useState } from "react";
 import Button from "@/components/Button";
 import Modal from "@/components/Modal";
@@ -17,11 +19,11 @@ const TYPE_ICON = {
   error: "fa-exclamation-circle",
 };
 
-const DISPLAY_DURATION = {
-  info: 4000,
-  success: 4000,
-  warning: 6000,
-  error: 8000,
+const DISPLAY_DURATION_IN_MILLISECONDS = {
+  info: 4 * 1000,
+  success: 4 * 1000,
+  warning: 6 * 1000,
+  error: 8 * 1000,
 };
 
 function ToastNotification({ item, onDismiss }) {
@@ -107,7 +109,9 @@ function StatusMessage({
           type,
           children,
           action,
-          duration: DISPLAY_DURATION[type] ?? DISPLAY_DURATION.info,
+          duration:
+            DISPLAY_DURATION_IN_MILLISECONDS[type] ??
+            DISPLAY_DURATION_IN_MILLISECONDS.info,
         },
       ],
       nextId: currentState.nextId + 1,

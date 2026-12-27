@@ -1,3 +1,5 @@
+"use client";
+
 import { memo, useMemo } from "react";
 
 import PocketCard from "@/features/pokemon-pocket/components/PocketCard";

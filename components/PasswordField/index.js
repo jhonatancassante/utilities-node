@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 
 import FieldError from "@/components/FieldError";

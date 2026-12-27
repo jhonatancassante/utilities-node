@@ -1,4 +1,3 @@
-// features/markitdown/lib/markitdown-client.js
 // Cliente do conversor de arquivos para Markdown. Executa no navegador e fala
 // com dois lados: o site (cota e tíquete de envio, só para usuários
 // autorizados) e o serviço MarkItDown (services/markitdown), que recebe o

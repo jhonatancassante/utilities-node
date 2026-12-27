@@ -1,4 +1,3 @@
-// components/Button/index.js
 import styles from "./index.module.css";
 
 const VARIANT_CLASS = {

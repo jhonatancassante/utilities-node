@@ -1,32 +1,22 @@
+"use client";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import { usePathname } from "next/navigation";
 
 import { buildBreadcrumb } from "@/lib/client/breadcrumb.js";
 import styles from "./index.module.css";
 
 function Breadcrumb() {
-  const router = useRouter();
+  const pathname = usePathname();
   const menuRef = useRef(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const items = useMemo(() => buildBreadcrumb(router.asPath), [router.asPath]);
+  const items = useMemo(() => buildBreadcrumb(pathname), [pathname]);
 
   const hiddenItems = items.slice(1, -2);
   const visibleItems =
     items.length > 3 ? [items[0], ...items.slice(-2)] : items;
-
-  useEffect(() => {
-    function handleRouteChange() {
-      setIsMenuOpen(false);
-    }
-
-    router.events.on("routeChangeStart", handleRouteChange);
-
-    return () => {
-      router.events.off("routeChangeStart", handleRouteChange);
-    };
-  }, [router.events]);
 
   useEffect(() => {
     if (!isMenuOpen) {

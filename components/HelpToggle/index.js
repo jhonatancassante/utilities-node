@@ -1,4 +1,5 @@
-// components/HelpToggle/index.js
+"use client";
+
 // Botão "Como funciona?" que mostra e oculta uma caixa informativa.
 import { useId, useState } from "react";
 import shared from "@/styles/shared.module.css";

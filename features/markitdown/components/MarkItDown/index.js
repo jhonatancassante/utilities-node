@@ -1,4 +1,5 @@
-// features/markitdown/components/MarkItDown/index.js
+"use client";
+
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
@@ -17,7 +18,7 @@ import {
   getQuotaUsagePercent,
   getServiceUrl,
   requestUploadTicket,
-} from "../../lib/markitdown-client.js";
+} from "@/features/markitdown/lib/markitdown-client.js";
 import useTransientFlag from "@/hooks/use-transient-flag.js";
 import styles from "./index.module.css";
 

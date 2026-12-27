@@ -1,4 +1,5 @@
-// features/cpf-tester/components/CpfTester/index.js
+"use client";
+
 import { useState } from "react";
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
@@ -8,7 +9,7 @@ import {
   formatCpf,
   generateCpfVariations,
   isValidCpf,
-} from "../../lib/cpf.js";
+} from "@/features/cpf-tester/lib/cpf.js";
 import styles from "./index.module.css";
 
 function CpfTester() {

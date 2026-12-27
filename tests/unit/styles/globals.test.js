@@ -117,7 +117,7 @@ function listCss(dir) {
 const files = [
   ...listCss("components"),
   ...listCss("features"),
-  ...listCss("pages"),
+  ...listCss("app"),
   "styles/shared.module.css",
 ];
 const read = (file) => fs.readFileSync(path.join(process.cwd(), file), "utf8");

@@ -4,7 +4,6 @@ import styles from "./index.module.css";
 // moldura ao redor, em linha; o padrão é um grupo sem moldura.
 function FieldGroup({ legend, variant = "plain", className = "", children }) {
   const classNames = [
-    styles.group,
     variant === "boxed" ? styles.boxed : styles.plain,
     className,
   ]

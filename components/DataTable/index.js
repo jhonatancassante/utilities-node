@@ -1,3 +1,5 @@
+"use client";
+
 import Pagination from "@/components/Pagination";
 import RowAction from "./RowAction.js";
 import styles from "./index.module.css";
@@ -111,11 +113,7 @@ function DataTable({
                   </th>
                 );
               })}
-              {showActions && (
-                <th scope="col" className={styles.actionsHeader}>
-                  Ações
-                </th>
-              )}
+              {showActions && <th scope="col">Ações</th>}
             </tr>
           </thead>
           <tbody>

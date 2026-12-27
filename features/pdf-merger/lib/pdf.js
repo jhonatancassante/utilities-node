@@ -1,4 +1,3 @@
-// features/pdf-merger/lib/pdf.js
 // Regras de unificação independentes de React. O processamento ocorre no
 // navegador: os arquivos não são enviados ao servidor. pdf-lib é carregado
 // sob demanda, apenas quando a unificação é solicitada.

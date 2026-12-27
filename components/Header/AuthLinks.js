@@ -1,4 +1,3 @@
-// components/Header/AuthLinks.js
 // Links "Criar conta" e "Entrar" exibidos quando não há usuário logado.
 import Link from "next/link";
 
@@ -9,7 +8,7 @@ function AuthLinks({ onNavigate, asListItems = false }) {
   const links = [
     <Link
       key="signup"
-      href="/cadastro"
+      href="/signup"
       className={styles.signupLink}
       onClick={onNavigate}
     >
