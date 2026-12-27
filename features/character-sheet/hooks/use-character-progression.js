@@ -270,6 +270,7 @@ function useCharacterProgression({
       trainedSkills: progression.trainedSkills,
       proficiencies: progression.proficiencies,
       skillScores: progression.skillScores,
+      skillAttributes: progression.skillAttributes,
       classFeaturesByLevel: progression.classFeaturesByLevel,
       selectedPowers: progression.selectedPowers,
       powerChoices: progression.powerChoices,

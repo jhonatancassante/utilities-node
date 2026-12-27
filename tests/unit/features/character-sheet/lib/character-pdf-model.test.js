@@ -36,6 +36,33 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
       });
     });
 
+    test("Com um hynne, Atletismo mostra a Destreza que entra na conta", () => {
+      const { skills } = buildCharacterPdfModel(
+        makeSheetCharacter({ raceId: "hynne", flexibleAttributes: [] }),
+      );
+
+      expect(skills.find(({ id }) => id === "athletics")).toMatchObject({
+        attributeLabel: "Destreza",
+        attributeBonus: 3,
+        other: 0,
+      });
+    });
+
+    test("Com a evolução calculada, o atributo da perícia vem dela", () => {
+      const { skills } = buildCharacterPdfModel(
+        makeSheetCharacter({
+          progressionSummary: {
+            skillScores: { will: 1 },
+            skillAttributes: { will: "charisma" },
+          },
+        }),
+      );
+
+      expect(skills.find(({ id }) => id === "will").attributeLabel).toBe(
+        "Carisma",
+      );
+    });
+
     test("Com arma sem proficiência, o ataque perde 5", () => {
       const { attacks } = buildCharacterPdfModel(
         makeSheetCharacter({

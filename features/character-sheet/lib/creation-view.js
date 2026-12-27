@@ -378,6 +378,10 @@ export function buildCreationView({
     const progressionScore = progressionSummary?.skillScores?.[skillId];
     return {
       ...skill,
+      attribute:
+        progressionSummary?.skillAttributes?.[skillId] ??
+        validation.skillAttributes[skillId] ??
+        skills[skillId].attribute,
       trained:
         progressionSummary?.trainedSkills?.includes(skillId) ?? skill.trained,
       // O bônus racial vale só para o Ofício escolhido, não para todos.

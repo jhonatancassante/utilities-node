@@ -28,6 +28,7 @@ import {
   applyRaceModifiers,
   calculateMulticlassStats,
   calculateSkillBonus,
+  getSkillAttribute,
   canChooseDeity,
   convertRollToAttribute,
   calculateEquipmentLoad,
@@ -653,6 +654,7 @@ export function validateCharacterCreation(draft) {
   let derivedStats = null;
   let equipmentLoad = null;
   let skillScores = {};
+  let skillAttributes = {};
   if (characterClass && race && attributes) {
     try {
       const originTrainedSkills = [
@@ -901,6 +903,26 @@ export function validateCharacterCreation(draft) {
         }
       }
 
+      const skillAttributeOverrides = {
+        ...raceEffects.originSkillAttributes,
+        ...(selectedPowerEntries.includes("acrobatico")
+          ? { athletics: "dexterity" }
+          : {}),
+        ...(raceEffects.fortitudeUsesKeyAttribute
+          ? { fortitude: keyAttribute }
+          : {}),
+      };
+      skillAttributes = Object.fromEntries(
+        Object.keys(skills).map((skillId) => [
+          skillId,
+          getSkillAttribute({
+            skillId,
+            raceId: draft.raceId,
+            raceChoices: raceSelectionsForStats,
+            skillAttributeOverrides,
+          }),
+        ]),
+      );
       skillScores = Object.fromEntries(
         Object.keys(skills).map((skillId) => {
           const trained = trainedSkills.has(skillId);
@@ -948,15 +970,7 @@ export function validateCharacterCreation(draft) {
                       : 0),
                   raceId: draft.raceId,
                   raceChoices: raceSelectionsForStats,
-                  skillAttributeOverrides: {
-                    ...raceEffects.originSkillAttributes,
-                    ...(selectedPowerEntries.includes("acrobatico")
-                      ? { athletics: "dexterity" }
-                      : {}),
-                    ...(raceEffects.fortitudeUsesKeyAttribute
-                      ? { fortitude: keyAttribute }
-                      : {}),
-                  },
+                  skillAttributeOverrides,
                 }),
           ];
         }),
@@ -992,6 +1006,7 @@ export function validateCharacterCreation(draft) {
     derivedStats,
     equipmentLoad,
     skillScores,
+    skillAttributes,
     racialSkillSpecializationBonus,
     trainedSkills: [
       ...(classSkillResult.selected || []),

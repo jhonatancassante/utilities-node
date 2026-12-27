@@ -2,6 +2,26 @@ import { sizeModifiers } from "@/features/character-sheet/lib/rules/data/attribu
 import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 
+// Atributo-chave da perícia, já com as trocas da raça, da origem e dos poderes.
+export function getSkillAttribute({
+  skillId,
+  raceId,
+  raceChoices = {},
+  skillAttributeOverrides = {},
+}) {
+  const traits = raceId
+    ? resolveRaceVariant(raceId, raceChoices)?.traits
+    : null;
+
+  return (
+    skillAttributeOverrides[skillId] ||
+    traits?.skillAttributes?.[skillId] ||
+    (skillId === "athletics" && traits?.dexterityForAthletics
+      ? "dexterity"
+      : skills[skillId].attribute)
+  );
+}
+
 export function calculateSkillBonus({
   skillId,
   attributes,
@@ -44,12 +64,12 @@ export function calculateSkillBonus({
     throw new Error(`Raça não encontrada: ${raceId}.`);
   }
 
-  const keyAttribute =
-    skillAttributeOverrides[skillId] ||
-    race?.traits?.skillAttributes?.[skillId] ||
-    (skillId === "athletics" && race?.traits?.dexterityForAthletics
-      ? "dexterity"
-      : skill.attribute);
+  const keyAttribute = getSkillAttribute({
+    skillId,
+    raceId,
+    raceChoices,
+    skillAttributeOverrides,
+  });
   const racialSkillBonus =
     race?.traits?.skillBonuses?.[skillId] ||
     (raceChoices.heritage
