@@ -3,10 +3,24 @@ import {
   collectOrderedFields,
   createCsv,
   normalizeToRows,
+  parseJson,
   stringToLatin1Bytes,
 } from "@/features/json-to-csv/lib/json.js";
 
 describe("features/json-to-csv/lib/json.js", () => {
+  describe(".parseJson()", () => {
+    test("Com número inteiro grande, mantém todos os dígitos", () => {
+      expect(parseJson('{"id":12345678901234567890,"idade":30}')).toEqual({
+        id: "12345678901234567890",
+        idade: 30,
+      });
+    });
+
+    test("Com JSON inválido", () => {
+      expect(() => parseJson("{")).toThrow(SyntaxError);
+    });
+  });
+
   describe(".normalizeToRows()", () => {
     test("Mantém uma lista de objetos como registros", () => {
       const rows = normalizeToRows([

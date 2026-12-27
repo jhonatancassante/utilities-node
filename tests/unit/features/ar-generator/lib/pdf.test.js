@@ -1,48 +1,37 @@
-import { PDFDocument } from "pdf-lib";
+import { jest } from "@jest/globals";
+import { PDFDocument, PDFPage } from "pdf-lib";
 import {
-  encodeCode128B,
+  CODE128_PATTERNS,
   encodeCode128C,
   generateArPdf,
 } from "@/features/ar-generator/lib/pdf.js";
+import { getDrawnTexts } from "@/tests/fixtures/drawn-texts.js";
 
 function makeRecord(index) {
   return {
-    nome: "DESTINATÁRIO " + index,
+    name: "DESTINATÁRIO " + index,
     cep: "13380-017",
-    endereco: "AVENIDA JOÃO PESSOA",
-    numero: String(index),
-    complemento: "",
-    bairro: "CENTRO",
+    address: "AVENIDA JOÃO PESSOA",
+    number: String(index),
+    complement: "",
+    neighborhood: "CENTRO",
     uf: "SP",
-    cidade: "Nova Odessa",
-    observacao: "",
-    remetente: {
-      nome: "MUNICÍPIO DE NOVA ODESSA - SETOR DE TRIBUTAÇÃO E DÍVIDA ATIVA",
+    city: "Nova Odessa",
+    observation: "",
+    sender: {
+      name: "MUNICÍPIO DE NOVA ODESSA - SETOR DE TRIBUTAÇÃO E DÍVIDA ATIVA",
       cep: "13380-017",
-      endereco: "AVENIDA JOÃO PESSOA",
-      numero: "777",
-      complemento: "",
-      bairro: "CENTRO",
+      address: "AVENIDA JOÃO PESSOA",
+      number: "777",
+      complement: "",
+      neighborhood: "CENTRO",
       uf: "SP",
-      cidade: "Nova Odessa",
+      city: "Nova Odessa",
     },
   };
 }
 
 describe("features/ar-generator/lib/pdf.js", () => {
-  describe(".encodeCode128B()", () => {
-    test("Codifica CEP em Code 128 conjunto B com checksum", () => {
-      expect(encodeCode128B("13380017")).toEqual([
-        104, 17, 19, 19, 24, 16, 16, 17, 23, 70, 106,
-      ]);
-    });
-
-    test("Rejeita conteúdo vazio ou fora do conjunto ASCII suportado", () => {
-      expect(encodeCode128B("")).toEqual([]);
-      expect(encodeCode128B("São Paulo")).toEqual([]);
-    });
-  });
-
   describe(".encodeCode128C()", () => {
     test("Codifica CEP numérico no conjunto C, como o JsBarcode do gerador original", () => {
       expect(encodeCode128C("13380017")).toEqual([105, 13, 38, 0, 17, 56, 106]);
@@ -52,6 +41,17 @@ describe("features/ar-generator/lib/pdf.js", () => {
       expect(encodeCode128C("")).toEqual([]);
       expect(encodeCode128C("1338001")).toEqual([]);
       expect(encodeCode128C("13380A17")).toEqual([]);
+    });
+  });
+
+  describe("CODE128_PATTERNS", () => {
+    test("Os símbolos são todos diferentes e têm 11 módulos", () => {
+      const symbols = CODE128_PATTERNS.slice(0, 106);
+
+      expect(new Set(symbols).size).toBe(106);
+      for (const symbol of symbols) {
+        expect([...symbol].reduce((sum, run) => sum + Number(run), 0)).toBe(11);
+      }
     });
   });
 
@@ -85,6 +85,56 @@ describe("features/ar-generator/lib/pdf.js", () => {
 
       expect(result.pageCount).toBe(4);
       expect((await PDFDocument.load(result.bytes)).getPageCount()).toBe(4);
+    });
+
+    test("Cada destinatário sai no seu AR e na sua etiqueta", async () => {
+      const records = [
+        makeRecord(1),
+        { ...makeRecord(2), cep: "01310-100", neighborhood: "BELA VISTA" },
+      ];
+      const texts = await getDrawnTexts(() =>
+        generateArPdf(records, false, null),
+      );
+      const countOf = (text) => texts.filter((item) => item === text).length;
+
+      for (const [text, count] of [
+        ["DESTINATÁRIO 1", 2],
+        ["DESTINATÁRIO 2", 2],
+        ["AVENIDA JOÃO PESSOA, 2", 2],
+        ["BELA VISTA", 2],
+        ["01310-100 - NOVA ODESSA - SP", 1],
+        ["01310-100", 1],
+        ["13380-017", 1],
+      ]) {
+        expect([text, countOf(text)]).toEqual([text, count]);
+      }
+    });
+
+    test("Desenha o código de barras do CEP", async () => {
+      const drawRectangle = jest.spyOn(PDFPage.prototype, "drawRectangle");
+      await generateArPdf([makeRecord(1)], false, null);
+      // Só as barras têm 20 mm de altura.
+      const bars = drawRectangle.mock.calls
+        .map(([options]) => options)
+        .filter(({ height }) => Math.abs(height - (20 * 72) / 25.4) < 0.01);
+      drawRectangle.mockRestore();
+
+      // Seis símbolos de 11 módulos e o de parada, com 13.
+      const moduleWidth = (47 * 72) / 25.4 / 79;
+      const widths = bars.map(({ width }) => Math.round(width / moduleWidth));
+
+      // Larguras das barras de 105, 13, 38, 0, 17, 56 e 106.
+      expect(widths.join("")).toBe("2131231212221323122312");
+    });
+
+    test("Com caracteres que a fonte do PDF não tem", async () => {
+      const record = { ...makeRecord(1), name: "Joa\u0303o\tda Silva 魔" };
+      const texts = await getDrawnTexts(() =>
+        generateArPdf([record], false, null),
+      );
+
+      expect(texts).toContain("JOÃO DA SILVA ?");
+      expect(texts).toContain("João da Silva ?");
     });
 
     test("Rejeita a geração quando não há destinatários", async () => {

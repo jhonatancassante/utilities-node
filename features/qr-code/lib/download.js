@@ -1,4 +1,3 @@
-// features/qr-code/lib/download.js
 import { getFormattedTimestamp } from "@/lib/client/files.js";
 
 /**

@@ -1,4 +1,5 @@
-// features/ar-generator/components/ArGenerator/index.js
+"use client";
+
 import DataTable from "@/components/DataTable";
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
@@ -8,25 +9,25 @@ import { downloadBlob } from "@/lib/client/files.js";
 import styles from "./index.module.css";
 
 const DEFAULT_SENDER = {
-  nome: "MUNICÍPIO DE NOVA ODESSA - SETOR DE TRIBUTAÇÃO E DÍVIDA ATIVA",
+  name: "MUNICÍPIO DE NOVA ODESSA - SETOR DE TRIBUTAÇÃO E DÍVIDA ATIVA",
   cep: "13380-017",
-  endereco: "AVENIDA JOÃO PESSOA",
-  numero: "777",
-  complemento: "",
-  bairro: "CENTRO",
+  address: "AVENIDA JOÃO PESSOA",
+  number: "777",
+  complement: "",
+  neighborhood: "CENTRO",
   uf: "SP",
-  cidade: "Nova Odessa",
+  city: "Nova Odessa",
 };
 const EMPTY = {
   cep: "",
-  nome: "",
-  endereco: "",
-  numero: "",
-  complemento: "",
-  bairro: "",
+  name: "",
+  address: "",
+  number: "",
+  complement: "",
+  neighborhood: "",
   uf: "",
-  cidade: "",
-  observacao: "",
+  city: "",
+  observation: "",
 };
 const IBGE = "https://servicodados.ibge.gov.br/api/v1/localidades/estados";
 async function loadLogoAsPng(blob) {
@@ -78,7 +79,7 @@ function AddressFields({
         required={required}
         maxLength={maxLength}
         inputMode={
-          field === "cep" || field === "numero" ? "numeric" : undefined
+          field === "cep" || field === "number" ? "numeric" : undefined
         }
         onChange={(event) => {
           let next = event.target.value;
@@ -88,7 +89,7 @@ function AddressFields({
               .slice(0, 8)
               .replace(/^(\d{5})(\d)/, "$1-$2");
           }
-          if (field === "numero") {
+          if (field === "number") {
             next = next.replace(/\D/g, "").slice(0, 8);
           }
           update(field, next);
@@ -102,11 +103,11 @@ function AddressFields({
   return (
     <div className={styles.formGrid}>
       {input("cep", "CEP", true, 9)}
-      {input("nome", "Nome / Empresa", true, 65)}
-      {input("endereco", "Endereço", true, 50)}
-      {input("numero", "Número", true, 8)}
-      {input("complemento", "Complemento", false, 50)}
-      {input("bairro", "Bairro", true, 50)}
+      {input("name", "Nome / Empresa", true, 65)}
+      {input("address", "Endereço", true, 50)}
+      {input("number", "Número", true, 8)}
+      {input("complement", "Complemento", false, 50)}
+      {input("neighborhood", "Bairro", true, 50)}
       <label className={styles.field}>
         <span>UF *</span>
         <select
@@ -115,6 +116,9 @@ function AddressFields({
           onChange={(event) => onUfChange(event.target.value)}
         >
           <option value="">Selecione...</option>
+          {value.uf && !ufs.some((uf) => uf.sigla === value.uf) && (
+            <option value={value.uf}>{value.uf}</option>
+          )}
           {ufs.map((uf) => (
             <option key={uf.sigla} value={uf.sigla}>
               {uf.sigla}
@@ -127,16 +131,15 @@ function AddressFields({
         <select
           required
           disabled={!value.uf || !cities.length}
-          value={value.cidade}
-          onChange={(event) => update("cidade", event.target.value)}
+          value={value.city}
+          onChange={(event) => update("city", event.target.value)}
         >
           <option value="">
             {value.uf ? "Selecione a cidade..." : "Selecione a UF primeiro"}
           </option>
-          {value.cidade &&
-            !cities.some((city) => city.nome === value.cidade) && (
-              <option value={value.cidade}>{value.cidade}</option>
-            )}
+          {value.city && !cities.some((city) => city.nome === value.city) && (
+            <option value={value.city}>{value.city}</option>
+          )}
           {cities.map((city) => (
             <option key={city.id} value={city.nome}>
               {city.nome}
@@ -144,7 +147,7 @@ function AddressFields({
           ))}
         </select>
       </label>
-      {observation && input("observacao", "Observação", false, 60)}
+      {observation && input("observation", "Observação", false, 60)}
     </div>
   );
 }
@@ -194,7 +197,7 @@ export default function ArGenerator() {
           });
         }
       });
-    fetch("/logo_correios.gif")
+    fetch("/correios-logo.gif")
       .then((response) => {
         if (!response.ok) {
           throw new Error("Logo indisponível.");
@@ -248,7 +251,7 @@ export default function ArGenerator() {
 
   function changeUf(kind, uf) {
     const setter = kind === "recipient" ? setRecipient : setSender;
-    setter((current) => ({ ...current, uf, cidade: "" }));
+    setter((current) => ({ ...current, uf, city: "" }));
     fetchCities(kind, uf);
   }
 
@@ -278,11 +281,11 @@ export default function ArGenerator() {
       }
       setter((current) => ({
         ...current,
-        endereco: result.logradouro || current.endereco,
-        bairro: result.bairro || current.bairro,
-        complemento: current.complemento || result.complemento || "",
+        address: result.logradouro || current.address,
+        neighborhood: result.bairro || current.neighborhood,
+        complement: current.complement || result.complemento || "",
         uf: result.uf || current.uf,
-        cidade: result.localidade || current.cidade,
+        city: result.localidade || current.city,
       }));
       if (result.uf) {
         await fetchCities(kind, result.uf, isCurrent);
@@ -313,12 +316,12 @@ export default function ArGenerator() {
     }
     const requiredFields = [
       "cep",
-      "nome",
-      "endereco",
-      "numero",
-      "bairro",
+      "name",
+      "address",
+      "number",
+      "neighborhood",
       "uf",
-      "cidade",
+      "city",
     ];
     const recipientIsIncomplete = requiredFields.some(
       (field) => !recipient[field]?.trim(),
@@ -345,7 +348,7 @@ export default function ArGenerator() {
 
     setRecords((current) => [
       ...current,
-      { ...cleanRecipient, remetente: cleanSender },
+      { ...cleanRecipient, sender: cleanSender },
     ]);
     clearRecipient();
     setStatus({ type: "success", message: "Destinatário incluído na lista." });
@@ -362,7 +365,7 @@ export default function ArGenerator() {
     });
     try {
       const result = await (
-        await import("../../lib/pdf.js")
+        await import("@/features/ar-generator/lib/pdf.js")
       ).generateArPdf(records, includeSenderLabels, logoBytes);
       downloadBlob(
         new Blob([result.bytes], { type: "application/pdf" }),
@@ -519,31 +522,31 @@ export default function ArGenerator() {
             caption="Destinatários cadastrados"
             getRowKey={(record, index) => `${record.cep}-${index}`}
             columns={[
-              { key: "nome", label: "Nome" },
+              { key: "name", label: "Nome" },
               {
-                key: "endereco",
+                key: "address",
                 label: "Endereço",
                 render: (record) =>
-                  `${record.endereco}, ${record.numero}${record.complemento ? ` (${record.complemento})` : ""}`,
+                  `${record.address}, ${record.number}${record.complement ? ` (${record.complement})` : ""}`,
               },
-              { key: "bairro", label: "Bairro" },
+              { key: "neighborhood", label: "Bairro" },
               {
-                key: "cidade",
+                key: "city",
                 label: "Cidade/UF",
-                render: (record) => `${record.cidade}/${record.uf}`,
+                render: (record) => `${record.city}/${record.uf}`,
               },
               { key: "cep", label: "CEP" },
               {
-                key: "observacao",
+                key: "observation",
                 label: "Observação",
-                render: (record) => record.observacao || "—",
+                render: (record) => record.observation || "—",
               },
             ]}
             renderActions={(record) => (
               <button
                 type="button"
                 className={styles.deleteButton}
-                aria-label={`Excluir ${record.nome}`}
+                aria-label={`Excluir ${record.name}`}
                 onClick={() =>
                   setRecords((current) =>
                     current.filter((item) => item !== record),

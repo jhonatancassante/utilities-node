@@ -1,4 +1,3 @@
-// features/qr-code/components/QrCard/index.js
 import { QRCodeCanvas } from "qrcode.react";
 import styles from "./index.module.css";
 

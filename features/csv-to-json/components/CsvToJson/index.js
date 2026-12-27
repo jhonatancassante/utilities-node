@@ -1,4 +1,5 @@
-// features/csv-to-json/components/CsvToJson/index.js
+"use client";
+
 import { useMemo, useState } from "react";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
@@ -11,7 +12,7 @@ import {
   readTextFile,
 } from "@/lib/client/files.js";
 import shared from "@/styles/shared.module.css";
-import { createJson, parseCsv } from "../../lib/csv.js";
+import { createJson, parseCsv } from "@/features/csv-to-json/lib/csv.js";
 import useTransientFlag from "@/hooks/use-transient-flag.js";
 import converter from "@/styles/converter.module.css";
 import styles from "./index.module.css";
@@ -251,7 +252,7 @@ function CsvToJson() {
                 <option value="auto">Detectar automaticamente</option>
                 <option value=";">Ponto e vírgula ( ; )</option>
                 <option value=",">Vírgula ( , )</option>
-                <option value="\t">Tabulação</option>
+                <option value={"\t"}>Tabulação</option>
               </select>
             </div>
           </div>

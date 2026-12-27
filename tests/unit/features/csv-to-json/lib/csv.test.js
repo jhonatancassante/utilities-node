@@ -53,6 +53,32 @@ describe("features/csv-to-json/lib/csv.js", () => {
 
       expect(result.data).toEqual([{ nome: "Ana", idade: "30" }]);
     });
+
+    test("Com uma coluna só, não acusa erro", () => {
+      expect(parseCsv("nome\nAna\nBia")).toEqual({
+        data: [{ nome: "Ana" }, { nome: "Bia" }],
+        fields: ["nome"],
+        error: "",
+      });
+    });
+
+    test("Com separador de tabulação", () => {
+      expect(parseCsv("nome\tidade\nAna\t30", "\t").data).toEqual([
+        { nome: "Ana", idade: "30" },
+      ]);
+    });
+
+    test("Com mais valores do que o cabeçalho, avisa quantas linhas", () => {
+      expect(parseCsv("a;b\n1;2;3\n4;5", ";").error).toBe(
+        "Linhas com mais valores do que o cabeçalho: 1. Os valores a mais ficaram de fora.",
+      );
+    });
+
+    test("Com aspas sem par", () => {
+      expect(parseCsv('a;b\n1;"2\n3;4', ";").error).toBe(
+        "Há aspas sem par no arquivo, e algumas linhas podem ter saído juntas. Confira o resultado.",
+      );
+    });
   });
 
   describe(".createJson()", () => {
