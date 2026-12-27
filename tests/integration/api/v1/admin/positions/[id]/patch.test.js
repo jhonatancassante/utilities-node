@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import position from "@/models/position.js";
 
 beforeAll(async () => {
@@ -90,8 +90,11 @@ describe("PATCH /api/v1/admin/positions/[id]", () => {
         id: record.id,
         name: "Analista Administrativo",
         created_at: record.created_at.toISOString(),
-        updated_at: expect.any(String),
+        updated_at: responseBody.updated_at,
       });
+      expect(responseBody.updated_at > record.updated_at.toISOString()).toBe(
+        true,
+      );
       expect((await position.findOneById(record.id)).name).toBe(
         "Analista Administrativo",
       );

@@ -2,7 +2,7 @@
 
 Nova implementação dos meus utilitários de trabalho, originalmente desenvolvidos com HTML, CSS e JavaScript, agora utilizando Node.js, autenticação e práticas modernas de desenvolvimento.
 
-**Aplicação publicada:** <https://utilities-node.vercel.app>
+**Aplicação publicada:** <https://jhonatancassante.com.br>
 
 > **Status do projeto: em construção.** A aplicação possui uma página inicial com painel de uso, um catálogo de ferramentas em `/tools`, uma página de status e uma API com cadastro e ativação de usuários, autenticação por sessões, autorização baseada em _features_, consulta e execução de migrations. Todas as ferramentas registradas no catálogo estão disponíveis: Gerador de QR Code, Divisor e Unificador de PDF, conversores de CSV para JSON, JSON para CSV e TXT para CSV, Conversor de Arquivos para Markdown, Testador de CPF, Gerador de AR e Certidão de Valor Venal. Outros utilitários serão implementados gradualmente.
 
@@ -29,7 +29,7 @@ Nova implementação dos meus utilitários de trabalho, originalmente desenvolvi
 
 O que existe hoje:
 
-- Página inicial em `pages/index.js`, com tema claro e escuro, atalhos para ferramentas e aplicações e um painel de uso com números agregados (certidões por mês, ferramentas mais usadas, usuários, fichas de personagem e cartas do Pokémon TCG Pocket). A tela antiga "Em construção" está guardada em `components/UnderConstruction`.
+- Página inicial em `app/page.js`, com tema claro e escuro, atalhos para ferramentas e aplicações e um painel de uso com números agregados (certidões por mês, ferramentas mais usadas, usuários, fichas de personagem e cartas do Pokémon TCG Pocket). A tela antiga "Em construção" está guardada em `components/UnderConstruction`.
 - Catálogo de ferramentas em `/tools`, com registro centralizado em `configs/tools.js` e indicação dos recursos disponíveis e planejados.
 - Gerador de QR Code em `/tools/qr-code`, com personalização de cores e download em PNG. A geração e a captura da imagem são realizadas no navegador.
 - Divisor de PDF em `/tools/pdf-splitter`, que extrai um intervalo de páginas de um ou mais PDFs (resultado em PDF ou ZIP). O processamento é realizado no navegador.
@@ -41,11 +41,11 @@ O que existe hoje:
 - Testador de CPF em `/tools/cpf-tester`, que valida o número informado, calcula os dígitos verificadores da base e encontra combinações válidas ao substituir um dígito por vez. O processamento é realizado no navegador, sem envio dos dados ao servidor.
 - Gerador de AR e Etiquetas em `/tools/ar-generator`, que cadastra destinatários e remetente, consulta CEP e localidades, e gera ARs e etiquetas em PDF A4 com código de barras Code 128. O processamento do PDF é realizado no navegador; a conferência visual e a impressão em escala real continuam sendo verificações práticas recomendadas.
 - Certidão de Valor Venal em `/tools/certificates` (exige `read:certificate`): cálculo do valor venal por imóvel e ano, emissão, edição, exclusão e geração do PDF no navegador.
-- Criador de personagens de Tormenta20 em `/entertainment/character-sheet`: criação passo a passo, evolução de níveis, exportação e importação em JSON, PDF resumido e completo, e personagens salvos na conta (até 10). Consulte o [guia do criador de personagens](docs/criador-de-personagens.md), inclusive a situação de licença.
-- Entretenimento em `/entertainment`: Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`, com cartas da Scryfall) e Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`, exige login e `read:pocket_collection`), com catálogo lido do PocketDecks. Também há o Criador de Personagens de Tormenta20 (`/entertainment/character-sheet`), descrito no [guia próprio](docs/criador-de-personagens.md).
-- Cadastro, ativação, login em dois fatores (código por e-mail), recuperação de senha (`/login/recover`) e perfil (`/perfil`, com foto).
-- Painel administrativo em `/admin`: usuários (dados, perfil de acesso, features avulsas, banimento e suspensão), perfis de acesso (conjuntos de features dados de uma vez), features, migrations, auditoria, valores venais, imóveis (com importação em lotes), cargos, uso do site e atalho para o status do sistema.
-- Página `/diario-oficial/edicao-0012026`, com visualização no navegador e opção para baixar a edição 001/2026 do Diário Oficial. A página utiliza `noindex, nofollow`.
+- Criador de personagens de Tormenta20 em `/entertainment/character-sheet`: criação passo a passo, evolução de níveis, exportação e importação em JSON, PDF resumido e completo, e personagens salvos na conta (até 10). Consulte o [guia do criador de personagens](docs/character-creator.md), inclusive a situação de licença.
+- Entretenimento em `/entertainment`: Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`, com cartas da Scryfall) e Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`, exige login e `read:pocket_collection`), com catálogo lido do PocketDecks. Também há o Criador de Personagens de Tormenta20 (`/entertainment/character-sheet`), descrito no [guia próprio](docs/character-creator.md).
+- Cadastro, ativação, login em dois fatores (código por e-mail), recuperação de senha (`/login/recover`) e perfil (`/profile`, com foto).
+- Painel administrativo em `/admin`: usuários (dados, perfil de acesso, features avulsas, banimento e suspensão), perfis de acesso (conjuntos de features dados de uma vez), migrations, auditoria, valores venais, imóveis (com importação em lotes), cargos, uso do site e atalho para o status do sistema.
+- Página `/official-gazette/edition-0012026`, com visualização no navegador e opção para baixar a edição 001/2026 do Diário Oficial. A página utiliza `noindex, nofollow`.
 - Página `/status`, com painel de monitoramento do banco de dados e atualização automática a cada 5 segundos.
 - `GET /api/v1/status`: consulta a saúde do banco. A versão do PostgreSQL só é incluída para usuários com a feature `read:status:all`.
 - `GET` e `POST /api/v1/migrations`: lista e aplica migrations, mediante as features `read:migration` e `create:migration`.
@@ -59,19 +59,19 @@ O que existe hoje:
 - `GET /api/v1/user`: consulta os dados do usuário autenticado e renova a sessão.
 - Ambiente local com PostgreSQL e Mailcatcher em Docker, testes de integração, lint, hooks de commit, verificação de segredos e GitHub Actions.
 
-O sistema de autorização é baseado em _features_, dadas uma a uma ou em conjunto, por um perfil de acesso. O cadastro começa com permissões limitadas; após a ativação, o usuário recebe as permissões padrão de uma conta ativa. Recursos administrativos, como migrations, exigem permissões adicionais. O catálogo de features fica no banco (`features`) e muda só por migration. Consulte [Autenticação e autorização](docs/autenticacao.md).
+O sistema de autorização é baseado em _features_, dadas uma a uma ou em conjunto, por um perfil de acesso. O cadastro começa com permissões limitadas; após a ativação, o usuário recebe as permissões padrão de uma conta ativa. Recursos administrativos, como migrations, exigem permissões adicionais. O catálogo de features fica no banco (`features`) e muda só por migration. Consulte [Autenticação e autorização](docs/authentication.md).
 
 ## Tecnologias
 
 | Área           | Ferramentas                                          |
 | -------------- | ---------------------------------------------------- |
-| Framework      | Next.js 16 (Pages Router) e React 19                 |
+| Framework      | Next.js 16 (App Router) e React 19                   |
 | Runtime        | Node.js 26                                           |
 | Interface      | React, CSS Modules e SWR                             |
 | Banco de dados | PostgreSQL 19 e cliente `pg`, sem ORM                |
 | Migrations     | `node-pg-migrate`                                    |
 | Senhas         | HMAC-SHA256 com pepper e `bcryptjs`                  |
-| API            | `next-connect` e `cookie`                            |
+| API            | Route Handlers do Next.js e `cookie`                 |
 | E-mail         | Nodemailer e Mailcatcher no desenvolvimento          |
 | Testes         | Jest 30, Faker e testes de integração                |
 | Qualidade      | ESLint, Prettier e EditorConfig                      |
@@ -175,7 +175,7 @@ Para executar os testes continuamente, mantenha o ambiente ativo com `npm run de
 │   ├── server/           # Utilitários do servidor (helpers de registros, paginação, sessão, atualização de usuário, tíquete do MarkItDown, cache, Cloudinary)
 │   └── shared/           # Código usado no navegador e no servidor (validação de usuário, valores venais, pesquisa sem acentos, decimais)
 ├── models/               # Regras de negócio e acesso aos dados
-├── pages/
+├── app/
 │   ├── api/v1/           # Endpoints versionados da API
 │   ├── status/           # Painel de status
 │   ├── tools/            # Catálogo e páginas individuais das ferramentas
@@ -260,16 +260,16 @@ A cobertura automatizada pode ser gerada com `npm run test:coverage`. O relatór
 
 ## Como contribuir
 
-1. Crie uma branch a partir de `main`.
+1. Crie uma branch a partir de `main`, com nome em inglês (`feat/add-notes`).
 2. Faça as alterações e execute os testes e verificações de qualidade do projeto.
-3. Use `npm run commit` para gerar uma mensagem no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
-4. Abra um Pull Request.
+3. Use `npm run commit` para gerar uma mensagem no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/), com o verbo no presente e os nomes de código entre crases ([exemplos](docs/standards.md#a-mensagem-do-commit)).
+4. Abra um Pull Request, com título e descrição em português.
 
-O Husky executa verificações de segredos, lint-staged e Commitlint nos hooks locais. No Pull Request, o GitHub Actions executa Prettier, ESLint, Commitlint, Jest, `next build`, os testes do serviço MarkItDown (pytest) e Gitleaks. Mais detalhes em [Guia de desenvolvimento](docs/desenvolvimento.md).
+O Husky executa verificações de segredos, lint-staged e Commitlint nos hooks locais. No Pull Request, o GitHub Actions executa Prettier, ESLint, Commitlint, Jest, `next build`, os testes do serviço MarkItDown (pytest) e Gitleaks. Mais detalhes em [Guia de desenvolvimento](docs/development.md).
 
 ## Deploy
 
-A aplicação é publicada na Vercel em <https://utilities-node.vercel.app>. Configure no ambiente da Vercel:
+A aplicação é publicada na Vercel em <https://jhonatancassante.com.br>. Configure no ambiente da Vercel:
 
 - `DATABASE_URL`: conexão PostgreSQL (Neon), com SSL.
 - `PASSWORD_PEPPER`: segredo persistente usado nos hashes.
@@ -284,15 +284,15 @@ O `next.config.js` inclui `infra/migrations` e `package.json` no pacote da funç
 ## Documentação completa
 
 - [Índice da documentação](docs/README.md)
-- [Guia de desenvolvimento](docs/desenvolvimento.md)
-- [Padrões do projeto](docs/padroes.md)
-- [Arquitetura](docs/arquitetura.md)
-- [Autenticação, sessões e autorização](docs/autenticacao.md)
+- [Guia de desenvolvimento](docs/development.md)
+- [Padrões do projeto](docs/standards.md)
+- [Arquitetura](docs/architecture.md)
+- [Autenticação, sessões e autorização](docs/authentication.md)
 - [Guia da API](docs/api/README.md)
 - [Especificação OpenAPI](docs/api/openapi.yaml)
-- [Adicionando ferramentas](docs/adicionando-ferramentas.md)
-- [Adicionando entretenimento](docs/adicionando-entretenimento.md)
-- [Criador de personagens de Tormenta20](docs/criador-de-personagens.md)
+- [Adicionando ferramentas](docs/adding-tools.md)
+- [Adicionando entretenimento](docs/adding-entertainment.md)
+- [Criador de personagens de Tormenta20](docs/character-creator.md)
 
 ## Licença
 

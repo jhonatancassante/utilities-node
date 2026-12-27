@@ -39,10 +39,6 @@ async function send(user) {
   );
   const loginCode = await save(user.id, code);
 
-  if (!loginCode) {
-    return null;
-  }
-
   await email.send({
     from: "Jhonatan Cassante<contato@jhonatancassante.com.br>",
     to: user.email,
@@ -64,35 +60,38 @@ async function send(user) {
 
 async function save(userId, code) {
   const id = randomUUID();
+  const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
 
-  try {
+  const newLoginCode = await runInsertQuery(
+    userId,
+    id,
+    hashCode(id, code),
+    expiresAt,
+  );
+
+  return newLoginCode;
+
+  async function runInsertQuery(userId, id, codeHash, expiresAt) {
     const results = await database.query({
       text: `
-        INSERT INTO login_codes (user_id, id, code_hash, expires_at)
-        VALUES ($1, $2, $3, $4)
-        ON CONFLICT (user_id) DO UPDATE SET
+        INSERT INTO
+          login_codes (user_id, id, code_hash, expires_at)
+        VALUES
+          ($1, $2, $3, $4)
+        ON CONFLICT (user_id) DO UPDATE
+        SET
           id = EXCLUDED.id,
           code_hash = EXCLUDED.code_hash,
           expires_at = EXCLUDED.expires_at,
           attempts = 0
-        RETURNING id, expires_at
+        RETURNING
+          id,
+          expires_at
       ;`,
-      values: [
-        userId,
-        id,
-        hashCode(id, code),
-        new Date(Date.now() + EXPIRATION_IN_MILLISECONDS),
-      ],
+      values: [userId, id, codeHash, expiresAt],
     });
 
     return results.rows[0];
-  } catch (error) {
-    // Logo após o deploy a tabela ainda não existe, e o administrador precisa
-    // entrar para executar a migration que a cria.
-    if (error.cause?.code === "42P01") {
-      return null;
-    }
-    throw error;
   }
 }
 
@@ -102,21 +101,7 @@ async function consume(id, code) {
 
   // A tentativa é contada antes da comparação: pedidos simultâneos não passam
   // do limite.
-  const results = await database.query({
-    text: `
-      UPDATE login_codes
-      SET attempts = attempts + 1
-      WHERE id = $1 AND expires_at > NOW() AND attempts < $2
-      RETURNING code_hash, attempts
-    ;`,
-    values: [id, MAX_ATTEMPTS],
-  });
-
-  if (results.rowCount === 0) {
-    throw new NotFoundError(INVALID_CODE_ERROR);
-  }
-
-  const { code_hash: codeHash, attempts } = results.rows[0];
+  const { code_hash: codeHash, attempts } = await runUpdateQuery(id);
 
   if (hashCode(id, code) !== codeHash) {
     const remaining = MAX_ATTEMPTS - attempts;
@@ -129,16 +114,54 @@ async function consume(id, code) {
     });
   }
 
-  const consumed = await database.query({
-    text: "DELETE FROM login_codes WHERE id = $1 RETURNING user_id;",
-    values: [id],
-  });
+  const consumedCode = await runDeleteQuery(id);
 
-  if (consumed.rowCount === 0) {
-    throw new NotFoundError(INVALID_CODE_ERROR);
+  return consumedCode.user_id;
+
+  async function runUpdateQuery(id) {
+    const results = await database.query({
+      text: `
+        UPDATE
+          login_codes
+        SET
+          attempts = attempts + 1
+        WHERE
+          id = $1
+          AND expires_at > NOW()
+          AND attempts < $2
+        RETURNING
+          code_hash,
+          attempts
+      ;`,
+      values: [id, MAX_ATTEMPTS],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError(INVALID_CODE_ERROR);
+    }
+
+    return results.rows[0];
   }
 
-  return consumed.rows[0].user_id;
+  async function runDeleteQuery(id) {
+    const results = await database.query({
+      text: `
+        DELETE FROM
+          login_codes
+        WHERE
+          id = $1
+        RETURNING
+          user_id
+      ;`,
+      values: [id],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError(INVALID_CODE_ERROR);
+    }
+
+    return results.rows[0];
+  }
 }
 
 const loginCode = { EXPIRATION_IN_MILLISECONDS, MAX_ATTEMPTS, send, consume };

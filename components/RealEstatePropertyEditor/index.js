@@ -1,9 +1,10 @@
+"use client";
+
 import { useState } from "react";
 import Switch from "@/components/Switch";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import FieldError from "@/components/FieldError";
@@ -392,7 +393,6 @@ function RealEstatePropertyEditor({ recordId }) {
   if (access.state !== "allowed" || (isEditing && isLoadingRecord)) {
     return (
       <AccessFallback
-        title={title}
         access={access}
         isBusy={isEditing && isLoadingRecord}
         loadingMessage="Carregando dados..."
@@ -402,156 +402,150 @@ function RealEstatePropertyEditor({ recordId }) {
 
   const isReadOnly = isEditing && !canUpdate;
   return (
-    <>
-      <AppHead
-        title={title}
-        description="Gerencie os dados cadastrais dos imóveis."
-      />
-      <Layout>
-        <main
-          id="conteudo"
-          tabIndex={-1}
-          className={shared.container + " " + shared.containerUltraWide}
+    <Layout>
+      <main
+        id="content"
+        tabIndex={-1}
+        className={shared.container + " " + shared.containerUltraWide}
+      >
+        <section
+          className={
+            shared.card + " " + shared.cardUltraWide + " " + styles.card
+          }
         >
-          <section
-            className={
-              shared.card + " " + shared.cardUltraWide + " " + styles.card
-            }
-          >
-            <AdminBackButton
-              href="/admin/real-estate-properties"
-              label="Voltar aos imóveis"
-            />
-            <header className={styles.header}>
-              <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-home"></i>
+          <AdminBackButton
+            href="/admin/real-estate-properties"
+            label="Voltar aos imóveis"
+          />
+          <header className={styles.header}>
+            <div className={shared.icon} aria-hidden="true">
+              <i className="fas fa-home"></i>
+            </div>
+            <span className={shared.badge}>ADMINISTRAÇÃO</span>
+            <h1>{title}</h1>
+            <p>
+              {isReadOnly
+                ? "Consulta dos dados cadastrais deste imóvel."
+                : "Preencha os dados do imóvel. Os campos estão organizados por identificação, localização, características e responsáveis."}
+            </p>
+          </header>
+          {feedback && (
+            <div className={styles.feedback}>
+              <StatusMessage
+                type="inline-error"
+                name={feedback.name}
+                action={feedback.action}
+              >
+                {feedback.message}
+              </StatusMessage>
+            </div>
+          )}
+          {isEditing && !record ? (
+            <p className={styles.empty}>
+              Não foi possível carregar o imóvel informado.
+            </p>
+          ) : (
+            <form className={styles.form} onSubmit={handleSubmit} noValidate>
+              {SECTIONS.map((section) => (
+                <section className={styles.formSection} key={section.title}>
+                  <div className={styles.sectionHeading}>
+                    <h2>{section.title}</h2>
+                    <p>{section.description}</p>
+                  </div>
+                  <div className={styles.grid}>
+                    {section.fields.map((field) => (
+                      <label
+                        className={styles[field.width] + " " + styles.field}
+                        key={field.name}
+                      >
+                        <span className={shared.label}>
+                          {field.label}
+                          {field.required ? " *" : ""}
+                        </span>
+                        <input
+                          className={`${shared.input} ${fieldErrors[field.name] ? shared.inputInvalid : ""}`}
+                          name={field.name}
+                          type="text"
+                          inputMode={
+                            field.type === "decimal"
+                              ? "decimal"
+                              : ["integer", "ctm", "registration"].includes(
+                                    field.type,
+                                  )
+                                ? "numeric"
+                                : "text"
+                          }
+                          maxLength={field.maxLength}
+                          value={form[field.name]}
+                          onChange={(event) =>
+                            updateField(
+                              field.name,
+                              event.target.value,
+                              field.type,
+                            )
+                          }
+                          disabled={isSaving || isReadOnly}
+                          required={field.required}
+                          aria-invalid={Boolean(fieldErrors[field.name])}
+                          aria-describedby={
+                            fieldErrors[field.name]
+                              ? field.name + "-error"
+                              : undefined
+                          }
+                        />
+                        <FieldError id={field.name + "-error"}>
+                          {fieldErrors[field.name]}
+                        </FieldError>
+                      </label>
+                    ))}
+                  </div>
+                </section>
+              ))}
+              <div className={styles.options}>
+                <label className={styles.switchField}>
+                  <span>
+                    <strong>Atualizado</strong>
+                    <small>
+                      Indica que este cadastro representa a situação atual do
+                      imóvel.
+                    </small>
+                  </span>
+                  <Switch
+                    checked={!form.annual}
+                    onChange={(event) =>
+                      setForm((current) => ({
+                        ...current,
+                        annual: !event.target.checked,
+                      }))
+                    }
+                    disabled={isSaving || isReadOnly}
+                  />
+                </label>
               </div>
-              <span className={shared.badge}>ADMINISTRAÇÃO</span>
-              <h1>{title}</h1>
-              <p>
-                {isReadOnly
-                  ? "Consulta dos dados cadastrais deste imóvel."
-                  : "Preencha os dados do imóvel. Os campos estão organizados por identificação, localização, características e responsáveis."}
-              </p>
-            </header>
-            {feedback && (
-              <div className={styles.feedback}>
-                <StatusMessage
-                  type="inline-error"
-                  name={feedback.name}
-                  action={feedback.action}
+              <div className={styles.actions}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push("/admin/real-estate-properties")}
+                  disabled={isSaving}
                 >
-                  {feedback.message}
-                </StatusMessage>
-              </div>
-            )}
-            {isEditing && !record ? (
-              <p className={styles.empty}>
-                Não foi possível carregar o imóvel informado.
-              </p>
-            ) : (
-              <form className={styles.form} onSubmit={handleSubmit} noValidate>
-                {SECTIONS.map((section) => (
-                  <section className={styles.formSection} key={section.title}>
-                    <div className={styles.sectionHeading}>
-                      <h2>{section.title}</h2>
-                      <p>{section.description}</p>
-                    </div>
-                    <div className={styles.grid}>
-                      {section.fields.map((field) => (
-                        <label
-                          className={styles[field.width] + " " + styles.field}
-                          key={field.name}
-                        >
-                          <span className={shared.label}>
-                            {field.label}
-                            {field.required ? " *" : ""}
-                          </span>
-                          <input
-                            className={`${shared.input} ${fieldErrors[field.name] ? shared.inputInvalid : ""}`}
-                            name={field.name}
-                            type="text"
-                            inputMode={
-                              field.type === "decimal"
-                                ? "decimal"
-                                : ["integer", "ctm", "registration"].includes(
-                                      field.type,
-                                    )
-                                  ? "numeric"
-                                  : "text"
-                            }
-                            maxLength={field.maxLength}
-                            value={form[field.name]}
-                            onChange={(event) =>
-                              updateField(
-                                field.name,
-                                event.target.value,
-                                field.type,
-                              )
-                            }
-                            disabled={isSaving || isReadOnly}
-                            required={field.required}
-                            aria-invalid={Boolean(fieldErrors[field.name])}
-                            aria-describedby={
-                              fieldErrors[field.name]
-                                ? field.name + "-error"
-                                : undefined
-                            }
-                          />
-                          <FieldError id={field.name + "-error"}>
-                            {fieldErrors[field.name]}
-                          </FieldError>
-                        </label>
-                      ))}
-                    </div>
-                  </section>
-                ))}
-                <div className={styles.options}>
-                  <label className={styles.switchField}>
-                    <span>
-                      <strong>Atualizado</strong>
-                      <small>
-                        Indica que este cadastro representa a situação atual do
-                        imóvel.
-                      </small>
-                    </span>
-                    <Switch
-                      checked={!form.annual}
-                      onChange={(event) =>
-                        setForm((current) => ({
-                          ...current,
-                          annual: !event.target.checked,
-                        }))
-                      }
-                      disabled={isSaving || isReadOnly}
-                    />
-                  </label>
-                </div>
-                <div className={styles.actions}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => router.push("/admin/real-estate-properties")}
-                    disabled={isSaving}
-                  >
-                    Cancelar
+                  Cancelar
+                </Button>
+                {!isReadOnly && (
+                  <Button type="submit" icon="fa-save" disabled={isSaving}>
+                    {isSaving
+                      ? "Salvando..."
+                      : isEditing
+                        ? "Salvar alterações"
+                        : "Cadastrar imóvel"}
                   </Button>
-                  {!isReadOnly && (
-                    <Button type="submit" icon="fa-save" disabled={isSaving}>
-                      {isSaving
-                        ? "Salvando..."
-                        : isEditing
-                          ? "Salvar alterações"
-                          : "Cadastrar imóvel"}
-                    </Button>
-                  )}
-                </div>
-              </form>
-            )}
-          </section>
-        </main>
-      </Layout>
-    </>
+                )}
+              </div>
+            </form>
+          )}
+        </section>
+      </main>
+    </Layout>
   );
 }
 export default RealEstatePropertyEditor;

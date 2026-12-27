@@ -1,6 +1,6 @@
 import { makeCharacterContent } from "@/tests/fixtures/character.js";
 import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -50,12 +50,10 @@ describe("GET /api/v1/characters", () => {
       expect(response.status).toBe(200);
       const body = await response.json();
 
-      expect(body.limit).toBe(10);
-      expect(body.characters).toHaveLength(1);
-      expect(body.characters[0].id).toBe(saved.id);
-      expect(body.characters[0]).not.toHaveProperty("content");
-      expect(body.characters[0]).not.toHaveProperty("user_id");
-      expect(body.characters[0]).not.toHaveProperty("deleted_at");
+      const { content, ...savedWithoutContent } = saved;
+
+      expect(content.summary).toEqual(saved.summary);
+      expect(body).toEqual({ characters: [savedWithoutContent], limit: 10 });
     });
 
     test("Com personagens de outra conta, traz só os próprios", async () => {
@@ -67,6 +65,8 @@ describe("GET /api/v1/characters", () => {
       const response = await fetch(url(), {
         headers: { Cookie: second.cookie },
       });
+      expect(response.status).toBe(200);
+
       const body = await response.json();
 
       expect(body.characters.map(({ name }) => name)).toEqual(["Da segunda"]);

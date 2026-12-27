@@ -1,9 +1,10 @@
-// hooks/use-transient-flag.js
-// Sinalizador que volta sozinho para `false` depois de `duration` ms.
+// Sinalizador que volta sozinho para `false` depois de dois segundos.
 // Usado para mensagens como "Copiado!".
 import { useEffect, useState } from "react";
 
-function useTransientFlag(duration = 2000) {
+const DURATION_IN_MILLISECONDS = 2 * 1000; // 2 segundos
+
+function useTransientFlag() {
   const [isActive, setIsActive] = useState(false);
 
   useEffect(() => {
@@ -11,9 +12,12 @@ function useTransientFlag(duration = 2000) {
       return undefined;
     }
 
-    const timeoutId = window.setTimeout(() => setIsActive(false), duration);
+    const timeoutId = window.setTimeout(
+      () => setIsActive(false),
+      DURATION_IN_MILLISECONDS,
+    );
     return () => window.clearTimeout(timeoutId);
-  }, [isActive, duration]);
+  }, [isActive]);
 
   return [isActive, setIsActive];
 }

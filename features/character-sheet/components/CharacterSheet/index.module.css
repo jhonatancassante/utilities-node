@@ -210,62 +210,6 @@
   color: var(--accent);
 }
 
-.block {
-  margin-bottom: 14px;
-}
-
-.block h4 {
-  margin: 0 0 8px;
-  font-size: var(--fs-14);
-}
-
-.chips,
-.equipmentList,
-.spellList {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chips li,
-.equipmentList li {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--bg-primary);
-  font-size: var(--fs-14);
-}
-
-.spellList {
-  display: grid;
-  gap: 8px;
-}
-
-.spellList li {
-  padding: 10px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-}
-
-.spellList p {
-  margin: 6px 0 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
-  line-height: 1.5;
-}
-
-.badge {
-  margin-left: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-12);
-  font-weight: 650;
-}
-
 .defense {
   display: grid;
   gap: 14px;
@@ -378,11 +322,6 @@
     grid-template-columns: minmax(0, 1.2fr) minmax(280px, 0.8fr);
     align-items: start;
   }
-}
-
-.spellGroups {
-  display: grid;
-  gap: 4px;
 }
 
 .levelUp {

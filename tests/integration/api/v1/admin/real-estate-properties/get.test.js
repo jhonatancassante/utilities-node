@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
@@ -9,7 +9,10 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await database.query("DELETE FROM real_estate_properties;");
+  await database.query(`
+    DELETE FROM
+      real_estate_properties
+  ;`);
 });
 
 function createPropertyInput(overrides = {}) {
@@ -100,13 +103,11 @@ describe("GET /api/v1/admin/real-estate-properties", () => {
         page: 1,
         years: [2026],
         latest_exercise: 2026,
-        records: [expect.any(Object)],
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        records: [
+          JSON.parse(JSON.stringify({ ...created, deleted_at: undefined })),
+        ],
       });
-      expect(responseBody.records[0]).toMatchObject({
-        id: created.id,
-        physical_registration: "001.002.003",
-      });
-      expect(responseBody.records[0]).not.toHaveProperty("deleted_at");
     });
 
     test("Paginando, filtrando, pesquisando e ordenando no servidor", async () => {

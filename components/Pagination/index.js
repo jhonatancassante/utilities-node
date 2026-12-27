@@ -1,3 +1,5 @@
+"use client";
+
 import Button from "@/components/Button";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -57,6 +59,7 @@ function Pagination({
             flexWrap: "wrap",
             gap: "6px",
           }}
+          role="group"
           aria-label="Navegação de páginas"
         >
           <Button

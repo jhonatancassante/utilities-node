@@ -1,7 +1,6 @@
-// components/Header/use-header-menus.js
-// Estado dos menus do cabeçalho: menu mobile, conta e as listas expansíveis
-// de ferramentas e entretenimento. Fecha tudo ao trocar de rota, ao apertar
-// Esc e ao clicar fora do cabeçalho.
+// Estado dos menus do cabeçalho: mobile, conta e as listas expansíveis de
+// ferramentas e entretenimento. Fecha ao apertar Esc e ao
+// clicar fora do cabeçalho; ao trocar de página, o cabeçalho é montado de novo.
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export const MENU = Object.freeze({
@@ -14,7 +13,7 @@ export const SECTION = Object.freeze({
   entertainment: "entertainment",
 });
 
-function useHeaderMenus(router) {
+function useHeaderMenus() {
   const headerRef = useRef(null);
   const [openMenu, setOpenMenu] = useState(null);
   const [expandedSection, setExpandedSection] = useState(null);
@@ -23,11 +22,6 @@ function useHeaderMenus(router) {
     setOpenMenu(null);
     setExpandedSection(null);
   }, []);
-
-  useEffect(() => {
-    router.events.on("routeChangeStart", closeMenus);
-    return () => router.events.off("routeChangeStart", closeMenus);
-  }, [router.events, closeMenus]);
 
   useEffect(() => {
     if (!openMenu && !expandedSection) {

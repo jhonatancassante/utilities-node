@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import useUser from "@/hooks/use-user.js";
 import {
   hasAdminAccess,
@@ -7,7 +7,7 @@ import {
 } from "@/models/authorization.js";
 
 export function adminFallbackPath(user) {
-  return hasAdminAccess(user) ? "/admin" : "/perfil";
+  return hasAdminAccess(user) ? "/admin" : "/profile";
 }
 
 export function adminSectionCheck(section) {

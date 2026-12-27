@@ -1,4 +1,5 @@
-// features/json-to-csv/components/JsonToCsv/index.js
+"use client";
+
 import { useMemo, useState } from "react";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
@@ -15,8 +16,9 @@ import {
   collectOrderedFields,
   createCsv,
   normalizeToRows,
+  parseJson,
   stringToLatin1Bytes,
-} from "../../lib/json.js";
+} from "@/features/json-to-csv/lib/json.js";
 import useTransientFlag from "@/hooks/use-transient-flag.js";
 import styles from "@/styles/converter.module.css";
 
@@ -66,7 +68,7 @@ function JsonToCsv() {
         let parsed;
 
         try {
-          parsed = JSON.parse(content);
+          parsed = parseJson(content);
         } catch (error) {
           setFileError("O arquivo não contém um JSON válido: " + error.message);
           return;
@@ -211,7 +213,7 @@ function JsonToCsv() {
               >
                 <option value=";">Ponto e vírgula ( ; )</option>
                 <option value=",">Vírgula ( , )</option>
-                <option value="\t">Tabulação</option>
+                <option value={"\t"}>Tabulação</option>
               </select>
             </div>
 

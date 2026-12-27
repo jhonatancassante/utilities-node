@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import position from "@/models/position.js";
 
 beforeAll(async () => {

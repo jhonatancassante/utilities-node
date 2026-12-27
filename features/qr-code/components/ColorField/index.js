@@ -1,4 +1,3 @@
-// features/qr-code/components/ColorField/index.js
 import styles from "./index.module.css";
 
 function ColorField({ id, label, value, onChange }) {

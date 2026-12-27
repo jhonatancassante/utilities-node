@@ -20,7 +20,14 @@ describe("infra/database.js", () => {
       process.env.NODE_ENV = "production";
       delete process.env.DATABASE_URL;
 
-      const error = await database.query("SELECT 1;").catch((e) => e);
+      const error = await database
+        .query(
+          `
+        SELECT
+          1
+      ;`,
+        )
+        .catch((e) => e);
 
       expect(error).toBeInstanceOf(ServiceError);
       expect(error.cause).toBeInstanceOf(ConfigurationError);

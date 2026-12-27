@@ -24,22 +24,34 @@ const NOT_FOUND = {
 
 // `users_count`: quantas contas têm o perfil de acesso.
 async function findAll() {
-  const results = await database.query({
-    text: `
-      SELECT
-        roles.*,
-        (
-          SELECT COUNT(*)::int FROM users WHERE users.role_id = roles.id
-        ) AS users_count
-      FROM
-        roles
-      WHERE
-        deleted_at IS NULL
-      ORDER BY
-        LOWER(name)
-    ;`,
-  });
-  return results.rows;
+  const rolesFound = await runSelectQuery();
+
+  return rolesFound;
+
+  async function runSelectQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          roles.*,
+          (
+            SELECT
+              COUNT(*)::int
+            FROM
+              users
+            WHERE
+              users.role_id = roles.id
+          ) AS users_count
+        FROM
+          roles
+        WHERE
+          deleted_at IS NULL
+        ORDER BY
+          LOWER(name)
+      ;`,
+    });
+
+    return results.rows;
+  }
 }
 
 async function create(inputValues) {
@@ -78,25 +90,48 @@ async function deleteRole(id, { actorUserId } = {}) {
     await user.lockPermissionChanges(client);
     const removedFeatures = await findFeatures(client, id);
     await assertActorKeepsAccess(client, id, removedFeatures, actorUserId);
+    await runUpdateQuery(client, id);
+    return softDeleteRecord("roles", id, NOT_FOUND.message, client);
+  });
+
+  async function runUpdateQuery(client, id) {
     await client.query({
       text: `
-        UPDATE users
-        SET role_id = NULL, updated_at = timezone('utc', now())
-        WHERE role_id = $1
+        UPDATE
+          users
+        SET
+          role_id = NULL,
+          updated_at = timezone('utc', now())
+        WHERE
+          role_id = $1
       ;`,
       values: [id],
     });
-    return softDeleteRecord("roles", id, NOT_FOUND.message, client);
-  });
+  }
 }
 
 // Vazio quando o perfil de acesso não existe: a escrita logo em seguida responde 404.
 async function findFeatures(client, id) {
-  const results = await client.query({
-    text: "SELECT features FROM roles WHERE id = $1 AND deleted_at IS NULL;",
-    values: [id],
-  });
-  return results.rows[0]?.features ?? [];
+  const features = await runSelectQuery(client, id);
+
+  return features;
+
+  async function runSelectQuery(client, id) {
+    const results = await client.query({
+      text: `
+        SELECT
+          features
+        FROM
+          roles
+        WHERE
+          id = $1
+          AND deleted_at IS NULL
+      ;`,
+      values: [id],
+    });
+
+    return results.rows[0]?.features ?? [];
+  }
 }
 
 // Quem altera ou exclui o próprio perfil de acesso não pode ficar sem uma feature que não
@@ -107,17 +142,30 @@ async function assertActorKeepsAccess(
   removedFeatures,
   actorUserId,
 ) {
-  const results = await client.query({
-    text: "SELECT features FROM users WHERE id = $1 AND role_id = $2;",
-    values: [actorUserId, id],
-  });
-  if (results.rowCount > 0) {
+  const actorWithRole = await runSelectQuery(client, id, actorUserId);
+
+  if (actorWithRole) {
     await user.assertSelfRemovable(
       client,
-      removedFeatures.filter(
-        (name) => !results.rows[0].features.includes(name),
-      ),
+      removedFeatures.filter((name) => !actorWithRole.features.includes(name)),
     );
+  }
+
+  async function runSelectQuery(client, id, actorUserId) {
+    const results = await client.query({
+      text: `
+        SELECT
+          features
+        FROM
+          users
+        WHERE
+          id = $1
+          AND role_id = $2
+      ;`,
+      values: [actorUserId, id],
+    });
+
+    return results.rows[0];
   }
 }
 

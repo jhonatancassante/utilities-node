@@ -1,6 +1,6 @@
 import database from "@/infra/database.js";
 import { NotFoundError, ServiceError } from "@/infra/errors.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -10,14 +10,28 @@ beforeAll(async () => {
 
 async function insertUser(client, email) {
   return await client.query({
-    text: `INSERT INTO users (username, name, position, email, password) VALUES ($1, $1, 'Não informado', $2, 'x') RETURNING id;`,
+    text: `
+      INSERT INTO
+        users (username, name, position, email, password)
+      VALUES
+        ($1, $1, 'Não informado', $2, 'x')
+      RETURNING
+        id
+    ;`,
     values: [email.split("@")[0], email],
   });
 }
 
 async function countUsersByEmail(email) {
   const results = await database.query({
-    text: "SELECT id FROM users WHERE email = $1;",
+    text: `
+      SELECT
+        id
+      FROM
+        users
+      WHERE
+        email = $1
+    ;`,
     values: [email],
   });
   return results.rowCount;
@@ -52,7 +66,12 @@ describe("infra/database.js", () => {
       const error = await database
         .transaction(async (client) => {
           await insertUser(client, "falha.banco@example.com");
-          await client.query("SELECT * FROM tabela_que_nao_existe;");
+          await client.query(`
+            SELECT
+              *
+            FROM
+              tabela_que_nao_existe
+          ;`);
         })
         .catch((e) => e);
 

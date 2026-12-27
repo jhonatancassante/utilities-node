@@ -201,9 +201,6 @@ export const getProficiencyLabel = (id) =>
   weapons.find((weapon) => weapon.id === id)?.name ??
   id;
 
-export const getCraftSpecializationLabel = (id) =>
-  labelOf(CRAFT_SPECIALIZATION_LABELS, id);
-
 export const getRaceChoiceLabel = (choiceId) =>
   labelOf(RACE_CHOICE_LABELS, choiceId);
 

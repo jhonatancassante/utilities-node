@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
@@ -9,7 +9,10 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await database.query("DELETE FROM real_estate_properties;");
+  await database.query(`
+    DELETE FROM
+      real_estate_properties
+  ;`);
 });
 
 function createPropertyInput(overrides = {}) {
@@ -64,7 +67,24 @@ async function finalizeImport(importId, session, overwriteExisting = false) {
 
 async function listProperties(annual) {
   const result = await database.query({
-    text: "SELECT id, year, physical_property_id, owner_name, promissory_buyer, land_area, ideal_fraction FROM real_estate_properties WHERE annual = $1 AND deleted_at IS NULL ORDER BY year, physical_property_id;",
+    text: `
+      SELECT
+        id,
+        YEAR,
+        physical_property_id,
+        owner_name,
+        promissory_buyer,
+        land_area,
+        ideal_fraction
+      FROM
+        real_estate_properties
+      WHERE
+        annual = $1
+        AND deleted_at IS NULL
+      ORDER BY
+        YEAR,
+        physical_property_id
+    ;`,
     values: [annual],
   });
   return result.rows;

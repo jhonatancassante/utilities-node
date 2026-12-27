@@ -1,6 +1,6 @@
-import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-powers.js";
-import { minorGrantedPowerEntries } from "./books/deuses-de-arton/minor-deities.js";
-import { minorGodsGrantedPowerEntries } from "./books/deuses-menores/minor-deities.js";
+import { godsOfArtonGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/granted-powers.js";
+import { minorGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.js";
+import { minorGodsGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-menores/minor-deities.js";
 import {
   SOURCE_BASE_BOOK,
   SOURCE_GODS_OF_ARTON,

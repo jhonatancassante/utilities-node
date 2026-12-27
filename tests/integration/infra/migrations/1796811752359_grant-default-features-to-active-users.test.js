@@ -1,7 +1,7 @@
 import database from "@/infra/database.js";
-import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
 import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 import { up as grantDefaultFeatures } from "@/infra/migrations/1796811752359_grant-default-features-to-active-users.js";
 
 beforeAll(async () => {

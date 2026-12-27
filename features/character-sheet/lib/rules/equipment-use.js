@@ -1,8 +1,8 @@
-import { armors } from "./data/armors.js";
-import { equipmentItems } from "./data/items.js";
-import { materialEffects } from "./data/material-effects.js";
-import { skills } from "./data/skills.js";
-import { weapons } from "./data/weapons.js";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
+import { materialEffects } from "@/features/character-sheet/lib/rules/data/material-effects.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import {
   collectEnchantmentEffects,
   getEnchantableKind,
@@ -63,12 +63,6 @@ export function getItemUseSlot(entry) {
   }
 
   return null;
-}
-
-// Material aplicável a uma entrada: armas e esotéricos guardam o material na
-// própria entrada.
-export function getEntryMaterialId(entry) {
-  return entry?.materialId || null;
 }
 
 function addTo(target, key, amount) {

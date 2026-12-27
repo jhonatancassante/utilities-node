@@ -2,10 +2,10 @@ import {
   PLAYER_DIVINE_NATURE,
   divineGifts,
   maxDivineGifts,
-} from "./data/books/deuses-de-arton/divine-gifts.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
 import { ATTRIBUTE_IDS } from "./constants.js";
-import { skills } from "./data/skills.js";
-import { spells } from "./data/spells/index.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 export { PLAYER_DIVINE_NATURE, maxDivineGifts };
 

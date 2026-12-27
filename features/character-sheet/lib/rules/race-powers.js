@@ -1,13 +1,16 @@
-import { racePowers } from "./data/race-powers.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
 import {
   arcanistFamiliarOptions,
   classPowers,
-} from "./data/class-powers/index.js";
-import { classes } from "./data/classes.js";
-import { races, resolveRaceVariant } from "./data/races.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import {
+  races,
+  resolveRaceVariant,
+} from "@/features/character-sheet/lib/rules/data/races.js";
 import { evaluateClassPowerRequirements } from "./class-powers.js";
-import { skills } from "./data/skills.js";
-import { spells } from "./data/spells/index.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 // Poderes de raça escolhidos por opção (maravilhas mecânicas, bênçãos de
 // Kallyadranoch, talentos do bando). Na criação saem de `raceSelections`; nos

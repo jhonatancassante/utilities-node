@@ -1,4 +1,4 @@
-import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { godsOfArtonItemEffects } from "./item-effects.js";
 
 // Equipamentos religiosos (Tabela 1-3, pp. 48–54 do livro).

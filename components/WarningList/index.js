@@ -1,4 +1,3 @@
-// components/WarningList/index.js
 // Aviso em destaque amarelo com uma lista de itens. A lista tem altura máxima
 // e rolagem própria, para continuar legível mesmo com centenas de itens.
 import styles from "./index.module.css";

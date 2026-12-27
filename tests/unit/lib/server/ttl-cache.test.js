@@ -71,16 +71,5 @@ describe("lib/server/ttl-cache.js", () => {
       await expect(cache.get(loader)).rejects.toThrow("falhou");
       expect(await cache.get(loader)).toBe("valor");
     });
-
-    test("Clear() descarta o valor guardado", async () => {
-      const cache = createTtlCache({ ttlInMilliseconds: 1000 });
-      const loader = jest.fn().mockResolvedValue("valor");
-
-      await cache.get(loader);
-      cache.clear();
-      await cache.get(loader);
-
-      expect(loader).toHaveBeenCalledTimes(2);
-    });
   });
 });

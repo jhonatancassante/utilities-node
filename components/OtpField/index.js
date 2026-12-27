@@ -1,3 +1,5 @@
+"use client";
+
 import FieldError from "@/components/FieldError";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";

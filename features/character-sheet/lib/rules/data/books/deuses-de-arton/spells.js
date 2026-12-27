@@ -1,4 +1,4 @@
-import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Magias divinas de Deuses de Arton (pp. 60–65 do livro), com o texto
 // parafraseado. `types` indica as listas em que a magia aparece: "universal"

@@ -1,4 +1,4 @@
-import { SOURCE_ATLAS_OF_ARTON } from "../../sources.js";
+import { SOURCE_ATLAS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { atlasOriginCombatEffects } from "./origin-combat.js";
 
 // Origens regionais do Atlas de Arton (Apêndice, p. 470–479).

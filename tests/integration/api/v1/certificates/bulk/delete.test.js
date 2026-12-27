@@ -27,18 +27,52 @@ async function createCertificateRows(quantity) {
   for (let index = 0; index < quantity; index++) {
     const result = await database.query({
       text: `
-        INSERT INTO certificates (
-          protocol_number, protocol_year, applicant_name, purpose,
-          physical_property_id, physical_registration, owner_name, promissory_buyer,
-          property_street, property_number, property_neighborhood,
-          land_area, built_area, land_value, building_value, total_value, issuer_name, issuer_position, user_id
-        )
-        VALUES (
-          $1, 2026, 'Requerente de teste', 'Valor venal',
-          1, '001.001', 'Proprietário', 'Compromissário', 'Rua de Teste', 1, 'Centro',
-          100, 50, 1000, 1000, 2000, 'Emissor', 'Cargo', $2
-        )
-        RETURNING id
+        INSERT INTO
+          certificates (
+            protocol_number,
+            protocol_year,
+            applicant_name,
+            purpose,
+            physical_property_id,
+            physical_registration,
+            owner_name,
+            promissory_buyer,
+            property_street,
+            property_number,
+            property_neighborhood,
+            land_area,
+            built_area,
+            land_value,
+            building_value,
+            total_value,
+            issuer_name,
+            issuer_position,
+            user_id
+          )
+        VALUES
+          (
+            $1,
+            2026,
+            'Requerente de teste',
+            'Valor venal',
+            1,
+            '001.001',
+            'Proprietário',
+            'Compromissário',
+            'Rua de Teste',
+            1,
+            'Centro',
+            100,
+            50,
+            1000,
+            1000,
+            2000,
+            'Emissor',
+            'Cargo',
+            $2
+          )
+        RETURNING
+          id
       ;`,
       values: [9000 + index, owner.id],
     });
@@ -96,10 +130,21 @@ describe("DELETE /api/v1/certificates/bulk", () => {
       expect(responseBody.map((item) => item.id).sort()).toEqual(
         [...ids].sort(),
       );
+      expect(
+        responseBody.every((item) => item.updated_at > item.created_at),
+      ).toBe(true);
       expect(responseBody.every((item) => !("deleted_at" in item))).toBe(true);
 
       const remaining = await database.query({
-        text: "SELECT id FROM certificates WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL;",
+        text: `
+          SELECT
+            id
+          FROM
+            certificates
+          WHERE
+            id = ANY($1::uuid[])
+            AND deleted_at IS NULL
+        ;`,
         values: [ids],
       });
       expect(remaining.rowCount).toBe(0);
@@ -142,7 +187,15 @@ describe("DELETE /api/v1/certificates/bulk", () => {
       });
 
       const remaining = await database.query({
-        text: "SELECT id FROM certificates WHERE id = $1 AND deleted_at IS NULL;",
+        text: `
+          SELECT
+            id
+          FROM
+            certificates
+          WHERE
+            id = $1
+            AND deleted_at IS NULL
+        ;`,
         values: [existingId],
       });
       expect(remaining.rowCount).toBe(1);

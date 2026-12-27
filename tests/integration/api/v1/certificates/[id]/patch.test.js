@@ -1,4 +1,5 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.js";
 import certificate from "@/models/certificate.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
@@ -109,9 +110,58 @@ describe("PATCH /api/v1/certificates/[id]", () => {
         body: JSON.stringify({ applicant_name: "Requerente atualizado" }),
       });
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        id: record.id,
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
         applicant_name: "Requerente atualizado",
+        updated_at: responseBody.updated_at,
+      });
+      expect(responseBody.updated_at > record.updated_at.toISOString()).toBe(
+        true,
+      );
+
+      const stored = await certificate.findOneById(record.id);
+      expect(stored.applicant_name).toBe("Requerente atualizado");
+    });
+
+    test("Com uma certidão cujo emissor não tem mais conta", async () => {
+      const issuer = await orchestrator.createUser();
+      const record = await createCertificate({}, issuer.id);
+      await database.query({
+        text: `
+          DELETE FROM
+            users
+          WHERE
+            id = $1
+        ;`,
+        values: [issuer.id],
+      });
+
+      for (const [feature, expectedStatus] of [
+        ["update:certificate", 403],
+        ["update:certificate:others", 200],
+      ]) {
+        const { session } = await orchestrator.createUserWithFeatures([
+          feature,
+        ]);
+        const response = await fetch(itemEndpoint(record.id), {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify({ applicant_name: "Requerente corrigido" }),
+        });
+        expect(response.status).toBe(expectedStatus);
+      }
+
+      const stored = await certificate.findOneById(record.id);
+      expect(stored).toMatchObject({
+        user_id: null,
+        applicant_name: "Requerente corrigido",
       });
     });
 

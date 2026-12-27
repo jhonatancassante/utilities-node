@@ -4,7 +4,7 @@ import activation from "@/models/activation.js";
 import session from "@/models/session.js";
 import user from "@/models/user.js";
 import orchestrator from "@/tests/orchestrator.js";
-import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
 import { DEFAULT_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.js";
 
 beforeAll(async () => {

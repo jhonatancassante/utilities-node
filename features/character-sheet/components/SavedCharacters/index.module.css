@@ -33,12 +33,6 @@
   line-height: 1.55;
 }
 
-.message {
-  margin: 0 0 10px;
-  color: var(--success-fg);
-  font-size: var(--fs-14);
-}
-
 .error {
   margin: 0 0 10px;
   color: var(--danger);

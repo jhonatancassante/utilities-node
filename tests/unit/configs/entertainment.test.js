@@ -14,7 +14,7 @@ describe("configs/entertainment.js", () => {
     test.each(entertainmentApps)(
       "A página $slug registra o uso no painel",
       ({ slug, href }) => {
-        const pagePath = path.join(process.cwd(), "pages", href, "index.js");
+        const pagePath = path.join(process.cwd(), "app", href, "client.js");
         const content = fs.readFileSync(pagePath, "utf8");
 
         expect(content).toContain(

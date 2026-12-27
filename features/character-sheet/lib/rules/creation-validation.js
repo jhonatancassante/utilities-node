@@ -6,11 +6,11 @@ import {
   FREE_ATTRIBUTE_MAX,
   FREE_ATTRIBUTE_MIN,
 } from "./constants.js";
-import { classes } from "./data/classes.js";
-import { getDevotionClassId } from "./data/class-variants.js";
-import { deities } from "./data/deities.js";
-import { generalPowers } from "./data/general-powers.js";
-import { grantedPowers } from "./data/granted-powers.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import {
   BROAD_DEVOTION_CLASS_IDS,
   getBroadDevotion,
@@ -19,14 +19,14 @@ import {
   getRequiredGrantedPowerCount,
   validateDevotionExtras,
 } from "./devotion.js";
-import { origins } from "./data/origins.js";
-import { racePowers } from "./data/race-powers.js";
-import { races } from "./data/races.js";
-import { skills } from "./data/skills.js";
-import { tormentaPowers } from "./data/tormenta-powers.js";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+import { races } from "@/features/character-sheet/lib/rules/data/races.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import {
   applyRaceModifiers,
-  calculateDerivedStats,
+  calculateMulticlassStats,
   calculateSkillBonus,
   canChooseDeity,
   convertRollToAttribute,
@@ -735,11 +735,10 @@ export function validateCharacterCreation(draft) {
         level: 1,
         wearingHeavyArmor: equipmentLoad.wearingHeavyArmor,
       });
-      derivedStats = calculateDerivedStats({
+      derivedStats = calculateMulticlassStats({
         attributes,
-        classId: draft.classId,
-        level: 1,
-        classChoices: draft.classChoices || {},
+        classLevels: { [draft.classId]: 1 },
+        classChoices: { [draft.classId]: draft.classChoices },
         raceId: draft.raceId,
         raceChoices: raceSelectionsForStats,
         fanatic: selectedPowerEntries.includes("fanatico"),

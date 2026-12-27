@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import { ADMIN_ROLE_ID, DEFAULT_ROLE_ID } from "@/configs/features.js";
 import user from "@/models/user.js";
 
@@ -84,14 +84,20 @@ describe("PATCH /api/v1/admin/roles/[id]", () => {
       );
       expect(response.status).toBe(200);
 
-      expect(await response.json()).toEqual({
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         id: role.id,
         name: role.name,
         description: role.description,
         features: ["read:assessed_value"],
         created_at: role.created_at.toISOString(),
-        updated_at: expect.any(String),
+        updated_at: responseBody.updated_at,
       });
+      expect(responseBody.updated_at > role.updated_at.toISOString()).toBe(
+        true,
+      );
+
       const updatedUser = await user.findOneById(roleUser.id);
       expect(updatedUser.features).toContain("read:assessed_value");
       expect(updatedUser.features).not.toContain("read:certificate");

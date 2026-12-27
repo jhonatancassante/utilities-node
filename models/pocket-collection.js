@@ -1,9 +1,5 @@
 import database from "@/infra/database.js";
-import {
-  NotFoundError,
-  ServiceError,
-  ValidationError,
-} from "@/infra/errors.js";
+import { NotFoundError, ValidationError } from "@/infra/errors.js";
 import {
   fetchPocketSet,
   fetchPocketSets,
@@ -32,12 +28,12 @@ function isOlderThan(date, maxAge) {
   return !date || Date.now() - new Date(date).getTime() > maxAge;
 }
 
-// Com o PocketDecks fora do ar, quem já tem dados salvos segue com eles.
+// Com o PocketDecks fora do ar ou com outro formato, quem já tem dados salvos segue com eles.
 async function refreshOrKeepStored(refresh, hasStoredData) {
   try {
     await refresh();
   } catch (error) {
-    if (!hasStoredData || !(error instanceof ServiceError)) {
+    if (!hasStoredData) {
       throw error;
     }
 
@@ -49,11 +45,18 @@ async function refreshSets() {
   const sets = await fetchPocketSets();
 
   for (const set of sets) {
+    await runInsertQuery(set);
+  }
+
+  async function runInsertQuery(set) {
     await database.query({
       text: `
-        INSERT INTO pocket_sets (id, name, card_total, release_date, boosters)
-        VALUES ($1, $2, $3, $4, $5)
-        ON CONFLICT (id) DO UPDATE SET
+        INSERT INTO
+          pocket_sets (id, name, card_total, release_date, boosters)
+        VALUES
+          ($1, $2, $3, $4, $5)
+        ON CONFLICT (id) DO UPDATE
+        SET
           name = EXCLUDED.name,
           card_total = EXCLUDED.card_total,
           release_date = EXCLUDED.release_date,
@@ -72,72 +75,98 @@ async function refreshSets() {
 }
 
 async function findAllSets(userId) {
-  const results = await database.query({
-    text: `
-      SELECT
-        pocket_sets.id,
-        pocket_sets.name,
-        pocket_sets.card_total,
-        to_char(pocket_sets.release_date, 'YYYY-MM-DD') AS release_date,
-        pocket_sets.boosters,
-        pocket_sets.cards_synced_at,
-        pocket_sets.updated_at,
-        COUNT(user_pocket_cards.card_id)::int AS collected_count
-      FROM pocket_sets
-      LEFT JOIN pocket_cards
-        ON pocket_cards.set_id = pocket_sets.id
-      LEFT JOIN user_pocket_cards
-        ON user_pocket_cards.card_id = pocket_cards.id
-        AND user_pocket_cards.user_id = $1
-      GROUP BY pocket_sets.id
-      ORDER BY pocket_sets.id
-    ;`,
-    values: [userId],
-  });
+  const setsFound = await runSelectQuery(userId);
 
-  return results.rows;
+  return setsFound;
+
+  async function runSelectQuery(userId) {
+    const results = await database.query({
+      text: `
+        SELECT
+          pocket_sets.id,
+          pocket_sets.name,
+          pocket_sets.card_total,
+          to_char(pocket_sets.release_date, 'YYYY-MM-DD') AS release_date,
+          pocket_sets.boosters,
+          pocket_sets.cards_synced_at,
+          pocket_sets.updated_at,
+          COUNT(user_pocket_cards.card_id)::int AS collected_count
+        FROM
+          pocket_sets
+          LEFT JOIN pocket_cards ON pocket_cards.set_id = pocket_sets.id
+          LEFT JOIN user_pocket_cards ON user_pocket_cards.card_id = pocket_cards.id
+          AND user_pocket_cards.user_id = $1
+        GROUP BY
+          pocket_sets.id
+        ORDER BY
+          pocket_sets.id
+      ;`,
+      values: [userId],
+    });
+
+    return results.rows;
+  }
 }
 
 // Lista as coleções já conhecidas e atualiza o catálogo no PocketDecks quando ele
 // está vazio ou desatualizado.
 async function listSets(userId) {
-  const freshness = await database.query({
-    text: "SELECT MAX(updated_at) AS newest FROM pocket_sets;",
-  });
-  const { newest } = freshness.rows[0];
+  const newest = await runSelectQuery();
 
   if (isOlderThan(newest, SETS_MAX_AGE_IN_MILLISECONDS)) {
     await refreshOrKeepStored(refreshSets, Boolean(newest));
   }
 
   return await findAllSets(userId);
+
+  async function runSelectQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          MAX(updated_at) AS newest
+        FROM
+          pocket_sets
+      ;`,
+    });
+
+    return results.rows[0].newest;
+  }
 }
 
 async function findSetById(setId) {
   assertCode(setId, SET_NOT_FOUND);
 
-  const results = await database.query({
-    text: `
-      SELECT
-        id,
-        name,
-        card_total,
-        to_char(release_date, 'YYYY-MM-DD') AS release_date,
-        boosters,
-        cards_synced_at,
-        updated_at
-      FROM pocket_sets
-      WHERE id = $1
-      LIMIT 1
-    ;`,
-    values: [setId],
-  });
+  const setFound = await runSelectQuery(setId);
 
-  if (results.rowCount === 0) {
-    throw new NotFoundError(SET_NOT_FOUND);
+  return setFound;
+
+  async function runSelectQuery(setId) {
+    const results = await database.query({
+      text: `
+        SELECT
+          id,
+          name,
+          card_total,
+          to_char(release_date, 'YYYY-MM-DD') AS release_date,
+          boosters,
+          cards_synced_at,
+          updated_at
+        FROM
+          pocket_sets
+        WHERE
+          id = $1
+        LIMIT
+          1
+      ;`,
+      values: [setId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError(SET_NOT_FOUND);
+    }
+
+    return results.rows[0];
   }
-
-  return results.rows[0];
 }
 
 async function syncSetCards(setRow) {
@@ -152,9 +181,24 @@ async function syncSetCards(setRow) {
   }
 
   await database.transaction(async (client) => {
+    await runInsertQuery(client, setRow.id, cards);
+    await runDeleteQuery(client, setRow.id, cards);
+    await runUpdateQuery(client, setRow.id);
+  });
+
+  async function runInsertQuery(client, setId, cards) {
     await client.query({
       text: `
-        INSERT INTO pocket_cards (id, set_id, local_id, name, image, rarity, boosters)
+        INSERT INTO
+          pocket_cards (
+            id,
+            set_id,
+            local_id,
+            name,
+            image,
+            rarity,
+            boosters
+          )
         SELECT
           card.id,
           $1,
@@ -163,15 +207,17 @@ async function syncSetCards(setRow) {
           card.image,
           card.rarity,
           card.boosters
-        FROM jsonb_to_recordset($2::jsonb) AS card(
-          id varchar,
-          local_id varchar,
-          name varchar,
-          image varchar,
-          rarity varchar,
-          boosters jsonb
-        )
-        ON CONFLICT (id) DO UPDATE SET
+        FROM
+          jsonb_to_recordset($2::jsonb) AS card (
+            id varchar,
+            local_id varchar,
+            name varchar,
+            image varchar,
+            rarity varchar,
+            boosters jsonb
+          )
+        ON CONFLICT (id) DO UPDATE
+        SET
           set_id = EXCLUDED.set_id,
           local_id = EXCLUDED.local_id,
           name = EXCLUDED.name,
@@ -180,33 +226,47 @@ async function syncSetCards(setRow) {
           boosters = EXCLUDED.boosters,
           updated_at = timezone('utc', now())
       ;`,
-      values: [setRow.id, JSON.stringify(cards)],
+      values: [setId, JSON.stringify(cards)],
     });
+  }
 
-    // Cartas marcadas por alguém ficam, mesmo fora do catálogo: a origem pode
-    // devolver uma lista incompleta.
+  // Cartas marcadas por alguém ficam, mesmo fora do catálogo: a origem pode
+  // devolver uma lista incompleta.
+  async function runDeleteQuery(client, setId, cards) {
     await client.query({
       text: `
-        DELETE FROM pocket_cards
-        WHERE set_id = $1
+        DELETE FROM
+          pocket_cards
+        WHERE
+          set_id = $1
           AND id <> ALL($2::varchar[])
           AND NOT EXISTS (
-            SELECT 1 FROM user_pocket_cards
-            WHERE user_pocket_cards.card_id = pocket_cards.id
+            SELECT
+              1
+            FROM
+              user_pocket_cards
+            WHERE
+              user_pocket_cards.card_id = pocket_cards.id
           )
       ;`,
-      values: [setRow.id, cards.map((card) => card.id)],
+      values: [setId, cards.map((card) => card.id)],
     });
+  }
 
+  async function runUpdateQuery(client, setId) {
     await client.query({
+      // Sem `updated_at`: é por ele que o catálogo sabe quando vencer.
       text: `
-        UPDATE pocket_sets
-        SET cards_synced_at = timezone('utc', now())
-        WHERE id = $1
+        UPDATE
+          pocket_sets
+        SET
+          cards_synced_at = timezone('utc', now())
+        WHERE
+          id = $1
       ;`,
-      values: [setRow.id],
+      values: [setId],
     });
-  });
+  }
 }
 
 // Devolve as cartas da coleção com a marcação do usuário. Na primeira
@@ -222,7 +282,13 @@ async function findCardsBySet(setId, userId) {
 
   const [updatedSet, cards] = await Promise.all([
     findSetById(setRow.id),
-    database.query({
+    runSelectQuery(setRow.id, userId),
+  ]);
+
+  return { set: updatedSet, cards };
+
+  async function runSelectQuery(setId, userId) {
+    const results = await database.query({
       text: `
         SELECT
           pocket_cards.id,
@@ -234,18 +300,20 @@ async function findCardsBySet(setId, userId) {
           pocket_cards.boosters,
           user_pocket_cards.collected_at,
           (user_pocket_cards.card_id IS NOT NULL) AS collected
-        FROM pocket_cards
-        LEFT JOIN user_pocket_cards
-          ON user_pocket_cards.card_id = pocket_cards.id
+        FROM
+          pocket_cards
+          LEFT JOIN user_pocket_cards ON user_pocket_cards.card_id = pocket_cards.id
           AND user_pocket_cards.user_id = $2
-        WHERE pocket_cards.set_id = $1
-        ORDER BY pocket_cards.local_id
+        WHERE
+          pocket_cards.set_id = $1
+        ORDER BY
+          pocket_cards.local_id
       ;`,
-      values: [setRow.id, userId],
-    }),
-  ]);
+      values: [setId, userId],
+    });
 
-  return { set: updatedSet, cards: cards.rows };
+    return results.rows;
+  }
 }
 
 async function setCollected(userId, cardId, collected) {
@@ -258,63 +326,89 @@ async function setCollected(userId, cardId, collected) {
     });
   }
 
-  const card = await database.query({
-    text: `
-      SELECT pocket_cards.id
-      FROM pocket_cards
-      INNER JOIN pocket_sets ON pocket_sets.id = pocket_cards.set_id
-      WHERE pocket_cards.id = $1
-      LIMIT 1
-    ;`,
-    values: [cardId],
-  });
-
-  if (card.rowCount === 0) {
-    throw new NotFoundError(CARD_NOT_FOUND);
-  }
+  await runSelectQuery(cardId);
 
   if (!collected) {
-    await database.query({
-      text: "DELETE FROM user_pocket_cards WHERE user_id = $1 AND card_id = $2;",
-      values: [userId, cardId],
-    });
+    await runDeleteQuery(userId, cardId);
 
     return { id: cardId, collected: false, collected_at: null };
   }
 
-  const results = await database
-    .query({
-      text: `
-      INSERT INTO user_pocket_cards (user_id, card_id)
-      SELECT users.id, $2
-      FROM users
-      WHERE users.id = $1
-      ON CONFLICT (user_id, card_id) DO UPDATE
-        SET collected_at = user_pocket_cards.collected_at
-      RETURNING collected_at
-    ;`,
-      values: [userId, cardId],
-    })
-    .catch((error) => {
+  const { collected_at } = await runInsertQuery(userId, cardId).catch(
+    (error) => {
       // A atualização do catálogo pode apagar a carta logo depois da conferência.
       if (error.cause?.code === "23503") {
         throw new NotFoundError(CARD_NOT_FOUND);
       }
       throw error;
+    },
+  );
+
+  return { id: cardId, collected: true, collected_at };
+
+  async function runSelectQuery(cardId) {
+    const results = await database.query({
+      text: `
+        SELECT
+          id
+        FROM
+          pocket_cards
+        WHERE
+          id = $1
+        LIMIT
+          1
+      ;`,
+      values: [cardId],
     });
 
-  if (results.rowCount === 0) {
-    throw new NotFoundError({
-      message: "O usuário informado não foi encontrado.",
-      action: "Faça login novamente e tente de novo.",
+    if (results.rowCount === 0) {
+      throw new NotFoundError(CARD_NOT_FOUND);
+    }
+  }
+
+  async function runDeleteQuery(userId, cardId) {
+    await database.query({
+      text: `
+        DELETE FROM
+          user_pocket_cards
+        WHERE
+          user_id = $1
+          AND card_id = $2
+      ;`,
+      values: [userId, cardId],
     });
   }
 
-  return {
-    id: cardId,
-    collected: true,
-    collected_at: results.rows[0].collected_at,
-  };
+  async function runInsertQuery(userId, cardId) {
+    const results = await database.query({
+      text: `
+        INSERT INTO
+          user_pocket_cards (user_id, card_id)
+        SELECT
+          users.id,
+          $2
+        FROM
+          users
+        WHERE
+          users.id = $1
+        ON CONFLICT (user_id, card_id) DO UPDATE
+        SET
+          collected_at = user_pocket_cards.collected_at
+        RETURNING
+          collected_at
+      ;`,
+      values: [userId, cardId],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message: "O usuário informado não foi encontrado.",
+        action: "Faça login novamente e tente de novo.",
+      });
+    }
+
+    return results.rows[0];
+  }
 }
 
 const pocketCollection = {

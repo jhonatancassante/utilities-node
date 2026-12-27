@@ -1,4 +1,6 @@
-import orchestrator from "tests/orchestrator.js";
+import { version as uuidVersion } from "uuid";
+
+import orchestrator from "@/tests/orchestrator.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
 beforeAll(async () => {
@@ -104,14 +106,30 @@ describe("POST /api/v1/admin/real-estate-properties", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
+      expect(responseBody).toEqual({
         ...input,
-        id: expect.any(String),
+        id: responseBody.id,
+        property_block: null,
+        property_lots: null,
         land_area: "250.50",
         built_area: "100.00",
+        promissory_buyer: null,
+        property_number: null,
+        property_complement: null,
+        construction_type: null,
+        ideal_fraction: "250.50",
+        points: null,
         annual: false,
+        created_at: responseBody.created_at,
+        updated_at: responseBody.updated_at,
       });
-      expect(responseBody).not.toHaveProperty("deleted_at");
+      expect(uuidVersion(responseBody.id)).toBe(4);
+      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
+      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
+
+      const stored = await realEstateProperty.findOneById(responseBody.id);
+      expect(stored.physical_property_id).toBe(12345);
+      expect(stored.owner_name).toBe("Proprietário de teste");
     });
 
     test("Normalizando o CTM para o formato 12.12345.1234", async () => {
@@ -320,6 +338,9 @@ describe("POST /api/v1/admin/real-estate-properties", () => {
         year: 2027,
         owner_name: "Proprietário atualizado",
       });
+      expect(responseBody.updated_at > existing.updated_at.toISOString()).toBe(
+        true,
+      );
     });
 
     test("Com um cadastro anual que já existe no mesmo ano", async () => {

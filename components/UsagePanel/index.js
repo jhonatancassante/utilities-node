@@ -1,4 +1,5 @@
-// components/UsagePanel/index.js
+"use client";
+
 // Painel público com números agregados de uso. Mostra só o que tem dados
 // reais; se nada puder ser exibido (ou a API falhar), a seção some.
 import useSWR from "swr";

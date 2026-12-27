@@ -1,5 +1,8 @@
+import { runner as migrationRunner } from "node-pg-migrate";
+
 import database from "@/infra/database.js";
-import orchestrator from "tests/orchestrator.js";
+import migrator from "@/models/migrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 
 const MIGRATION_LOCK_KEY = 73190421;
 
@@ -8,6 +11,28 @@ beforeAll(async () => {
   await orchestrator.clearDatabase();
   await orchestrator.runPendingMigrations();
 });
+
+// Deixa pendente só a última migration.
+async function recreateDatabaseWithoutLastMigration() {
+  await orchestrator.clearDatabase();
+  const migrations = await migrator.listPendingMigrations();
+  const dbClient = await database.getNewClient();
+
+  try {
+    await migrationRunner({
+      dbClient,
+      dir: "infra/migrations",
+      direction: "up",
+      count: migrations.length - 1,
+      migrationsTable: "pgmigrations",
+      log: () => {},
+    });
+  } finally {
+    await dbClient.end();
+  }
+
+  return migrations.at(-1);
+}
 
 describe("POST /api/v1/migrations", () => {
   describe("Usuário anônimo", () => {
@@ -76,6 +101,39 @@ describe("POST /api/v1/migrations", () => {
       expect(responseBody).toEqual([]);
     });
 
+    test("Com uma migração pendente", async () => {
+      const { name } = await recreateDatabaseWithoutLastMigration();
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:migration",
+      ]);
+
+      const response = await fetch(`${orchestrator.API_URL}/migrations`, {
+        method: "POST",
+        headers: { Cookie: `session_id=${session.token}` },
+      });
+      expect(response.status).toBe(201);
+      expect(await response.json()).toEqual([
+        {
+          path: expect.stringContaining(name),
+          name,
+          timestamp: expect.any(Number),
+        },
+      ]);
+
+      const applied = await database.query(`
+        SELECT
+          name
+        FROM
+          pgmigrations
+        ORDER BY
+          id DESC
+        LIMIT
+          1
+      ;`);
+      expect(applied.rows).toEqual([{ name }]);
+      expect(await migrator.listPendingMigrations()).toEqual([]);
+    });
+
     test("Com outra execução em andamento", async () => {
       const createdUser = await orchestrator.createUser();
       await orchestrator.activateUser(createdUser);
@@ -85,7 +143,10 @@ describe("POST /api/v1/migrations", () => {
 
       try {
         const lockResult = await dbClient.query({
-          text: "SELECT pg_try_advisory_lock($1) AS locked;",
+          text: `
+            SELECT
+              pg_try_advisory_lock($1) AS locked
+          ;`,
           values: [MIGRATION_LOCK_KEY],
         });
 
@@ -108,7 +169,10 @@ describe("POST /api/v1/migrations", () => {
         });
       } finally {
         await dbClient.query({
-          text: "SELECT pg_advisory_unlock($1);",
+          text: `
+            SELECT
+              pg_advisory_unlock($1)
+          ;`,
           values: [MIGRATION_LOCK_KEY],
         });
         await dbClient.end();

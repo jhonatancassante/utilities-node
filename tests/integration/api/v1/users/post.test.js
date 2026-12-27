@@ -3,7 +3,7 @@ import { version as uuidVersion } from "uuid";
 
 import activation from "@/models/activation.js";
 import database from "@/infra/database.js";
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import user from "@/models/user.js";
 import password from "@/models/password.js";
 import session from "@/models/session.js";
@@ -66,6 +66,23 @@ describe("POST /api/v1/users", () => {
       );
 
       expect(incorrectPasswordMatch).toBe(false);
+    });
+
+    test("Com o `Content-Type` em maiúsculas", async () => {
+      const response = await fetch(`${orchestrator.API_URL}/users`, {
+        method: "POST",
+        headers: { "Content-Type": "APPLICATION/JSON; charset=UTF-8" },
+        body: JSON.stringify({
+          username: "tipoemmaiusculas",
+          email: "tipo-em-maiusculas@example.com",
+          password: validPassword,
+        }),
+      });
+      expect(response.status).toBe(201);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.username).toBe("tipoemmaiusculas");
     });
 
     test("Com `features` no corpo, que são ignoradas", async () => {
@@ -205,7 +222,12 @@ describe("POST /api/v1/users", () => {
       const active = await user.findOneByUsername("abandonado");
       await orchestrator.activateUser(active);
       await database.query(
-        "UPDATE user_activation_tokens SET expires_at = NOW();",
+        `
+          UPDATE
+            user_activation_tokens
+          SET
+            expires_at = NOW()
+        ;`,
       );
       expect((await signUp()).status).toBe(400);
     });
@@ -325,7 +347,7 @@ describe("POST /api/v1/users", () => {
         "A senha deve ter no máximo 64 caracteres.",
         "Reduza a senha para até 64 caracteres.",
       ],
-    ])("Com %s", async (_descricao, userInput, message, action) => {
+    ])("Com %s", async (_description, userInput, message, action) => {
       const response = await fetch(`${orchestrator.API_URL}/users`, {
         method: "POST",
         headers: {

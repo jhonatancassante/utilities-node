@@ -53,10 +53,10 @@ function getPool() {
   return globalThis.databasePool;
 }
 
-// O Postgres não guarda o caractere nulo em textos: é um dado inválido enviado
-// por quem chamou, e não uma falha do serviço.
+// O Postgres não guarda o caractere nulo em textos (22021) nem em JSON (22P05): é
+// um dado inválido enviado por quem chamou, e não uma falha do serviço.
 function toDatabaseError(error, message) {
-  return error.code === "22021"
+  return ["22021", "22P05"].includes(error.code)
     ? new ValidationError({
         message: "Os dados enviados contêm caracteres inválidos.",
         action: "Remova os caracteres especiais e tente novamente.",

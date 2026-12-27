@@ -1,4 +1,3 @@
-// components/Footer/index.js
 import styles from "./index.module.css";
 
 function Footer() {

@@ -1,3 +1,5 @@
+"use client";
+
 import { useId, useState } from "react";
 
 import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";

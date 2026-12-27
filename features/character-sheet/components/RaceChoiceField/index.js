@@ -1,3 +1,5 @@
+"use client";
+
 import { Fragment } from "react";
 
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";

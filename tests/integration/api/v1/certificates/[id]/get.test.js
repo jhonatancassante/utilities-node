@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import certificate from "@/models/certificate.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
@@ -98,8 +98,12 @@ describe("GET /api/v1/certificates/[id]", () => {
         headers: { Cookie: `session_id=${session.token}` },
       });
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
-        id: record.id,
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
         applicant_name: "Requerente de teste",
       });
     });

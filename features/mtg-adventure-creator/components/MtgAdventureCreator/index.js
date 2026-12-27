@@ -1,3 +1,5 @@
+"use client";
+
 import { useRef, useState } from "react";
 import useSWRMutation from "swr/mutation";
 import Image from "next/image";
@@ -155,7 +157,7 @@ function MtgAdventureCreator() {
   }
 
   return (
-    <main id="conteudo" tabIndex={-1} className={styles.main}>
+    <main id="content" tabIndex={-1} className={styles.main}>
       <section className={styles.hero}>
         <span className={styles.eyebrow}>
           <i className="fas fa-dice-d20" aria-hidden="true"></i>
@@ -199,11 +201,7 @@ function MtgAdventureCreator() {
       )}
 
       {isMutating && (
-        <section
-          className={styles.results}
-          aria-label="Carregando cartas da aventura"
-          aria-live="polite"
-        >
+        <section aria-label="Carregando cartas da aventura" aria-live="polite">
           <div className={styles.resultsHeading}>
             <div>
               <span className={styles.sectionEyebrow}>
@@ -238,7 +236,7 @@ function MtgAdventureCreator() {
       )}
 
       {!isMutating && cards.length > 0 && (
-        <section className={styles.results} aria-label="Cartas da aventura">
+        <section aria-label="Cartas da aventura">
           <div className={styles.resultsHeading}>
             <div>
               <span className={styles.sectionEyebrow}>

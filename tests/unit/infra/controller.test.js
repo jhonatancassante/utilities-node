@@ -6,6 +6,7 @@ import {
   ConfigurationError,
   ForbiddenError,
   NotFoundError,
+  QuotaExceededError,
   UnauthorizedError,
   ValidationError,
 } from "@/infra/errors.js";
@@ -15,6 +16,18 @@ import user from "@/models/user.js";
 
 function createResponse() {
   return { setHeader: jest.fn() };
+}
+
+function createWebRequest({ path = "/", ...options } = {}) {
+  return new Request(`http://localhost${path}`, options);
+}
+
+function jsonPost(body, contentType = "application/json") {
+  return { method: "POST", headers: { "Content-Type": contentType }, body };
+}
+
+function echoRequest({ cookies, query, body }, response) {
+  return response.status(200).json({ cookies, query, body });
 }
 
 const loggedUser = { id: "user-1", features: ["read:session"] };
@@ -33,28 +46,147 @@ describe("infra/controller.js", () => {
 
     test("Com erro inesperado, responde 500 sem expor a causa", async () => {
       jest.spyOn(console, "error").mockImplementation(() => {});
-      const response = {
-        setHeader: jest.fn(),
-        status: jest.fn().mockReturnThis(),
-        json: jest.fn(),
-      };
-      const handler = controller.createController({
+      const { GET } = controller.createController({
         GET: () => {
           throw new Error("detalhe interno");
         },
       });
 
-      await handler({ method: "GET", url: "/" }, response);
+      const response = await GET(createWebRequest());
 
-      expect(response.status).toHaveBeenCalledWith(500);
-      expect(
-        JSON.parse(JSON.stringify(response.json.mock.calls[0][0])),
-      ).toEqual({
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({
         name: "InternalServerError",
         message: "Um erro interno não esperado aconteceu.",
         action: "Entre em contato com o suporte.",
         status_code: 500,
       });
+    });
+
+    test.each(["PUT", "OPTIONS"])(
+      "Com %s não aceito, responde 405 e os métodos aceitos",
+      async (method) => {
+        const methods = controller.createController({
+          GET: echoRequest,
+          PATCH: echoRequest,
+        });
+
+        const response = await methods[method](createWebRequest({ method }));
+
+        expect(response.status).toBe(405);
+        expect(response.headers.get("Allow")).toBe("GET, PATCH");
+        expect(await response.json()).toEqual({
+          name: "MethodNotAllowedError",
+          message: "Método não permitido para esse endpoint.",
+          action: "Verifique se o método HTTP é válido para este endpoint.",
+          status_code: 405,
+        });
+      },
+    );
+
+    test("Entrega cookies, parâmetros do endereço e da pasta", async () => {
+      const { GET } = controller.createController({ GET: echoRequest });
+
+      const response = await GET(
+        createWebRequest({
+          path: "/?page=2&tag=a&tag=b&id=falso",
+          headers: { Cookie: "session_id=abc; other=1" },
+        }),
+        { params: Promise.resolve({ id: "verdadeiro" }) },
+      );
+
+      expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(await response.json()).toEqual({
+        cookies: { session_id: "abc", other: "1" },
+        query: { page: "2", tag: ["a", "b"], id: "verdadeiro" },
+        body: "",
+      });
+    });
+
+    test.each([
+      [
+        "objeto JSON",
+        "application/json; charset=utf-8",
+        '{"a":"ção"}',
+        { a: "ção" },
+      ],
+      ["JSON vazio", "application/json", "", {}],
+      ["texto", "text/plain", '{"a":1}', '{"a":1}'],
+    ])("Com %s no corpo", async (_, contentType, body, expected) => {
+      const { POST } = controller.createController({ POST: echoRequest });
+
+      const response = await POST(
+        createWebRequest(jsonPost(body, contentType)),
+      );
+
+      expect((await response.json()).body).toEqual(expected);
+    });
+
+    test("Com JSON malformado, responde 400 sem chamar o handler", async () => {
+      const handler = jest.fn();
+      const { POST } = controller.createController({ POST: handler });
+
+      const response = await POST(createWebRequest(jsonPost("{errado")));
+
+      expect(handler).not.toHaveBeenCalled();
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "O corpo da requisição não é um JSON válido.",
+        action: "Corrija o JSON enviado e tente novamente.",
+        status_code: 400,
+      });
+    });
+
+    test("Com corpo no limite de 3 MB e um byte acima dele", async () => {
+      const { POST } = controller.createController({
+        POST: (request, response) => response.status(200).json({}),
+      });
+      const limit = 3 * 1024 * 1024;
+
+      const accepted = await POST(
+        createWebRequest(jsonPost("a".repeat(limit), "text/plain")),
+      );
+      const refused = await POST(
+        createWebRequest(jsonPost("a".repeat(limit + 1), "text/plain")),
+      );
+
+      expect(accepted.status).toBe(200);
+      expect(refused.status).toBe(413);
+      expect(await refused.json()).toEqual({
+        name: "PayloadTooLargeError",
+        message: "O conteúdo enviado é grande demais.",
+        action: "Envie no máximo 3 MB por requisição.",
+        status_code: 413,
+      });
+    });
+
+    test("Com UnauthorizedError, responde 401 e limpa o cookie da sessão", async () => {
+      const { GET } = controller.createController({
+        GET: () => {
+          throw new UnauthorizedError({});
+        },
+      });
+
+      const response = await GET(createWebRequest());
+
+      expect(response.status).toBe(401);
+      expect(response.headers.get("Set-Cookie")).toContain(
+        "session_id=invalid",
+      );
+    });
+
+    test("Com limite excedido, responde 429 e diz quando tentar de novo", async () => {
+      const { GET } = controller.createController({
+        GET: () => {
+          throw new QuotaExceededError({ retryAfterSeconds: 120 });
+        },
+      });
+
+      const response = await GET(createWebRequest());
+
+      expect(response.status).toBe(429);
+      expect(response.headers.get("Retry-After")).toBe("120");
     });
   });
 
@@ -258,7 +390,7 @@ describe("infra/controller.js", () => {
         by: (request) => request.body.email,
       })(
         {
-          headers: { "x-real-ip": "203.0.113.1" },
+          headers: new Headers({ "x-real-ip": "203.0.113.1" }),
           body: { email: "a@example.com" },
         },
         {},
@@ -274,16 +406,19 @@ describe("infra/controller.js", () => {
 
     test("Acima do limite, não chama next()", async () => {
       const exceeded = new Error("limite");
-      jest.spyOn(rateLimit, "consume").mockRejectedValue(exceeded);
+      const consumeSpy = jest
+        .spyOn(rateLimit, "consume")
+        .mockRejectedValue(exceeded);
       const next = jest.fn();
 
       await expect(
         controller.limitRequests("login", limits)(
-          { headers: {}, socket: { remoteAddress: "203.0.113.2" } },
+          { headers: new Headers({ "x-forwarded-for": "203.0.113.2" }) },
           {},
           next,
         ),
       ).rejects.toBe(exceeded);
+      expect(consumeSpy).toHaveBeenCalledWith("login:203.0.113.2:", limits);
       expect(next).not.toHaveBeenCalled();
     });
   });

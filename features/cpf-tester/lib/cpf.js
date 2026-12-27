@@ -1,5 +1,3 @@
-// features/cpf-tester/lib/cpf.js
-
 export function formatCpf(value) {
   const digits = String(value ?? "")
     .replace(/\D/g, "")

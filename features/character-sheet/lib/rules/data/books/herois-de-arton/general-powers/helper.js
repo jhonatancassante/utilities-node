@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Poder geral de Heróis de Arton (cap. 1, pp. 78–95). `requirements` usa a
 // gramática de `lib/rules/choices.js`; o que o motor não confere fica no texto

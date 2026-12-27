@@ -1,6 +1,11 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
-import { ADMIN_ROLE_ID } from "@/configs/features.js";
+import {
+  ADMIN_ROLE_ID,
+  DEFAULT_ROLE_ID,
+  ACTIVE_USER_FEATURES,
+  ESSENTIAL_FEATURES,
+} from "@/configs/features.js";
 import user from "@/models/user.js";
 
 beforeAll(async () => {
@@ -116,10 +121,27 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
+      expect(responseBody).toEqual({
         id: targetUser.id,
-        banned_at: expect.any(String),
+        username: targetUser.username,
+        name: targetUser.name,
+        email: targetUser.email,
+        features: ACTIVE_USER_FEATURES,
+        standalone_features: ESSENTIAL_FEATURES,
+        role: {
+          id: DEFAULT_ROLE_ID,
+          name: "Usuário",
+          features: ACTIVE_USER_FEATURES,
+        },
+        privileged_features: [],
+        banned_at: responseBody.banned_at,
+        timeout_until: null,
+        created_at: targetUser.created_at.toISOString(),
+        updated_at: responseBody.updated_at,
       });
+      expect(
+        responseBody.updated_at > targetUser.updated_at.toISOString(),
+      ).toBe(true);
       expect(
         (await user.findOneById(targetUser.id)).banned_at.toISOString(),
       ).toBe(responseBody.banned_at);
@@ -181,7 +203,12 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
       const targetUser = await orchestrator.createUser();
       // Um cadastro nunca ativado e vencido seria liberado se não fosse o banimento.
       await database.query({
-        text: "INSERT INTO user_activation_tokens (user_id, expires_at) VALUES ($1, now() - interval '1 day');",
+        text: `
+          INSERT INTO
+            user_activation_tokens (user_id, expires_at)
+          VALUES
+            ($1, now() - interval '1 day')
+        ;`,
         values: [targetUser.id],
       });
 

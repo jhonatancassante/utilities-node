@@ -1,6 +1,6 @@
 import { makeCharacterContent } from "@/tests/fixtures/character.js";
 import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -60,11 +60,9 @@ describe("GET /api/v1/characters/[id]", () => {
       expect(response.status).toBe(200);
       const body = await response.json();
 
-      expect(body.id).toBe(saved.id);
+      expect(body).toEqual(saved);
       expect(body.name).toBe("Completa");
       expect(body.content.draft.name).toBe("Completa");
-      expect(body).not.toHaveProperty("user_id");
-      expect(body).not.toHaveProperty("deleted_at");
     });
 
     test.each(["nao-e-uuid", MISSING_ID])(

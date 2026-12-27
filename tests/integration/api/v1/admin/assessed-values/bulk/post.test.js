@@ -1,5 +1,8 @@
-import orchestrator from "tests/orchestrator.js";
+import { version as uuidVersion } from "uuid";
+
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
+import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.js";
 import assessedValue from "@/models/assessed-value.js";
 
 beforeAll(async () => {
@@ -9,7 +12,10 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await database.query("DELETE FROM assessed_values;");
+  await database.query(`
+    DELETE FROM
+      assessed_values
+  ;`);
 });
 
 describe("POST /api/v1/admin/assessed-values/bulk", () => {
@@ -92,12 +98,27 @@ describe("POST /api/v1/admin/assessed-values/bulk", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject([
-        { year: 2025, sector_1: "10.50" },
-        { year: 2026, sector_1: "20.00" },
+      expect(responseBody).toEqual(
+        [
+          { year: 2025, sector_1: "10.50" },
+          { year: 2026, sector_1: "20.00" },
+        ].map((expected, index) => ({
+          ...Object.fromEntries(NUMERIC_FIELDS.map((field) => [field, null])),
+          id: responseBody[index].id,
+          decree: null,
+          created_at: responseBody[index].created_at,
+          updated_at: responseBody[index].updated_at,
+          ...expected,
+        })),
+      );
+      for (const item of responseBody) {
+        expect(uuidVersion(item.id)).toBe(4);
+        expect(Date.parse(item.created_at)).not.toBeNaN();
+        expect(Date.parse(item.updated_at)).not.toBeNaN();
+      }
+      expect((await assessedValue.findAll()).map((item) => item.year)).toEqual([
+        2026, 2025,
       ]);
-      expect(responseBody[0]).not.toHaveProperty("deleted_at");
-      expect(await assessedValue.findAll()).toHaveLength(2);
     });
 
     test("Com um exercício já cadastrado, sem importar nada", async () => {

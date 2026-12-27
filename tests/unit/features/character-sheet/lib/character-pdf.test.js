@@ -5,6 +5,7 @@ import {
 } from "@/features/character-sheet/lib/character-pdf.js";
 import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { getDrawnTexts } from "@/tests/fixtures/drawn-texts.js";
 import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.js";
 
 describe("features/character-sheet/lib/character-pdf.js", () => {
@@ -29,6 +30,31 @@ describe("features/character-sheet/lib/character-pdf.js", () => {
       expect(pdf.getPageCount()).toBeGreaterThanOrEqual(1);
       expect(pdf.getPage(0).getSize().width).toBeCloseTo(595.28, 1);
       expect(pdf.getTitle()).toBe("Ficha de Aelindra");
+    });
+
+    test("Escreve os valores do modelo na ficha", async () => {
+      const model = {
+        ...buildCharacterPdfModel(makeSheetCharacter()),
+        hitPoints: 987,
+        mana: 654,
+        defense: { total: 321 },
+      };
+      model.attacks = [{ ...model.attacks[0], name: "Adaga fina", bonus: 77 }];
+      const texts = await getDrawnTexts(() =>
+        generateCharacterPdf(model, { mode: "compact" }),
+      );
+
+      expect(texts).toEqual(
+        expect.arrayContaining([
+          "Aelindra",
+          "987",
+          "654",
+          "321",
+          "Adaga fina",
+          "+77",
+          "1d4",
+        ]),
+      );
     });
 
     test("Com muitas magias, continua em novas páginas", async () => {

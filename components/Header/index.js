@@ -1,10 +1,12 @@
+"use client";
+
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/router";
+import { usePathname, useRouter } from "next/navigation";
 
 import StatusMessage from "@/components/StatusMessage";
 import ThemeToggle from "@/components/ThemeToggle";
-import headConfigs from "@/configs/head.js";
+import site from "@/configs/site.js";
 import { tools, TOOLS_BASE_PATH } from "@/configs/tools.js";
 import {
   getVisibleEntertainmentApps,
@@ -20,6 +22,7 @@ import styles from "./index.module.css";
 
 function Header() {
   const router = useRouter();
+  const pathname = usePathname();
   const [logoutError, setLogoutError] = useState(null);
   const { user, clearUser } = useUser();
   const {
@@ -29,16 +32,14 @@ function Header() {
     closeMenus,
     toggleMenu,
     toggleSection,
-  } = useHeaderMenus(router);
+  } = useHeaderMenus();
 
   const isMobileOpen = openMenu === MENU.mobile;
   const isAccountOpen = openMenu === MENU.account;
-  const visibleTools = tools
-    .filter(
-      (tool) =>
-        !tool.requiredFeature || user?.features?.includes(tool.requiredFeature),
-    )
-    .map((tool) => ({ ...tool, isAvailable: Boolean(tool.isAvailable) }));
+  const visibleTools = tools.filter(
+    (tool) =>
+      !tool.requiredFeature || user?.features?.includes(tool.requiredFeature),
+  );
 
   function handleToggleMenu(menu) {
     toggleMenu(menu);
@@ -75,7 +76,7 @@ function Header() {
 
         <Link href="/" className={styles.brand} onClick={closeMenus}>
           <i className="fas fa-tools" aria-hidden="true"></i>
-          <span>{headConfigs.appName}</span>
+          <span>{site.name}</span>
         </Link>
 
         <nav
@@ -87,7 +88,7 @@ function Header() {
             <li>
               <NavLink
                 href="/"
-                active={router.pathname === "/"}
+                active={pathname === "/"}
                 onNavigate={closeMenus}
               >
                 <i className="fas fa-home" aria-hidden="true"></i>
@@ -100,12 +101,8 @@ function Header() {
               href={TOOLS_BASE_PATH}
               icon="fa-briefcase"
               label="Ferramentas"
-              collapsedLabel="Expandir lista de ferramentas"
-              expandedLabel="Recolher lista de ferramentas"
-              isRoute={router.pathname.startsWith(TOOLS_BASE_PATH)}
               isExpanded={expandedSection === SECTION.tools}
-              pathname={router.pathname}
-              asPath={router.asPath}
+              pathname={pathname}
               items={visibleTools}
               onToggle={() => toggleSection(SECTION.tools)}
               onNavigate={closeMenus}
@@ -116,18 +113,14 @@ function Header() {
               href={ENTERTAINMENT_BASE_PATH}
               icon="fa-gamepad"
               label="Entretenimento"
-              collapsedLabel="Expandir lista de entretenimento"
-              expandedLabel="Recolher lista de entretenimento"
-              isRoute={router.pathname.startsWith(ENTERTAINMENT_BASE_PATH)}
               isExpanded={expandedSection === SECTION.entertainment}
-              pathname={router.pathname}
-              asPath={router.asPath}
+              pathname={pathname}
               items={getVisibleEntertainmentApps(user)}
               onToggle={() => toggleSection(SECTION.entertainment)}
               onNavigate={closeMenus}
             />
 
-            {router.pathname === "/status" && (
+            {pathname === "/status" && (
               <li>
                 <NavLink href="/status" active onNavigate={closeMenus}>
                   Status

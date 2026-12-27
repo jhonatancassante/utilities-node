@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { amazon } from "./amazon.js";
 import { blackHat } from "./black-hat.js";
 import { cardSharp } from "./card-sharp.js";

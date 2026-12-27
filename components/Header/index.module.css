@@ -120,10 +120,6 @@
   position: relative;
 }
 
-.groupLabel {
-  display: none;
-}
-
 .dropdown {
   position: absolute;
   top: calc(100% + 8px);

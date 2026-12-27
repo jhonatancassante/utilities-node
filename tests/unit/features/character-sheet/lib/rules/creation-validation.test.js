@@ -150,7 +150,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
         charisma: 0,
       });
       expect(result.derivedStats).toMatchObject({
-        level: 1,
+        characterLevel: 1,
         maximumHitPoints: 22,
         maximumMana: 3,
         defense: 12,

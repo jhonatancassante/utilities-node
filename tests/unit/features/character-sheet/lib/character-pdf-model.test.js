@@ -36,6 +36,23 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
       });
     });
 
+    test("Com arma sem proficiência, o ataque perde 5", () => {
+      const { attacks } = buildCharacterPdfModel(
+        makeSheetCharacter({
+          equipment: {
+            armorId: "",
+            shieldId: "",
+            items: [
+              { type: "weapon", id: "dagger", quantity: 1 },
+              { type: "weapon", id: "longsword", quantity: 1 },
+            ],
+          },
+        }),
+      );
+
+      expect(attacks[1].bonus).toBe(attacks[0].bonus - 5);
+    });
+
     test("Com armas mágicas e encantadas, soma os bônus de ataque e dano", () => {
       const character = makeSheetCharacter();
 

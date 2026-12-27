@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import assessedValue from "@/models/assessed-value.js";
 
 beforeAll(async () => {
@@ -91,8 +91,20 @@ describe("PATCH /api/v1/admin/assessed-values/[id]", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
-        id: record.id,
+      expect(responseBody).toEqual({
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
+        year: 2029,
+        decree: null,
+        sector_1: "250.25",
+        updated_at: responseBody.updated_at,
+      });
+      expect(responseBody.updated_at > record.updated_at.toISOString()).toBe(
+        true,
+      );
+
+      const stored = await assessedValue.findOneById(record.id);
+      expect(stored).toMatchObject({
         year: 2029,
         decree: null,
         sector_1: "250.25",

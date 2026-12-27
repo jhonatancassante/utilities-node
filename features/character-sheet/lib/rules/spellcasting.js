@@ -1,7 +1,10 @@
-import { magicPowers } from "./data/magic-powers.js";
-import { spellManaCosts, spellcastingRules } from "./data/spellcasting.js";
-import { deities } from "./data/deities.js";
-import { spells } from "./data/spells/index.js";
+import { magicPowers } from "@/features/character-sheet/lib/rules/data/magic-powers.js";
+import {
+  spellManaCosts,
+  spellcastingRules,
+} from "@/features/character-sheet/lib/rules/data/spellcasting.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 function getAvailableCircle(classRules, level) {
   return Math.max(

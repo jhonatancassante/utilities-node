@@ -1,3 +1,5 @@
+import { setTimeout } from "node:timers/promises";
+
 import retry from "async-retry";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import * as cookie from "cookie";
@@ -8,7 +10,7 @@ import role from "@/models/role.js";
 import user from "@/models/user.js";
 import session from "@/models/session.js";
 import webserver from "@/infra/webserver.js";
-import activation from "@/models/activation";
+import activation from "@/models/activation.js";
 
 const API_URL = `${webserver.origin}/api/v1`;
 const EMAIL_HTTP_URL = "http://localhost:1080";
@@ -49,9 +51,10 @@ async function waitForAllServices() {
 }
 
 async function clearDatabase() {
-  await database.query(
-    "drop schema if exists public cascade; create schema public;",
-  );
+  await database.query(`
+    DROP SCHEMA IF EXISTS public CASCADE;
+    CREATE SCHEMA public;
+  `);
 }
 
 async function runPendingMigrations() {
@@ -128,29 +131,59 @@ async function addFeaturesToUser(userObject, features) {
 async function createPocketCatalog() {
   await database.query({
     text: `
-      INSERT INTO pocket_sets (
-        id, name, card_total, release_date, boosters, cards_synced_at
-      )
-      VALUES (
-        'T1',
-        'Coleção de Teste',
-        3,
-        '2024-10-30',
-        '[{"id":"T1-pikachu","name":"Pikachu"},{"id":"T1-mewtwo","name":"Mewtwo"}]',
-        NOW()
-      )
+      INSERT INTO
+        pocket_sets (
+          id,
+          name,
+          card_total,
+          release_date,
+          boosters,
+          cards_synced_at
+        )
+      VALUES
+        (
+          'T1',
+          'Coleção de Teste',
+          3,
+          '2024-10-30',
+          '[{"id":"T1-pikachu","name":"Pikachu"},{"id":"T1-mewtwo","name":"Mewtwo"}]',
+          NOW()
+        )
     ;`,
   });
 
   await database.query({
     text: `
-      INSERT INTO pocket_cards (
-        id, set_id, local_id, name, image, rarity, boosters
-      )
+      INSERT INTO
+        pocket_cards (id, set_id, local_id, name, image, rarity, boosters)
       VALUES
-        ('T1-001', 'T1', '001', 'Bulbasauro', 'https://assets.example.com/T1/001', 'Comum', '[{"id":"T1-pikachu","name":"Pikachu"}]'),
-        ('T1-002', 'T1', '002', 'Ivysaur', 'https://assets.example.com/T1/002', 'Incomum', '[{"id":"T1-pikachu","name":"Pikachu"},{"id":"T1-mewtwo","name":"Mewtwo"}]'),
-        ('T1-003', 'T1', '003', 'Venusaur ex', 'https://assets.example.com/T1/003', 'Dois Diamantes', '[]')
+        (
+          'T1-001',
+          'T1',
+          '001',
+          'Bulbasauro',
+          'https://assets.example.com/T1/001',
+          'Comum',
+          '[{"id":"T1-pikachu","name":"Pikachu"}]'
+        ),
+        (
+          'T1-002',
+          'T1',
+          '002',
+          'Ivysaur',
+          'https://assets.example.com/T1/002',
+          'Incomum',
+          '[{"id":"T1-pikachu","name":"Pikachu"},{"id":"T1-mewtwo","name":"Mewtwo"}]'
+        ),
+        (
+          'T1-003',
+          'T1',
+          '003',
+          'Venusaur ex',
+          'https://assets.example.com/T1/003',
+          'Dois Diamantes',
+          '[]'
+        )
     ;`,
   });
 }
@@ -174,13 +207,46 @@ async function createRole(features, { name } = {}) {
 
 async function giveRoleToUser(userObject, roleObject) {
   await database.query({
-    text: "UPDATE users SET role_id = $2 WHERE id = $1;",
+    text: `
+      UPDATE
+        users
+      SET
+        role_id = $2
+      WHERE
+        id = $1
+    ;`,
     values: [userObject.id, roleObject.id],
   });
 }
 
 async function removeRoleFromUser(userObject) {
   await giveRoleToUser(userObject, { id: null });
+}
+
+// Executa `action` enquanto a conta é banida: quem bane trava a conta e só depois
+// cancela os links. Travar na ordem inversa faria o banco cancelar um dos dois.
+async function runDuringBan(userId, action) {
+  let result;
+
+  await database.transaction(async (client) => {
+    await client.query({
+      text: `
+        SELECT
+          id
+        FROM
+          users
+        WHERE
+          id = $1
+        FOR UPDATE
+      ;`,
+      values: [userId],
+    });
+    result = Promise.allSettled([action()]);
+    await setTimeout(200);
+    await session.cancelPendingLinks(userId, client);
+  });
+
+  return (await result)[0];
 }
 
 const orchestrator = {
@@ -202,6 +268,7 @@ const orchestrator = {
   createRole,
   giveRoleToUser,
   removeRoleFromUser,
+  runDuringBan,
 };
 
 export default orchestrator;

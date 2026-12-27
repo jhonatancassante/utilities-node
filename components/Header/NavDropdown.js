@@ -1,4 +1,3 @@
-// components/Header/NavDropdown.js
 // Item de navegação com link principal e botão que expande uma lista
 // (Ferramentas e Entretenimento usam o mesmo componente).
 import Link from "next/link";
@@ -10,12 +9,8 @@ function NavDropdown({
   href,
   icon,
   label,
-  collapsedLabel,
-  expandedLabel,
-  isRoute,
   isExpanded,
   pathname,
-  asPath,
   items,
   onToggle,
   onNavigate,
@@ -23,7 +18,7 @@ function NavDropdown({
   return (
     <li className={styles.group}>
       <div
-        className={`${styles.splitItem} ${isRoute ? styles.navItemActive : ""}`}
+        className={`${styles.splitItem} ${pathname.startsWith(href) ? styles.navItemActive : ""}`}
       >
         <Link
           href={href}
@@ -39,7 +34,7 @@ function NavDropdown({
           className={styles.chevronButton}
           aria-expanded={isExpanded}
           aria-controls={id}
-          aria-label={isExpanded ? expandedLabel : collapsedLabel}
+          aria-label={`${isExpanded ? "Recolher" : "Expandir"} lista de ${label.toLowerCase()}`}
           onClick={onToggle}
         >
           <i className="fas fa-chevron-down" aria-hidden="true"></i>
@@ -65,7 +60,7 @@ function NavDropdown({
               <Link
                 href={item.href}
                 className={styles.toolItem}
-                aria-current={asPath === item.href ? "page" : undefined}
+                aria-current={pathname === item.href ? "page" : undefined}
                 onClick={onNavigate}
               >
                 <i className={`fas ${item.icon}`} aria-hidden="true"></i>

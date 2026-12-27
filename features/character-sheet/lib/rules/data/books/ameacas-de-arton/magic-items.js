@@ -1,7 +1,7 @@
 import {
   SOURCE_GODS_OF_ARTON,
   SOURCE_THREATS_OF_ARTON,
-} from "../../sources.js";
+} from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novos itens mágicos e artefatos de Ameaças de Arton (pp. 402–403). Só o que
 // vale sempre entra na ficha; o resto fica no texto. Também inclui a Armadura

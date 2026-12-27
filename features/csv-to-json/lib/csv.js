@@ -1,4 +1,3 @@
-// features/csv-to-json/lib/csv.js
 import Papa from "papaparse";
 
 /**
@@ -40,14 +39,20 @@ export function parseCsv(content, delimiter = "auto") {
   });
 
   const fields = result.meta?.fields ?? [];
-  const fatalError = result.errors?.find(
-    (error) => error.type !== "FieldMismatch",
-  );
+  const longRowCount = result.data.filter((row) => row.__parsed_extra).length;
+  let error = "";
+
+  if (result.errors.some(({ type }) => type === "Quotes")) {
+    error =
+      "Há aspas sem par no arquivo, e algumas linhas podem ter saído juntas. Confira o resultado.";
+  } else if (longRowCount) {
+    error = `Linhas com mais valores do que o cabeçalho: ${longRowCount}. Os valores a mais ficaram de fora.`;
+  }
 
   return {
-    data: result.data ?? [],
+    data: result.data,
     fields,
-    error: fatalError?.message ?? "",
+    error,
   };
 }
 

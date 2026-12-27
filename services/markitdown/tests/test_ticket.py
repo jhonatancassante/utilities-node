@@ -16,7 +16,7 @@ SECRET = "segredo" + "-de-teste-" + "do-conversor-com-mais-de-" + "32" + "-carac
 # Tíquete gerado pelo código do site (lib/server/markitdown-ticket.js) com o
 # segredo acima: usuário 1111..., até 2048 bytes, extensão .txt, validade em
 # 2100. Garante que Node.js e Python concordam sobre o formato.
-TICKET_DO_SITE = (
+SITE_TICKET = (
     "eyJ2IjoxLCJzdWIiOiIxMTExMTEx"
     + "MS0xMTExLTExMTEtMTExMS0xMTEx"
     + "MTExMTExMTEiLCJtYXgiOjIwNDgs"
@@ -74,7 +74,7 @@ def post(client, ticket=None, name="a.txt", content=b"ola mundo"):
 
 
 def test_tiquete_do_site_e_aceito():
-    payload = verify_ticket(TICKET_DO_SITE, SECRET)
+    payload = verify_ticket(SITE_TICKET, SECRET)
 
     assert payload["sub"] == "11111111-1111-1111-1111-111111111111"
     assert payload["max"] == 2048

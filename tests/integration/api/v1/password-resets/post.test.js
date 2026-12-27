@@ -23,7 +23,16 @@ function requestReset(body) {
 
 async function findTokens(userId) {
   const results = await database.query({
-    text: "SELECT * FROM user_password_reset_tokens WHERE user_id = $1 ORDER BY created_at;",
+    text: `
+      SELECT
+        *
+      FROM
+        user_password_reset_tokens
+      WHERE
+        user_id = $1
+      ORDER BY
+        created_at
+    ;`,
     values: [userId],
   });
   return results.rows;
@@ -98,7 +107,14 @@ describe("POST /api/v1/password-resets", () => {
 
       const oldToken = await passwordReset.create(createdUser.id);
       await database.query({
-        text: "UPDATE user_password_reset_tokens SET created_at = created_at - interval '5 minutes' WHERE id = $1;",
+        text: `
+          UPDATE
+            user_password_reset_tokens
+          SET
+            created_at = created_at - interval '5 minutes'
+          WHERE
+            id = $1
+        ;`,
         values: [oldToken.id],
       });
 

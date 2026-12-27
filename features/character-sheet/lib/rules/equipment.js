@@ -1,14 +1,14 @@
-import { ammunition } from "./data/ammunition.js";
-import { armors } from "./data/armors.js";
+import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
 import {
   itemImprovements,
   superiorItemDifficultyIncreases,
   superiorItemPriceIncreases,
-} from "./data/item-improvements.js";
-import { equipmentItems } from "./data/items.js";
-import { materialEffects } from "./data/material-effects.js";
-import { specialMaterials } from "./data/special-materials.js";
-import { weapons } from "./data/weapons.js";
+} from "@/features/character-sheet/lib/rules/data/item-improvements.js";
+import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
+import { materialEffects } from "@/features/character-sheet/lib/rules/data/material-effects.js";
+import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.js";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { getEnchantment } from "./enchantments.js";
 import { COINS_PER_SPACE, calculateEquipmentEffects } from "./equipment-use.js";
 import {

@@ -1,7 +1,7 @@
 // Parceiros que só existem como parte de uma origem regional do Atlas de Arton
 // (Apêndice, pp. 470–479). Não aparecem na lista de escolha: a origem os
 // concede (veja `ORIGIN_PARTNER_GRANTS` em `lib/rules/partners.js`).
-import { SOURCE_ATLAS_OF_ARTON } from "../../sources.js";
+import { SOURCE_ATLAS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 export const atlasPartners = [
   {

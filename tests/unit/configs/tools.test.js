@@ -16,7 +16,7 @@ function readFilesRecursively(directory) {
 describe("configs/tools.js", () => {
   describe("tools", () => {
     const sources = [
-      ...readFilesRecursively(path.join(process.cwd(), "pages", "tools")),
+      ...readFilesRecursively(path.join(process.cwd(), "app", "tools")),
       ...readFilesRecursively(path.join(process.cwd(), "components")),
     ];
 
@@ -38,7 +38,7 @@ describe("configs/tools.js", () => {
     );
 
     test.each([
-      "pages/tools/certificates/index.js",
+      "app/tools/certificates/client.js",
       "components/CertificateEditor/index.js",
     ])("A tela de certidões %s registra o uso da mesma ferramenta", (file) => {
       const content = fs.readFileSync(path.join(process.cwd(), file), "utf8");

@@ -1,4 +1,4 @@
-import { threatsOfArtonSpecialMaterials } from "./books/ameacas-de-arton/special-materials.js";
+import { threatsOfArtonSpecialMaterials } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/special-materials.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 
 const baseSpecialMaterials = [

@@ -3,17 +3,11 @@ import dedent from "dedent";
 import email from "@/infra/email.js";
 import database from "@/infra/database.js";
 import webserver from "@/infra/webserver.js";
-import {
-  ACTIVE_USER_FEATURES,
-  DEFAULT_ROLE_ID,
-  ESSENTIAL_FEATURES,
-} from "@/configs/features.js";
+import { DEFAULT_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.js";
 import { NotFoundError, ForbiddenError } from "@/infra/errors.js";
 import { assertRecordId } from "@/lib/server/record-helpers.js";
 import user from "@/models/user.js";
 import authorization from "@/models/authorization.js";
-
-export { ACTIVE_USER_FEATURES };
 
 const INVALID_TOKEN_ERROR = {
   message:
@@ -38,7 +32,7 @@ async function create(userId) {
           ($1, $2)
         RETURNING
           *
-        ;`,
+      ;`,
       values: [userId, expiresAt],
     });
 
@@ -49,8 +43,9 @@ async function create(userId) {
 async function findOneValidById(id) {
   assertRecordId(id, INVALID_TOKEN_ERROR);
 
-  const foundedToken = await runSelectQuery(id);
-  return foundedToken;
+  const tokenFound = await runSelectQuery(id);
+
+  return tokenFound;
 
   async function runSelectQuery(id) {
     const results = await database.query({
@@ -63,7 +58,8 @@ async function findOneValidById(id) {
           id = $1
           AND expires_at > NOW()
           AND used_at IS NULL
-        LIMIT 1
+        LIMIT
+          1
       ;`,
       values: [id],
     });
@@ -77,49 +73,80 @@ async function findOneValidById(id) {
 }
 
 // Libera o e-mail e o nome de usuário de cadastros que nunca foram ativados e
-// cujo link já venceu. Quem já recebeu um perfil de acesso fica: pode ser o último
-// Administrador geral. Devolve as contas removidas (para apagar as fotos).
+// cujo link já venceu ou nem chegou a ser criado. Quem já recebeu um perfil de acesso
+// fica: pode ser o último Administrador geral. Devolve as contas removidas (para
+// apagar as fotos).
 async function removeExpiredSignups({ username, email }) {
-  return await database.transaction(async (client) => {
-    const removed = await client.query({
+  const removedUsers = await runDeleteQuery(username.trim(), email.trim());
+
+  return removedUsers;
+
+  async function runDeleteQuery(username, email) {
+    const results = await database.query({
       text: `
-        DELETE FROM users
+        DELETE FROM
+          users
         WHERE
-          (LOWER(username) = LOWER($1) OR LOWER(email) = LOWER($2))
+          (
+            LOWER(username) = LOWER($1)
+            OR LOWER(email) = LOWER($2)
+          )
           AND features = ARRAY['read:activation_token']::varchar[]
           AND role_id IS NULL
           AND banned_at IS NULL
-          AND EXISTS (
-            SELECT 1 FROM user_activation_tokens WHERE user_id = users.id
+          AND (
+            created_at < NOW() - interval '15 minutes'
+            OR EXISTS (
+              SELECT
+                1
+              FROM
+                user_activation_tokens
+              WHERE
+                user_id = users.id
+            )
           )
           AND NOT EXISTS (
-            SELECT 1
-            FROM user_activation_tokens
+            SELECT
+              1
+            FROM
+              user_activation_tokens
             WHERE
               user_id = users.id
-              AND (used_at IS NOT NULL OR expires_at > NOW())
+              AND (
+                used_at IS NOT NULL
+                OR expires_at > NOW()
+              )
           )
-        RETURNING id, profile_photo_public_id
+        RETURNING
+          id,
+          profile_photo_public_id
       ;`,
-      values: [username.trim(), email.trim()],
+      values: [username, email],
     });
 
-    await client.query({
-      text: "DELETE FROM user_activation_tokens WHERE user_id = ANY($1::uuid[]);",
-      values: [removed.rows.map((item) => item.id)],
-    });
-
-    return removed.rows;
-  });
+    return results.rows;
+  }
 }
 
 // Sem o e-mail a conta não poderia ser ativada: vence o link na hora, para o
 // próximo cadastro com os mesmos dados ser aceito.
 async function expireToken(activationTokenId) {
-  await database.query({
-    text: "UPDATE user_activation_tokens SET expires_at = NOW() WHERE id = $1;",
-    values: [activationTokenId],
-  });
+  await runUpdateQuery(activationTokenId);
+
+  async function runUpdateQuery(activationTokenId) {
+    await database.query({
+      text: `
+        UPDATE
+          user_activation_tokens
+        SET
+          expires_at = NOW(),
+          updated_at = timezone('utc', now())
+        WHERE
+          id = $1
+      ;`,
+      values: [activationTokenId],
+    });
+  }
 }
 
 async function sendEmailToUser(user, activationToken) {
@@ -131,7 +158,7 @@ async function sendEmailToUser(user, activationToken) {
 
     Clique no link abaixo para ativar seu cadastro no site jhonatancassante.com.br:
 
-    ${webserver.origin}/cadastro/ativar/${activationToken.id}
+    ${webserver.origin}/signup/activate/${activationToken.id}
 
     Atenciosamente,
     Jhonatan Cassante.`,
@@ -142,7 +169,23 @@ async function activate(activationTokenId) {
   assertRecordId(activationTokenId, INVALID_TOKEN_ERROR);
 
   return await database.transaction(async (client) => {
-    const tokenResults = await client.query({
+    const usedToken = await runUpdateQuery(client, activationTokenId);
+    const userToActivate = await runSelectQuery(client, usedToken.user_id);
+
+    if (!authorization.can(userToActivate, "read:activation_token")) {
+      throw new ForbiddenError({
+        message: "Você não pode mais utilizar tokens de ativação.",
+        action: "Entre em contato com o suporte.",
+      });
+    }
+
+    await grantInitialAccess(client, usedToken.user_id);
+
+    return usedToken;
+  });
+
+  async function runUpdateQuery(client, activationTokenId) {
+    const results = await client.query({
       text: `
         UPDATE
           user_activation_tokens
@@ -159,13 +202,15 @@ async function activate(activationTokenId) {
       values: [activationTokenId],
     });
 
-    if (tokenResults.rowCount === 0) {
+    if (results.rowCount === 0) {
       throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
-    const usedToken = tokenResults.rows[0];
+    return results.rows[0];
+  }
 
-    const userResults = await client.query({
+  async function runSelectQuery(client, userId) {
+    const results = await client.query({
       text: `
         SELECT
           *
@@ -175,43 +220,38 @@ async function activate(activationTokenId) {
           id = $1
         FOR UPDATE
       ;`,
-      values: [usedToken.user_id],
+      values: [userId],
     });
 
-    if (userResults.rowCount === 0) {
+    if (results.rowCount === 0) {
       throw new NotFoundError({
         message: "O usuário deste token de ativação não foi encontrado.",
         action: "Faça um novo cadastro.",
       });
     }
 
-    if (!authorization.can(userResults.rows[0], "read:activation_token")) {
-      throw new ForbiddenError({
-        message: "Você não pode mais utilizar tokens de ativação.",
-        action: "Entre em contato com o suporte.",
-      });
-    }
-
-    await grantInitialAccess(client, usedToken.user_id);
-
-    return usedToken;
-  });
+    return results.rows[0];
+  }
 }
 
 async function grantInitialAccess(client, userId) {
-  await client.query({
-    text: `
-      UPDATE
-        users
-      SET
-        features = $2,
-        role_id = COALESCE(role_id, $3),
-        updated_at = timezone('utc', now())
-      WHERE
-        id = $1
-    ;`,
-    values: [userId, ESSENTIAL_FEATURES, DEFAULT_ROLE_ID],
-  });
+  await runUpdateQuery(client, userId);
+
+  async function runUpdateQuery(client, userId) {
+    await client.query({
+      text: `
+        UPDATE
+          users
+        SET
+          features = $2,
+          role_id = COALESCE(role_id, $3),
+          updated_at = timezone('utc', now())
+        WHERE
+          id = $1
+      ;`,
+      values: [userId, ESSENTIAL_FEATURES, DEFAULT_ROLE_ID],
+    });
+  }
 }
 
 async function activateUserByUserId(userId) {

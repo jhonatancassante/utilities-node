@@ -1,6 +1,6 @@
-// features/qr-code/lib/url.js
-
 const ALLOWED_PROTOCOLS = ["http:", "https:"];
+// O maior QR code possível com a correção de erro "H", a que resiste ao logotipo.
+const MAX_BYTES = 1273;
 
 /**
  * Normaliza e valida o link digitado pela pessoa.
@@ -35,6 +35,13 @@ export function normalizeUrl(input) {
   const hasDomain = url.hostname.includes(".") || url.hostname === "localhost";
   if (!ALLOWED_PROTOCOLS.includes(url.protocol) || !hasDomain) {
     return invalid;
+  }
+
+  if (new TextEncoder().encode(withProtocol).length > MAX_BYTES) {
+    return {
+      ok: false,
+      error: "O link é longo demais para um QR code. Use um link mais curto.",
+    };
   }
 
   return { ok: true, value: withProtocol };

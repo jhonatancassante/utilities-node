@@ -3,9 +3,9 @@ import {
   AGE_COMPLICATIONS,
   AGE_PHYSICAL_ATTRIBUTES,
   AGE_RACE_SCALES,
-} from "./data/books/herois-de-arton/ages.js";
-import { generalPowers } from "./data/general-powers.js";
-import { skills } from "./data/skills.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import { getOriginEffects } from "./origin-effects.js";
 
 // Idades variadas (Heróis de Arton, pp. 288–291). Todas as funções recebem a

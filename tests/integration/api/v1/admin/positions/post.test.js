@@ -1,4 +1,6 @@
-import orchestrator from "tests/orchestrator.js";
+import { version as uuidVersion } from "uuid";
+
+import orchestrator from "@/tests/orchestrator.js";
 import position from "@/models/position.js";
 
 beforeAll(async () => {
@@ -74,11 +76,14 @@ describe("POST /api/v1/admin/positions", () => {
       const responseBody = await response.json();
 
       expect(responseBody).toEqual({
-        id: expect.any(String),
+        id: responseBody.id,
         name: "Analista Administrativo",
-        created_at: expect.any(String),
-        updated_at: expect.any(String),
+        created_at: responseBody.created_at,
+        updated_at: responseBody.updated_at,
       });
+      expect(uuidVersion(responseBody.id)).toBe(4);
+      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
+      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
       expect((await position.findOneById(responseBody.id)).name).toBe(
         "Analista Administrativo",
       );
@@ -129,8 +134,8 @@ describe("POST /api/v1/admin/positions", () => {
 
       expect(responseBody).toEqual({
         name: "ValidationError",
-        message: "O campo name deve ser um texto entre 1 e 60 caracteres.",
-        action: "Informe um nome de cargo válido, com até 60 caracteres.",
+        message: "O campo name deve ser um texto válido de até 60 caracteres.",
+        action: "Revise o texto informado.",
         status_code: 400,
       });
     });

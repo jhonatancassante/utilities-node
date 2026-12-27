@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
 beforeAll(async () => {
@@ -109,10 +109,21 @@ describe("DELETE /api/v1/admin/real-estate-properties/bulk", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody.map((item) => item.id).sort()).toEqual(
-        [first.id, second.id].sort(),
+      expect(responseBody).toHaveLength(2);
+      expect(responseBody).toEqual(
+        expect.arrayContaining(
+          [first, second].map((record) => ({
+            // O registro como sai no JSON, sem o campo interno `deleted_at`.
+            ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
+            updated_at: expect.any(String),
+          })),
+        ),
       );
-      expect(responseBody[0]).not.toHaveProperty("deleted_at");
+      expect(
+        responseBody.every(
+          (item) => item.updated_at > second.updated_at.toISOString(),
+        ),
+      ).toBe(true);
       for (const record of [first, second]) {
         await expect(realEstateProperty.findOneById(record.id)).rejects.toThrow(
           "O imóvel informado não foi encontrado.",

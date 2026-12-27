@@ -1,3 +1,5 @@
+"use client";
+
 import { useId, useState } from "react";
 
 import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";

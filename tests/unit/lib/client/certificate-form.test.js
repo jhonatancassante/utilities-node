@@ -30,7 +30,9 @@ describe("lib/client/certificate-form.js", () => {
         "1899",
         "Informe um ano de protocolo entre 1900 e 9999.",
       ],
-      ["validity_days", "0", "Informe uma validade de pelo menos 1 dia."],
+      ["validity_days", "", "Informe a validade da certidão."],
+      ["validity_days", "0", "Informe uma validade entre 1 e 3650 dias."],
+      ["validity_days", "3651", "Informe uma validade entre 1 e 3650 dias."],
       ["physical_property_id", "1.5", "Informe um código físico válido."],
     ])("Aponta o erro de %s = '%s'", (name, value, message) => {
       expect(

@@ -11,7 +11,7 @@
 // Os deuses menores só concedem círculos de magia até um limite próprio, mas
 // o livro não informa esse limite por deus; por isso `maxSpellCircle` não é
 // preenchido.
-import { SOURCE_MINOR_GODS } from "../../sources.js";
+import { SOURCE_MINOR_GODS } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 export const minorGodsDeities = Object.freeze({
   "espada-deus": {

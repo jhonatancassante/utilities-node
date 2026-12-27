@@ -1,4 +1,7 @@
-import orchestrator from "tests/orchestrator.js";
+import { version as uuidVersion } from "uuid";
+
+import orchestrator from "@/tests/orchestrator.js";
+import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.js";
 import assessedValue from "@/models/assessed-value.js";
 
 beforeAll(async () => {
@@ -89,14 +92,23 @@ describe("POST /api/v1/admin/assessed-values", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
-        id: expect.any(String),
+      expect(responseBody).toEqual({
+        ...Object.fromEntries(NUMERIC_FIELDS.map((field) => [field, null])),
+        id: responseBody.id,
         year: 2027,
         decree: "67890",
         sector_1: "150.75",
         residential_regular: "230.50",
+        created_at: responseBody.created_at,
+        updated_at: responseBody.updated_at,
       });
-      expect(responseBody).not.toHaveProperty("deleted_at");
+      expect(uuidVersion(responseBody.id)).toBe(4);
+      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
+      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
+
+      const stored = await assessedValue.findOneById(responseBody.id);
+      expect(stored.year).toBe(2027);
+      expect(stored.sector_1).toBe("150.75");
     });
 
     test("Com um exercício já cadastrado", async () => {

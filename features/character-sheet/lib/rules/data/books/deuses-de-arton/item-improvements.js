@@ -1,4 +1,4 @@
-import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Melhorias religiosas de itens superiores (Tabela 1-4, p. 54 do livro).
 const RELIGIOUS_CATEGORIES = ["armor", "shield", "tool", "clothing"];

@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Encantos de itens mágicos (pp. 256–262): armas, armaduras e escudos,
 // esotéricos e acessórios. `appliesTo` indica a categoria do item;

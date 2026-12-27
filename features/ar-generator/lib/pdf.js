@@ -1,8 +1,8 @@
-// features/ar-generator/lib/pdf.js
 // Gera os documentos no navegador. A geometria é definida em milímetros
 // para preservar o posicionamento do gerador legado.
 import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
 import { getFormattedTimestamp } from "@/lib/client/files.js";
+import { toSupportedText } from "@/lib/client/pdf-text.js";
 
 const MM = 72 / 25.4;
 const pageW = 210;
@@ -13,7 +13,7 @@ function text(page, value, x, y, size, font, color = rgb(0, 0, 0)) {
   if (!value) {
     return;
   }
-  page.drawText(String(value), {
+  page.drawText(toSupportedText(font, value), {
     x: mm(x),
     y: yTop(y),
     size,
@@ -42,7 +42,7 @@ function dashedRect(page, x, y, width, height, lineWidth = 0.2) {
   line(page, x, y + height, x, y, lineWidth, [0.3, 0.5]);
 }
 function wrapText(value, font, size, maxWidth) {
-  const words = String(value ?? "").split(/\s+/);
+  const words = toSupportedText(font, value).split(/\s+/);
   const lines = [];
   let current = "";
   words.forEach((word) => {
@@ -80,7 +80,7 @@ function rect(page, x, y, w, h, width = 0.35) {
 }
 function fit(page, value, x, y, maxWidth, size, font) {
   let current = size;
-  const label = String(value ?? "");
+  const label = toSupportedText(font, value);
   while (
     current > 4.5 &&
     font.widthOfTextAtSize(label, current) > mm(maxWidth)
@@ -91,7 +91,7 @@ function fit(page, value, x, y, maxWidth, size, font) {
 }
 function drawAR(page, x, y, data, fonts, logo) {
   const { regular, bold } = fonts;
-  const sender = data.remetente;
+  const sender = data.sender;
   rect(page, x, y, 140, 94);
   line(page, x + 8, y, x + 8, y + 94);
   line(page, x + 7, y, x + 7, y + 94, 0.2, [0.3, 0.5]);
@@ -116,26 +116,26 @@ function drawAR(page, x, y, data, fonts, logo) {
   line(page, x + 8, y + 52, x + 140, y + 52);
   text(page, "DESTINATÁRIO", x + 10, y + 11.5, 6, bold);
   let yy = y + 14;
-  fit(page, data.nome.toUpperCase(), x + 10, yy, 94, 6, regular);
+  fit(page, data.name.toUpperCase(), x + 10, yy, 94, 6, regular);
   yy += 2.5;
   text(
     page,
-    `${data.endereco.toUpperCase()}, ${data.numero}`,
+    `${data.address.toUpperCase()}, ${data.number}`,
     x + 10,
     yy,
     6,
     regular,
   );
   yy += 2.5;
-  if (data.complemento) {
-    text(page, data.complemento.toUpperCase(), x + 10, yy, 6, regular);
+  if (data.complement) {
+    text(page, data.complement.toUpperCase(), x + 10, yy, 6, regular);
     yy += 2.5;
   }
-  text(page, data.bairro.toUpperCase(), x + 10, yy, 6, regular);
+  text(page, data.neighborhood.toUpperCase(), x + 10, yy, 6, regular);
   yy += 2.5;
   text(
     page,
-    `${data.cep} - ${data.cidade.toUpperCase()} - ${data.uf}`,
+    `${data.cep} - ${data.city.toUpperCase()} - ${data.uf}`,
     x + 10,
     yy,
     6,
@@ -151,13 +151,13 @@ function drawAR(page, x, y, data, fonts, logo) {
     regular,
   );
   text(page, "ENDEREÇO PARA DEVOLUÇÃO DO AR", x + 10, y + 40, 6, bold);
-  const senderStreet = `${sender.endereco}, ${sender.numero}${sender.complemento ? ` - ${sender.complemento}` : ""}`;
-  fit(page, sender.nome.toUpperCase(), x + 10, y + 42.5, 94, 6, regular);
+  const senderStreet = `${sender.address}, ${sender.number}${sender.complement ? ` - ${sender.complement}` : ""}`;
+  fit(page, sender.name.toUpperCase(), x + 10, y + 42.5, 94, 6, regular);
   fit(page, senderStreet.toUpperCase(), x + 10, y + 45, 94, 6, regular);
-  text(page, sender.bairro.toUpperCase(), x + 10, y + 47.5, 6, regular);
+  text(page, sender.neighborhood.toUpperCase(), x + 10, y + 47.5, 6, regular);
   text(
     page,
-    `${sender.cep} - ${sender.cidade.toUpperCase()} - ${sender.uf}`,
+    `${sender.cep} - ${sender.city.toUpperCase()} - ${sender.uf}`,
     x + 10,
     y + 50,
     6,
@@ -192,8 +192,8 @@ function drawAR(page, x, y, data, fonts, logo) {
     "3ª ______/______/______     ______:______h",
   ].forEach((v, i) => text(page, v, x + 9.5, y + 61 + i * 7, 6, regular));
   text(page, "OBSERVAÇÃO:", motiveX + 0.5, y + 54.5, 6, bold);
-  if (data.observacao) {
-    wrapText(data.observacao.toUpperCase(), regular, 6, mm(60)).forEach(
+  if (data.observation) {
+    wrapText(data.observation.toUpperCase(), regular, 6, mm(60)).forEach(
       (value, index) => {
         text(page, value, motiveX + 18, y + 54.5 + index * 2.5, 6, regular);
       },
@@ -236,7 +236,7 @@ function drawAR(page, x, y, data, fonts, logo) {
   text(page, "NOME LEGÍVEL DO RECEBEDOR", x + 8.4, y + 89.5, 6, bold);
   text(page, "Nº DOC. DE IDENTIDADE", right + 0.7, y + 89.5, 6, bold);
 }
-const CODE128_PATTERNS = [
+export const CODE128_PATTERNS = [
   "212222",
   "222122",
   "222221",
@@ -345,20 +345,6 @@ const CODE128_PATTERNS = [
   "211232",
   "2331112",
 ];
-export function encodeCode128B(value) {
-  const input = String(value ?? "");
-  if (
-    !input ||
-    [...input].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) > 126)
-  ) {
-    return [];
-  }
-  const data = [...input].map((c) => c.charCodeAt(0) - 32);
-  const checksum =
-    data.reduce((sum, code, index) => sum + code * (index + 1), 104) % 103;
-  return [104, ...data, checksum, 106];
-}
-
 // O JsBarcode usa o conjunto C para CEPs numéricos pares, reduzindo o
 // comprimento do código sem alterar o conteúdo codificado.
 export function encodeCode128C(value) {
@@ -431,18 +417,18 @@ function drawLabel(page, x, y, data, title, fonts, logo) {
   } else {
     text(page, "Correios", x + 83, y + 4, 7, bold);
   }
-  fit(page, data.nome, x + 2, y + 8, 90, 6.5, regular);
-  text(page, `${data.endereco}, ${data.numero}`, x + 2, y + 11, 6.5, regular);
-  if (data.complemento) {
-    fit(page, data.complemento, x + 2, y + 14, 90, 6.5, regular);
+  fit(page, data.name, x + 2, y + 8, 90, 6.5, regular);
+  text(page, `${data.address}, ${data.number}`, x + 2, y + 11, 6.5, regular);
+  if (data.complement) {
+    fit(page, data.complement, x + 2, y + 14, 90, 6.5, regular);
   }
   // Sem complemento, o bairro ocupa imediatamente a linha seguinte ao endereço.
-  const neighborhoodY = data.complemento ? y + 17 : y + 14;
-  fit(page, data.bairro, x + 2, neighborhoodY, 90, 6.5, regular);
+  const neighborhoodY = data.complement ? y + 17 : y + 14;
+  fit(page, data.neighborhood, x + 2, neighborhoodY, 90, 6.5, regular);
   // CEP e cidade permanecem sempre acima do código de barras,
   // independentemente da presença do campo Complemento.
   text(page, data.cep, x + 2, y + 21.5, 8, bold);
-  fit(page, `${data.cidade}-${data.uf}`, x + 25, y + 21.5, 69, 8, regular);
+  fit(page, `${data.city}-${data.uf}`, x + 25, y + 21.5, 69, 8, regular);
   // Código de barras Code 128 do CEP, nas dimensões do layout legado.
   drawCode128(
     page,
@@ -452,9 +438,9 @@ function drawLabel(page, x, y, data, title, fonts, logo) {
     47,
     20,
   );
-  if (data.observacao && title === "DESTINATÁRIO") {
+  if (data.observation && title === "DESTINATÁRIO") {
     text(page, "Observação:", x + 55, y + 26, 8.5, bold);
-    fit(page, data.observacao, x + 55, y + 30.5, 38, 8, regular);
+    fit(page, data.observation, x + 55, y + 30.5, 38, 8, regular);
   }
 }
 export async function generateArPdf(
@@ -490,7 +476,7 @@ export async function generateArPdf(
   const labels = records.flatMap((record) => [
     { data: record, title: "DESTINATÁRIO" },
     ...(includeSenderLabels
-      ? [{ data: record.remetente, title: "REMETENTE" }]
+      ? [{ data: record.sender, title: "REMETENTE" }]
       : []),
   ]);
   for (let offset = 0; offset < labels.length; offset += 8) {

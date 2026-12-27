@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import Button from "@/components/Button";
@@ -323,7 +325,7 @@ function CreationWizard({
                       ) : (
                         index + 1
                       )}
-                    </span>
+                    </span>{" "}
                     <span className={styles.stepLabel}>{candidate.label}</span>
                   </button>
                 </li>

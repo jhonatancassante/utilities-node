@@ -36,14 +36,14 @@ import {
   classPowers,
   druidAnimalCompanionTypes,
   druidWildShapeForms,
-} from "./data/class-powers/index.js";
-import { getClassLevelFeatures } from "./data/class-progressions.js";
-import { classes } from "./data/classes.js";
-import { getDevotionClassId } from "./data/class-variants.js";
-import { deities } from "./data/deities.js";
-import { generalPowers } from "./data/general-powers.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { getStartingGeneralPowers } from "./progression-selections.js";
-import { grantedPowers } from "./data/granted-powers.js";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
 import {
   BROAD_DEVOTION_CLASS_IDS,
   getBroadDevotion,
@@ -52,10 +52,10 @@ import {
   getRequiredGrantedPowerCount,
   validateDevotionExtras,
 } from "./devotion.js";
-import { skills } from "./data/skills.js";
-import { spells } from "./data/spells/index.js";
-import { racePowers } from "./data/race-powers.js";
-import { tormentaPowers } from "./data/tormenta-powers.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
 import {
   collectTrainerBuild,
   getTrainerFeatureChoices,
@@ -90,7 +90,7 @@ import {
   DIVINE_STATUS_RANGE,
   PLAYER_DIVINE_NATURE,
   divineGifts,
-} from "./data/books/deuses-de-arton/divine-gifts.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
 import {
   getDistinctionEffects,
   getEffectiveDistinctionIds,
@@ -100,7 +100,7 @@ import {
   DISTINCTION_MINIMUM_LEVEL,
   distinctionPowers,
   distinctions,
-} from "./data/books/deuses-de-arton/distinctions/index.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
 import {
   collectProficiencies,
   getChoosableProficiencies,
@@ -208,7 +208,7 @@ function getKnownSpellIdsAtProgression({
         ...optionSpellIds,
       );
     } catch {
-      // A missing class path or school selection is reported by the final validation.
+      // Falta de caminho da classe ou de escola é apontada pela validação final.
     }
   }
 
@@ -531,10 +531,10 @@ function validatePowerChoice({
 }
 
 /**
- * Validates the chronological history of a character, including levels in
- * multiple classes. A first level in a new class grants its level-1 features,
- * but does not grant a class power choice or the class's starting skills and
- * proficiencies. A class power choice begins at class level 2.
+ * Valida o histórico de níveis do personagem, em ordem, inclusive com mais de
+ * uma classe. O primeiro nível em uma classe nova dá as habilidades do 1º nível
+ * dela, mas não um poder de classe nem as perícias e proficiências iniciais. A
+ * escolha de poder começa no 2º nível da classe.
  */
 export function validateCharacterProgression({
   levels = [],

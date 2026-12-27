@@ -1,4 +1,3 @@
-// components/Header/AccountMenu.js
 // Avatar do usuário logado e o menu da conta (perfil, administração, tema, sair).
 import Image from "next/image";
 import Link from "next/link";
@@ -47,7 +46,7 @@ function AccountMenu({ user, isOpen, onToggle, onNavigate, onLogout }) {
       >
         <span className={styles.accountName}>{user.username}</span>
         <Link
-          href="/perfil"
+          href="/profile"
           className={styles.accountItem}
           onClick={onNavigate}
         >

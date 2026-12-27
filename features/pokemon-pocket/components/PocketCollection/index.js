@@ -1,3 +1,5 @@
+"use client";
+
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import Button from "@/components/Button";
@@ -101,7 +103,7 @@ function PocketCollection({ canUpdate }) {
   const marksLocked = isLocked || !canUpdate;
 
   return (
-    <main id="conteudo" tabIndex={-1} className={styles.main}>
+    <main id="content" tabIndex={-1} className={styles.main}>
       <section className={styles.hero}>
         <span className={styles.eyebrow}>Pokémon TCG Pocket</span>
         <h1>Minha coleção</h1>

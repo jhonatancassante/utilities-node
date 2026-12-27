@@ -1,5 +1,5 @@
-import { SOURCE_GODS_OF_ARTON } from "../../../sources.js";
-import { heroesDistinctions } from "../../herois-de-arton/distinctions/index.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import { heroesDistinctions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/distinctions/index.js";
 import { armoryMaster } from "./armory-master.js";
 import { dancerOfMarah } from "./dancer-of-marah.js";
 import { detectiveOfTannaToh } from "./detective-of-tanna-toh.js";

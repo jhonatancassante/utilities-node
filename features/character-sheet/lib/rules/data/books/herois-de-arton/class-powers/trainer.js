@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 const power = (id, name, requirements, effectDescription, extra = {}) => ({
   id,

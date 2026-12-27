@@ -1,3 +1,5 @@
+"use client";
+
 import CheckboxField from "@/components/CheckboxField";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
 import {

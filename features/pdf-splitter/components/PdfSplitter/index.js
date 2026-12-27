@@ -1,4 +1,5 @@
-// features/pdf-splitter/components/PdfSplitter/index.js
+"use client";
+
 import { useState } from "react";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
@@ -7,7 +8,11 @@ import StatusMessage from "@/components/StatusMessage";
 import WarningList from "@/components/WarningList";
 import { downloadBlob } from "@/lib/client/files.js";
 import shared from "@/styles/shared.module.css";
-import { addPdfFiles, splitPdfFiles, validateRange } from "../../lib/pdf.js";
+import {
+  addPdfFiles,
+  splitPdfFiles,
+  validateRange,
+} from "@/features/pdf-splitter/lib/pdf.js";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL =

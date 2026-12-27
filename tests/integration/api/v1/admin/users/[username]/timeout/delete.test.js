@@ -1,4 +1,9 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
+import {
+  ACTIVE_USER_FEATURES,
+  DEFAULT_ROLE_ID,
+  ESSENTIAL_FEATURES,
+} from "@/configs/features.js";
 import user from "@/models/user.js";
 
 beforeAll(async () => {
@@ -84,10 +89,30 @@ describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
         },
       );
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         id: targetUser.id,
+        username: targetUser.username,
+        name: targetUser.name,
+        email: targetUser.email,
+        features: ACTIVE_USER_FEATURES,
+        standalone_features: ESSENTIAL_FEATURES,
+        role: {
+          id: DEFAULT_ROLE_ID,
+          name: "Usuário",
+          features: ACTIVE_USER_FEATURES,
+        },
+        privileged_features: [],
+        banned_at: null,
         timeout_until: null,
+        created_at: targetUser.created_at.toISOString(),
+        updated_at: responseBody.updated_at,
       });
+      expect(
+        responseBody.updated_at > targetUser.updated_at.toISOString(),
+      ).toBe(true);
       expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
 
       const sessionResponse = await fetch(`${orchestrator.API_URL}/user`, {

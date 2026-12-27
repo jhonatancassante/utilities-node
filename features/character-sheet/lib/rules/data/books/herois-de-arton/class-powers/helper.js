@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Poder de classe de Heróis de Arton (cap. 1, pp. 54–77). `requirements` usa
 // a gramática de `class-powers.js`; pré-requisitos que o motor não confere

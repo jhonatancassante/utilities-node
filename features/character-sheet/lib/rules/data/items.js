@@ -1,11 +1,11 @@
-import { godsOfArtonItems } from "./books/deuses-de-arton/items.js";
-import { divineArtifacts } from "./books/deuses-de-arton/artifacts.js";
-import { liturgicalItems } from "./books/deuses-de-arton/liturgical-items.js";
-import { heroesOfArtonItems } from "./books/herois-de-arton/items.js";
-import { heroesArtifacts } from "./books/herois-de-arton/artifacts.js";
-import { heroesMagicEsotericsAccessories } from "./books/herois-de-arton/magic-esoterics-accessories.js";
-import { threatsOfArtonItems } from "./books/ameacas-de-arton/items.js";
-import { threatsOfArtonMagicItems } from "./books/ameacas-de-arton/magic-items.js";
+import { godsOfArtonItems } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/items.js";
+import { divineArtifacts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/artifacts.js";
+import { liturgicalItems } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/liturgical-items.js";
+import { heroesOfArtonItems } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/items.js";
+import { heroesArtifacts } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/artifacts.js";
+import { heroesMagicEsotericsAccessories } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/magic-esoterics-accessories.js";
+import { threatsOfArtonItems } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/items.js";
+import { threatsOfArtonMagicItems } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/magic-items.js";
 import { baseMagicAccessories } from "./base-magic-items.js";
 import {
   baseConsumableMagicItems,

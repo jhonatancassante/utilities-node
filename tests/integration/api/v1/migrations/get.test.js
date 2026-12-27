@@ -1,5 +1,5 @@
 import database from "@/infra/database.js";
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -73,7 +73,19 @@ describe("GET /api/v1/migrations", () => {
         "read:migration",
       ]);
       const removed = await database.query(
-        "DELETE FROM pgmigrations WHERE id = (SELECT MAX(id) FROM pgmigrations) RETURNING name;",
+        `
+          DELETE FROM
+            pgmigrations
+          WHERE
+            id = (
+              SELECT
+                MAX(id)
+              FROM
+                pgmigrations
+            )
+          RETURNING
+            name
+        ;`,
       );
       const [{ name }] = removed.rows;
 

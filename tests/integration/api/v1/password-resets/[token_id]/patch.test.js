@@ -1,7 +1,9 @@
 import { jest } from "@jest/globals";
 import database from "@/infra/database.js";
+import password from "@/models/password.js";
 import passwordReset from "@/models/password-reset.js";
 import session from "@/models/session.js";
+import user from "@/models/user.js";
 import orchestrator from "@/tests/orchestrator.js";
 
 beforeAll(async () => {
@@ -59,7 +61,15 @@ describe("PATCH /api/v1/password-resets/[token_id]", () => {
       const response = await resetPassword(token.id, NEW_PASSWORD);
       expect(response.status).toBe(200);
 
-      expect(await response.json()).toEqual({ used_at: expect.any(String) });
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({ used_at: responseBody.used_at });
+      expect(Date.parse(responseBody.used_at)).not.toBeNaN();
+
+      const userInDatabase = await user.findOneById(createdUser.id);
+      expect(
+        await password.compare(NEW_PASSWORD, userInDatabase.password),
+      ).toBe(true);
     });
 
     test("Com token válido, trocando a senha de acesso", async () => {
@@ -158,7 +168,14 @@ describe("PATCH /api/v1/password-resets/[token_id]", () => {
       await resetPassword(token.id, WEAK_PASSWORD);
 
       const results = await database.query({
-        text: "SELECT used_at FROM user_password_reset_tokens WHERE id = $1;",
+        text: `
+          SELECT
+            used_at
+          FROM
+            user_password_reset_tokens
+          WHERE
+            id = $1
+        ;`,
         values: [token.id],
       });
       expect(results.rows[0].used_at).toBeNull();

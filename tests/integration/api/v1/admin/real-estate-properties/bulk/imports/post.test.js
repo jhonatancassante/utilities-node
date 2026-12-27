@@ -1,4 +1,6 @@
-import orchestrator from "tests/orchestrator.js";
+import { version as uuidVersion } from "uuid";
+
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 
 beforeAll(async () => {
@@ -67,7 +69,12 @@ describe("POST /api/v1/admin/real-estate-properties/bulk/imports", () => {
         "create:real_estate_property",
       ]);
       await database.query({
-        text: "INSERT INTO real_estate_property_imports (user_id, total_records, total_chunks, expires_at) VALUES ($1, 1, 1, now() - interval '1 minute');",
+        text: `
+          INSERT INTO
+            real_estate_property_imports (user_id, total_records, total_chunks, expires_at)
+          VALUES
+            ($1, 1, 1, now() - interval '1 minute')
+        ;`,
         values: [user.id],
       });
 
@@ -86,10 +93,20 @@ describe("POST /api/v1/admin/real-estate-properties/bulk/imports", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toEqual({ id: expect.any(String) });
+      expect(responseBody).toEqual({ id: responseBody.id });
+      expect(uuidVersion(responseBody.id)).toBe(4);
 
       const imports = await database.query(
-        "SELECT id, user_id, total_records, total_chunks, status FROM real_estate_property_imports;",
+        `
+          SELECT
+            id,
+            user_id,
+            total_records,
+            total_chunks,
+            status
+          FROM
+            real_estate_property_imports
+        ;`,
       );
       expect(imports.rows).toEqual([
         {

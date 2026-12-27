@@ -1,4 +1,3 @@
-// models/markitdown.js
 // Regras do conversor de arquivos para Markdown: validação do pedido de envio,
 // cota mensal compartilhada (tabela markitdown_monthly_usage) e emissão do
 // tíquete que o serviço de conversão exige. A cota é global (soma de todos os
@@ -9,7 +8,7 @@ import { QuotaExceededError, ValidationError } from "@/infra/errors.js";
 import {
   MAX_FILE_BYTES,
   SUPPORTED_EXTENSIONS,
-  TICKET_TTL_SECONDS,
+  TICKET_TTL_IN_SECONDS,
   getMonthlyQuotaBytes,
 } from "@/configs/markitdown.js";
 import { createTicket } from "@/lib/server/markitdown-ticket.js";
@@ -67,26 +66,7 @@ function validateUploadRequest(inputValues) {
 }
 
 async function getQuotaStatus() {
-  const result = await database.query({
-    text: `
-      SELECT
-        to_char(${MONTH_START}, 'YYYY-MM') AS month,
-        COALESCE(
-          (SELECT bytes_used FROM markitdown_monthly_usage WHERE month = ${MONTH_START}),
-          0
-        ) AS bytes_used,
-        COALESCE(
-          (SELECT files_count FROM markitdown_monthly_usage WHERE month = ${MONTH_START}),
-          0
-        ) AS files_count,
-        (
-          (date_trunc('month', now() AT TIME ZONE '${TIME_ZONE}') + interval '1 month')
-          AT TIME ZONE '${TIME_ZONE}'
-        ) AS resets_at
-    ;`,
-  });
-
-  const row = result.rows[0];
+  const row = await runSelectQuery();
   const limitBytes = getMonthlyQuotaBytes();
   const usedBytes = Number(row.bytes_used);
   const remainingBytes = Math.max(limitBytes - usedBytes, 0);
@@ -103,6 +83,44 @@ async function getQuotaStatus() {
     resets_at: row.resets_at.toISOString(),
     extensions: [...SUPPORTED_EXTENSIONS],
   };
+
+  async function runSelectQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          to_char(${MONTH_START}, 'YYYY-MM') AS month,
+          COALESCE(
+            (
+              SELECT
+                bytes_used
+              FROM
+                markitdown_monthly_usage
+              WHERE
+                month = ${MONTH_START}
+            ),
+            0
+          ) AS bytes_used,
+          COALESCE(
+            (
+              SELECT
+                files_count
+              FROM
+                markitdown_monthly_usage
+              WHERE
+                month = ${MONTH_START}
+            ),
+            0
+          ) AS files_count,
+          (
+            (
+              date_trunc('month', now() AT TIME ZONE '${TIME_ZONE}') + INTERVAL '1 month'
+            ) AT TIME ZONE '${TIME_ZONE}'
+          ) AS resets_at
+      ;`,
+    });
+
+    return results.rows[0];
+  }
 }
 
 // Reserva `size` bytes da cota do mês de forma atômica: o UPDATE só acontece se
@@ -110,27 +128,10 @@ async function getQuotaStatus() {
 async function reserveQuota(size) {
   const limitBytes = getMonthlyQuotaBytes();
 
-  await database.query({
-    text: `
-      INSERT INTO markitdown_monthly_usage (month, bytes_used, files_count)
-      VALUES (${MONTH_START}, 0, 0)
-      ON CONFLICT (month) DO NOTHING
-    ;`,
-  });
+  await runInsertQuery();
+  const hasQuota = await runUpdateQuery(size, limitBytes);
 
-  const result = await database.query({
-    text: `
-      UPDATE markitdown_monthly_usage
-      SET
-        bytes_used = bytes_used + $1,
-        files_count = files_count + 1
-      WHERE month = ${MONTH_START} AND bytes_used + $1 <= $2
-      RETURNING bytes_used
-    ;`,
-    values: [size, limitBytes],
-  });
-
-  if (result.rowCount > 0) {
+  if (hasQuota) {
     return;
   }
 
@@ -152,6 +153,36 @@ async function reserveQuota(size) {
       : `O conversor volta a funcionar em ${resetDate}, quando a cota é renovada.`,
     retryAfterSeconds: secondsUntilReset,
   });
+
+  async function runInsertQuery() {
+    await database.query({
+      text: `
+        INSERT INTO
+          markitdown_monthly_usage (month, bytes_used, files_count)
+        VALUES
+          (${MONTH_START}, 0, 0)
+        ON CONFLICT (month) DO NOTHING
+      ;`,
+    });
+  }
+
+  async function runUpdateQuery(size, limitBytes) {
+    const results = await database.query({
+      text: `
+        UPDATE
+          markitdown_monthly_usage
+        SET
+          bytes_used = bytes_used + $1,
+          files_count = files_count + 1
+        WHERE
+          month = ${MONTH_START}
+          AND bytes_used + $1 <= $2
+      ;`,
+      values: [size, limitBytes],
+    });
+
+    return results.rowCount > 0;
+  }
 }
 
 async function createUploadTicket(user, inputValues) {
@@ -162,7 +193,7 @@ async function createUploadTicket(user, inputValues) {
     userId: user.id,
     maxBytes: size,
     extension,
-    ttlSeconds: TICKET_TTL_SECONDS,
+    ttlInSeconds: TICKET_TTL_IN_SECONDS,
   });
 
   await reserveQuota(size);

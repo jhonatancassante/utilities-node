@@ -1,8 +1,9 @@
+"use client";
+
 import { useState } from "react";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import AppHead from "@/components/AppHead";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import FieldError from "@/components/FieldError";
@@ -78,7 +79,6 @@ function PositionEditor({ recordId }) {
   if (access.state !== "allowed" || (isEditing && isLoadingRecord)) {
     return (
       <AccessFallback
-        title={title}
         access={access}
         isBusy={isEditing && isLoadingRecord}
         loadingMessage="Carregando dados..."
@@ -87,96 +87,90 @@ function PositionEditor({ recordId }) {
   }
 
   return (
-    <>
-      <AppHead title={title} description="Gerencie os cargos do sistema." />
-      <Layout>
-        <main id="conteudo" tabIndex={-1} className={shared.container}>
-          <section className={shared.card + " " + styles.card}>
-            <AdminBackButton
-              href="/admin/positions"
-              label="Voltar aos cargos"
-            />
-            <header className={styles.header}>
-              <div className={shared.icon} aria-hidden="true">
-                <i className="fas fa-id-badge"></i>
-              </div>
-              <span className={shared.badge}>ADMINISTRAÇÃO</span>
-              <h1>{title}</h1>
-              <p>
-                {isEditing
-                  ? "Consulte os dados do cargo ou altere seu nome."
-                  : "Informe o nome do novo cargo. O limite é de 60 caracteres."}
-              </p>
-            </header>
+    <Layout>
+      <main id="content" tabIndex={-1} className={shared.container}>
+        <section className={shared.card + " " + styles.card}>
+          <AdminBackButton href="/admin/positions" label="Voltar aos cargos" />
+          <header className={styles.header}>
+            <div className={shared.icon} aria-hidden="true">
+              <i className="fas fa-id-badge"></i>
+            </div>
+            <span className={shared.badge}>ADMINISTRAÇÃO</span>
+            <h1>{title}</h1>
+            <p>
+              {isEditing
+                ? "Consulte os dados do cargo ou altere seu nome."
+                : "Informe o nome do novo cargo. O limite é de 60 caracteres."}
+            </p>
+          </header>
 
-            {feedback && (
-              <div className={styles.feedback}>
-                <StatusMessage
-                  type="inline-error"
-                  name={feedback.name}
-                  action={feedback.action}
+          {feedback && (
+            <div className={styles.feedback}>
+              <StatusMessage
+                type="inline-error"
+                name={feedback.name}
+                action={feedback.action}
+              >
+                {feedback.message}
+              </StatusMessage>
+            </div>
+          )}
+
+          {isEditing && !record ? (
+            <p className={styles.empty}>
+              Não foi possível carregar o cargo informado.
+            </p>
+          ) : (
+            <form className={styles.form} onSubmit={handleSubmit} noValidate>
+              <div>
+                <label className={shared.label} htmlFor="position-name">
+                  Nome do cargo *
+                </label>
+                <input
+                  className={`${shared.input} ${nameError ? shared.inputInvalid : ""}`}
+                  id="position-name"
+                  type="text"
+                  value={name}
+                  maxLength={60}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setNameError("");
+                  }}
+                  disabled={isSaving || (isEditing && !canUpdate)}
+                  required
+                  autoComplete="off"
+                  aria-invalid={Boolean(nameError)}
+                  aria-describedby={
+                    nameError ? "position-name-error" : undefined
+                  }
+                />
+                <FieldError id="position-name-error">{nameError}</FieldError>
+                <span className={styles.counter}>{name.length}/60</span>
+              </div>
+              <div className={styles.actions}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => router.push("/admin/positions")}
+                  disabled={isSaving}
                 >
-                  {feedback.message}
-                </StatusMessage>
-              </div>
-            )}
-
-            {isEditing && !record ? (
-              <p className={styles.empty}>
-                Não foi possível carregar o cargo informado.
-              </p>
-            ) : (
-              <form className={styles.form} onSubmit={handleSubmit} noValidate>
-                <div>
-                  <label className={shared.label} htmlFor="position-name">
-                    Nome do cargo *
-                  </label>
-                  <input
-                    className={`${shared.input} ${nameError ? shared.inputInvalid : ""}`}
-                    id="position-name"
-                    type="text"
-                    value={name}
-                    maxLength={60}
-                    onChange={(event) => {
-                      setName(event.target.value);
-                      setNameError("");
-                    }}
-                    disabled={isSaving || (isEditing && !canUpdate)}
-                    required
-                    autoComplete="off"
-                    aria-invalid={Boolean(nameError)}
-                    aria-describedby={
-                      nameError ? "position-name-error" : undefined
-                    }
-                  />
-                  <FieldError id="position-name-error">{nameError}</FieldError>
-                  <span className={styles.counter}>{name.length}/60</span>
-                </div>
-                <div className={styles.actions}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => router.push("/admin/positions")}
-                    disabled={isSaving}
-                  >
-                    Voltar
+                  Voltar
+                </Button>
+                {(!isEditing || canUpdate) && (
+                  <Button type="submit" icon="fa-save" disabled={isSaving}>
+                    {isSaving
+                      ? "Salvando..."
+                      : isEditing
+                        ? "Salvar alterações"
+                        : "Cadastrar cargo"}
                   </Button>
-                  {(!isEditing || canUpdate) && (
-                    <Button type="submit" icon="fa-save" disabled={isSaving}>
-                      {isSaving
-                        ? "Salvando..."
-                        : isEditing
-                          ? "Salvar alterações"
-                          : "Cadastrar cargo"}
-                    </Button>
-                  )}
-                </div>
-              </form>
-            )}
-          </section>
-        </main>
-      </Layout>
-    </>
+                )}
+              </div>
+            </form>
+          )}
+        </section>
+      </main>
+    </Layout>
   );
 }
 

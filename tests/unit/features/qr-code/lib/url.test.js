@@ -36,5 +36,15 @@ describe("features/qr-code/lib/url.js", () => {
       expect(normalizeUrl("javascript://exemplo.com").ok).toBe(false);
       expect(normalizeUrl("ftp://exemplo.com").ok).toBe(false);
     });
+
+    test("Com o maior link que cabe no QR code e com um byte a mais", () => {
+      const longest = "https://a.co/" + "x".repeat(1260);
+
+      expect(normalizeUrl(longest)).toEqual({ ok: true, value: longest });
+      expect(normalizeUrl(longest + "x")).toEqual({
+        ok: false,
+        error: "O link é longo demais para um QR code. Use um link mais curto.",
+      });
+    });
   });
 });

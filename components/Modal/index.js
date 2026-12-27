@@ -1,3 +1,5 @@
+"use client";
+
 import { useEffect, useId, useRef } from "react";
 
 import useDialogFocus from "@/hooks/use-dialog-focus.js";
@@ -55,14 +57,14 @@ function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
       >
-        <header className={styles.header}>
+        <div className={styles.header}>
           <h2 id={titleId}>{title}</h2>
           {showCloseButton && (
             <button type="button" onClick={onClose} aria-label="Fechar modal">
               <i className="fas fa-times" aria-hidden="true"></i>
             </button>
           )}
-        </header>
+        </div>
         {children}
       </section>
     </div>

@@ -45,34 +45,58 @@ async function listBanEvents(query = {}) {
     query,
   });
 
-  const summary = await database.query(`
-    SELECT
-      COUNT(*) FILTER (WHERE events.action = 'ban')::int AS bans,
-      COUNT(*) FILTER (WHERE events.action = 'unban')::int AS unbans,
-      COUNT(DISTINCT users.id) FILTER (WHERE users.banned_at IS NOT NULL)::int AS currently_banned
-    FROM user_ban_events AS events
-    LEFT JOIN users ON users.id = events.user_id
-  ;`);
-  return { ...page, summary: summary.rows[0] };
+  const summary = await runSelectQuery();
+
+  return { ...page, summary };
+
+  async function runSelectQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          COUNT(*) FILTER (
+            WHERE
+              events.action = 'ban'
+          )::int AS bans,
+          COUNT(*) FILTER (
+            WHERE
+              events.action = 'unban'
+          )::int AS unbans,
+          COUNT(DISTINCT users.id) FILTER (
+            WHERE
+              users.banned_at IS NOT NULL
+          )::int AS currently_banned
+        FROM
+          user_ban_events AS events
+          LEFT JOIN users ON users.id = events.user_id
+      ;`,
+    });
+
+    return results.rows[0];
+  }
 }
 
 async function findMigrationEvents() {
-  const results = await database.query({
-    text: `
-      SELECT
-        id,
-        name,
-        run_on AT TIME ZONE 'UTC' AS run_on
-      FROM
-        pgmigrations
-      ORDER BY
-        run_on DESC,
-        id DESC
-      ;
-    `,
-  });
+  const migrationEvents = await runSelectQuery();
 
-  return results.rows;
+  return migrationEvents;
+
+  async function runSelectQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          id,
+          name,
+          run_on AT TIME ZONE 'UTC' AS run_on
+        FROM
+          pgmigrations
+        ORDER BY
+          run_on DESC,
+          id DESC
+      ;`,
+    });
+
+    return results.rows;
+  }
 }
 
 const audit = {

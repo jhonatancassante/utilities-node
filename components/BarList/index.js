@@ -1,4 +1,3 @@
-// components/BarList/index.js
 // Lista de barras horizontais proporcionais ao maior valor.
 import styles from "./index.module.css";
 
@@ -8,7 +7,7 @@ function BarList({ items, formatValue = (value) => value }) {
   return (
     <ol className={styles.list}>
       {items.map((item) => (
-        <li key={item.key} className={styles.item}>
+        <li key={item.key}>
           <div className={styles.header}>
             <span className={styles.label}>
               {item.icon && (

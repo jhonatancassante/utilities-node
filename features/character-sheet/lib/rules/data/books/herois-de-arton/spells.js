@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Magias de Heróis de Arton (cap. 3, pp. 252–255), com o texto parafraseado.
 // `types` indica as listas em que a magia aparece: "universal" vira uma

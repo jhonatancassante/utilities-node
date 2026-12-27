@@ -19,14 +19,35 @@ const INVALID_TOKEN_ERROR = {
 };
 
 async function create(userId) {
+  const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
+
   return await database.transaction(async (client) => {
-    // A chave estrangeira trava a conta ao gravar o link. Travar antes evita um
-    // impasse com quem bane ou troca a senha, que trava a conta e depois os links.
+    await runSelectQuery(client, userId);
+    // Só o link mais recente continua valendo.
+    await runUpdateQuery(client, userId);
+    const newToken = await runInsertQuery(client, userId, expiresAt);
+
+    return newToken;
+  });
+
+  // A chave estrangeira trava a conta ao gravar o link. Travar antes evita um
+  // impasse com quem bane ou troca a senha, que trava a conta e depois os links.
+  async function runSelectQuery(client, userId) {
     await client.query({
-      text: "SELECT id FROM users WHERE id = $1 FOR KEY SHARE;",
+      text: `
+        SELECT
+          id
+        FROM
+          users
+        WHERE
+          id = $1
+        FOR KEY SHARE
+      ;`,
       values: [userId],
     });
-    // Só o link mais recente continua valendo.
+  }
+
+  async function runUpdateQuery(client, userId) {
     await client.query({
       text: `
         UPDATE
@@ -40,7 +61,9 @@ async function create(userId) {
       ;`,
       values: [userId],
     });
+  }
 
+  async function runInsertQuery(client, userId, expiresAt) {
     const results = await client.query({
       text: `
         INSERT INTO
@@ -50,54 +73,69 @@ async function create(userId) {
         RETURNING
           *
       ;`,
-      values: [userId, new Date(Date.now() + EXPIRATION_IN_MILLISECONDS)],
+      values: [userId, expiresAt],
     });
 
     return results.rows[0];
-  });
+  }
 }
 
 async function findOneValidById(id) {
   assertRecordId(id, INVALID_TOKEN_ERROR);
 
-  const results = await database.query({
-    text: `
-      SELECT
-        *
-      FROM
-        user_password_reset_tokens
-      WHERE
-        id = $1
-        AND expires_at > NOW()
-        AND used_at IS NULL
-      LIMIT 1
-    ;`,
-    values: [id],
-  });
+  const tokenFound = await runSelectQuery(id);
 
-  if (results.rowCount === 0) {
-    throw new NotFoundError(INVALID_TOKEN_ERROR);
+  return tokenFound;
+
+  async function runSelectQuery(id) {
+    const results = await database.query({
+      text: `
+        SELECT
+          *
+        FROM
+          user_password_reset_tokens
+        WHERE
+          id = $1
+          AND expires_at > NOW()
+          AND used_at IS NULL
+        LIMIT
+          1
+      ;`,
+      values: [id],
+    });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError(INVALID_TOKEN_ERROR);
+    }
+
+    return results.rows[0];
   }
-
-  return results.rows[0];
 }
 
 async function hasRecentToken(userId) {
-  const results = await database.query({
-    text: `
-      SELECT
-        1
-      FROM
-        user_password_reset_tokens
-      WHERE
-        user_id = $1
-        AND created_at > $2
-      LIMIT 1
-    ;`,
-    values: [userId, new Date(Date.now() - RESEND_INTERVAL_IN_MILLISECONDS)],
-  });
+  const createdAfter = new Date(Date.now() - RESEND_INTERVAL_IN_MILLISECONDS);
+  const recentTokens = await runSelectQuery(userId, createdAfter);
 
-  return results.rowCount > 0;
+  return recentTokens.length > 0;
+
+  async function runSelectQuery(userId, createdAfter) {
+    const results = await database.query({
+      text: `
+        SELECT
+          id
+        FROM
+          user_password_reset_tokens
+        WHERE
+          user_id = $1
+          AND created_at > $2
+        LIMIT
+          1
+      ;`,
+      values: [userId, createdAfter],
+    });
+
+    return results.rows;
+  }
 }
 
 async function sendEmailToUser(userToNotify, passwordResetToken) {
@@ -158,7 +196,36 @@ async function resetPassword(tokenId, newPassword) {
   assertRecordId(tokenId, INVALID_TOKEN_ERROR);
 
   return await database.transaction(async (client) => {
-    const tokenResults = await client.query({
+    await runSelectQuery(client, tokenId);
+    const usedToken = await runUpdateQuery(client, tokenId);
+
+    await user.setPassword(usedToken.user_id, newPassword, client);
+    await session.expireAllByUserId(usedToken.user_id, client);
+
+    return usedToken;
+  });
+
+  // Trava a conta antes do link, na mesma ordem de quem bane, suspende ou troca a
+  // senha: na ordem inversa, um esperaria o outro.
+  async function runSelectQuery(client, tokenId) {
+    await client.query({
+      text: `
+        SELECT
+          users.id
+        FROM
+          users
+          INNER JOIN user_password_reset_tokens ON user_password_reset_tokens.user_id = users.id
+        WHERE
+          user_password_reset_tokens.id = $1
+        FOR UPDATE OF
+          users
+      ;`,
+      values: [tokenId],
+    });
+  }
+
+  async function runUpdateQuery(client, tokenId) {
+    const results = await client.query({
       text: `
         UPDATE
           user_password_reset_tokens
@@ -175,17 +242,12 @@ async function resetPassword(tokenId, newPassword) {
       values: [tokenId],
     });
 
-    if (tokenResults.rowCount === 0) {
+    if (results.rowCount === 0) {
       throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
-    const usedToken = tokenResults.rows[0];
-
-    await user.setPassword(usedToken.user_id, newPassword, client);
-    await session.expireAllByUserId(usedToken.user_id, client);
-
-    return usedToken;
-  });
+    return results.rows[0];
+  }
 }
 
 const passwordReset = {
@@ -193,7 +255,6 @@ const passwordReset = {
   RESEND_INTERVAL_IN_MILLISECONDS,
   create,
   findOneValidById,
-  sendEmailToUser,
   requestByEmail,
   resetPassword,
 };

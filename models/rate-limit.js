@@ -15,7 +15,7 @@ async function consume(key, { limit, windowInSeconds }) {
   const { hits, retry_after: retryAfterSeconds } = attempt;
 
   if (hits === 1) {
-    await database.query("DELETE FROM rate_limits WHERE expires_at <= NOW();");
+    await runDeleteQuery();
   }
 
   if (hits > limit) {
@@ -25,15 +25,42 @@ async function consume(key, { limit, windowInSeconds }) {
       retryAfterSeconds,
     });
   }
+
+  async function runDeleteQuery() {
+    await database.query({
+      text: `
+        DELETE FROM
+          rate_limits
+        WHERE
+          expires_at <= NOW()
+      ;`,
+    });
+  }
 }
 
 async function countAttempt(key, windowInSeconds) {
+  const keyHash = crypto.createHash("sha256").update(key).digest("hex");
+
   try {
+    return await runInsertQuery(keyHash, windowInSeconds);
+  } catch (error) {
+    // Logo após o deploy a tabela ainda não existe, e o administrador precisa
+    // entrar para executar a migration que a cria.
+    if (error.cause?.code === "42P01") {
+      return null;
+    }
+    throw error;
+  }
+
+  async function runInsertQuery(keyHash, windowInSeconds) {
     const results = await database.query({
       text: `
-        INSERT INTO rate_limits (key, hits, expires_at)
-        VALUES ($1, 1, NOW() + make_interval(secs => $2))
-        ON CONFLICT (key) DO UPDATE SET
+        INSERT INTO
+          rate_limits (key, hits, expires_at)
+        VALUES
+          ($1, 1, NOW() + make_interval(secs => $2))
+        ON CONFLICT (key) DO UPDATE
+        SET
           hits = CASE
             WHEN rate_limits.expires_at <= NOW() THEN 1
             ELSE rate_limits.hits + 1
@@ -44,22 +71,18 @@ async function countAttempt(key, windowInSeconds) {
           END
         RETURNING
           hits,
-          CEIL(EXTRACT(EPOCH FROM expires_at - NOW()))::int AS retry_after
+          CEIL(
+            EXTRACT(
+              EPOCH
+              FROM
+                expires_at - NOW()
+            )
+          )::int AS retry_after
       ;`,
-      values: [
-        crypto.createHash("sha256").update(key).digest("hex"),
-        windowInSeconds,
-      ],
+      values: [keyHash, windowInSeconds],
     });
 
     return results.rows[0];
-  } catch (error) {
-    // Logo após o deploy a tabela ainda não existe, e o administrador precisa
-    // entrar para executar a migration que a cria.
-    if (error.cause?.code === "42P01") {
-      return null;
-    }
-    throw error;
   }
 }
 

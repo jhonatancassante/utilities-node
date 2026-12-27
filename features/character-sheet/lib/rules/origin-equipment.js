@@ -1,5 +1,5 @@
-import { originStartingEquipment } from "./data/origin-equipment.js";
-import { skills } from "./data/skills.js";
+import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 
 export function getOriginStartingEquipment(originId) {
   const equipment = originStartingEquipment[originId];

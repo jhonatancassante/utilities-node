@@ -1,11 +1,12 @@
-// components/ThemeToggle/index.js
+"use client";
+
 import { useSyncExternalStore } from "react";
 import styles from "./index.module.css";
 
 const STORAGE_KEY = "theme";
 
 // A fonte da verdade é o atributo data-theme em <html>, aplicado antes da
-// primeira pintura pelo script do _document.js (a partir do localStorage).
+// primeira pintura pelo script do app/layout.js (a partir do localStorage).
 function subscribe(callback) {
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, {

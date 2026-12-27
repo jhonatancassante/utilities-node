@@ -1,4 +1,4 @@
-import { SOURCE_GODS_OF_ARTON } from "../sources.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 const SANCTUARY =
   "Sacrário: criá-lo gasta uma ação padrão e 3 PM; ocupa uma esfera de 3m de raio em alcance curto e dura até o fim da cena (salvo indicação contrária). Você pode ter ativos ao mesmo tempo tantos sacrários quanto sua Sabedoria; não é possível criar um em área de outro sacrário ou com símbolo visível de outra divindade, e a criatura precisa estar inteiramente dentro da área para ser afetada. ";

@@ -1,4 +1,4 @@
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Golens despertos (Ameaças de Arton, pp. 134–135): chassi, fonte de energia
 // e tamanho do golem. O golem do Livro Base é o golem de ferro médio com fonte

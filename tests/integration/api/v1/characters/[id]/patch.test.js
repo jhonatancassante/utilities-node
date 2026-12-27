@@ -1,7 +1,7 @@
 import { makeCharacterContent } from "@/tests/fixtures/character.js";
 import database from "@/infra/database.js";
 import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -74,12 +74,18 @@ describe("PATCH /api/v1/characters/[id]", () => {
       expect(response.status).toBe(200);
       const body = await response.json();
 
-      expect(body.name).toBe("Depois");
+      expect(body).toEqual({
+        ...saved,
+        name: "Depois",
+        summary: body.content.summary,
+        content: body.content,
+        updated_at: body.updated_at,
+      });
       expect(body.content.draft.name).toBe("Depois");
-      expect(Date.parse(body.updated_at)).toBeGreaterThan(
-        Date.parse(saved.updated_at),
-      );
-      expect(body.created_at).toBe(saved.created_at);
+      expect(body.updated_at > saved.updated_at).toBe(true);
+
+      const after = await (await get(saved.id, owner.cookie)).json();
+      expect(after).toEqual(body);
     });
 
     test("Com uma ficha inválida, sem alterar a que está salva", async () => {
@@ -143,7 +149,15 @@ describe("PATCH /api/v1/characters/[id]", () => {
       });
 
       const row = await database.query({
-        text: "SELECT name, deleted_at FROM characters WHERE id = $1;",
+        text: `
+          SELECT
+            name,
+            deleted_at
+          FROM
+            characters
+          WHERE
+            id = $1
+        ;`,
         values: [saved.id],
       });
       expect(row.rows[0]).toEqual({ name: "Do dono", deleted_at: null });

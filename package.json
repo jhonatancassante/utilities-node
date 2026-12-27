@@ -61,7 +61,6 @@
     "html2canvas": "1.4.1",
     "jszip": "3.10.2",
     "next": "16.5.3",
-    "next-connect": "1.0.0",
     "node-pg-migrate": "9.0.1",
     "nodemailer": "11.4.1",
     "papaparse": "5.7.2",

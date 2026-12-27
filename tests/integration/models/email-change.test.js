@@ -1,7 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { setTimeout } from "node:timers/promises";
 
-import database from "@/infra/database.js";
 import emailChange from "@/models/email-change.js";
 import passwordReset from "@/models/password-reset.js";
 import user from "@/models/user.js";
@@ -18,44 +16,31 @@ beforeAll(async () => {
 
 describe("models/email-change.js", () => {
   describe(".save()", () => {
-    // Quem bane trava a conta e depois os links. Se o pedido travasse os links
-    // primeiro, o banco cancelaria um dos dois.
     test("Com a conta sendo banida ao mesmo tempo", async () => {
       const account = await orchestrator.createUser();
       await emailChange.save(randomUUID(), account.id, NEW_EMAIL);
-      let request;
 
-      await database.transaction(async (client) => {
-        await client.query({
-          text: `
-            SELECT
-              id
-            FROM
-              users
-            WHERE
-              id = $1
-            FOR UPDATE
-          ;`,
-          values: [account.id],
-        });
-        request = emailChange.save(randomUUID(), account.id, NEW_EMAIL);
-        await setTimeout(200);
-        await client.query({
-          text: `
-            DELETE FROM
-              user_email_change_tokens
-            WHERE
-              user_id = $1
-          ;`,
-          values: [account.id],
-        });
-      });
+      const result = await orchestrator.runDuringBan(account.id, () =>
+        emailChange.save(randomUUID(), account.id, NEW_EMAIL),
+      );
 
-      await expect(request).resolves.not.toThrow();
+      expect(result).toMatchObject({ status: "fulfilled" });
     });
   });
 
   describe(".confirm()", () => {
+    test("Com a conta sendo banida ao mesmo tempo", async () => {
+      const account = await orchestrator.createUser();
+      const tokenId = randomUUID();
+      await emailChange.save(tokenId, account.id, NEW_EMAIL);
+
+      const result = await orchestrator.runDuringBan(account.id, () =>
+        emailChange.confirm(tokenId),
+      );
+
+      expect(result).toMatchObject({ reason: { statusCode: 404 } });
+    });
+
     test("Com a senha redefinida depois do pedido", async () => {
       const account = await orchestrator.createUser();
       const tokenId = await emailChange.sendLink(account, NEW_EMAIL);

@@ -1,6 +1,6 @@
 import bcryptjs from "bcryptjs";
 import { createHmac } from "node:crypto";
-import { ConfigurationError } from "@/infra/errors";
+import { ConfigurationError } from "@/infra/errors.js";
 
 function getNumberOfRounds() {
   return process.env.NODE_ENV === "production" ? 14 : 4;

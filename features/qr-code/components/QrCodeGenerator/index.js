@@ -1,12 +1,13 @@
-// features/qr-code/components/QrCodeGenerator/index.js
+"use client";
+
 import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
 import shared from "@/styles/shared.module.css";
-import { downloadElementAsPng } from "../../lib/download.js";
-import { normalizeUrl } from "../../lib/url.js";
-import ColorField from "../ColorField";
-import QrCard from "../QrCard";
+import { downloadElementAsPng } from "@/features/qr-code/lib/download.js";
+import { normalizeUrl } from "@/features/qr-code/lib/url.js";
+import ColorField from "@/features/qr-code/components/ColorField";
+import QrCard from "@/features/qr-code/components/QrCard";
 import styles from "./index.module.css";
 
 const DEFAULT_COLORS = Object.freeze({

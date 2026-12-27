@@ -1,4 +1,4 @@
-import { SOURCE_HEROES_OF_ARTON } from "../../sources.js";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Artefatos de Heróis de Arton (pp. 274–277). São itens únicos, sem preço. Só
 // o que vale sempre para quem os usa é calculado (bônus em testes de

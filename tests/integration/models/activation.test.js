@@ -2,7 +2,7 @@ import database from "@/infra/database.js";
 import { ServiceError } from "@/infra/errors.js";
 import activation from "@/models/activation.js";
 import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -12,7 +12,14 @@ beforeAll(async () => {
 
 async function findTokenById(id) {
   const results = await database.query({
-    text: "SELECT * FROM user_activation_tokens WHERE id = $1;",
+    text: `
+      SELECT
+        *
+      FROM
+        user_activation_tokens
+      WHERE
+        id = $1
+    ;`,
     values: [id],
   });
   return results.rows[0];
@@ -60,6 +67,35 @@ describe("models/activation.js", () => {
       );
 
       expect((await findTokenById(token.id)).used_at).toBeNull();
+    });
+  });
+
+  describe(".removeExpiredSignups()", () => {
+    test("Com um cadastro que ficou sem link, só depois do prazo", async () => {
+      const unfinished = await orchestrator.createUser();
+
+      // Acabou de ser criado: o link pode estar a caminho.
+      await expect(
+        activation.removeExpiredSignups(unfinished),
+      ).resolves.toEqual([]);
+
+      await database.query({
+        text: `
+          UPDATE
+            users
+          SET
+            created_at = NOW() - interval '16 minutes'
+          WHERE
+            id = $1
+        ;`,
+        values: [unfinished.id],
+      });
+
+      await expect(
+        activation.removeExpiredSignups(unfinished),
+      ).resolves.toEqual([
+        { id: unfinished.id, profile_photo_public_id: null },
+      ]);
     });
   });
 });

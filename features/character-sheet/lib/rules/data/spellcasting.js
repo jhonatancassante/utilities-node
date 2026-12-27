@@ -1,4 +1,4 @@
-import { classVariantDefinitions } from "./books/herois-de-arton/class-variants.js";
+import { classVariantDefinitions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.js";
 
 export const spellManaCosts = Object.freeze({
   1: 1,

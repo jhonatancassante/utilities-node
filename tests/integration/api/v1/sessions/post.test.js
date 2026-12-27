@@ -1,7 +1,7 @@
 import { jest } from "@jest/globals";
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import session from "@/models/session.js";
 
@@ -15,7 +15,15 @@ beforeAll(async () => {
 async function readLoginCode(response, createdUser) {
   const body = await response.json();
   const sessions = await database.query({
-    text: "SELECT 1 FROM sessions WHERE user_id = $1 AND expires_at > NOW();",
+    text: `
+      SELECT
+        1
+      FROM
+        sessions
+      WHERE
+        user_id = $1
+        AND expires_at > NOW()
+    ;`,
     values: [createdUser.id],
   });
   const { recipients, text } = await orchestrator.getLastEmail();
@@ -189,7 +197,14 @@ describe("POST /api/v1/sessions", () => {
       });
       await orchestrator.activateUser(newUser);
       await database.query({
-        text: "UPDATE users SET timeout_until = NOW() + interval '1 day' WHERE id = $1;",
+        text: `
+          UPDATE
+            users
+          SET
+            timeout_until = NOW() + interval '1 day'
+          WHERE
+            id = $1
+        ;`,
         values: [newUser.id],
       });
 
@@ -235,36 +250,6 @@ describe("POST /api/v1/sessions", () => {
 
       // Outro email no mesmo IP continua podendo tentar.
       expect((await tryToLogin("outro@example.com")).status).toBe(401);
-    });
-
-    test("Sem a tabela de códigos (antes da migration), entra só com a senha", async () => {
-      const newUser = await orchestrator.createUser({
-        password: validPassword,
-      });
-      await orchestrator.activateUser(newUser);
-      await database.query(
-        "ALTER TABLE login_codes RENAME TO login_codes_off;",
-      );
-
-      try {
-        const response = await fetch(`${orchestrator.API_URL}/sessions`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: newUser.email,
-            password: validPassword,
-          }),
-        });
-
-        expect(response.status).toBe(201);
-        expect(orchestrator.getSessionCookieObject(response).value).toMatch(
-          /^[0-9a-f]{96}$/,
-        );
-      } finally {
-        await database.query(
-          "ALTER TABLE login_codes_off RENAME TO login_codes;",
-        );
-      }
     });
 
     test("Com um cookie `session_id` expirado e credenciais corretas", async () => {

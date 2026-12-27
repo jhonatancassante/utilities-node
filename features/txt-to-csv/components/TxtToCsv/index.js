@@ -1,4 +1,5 @@
-// features/txt-to-csv/components/TxtToCsv/index.js
+"use client";
+
 import DataTable from "@/components/DataTable";
 import { useMemo, useState } from "react";
 import Button from "@/components/Button";
@@ -12,7 +13,7 @@ import {
   formatValue,
   parseFixedWidth,
   toCsv,
-} from "../../lib/txt.js";
+} from "@/features/txt-to-csv/lib/txt.js";
 import Switch from "@/components/Switch";
 import converter from "@/styles/converter.module.css";
 import styles from "./index.module.css";

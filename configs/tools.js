@@ -1,7 +1,6 @@
-// configs/tools.js
 // Registro central das ferramentas. Alimenta o menu superior, a página
 // inicial e o título/descrição de cada página de ferramenta. Para adicionar
-// uma nova ferramenta: inclua um item aqui e crie `pages/tools/<slug>/index.js`.
+// uma nova ferramenta: inclua um item aqui e crie `app/tools/<slug>/page.js`.
 
 import { MARKITDOWN_FEATURE } from "@/configs/markitdown.js";
 

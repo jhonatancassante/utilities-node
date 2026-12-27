@@ -1,4 +1,4 @@
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 const ALL_ATTRIBUTES = Object.freeze([
   "strength",

@@ -45,15 +45,27 @@ async function create(inputValues) {
 }
 
 async function findAll() {
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM assessed_values
-      WHERE deleted_at IS NULL
-      ORDER BY year DESC, created_at DESC
-    ;`,
-  });
-  return results.rows;
+  const assessedValuesFound = await runSelectQuery();
+
+  return assessedValuesFound;
+
+  async function runSelectQuery() {
+    const results = await database.query({
+      text: `
+        SELECT
+          *
+        FROM
+          assessed_values
+        WHERE
+          deleted_at IS NULL
+        ORDER BY
+          year DESC,
+          created_at DESC
+      ;`,
+    });
+
+    return results.rows;
+  }
 }
 
 async function findOneById(id) {
@@ -113,24 +125,38 @@ function toDuplicatedYearError() {
 }
 
 async function findOneByYear(year) {
-  const results = await database.query({
-    text: `
-      SELECT *
-      FROM assessed_values
-      WHERE year = $1 AND deleted_at IS NULL
-      ORDER BY created_at DESC
-      LIMIT 1
-    ;`,
-    values: [year],
-  });
-  if (!results.rowCount) {
-    throw new NotFoundError({
-      message: `Não foram encontrados valores venais cadastrados para o exercício ${year}.`,
-      action:
-        "Cadastre os valores venais do exercício solicitado e tente novamente.",
+  const assessedValueFound = await runSelectQuery(year);
+
+  return assessedValueFound;
+
+  async function runSelectQuery(year) {
+    const results = await database.query({
+      text: `
+        SELECT
+          *
+        FROM
+          assessed_values
+        WHERE
+          year = $1
+          AND deleted_at IS NULL
+        ORDER BY
+          created_at DESC
+        LIMIT
+          1
+      ;`,
+      values: [year],
     });
+
+    if (results.rowCount === 0) {
+      throw new NotFoundError({
+        message: `Não foram encontrados valores venais cadastrados para o exercício ${year}.`,
+        action:
+          "Cadastre os valores venais do exercício solicitado e tente novamente.",
+      });
+    }
+
+    return results.rows[0];
   }
-  return results.rows[0];
 }
 
 async function deleteMany(ids) {

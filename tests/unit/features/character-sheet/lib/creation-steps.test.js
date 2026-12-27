@@ -4,7 +4,6 @@ import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/
 import {
   CREATION_STEPS,
   canAdvanceFrom,
-  firstBlockedStepIndex,
   getCreationSteps,
   groupErrorsByStep,
 } from "@/features/character-sheet/lib/creation-steps.js";
@@ -68,13 +67,14 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
         "Escolha uma raça válida.",
         "Escolha 3 atributos para o bônus racial.",
         "Escolha duas perícias para a habilidade Versátil.",
+        "Ao trocar uma perícia por um poder geral, escolha exatamente uma perícia.",
         "Escolha 2 perícia(s) adicional(is) concedida(s) pela raça.",
         "Esta raça não concede perícias adicionais livres.",
         "Escolha uma opção válida para Memória Póstuma.",
       ]);
 
       expect(groups.basics).toEqual(["Escolha uma raça válida."]);
-      expect(groups.race).toHaveLength(5);
+      expect(groups.race).toHaveLength(6);
       expect(groups.review).toEqual([]);
     });
 
@@ -141,7 +141,6 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
       expect(canAdvanceFrom(CREATION_STEPS.length - 1, [], [], forced)).toBe(
         false,
       );
-      expect(firstBlockedStepIndex([], forced)).toBe(0);
     });
 
     test("Na revisão, com e sem pendências da ficha e da evolução", () => {
@@ -156,13 +155,6 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
 
     test("Com índice inexistente", () => {
       expect(canAdvanceFrom(99, [])).toBe(false);
-    });
-  });
-
-  describe(".firstBlockedStepIndex()", () => {
-    test("Sem pendências e com pendência na primeira etapa", () => {
-      expect(firstBlockedStepIndex([])).toBe(CREATION_STEPS.length - 1);
-      expect(firstBlockedStepIndex(["Informe o nome do personagem."])).toBe(0);
     });
   });
 });

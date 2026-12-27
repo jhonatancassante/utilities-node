@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import {
   ADMIN_ROLE_ID,
   DEFAULT_ROLE_ID,
@@ -85,7 +85,20 @@ describe("DELETE /api/v1/admin/roles/[id]", () => {
         },
       );
       expect(response.status).toBe(200);
-      expect((await response.json()).id).toBe(role.id);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        id: role.id,
+        name: "Temporário",
+        description: role.description,
+        features: ["read:certificate", "read:assessed_value"],
+        created_at: role.created_at.toISOString(),
+        updated_at: responseBody.updated_at,
+      });
+      expect(responseBody.updated_at > role.updated_at.toISOString()).toBe(
+        true,
+      );
 
       expect(await user.findOneById(roleUser.id)).toMatchObject({
         role: null,
@@ -115,7 +128,14 @@ describe("DELETE /api/v1/admin/roles/[id]", () => {
         // Tempo para a exclusão chegar à trava.
         await new Promise((resolve) => setTimeout(resolve, 500));
         await client.query({
-          text: "UPDATE users SET role_id = $2 WHERE id = $1;",
+          text: `
+            UPDATE
+              users
+            SET
+              role_id = $2
+            WHERE
+              id = $1
+          ;`,
           values: [targetUser.id, role.id],
         });
       });

@@ -22,11 +22,16 @@ const existingUser = {
   role_id: null,
 };
 
+// O SQL ocupa várias linhas; os testes procuram os trechos numa linha só.
+function oneLine(sql) {
+  return sql.replace(/\s+/g, " ");
+}
+
 function mockQueries(handlers) {
   const queryMock = jest
     .spyOn(database, "query")
     .mockImplementation(async (query) => {
-      const text = typeof query === "string" ? query : query.text;
+      const text = oneLine(query.text);
 
       for (const [pattern, result] of handlers) {
         if (text.includes(pattern)) {
@@ -56,7 +61,7 @@ const activeFeatures = [
 function getCallsContaining(querySpy, pattern) {
   return querySpy.mock.calls
     .map(([query]) => query)
-    .filter((query) => query.text.includes(pattern));
+    .filter((query) => oneLine(query.text).includes(pattern));
 }
 
 afterEach(() => {
@@ -186,7 +191,7 @@ describe("models/user.js", () => {
     test("Com permissão administrativa, atualiza as features", async () => {
       const querySpy = mockQueries([
         [
-          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL;",
+          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL",
           activeFeatures,
         ],
         ["SELECT", [existingUser]],
@@ -202,7 +207,7 @@ describe("models/user.js", () => {
 
       await user.update("UsuarioAtual", { features }, { allowFeatures: true });
 
-      const [updateQuery] = getCallsContaining(querySpy, "UPDATE users\n");
+      const [updateQuery] = getCallsContaining(querySpy, "UPDATE users SET");
       expect(updateQuery.text).toContain("features = $2");
       expect(updateQuery.values).toEqual([existingUser.id, features]);
     });
@@ -210,7 +215,7 @@ describe("models/user.js", () => {
     test("Permite que um administrador retire feature não removível de outro usuário", async () => {
       const querySpy = mockQueries([
         [
-          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL;",
+          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL",
           activeFeatures,
         ],
         ["SELECT", [existingUser]],
@@ -231,13 +236,13 @@ describe("models/user.js", () => {
           "SELECT name, is_self_removable FROM features",
         ),
       ).toEqual([]);
-      expect(getCallsContaining(querySpy, "UPDATE users\n")).toHaveLength(1);
+      expect(getCallsContaining(querySpy, "UPDATE users SET")).toHaveLength(1);
     });
 
     test("Rejeita retirar da própria conta uma feature não removível", async () => {
       const querySpy = mockQueries([
         [
-          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL;",
+          "SELECT name FROM features WHERE name = ANY($1) AND is_visible AND deleted_at IS NULL",
           activeFeatures,
         ],
         [
@@ -260,7 +265,7 @@ describe("models/user.js", () => {
       expect(error.message).toBe(
         "As seguintes features não podem ser removidas deste usuário: read:session.",
       );
-      expect(getCallsContaining(querySpy, "UPDATE users\n")).toEqual([]);
+      expect(getCallsContaining(querySpy, "UPDATE users SET")).toEqual([]);
     });
 
     test("Com nome de usuário inválido", async () => {
@@ -290,7 +295,7 @@ describe("models/user.js", () => {
     test("Com nome de usuário já utilizado por outro usuário", async () => {
       mockQueries([
         ["LOWER(users.username) = LOWER($1)", [existingUser]],
-        ["SELECT\n          username", [{ username: "Outro" }]],
+        ["SELECT username", [{ username: "Outro" }]],
       ]);
 
       await expect(
@@ -306,9 +311,7 @@ describe("models/user.js", () => {
 
       await user.update("UsuarioAtual", { username: "usuarioatual" });
 
-      expect(
-        getCallsContaining(querySpy, "SELECT\n          username"),
-      ).toEqual([]);
+      expect(getCallsContaining(querySpy, "SELECT username")).toEqual([]);
     });
 
     test("Grava a senha com hash, nunca em texto puro", async () => {
@@ -349,7 +352,7 @@ describe("models/user.js", () => {
 
     test("Trocar o e-mail cancela os links pendentes e mantém as sessões", async () => {
       mockQueries([
-        ["SELECT\n          email", []],
+        ["SELECT email", []],
         ["SELECT", [existingUser]],
         ["UPDATE", [{ ...existingUser, email: "novo@example.com" }]],
       ]);
@@ -395,8 +398,8 @@ describe("models/user.js", () => {
 
     test("Com email já utilizado", async () => {
       mockQueries([
-        ["SELECT\n          username", []],
-        ["SELECT\n          email", [{ email: "novo@example.com" }]],
+        ["SELECT username", []],
+        ["SELECT email", [{ email: "novo@example.com" }]],
       ]);
 
       await expect(
@@ -502,7 +505,7 @@ describe("models/user.js", () => {
       const querySpy = mockQueries([
         ["LOWER(users.username) = LOWER($1)", [alreadyBannedUser]],
         ["pg_advisory_xact_lock", []],
-        ["SELECT * FROM users WHERE id = $1 FOR UPDATE;", [alreadyBannedUser]],
+        ["SELECT * FROM users WHERE id = $1 FOR UPDATE", [alreadyBannedUser]],
       ]);
 
       const result = await user.setBanStatus("UsuarioAtual", true, "admin-1");
@@ -532,9 +535,9 @@ describe("models/user.js", () => {
         ["LOWER(users.username) = LOWER($1)", [lockedUser]],
         ["AND role_id = $2", []],
         ["pg_advisory_xact_lock", []],
-        ["SELECT * FROM users WHERE id = $1 FOR UPDATE;", [lockedUser]],
-        ["UPDATE\n          users", [bannedUser]],
-        ["SELECT username, email FROM users WHERE id = $1;", [actor]],
+        ["SELECT * FROM users WHERE id = $1 FOR UPDATE", [lockedUser]],
+        ["UPDATE users", [bannedUser]],
+        ["SELECT username, email FROM users WHERE id = $1", [actor]],
         ["INSERT INTO user_ban_events", []],
       ]);
       const expireSessionsSpy = jest
@@ -581,9 +584,9 @@ describe("models/user.js", () => {
       const actor = { username: "Administrador", email: "admin@example.com" };
       const querySpy = mockQueries([
         ["LOWER(users.username) = LOWER($1)", [lockedUser]],
-        ["SELECT * FROM users WHERE id = $1 FOR UPDATE;", [lockedUser]],
-        ["UPDATE\n          users", [unbannedUser]],
-        ["SELECT username, email FROM users WHERE id = $1;", [actor]],
+        ["SELECT * FROM users WHERE id = $1 FOR UPDATE", [lockedUser]],
+        ["UPDATE users", [unbannedUser]],
+        ["SELECT username, email FROM users WHERE id = $1", [actor]],
         ["INSERT INTO user_ban_events", []],
       ]);
       const expireSessionsSpy = jest.spyOn(session, "expireAllByUserId");

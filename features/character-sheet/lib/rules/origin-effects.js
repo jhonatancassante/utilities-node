@@ -1,15 +1,15 @@
-import { specialOrigins } from "./data/special-origins.js";
-import { classFeatureDescriptions } from "./data/class-feature-descriptions.js";
-import { classProgressions } from "./data/class-progressions.js";
-import { classes } from "./data/classes.js";
-import { generalPowers } from "./data/general-powers.js";
-import { races } from "./data/races.js";
+import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
+import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
+import { classProgressions } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import { isWeaponProficient } from "./proficiency.js";
-import { grantedPowerEffects } from "./data/granted-power-effects.js";
-import { skills } from "./data/skills.js";
-import { spells } from "./data/spells/index.js";
+import { grantedPowerEffects } from "@/features/character-sheet/lib/rules/data/granted-power-effects.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 import { ATTRIBUTE_IDS } from "./constants.js";
-import { MUSIC_POWER_OPTIONS } from "./data/books/herois-de-arton/origins.js";
+import { MUSIC_POWER_OPTIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/origins.js";
 import { canBorrowClassPower, parseClassPowerRef } from "./race-powers.js";
 import { evaluateClassPowerRequirements } from "./class-powers.js";
 
@@ -36,14 +36,6 @@ export const OUTSIDER_NATURES = Object.freeze([
   { id: "magic", name: "Efeito mágico" },
   { id: "mundane", name: "Efeito mundano" },
 ]);
-
-export function getRegionalOrigin(originId) {
-  return regionalOriginsById[originId] || null;
-}
-
-export function isRegionalOrigin(originId) {
-  return Boolean(regionalOriginsById[originId]);
-}
 
 // Magias de 1º círculo que as origens permitem escolher.
 export function getOriginSpellOptions(choice) {

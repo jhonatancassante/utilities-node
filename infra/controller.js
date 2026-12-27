@@ -1,4 +1,3 @@
-import { createRouter } from "next-connect";
 import * as cookie from "cookie";
 
 import { ANONYMOUS_USER_FEATURES } from "@/configs/features.js";
@@ -12,46 +11,130 @@ import {
   InternalServerError,
   MethodNotAllowedError,
   NotFoundError,
+  PayloadTooLargeError,
   QuotaExceededError,
   UnauthorizedError,
   ValidationError,
 } from "@/infra/errors.js";
 
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+
+// A foto de perfil vai em base64 dentro do JSON; o resto cabe em bem menos.
+const MAX_BODY_BYTES = 3 * 1024 * 1024;
+
+// Devolve uma função para cada método, que o `route.js` exporta. Os que a rota
+// não aceita também são exportados: sozinho, o Next.js responderia 405 sem corpo.
 function createController(handlers, { middlewares = [] } = {}) {
-  const router = createRouter();
-
-  router.use(setNoStoreHeader);
-
-  if (middlewares.length > 0) {
-    middlewares.forEach((middleware, index) => {
-      if (typeof middleware !== "function") {
-        throw new ConfigurationError({
-          message: `O middleware na posição ${index} não é uma função.`,
-          action:
-            "Confira se o middleware está exportado corretamente e se o nome está correto.",
-        });
-      }
-    });
-
-    router.use(...middlewares);
-  }
-
-  for (const [method, handler] of Object.entries(handlers)) {
-    const stack = Array.isArray(handler) ? handler : [handler];
-    router[method.toLowerCase()](...stack);
-  }
+  middlewares.forEach((middleware, index) => {
+    if (typeof middleware !== "function") {
+      throw new ConfigurationError({
+        message: `O middleware na posição ${index} não é uma função.`,
+        action:
+          "Confira se o middleware está exportado corretamente e se o nome está correto.",
+      });
+    }
+  });
 
   const allowedMethods = Object.keys(handlers).join(", ");
 
-  return router.handler({
-    onNoMatch: createOnNoMatchHandler(allowedMethods),
-    onError: onErrorHandler,
-  });
+  return Object.fromEntries(
+    METHODS.map((method) => {
+      const stack = handlers[method]
+        ? [...middlewares, handlers[method]].flat()
+        : [createOnNoMatchHandler(allowedMethods)];
+
+      return [method, createRouteHandler(stack)];
+    }),
+  );
 }
 
-function setNoStoreHeader(request, response, next) {
-  response.setHeader("Cache-Control", "no-store");
-  return next();
+function createRouteHandler(stack) {
+  return async function routeHandler(webRequest, { params } = {}) {
+    const response = createResponse();
+    let request;
+
+    try {
+      request = await createRequest(webRequest, await params);
+      return await runStack(stack, request, response);
+    } catch (error) {
+      return onErrorHandler(error, response);
+    }
+  };
+}
+
+function runStack([handler, ...rest], request, response) {
+  return handler(request, response, () => runStack(rest, request, response));
+}
+
+async function createRequest(webRequest, params) {
+  return {
+    headers: webRequest.headers,
+    cookies: cookie.parseCookie(webRequest.headers.get("cookie") ?? ""),
+    query: {
+      ...parseQuery(new URL(webRequest.url).searchParams),
+      ...params,
+    },
+    body: await parseBody(webRequest),
+  };
+}
+
+// Parâmetro repetido no endereço vira lista.
+function parseQuery(searchParams) {
+  return Object.fromEntries(
+    [...new Set(searchParams.keys())].map((key) => {
+      const values = searchParams.getAll(key);
+      return [key, values.length > 1 ? values : values[0]];
+    }),
+  );
+}
+
+async function parseBody(webRequest) {
+  const chunks = [];
+  let size = 0;
+
+  for await (const chunk of webRequest.body ?? []) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) {
+      throw new PayloadTooLargeError();
+    }
+    chunks.push(chunk);
+  }
+
+  const text = Buffer.concat(chunks).toString("utf8");
+
+  const contentType = webRequest.headers.get("content-type")?.toLowerCase();
+
+  if (!contentType?.includes("application/json")) {
+    return text;
+  }
+
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch (error) {
+    throw new ValidationError({
+      message: "O corpo da requisição não é um JSON válido.",
+      action: "Corrija o JSON enviado e tente novamente.",
+      cause: error,
+    });
+  }
+}
+
+function createResponse() {
+  const headers = new Headers({ "Cache-Control": "no-store" });
+  let status = 200;
+
+  return {
+    setHeader(name, value) {
+      headers.set(name, value);
+    },
+    status(statusCode) {
+      status = statusCode;
+      return this;
+    },
+    json(body) {
+      return Response.json(body, { status, headers });
+    },
+  };
 }
 
 function createOnNoMatchHandler(allowedMethods) {
@@ -65,7 +148,7 @@ function createOnNoMatchHandler(allowedMethods) {
   };
 }
 
-function onErrorHandler(error, request, response) {
+function onErrorHandler(error, response) {
   if (error instanceof UnauthorizedError) {
     clearSessionCookie(response);
   }
@@ -202,11 +285,14 @@ function canRequest(...features) {
 }
 
 // Limita as tentativas por IP ou, com `by`, por um texto tirado do pedido.
-// `x-real-ip` é definido pela Vercel e não pode ser forjado pelo visitante.
+// `x-real-ip` é definido pela Vercel e não pode ser forjado pelo visitante. Fora
+// dela, `x-forwarded-for` só serve para o ambiente local: quem chama pode forjar.
 function limitRequests(name, { limit, windowInSeconds, by = () => "" }) {
   return async function limitRequestsMiddleware(request, response, next) {
     const ip =
-      request.headers["x-real-ip"] ?? request.socket?.remoteAddress ?? "";
+      request.headers.get("x-real-ip") ??
+      request.headers.get("x-forwarded-for") ??
+      "";
     await rateLimit.consume(`${name}:${ip}:${by(request)}`, {
       limit,
       windowInSeconds,

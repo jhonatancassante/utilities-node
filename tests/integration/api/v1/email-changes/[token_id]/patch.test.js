@@ -76,7 +76,14 @@ describe("PATCH /api/v1/email-changes/[token_id]", () => {
         "expirado@example.com",
       );
       await database.query({
-        text: "UPDATE user_email_change_tokens SET expires_at = NOW() WHERE id = $1;",
+        text: `
+          UPDATE
+            user_email_change_tokens
+          SET
+            expires_at = NOW()
+          WHERE
+            id = $1
+        ;`,
         values: [tokenId],
       });
 

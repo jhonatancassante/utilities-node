@@ -1,17 +1,6 @@
-import { sizeModifiers } from "./data/attributes.js";
-import { classes } from "./data/classes.js";
-import { resolveRaceVariant } from "./data/races.js";
-import { skills } from "./data/skills.js";
-
-function getClass(classId) {
-  const characterClass = classes[classId];
-
-  if (!characterClass) {
-    throw new Error(`Classe não encontrada: ${classId}.`);
-  }
-
-  return characterClass;
-}
+import { sizeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.js";
+import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 
 export function calculateSkillBonus({
   skillId,
@@ -103,16 +92,6 @@ export function calculateSkillBonus({
   );
 }
 
-export function getCombatManeuverSizeModifier({ raceId, raceChoices } = {}) {
-  const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
-
-  if (raceId && !race) {
-    throw new Error(`Raça não encontrada: ${raceId}.`);
-  }
-
-  return sizeModifiers[race?.traits?.size || "medium"].combatManeuvers;
-}
-
 export function calculateMovement({
   raceId,
   raceChoices = {},
@@ -173,17 +152,12 @@ export function calculateDefenseAttributeBonus({
   classLevels = {},
   wearingHeavyArmor = false,
   immobile = false,
-  allowCharismaInHeavyArmor = false,
   maxDexterityInHeavyArmor = null,
 } = {}) {
   const dexterity = attributes?.dexterity || 0;
   const charisma = attributes?.charisma || 0;
   const nobleLevel = classLevels.noble || 0;
   const buccaneerLevel = classLevels.buccaneer || 0;
-
-  if (nobleLevel > 0) {
-    return !wearingHeavyArmor || allowCharismaInHeavyArmor ? charisma : 0;
-  }
 
   // Armadura pesada anula a Destreza na Defesa; a de mitral permite até 2.
   const dexterityBonus = wearingHeavyArmor
@@ -196,7 +170,12 @@ export function calculateDefenseAttributeBonus({
       ? Math.min(charisma, buccaneerLevel)
       : 0;
 
-  return dexterityBonus + buccaneerBonus;
+  const defenseBonus = dexterityBonus + buccaneerBonus;
+
+  // Autoconfiança: o Nobre pode trocar a Destreza pelo Carisma, então vale o maior.
+  return nobleLevel > 0 && !wearingHeavyArmor
+    ? Math.max(defenseBonus, charisma)
+    : defenseBonus;
 }
 
 export function getBuccaneerDefenseBonus(
@@ -219,144 +198,4 @@ export function getLoinclothDefenseBonus(
   return classLevel > 0 && !wearingArmor
     ? constitution + Math.floor((classLevel + 1) / 4)
     : 0;
-}
-
-export function calculateDerivedStats({
-  attributes,
-  classId,
-  level = 1,
-  classChoices = {},
-  raceId,
-  raceChoices = {},
-  armorDefense = 0,
-  shieldDefense = 0,
-  otherDefense = 0,
-  wearingArmor = false,
-  wearingHeavyArmor = false,
-  armorIgnoresMovementPenalty = false,
-  immobile = false,
-  allowCharismaInHeavyArmor = false,
-  overloaded = false,
-  fanatic = false,
-  additionalMovement = 0,
-  generalPowerIds = [],
-  armorSavingThrowBonuses = {},
-  maxDexterityInHeavyArmor = null,
-  additionalMana = 0,
-  additionalFlight = null,
-  additionalHitPoints = 0,
-}) {
-  if (!Number.isInteger(level) || level < 1 || level > 20) {
-    throw new Error("O nível do personagem deve estar entre 1 e 20.");
-  }
-
-  const characterClass = getClass(classId);
-  const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
-
-  if (raceId && !race) {
-    throw new Error(`Raça não encontrada: ${raceId}.`);
-  }
-
-  const constitution = attributes?.constitution || 0;
-  const racialHitPoints = race?.traits?.hitPoints || {};
-  const firstLevelHitPoints =
-    characterClass.hitPoints.initial +
-    constitution +
-    (racialHitPoints.initial || 0);
-  const hitPointsPerLevel = Math.max(
-    1,
-    characterClass.hitPoints.perLevel +
-      constitution +
-      (racialHitPoints.perLevel || 0),
-  );
-  const hasVitality = generalPowerIds.includes("vitalidade");
-  const hasIronWill = generalPowerIds.includes("vontade-de-ferro");
-  const hasDodge = generalPowerIds.includes("esquiva");
-  const hasKeenSenses = generalPowerIds.includes("sentidos-agucados");
-  const maximumHitPoints =
-    firstLevelHitPoints +
-    (level - 1) * hitPointsPerLevel +
-    (hasVitality ? level : 0) +
-    additionalHitPoints +
-    (race?.traits?.addAttributeToHitPoints
-      ? attributes?.[race.traits.addAttributeToHitPoints] || 0
-      : 0);
-  const manaAttribute = characterClass.mana.attribute
-    ? attributes?.[characterClass.mana.attribute] || 0
-    : characterClass.mana.attributeChoice
-      ? attributes?.[characterClass.magicPaths?.[classChoices.magicPath]] || 0
-      : 0;
-
-  if (
-    characterClass.mana.attributeChoice &&
-    !characterClass.mana.attributeChoice.includes(
-      characterClass.magicPaths?.[classChoices.magicPath],
-    )
-  ) {
-    throw new Error("Escolha um atributo-chave válido para a classe.");
-  }
-
-  const firstLevelManaBonus = characterClass.firstLevelManaBonus
-    ? attributes?.[characterClass.firstLevelManaBonus.attribute] || 0
-    : 0;
-  const maximumMana =
-    (characterClass.mana.perLevel + (race?.traits?.manaPerLevel || 0)) * level +
-    (race?.traits?.manaPerOddLevel || 0) * Math.ceil(level / 2) +
-    manaAttribute +
-    firstLevelManaBonus +
-    (hasIronWill ? Math.floor(level / 2) : 0) +
-    additionalMana;
-
-  return {
-    level,
-    maximumHitPoints,
-    maximumMana,
-    size: race?.traits?.size || "medium",
-    movement: calculateMovement({
-      raceId,
-      raceChoices,
-      wearingHeavyArmor,
-      armorIgnoresMovementPenalty,
-      overloaded,
-      fanatic,
-      additionalMovement,
-      additionalFlight,
-    }),
-    defense:
-      10 +
-      calculateDefenseAttributeBonus({
-        attributes,
-        classLevels: { [classId]: level },
-        wearingHeavyArmor,
-        immobile,
-        allowCharismaInHeavyArmor,
-        maxDexterityInHeavyArmor,
-      }) +
-      (classId === "buccaneer"
-        ? getBuccaneerDefenseBonus(level, { wearingHeavyArmor, immobile })
-        : 0) +
-      getLoinclothDefenseBonus(classId === "stone-axe" ? level : 0, {
-        constitution,
-        wearingArmor,
-      }) +
-      (typeof race?.traits?.defenseBonus === "number"
-        ? race.traits.defenseBonus
-        : 0) +
-      armorDefense +
-      shieldDefense +
-      otherDefense +
-      (hasDodge ? 2 : 0),
-    savingThrowBonuses: {
-      fortitude:
-        (hasVitality ? 2 : 0) + (armorSavingThrowBonuses.fortitude || 0),
-      reflexes: (hasDodge ? 2 : 0) + (armorSavingThrowBonuses.reflexes || 0),
-      will: (hasIronWill ? 2 : 0) + (armorSavingThrowBonuses.will || 0),
-    },
-    situationalAbilities: {
-      avoidsBeingUnawareOfUnperceivedEnemies: hasKeenSenses,
-      rerollsConcealmentFailure: hasKeenSenses,
-    },
-    skillTrainingBonus: level <= 6 ? 2 : level <= 14 ? 4 : 6,
-    halfLevel: Math.floor(level / 2),
-  };
 }

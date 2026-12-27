@@ -1,6 +1,8 @@
+"use client";
+
 import { useEffect, useState } from "react";
 import Switch from "@/components/Switch";
-import { useRouter } from "next/router";
+import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
@@ -80,7 +82,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
   async function handleOpenGroupingReview() {
     try {
       await saveRealEstatePropertyImportDraft(records);
-      await router.push("/admin/real-estate-properties/import-review");
+      router.push("/admin/real-estate-properties/import-review");
     } catch {
       setError(
         "Não foi possível preparar a página de correção. Verifique o armazenamento do navegador.",

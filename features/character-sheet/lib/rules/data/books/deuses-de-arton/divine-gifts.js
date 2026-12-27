@@ -1,4 +1,4 @@
-import { SOURCE_GODS_OF_ARTON } from "../../sources.js";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 import { DIVINE_NATURES } from "./minor-deities.js";
 
 // Jogando como um Deus Menor (cap. 3, pp. 233–237). Texto parafraseado.

@@ -1,4 +1,4 @@
-import { SOURCE_THREATS_OF_ARTON } from "../../sources.js";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
 
 // Novas magias de Ameaças de Arton (pp. 404–405 do livro), com o texto
 // parafraseado. `types` indica as listas em que a magia aparece: "universal"

@@ -1,7 +1,7 @@
-import { heroesOfArtonArmors } from "./books/herois-de-arton/armors.js";
-import { threatsOfArtonArmors } from "./books/ameacas-de-arton/armors.js";
-import { buildThreatsOfArtonMagicArmors } from "./books/ameacas-de-arton/magic-items.js";
-import { buildHeroesMagicArmors } from "./books/herois-de-arton/magic-weapons-armors.js";
+import { heroesOfArtonArmors } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/armors.js";
+import { threatsOfArtonArmors } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/armors.js";
+import { buildThreatsOfArtonMagicArmors } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/magic-items.js";
+import { buildHeroesMagicArmors } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/magic-weapons-armors.js";
 import { buildBaseMagicArmors } from "./base-magic-weapons-armors.js";
 import { SOURCE_BASE_BOOK } from "./sources.js";
 

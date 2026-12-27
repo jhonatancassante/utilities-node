@@ -1,14 +1,14 @@
 import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
-import { minorDeities } from "./books/deuses-de-arton/minor-deities.js";
+import { minorDeities } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.js";
 import {
   minorGodsDeities,
   minorGodsGrantedPowerEntries,
-} from "./books/deuses-menores/minor-deities.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-menores/minor-deities.js";
 import {
   heroesClassDevotees,
   heroesRaceDevotees,
-} from "./books/deuses-de-arton/heroes-devotees.js";
-import { godsOfArtonGrantedPowerEntries } from "./books/deuses-de-arton/granted-powers.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/heroes-devotees.js";
+import { godsOfArtonGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/granted-powers.js";
 
 // Poderes concedidos de Deuses de Arton, agrupados por divindade.
 const godsOfArtonPowersByDeity = {};

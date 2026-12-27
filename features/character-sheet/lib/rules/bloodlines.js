@@ -1,6 +1,6 @@
-import { sorcererBloodlines } from "./data/class-powers/index.js";
-import { deities } from "./data/deities.js";
-import { spells } from "./data/spells/index.js";
+import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
 
 const BLESSED_MAXIMUM_CIRCLE = Object.freeze({
   basic: 1,

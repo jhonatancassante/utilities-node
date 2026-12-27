@@ -7,4 +7,4 @@ export {
   intelligentItemEgoModifiers,
   intelligentItemMajorPowers,
   intelligentItemMinorPowers,
-} from "./books/herois-de-arton/intelligent-items.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/intelligent-items.js";

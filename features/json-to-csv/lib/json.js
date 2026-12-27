@@ -1,5 +1,20 @@
-// features/json-to-csv/lib/json.js
 import Papa from "papaparse";
+
+/**
+ * Lê o JSON sem arredondar números inteiros grandes: os que não cabem com
+ * exatidão em um número do JavaScript, como ids de 20 dígitos, viram texto.
+ *
+ * @param {string} content
+ * @returns {unknown}
+ */
+export function parseJson(content) {
+  // Navegadores antigos não informam `source` e mantêm o número arredondado.
+  return JSON.parse(content, (key, value, context) =>
+    Number.isInteger(value) && !Number.isSafeInteger(value)
+      ? (context?.source ?? value)
+      : value,
+  );
+}
 
 /**
  * Normaliza o JSON para uma lista de registros que possam ser tabulados.
