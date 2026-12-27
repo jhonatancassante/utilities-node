@@ -1,6 +1,6 @@
 // features/ar-generator/components/ArGenerator/index.js
 import DataTable from "@/components/DataTable";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
@@ -161,9 +161,19 @@ export default function ArGenerator() {
   const [status, setStatus] = useState({ type: "info", message: "" });
   const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const requestIds = useRef({ recipient: 0, sender: 0 });
+
+  // Uma consulta nova, ou o formulário limpo, descarta as respostas de CEP e
+  // cidades que ainda não chegaram: elas são de um endereço que já mudou.
+  function startRequest(kind) {
+    requestIds.current[kind] += 1;
+    const id = requestIds.current[kind];
+    return () => requestIds.current[kind] === id;
+  }
 
   useEffect(() => {
     let active = true;
+    const requests = requestIds.current;
     fetch(`${IBGE}?orderBy=nome`)
       .then((response) => {
         if (!response.ok) {
@@ -201,7 +211,7 @@ export default function ArGenerator() {
     fetch(`${IBGE}/SP/municipios?orderBy=nome`)
       .then((response) => (response.ok ? response.json() : []))
       .then((data) => {
-        if (active) {
+        if (active && requests.sender === 0) {
           setSenderCities(data);
         }
       })
@@ -211,7 +221,8 @@ export default function ArGenerator() {
     };
   }, []);
 
-  async function fetchCities(uf, setter) {
+  async function fetchCities(kind, uf, isCurrent = startRequest(kind)) {
+    const setter = kind === "recipient" ? setRecipientCities : setSenderCities;
     setter([]);
     if (!uf) {
       return;
@@ -221,38 +232,43 @@ export default function ArGenerator() {
       if (!response.ok) {
         throw new Error();
       }
-      setter(await response.json());
+      const cities = await response.json();
+      if (isCurrent()) {
+        setter(cities);
+      }
     } catch {
-      setStatus({
-        type: "error",
-        message: "Não foi possível carregar as cidades dessa UF.",
-      });
+      if (isCurrent()) {
+        setStatus({
+          type: "error",
+          message: "Não foi possível carregar as cidades dessa UF.",
+        });
+      }
     }
   }
 
   function changeUf(kind, uf) {
     const setter = kind === "recipient" ? setRecipient : setSender;
-    const citySetter =
-      kind === "recipient" ? setRecipientCities : setSenderCities;
     setter((current) => ({ ...current, uf, cidade: "" }));
-    fetchCities(uf, citySetter);
+    fetchCities(kind, uf);
   }
 
   async function lookupCep(kind) {
     const data = kind === "recipient" ? recipient : sender;
     const setter = kind === "recipient" ? setRecipient : setSender;
-    const citySetter =
-      kind === "recipient" ? setRecipientCities : setSenderCities;
     const cep = data.cep.replace(/\D/g, "");
     if (cep.length !== 8) {
       return;
     }
+    const isCurrent = startRequest(kind);
     try {
       const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
       if (!response.ok) {
         throw new Error();
       }
       const result = await response.json();
+      if (!isCurrent()) {
+        return;
+      }
       if (result.erro) {
         setStatus({
           type: "error",
@@ -269,15 +285,22 @@ export default function ArGenerator() {
         cidade: result.localidade || current.cidade,
       }));
       if (result.uf) {
-        await fetchCities(result.uf, citySetter);
+        await fetchCities(kind, result.uf, isCurrent);
       }
-      setStatus({ type: "info", message: "" });
     } catch {
-      setStatus({
-        type: "error",
-        message: "Não foi possível consultar o CEP. Tente novamente.",
-      });
+      if (isCurrent()) {
+        setStatus({
+          type: "error",
+          message: "Não foi possível consultar o CEP. Tente novamente.",
+        });
+      }
     }
+  }
+
+  function clearRecipient() {
+    startRequest("recipient");
+    setRecipient(EMPTY);
+    setRecipientCities([]);
   }
 
   function addRecord(event) {
@@ -324,8 +347,7 @@ export default function ArGenerator() {
       ...current,
       { ...cleanRecipient, remetente: cleanSender },
     ]);
-    setRecipient(EMPTY);
-    setRecipientCities([]);
+    clearRecipient();
     setStatus({ type: "success", message: "Destinatário incluído na lista." });
   }
 
@@ -364,8 +386,7 @@ export default function ArGenerator() {
       return;
     }
     setRecords([]);
-    setRecipient(EMPTY);
-    setRecipientCities([]);
+    clearRecipient();
     setIncludeSenderLabels(false);
     setConfirmClear(false);
     setStatus({ type: "info", message: "Lista de destinatários limpa." });
@@ -466,7 +487,7 @@ export default function ArGenerator() {
               icon="fa-undo"
               onClick={() => {
                 setSender(DEFAULT_SENDER);
-                fetchCities("SP", setSenderCities);
+                fetchCities("sender", "SP");
               }}
             >
               Restaurar remetente padrão

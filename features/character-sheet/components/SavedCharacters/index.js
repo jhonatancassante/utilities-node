@@ -26,7 +26,14 @@ function describe(summary) {
 }
 
 // "Meus personagens": lista dos personagens salvos na conta.
-function SavedCharacters({ saved, currentId, openingId, onOpen, onDelete }) {
+function SavedCharacters({
+  saved,
+  currentId,
+  openingId,
+  disabled,
+  onOpen,
+  onDelete,
+}) {
   const [confirmingId, setConfirmingId] = useState(null);
   const [deleteError, setDeleteError] = useState("");
 
@@ -119,10 +126,7 @@ function SavedCharacters({ saved, currentId, openingId, onOpen, onDelete }) {
                 </>
               ) : (
                 <>
-                  <Button
-                    onClick={() => onOpen(item.id)}
-                    disabled={openingId === item.id}
-                  >
+                  <Button onClick={() => onOpen(item.id)} disabled={disabled}>
                     {openingId === item.id ? "Abrindo..." : "Abrir"}
                   </Button>
                   <Button
