@@ -6,7 +6,7 @@ Este guia descreve como preparar, executar, testar e manter o utilities-node. Pa
 
 ### Requisitos e versões
 
-- **Node.js:** 24, definido em `.nvmrc` e exigido pelo campo `engines` do `package.json`. O workflow de testes e os workflows de lint leem a versão diretamente do `package.json`.
+- **Node.js:** 26, definido em `.nvmrc` e exigido pelo campo `engines` do `package.json`. O workflow de testes e os workflows de lint leem a versão diretamente do `package.json`.
 - **PostgreSQL:** imagem `postgres:19.0-alpine3.25`, container `postgres-dev`, porta `5432`.
 - **Mailcatcher:** container `mailcatcher-dev`, SMTP na porta `1025` e interface web na porta `1080`.
 - **Docker Compose**, Git e npm.
@@ -122,6 +122,7 @@ O Gerador de AR e Etiquetas consulta CEP pelo ViaCEP e listas de UFs e municípi
 | `npm run secrets:scan`              | Varre arquivos com ggshield                                                            |
 | `npm run secrets:history`           | Varre o histórico do repositório com ggshield                                          |
 | `npm run commit`                    | Abre o assistente Commitizen                                                           |
+| `npm run deps:update`               | Lista as dependências com versão nova e atualiza as escolhidas                         |
 
 ## Migrations
 
@@ -307,10 +308,10 @@ Os workflows em `.github/workflows/` são:
 | Workflow        | Arquivo         | Responsabilidade                                                |
 | --------------- | --------------- | --------------------------------------------------------------- |
 | Linting         | `linting.yaml`  | Prettier, ESLint e Commitlint                                   |
-| Automated Tests | `tests.yaml`    | Jest no Node.js 24, `next build` e pytest do serviço MarkItDown |
+| Automated Tests | `tests.yaml`    | Jest no Node.js 26, `next build` e pytest do serviço MarkItDown |
 | Gitleaks        | `gitleaks.yaml` | Varredura de segredos no histórico                              |
 
-As actions são fixadas pelo SHA do commit. As atualizações delas e das dependências npm, pip e Docker são manuais.
+As actions são fixadas pelo SHA do commit. As atualizações delas e das dependências npm, pip e Docker são manuais; para as do npm, veja [Atualização de dependências](#atualização-de-dependências).
 
 Antes de abrir um Pull Request, execute localmente:
 
@@ -319,6 +320,33 @@ npm run lint:prettier:check
 npm run lint:eslint:check
 npm test
 ```
+
+## Atualização de dependências
+
+```bash
+npm run deps:update
+```
+
+O script abre a lista do [npm-check-updates](https://github.com/raineorshine/npm-check-updates) para escolher o que atualizar e, no fim, pergunta se deve rodar o `npm install`. As versões ficam exatas, sem `^`. Depois:
+
+1. Atualize `next` e `eslint-config-next` juntos, na mesma versão.
+2. Separe em outro commit as que mudam o primeiro número da versão, para achar mais fácil o que quebrou.
+3. Rode `npm audit`, o lint, os testes e o `npm run build`.
+4. Envie `package.json` e `package-lock.json` no mesmo commit.
+
+Não use `npm audit fix --force`: ele pode trocar ferramentas por versões antigas.
+
+O que está travado de propósito, e quando rever:
+
+| Onde                             | Por quê                                                                                                                                                                  | Quando rever                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `.ncurc.cjs`                     | Esconde o `typescript`, porque o `typescript-eslint` (do `eslint-config-next`) só aceita versões antes da 6.1. O projeto não tem código TypeScript; quem usa é o ESLint. | Quando `npm view typescript-eslint peerDependencies.typescript` aceitar a 7                                                        |
+| `overrides` no `package.json`    | Força versões corrigidas de `glob` e `minimatch` (do Jest) e de `katex` (do `@eslint/markdown`), que tinham alertas de segurança.                                        | Ao atualizar o Jest ou o `@eslint/markdown`: remova, rode `npm install` e confira o `npm audit`                                    |
+| `allowScripts` no `package.json` | Bloqueia os scripts de instalação de `@parcel/watcher` e `unrs-resolver`, que já vêm com o binário pronto.                                                               | Quando o `npm install` avisar de outro pacote: libere com `npm install-scripts approve` ou bloqueie com `npm install-scripts deny` |
+
+Para mudar a versão do Node, altere `.nvmrc` e `engines` juntos e confira se a Vercel já a oferece.
+
+O `AGENTS.md` é gerado pelo `next dev`, com orientações para assistentes de IA. Se ele mudar depois de atualizar o Next, envie a mudança junto.
 
 ## Solução de problemas
 
