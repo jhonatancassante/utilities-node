@@ -38,38 +38,23 @@ export function validateRange({ pageInit, pageCount }) {
   return { ok: true, value: { pageInit: init, pageCount: count } };
 }
 
-/**
- * Acrescenta à lista os arquivos .pdf escolhidos, sem repetir nomes já
- * selecionados.
- *
- * @param {{ name: string }[]} current
- * @param {{ name: string }[]} incoming
- * @returns {{ ok: true, files: { name: string }[] } | { ok: false, error: string }}
- */
-export function addPdfFiles(current, incoming) {
-  const pdfs = Array.from(incoming).filter((file) =>
-    file.name.toLowerCase().endsWith(PDF_EXTENSION),
-  );
-
-  if (pdfs.length === 0) {
-    return { ok: false, error: "Por favor, selecione apenas arquivos .pdf." };
-  }
-
-  const knownNames = new Set(current.map((file) => file.name));
-  const added = pdfs.filter((file) => {
-    if (knownNames.has(file.name)) {
-      return false;
-    }
-    knownNames.add(file.name);
-    return true;
-  });
-
-  return { ok: true, files: [...current, ...added] };
-}
-
 /** Nome do PDF gerado a partir do original. */
 export function buildOutputName(fileName, pageInit, pageCount) {
   return `${pageCount}_pages_from_${pageInit}_${fileName}`;
+}
+
+// Nomes iguais no ZIP se sobrescreveriam, e o Windows não diferencia maiúsculas.
+function getUniqueName(name, usedNames) {
+  const base = name.slice(0, -PDF_EXTENSION.length);
+  const extension = name.slice(-PDF_EXTENSION.length);
+  let uniqueName = name;
+
+  for (let copy = 2; usedNames.has(uniqueName.toLowerCase()); copy++) {
+    uniqueName = `${base} (${copy})${extension}`;
+  }
+
+  usedNames.add(uniqueName.toLowerCase());
+  return uniqueName;
 }
 
 const pluralizePages = (count) =>
@@ -168,6 +153,7 @@ function describeShortfall(file, result, pageInit, pageCount) {
  */
 export async function splitPdfFiles(files, { pageInit, pageCount }, now) {
   const outputs = [];
+  const usedNames = new Set();
   const warnings = [];
 
   // Em sequência (e não em paralelo) para limitar o uso de memória com PDFs grandes.
@@ -184,7 +170,10 @@ export async function splitPdfFiles(files, { pageInit, pageCount }, now) {
 
     if (result.status === "extracted") {
       outputs.push({
-        name: buildOutputName(file.name, pageInit, result.extractedCount),
+        name: getUniqueName(
+          buildOutputName(file.name, pageInit, result.extractedCount),
+          usedNames,
+        ),
         bytes: result.bytes,
       });
     }

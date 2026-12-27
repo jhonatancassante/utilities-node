@@ -1,9 +1,5 @@
 import { PDFDocument } from "pdf-lib";
-import {
-  addPdfFiles,
-  mergePdfFiles,
-  sortPdfFiles,
-} from "@/features/pdf-merger/lib/pdf.js";
+import { mergePdfFiles, sortPdfFiles } from "@/features/pdf-merger/lib/pdf.js";
 
 async function createPdfFile(name, pageSizes) {
   const doc = await PDFDocument.create();
@@ -25,44 +21,6 @@ async function getPdfPageSizes(bytes) {
 }
 
 describe("features/pdf-merger/lib/pdf.js", () => {
-  describe(".addPdfFiles()", () => {
-    test("Aceita arquivos PDF com extensão em qualquer caixa", () => {
-      const result = addPdfFiles(
-        [],
-        [{ name: "a.PDF" }, { name: "b.txt" }, { name: "c.pdf" }],
-      );
-
-      expect(result.ok).toBe(true);
-      expect(result.files.map((file) => file.name)).toEqual(["a.PDF", "c.pdf"]);
-    });
-
-    test("Rejeita uma seleção sem arquivos PDF", () => {
-      expect(addPdfFiles([], [{ name: "arquivo.txt" }])).toEqual({
-        ok: false,
-        error: "Por favor, selecione apenas arquivos .pdf.",
-      });
-    });
-
-    test("Não adiciona novamente o mesmo arquivo", () => {
-      const current = [{ name: "arquivo.pdf", size: 100, lastModified: 10 }];
-      const result = addPdfFiles(current, [
-        { name: "arquivo.pdf", size: 100, lastModified: 10 },
-        { name: "outro.pdf", size: 200, lastModified: 10 },
-      ]);
-
-      expect(result.files).toHaveLength(2);
-    });
-
-    test("Permite arquivos diferentes com o mesmo nome", () => {
-      const result = addPdfFiles(
-        [{ name: "arquivo.pdf", size: 100, lastModified: 10 }],
-        [{ name: "arquivo.pdf", size: 200, lastModified: 10 }],
-      );
-
-      expect(result.files).toHaveLength(2);
-    });
-  });
-
   describe(".sortPdfFiles()", () => {
     test("Ordena nomes alfabeticamente com comparação numérica natural", () => {
       const files = [

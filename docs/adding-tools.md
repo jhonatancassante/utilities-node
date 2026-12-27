@@ -78,7 +78,7 @@ Sempre que possível, reutilize:
 - `@/components/StatusMessage` para mensagens de andamento, sucesso e erro. Por padrão elas somem sozinhas; use `type="inline-error"` para o que precisa continuar na tela, como um erro do arquivo enviado ou um serviço fora do ar.
 - `@/components/WarningList` para avisos em destaque amarelo com uma lista rolável de itens, usada quando a operação foi concluída, mas com ressalvas.
 - `@/components/HelpToggle` para a caixa informativa "Como funciona?".
-- `@/lib/client/files.js` para `getFormattedTimestamp` e `downloadBlob` (download de arquivos gerados no navegador).
+- `@/lib/client/files.js` para `getFormattedTimestamp`, `downloadBlob` (download de arquivos gerados no navegador) e `addPdfFiles` (seleção de arquivos PDF).
 
 Mantenha a lógica independente da interface quando isso facilitar os testes. Bibliotecas que dependem do navegador ou são pesadas devem ser carregadas sob demanda, por `import()`, dentro da função que as utiliza.
 

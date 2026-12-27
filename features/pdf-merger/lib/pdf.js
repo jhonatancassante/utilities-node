@@ -3,43 +3,6 @@
 // sob demanda, apenas quando a unificação é solicitada.
 import { getFormattedTimestamp } from "@/lib/client/files.js";
 
-const PDF_EXTENSION = ".pdf";
-
-/**
- * Acrescenta arquivos PDF à seleção, sem repetir o mesmo arquivo.
- * Arquivos diferentes podem ter o mesmo nome.
- *
- * @param {{ name: string, size?: number, lastModified?: number }[]} current
- * @param {{ name: string, size?: number, lastModified?: number }[]} incoming
- * @returns {{ ok: true, files: object[] } | { ok: false, error: string }}
- */
-export function addPdfFiles(current, incoming) {
-  const pdfs = Array.from(incoming).filter((file) =>
-    file.name.toLowerCase().endsWith(PDF_EXTENSION),
-  );
-
-  if (pdfs.length === 0) {
-    return {
-      ok: false,
-      error: "Por favor, selecione apenas arquivos .pdf.",
-    };
-  }
-
-  const getFileKey = (file) =>
-    [file.name, file.size ?? "", file.lastModified ?? ""].join("::");
-  const knownFiles = new Set(current.map(getFileKey));
-  const added = pdfs.filter((file) => {
-    const key = getFileKey(file);
-    if (knownFiles.has(key)) {
-      return false;
-    }
-    knownFiles.add(key);
-    return true;
-  });
-
-  return { ok: true, files: [...current, ...added] };
-}
-
 /**
  * Ordena os arquivos alfabeticamente, considerando sequências numéricas.
  *
