@@ -167,6 +167,19 @@ export class MethodNotAllowedError extends ApplicationError {
   }
 }
 
+export class PayloadTooLargeError extends ApplicationError {
+  isPublic = true;
+
+  constructor() {
+    super({
+      name: "PayloadTooLargeError",
+      statusCode: 413,
+      message: "O conteúdo enviado é grande demais.",
+      action: "Envie no máximo 3 MB por requisição.",
+    });
+  }
+}
+
 export class QuotaExceededError extends ApplicationError {
   isPublic = true;
 

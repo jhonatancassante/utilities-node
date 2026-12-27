@@ -1,7 +1,9 @@
+import { version as uuidVersion } from "uuid";
+
 import { makeCharacterContent } from "@/tests/fixtures/character.js";
 import database from "@/infra/database.js";
 import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -55,20 +57,55 @@ describe("POST /api/v1/characters", () => {
       expect(response.status).toBe(201);
       const body = await response.json();
 
-      expect(body).toMatchObject({
+      expect(body).toEqual({
+        id: body.id,
         name: "Aelindra",
         schema_version: 1,
-        summary: { name: "  Aelindra  ", level: 1 },
+        summary: body.content.summary,
+        content: body.content,
+        created_at: body.created_at,
+        updated_at: body.updated_at,
       });
+      expect(body.summary).toMatchObject({ name: "  Aelindra  ", level: 1 });
       expect(body.content.format).toBe("tormenta20-character");
-      expect(body).not.toHaveProperty("user_id");
-      expect(body).not.toHaveProperty("deleted_at");
+      expect(uuidVersion(body.id)).toBe(4);
+      expect(Date.parse(body.created_at)).not.toBeNaN();
+      expect(Date.parse(body.updated_at)).not.toBeNaN();
 
       const row = await database.query({
-        text: "SELECT user_id, deleted_at FROM characters WHERE id = $1;",
+        text: `
+          SELECT
+            user_id,
+            name,
+            deleted_at
+          FROM
+            characters
+          WHERE
+            id = $1
+        ;`,
         values: [body.id],
       });
-      expect(row.rows[0]).toEqual({ user_id: logged.id, deleted_at: null });
+      expect(row.rows[0]).toEqual({
+        user_id: logged.id,
+        name: "Aelindra",
+        deleted_at: null,
+      });
+    });
+
+    test("Com caractere nulo na ficha", async () => {
+      const { cookie } = await createLoggedUser();
+      const content = makeCharacterContent({ name: "Aelindra" });
+      content.draft.gender = "A\u0000";
+
+      const response = await post(cookie, { content });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "Os dados enviados contêm caracteres inválidos.",
+        action: "Remova os caracteres especiais e tente novamente.",
+        status_code: 400,
+      });
     });
 
     test("Com `sources` e `summary` adulterados, recalcula os dois", async () => {

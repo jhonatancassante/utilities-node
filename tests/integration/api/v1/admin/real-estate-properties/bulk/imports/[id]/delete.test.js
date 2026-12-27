@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
@@ -18,7 +18,14 @@ async function createImport(user) {
 
 async function countImports(id) {
   const result = await database.query({
-    text: "SELECT id FROM real_estate_property_imports WHERE id = $1;",
+    text: `
+      SELECT
+        id
+      FROM
+        real_estate_property_imports
+      WHERE
+        id = $1
+    ;`,
     values: [id],
   });
   return result.rowCount;
@@ -96,11 +103,21 @@ describe("DELETE /api/v1/admin/real-estate-properties/bulk/imports/[id]", () => 
         },
       );
       expect(response.status).toBe(200);
-      expect(await response.json()).toEqual({ cancelled: true });
+      expect(await response.json()).toEqual({
+        id: importSession.id,
+        cancelled: true,
+      });
 
       expect(await countImports(importSession.id)).toBe(0);
       const chunks = await database.query({
-        text: "SELECT chunk_index FROM real_estate_property_import_chunks WHERE import_id = $1;",
+        text: `
+          SELECT
+            chunk_index
+          FROM
+            real_estate_property_import_chunks
+          WHERE
+            import_id = $1
+        ;`,
         values: [importSession.id],
       });
       expect(chunks.rowCount).toBe(0);

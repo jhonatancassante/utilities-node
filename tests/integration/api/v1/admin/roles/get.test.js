@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import { ACTIVE_USER_FEATURES, DEFAULT_ROLE_ID } from "@/configs/features.js";
 import database from "@/infra/database.js";
 import feature from "@/models/feature.js";
@@ -81,7 +81,15 @@ describe("GET /api/v1/admin/roles", () => {
       );
       // Uma privilegiada oculta ficaria fora do Administrador geral.
       const privileged = await database.query(
-        "SELECT name FROM features WHERE is_privileged AND deleted_at IS NULL;",
+        `
+          SELECT
+            name
+          FROM
+            features
+          WHERE
+            is_privileged
+            AND deleted_at IS NULL
+        ;`,
       );
       expect(generalAdmin.features).toEqual(
         expect.arrayContaining(privileged.rows.map((item) => item.name)),

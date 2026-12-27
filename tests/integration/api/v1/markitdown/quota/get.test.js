@@ -4,7 +4,7 @@ import {
   SUPPORTED_EXTENSIONS,
   getMonthlyQuotaBytes,
 } from "@/configs/markitdown.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 
 const FEATURE = "create:markdown_conversion";
 
@@ -15,7 +15,10 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await database.query("DELETE FROM markitdown_monthly_usage;");
+  await database.query(`
+    DELETE FROM
+      markitdown_monthly_usage
+  ;`);
 });
 
 const url = () => `${orchestrator.API_URL}/markitdown/quota`;
@@ -115,12 +118,14 @@ describe("GET /api/v1/markitdown/quota", () => {
 
       await database.query({
         text: `
-          INSERT INTO markitdown_monthly_usage (month, bytes_used, files_count)
-          VALUES (
-            date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date,
-            $1,
-            3
-          )
+          INSERT INTO
+            markitdown_monthly_usage (month, bytes_used, files_count)
+          VALUES
+            (
+              date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date,
+              $1,
+              3
+            )
         ;`,
         values: [limit - 1000],
       });
@@ -144,12 +149,14 @@ describe("GET /api/v1/markitdown/quota", () => {
 
       await database.query({
         text: `
-          INSERT INTO markitdown_monthly_usage (month, bytes_used, files_count)
-          VALUES (
-            date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date,
-            $1,
-            8
-          )
+          INSERT INTO
+            markitdown_monthly_usage (month, bytes_used, files_count)
+          VALUES
+            (
+              date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date,
+              $1,
+              8
+            )
         ;`,
         values: [getMonthlyQuotaBytes()],
       });

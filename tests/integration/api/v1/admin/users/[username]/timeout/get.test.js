@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import { ADMIN_ROLE_ID } from "@/configs/features.js";
 
 beforeAll(async () => {

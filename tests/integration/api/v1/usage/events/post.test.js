@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 
 beforeAll(async () => {
@@ -17,7 +17,16 @@ async function postEvent(body) {
 
 async function getTotal(kind, slug) {
   const result = await database.query({
-    text: "SELECT SUM(total)::int AS total, COUNT(*)::int AS rows FROM usage_daily_counts WHERE kind = $1 AND slug = $2;",
+    text: `
+      SELECT
+        SUM(total)::int AS total,
+        COUNT(*)::int AS rows
+      FROM
+        usage_daily_counts
+      WHERE
+        kind = $1
+        AND slug = $2
+    ;`,
     values: [kind, slug],
   });
   return result.rows[0];

@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
 beforeAll(async () => {
@@ -109,13 +109,23 @@ describe("PATCH /api/v1/admin/real-estate-properties/[id]", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
-        id: record.id,
+      expect(responseBody).toEqual({
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
+        owner_name: "Novo proprietário",
+        built_area: "125.75",
+        updated_at: responseBody.updated_at,
+      });
+      expect(responseBody.updated_at > record.updated_at.toISOString()).toBe(
+        true,
+      );
+
+      const stored = await realEstateProperty.findOneById(record.id);
+      expect(stored).toMatchObject({
         owner_name: "Novo proprietário",
         built_area: "125.75",
         land_area: "250.50",
       });
-      expect(responseBody).not.toHaveProperty("deleted_at");
     });
 
     test("Limpando a fração ideal, que volta a ser a área do terreno", async () => {

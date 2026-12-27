@@ -85,17 +85,36 @@ describe("POST /api/v1/certificates/calculate", () => {
         year: 2026,
       });
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
         year: 2026,
         physical_property_id: 987654,
+        physical_registration: "001.002.003",
+        owner_name: "Proprietário de teste",
         // Sem compromissário, vale o nome do proprietário.
         promissory_buyer: "Proprietário de teste",
+        property_street: "Rua de Teste",
+        property_number: null,
+        property_neighborhood: "Centro",
+        property_block: null,
+        property_lots: null,
+        property_complement: null,
+        owner_rg: null,
+        land_area: 250,
+        built_area: 100,
         land_value: 50000,
         building_value: 120000,
         total_value: 170000,
       });
 
-      const issued = await database.query("SELECT id FROM certificates;");
+      const issued = await database.query(`
+        SELECT
+          id
+        FROM
+          certificates
+      ;`);
       expect(issued.rowCount).toBe(0);
     });
 
@@ -128,6 +147,49 @@ describe("POST /api/v1/certificates/calculate", () => {
         is_updated: false,
       });
       expect(annual.status).toBe(404);
+    });
+
+    test("Com o lançamento anual do exercício ou, sem ele, o do ano corrente", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:certificate",
+      ]);
+      const currentYear = Number(
+        new Intl.DateTimeFormat("en-US", {
+          timeZone: "America/Sao_Paulo",
+          year: "numeric",
+        }).format(new Date()),
+      );
+      const createAnnualProperty = (year, landArea) =>
+        realEstateProperty.create({
+          year,
+          annual: true,
+          physical_property_id: 987655,
+          physical_registration: "001.002.004",
+          ctm: "01.002.003.0002",
+          ctm_count: 1,
+          grouping: "I",
+          land_area: landArea,
+          property_neighborhood: "Centro",
+          owner_name: "Proprietário de teste",
+          land_sector: "1",
+          property_street: "Rua de Teste",
+        });
+      const calculateAnnual = async () => {
+        const response = await calculate(session.token, {
+          physical_property_id: 987655,
+          year: 2024,
+          is_updated: false,
+        });
+        expect(response.status).toBe(200);
+        return response.json();
+      };
+      await assessedValue.create({ year: 2024, sector_1: 100 });
+
+      await createAnnualProperty(currentYear, 300);
+      expect((await calculateAnnual()).land_value).toBe(30000);
+
+      await createAnnualProperty(2024, 200);
+      expect((await calculateAnnual()).land_value).toBe(20000);
     });
 
     test("Com corpo que não é um objeto", async () => {

@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
 beforeAll(async () => {
@@ -89,11 +89,11 @@ describe("GET /api/v1/admin/real-estate-properties/[id]", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
-        id: record.id,
+      expect(responseBody).toEqual({
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
         physical_registration: "001.002.003",
       });
-      expect(responseBody).not.toHaveProperty("deleted_at");
     });
 
     test("Com ID inexistente", async () => {

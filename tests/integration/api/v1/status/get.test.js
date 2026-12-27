@@ -1,6 +1,6 @@
 import { jest } from "@jest/globals";
 
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import session from "@/models/session.js";
 

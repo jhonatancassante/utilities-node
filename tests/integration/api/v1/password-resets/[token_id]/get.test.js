@@ -30,7 +30,7 @@ describe("GET /api/v1/password-resets/[token_id]", () => {
       expect(response.status).toBe(200);
 
       expect(await response.json()).toEqual({
-        expires_at: expect.any(String),
+        expires_at: token.expires_at.toISOString(),
       });
     });
 

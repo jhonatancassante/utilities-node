@@ -50,7 +50,7 @@ async function cleanServices() {
       );
       killTree(stop, "SIGKILL");
       finish();
-    }, 60000);
+    }, 60 * 1000); // 1 minuto
 
     stop.on("exit", (code) => {
       if (code === 0) {

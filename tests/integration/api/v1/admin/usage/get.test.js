@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 
 beforeAll(async () => {
@@ -25,30 +25,66 @@ async function getUsage(query, session) {
 
 async function createUsage() {
   await database.query(`
-    INSERT INTO usage_daily_counts (day, kind, slug, total) VALUES
+    INSERT INTO
+      usage_daily_counts (day, kind, slug, total)
+    VALUES
       (${TODAY}, 'tool', 'qr-code', 7),
       (${TODAY}, 'tool', 'pdf-merger', 3),
       (${TODAY} - 1, 'tool', 'qr-code', 2),
       (${TODAY} - 10, 'entertainment', 'mtg-adventure-creator', 4),
       (${TODAY} - 60, 'tool', 'qr-code', 50)
-  `);
+  ;`);
 }
 
 async function createCertificate(userId, protocolNumber, createdAt = "now()") {
   await database.query({
     text: `
-      INSERT INTO certificates (
-        protocol_number, protocol_year, applicant_name, purpose,
-        physical_property_id, physical_registration, owner_name, promissory_buyer,
-        property_street, property_number, property_neighborhood,
-        land_area, built_area, land_value, building_value, total_value,
-        issuer_name, issuer_position, user_id, created_at
-      )
-      VALUES (
-        $1, 2026, 'Requerente de teste', 'Valor venal',
-        1, '001.001', 'Proprietário', 'Compromissário', 'Rua de Teste', 1, 'Centro',
-        100, 50, 1000, 1000, 2000, 'Emissor', 'Cargo', $2, ${createdAt}
-      )
+      INSERT INTO
+        certificates (
+          protocol_number,
+          protocol_year,
+          applicant_name,
+          purpose,
+          physical_property_id,
+          physical_registration,
+          owner_name,
+          promissory_buyer,
+          property_street,
+          property_number,
+          property_neighborhood,
+          land_area,
+          built_area,
+          land_value,
+          building_value,
+          total_value,
+          issuer_name,
+          issuer_position,
+          user_id,
+          created_at
+        )
+      VALUES
+        (
+          $1,
+          2026,
+          'Requerente de teste',
+          'Valor venal',
+          1,
+          '001.001',
+          'Proprietário',
+          'Compromissário',
+          'Rua de Teste',
+          1,
+          'Centro',
+          100,
+          50,
+          1000,
+          1000,
+          2000,
+          'Emissor',
+          'Cargo',
+          $2,
+          ${createdAt}
+        )
     ;`,
     values: [protocolNumber, userId],
   });
@@ -121,11 +157,31 @@ describe("GET /api/v1/admin/usage", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
+      const emptyMonths = Array.from({ length: 12 }, () => ({
+        month: expect.stringMatching(/^\d{4}-\d{2}$/),
+        total: 0,
+      }));
+
+      expect(responseBody).toEqual({
         period_days: 30,
         kind: null,
         slug: null,
         total: 0,
+        by_item: responseBody.by_item,
+        by_day: responseBody.by_day,
+        usage_by_month: emptyMonths,
+        certificates: {
+          current_month: 0,
+          period_total: 0,
+          by_month: emptyMonths,
+        },
+        users: responseBody.users,
+        pocket: { cards_total: 0, users_total: 0 },
+        characters: {
+          current_month: 0,
+          period_total: 0,
+          by_month: emptyMonths,
+        },
       });
       expect(responseBody.by_day).toHaveLength(30);
       expect(sumTotals(responseBody.by_day)).toBe(0);
@@ -188,20 +244,43 @@ describe("GET /api/v1/admin/usage", () => {
         `${currentMonth} - interval '18 months'`,
       );
       await createCertificate(user.id, 5);
-      await database.query(
-        "UPDATE certificates SET deleted_at = now() WHERE protocol_number = 5;",
-      );
+      await database.query(`
+        UPDATE
+          certificates
+        SET
+          deleted_at = now()
+        WHERE
+          protocol_number = 5
+      ;`);
       await database.query({
-        text: "INSERT INTO user_pocket_cards (user_id, card_id) VALUES ($1, 'T1-001'), ($1, 'T1-002');",
+        text: `
+          INSERT INTO
+            user_pocket_cards (user_id, card_id)
+          VALUES
+            ($1, 'T1-001'),
+            ($1, 'T1-002')
+        ;`,
         values: [user.id],
       });
       await database.query({
-        text: "UPDATE users SET created_at = now() - interval '40 days' WHERE id = $1;",
+        text: `
+          UPDATE
+            users
+          SET
+            created_at = now() - interval '40 days'
+          WHERE
+            id = $1
+        ;`,
         values: [(await orchestrator.createUser()).id],
       });
-      const users = await database.query(
-        "SELECT COUNT(*)::int AS total FROM users WHERE deleted_at IS NULL;",
-      );
+      const users = await database.query(`
+        SELECT
+          COUNT(*)::int AS total
+        FROM
+          users
+        WHERE
+          deleted_at IS NULL
+      ;`);
       const usersTotal = users.rows[0].total;
 
       const response = await getUsage("", session);
@@ -229,11 +308,13 @@ describe("GET /api/v1/admin/usage", () => {
         "read:usage",
       ]);
       await database.query(`
-        INSERT INTO character_daily_counts (day, total) VALUES
+        INSERT INTO
+          character_daily_counts (day, total)
+        VALUES
           (${TODAY}, 3),
           (date_trunc('month', ${TODAY}) - interval '2 months', 5),
           (date_trunc('month', ${TODAY}) - interval '2 years', 9)
-      `);
+      ;`);
 
       const response = await getUsage("", session);
       expect(response.status).toBe(200);

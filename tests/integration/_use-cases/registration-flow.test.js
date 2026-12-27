@@ -1,8 +1,8 @@
-import webserver from "@/infra/webserver";
-import activation from "@/models/activation";
-import user from "@/models/user";
+import webserver from "@/infra/webserver.js";
+import activation from "@/models/activation.js";
+import user from "@/models/user.js";
 import orchestrator from "@/tests/orchestrator.js";
-import { ACTIVE_USER_FEATURES } from "@/models/activation.js";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -59,7 +59,7 @@ describe("POST /api/v1/users", () => {
 
       activationTokenId = orchestrator.extractUUID(lastEmail.text);
       expect(lastEmail.text).toContain(
-        `${webserver.origin}/cadastro/ativar/${activationTokenId}`,
+        `${webserver.origin}/signup/activate/${activationTokenId}`,
       );
 
       const activationTokenObject =

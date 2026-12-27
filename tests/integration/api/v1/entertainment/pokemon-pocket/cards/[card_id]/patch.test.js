@@ -1,4 +1,5 @@
 import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.js";
 import user from "@/models/user.js";
 
 beforeAll(async () => {
@@ -19,6 +20,21 @@ function patchCard(cardId, sessionToken, body) {
     },
     body: JSON.stringify(body),
   });
+}
+
+async function findCollectedIds(userId) {
+  const results = await database.query({
+    text: `
+      SELECT
+        card_id
+      FROM
+        user_pocket_cards
+      WHERE
+        user_id = $1
+    ;`,
+    values: [userId],
+  });
+  return results.rows.map((row) => row.card_id);
 }
 
 describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
@@ -64,17 +80,23 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
     });
 
     test("Marcando e desmarcando uma carta", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([]);
+      const { user: createdUser, session } =
+        await orchestrator.createUserWithFeatures([]);
 
       const marked = await patchCard("T1-003", session.token, {
         collected: true,
       });
       expect(marked.status).toBe(200);
-      expect(await marked.json()).toEqual({
+
+      const markedBody = await marked.json();
+
+      expect(markedBody).toEqual({
         id: "T1-003",
         collected: true,
-        collected_at: expect.any(String),
+        collected_at: markedBody.collected_at,
       });
+      expect(Date.parse(markedBody.collected_at)).not.toBeNaN();
+      expect(await findCollectedIds(createdUser.id)).toEqual(["T1-003"]);
 
       const unmarked = await patchCard("T1-003", session.token, {
         collected: false,
@@ -85,6 +107,7 @@ describe("PATCH /api/v1/entertainment/pokemon-pocket/cards/[card_id]", () => {
         collected: false,
         collected_at: null,
       });
+      expect(await findCollectedIds(createdUser.id)).toEqual([]);
     });
 
     test("Marcando a mesma carta duas vezes", async () => {

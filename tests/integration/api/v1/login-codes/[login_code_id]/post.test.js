@@ -79,6 +79,9 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
         updated_at: responseBody.updated_at,
       });
       expect(uuidVersion(responseBody.id)).toBe(4);
+      expect(Date.parse(responseBody.expires_at)).not.toBeNaN();
+      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
+      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
 
       const lifetime =
         new Date(responseBody.expires_at) - new Date(responseBody.created_at);
@@ -122,7 +125,14 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
     test("Com o código vencido", async () => {
       const { id, code } = await createLoginCode();
       await database.query({
-        text: "UPDATE login_codes SET expires_at = NOW() WHERE id = $1;",
+        text: `
+          UPDATE
+            login_codes
+          SET
+            expires_at = NOW()
+          WHERE
+            id = $1
+        ;`,
         values: [id],
       });
 
@@ -168,7 +178,14 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
     test("Com a conta banida depois do envio", async () => {
       const { createdUser, id, code } = await createLoginCode();
       await database.query({
-        text: "UPDATE users SET banned_at = NOW() WHERE id = $1;",
+        text: `
+          UPDATE
+            users
+          SET
+            banned_at = NOW()
+          WHERE
+            id = $1
+        ;`,
         values: [createdUser.id],
       });
 

@@ -1,4 +1,6 @@
-import orchestrator from "tests/orchestrator.js";
+import { version as uuidVersion } from "uuid";
+
+import orchestrator from "@/tests/orchestrator.js";
 import role from "@/models/role.js";
 
 beforeAll(async () => {
@@ -83,16 +85,26 @@ describe("POST /api/v1/admin/roles", () => {
       const responseBody = await response.json();
 
       expect(responseBody).toEqual({
-        id: expect.any(String),
+        id: responseBody.id,
         name: "Suporte",
         description: "Atende os usuários.",
         features: ["read:usage", "read:user:others"],
-        created_at: expect.any(String),
-        updated_at: expect.any(String),
+        created_at: responseBody.created_at,
+        updated_at: responseBody.updated_at,
       });
-      expect((await role.findAll()).map((item) => item.id)).toContain(
-        responseBody.id,
+
+      expect(uuidVersion(responseBody.id)).toBe(4);
+      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
+      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
+
+      const roleInDatabase = (await role.findAll()).find(
+        (item) => item.id === responseBody.id,
       );
+      expect(roleInDatabase).toMatchObject({
+        name: "Suporte",
+        description: "Atende os usuários.",
+        features: ["read:usage", "read:user:others"],
+      });
     });
 
     test("Com um nome já usado, sem diferenciar maiúsculas", async () => {

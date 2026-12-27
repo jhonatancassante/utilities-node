@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 
 beforeAll(async () => {
@@ -8,9 +8,13 @@ beforeAll(async () => {
 });
 
 async function getTotal() {
-  const result = await database.query(
-    "SELECT COALESCE(SUM(total), 0)::int AS total, COUNT(*)::int AS rows FROM character_daily_counts;",
-  );
+  const result = await database.query(`
+    SELECT
+      COALESCE(SUM(total), 0)::int AS total,
+      COUNT(*)::int AS rows
+    FROM
+      character_daily_counts
+  ;`);
   return result.rows[0];
 }
 

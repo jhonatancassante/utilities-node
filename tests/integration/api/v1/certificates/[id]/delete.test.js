@@ -1,4 +1,5 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.js";
 import certificate from "@/models/certificate.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
@@ -102,9 +103,34 @@ describe("DELETE /api/v1/certificates/[id]", () => {
         headers: { Cookie: `session_id=${session.token}` },
       });
       expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
+        updated_at: responseBody.updated_at,
+      });
+      expect(responseBody.updated_at > record.updated_at.toISOString()).toBe(
+        true,
+      );
+
       await expect(certificate.findOneById(record.id)).rejects.toThrow(
         "A certidão informada não foi encontrada.",
       );
+
+      const result = await database.query({
+        text: `
+          SELECT
+            deleted_at
+          FROM
+            certificates
+          WHERE
+            id = $1
+        ;`,
+        values: [record.id],
+      });
+      expect(result.rows).toEqual([{ deleted_at: expect.any(Date) }]);
     });
 
     test("Com uma certidão já excluída", async () => {

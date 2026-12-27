@@ -1,4 +1,5 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.js";
 import certificate from "@/models/certificate.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
@@ -93,10 +94,53 @@ describe("GET /api/v1/certificates", () => {
         headers: { Cookie: `session_id=${session.token}` },
       });
       expect(response.status).toBe(200);
-      const body = await response.json();
-      expect(body).toMatchObject({ total: 1, page: 1, years: [2026] });
-      expect(body.records[0].id).toBe(record.id);
-      expect(body.records[0]).not.toHaveProperty("deleted_at");
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        total: 1,
+        page: 1,
+        years: [2026],
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        records: [
+          JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
+        ],
+      });
+    });
+
+    test("Com uma certidão cujo emissor não tem mais conta", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "read:certificate",
+      ]);
+      const issuer = await orchestrator.createUser();
+      const record = await createCertificate(
+        { applicant_name: "Requerente sem emissor" },
+        issuer.id,
+      );
+      await database.query({
+        text: `
+          DELETE FROM
+            users
+          WHERE
+            id = $1
+        ;`,
+        values: [issuer.id],
+      });
+
+      const response = await fetch(
+        `${collectionEndpoint()}?search=sem emissor`,
+        { headers: { Cookie: `session_id=${session.token}` } },
+      );
+      expect(response.status).toBe(200);
+
+      const responseBody = await response.json();
+
+      expect(responseBody.records).toHaveLength(1);
+      expect(responseBody.records[0]).toMatchObject({
+        id: record.id,
+        user_id: null,
+        issuer_name: record.issuer_name,
+      });
     });
 
     test("Com busca ignorando acentos e sem tratar `%` como curinga", async () => {

@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import user from "@/models/user.js";
 
 beforeAll(async () => {
@@ -79,11 +79,23 @@ describe("DELETE /api/v1/admin/users/[username]/photo", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
+      expect(responseBody).toEqual({
         id: targetUser.id,
         username: targetUser.username,
+        name: targetUser.name,
+        email: targetUser.email,
+        features: ["read:activation_token"],
+        standalone_features: ["read:activation_token"],
+        role: null,
+        privileged_features: [],
+        banned_at: null,
+        timeout_until: null,
+        created_at: targetUser.created_at.toISOString(),
+        updated_at: responseBody.updated_at,
       });
-      expect(responseBody).not.toHaveProperty("profile_photo_url");
+      expect(
+        responseBody.updated_at > targetUser.updated_at.toISOString(),
+      ).toBe(true);
       expect(
         (await user.findOneById(targetUser.id)).profile_photo_url,
       ).toBeNull();

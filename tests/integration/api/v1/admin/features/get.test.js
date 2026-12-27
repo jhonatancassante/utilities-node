@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
 
 beforeAll(async () => {

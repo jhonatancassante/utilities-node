@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import {
   ADMIN_ROLE_ID,
   DEFAULT_ROLE_ID,
@@ -237,8 +237,23 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
         ],
       };
 
-      expect(responseBody).toMatchObject(expectedUser);
-      expect(responseBody).not.toHaveProperty("password");
+      expect(responseBody).toEqual({
+        ...expectedUser,
+        standalone_features: expectedUser.features,
+        role: null,
+        privileged_features: responseBody.privileged_features,
+        banned_at: null,
+        timeout_until: null,
+        created_at: targetUser.created_at.toISOString(),
+        updated_at: responseBody.updated_at,
+      });
+      expect(responseBody.privileged_features.toSorted()).toEqual([
+        "read:status:all",
+        "update:user:others",
+      ]);
+      expect(
+        responseBody.updated_at > targetUser.updated_at.toISOString(),
+      ).toBe(true);
 
       const updatedUser = await user.findOneById(targetUser.id);
       expect(updatedUser).toMatchObject(expectedUser);

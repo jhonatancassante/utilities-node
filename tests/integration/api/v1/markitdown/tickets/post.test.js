@@ -3,7 +3,7 @@ import {
   SUPPORTED_EXTENSIONS,
   getMonthlyQuotaBytes,
 } from "@/configs/markitdown.js";
-import orchestrator from "@/tests/orchestrator";
+import orchestrator from "@/tests/orchestrator.js";
 
 const MEGABYTE = 1024 * 1024;
 const FEATURE = "create:markdown_conversion";
@@ -15,7 +15,10 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await database.query("DELETE FROM markitdown_monthly_usage;");
+  await database.query(`
+    DELETE FROM
+      markitdown_monthly_usage
+  ;`);
 });
 
 // O servidor (`next dev`) pode assinar com outro segredo que o do processo do
@@ -42,13 +45,17 @@ function post(session, body) {
 async function setUsedBytes(bytes) {
   await database.query({
     text: `
-      INSERT INTO markitdown_monthly_usage (month, bytes_used, files_count)
-      VALUES (
-        date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date,
-        $1,
-        1
-      )
-      ON CONFLICT (month) DO UPDATE SET bytes_used = $1
+      INSERT INTO
+        markitdown_monthly_usage (month, bytes_used, files_count)
+      VALUES
+        (
+          date_trunc('month', now() AT TIME ZONE 'America/Sao_Paulo')::date,
+          $1,
+          1
+        )
+      ON CONFLICT (month) DO UPDATE
+      SET
+        bytes_used = $1
     ;`,
     values: [bytes],
   });
@@ -166,7 +173,12 @@ describe("POST /api/v1/markitdown/tickets", () => {
       });
 
       const quota = await database.query(
-        "SELECT count(*) FROM markitdown_monthly_usage;",
+        `
+          SELECT
+            count(*)
+          FROM
+            markitdown_monthly_usage
+        ;`,
       );
 
       expect(quota.rows[0].count).toBe("0");
@@ -272,7 +284,12 @@ describe("POST /api/v1/markitdown/tickets", () => {
       const { session } = await orchestrator.createUserWithFeatures([FEATURE]);
       await setUsedBytes(getMonthlyQuotaBytes());
       await database.query(
-        "UPDATE markitdown_monthly_usage SET month = month - interval '1 month';",
+        `
+          UPDATE
+            markitdown_monthly_usage
+          SET
+            month = month - interval '1 month'
+        ;`,
       );
 
       const response = await post(session, {

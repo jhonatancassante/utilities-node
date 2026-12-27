@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import assessedValue from "@/models/assessed-value.js";
 
 beforeAll(async () => {
@@ -75,15 +75,12 @@ describe("GET /api/v1/admin/assessed-values", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody.map((item) => item.id)).toEqual([newer.id, older.id]);
-      expect(responseBody[0]).toMatchObject({
-        year: 2026,
-        decree: "12345",
-        sector_1: "123.45",
-        created_at: newer.created_at.toISOString(),
-        updated_at: newer.updated_at.toISOString(),
-      });
-      expect(responseBody[0]).not.toHaveProperty("deleted_at");
+      expect(responseBody).toEqual(
+        // Os registros como saem no JSON, sem o campo interno `deleted_at`.
+        [newer, older].map((record) =>
+          JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
+        ),
+      );
     });
   });
 });

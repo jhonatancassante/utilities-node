@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import position from "@/models/position.js";
 
@@ -79,11 +79,21 @@ describe("DELETE /api/v1/admin/positions/[id]", () => {
         id: record.id,
         name: "Analista",
         created_at: record.created_at.toISOString(),
-        updated_at: expect.any(String),
+        updated_at: responseBody.updated_at,
       });
+      expect(responseBody.updated_at > record.updated_at.toISOString()).toBe(
+        true,
+      );
 
       const result = await database.query({
-        text: "SELECT deleted_at FROM positions WHERE id = $1;",
+        text: `
+          SELECT
+            deleted_at
+          FROM
+            positions
+          WHERE
+            id = $1
+        ;`,
         values: [record.id],
       });
       expect(result.rows).toEqual([{ deleted_at: expect.any(Date) }]);

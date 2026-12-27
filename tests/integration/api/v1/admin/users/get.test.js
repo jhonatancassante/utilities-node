@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import user from "@/models/user.js";
 
@@ -117,7 +117,14 @@ describe("GET /api/v1/admin/users", () => {
       const { session, user: administrator } =
         await orchestrator.createUserWithFeatures(["read:user:others"]);
       await database.query(
-        "UPDATE features SET is_privileged = true WHERE name = 'read:user:others';",
+        `
+          UPDATE
+            features
+          SET
+            is_privileged = TRUE
+          WHERE
+            name = 'read:user:others'
+        ;`,
       );
 
       const response = await fetch(
@@ -175,7 +182,12 @@ describe("GET /api/v1/admin/users", () => {
         await orchestrator.createUser({ username: `listAllUser${index}` });
       }
       const expectedTotal = (
-        await database.query("SELECT COUNT(*)::int AS total FROM users;")
+        await database.query(`
+          SELECT
+            COUNT(*)::int AS total
+          FROM
+            users
+        ;`)
       ).rows[0].total;
 
       const response = await fetch(

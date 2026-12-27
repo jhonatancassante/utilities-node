@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 
@@ -112,7 +112,16 @@ describe("POST /api/v1/admin/real-estate-properties/bulk/imports/[id]/chunks", (
       });
 
       const chunks = await database.query({
-        text: "SELECT chunk_index, records, record_count FROM real_estate_property_import_chunks WHERE import_id = $1;",
+        text: `
+          SELECT
+            chunk_index,
+            records,
+            record_count
+          FROM
+            real_estate_property_import_chunks
+          WHERE
+            import_id = $1
+        ;`,
         values: [importSession.id],
       });
       expect(chunks.rows).toEqual([
@@ -219,7 +228,14 @@ describe("POST /api/v1/admin/real-estate-properties/bulk/imports/[id]/chunks", (
       ]);
       const importSession = await createImport(user);
       await database.query({
-        text: "UPDATE real_estate_property_imports SET expires_at = now() - interval '1 minute' WHERE id = $1;",
+        text: `
+          UPDATE
+            real_estate_property_imports
+          SET
+            expires_at = now() - interval '1 minute'
+          WHERE
+            id = $1
+        ;`,
         values: [importSession.id],
       });
 

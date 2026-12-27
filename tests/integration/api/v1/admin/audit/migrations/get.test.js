@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 
 beforeAll(async () => {
@@ -55,7 +55,17 @@ describe("GET /api/v1/admin/audit/migrations", () => {
         "read:audit",
       ]);
       const expectedMigrations = await database.query(
-        "SELECT id, name, run_on AT TIME ZONE 'UTC' AS run_on FROM pgmigrations ORDER BY run_on DESC, id DESC;",
+        `
+          SELECT
+            id,
+            name,
+            run_on AT TIME ZONE 'UTC' AS run_on
+          FROM
+            pgmigrations
+          ORDER BY
+            run_on DESC,
+            id DESC
+        ;`,
       );
 
       const response = await fetch(

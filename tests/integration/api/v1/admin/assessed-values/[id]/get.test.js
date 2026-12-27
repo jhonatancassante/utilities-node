@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import assessedValue from "@/models/assessed-value.js";
 
 beforeAll(async () => {
@@ -75,13 +75,13 @@ describe("GET /api/v1/admin/assessed-values/[id]", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({
-        id: record.id,
+      expect(responseBody).toEqual({
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
         year: 2028,
         decree: "98765",
         sector_1: "100.00",
       });
-      expect(responseBody).not.toHaveProperty("deleted_at");
     });
 
     test("Com ID inexistente", async () => {

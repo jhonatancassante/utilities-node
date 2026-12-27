@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import user from "@/models/user.js";
 
@@ -9,7 +9,10 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await database.query("DELETE FROM user_ban_events;");
+  await database.query(`
+    DELETE FROM
+      user_ban_events
+  ;`);
 });
 
 describe("GET /api/v1/admin/audit/banned", () => {
@@ -88,7 +91,12 @@ describe("GET /api/v1/admin/audit/banned", () => {
       await user.setBanStatus(retainedUser.username, true, auditor.id);
       await user.setBanStatus(deletedUser.username, true, auditor.id);
       await database.query({
-        text: "DELETE FROM users WHERE id = $1;",
+        text: `
+          DELETE FROM
+            users
+          WHERE
+            id = $1
+        ;`,
         values: [deletedUser.id],
       });
 

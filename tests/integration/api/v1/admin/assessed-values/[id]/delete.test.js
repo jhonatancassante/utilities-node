@@ -1,4 +1,4 @@
-import orchestrator from "tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import assessedValue from "@/models/assessed-value.js";
 
@@ -75,11 +75,24 @@ describe("DELETE /api/v1/admin/assessed-values/[id]", () => {
 
       const responseBody = await response.json();
 
-      expect(responseBody).toMatchObject({ id: record.id, year: 2028 });
-      expect(responseBody).not.toHaveProperty("deleted_at");
+      expect(responseBody).toEqual({
+        // O registro como sai no JSON, sem o campo interno `deleted_at`.
+        ...JSON.parse(JSON.stringify({ ...record, deleted_at: undefined })),
+        updated_at: responseBody.updated_at,
+      });
+      expect(responseBody.updated_at > record.updated_at.toISOString()).toBe(
+        true,
+      );
 
       const result = await database.query({
-        text: "SELECT deleted_at FROM assessed_values WHERE id = $1;",
+        text: `
+          SELECT
+            deleted_at
+          FROM
+            assessed_values
+          WHERE
+            id = $1
+        ;`,
         values: [record.id],
       });
       expect(result.rows).toEqual([{ deleted_at: expect.any(Date) }]);

@@ -1,5 +1,8 @@
-import orchestrator from "tests/orchestrator.js";
+import { version as uuidVersion } from "uuid";
+
+import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
+import certificate from "@/models/certificate.js";
 import realEstateProperty from "@/models/real-estate-property.js";
 import assessedValue from "@/models/assessed-value.js";
 
@@ -11,7 +14,10 @@ beforeAll(async () => {
 
 // Só pode existir um registro de valores venais por exercício.
 beforeEach(async () => {
-  await database.query("DELETE FROM assessed_values;");
+  await database.query(`
+    DELETE FROM
+      assessed_values
+  ;`);
 });
 
 async function createProperty(overrides = {}) {
@@ -74,7 +80,15 @@ describe("POST /api/v1/certificates", () => {
         "read:certificate",
       ]);
       await database.query({
-        text: "UPDATE users SET name = $2, position = $3 WHERE id = $1;",
+        text: `
+          UPDATE
+            users
+          SET
+            name = $2,
+            position = $3
+          WHERE
+            id = $1
+        ;`,
         values: [user.id, "Jhonatan de Teste", "Escriturário"],
       });
       const property = await createProperty();
@@ -101,23 +115,48 @@ describe("POST /api/v1/certificates", () => {
         }),
       });
       expect(response.status).toBe(201);
-      const body = await response.json();
-      expect(body).toMatchObject({
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        id: responseBody.id,
+        user_id: user.id,
+        issuer_name: "Jhonatan de Teste",
+        issuer_position: "Escriturário",
         protocol_number: 456,
         protocol_year: 2026,
         applicant_name: "Novo requerente",
-        validity_days: 30,
         year: 2026,
+        purpose: "Valor venal",
         physical_property_id: 987654,
+        physical_registration: "001.002.003",
+        owner_name: "Proprietário de teste",
+        owner_rg: null,
+        promissory_buyer: "Compromissário de teste",
+        property_street: "Rua de Teste",
+        property_number: null,
+        property_neighborhood: "Centro",
+        property_block: null,
+        property_lots: null,
+        property_complement: null,
+        land_area: "250.00",
+        built_area: "100.00",
         land_value: "50000.00",
         building_value: "120000.00",
         total_value: "170000.00",
+        observations: "Certidão emitida para teste.",
+        validity_days: 30,
+        is_updated: true,
+        created_at: responseBody.created_at,
+        updated_at: responseBody.updated_at,
       });
-      expect(body.is_updated).toBe(true);
-      expect(body).not.toHaveProperty("deleted_at");
-      expect(body).toHaveProperty("user_id");
-      expect(body.issuer_name).toBe("Jhonatan de Teste");
-      expect(body.issuer_position).toBe("Escriturário");
+      expect(uuidVersion(responseBody.id)).toBe(4);
+      expect(Date.parse(responseBody.created_at)).not.toBeNaN();
+      expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
+
+      const stored = await certificate.findOneById(responseBody.id);
+      expect(stored.user_id).toBe(user.id);
+      expect(stored.total_value).toBe("170000.00");
     });
 
     test.each([
