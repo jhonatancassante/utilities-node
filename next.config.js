@@ -1,3 +1,28 @@
+/**
+ * De onde as páginas podem carregar cada coisa. Hoje só avisa no console do
+ * navegador, sem bloquear; ver "Política de conteúdo" em docs/arquitetura.md.
+ */
+function buildContentSecurityPolicy() {
+  const markitdownUrl = process.env.NEXT_PUBLIC_MARKITDOWN_API_URL;
+  const markitdownOrigin = URL.canParse(markitdownUrl)
+    ? new URL(markitdownUrl).origin
+    : "";
+
+  return [
+    "default-src 'self'",
+    // O Next embute em cada página um script que muda a cada build.
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    // `https:` porque a foto do personagem pode vir de qualquer site.
+    "img-src 'self' data: blob: https:",
+    `connect-src 'self' data: blob: https://viacep.com.br https://servicodados.ibge.gov.br ${markitdownOrigin}`.trim(),
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'self'",
+  ].join("; ");
+}
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
@@ -13,6 +38,20 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
       },
+      // Fora do `next dev`, que usa `eval` e encheria o console de avisos.
+      ...(process.env.NODE_ENV === "production"
+        ? [
+            {
+              source: "/((?!_next/static|api/).*)",
+              headers: [
+                {
+                  key: "Content-Security-Policy-Report-Only",
+                  value: buildContentSecurityPolicy(),
+                },
+              ],
+            },
+          ]
+        : []),
     ];
   },
   outputFileTracingIncludes: {

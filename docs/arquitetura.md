@@ -239,6 +239,16 @@ O `next.config.js` envia estes cabeçalhos em todas as páginas e rotas:
 - `X-Frame-Options: SAMEORIGIN`: outros sites não conseguem abrir este dentro de uma moldura. O próprio site pode, e precisa disso para mostrar o PDF do Diário Oficial.
 - `X-Content-Type-Options: nosniff` e `Referrer-Policy: strict-origin-when-cross-origin`.
 
+### Política de conteúdo (CSP)
+
+Em produção, as páginas também recebem `Content-Security-Policy-Report-Only`, com a lista de onde cada coisa pode ser carregada. Com esse nome o navegador **só avisa no console (F12), sem bloquear nada**, e isso não muda sozinho.
+
+- **Para analisar:** use o site em produção com o console aberto e procure mensagens com `Content Security Policy`. Cada uma diz o que ficou fora da lista e em qual regra. Os avisos aparecem só no navegador de quem está usando; nada é enviado ao servidor.
+- **Para liberar um endereço:** acrescente-o à regra citada em `buildContentSecurityPolicy`. Toda chamada nova do navegador para outro domínio precisa entrar em `connect-src`.
+- **Para passar a bloquear:** troque a chave `Content-Security-Policy-Report-Only` por `Content-Security-Policy` no `next.config.js` (e em `tests/unit/configs/next-config.test.js`) e publique. Para voltar atrás, desfaça a troca.
+
+A regra de scripts aceita `'unsafe-inline'` porque o Next embute em cada página um script que muda a cada build. Ela recusa scripts de outros domínios e `eval`, mas não um script escrito direto no HTML; dispensar essa exceção exigiria gerar todas as páginas no servidor a cada acesso.
+
 ## Banco de dados
 
 `infra/database.js` exporta:
