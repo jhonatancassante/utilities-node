@@ -32,6 +32,18 @@ describe("features/qr-code/lib/url.js", () => {
       expect(normalizeUrl("palavra").ok).toBe(false);
     });
 
+    test.each([
+      "mailto:ana@exemplo.com",
+      "ana@exemplo.com",
+      "https://ana@exemplo.com",
+    ])("Endereço de e-mail ou com usuário (%s)", (input) => {
+      expect(normalizeUrl(input).ok).toBe(false);
+    });
+
+    test("Link com @ no caminho", () => {
+      expect(normalizeUrl("https://exemplo.com/@ana").ok).toBe(true);
+    });
+
     test("Protocolo não permitido", () => {
       expect(normalizeUrl("javascript://exemplo.com").ok).toBe(false);
       expect(normalizeUrl("ftp://exemplo.com").ok).toBe(false);
