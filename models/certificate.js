@@ -12,6 +12,9 @@ import {
 
 const NOT_FOUND_MESSAGE = "A certidão informada não foi encontrada.";
 
+// Limite das colunas numeric(12, 2).
+const AMOUNT = { type: "number", min: 0, max: 9999999999.99 };
+
 const FIELD_RULES = {
   protocol_number: { type: "integer", nullable: true },
   protocol_year: {
@@ -28,7 +31,7 @@ const FIELD_RULES = {
   owner_name: { type: "string", required: true, maxLength: 150 },
   promissory_buyer: { type: "string", required: true, maxLength: 150 },
   property_street: { type: "string", required: true, maxLength: 150 },
-  property_number: { type: "number", nullable: true },
+  property_number: { type: "number", min: 0, nullable: true },
   property_neighborhood: {
     type: "string",
     required: true,
@@ -38,11 +41,11 @@ const FIELD_RULES = {
   property_lots: { type: "string", nullable: true, maxLength: 20 },
   property_complement: { type: "string", nullable: true, maxLength: 150 },
   owner_rg: { type: "string", nullable: true, maxLength: 20 },
-  land_area: { type: "number", required: true },
-  built_area: { type: "number", required: true },
-  land_value: { type: "number", required: true },
-  building_value: { type: "number", required: true },
-  total_value: { type: "number", required: true },
+  land_area: { ...AMOUNT, required: true },
+  built_area: { ...AMOUNT, required: true },
+  land_value: { ...AMOUNT, required: true },
+  building_value: { ...AMOUNT, required: true },
+  total_value: { ...AMOUNT, required: true },
   observations: { type: "string", nullable: true, maxLength: 150 },
   validity_days: { type: "integer", min: 1 },
   // Emitida pelo cadastro atualizado (true) ou pelo lançamento anual (false).

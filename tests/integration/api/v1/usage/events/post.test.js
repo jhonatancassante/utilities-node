@@ -78,6 +78,7 @@ describe("POST /api/v1/usage/events", () => {
         "com um tipo que é propriedade do JavaScript (constructor)",
         "constructor",
       ],
+      ["com o tipo em uma lista", ["tool"]],
     ])("Registrando um uso %s", async (_, kind) => {
       const response = await postEvent({ kind, slug: "qr-code" });
 

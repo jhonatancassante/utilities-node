@@ -459,6 +459,46 @@ describe("POST /api/v1/certificates", () => {
       });
     });
 
+    test("Com o valor calculado acima do limite da coluna", async () => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "create:certificate",
+        "read:certificate",
+      ]);
+      const property = await createProperty({
+        physical_property_id: 987671,
+        ctm: "25.00003.0171",
+        land_area: 100_000_000,
+      });
+      await assessedValue.create({
+        year: 2026,
+        sector_1: 200,
+        residential_medium: 1200,
+      });
+
+      const response = await fetch(collectionEndpoint(), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Cookie: `session_id=${session.token}`,
+        },
+        body: JSON.stringify({
+          applicant_name: "Requerente de teste",
+          purpose: "Valor venal",
+          physical_property_id: property.physical_property_id,
+          year: 2026,
+        }),
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message:
+          "O campo land_value deve ser um número com até duas casas decimais entre 0 e 9999999999.99.",
+        action: "Revise o número informado.",
+        status_code: 400,
+      });
+    });
+
     test.each([
       [
         "25.00004.0001",
