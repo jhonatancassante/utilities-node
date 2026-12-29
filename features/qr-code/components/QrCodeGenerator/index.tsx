@@ -4,20 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
 import shared from "@/styles/shared.module.css";
-import { downloadElementAsPng } from "@/features/qr-code/lib/download.js";
-import { normalizeUrl } from "@/features/qr-code/lib/url.js";
+import { downloadElementAsPng } from "@/features/qr-code/lib/download.ts";
+import { normalizeUrl } from "@/features/qr-code/lib/url.ts";
 import ColorField from "@/features/qr-code/components/ColorField";
-import QrCard from "@/features/qr-code/components/QrCard";
+import QrCard, { type QrColors } from "@/features/qr-code/components/QrCard";
 import styles from "./index.module.css";
 
-const DEFAULT_COLORS = Object.freeze({
+const DEFAULT_COLORS: QrColors = Object.freeze({
   qr: "#000000",
   bg: "#ffffff",
   border: "#2554c7",
   text: "#ffffff",
 });
 
-const COLOR_FIELDS = [
+const COLOR_FIELDS: { key: keyof QrColors; label: string }[] = [
   { key: "qr", label: "Cor do QR Code:" },
   { key: "bg", label: "Cor do fundo:" },
   { key: "border", label: "Cor da borda:" },
@@ -28,12 +28,15 @@ function QrCodeGenerator() {
   const [url, setUrl] = useState("");
   const [colors, setColors] = useState(DEFAULT_COLORS);
   // O QR só muda ao clicar em "Gerar": guardamos o que foi gerado.
-  const [generated, setGenerated] = useState(null);
+  const [generated, setGenerated] = useState<{
+    value: string;
+    colors: QrColors;
+  } | null>(null);
   const [error, setError] = useState("");
   const [isDownloading, setIsDownloading] = useState(false);
 
-  const inputRef = useRef(null);
-  const cardRef = useRef(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (generated) {
@@ -41,7 +44,7 @@ function QrCodeGenerator() {
     }
   }, [generated]);
 
-  function handleSubmit(event) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const result = normalizeUrl(url);
@@ -55,7 +58,7 @@ function QrCodeGenerator() {
     setGenerated({ value: result.value, colors });
   }
 
-  function handleColorChange(key, value) {
+  function handleColorChange(key: keyof QrColors, value: string) {
     setColors((current) => ({ ...current, [key]: value }));
   }
 

@@ -8,26 +8,28 @@ import DataTable from "@/components/DataTable";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import getGroupingIssues from "@/lib/client/real-estate-property-grouping.js";
-import useSortableData from "@/hooks/use-sortable-data.js";
-import { sortRecords } from "@/lib/client/sort-records.js";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import getGroupingIssues from "@/lib/client/real-estate-property-grouping.ts";
+import type { PropertyImportRecord } from "@/lib/client/real-estate-property-csv.ts";
+import useSortableData from "@/hooks/use-sortable-data.ts";
+import { sortRecords } from "@/lib/client/sort-records.ts";
 import {
   getRealEstatePropertyImportDraft,
   saveRealEstatePropertyImportDraft,
-} from "@/lib/client/real-estate-property-import-draft.js";
+} from "@/lib/client/real-estate-property-import-draft.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
+// `ctm` entre as propriedades conhecidas: é por ele que getGroupingIssues agrupa.
 // Ordenar o arquivo inteiro a cada mudança travaria a tela.
-const NO_RECORDS = [];
+const NO_RECORDS: PropertyImportRecord[] = [];
 
 function RealEstatePropertyGroupingReviewPage() {
   const router = useRouter();
   const access = useAccessGate({
     checks: [adminSectionCheck("real-estate-properties")],
   });
-  const [records, setRecords] = useState([]);
+  const [records, setRecords] = useState<PropertyImportRecord[]>([]);
   const [isLoadingDraft, setIsLoadingDraft] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -67,7 +69,10 @@ function RealEstatePropertyGroupingReviewPage() {
 
   const groups = useMemo(() => getGroupingIssues(records), [records]);
 
-  function updateGrouping(physicalPropertyId, grouping) {
+  function updateGrouping(
+    physicalPropertyId: PropertyImportRecord["physical_property_id"],
+    grouping: string,
+  ) {
     setRecords((current) =>
       current.map((record) =>
         record.physical_property_id === physicalPropertyId
@@ -150,7 +155,7 @@ function RealEstatePropertyGroupingReviewPage() {
                 <section className={styles.group} key={group.ctm}>
                   <header className={styles.groupHeader}>
                     <div>
-                      <h2>CTM {group.properties[0].ctm}</h2>
+                      <h2>CTM {group.properties[0]!.ctm}</h2>
                       <span>
                         {group.properties.length} cadastro(s) no arquivo
                       </span>
@@ -177,10 +182,10 @@ function RealEstatePropertyGroupingReviewPage() {
                         render: (record) => (
                           <select
                             className={shared.input}
-                            value={record.grouping}
+                            value={record.grouping as string}
                             onChange={(event) =>
                               updateGrouping(
-                                record.physical_property_id,
+                                record.physical_property_id!,
                                 event.target.value,
                               )
                             }
@@ -196,7 +201,7 @@ function RealEstatePropertyGroupingReviewPage() {
                         ),
                       },
                     ]}
-                    getRowKey={(record) => record.physical_property_id}
+                    getRowKey={(record) => String(record.physical_property_id)}
                     sort={{
                       sortState,
                       handleSort,

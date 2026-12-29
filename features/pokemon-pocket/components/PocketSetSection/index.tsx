@@ -4,7 +4,9 @@ import { memo, useMemo } from "react";
 
 import PocketCard from "@/features/pokemon-pocket/components/PocketCard";
 import PocketProgress from "@/features/pokemon-pocket/components/PocketProgress";
-import { getPackStats } from "@/features/pokemon-pocket/lib/stats.js";
+import { getPackStats } from "@/features/pokemon-pocket/lib/stats.ts";
+import type { SetStatus } from "@/features/pokemon-pocket/hooks/use-pocket-collection.ts";
+import type { PocketCardItem, PocketSetItem } from "@/lib/client/api.ts";
 import styles from "./index.module.css";
 
 function PocketSetSection({
@@ -18,6 +20,17 @@ function PocketSetSection({
   onToggleCollapsed,
   onToggle,
   onShowMissing,
+}: {
+  set: PocketSetItem;
+  cards?: PocketCardItem[];
+  allCards?: PocketCardItem[];
+  totalCards: number;
+  status?: SetStatus;
+  isLocked: boolean;
+  isCollapsed: boolean;
+  onToggleCollapsed: (setId: string) => void;
+  onToggle: (card: PocketCardItem) => void;
+  onShowMissing: (setId: string) => void;
 }) {
   const contentId = `set-content-${set.id}`;
   const packStats = useMemo(

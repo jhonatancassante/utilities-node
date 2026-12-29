@@ -2,12 +2,20 @@ import PocketProgress from "@/features/pokemon-pocket/components/PocketProgress"
 import {
   getRarityStats,
   getSummary,
-} from "@/features/pokemon-pocket/lib/stats.js";
+} from "@/features/pokemon-pocket/lib/stats.ts";
+import type { CardsBySet } from "@/features/pokemon-pocket/hooks/use-pocket-collection.ts";
+import type { PocketSetItem } from "@/lib/client/api.ts";
 import styles from "./index.module.css";
 
-function PocketStats({ sets, cardsBySet }) {
+function PocketStats({
+  sets,
+  cardsBySet,
+}: {
+  sets: PocketSetItem[];
+  cardsBySet: CardsBySet;
+}) {
   const loadedSets = sets.filter((set) => cardsBySet[set.id]);
-  const cards = loadedSets.flatMap((set) => cardsBySet[set.id]);
+  const cards = loadedSets.flatMap((set) => cardsBySet[set.id]!);
   const rarityStats = getRarityStats(cards);
   const isComplete = loadedSets.length === sets.length;
   const total = sets.reduce((sum, set) => sum + (set.card_total || 0), 0);
@@ -15,7 +23,7 @@ function PocketStats({ sets, cardsBySet }) {
   const missing = total - collected;
   const summary = getSummary(cards);
   const scopeLabel =
-    sets.length === 1 ? sets[0].name : `${sets.length} coleções`;
+    sets.length === 1 ? sets[0]!.name : `${sets.length} coleções`;
 
   return (
     <section className={styles.stats} aria-labelledby="pocket-stats-title">

@@ -1,6 +1,16 @@
 import styles from "./index.module.css";
 
-function ColorField({ id, label, value, onChange }) {
+function ColorField({
+  id,
+  label,
+  value,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
   return (
     <div className={styles.field}>
       <label htmlFor={id}>{label}</label>

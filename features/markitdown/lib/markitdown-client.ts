@@ -2,33 +2,37 @@
 // com dois lados: o site (cota e tíquete de envio, só para usuários
 // autorizados) e o serviço MarkItDown (services/markitdown), que recebe o
 // arquivo com o tíquete e devolve o Markdown.
-import requestAPI from "@/lib/client/api.js";
+import requestAPI, { type MarkdownQuotaItem } from "@/lib/client/api.ts";
 
-/**
- * Endereço do serviço, sem barra final. Vazio quando não configurado.
- * @param {string | undefined} [value]
- */
+export type ServiceInfo = { maxUploadMb: number; extensions: string[] };
+export type ConvertedFile = {
+  filename: string;
+  title: string | null;
+  markdown: string;
+};
+export type UploadTicket = {
+  ticket: string;
+  expires_at: string;
+  max_bytes: number;
+  quota: MarkdownQuotaItem;
+};
+
+// Endereço do serviço, sem barra final. Vazio quando não configurado.
 export function getServiceUrl(
   value = process.env.NEXT_PUBLIC_MARKITDOWN_API_URL,
 ) {
   return (value || "").trim().replace(/\/+$/, "");
 }
 
-/**
- * Troca a extensão do arquivo por `.md` (ou acrescenta, se não tiver).
- * @param {string} filename
- */
-export function getMarkdownFilename(filename) {
+// Troca a extensão do arquivo por `.md` (ou acrescenta, se não tiver).
+export function getMarkdownFilename(filename: string) {
   const name = (filename || "").split(/[\\/]/).pop() || "arquivo";
   const withoutExtension = name.replace(/(?<=.)\.[^./\\]+$/, "");
 
   return `${withoutExtension || "arquivo"}.md`;
 }
 
-/**
- * @param {number} bytes
- */
-export function formatFileSize(bytes) {
+export function formatFileSize(bytes: number) {
   if (bytes < 1024) {
     return `${bytes} B`;
   }
@@ -40,7 +44,7 @@ export function formatFileSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
 }
 
-async function readErrorMessage(response, fallback) {
+async function readErrorMessage(response: Response, fallback: string) {
   try {
     const body = await response.json();
 
@@ -54,13 +58,16 @@ async function readErrorMessage(response, fallback) {
   return fallback;
 }
 
-/**
- * Consulta `/health`: limite de tamanho e extensões aceitas.
- *
- * @param {{ baseUrl: string, fetchImpl?: typeof fetch, signal?: AbortSignal }} options
- * @returns {Promise<{ maxUploadMb: number, extensions: string[] }>}
- */
-export async function fetchServiceInfo({ baseUrl, fetchImpl = fetch, signal }) {
+// Consulta `/health`: limite de tamanho e extensões aceitas.
+export async function fetchServiceInfo({
+  baseUrl,
+  fetchImpl = fetch,
+  signal,
+}: {
+  baseUrl: string;
+  fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+}): Promise<ServiceInfo> {
   const response = await fetchImpl(`${baseUrl}/health`, { signal });
 
   if (!response.ok) {
@@ -77,33 +84,28 @@ export async function fetchServiceInfo({ baseUrl, fetchImpl = fetch, signal }) {
 
 // O serviço não chegou a usar o tíquete: a cota já reservada vale para uma nova
 // tentativa com o mesmo arquivo.
-function keepTicket(error) {
+function keepTicket(error: Error) {
   return Object.assign(error, { ticketUnused: true });
 }
 
-/**
- * Envia o arquivo para conversão.
- *
- * @param {{
- *   baseUrl: string,
- *   file: File,
- *   ticket: string,
- *   fetchImpl?: typeof fetch,
- *   signal?: AbortSignal,
- * }} options
- * @returns {Promise<{ filename: string, title: string | null, markdown: string }>}
- */
+// Envia o arquivo para conversão.
 export async function convertFile({
   baseUrl,
   file,
   ticket,
   fetchImpl = fetch,
   signal,
-}) {
+}: {
+  baseUrl: string;
+  file: File;
+  ticket: string;
+  fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+}): Promise<ConvertedFile> {
   const body = new FormData();
   body.append("file", file, file.name);
 
-  let response;
+  let response: Response;
 
   try {
     response = await fetchImpl(`${baseUrl}/convert`, {
@@ -113,7 +115,7 @@ export async function convertFile({
       signal,
     });
   } catch (error) {
-    if (error?.name === "AbortError") {
+    if ((error as Error)?.name === "AbortError") {
       throw error;
     }
 
@@ -139,47 +141,33 @@ export async function convertFile({
   return response.json();
 }
 
-/**
- * Estado da cota mensal e dos limites (só para usuários autorizados).
- *
- * @returns {Promise<{
- *   month: string,
- *   limit_bytes: number,
- *   used_bytes: number,
- *   remaining_bytes: number,
- *   files_count: number,
- *   max_file_bytes: number,
- *   available_file_bytes: number,
- *   is_available: boolean,
- *   resets_at: string,
- *   extensions: string[],
- * }>}
- */
-export function fetchQuota({ signal } = {}) {
-  return requestAPI("/api/v1/markitdown/quota", { signal });
+// Estado da cota mensal e dos limites (só para usuários autorizados).
+export function fetchQuota({ signal }: { signal?: AbortSignal } = {}) {
+  return requestAPI<MarkdownQuotaItem>("/api/v1/markitdown/quota", { signal });
 }
 
-/**
- * Pede ao site o tíquete de envio; o site confere a permissão e reserva a
- * cota do mês antes de liberar o envio ao serviço.
- *
- * @param {{ filename: string, size: number, signal?: AbortSignal }} options
- */
-export function requestUploadTicket({ filename, size, signal }) {
-  return requestAPI("/api/v1/markitdown/tickets", {
+// Pede ao site o tíquete de envio; o site confere a permissão e reserva a
+// cota do mês antes de liberar o envio ao serviço.
+export function requestUploadTicket({
+  filename,
+  size,
+  signal,
+}: {
+  filename: string;
+  size: number;
+  signal?: AbortSignal;
+}) {
+  return requestAPI<UploadTicket>("/api/v1/markitdown/tickets", {
     method: "POST",
     body: JSON.stringify({ filename, size }),
     signal,
   });
 }
 
-/**
- * Tíquete que sobrou de uma tentativa sem sucesso, se ainda serve ao arquivo.
- *
- * @param {{ filename: string, max_bytes: number, expires_at: string } | null} ticket
- * @param {{ name: string, size: number }} file
- */
-export function findUnusedTicket(ticket, file) {
+// Tíquete que sobrou de uma tentativa sem sucesso, se ainda serve ao arquivo.
+export function findUnusedTicket<
+  Ticket extends { filename: string; max_bytes: number; expires_at: string },
+>(ticket: Ticket | null, file: { name: string; size: number }) {
   return ticket &&
     ticket.filename === file.name &&
     ticket.max_bytes === file.size &&
@@ -188,22 +176,16 @@ export function findUnusedTicket(ticket, file) {
     : null;
 }
 
-/**
- * Texto de um erro do site (mensagem + ação sugerida).
- *
- * @param {{ message?: string, action?: string }} error
- */
-export function describeApiError(error) {
+// Texto de um erro do site (mensagem + ação sugerida).
+export function describeApiError(
+  error: { message?: string; action?: string } | null | undefined,
+) {
   return [error?.message, error?.action].filter(Boolean).join(" ");
 }
 
-/**
- * Data de renovação da cota, por extenso, no fuso de São Paulo.
- * Ex.: "1º de janeiro de 2027".
- *
- * @param {string} isoDate
- */
-export function formatResetDate(isoDate) {
+// Data de renovação da cota, por extenso, no fuso de São Paulo.
+// Ex.: "1º de janeiro de 2027".
+export function formatResetDate(isoDate: string) {
   const text = new Date(isoDate).toLocaleDateString("pt-BR", {
     timeZone: "America/Sao_Paulo",
     day: "numeric",
@@ -214,12 +196,10 @@ export function formatResetDate(isoDate) {
   return text.replace(/^1 de/, "1º de");
 }
 
-/**
- * Percentual da cota já usado (0 a 100).
- *
- * @param {{ used_bytes: number, limit_bytes: number }} quota
- */
-export function getQuotaUsagePercent(quota) {
+// Percentual da cota já usado (0 a 100).
+export function getQuotaUsagePercent(
+  quota: Pick<MarkdownQuotaItem, "used_bytes" | "limit_bytes"> | null,
+) {
   if (!quota?.limit_bytes) {
     return 0;
   }

@@ -9,12 +9,20 @@ import {
   formatCpf,
   generateCpfVariations,
   isValidCpf,
-} from "@/features/cpf-tester/lib/cpf.js";
+  type CpfVariation,
+} from "@/features/cpf-tester/lib/cpf.ts";
 import styles from "./index.module.css";
+
+type TestResult = {
+  base: string;
+  correctVerifiers: string;
+  correctCpf: string;
+  variations: CpfVariation[];
+};
 
 function CpfTester() {
   const [cpf, setCpf] = useState("");
-  const [testResult, setTestResult] = useState(null);
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [inputError, setInputError] = useState("");
 
   const digits = cpf.replace(/\D/g, "");
@@ -22,14 +30,14 @@ function CpfTester() {
   const cpfIsValid = hasCompleteCpf && isValidCpf(digits);
   const inputStatus = !hasCompleteCpf ? "" : cpfIsValid ? "valid" : "invalid";
 
-  function handleChange(event) {
+  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const value = event.target.value.replace(/\D/g, "").slice(0, 11);
     setCpf(formatCpf(value));
     setTestResult(null);
     setInputError("");
   }
 
-  function handleSubmit(event) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!hasCompleteCpf) {
@@ -171,7 +179,7 @@ function CpfTester() {
                       {item.isOriginal
                         ? "CPF original digitado"
                         : "Dígito alterado na posição " +
-                          (item.changedIndex + 1)}
+                          (item.changedIndex! + 1)}
                     </span>
                   </li>
                 ))}

@@ -7,17 +7,17 @@ import AccessFallback from "@/components/AccessFallback";
 import AssessedValueImport from "@/components/AssessedValueImport";
 import Button from "@/components/Button";
 import DataTable from "@/components/DataTable";
-import usePagination from "@/hooks/use-pagination.js";
-import useRowSelection from "@/hooks/use-row-selection.js";
-import useSortableData from "@/hooks/use-sortable-data.js";
+import usePagination from "@/hooks/use-pagination.ts";
+import useRowSelection from "@/hooks/use-row-selection.ts";
+import useSortableData from "@/hooks/use-sortable-data.ts";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import requestAPI from "@/lib/client/api.js";
-import { ASSESSED_VALUE_COLUMNS } from "@/lib/client/assessed-value-columns.js";
-import { hasAdminSectionAccess } from "@/models/authorization.js";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import requestAPI, { type AssessedValueItem } from "@/lib/client/api.ts";
+import { ASSESSED_VALUE_COLUMNS } from "@/lib/client/assessed-value-columns.ts";
+import { hasAdminSectionAccess } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
@@ -26,14 +26,17 @@ function AssessedValuesPage() {
     checks: [adminSectionCheck("assessed-values")],
   });
   const { user } = access;
-  const [records, setRecords] = useState([]);
+  const [records, setRecords] = useState<AssessedValueItem[]>([]);
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteDialog, setDeleteDialog] = useState(null);
+  const [deleteDialog, setDeleteDialog] = useState<{
+    ids: string[];
+    message: string;
+  } | null>(null);
   const selection = useRowSelection();
   const clearSelection = selection.clear;
   const [search, setSearch] = useState("");
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const canCreate = user?.features?.includes("create:assessed_value");
   const canUpdate = user?.features?.includes("update:assessed_value");
   const canDelete = user?.features?.includes("delete:assessed_value");
@@ -41,7 +44,9 @@ function AssessedValuesPage() {
   const loadRecords = useCallback(async () => {
     setIsLoadingRecords(true);
     try {
-      const data = await requestAPI("/api/v1/admin/assessed-values");
+      const data = await requestAPI<AssessedValueItem[]>(
+        "/api/v1/admin/assessed-values",
+      );
       setRecords(data);
       clearSelection();
     } catch (requestError) {

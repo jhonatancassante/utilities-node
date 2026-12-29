@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 import AdminAuditShell from "@/components/AdminAuditShell";
 import AccessFallback from "@/components/AccessFallback";
 import DataTable from "@/components/DataTable";
-import useSortableData from "@/hooks/use-sortable-data.js";
+import useSortableData from "@/hooks/use-sortable-data.ts";
 import StatusMessage from "@/components/StatusMessage";
-import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { formatDateTime } from "@/lib/client/format.js";
-import requestAPI from "@/lib/client/api.js";
+import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { formatDateTime } from "@/lib/client/format.ts";
+import requestAPI, { type MigrationEventItem } from "@/lib/client/api.ts";
 import styles from "./page.module.css";
 
 export default function AdminMigrationAuditPage() {
@@ -18,9 +18,9 @@ export default function AdminMigrationAuditPage() {
     checks: [featureCheck("read:audit")],
   });
   const { user, isLoading } = access;
-  const [migrations, setMigrations] = useState([]);
+  const [migrations, setMigrations] = useState<MigrationEventItem[]>([]);
   const [isLoadingMigrations, setIsLoadingMigrations] = useState(false);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   useEffect(() => {
     if (isLoading || !user?.features?.includes("read:audit")) {
@@ -33,7 +33,9 @@ export default function AdminMigrationAuditPage() {
       setIsLoadingMigrations(true);
 
       try {
-        const result = await requestAPI("/api/v1/admin/audit/migrations");
+        const result = await requestAPI<MigrationEventItem[]>(
+          "/api/v1/admin/audit/migrations",
+        );
 
         if (active) {
           setMigrations(result);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import Button from "@/components/Button";
 import WarningList from "@/components/WarningList";
-import useDialogFocus from "@/hooks/use-dialog-focus.js";
+import useDialogFocus from "@/hooks/use-dialog-focus.ts";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";

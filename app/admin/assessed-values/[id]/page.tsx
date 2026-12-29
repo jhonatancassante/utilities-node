@@ -5,7 +5,9 @@ export const metadata = {
   description: "Gerencie os valores venais anuais.",
 };
 
-export default async function Page({ params }) {
+export default async function Page({
+  params,
+}: PageProps<"/admin/assessed-values/[id]">) {
   const { id } = await params;
 
   return <AssessedValueEditor recordId={id} />;

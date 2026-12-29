@@ -1,8 +1,13 @@
-import calculateVenalValue from "@/features/certificates/services/calculate-venal-value.js";
-import certificate from "@/models/certificate.js";
+import calculateVenalValue, {
+  type CalculationInput,
+} from "@/features/certificates/services/calculate-venal-value.ts";
+import certificate from "@/models/certificate.ts";
 
 // Os valores e os dados do imóvel vêm sempre do cálculo, nunca de quem pediu.
-async function issueCertificate(inputValues, userId) {
+async function issueCertificate(
+  inputValues: CalculationInput & Record<string, unknown>,
+  userId: string,
+) {
   const { is_updated: isUpdated = true, ...certificateInput } = inputValues;
   const calculatedValues = await calculateVenalValue({
     physical_property_id: certificateInput.physical_property_id,

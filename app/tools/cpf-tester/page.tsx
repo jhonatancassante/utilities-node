@@ -1,8 +1,8 @@
 import ToolPage from "@/components/ToolPage";
-import { getToolBySlug } from "@/configs/tools.js";
+import { getToolBySlug } from "@/configs/tools.ts";
 import CpfTester from "@/features/cpf-tester/components/CpfTester";
 
-const tool = getToolBySlug("cpf-tester");
+const tool = getToolBySlug("cpf-tester")!;
 
 export const metadata = { title: tool.title, description: tool.description };
 

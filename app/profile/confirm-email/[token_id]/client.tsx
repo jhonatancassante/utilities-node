@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import Layout from "@/components/Layout";
-import requestAPI from "@/lib/client/api.js";
+import requestAPI, { type APIError } from "@/lib/client/api.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "@/styles/auth.module.css";
 
@@ -28,12 +28,12 @@ const CONTENT = {
 };
 
 function EmailConfirmationPage() {
-  const { token_id: tokenId } = useParams();
+  const { token_id: tokenId } = useParams<{ token_id: string }>();
   // O link só vale uma vez: o efeito duplicado do Strict Mode não pode repetir
   // o pedido.
-  const requestedToken = useRef(null);
-  const [status, setStatus] = useState("loading");
-  const [error, setError] = useState(null);
+  const requestedToken = useRef<string | null>(null);
+  const [status, setStatus] = useState<keyof typeof CONTENT>("loading");
+  const [error, setError] = useState<APIError | null>(null);
 
   useEffect(() => {
     if (requestedToken.current === tokenId) {
@@ -45,7 +45,7 @@ function EmailConfirmationPage() {
       method: "PATCH",
     })
       .then(() => setStatus("success"))
-      .catch((requestError) => {
+      .catch((requestError: APIError) => {
         setError(requestError);
         setStatus("error");
       });
@@ -68,8 +68,10 @@ function EmailConfirmationPage() {
             )}
             {status === "error" && (
               <>
-                <p className={styles.errorMessage}>{error.message}</p>
-                {error.action && <p className={styles.hint}>{error.action}</p>}
+                <p className={styles.errorMessage}>{error!.message}</p>
+                {error!.action && (
+                  <p className={styles.hint}>{error!.action}</p>
+                )}
               </>
             )}
           </div>

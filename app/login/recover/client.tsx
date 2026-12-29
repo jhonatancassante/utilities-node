@@ -8,10 +8,10 @@ import AccountField from "@/components/AccountField";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
-import useUser from "@/hooks/use-user.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { requestPasswordReset } from "@/lib/client/password-reset.js";
-import { validateEmail } from "@/lib/shared/user-validation.js";
+import useUser from "@/hooks/use-user.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { requestPasswordReset } from "@/lib/client/password-reset.ts";
+import { validateEmail } from "@/lib/shared/user-validation.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "@/styles/auth.module.css";
 
@@ -27,13 +27,13 @@ function PasswordRecoveryRequestPage() {
   }, [currentUser, isLoadingUser, router]);
 
   const [touched, setTouched] = useState(false);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [sentEmail, setSentEmail] = useState("");
 
   const emailError = validateEmail(email.trim())?.message ?? "";
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setTouched(true);
     setFeedback(null);

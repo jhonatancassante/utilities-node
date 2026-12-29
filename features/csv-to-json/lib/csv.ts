@@ -1,18 +1,14 @@
 import Papa from "papaparse";
 
-/**
- * Interpreta o conteúdo CSV usando o delimitador informado ou a detecção
- * automática do Papa Parse.
- *
- * @param {string} content
- * @param {string} delimiter
- * @returns {{ data: object[], fields: string[], error: string }}
- */
-export function parseCsv(content, delimiter = "auto") {
-  const headerOccurrences = new Map();
-  const usedHeaders = new Set();
+export type CsvRow = Record<string, unknown>;
 
-  const result = Papa.parse(content, {
+// Interpreta o conteúdo CSV usando o delimitador informado ou a detecção
+// automática do Papa Parse.
+export function parseCsv(content: string, delimiter = "auto") {
+  const headerOccurrences = new Map<string, number>();
+  const usedHeaders = new Set<string>();
+
+  const result = Papa.parse<CsvRow>(content, {
     header: true,
     skipEmptyLines: true,
     delimiter: delimiter === "auto" ? "" : delimiter,
@@ -56,20 +52,14 @@ export function parseCsv(content, delimiter = "auto") {
   };
 }
 
-/**
- * Converte os registros mantendo somente as colunas selecionadas.
- *
- * @param {object[]} data
- * @param {string[]} fields
- * @returns {string}
- */
-export function createJson(data, fields) {
+// Converte os registros mantendo somente as colunas selecionadas.
+export function createJson(data: CsvRow[], fields: string[]) {
   if (!data.length || !fields.length) {
     return "";
   }
 
   const filteredData = data.map((row) => {
-    const filteredRow = {};
+    const filteredRow: CsvRow = {};
 
     fields.forEach((field) => {
       const value = row[field];

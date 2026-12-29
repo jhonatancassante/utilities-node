@@ -3,4 +3,4 @@ export const metadata = {
   description: "Consulte e emita certidões de valor venal.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

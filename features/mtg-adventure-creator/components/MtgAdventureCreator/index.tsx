@@ -3,11 +3,16 @@
 import { useRef, useState } from "react";
 import useSWRMutation from "swr/mutation";
 import Image from "next/image";
-import { ADVENTURE_SLOTS } from "@/features/mtg-adventure-creator/lib/scryfall.js";
-import useDialogFocus from "@/hooks/use-dialog-focus.js";
+import {
+  ADVENTURE_SLOTS,
+  type AdventureCardItem,
+} from "@/features/mtg-adventure-creator/lib/scryfall.ts";
+import useDialogFocus from "@/hooks/use-dialog-focus.ts";
 import styles from "./index.module.css";
 
-const fetcher = async (url) => {
+const fetcher = async (
+  url: string,
+): Promise<{ cards?: AdventureCardItem[] }> => {
   const response = await fetch(url);
 
   if (!response.ok) {
@@ -19,7 +24,17 @@ const fetcher = async (url) => {
   return response.json();
 };
 
-function AdventureCard({ card, slot, index, onSelect }) {
+function AdventureCard({
+  card,
+  slot,
+  index,
+  onSelect,
+}: {
+  card: AdventureCardItem;
+  slot: (typeof ADVENTURE_SLOTS)[number];
+  index: number;
+  onSelect: (card: AdventureCardItem) => void;
+}) {
   const [imageStatus, setImageStatus] = useState("loading");
 
   return (
@@ -82,9 +97,15 @@ function AdventureCard({ card, slot, index, onSelect }) {
   );
 }
 
-function EnlargedCard({ card, onClose }) {
+function EnlargedCard({
+  card,
+  onClose,
+}: {
+  card: AdventureCardItem;
+  onClose: () => void;
+}) {
   const [imageStatus, setImageStatus] = useState("loading");
-  const dialogRef = useRef(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useDialogFocus(dialogRef, { onEscape: onClose });
 
@@ -136,8 +157,10 @@ function EnlargedCard({ card, onClose }) {
 }
 
 function MtgAdventureCreator() {
-  const [selectedCard, setSelectedCard] = useState(null);
-  const [cards, setCards] = useState([]);
+  const [selectedCard, setSelectedCard] = useState<AdventureCardItem | null>(
+    null,
+  );
+  const [cards, setCards] = useState<AdventureCardItem[]>([]);
   const {
     error,
     isMutating,

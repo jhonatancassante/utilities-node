@@ -5,31 +5,32 @@ import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
-import { addPdfFiles, downloadBlob } from "@/lib/client/files.js";
-import { mergePdfFiles } from "@/features/pdf-merger/lib/pdf.js";
+import { addPdfFiles, downloadBlob } from "@/lib/client/files.ts";
+import { mergePdfFiles } from "@/features/pdf-merger/lib/pdf.ts";
 import Switch from "@/components/Switch";
+import type { Feedback } from "@/lib/client/feedback.ts";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL =
   "Clique ou arraste seus arquivos PDF aqui (múltiplos arquivos)";
 
-function getDropzoneLabel(files) {
+function getDropzoneLabel(files: File[]) {
   if (files.length === 0) {
     return DEFAULT_LABEL;
   }
   if (files.length === 1) {
-    return files[0].name;
+    return files[0]!.name;
   }
   return `${files.length} arquivos PDF selecionados`;
 }
 
 function PdfMerger() {
-  const [files, setFiles] = useState([]);
+  const [files, setFiles] = useState<File[]>([]);
   const [addBlankPage, setAddBlankPage] = useState(true);
-  const [status, setStatus] = useState({ type: "info", message: "" });
+  const [status, setStatus] = useState<Feedback>({ type: "info", message: "" });
   const [isProcessing, setIsProcessing] = useState(false);
 
-  function handleFiles(incoming) {
+  function handleFiles(incoming: File[]) {
     const result = addPdfFiles(files, incoming);
 
     if (!result.ok) {
@@ -79,7 +80,10 @@ function PdfMerger() {
         return;
       }
 
-      const blob = new Blob([result.bytes], { type: "application/pdf" });
+      // O `pdf-lib` nunca devolve memória compartilhada, que o `Blob` não aceita.
+      const blob = new Blob([result.bytes as Uint8Array<ArrayBuffer>], {
+        type: "application/pdf",
+      });
       downloadBlob(blob, result.filename);
       setStatus({
         type: "success",

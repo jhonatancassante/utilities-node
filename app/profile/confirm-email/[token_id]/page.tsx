@@ -1,8 +1,8 @@
-import site from "@/configs/site.js";
+import site from "@/configs/site.ts";
 
 export const metadata = {
   title: "Confirmar e-mail",
   description: `Confirme o novo e-mail da sua conta do ${site.name}.`,
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

@@ -1,16 +1,25 @@
-import { ValidationError } from "@/infra/errors.js";
-import assessedValue from "@/models/assessed-value.js";
-import realEstateProperty from "@/models/real-estate-property.js";
-import { getCertificateDiscountPercentage } from "@/lib/shared/certificate-discount.js";
+import { ValidationError } from "@/infra/errors.ts";
+import assessedValue from "@/models/assessed-value.ts";
+import realEstateProperty, {
+  type RealEstateProperty,
+} from "@/models/real-estate-property.ts";
+import { getCertificateDiscountPercentage } from "@/lib/shared/certificate-discount.ts";
 import {
   calculateSimple,
   roundMoney,
-} from "@/features/certificates/services/calculators/calculate-simple.js";
+} from "@/features/certificates/services/calculators/calculate-simple.ts";
 
 // Maior valor da coluna `integer` do Postgres; acima disso a consulta falha.
 const MAX_INTEGER = 2147483647;
 
-function validateRequest(physicalPropertyId, requestedYear) {
+export type CalculationInput = {
+  physical_property_id?: unknown;
+  year?: unknown;
+  owner_rg?: string | null;
+  is_updated?: unknown;
+};
+
+function validateRequest(physicalPropertyId: number, requestedYear: number) {
   if (
     !Number.isInteger(physicalPropertyId) ||
     physicalPropertyId < 1 ||
@@ -33,7 +42,7 @@ function validateRequest(physicalPropertyId, requestedYear) {
   }
 }
 
-function sortPropertiesByRegistration(properties) {
+function sortPropertiesByRegistration(properties: RealEstateProperty[]) {
   return [...properties].sort((first, second) =>
     first.physical_registration.localeCompare(
       second.physical_registration,
@@ -43,15 +52,15 @@ function sortPropertiesByRegistration(properties) {
   );
 }
 
-function formatPhysicalRegistration(properties) {
+function formatPhysicalRegistration(properties: RealEstateProperty[]) {
   const [first, ...remaining] = properties;
   return [
-    first.physical_registration,
+    first!.physical_registration,
     ...remaining.map((property) => property.physical_registration.slice(-2)),
   ].join("/");
 }
 
-function sum(values) {
+function sum(values: number[]) {
   return roundMoney(values.reduce((total, value) => total + value, 0));
 }
 
@@ -66,12 +75,14 @@ function getCurrentYear() {
 }
 
 async function calculateVenalValue({
-  physical_property_id: physicalPropertyId,
+  physical_property_id,
   year,
   owner_rg: ownerRg = null,
   is_updated: isUpdated = true,
-} = {}) {
-  const requestedYear = year ?? getCurrentYear();
+}: CalculationInput = {}) {
+  // `validateRequest` recusa o que não for número inteiro.
+  const physicalPropertyId = physical_property_id as number;
+  const requestedYear = (year ?? getCurrentYear()) as number;
   validateRequest(physicalPropertyId, requestedYear);
   if (typeof isUpdated !== "boolean") {
     throw new ValidationError({
@@ -193,7 +204,7 @@ async function calculateVenalValue({
         });
       }
 
-      const mainProperty = mainProperties[0];
+      const mainProperty = mainProperties[0]!;
       properties = [
         mainProperty,
         ...sortedProperties.filter((item) => item.id !== mainProperty.id),
@@ -208,7 +219,7 @@ async function calculateVenalValue({
   const totalBuiltArea = sum(
     properties.map((item) => Number(item.built_area || 0)),
   );
-  const firstProperty = properties[0];
+  const firstProperty = properties[0]!;
   const discount = getCertificateDiscountPercentage({
     owner_rg: ownerRg,
     land_area: firstProperty.land_area,

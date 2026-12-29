@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 
 import Layout from "@/components/Layout";
-import { getVisibleEntertainmentApps } from "@/configs/entertainment.js";
-import useUser from "@/hooks/use-user.js";
-import { filterBySearch } from "@/lib/client/search.js";
+import { getVisibleEntertainmentApps } from "@/configs/entertainment.ts";
+import useUser from "@/hooks/use-user.ts";
+import { filterBySearch } from "@/lib/client/search.ts";
 import styles from "./page.module.css";
 
 function EntertainmentPage() {

@@ -3,4 +3,4 @@ export const metadata = {
   description: "Receba por e-mail um link para redefinir sua senha.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

@@ -1,15 +1,47 @@
 // Gera os documentos no navegador. A geometria é definida em milímetros
 // para preservar o posicionamento do gerador legado.
-import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
-import { getFormattedTimestamp } from "@/lib/client/files.js";
-import { toSupportedText } from "@/lib/client/pdf-text.js";
+import {
+  PDFDocument,
+  StandardFonts,
+  degrees,
+  rgb,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+  type PDFPageDrawLineOptions,
+} from "pdf-lib";
+import { getFormattedTimestamp } from "@/lib/client/files.ts";
+import { toSupportedText } from "@/lib/client/pdf-text.ts";
+
+export type Address = {
+  cep: string;
+  name: string;
+  address: string;
+  number: string;
+  complement: string;
+  neighborhood: string;
+  uf: string;
+  city: string;
+  observation?: string;
+};
+export type ArRecord = Address & { sender: Address };
+
+type Fonts = { regular: PDFFont; bold: PDFFont };
 
 const MM = 72 / 25.4;
 const pageW = 210;
 const pageH = 297;
-const mm = (value) => value * MM;
-const yTop = (value) => mm(pageH - value);
-function text(page, value, x, y, size, font, color = rgb(0, 0, 0)) {
+const mm = (value: number) => value * MM;
+const yTop = (value: number) => mm(pageH - value);
+function text(
+  page: PDFPage,
+  value: string,
+  x: number,
+  y: number,
+  size: number,
+  font: PDFFont,
+  color = rgb(0, 0, 0),
+) {
   if (!value) {
     return;
   }
@@ -21,8 +53,16 @@ function text(page, value, x, y, size, font, color = rgb(0, 0, 0)) {
     color,
   });
 }
-function line(page, x1, y1, x2, y2, width = 0.35, dashArray) {
-  const options = {
+function line(
+  page: PDFPage,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  width = 0.35,
+  dashArray?: number[],
+) {
+  const options: PDFPageDrawLineOptions = {
     start: { x: mm(x1), y: yTop(y1) },
     end: { x: mm(x2), y: yTop(y2) },
     thickness: mm(width),
@@ -35,15 +75,27 @@ function line(page, x1, y1, x2, y2, width = 0.35, dashArray) {
 }
 
 // Desenha um retângulo tracejado, como no formulário original dos Correios.
-function dashedRect(page, x, y, width, height, lineWidth = 0.2) {
+function dashedRect(
+  page: PDFPage,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  lineWidth = 0.2,
+) {
   line(page, x, y, x + width, y, lineWidth, [0.3, 0.5]);
   line(page, x + width, y, x + width, y + height, lineWidth, [0.3, 0.5]);
   line(page, x + width, y + height, x, y + height, lineWidth, [0.3, 0.5]);
   line(page, x, y + height, x, y, lineWidth, [0.3, 0.5]);
 }
-function wrapText(value, font, size, maxWidth) {
+function wrapText(
+  value: string,
+  font: PDFFont,
+  size: number,
+  maxWidth: number,
+) {
   const words = toSupportedText(font, value).split(/\s+/);
-  const lines = [];
+  const lines: string[] = [];
   let current = "";
   words.forEach((word) => {
     const candidate = current ? `${current} ${word}` : word;
@@ -59,7 +111,14 @@ function wrapText(value, font, size, maxWidth) {
   }
   return lines;
 }
-function verticalText(page, value, x, y, size, font) {
+function verticalText(
+  page: PDFPage,
+  value: string,
+  x: number,
+  y: number,
+  size: number,
+  font: PDFFont,
+) {
   page.drawText(value, {
     x: mm(x),
     y: yTop(y),
@@ -68,7 +127,14 @@ function verticalText(page, value, x, y, size, font) {
     rotate: degrees(90),
   });
 }
-function rect(page, x, y, w, h, width = 0.35) {
+function rect(
+  page: PDFPage,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  width = 0.35,
+) {
   page.drawRectangle({
     x: mm(x),
     y: yTop(y + h),
@@ -78,7 +144,15 @@ function rect(page, x, y, w, h, width = 0.35) {
     borderColor: rgb(0, 0, 0),
   });
 }
-function fit(page, value, x, y, maxWidth, size, font) {
+function fit(
+  page: PDFPage,
+  value: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  size: number,
+  font: PDFFont,
+) {
   let current = size;
   const label = toSupportedText(font, value);
   while (
@@ -89,7 +163,14 @@ function fit(page, value, x, y, maxWidth, size, font) {
   }
   text(page, label, x, y, current, font);
 }
-function drawAR(page, x, y, data, fonts, logo) {
+function drawAR(
+  page: PDFPage,
+  x: number,
+  y: number,
+  data: ArRecord,
+  fonts: Fonts,
+  logo: PDFImage | null,
+) {
   const { regular, bold } = fonts;
   const sender = data.sender;
   rect(page, x, y, 140, 94);
@@ -347,24 +428,31 @@ export const CODE128_PATTERNS = [
 ];
 // O JsBarcode usa o conjunto C para CEPs numéricos pares, reduzindo o
 // comprimento do código sem alterar o conteúdo codificado.
-export function encodeCode128C(value) {
+export function encodeCode128C(value: string) {
   const input = String(value ?? "");
   if (!/^\d{2,}$/.test(input) || input.length % 2 !== 0) {
     return [];
   }
 
-  const data = input.match(/\d{2}/g).map(Number);
+  const data = input.match(/\d{2}/g)!.map(Number);
   const checksum =
     data.reduce((sum, code, index) => sum + code * (index + 1), 105) % 103;
 
   return [105, ...data, checksum, 106];
 }
-function drawCode128(page, value, x, y, width, height) {
+function drawCode128(
+  page: PDFPage,
+  value: string,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+) {
   const symbols = encodeCode128C(value);
   if (!symbols.length) {
     return;
   }
-  const patterns = symbols.map((symbol) => CODE128_PATTERNS[symbol]);
+  const patterns = symbols.map((symbol) => CODE128_PATTERNS[symbol]!);
   const moduleCount = patterns.reduce(
     (sum, pattern) =>
       sum + [...pattern].reduce((total, run) => total + Number(run), 0),
@@ -388,7 +476,15 @@ function drawCode128(page, value, x, y, width, height) {
     }),
   );
 }
-function drawLabel(page, x, y, data, title, fonts, logo) {
+function drawLabel(
+  page: PDFPage,
+  x: number,
+  y: number,
+  data: Address,
+  title: string,
+  fonts: Fonts,
+  logo: PDFImage | null,
+) {
   const { regular, bold } = fonts;
   rect(page, x, y, 96, 45);
   page.drawRectangle({
@@ -444,10 +540,10 @@ function drawLabel(page, x, y, data, title, fonts, logo) {
   }
 }
 export async function generateArPdf(
-  records,
-  includeSenderLabels,
-  logoBytes,
-  now,
+  records: ArRecord[],
+  includeSenderLabels: boolean,
+  logoBytes: Uint8Array | null,
+  now?: Date,
 ) {
   if (!records.length) {
     throw new Error("Inclua ao menos um destinatário para gerar o PDF.");
@@ -458,7 +554,7 @@ export async function generateArPdf(
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
   };
-  let logo = null;
+  let logo: PDFImage | null = null;
   if (logoBytes) {
     try {
       logo = await pdf.embedPng(logoBytes);
@@ -468,9 +564,9 @@ export async function generateArPdf(
   }
   for (let index = 0; index < records.length; index += 2) {
     const page = pdf.addPage([mm(pageW), mm(pageH)]);
-    drawAR(page, 35, 25, records[index], fonts, logo);
+    drawAR(page, 35, 25, records[index]!, fonts, logo);
     if (records[index + 1]) {
-      drawAR(page, 35, 155, records[index + 1], fonts, logo);
+      drawAR(page, 35, 155, records[index + 1]!, fonts, logo);
     }
   }
   const labels = records.flatMap((record) => [

@@ -4,4 +4,4 @@ export const metadata = {
     "Monte conjuntos de features para dar de uma vez a cada usuário.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

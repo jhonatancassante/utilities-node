@@ -5,30 +5,32 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Button from "@/components/Button";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import StatusMessage from "@/components/StatusMessage";
-import PocketFilters from "@/features/pokemon-pocket/components/PocketFilters";
+import PocketFilters, {
+  type PocketFilterValues,
+} from "@/features/pokemon-pocket/components/PocketFilters";
 import PocketStats from "@/features/pokemon-pocket/components/PocketStats";
 import PocketSetSection from "@/features/pokemon-pocket/components/PocketSetSection";
-import useCollectionLock from "@/features/pokemon-pocket/hooks/use-collection-lock.js";
-import usePocketCollection from "@/features/pokemon-pocket/hooks/use-pocket-collection.js";
+import useCollectionLock from "@/features/pokemon-pocket/hooks/use-collection-lock.ts";
+import usePocketCollection from "@/features/pokemon-pocket/hooks/use-pocket-collection.ts";
 import {
   COLLECTED_FILTERS,
   filterCards,
   getRarities,
   sortSets,
-} from "@/features/pokemon-pocket/lib/filters.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
+} from "@/features/pokemon-pocket/lib/filters.ts";
+import { feedbackFromError } from "@/lib/client/feedback.ts";
 import styles from "./index.module.css";
 
-const INITIAL_FILTERS = Object.freeze({
+const INITIAL_FILTERS: PocketFilterValues = Object.freeze({
   query: "",
   setId: "",
   rarity: "",
   collected: COLLECTED_FILTERS.ALL,
 });
 
-function PocketCollection({ canUpdate }) {
+function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
-  const [collapsedIds, setCollapsedIds] = useState([]);
+  const [collapsedIds, setCollapsedIds] = useState<string[]>([]);
   // Bloqueado por padrão para evitar toques acidentais nas cartas.
   const [isLocked, setIsLocked] = useCollectionLock();
   const {
@@ -70,12 +72,12 @@ function PocketCollection({ canUpdate }) {
     [cardsBySet, filters],
   );
 
-  function handleChange(changes) {
+  function handleChange(changes: Partial<PocketFilterValues>) {
     setFilters((current) => ({ ...current, ...changes }));
   }
 
   // Mostra só as cartas que faltam da coleção escolhida.
-  const handleShowMissing = useCallback((setId) => {
+  const handleShowMissing = useCallback((setId: string) => {
     setFilters((current) => ({
       ...current,
       setId,
@@ -84,7 +86,7 @@ function PocketCollection({ canUpdate }) {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const handleToggleCollapsed = useCallback((setId) => {
+  const handleToggleCollapsed = useCallback((setId: string) => {
     setCollapsedIds((current) =>
       current.includes(setId)
         ? current.filter((id) => id !== setId)

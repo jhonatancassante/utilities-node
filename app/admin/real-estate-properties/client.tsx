@@ -7,21 +7,28 @@ import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
 import Button from "@/components/Button";
 import DataTable from "@/components/DataTable";
-import usePagedRecords from "@/hooks/use-paged-records.js";
-import useRowSelection from "@/hooks/use-row-selection.js";
+import usePagedRecords from "@/hooks/use-paged-records.ts";
+import useRowSelection from "@/hooks/use-row-selection.ts";
 import Layout from "@/components/Layout";
 import RealEstatePropertyBulkModal from "@/components/RealEstatePropertyBulkModal";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import requestAPI from "@/lib/client/api.js";
-import { importProperties } from "@/lib/client/real-estate-property-import.js";
-import { hasAdminSectionAccess } from "@/models/authorization.js";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import requestAPI, {
+  type RealEstatePropertyItem,
+  type RecordsPage,
+} from "@/lib/client/api.ts";
+import type { PropertyImportRecord } from "@/lib/client/real-estate-property-csv.ts";
+import {
+  importProperties,
+  type ImportProgress,
+} from "@/lib/client/real-estate-property-import.ts";
+import { hasAdminSectionAccess } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
-const TABLE_FIELDS = [
+const TABLE_FIELDS: [string, string][] = [
   ["physical_property_id", "IdFisico"],
   ["physical_registration", "InscrFisico"],
   ["ctm", "Ctm"],
@@ -43,6 +50,15 @@ const TABLE_FIELDS = [
   ["points", "Pontos"],
 ];
 
+type PageDialog = { message: string } & (
+  | {
+      type: "bulk-import";
+      resolve: (confirmed: boolean) => void;
+      ids?: undefined;
+    }
+  | { type: "delete"; ids: string[]; resolve?: undefined }
+);
+
 function RealEstatePropertiesPage() {
   const router = useRouter();
   const access = useAccessGate({
@@ -57,13 +73,16 @@ function RealEstatePropertiesPage() {
     String(new Date().getFullYear()),
   );
   const [updatedFilter, setUpdatedFilter] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-  const [dialog, setDialog] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [dialog, setDialog] = useState<PageDialog | null>(null);
   const canCreate = user?.features?.includes("create:real_estate_property");
   const canUpdate = user?.features?.includes("update:real_estate_property");
   const canDelete = user?.features?.includes("delete:real_estate_property");
 
-  const table = usePagedRecords(
+  const table = usePagedRecords<
+    RealEstatePropertyItem,
+    RecordsPage<RealEstatePropertyItem> & { years: number[] }
+  >(
     "/api/v1/admin/real-estate-properties",
     { search, year: yearFilter, annual: !updatedFilter },
     {
@@ -80,7 +99,10 @@ function RealEstatePropertiesPage() {
     await table.reload();
   }
 
-  async function handleBulkImport(records, onProgress) {
+  async function handleBulkImport(
+    records: PropertyImportRecord[],
+    onProgress: (progress: ImportProgress) => void,
+  ) {
     setIsSaving(true);
     setFeedback(null);
     try {
@@ -111,7 +133,7 @@ function RealEstatePropertiesPage() {
     }
   }
 
-  async function handleDelete(ids) {
+  async function handleDelete(ids: string[]) {
     if (!ids.length) {
       return;
     }
@@ -143,7 +165,7 @@ function RealEstatePropertiesPage() {
     try {
       if (ids.length === 1) {
         await requestAPI(
-          "/api/v1/admin/real-estate-properties/" + encodeURIComponent(ids[0]),
+          "/api/v1/admin/real-estate-properties/" + encodeURIComponent(ids[0]!),
           { method: "DELETE" },
         );
       } else {

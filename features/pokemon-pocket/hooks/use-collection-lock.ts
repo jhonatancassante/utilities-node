@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 
-import useStoredValue from "@/hooks/use-stored-value.js";
+import useStoredValue from "@/hooks/use-stored-value.ts";
 
 // Trava que impede marcar cartas sem querer. Começa bloqueada e a escolha é
 // lembrada neste navegador.
-function useCollectionLock() {
+function useCollectionLock(): [boolean, (isLocked: boolean) => void] {
   const [value, store] = useStoredValue("pocket-collection-locked");
   const setIsLocked = useCallback(
-    (isLocked) => store(String(isLocked)),
+    (isLocked: boolean) => store(String(isLocked)),
     [store],
   );
 

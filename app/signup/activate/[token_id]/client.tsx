@@ -5,15 +5,23 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import Layout from "@/components/Layout";
-import site from "@/configs/site.js";
-import activateAccount from "@/lib/client/activation.js";
+import site from "@/configs/site.ts";
+import activateAccount from "@/lib/client/activation.ts";
+import type { APIError } from "@/lib/client/api.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "@/styles/auth.module.css";
 
+type ActivationResult =
+  | { status: "loading" | "success" | "already-active" }
+  | { status: "error"; message: string; action?: string };
+
 function AccountActivationPage() {
-  const { token_id: tokenId } = useParams();
-  const activationRequest = useRef(null);
-  const [result, setResult] = useState({ status: "loading" });
+  const { token_id: tokenId } = useParams<{ token_id: string }>();
+  const activationRequest = useRef<{
+    tokenId: string;
+    promise: Promise<unknown>;
+  } | null>(null);
+  const [result, setResult] = useState<ActivationResult>({ status: "loading" });
 
   useEffect(() => {
     if (activationRequest.current?.tokenId !== tokenId) {
@@ -31,7 +39,7 @@ function AccountActivationPage() {
           setResult({ status: "success" });
         }
       })
-      .catch((error) => {
+      .catch((error: APIError) => {
         if (!isActive) {
           return;
         }

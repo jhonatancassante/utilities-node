@@ -4,4 +4,4 @@ export const metadata = {
     "Acompanhe o uso das ferramentas e aplicações por período e por dia.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

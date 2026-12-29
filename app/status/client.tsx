@@ -4,14 +4,15 @@ import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import AdminBackButton from "@/components/AdminBackButton";
 import Layout from "@/components/Layout";
-import site from "@/configs/site.js";
-import { goBack } from "@/lib/client/navigation.js";
+import site from "@/configs/site.ts";
+import type { StatusReport } from "@/lib/client/api.ts";
+import { goBack } from "@/lib/client/navigation.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
 const REFRESH_INTERVAL_IN_MILLISECONDS = 5 * 1000; // 5 segundos
 
-async function fetchAPI(key) {
+async function fetchAPI(key: string): Promise<StatusReport> {
   const response = await fetch(key);
   if (!response.ok) {
     throw new Error("Erro ao carregar dados da API");
@@ -21,9 +22,13 @@ async function fetchAPI(key) {
 
 function StatusPage() {
   const router = useRouter();
-  const { isLoading, data, error } = useSWR("/api/v1/status", fetchAPI, {
-    refreshInterval: REFRESH_INTERVAL_IN_MILLISECONDS,
-  });
+  const { isLoading, data, error } = useSWR<StatusReport, Error>(
+    "/api/v1/status",
+    fetchAPI,
+    {
+      refreshInterval: REFRESH_INTERVAL_IN_MILLISECONDS,
+    },
+  );
   const isWarning = isLoading;
 
   const statusBadgeText = error
@@ -74,7 +79,9 @@ function StatusPage() {
 
 export default StatusPage;
 
-function UpdatedAt({ isLoading, error, data }) {
+type MetricProps<Data> = { isLoading: boolean; error?: Error; data?: Data };
+
+function UpdatedAt({ isLoading, error, data }: MetricProps<string>) {
   let updatedAtText = "Carregando...";
 
   if (error) {
@@ -108,9 +115,18 @@ const STATUS = {
   },
 };
 
-const hasValue = (value) => value !== null && value !== undefined;
+const hasValue = <Value,>(value: Value): value is NonNullable<Value> =>
+  value !== null && value !== undefined;
 
-function MetricRow({ title, value, isWarning = false }) {
+function MetricRow({
+  title,
+  value,
+  isWarning = false,
+}: {
+  title: string;
+  value?: string | number;
+  isWarning?: boolean;
+}) {
   const status = !hasValue(value) ? "error" : isWarning ? "warning" : "success";
   const { tag, badge, label } = STATUS[status];
 
@@ -127,7 +143,11 @@ function MetricRow({ title, value, isWarning = false }) {
   );
 }
 
-function DatabaseStatus({ isLoading, error, data }) {
+function DatabaseStatus({
+  isLoading,
+  error,
+  data,
+}: MetricProps<StatusReport["dependencies"]["database"]>) {
   const {
     version,
     max_connections: max,

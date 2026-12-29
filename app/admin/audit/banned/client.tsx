@@ -6,15 +6,16 @@ import Link from "next/link";
 import AdminAuditShell from "@/components/AdminAuditShell";
 import AccessFallback from "@/components/AccessFallback";
 import DataTable from "@/components/DataTable";
-import usePagedRecords from "@/hooks/use-paged-records.js";
+import usePagedRecords from "@/hooks/use-paged-records.ts";
 import StatusMessage from "@/components/StatusMessage";
-import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { formatDateTime } from "@/lib/client/format.js";
+import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";
+import type { BanEventItem, BanEventsPage } from "@/lib/client/api.ts";
+import { feedbackFromError } from "@/lib/client/feedback.ts";
+import { formatDateTime } from "@/lib/client/format.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
-function formatAccountAge(startValue, endValue) {
+function formatAccountAge(startValue: string | null, endValue: string | null) {
   if (!startValue || !endValue) {
     return "—";
   }
@@ -30,7 +31,7 @@ function formatAccountAge(startValue, endValue) {
     return "—";
   }
 
-  function addMonths(date, amount) {
+  function addMonths(date: Date, amount: number) {
     const result = new Date(date);
     const day = result.getUTCDate();
 
@@ -69,11 +70,13 @@ function formatAccountAge(startValue, endValue) {
     days += 1;
   }
 
-  const remainingMinutes = Math.floor((end - cursor) / (60 * 1000));
+  const remainingMinutes = Math.floor(
+    (end.getTime() - cursor.getTime()) / (60 * 1000),
+  );
   const hours = Math.floor(remainingMinutes / 60);
   const minutes = remainingMinutes % 60;
 
-  const units = [
+  const units: [number, string, string][] = [
     [years, "ano", "anos"],
     [months, "mês", "meses"],
     [days, "dia", "dias"],
@@ -98,7 +101,7 @@ export default function AdminBannedAuditPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [actionFilter, setActionFilter] = useState("all");
 
-  const table = usePagedRecords(
+  const table = usePagedRecords<BanEventItem, BanEventsPage>(
     "/api/v1/admin/audit/banned",
     {
       search: searchTerm,

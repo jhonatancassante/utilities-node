@@ -10,12 +10,12 @@ import Layout from "@/components/Layout";
 import Modal from "@/components/Modal";
 import RoleForm from "@/components/RoleForm";
 import StatusMessage from "@/components/StatusMessage";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import { DEFAULT_LEVEL, SYSTEM_ROLE_IDS } from "@/configs/features.js";
-import requestAPI from "@/lib/client/api.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { outranks } from "@/models/authorization.js";
-import { normalizeSearchText } from "@/lib/shared/search-text.js";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import { DEFAULT_LEVEL, SYSTEM_ROLE_IDS } from "@/configs/features.ts";
+import requestAPI, { type APIError, type RoleItem } from "@/lib/client/api.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { outranks } from "@/models/authorization.ts";
+import { normalizeSearchText } from "@/lib/shared/search-text.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
@@ -29,11 +29,13 @@ function AdminRolesPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   // null: formulário fechado; {}: perfil de acesso novo; um perfil de acesso: edição.
-  const [editingRole, setEditingRole] = useState(null);
-  const [deleteCandidate, setDeleteCandidate] = useState(null);
-  const [feedback, setFeedback] = useState(null);
+  const [editingRole, setEditingRole] = useState<Partial<RoleItem> | null>(
+    null,
+  );
+  const [deleteCandidate, setDeleteCandidate] = useState<RoleItem | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
-  const { data, error, isLoading, mutate } = useSWR(
+  const { data, error, isLoading, mutate } = useSWR<RoleItem[], APIError>(
     access.state === "allowed" ? ROLES_PATH : null,
     requestAPI,
     { revalidateOnFocus: false, shouldRetryOnError: false },
@@ -71,44 +73,44 @@ function AdminRolesPage() {
   }
 
   const canCreate =
-    user.features.includes("create:role") && outranks(user, DEFAULT_LEVEL);
-  const canUpdate = user.features.includes("update:role");
-  const canDelete = user.features.includes("delete:role");
+    user!.features.includes("create:role") && outranks(user!, DEFAULT_LEVEL);
+  const canUpdate = user!.features.includes("update:role");
+  const canDelete = user!.features.includes("delete:role");
 
   // O perfil de acesso alterado pode ser o de quem está logado.
-  async function reload(message) {
+  async function reload(message: string) {
     setFeedback({ type: "success", message });
     await Promise.all([mutate(), refreshUser()]);
   }
 
-  async function handleSave(values) {
+  async function handleSave(values: object) {
     setIsSaving(true);
     setFeedback(null);
 
     try {
       await requestAPI(
-        editingRole.id ? `${ROLES_PATH}/${editingRole.id}` : ROLES_PATH,
+        editingRole!.id ? `${ROLES_PATH}/${editingRole!.id}` : ROLES_PATH,
         {
-          method: editingRole.id ? "PATCH" : "POST",
+          method: editingRole!.id ? "PATCH" : "POST",
           body: JSON.stringify(values),
         },
       );
     } catch (requestError) {
-      return requestError;
+      return requestError as APIError;
     } finally {
       setIsSaving(false);
     }
 
     setEditingRole(null);
     await reload(
-      editingRole.id
+      editingRole!.id
         ? "Perfil de acesso atualizado com sucesso."
         : "Perfil de acesso cadastrado com sucesso.",
     );
   }
 
   async function confirmDelete() {
-    const { id } = deleteCandidate;
+    const { id } = deleteCandidate!;
     setDeleteCandidate(null);
     setFeedback(null);
 
@@ -202,7 +204,7 @@ function AdminRolesPage() {
             >
               <RoleForm
                 role={editingRole}
-                currentUser={user}
+                currentUser={user!}
                 onSubmit={handleSave}
                 onCancel={() => setEditingRole(null)}
                 isSaving={isSaving}
@@ -265,7 +267,7 @@ function AdminRolesPage() {
               <ul className={styles.roleList}>
                 {visibleRoles.map((role) => {
                   const isSystemRole = SYSTEM_ROLE_IDS.includes(role.id);
-                  const canEdit = !isSystemRole && outranks(user, role.level);
+                  const canEdit = !isSystemRole && outranks(user!, role.level);
                   return (
                     <li className={styles.roleItem} key={role.id}>
                       <div className={styles.roleDetails}>

@@ -10,10 +10,14 @@ import {
   getFormattedTimestamp,
   hasFileExtension,
   readTextFile,
-} from "@/lib/client/files.js";
+} from "@/lib/client/files.ts";
 import shared from "@/styles/shared.module.css";
-import { createJson, parseCsv } from "@/features/csv-to-json/lib/csv.js";
-import useTransientFlag from "@/hooks/use-transient-flag.js";
+import {
+  createJson,
+  parseCsv,
+  type CsvRow,
+} from "@/features/csv-to-json/lib/csv.ts";
+import useTransientFlag from "@/hooks/use-transient-flag.ts";
 import converter from "@/styles/converter.module.css";
 import styles from "./index.module.css";
 
@@ -21,7 +25,7 @@ const DEFAULT_LABEL = "Clique ou arraste o arquivo CSV aqui";
 const MAX_PREVIEW_LINES = 15;
 const MAX_LINE_PREVIEW_CHARS = 140;
 
-function getPreviewLines(lines) {
+function getPreviewLines(lines: string[]) {
   return lines.slice(0, MAX_PREVIEW_LINES).map((line, index) => ({
     index,
     text:
@@ -32,16 +36,20 @@ function getPreviewLines(lines) {
 }
 
 function CsvToJson() {
-  const [currentFile, setCurrentFile] = useState(null);
-  const [rawLines, setRawLines] = useState([]);
+  const [currentFile, setCurrentFile] = useState<File | null>(null);
+  const [rawLines, setRawLines] = useState<string[]>([]);
   const [headerLineIndex, setHeaderLineIndex] = useState(0);
   const [encoding, setEncoding] = useState("ISO-8859-1");
   const [delimiter, setDelimiter] = useState("auto");
-  const [selectedFields, setSelectedFields] = useState(null);
+  const [selectedFields, setSelectedFields] = useState<string[] | null>(null);
   const [fileError, setFileError] = useState("");
   const [isCopied, setIsCopied] = useTransientFlag();
 
-  const parsed = useMemo(() => {
+  const parsed = useMemo((): {
+    data: CsvRow[];
+    fields: string[];
+    error: string;
+  } => {
     if (!rawLines.length) {
       return { data: [], fields: [], error: "" };
     }
@@ -75,8 +83,8 @@ function CsvToJson() {
       ? "Não foi possível identificar colunas nesta linha. Escolha outra linha de cabeçalho."
       : "");
 
-  function handleFiles(files) {
-    const file = files[0];
+  function handleFiles(files: File[]) {
+    const file = files[0]!;
 
     if (!hasFileExtension(file, ".csv")) {
       setFileError("Selecione apenas arquivos com a extensão .csv.");
@@ -91,7 +99,7 @@ function CsvToJson() {
     loadFile(file, encoding);
   }
 
-  function loadFile(file, selectedEncoding) {
+  function loadFile(file: File | null, selectedEncoding: string) {
     if (!file) {
       return;
     }
@@ -100,7 +108,7 @@ function CsvToJson() {
       (content) => {
         const lines = content.split(/\r?\n/);
 
-        while (lines.length && lines[lines.length - 1].trim() === "") {
+        while (lines.length && lines[lines.length - 1]!.trim() === "") {
           lines.pop();
         }
 
@@ -121,23 +129,23 @@ function CsvToJson() {
     );
   }
 
-  function handleEncodingChange(event) {
+  function handleEncodingChange(event: React.ChangeEvent<HTMLSelectElement>) {
     const nextEncoding = event.target.value;
     setEncoding(nextEncoding);
     loadFile(currentFile, nextEncoding);
   }
 
-  function handleDelimiterChange(event) {
+  function handleDelimiterChange(event: React.ChangeEvent<HTMLSelectElement>) {
     setDelimiter(event.target.value);
     setSelectedFields(null);
   }
 
-  function handleHeaderChange(event) {
+  function handleHeaderChange(event: React.ChangeEvent<HTMLInputElement>) {
     setHeaderLineIndex(Number(event.target.value));
     setSelectedFields(null);
   }
 
-  function handleColumnChange(field, checked) {
+  function handleColumnChange(field: string, checked: boolean) {
     setSelectedFields((current) => {
       const fields = current === null ? parsed.fields : current;
 

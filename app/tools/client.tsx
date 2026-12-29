@@ -3,9 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import Layout from "@/components/Layout";
-import { tools } from "@/configs/tools.js";
-import useUser from "@/hooks/use-user.js";
-import { filterBySearch } from "@/lib/client/search.js";
+import { tools } from "@/configs/tools.ts";
+import useUser from "@/hooks/use-user.ts";
+import { filterBySearch } from "@/lib/client/search.ts";
 import styles from "./page.module.css";
 
 function Home() {
@@ -88,7 +88,7 @@ function Home() {
   );
 }
 
-function ToolCardContent({ tool }) {
+function ToolCardContent({ tool }: { tool: (typeof tools)[number] }) {
   return (
     <>
       <span className={styles.icon} aria-hidden="true">

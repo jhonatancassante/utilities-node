@@ -11,15 +11,15 @@ import Modal from "@/components/Modal";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
 import ProfilePhotoField from "@/components/ProfilePhotoField";
-import useUser from "@/hooks/use-user.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import requestAPI from "@/lib/client/api.js";
+import useUser from "@/hooks/use-user.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import requestAPI, { type CurrentUser } from "@/lib/client/api.ts";
 import {
   validateUsername,
   validateEmail,
   validatePassword,
   PASSWORD_REQUIREMENTS_HINT,
-} from "@/lib/shared/user-validation.js";
+} from "@/lib/shared/user-validation.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
@@ -63,7 +63,9 @@ function ProfilePage() {
   );
 }
 
-function getInitialForm(user) {
+type FieldName = keyof ReturnType<typeof getInitialForm>;
+
+function getInitialForm(user: CurrentUser) {
   return {
     username: user.username,
     name: user.name ?? "",
@@ -74,7 +76,13 @@ function getInitialForm(user) {
   };
 }
 
-function ProfileForm({ user, onUpdated }) {
+function ProfileForm({
+  user,
+  onUpdated,
+}: {
+  user: CurrentUser;
+  onUpdated: (user: CurrentUser) => void;
+}) {
   const originalProfilePhotoUrl = user.profile_photo_url?.replace(
     "/c_fill,g_center,h_256,w_256/",
     "/",
@@ -85,9 +93,11 @@ function ProfileForm({ user, onUpdated }) {
   const [profilePhoto, setProfilePhoto] = useState("");
   const [isPhotoEditorOpen, setIsPhotoEditorOpen] = useState(false);
   const [isSavingPhoto, setIsSavingPhoto] = useState(false);
-  const [photoFeedback, setPhotoFeedback] = useState(null);
-  const [touched, setTouched] = useState({});
-  const [feedback, setFeedback] = useState(null);
+  const [photoFeedback, setPhotoFeedback] = useState<Feedback | null>(null);
+  const [touched, setTouched] = useState<Partial<Record<FieldName, boolean>>>(
+    {},
+  );
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false);
 
@@ -117,17 +127,17 @@ function ProfileForm({ user, onUpdated }) {
         : "",
   };
 
-  function handleChange(event) {
+  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
     setFeedback(null);
   }
 
-  function handleBlur(name) {
+  function handleBlur(name: FieldName) {
     setTouched((current) => ({ ...current, [name]: true }));
   }
 
-  function handleEdit(event) {
+  function handleEdit(event: React.MouseEvent) {
     event.preventDefault();
 
     setForm(getInitialForm(user));
@@ -153,7 +163,7 @@ function ProfileForm({ user, onUpdated }) {
     setPhotoFeedback(null);
 
     try {
-      const savedUser = await requestAPI(
+      const savedUser = await requestAPI<CurrentUser>(
         `/api/v1/users/${encodeURIComponent(user.username)}`,
         {
           method: "PATCH",
@@ -185,7 +195,7 @@ function ProfileForm({ user, onUpdated }) {
     setIsPhotoEditorOpen(false);
   }
 
-  function fieldProps(name) {
+  function fieldProps(name: FieldName) {
     return {
       id: name,
       value: form[name],
@@ -196,7 +206,7 @@ function ProfileForm({ user, onUpdated }) {
     };
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setTouched({
@@ -213,7 +223,12 @@ function ProfileForm({ user, onUpdated }) {
       return;
     }
 
-    const payload = {};
+    const payload: Partial<
+      Record<
+        "name" | "username" | "email" | "password" | "current_password",
+        string
+      >
+    > = {};
 
     if (form.name.trim() !== user.name) {
       payload.name = form.name.trim();
@@ -239,7 +254,7 @@ function ProfileForm({ user, onUpdated }) {
     setFeedback(null);
 
     try {
-      const savedUser = await requestAPI(
+      const savedUser = await requestAPI<CurrentUser>(
         `/api/v1/users/${encodeURIComponent(user.username)}`,
         {
           method: "PATCH",
@@ -362,7 +377,7 @@ function ProfileForm({ user, onUpdated }) {
         >
           <Image
             className={styles.photoPreview}
-            src={originalProfilePhotoUrl}
+            src={originalProfilePhotoUrl!}
             alt={`Foto de perfil de ${user.username}`}
             width={1024}
             height={1024}

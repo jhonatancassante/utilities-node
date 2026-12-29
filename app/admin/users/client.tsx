@@ -10,33 +10,35 @@ import Layout from "@/components/Layout";
 import Pagination from "@/components/Pagination";
 import StatusMessage from "@/components/StatusMessage";
 import UserEditor from "@/components/UserEditor";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import usePagedRecords from "@/hooks/use-paged-records.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import requestAPI from "@/lib/client/api.js";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import usePagedRecords from "@/hooks/use-paged-records.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import requestAPI, { type ManagedUser } from "@/lib/client/api.ts";
 import {
   canEditUserBasics,
   canManageUser,
   hasAdminAccess,
   hasAdminSectionAccess,
-} from "@/models/authorization.js";
+} from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
 const SUCCESS_MESSAGE_IN_MILLISECONDS = 10 * 1000; // 10 segundos
 
-function AdminUsersPage({ username }) {
+function AdminUsersPage({ username }: { username?: string | string[] }) {
   const router = useRouter();
   const access = useAccessGate({
     checks: [adminSectionCheck("users")],
   });
   const { user, setUser } = access;
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedUser, setSelectedUser] = useState(null);
-  const [feedback, setFeedback] = useState(null);
+  const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);
+  const [feedback, setFeedback] = useState<(Feedback & { id?: number }) | null>(
+    null,
+  );
   const canListUsers = Boolean(user) && hasAdminSectionAccess(user, "users");
 
-  const table = usePagedRecords(
+  const table = usePagedRecords<ManagedUser>(
     "/api/v1/admin/users",
     { search: searchTerm },
     { enabled: canListUsers },
@@ -59,16 +61,16 @@ function AdminUsersPage({ username }) {
     return () => clearTimeout(timeoutId);
   }, [feedback]);
 
-  function handleFilterChange(event) {
+  function handleFilterChange(event: React.ChangeEvent<HTMLInputElement>) {
     setSearchTerm(event.target.value);
     pagination.resetPage();
   }
 
-  async function handleSelectUser(username) {
+  async function handleSelectUser(username: string) {
     setFeedback(null);
 
     try {
-      const foundUser = await requestAPI(
+      const foundUser = await requestAPI<ManagedUser>(
         `/api/v1/admin/users/${encodeURIComponent(username)}`,
       );
       setSelectedUser(foundUser);
@@ -89,7 +91,9 @@ function AdminUsersPage({ username }) {
 
     setSearchTerm(username);
 
-    requestAPI(`/api/v1/admin/users/${encodeURIComponent(username)}`)
+    requestAPI<ManagedUser>(
+      `/api/v1/admin/users/${encodeURIComponent(username)}`,
+    )
       .then((foundUser) => {
         if (active) {
           setSelectedUser(foundUser);
@@ -108,7 +112,10 @@ function AdminUsersPage({ username }) {
     };
   }, [username, canListUsers]);
 
-  async function handleBanStatusChanged(updatedUser, successMessage) {
+  async function handleBanStatusChanged(
+    updatedUser: ManagedUser,
+    successMessage?: string,
+  ) {
     setSelectedUser(updatedUser);
     table.reload();
     setFeedback({
@@ -121,12 +128,12 @@ function AdminUsersPage({ username }) {
     });
   }
 
-  async function handleUserUpdated(updatedUser) {
+  async function handleUserUpdated(updatedUser: ManagedUser) {
     setSelectedUser(null);
     setFeedback(null);
 
     try {
-      if (updatedUser.id === user.id) {
+      if (updatedUser.id === user!.id) {
         setUser(updatedUser);
 
         if (!hasAdminSectionAccess(updatedUser, "users")) {
@@ -149,9 +156,10 @@ function AdminUsersPage({ username }) {
     return <AccessFallback access={access} />;
   }
 
-  function canManage(featureName) {
+  function canManage(featureName: string) {
     return (
-      user.features.includes(featureName) && canManageUser(user, selectedUser)
+      user!.features.includes(featureName) &&
+      canManageUser(user!, selectedUser!)
     );
   }
 
@@ -301,13 +309,13 @@ function AdminUsersPage({ username }) {
             <UserEditor
               key={selectedUser.id}
               user={selectedUser}
-              currentUser={user}
+              currentUser={user!}
               onUpdated={handleUserUpdated}
               onBanStatusChanged={handleBanStatusChanged}
               canManageUserStatus={canManage("update:user:status")}
               canManageUserData={
-                user.features.includes("update:user:others") &&
-                canEditUserBasics(user, selectedUser)
+                user!.features.includes("update:user:others") &&
+                canEditUserBasics(user!, selectedUser)
               }
               canManageEmailAndPosition={canManage("update:user:others")}
               canManageUserFeatures={canManage("update:user:features")}

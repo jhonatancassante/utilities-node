@@ -8,21 +8,22 @@ import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
-import useUser from "@/hooks/use-user.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
+import useUser from "@/hooks/use-user.ts";
+import type { APIError } from "@/lib/client/api.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
 import {
   checkPasswordResetToken,
   resetPassword,
-} from "@/lib/client/password-reset.js";
+} from "@/lib/client/password-reset.ts";
 import {
   PASSWORD_REQUIREMENTS_HINT,
   validatePassword,
   validatePasswordConfirmation,
-} from "@/lib/shared/user-validation.js";
+} from "@/lib/shared/user-validation.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "@/styles/auth.module.css";
 
-const INVALID_LINK = {
+const INVALID_LINK: { message: string; action?: string } = {
   message: "Este link de recuperação é inválido, já foi utilizado ou expirou.",
   action: "Solicite um novo link de recuperação de senha.",
 };
@@ -30,21 +31,23 @@ const INVALID_LINK = {
 function PasswordResetPage() {
   const router = useRouter();
   const { user: currentUser, isLoading: isLoadingUser } = useUser();
-  const { token_id: tokenId } = useParams();
+  const { token_id: tokenId } = useParams<{ token_id: string }>();
 
   useEffect(() => {
     if (!isLoadingUser && currentUser) {
       router.replace("/profile");
     }
   }, [currentUser, isLoadingUser, router]);
-  const [status, setStatus] = useState("checking"); // checking | ready | invalid | done
+  const [status, setStatus] = useState<
+    "checking" | "ready" | "invalid" | "done"
+  >("checking");
   const [invalidReason, setInvalidReason] = useState(INVALID_LINK);
   const [form, setForm] = useState({ password: "", passwordConfirmation: "" });
   const [touched, setTouched] = useState({
     password: false,
     passwordConfirmation: false,
   });
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -52,7 +55,7 @@ function PasswordResetPage() {
 
     checkPasswordResetToken(tokenId)
       .then(() => isActive && setStatus("ready"))
-      .catch((error) => {
+      .catch((error: APIError) => {
         if (!isActive) {
           return;
         }
@@ -76,17 +79,17 @@ function PasswordResetPage() {
         ?.message ?? "",
   };
 
-  function handleChange(event) {
+  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
     setFeedback(null);
   }
 
-  function handleBlur(name) {
+  function handleBlur(name: keyof typeof form) {
     setTouched((current) => ({ ...current, [name]: true }));
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setTouched({ password: true, passwordConfirmation: true });
 
@@ -101,7 +104,7 @@ function PasswordResetPage() {
       await resetPassword(tokenId, form.password);
       setStatus("done");
     } catch (error) {
-      if (error.statusCode === 404) {
+      if ((error as APIError).statusCode === 404) {
         setInvalidReason(INVALID_LINK);
         setStatus("invalid");
         return;

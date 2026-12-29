@@ -2,8 +2,16 @@ import shared from "@/styles/shared.module.css";
 import {
   COLLECTED_FILTERS,
   formatSetCode,
-} from "@/features/pokemon-pocket/lib/filters.js";
+} from "@/features/pokemon-pocket/lib/filters.ts";
+import type { PocketSetItem } from "@/lib/client/api.ts";
 import styles from "./index.module.css";
+
+export type PocketFilterValues = {
+  query: string;
+  setId: string;
+  rarity: string;
+  collected: string;
+};
 
 function PocketFilters({
   sets,
@@ -13,6 +21,14 @@ function PocketFilters({
   canUnlock,
   onChange,
   onToggleLock,
+}: {
+  sets: PocketSetItem[];
+  filters: PocketFilterValues;
+  rarities: string[];
+  isLocked: boolean;
+  canUnlock: boolean;
+  onChange: (changes: Partial<PocketFilterValues>) => void;
+  onToggleLock: () => void;
 }) {
   return (
     <div className={styles.filters}>

@@ -1,6 +1,14 @@
 import styles from "./index.module.css";
 
-function PocketProgress({ label, collected, total }) {
+function PocketProgress({
+  label,
+  collected,
+  total,
+}: {
+  label: string;
+  collected: number;
+  total: number;
+}) {
   const percent = total > 0 ? Math.round((collected / total) * 100) : 0;
 
   return (

@@ -3,4 +3,4 @@ export const metadata = {
   description: "Histórico de migrations aplicadas ao banco de dados.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

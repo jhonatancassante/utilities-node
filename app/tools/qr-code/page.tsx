@@ -1,8 +1,8 @@
 import ToolPage from "@/components/ToolPage";
-import { getToolBySlug } from "@/configs/tools.js";
+import { getToolBySlug } from "@/configs/tools.ts";
 import QrCodeGenerator from "@/features/qr-code/components/QrCodeGenerator";
 
-const tool = getToolBySlug("qr-code");
+const tool = getToolBySlug("qr-code")!;
 
 export const metadata = { title: tool.title, description: tool.description };
 

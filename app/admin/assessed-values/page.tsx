@@ -3,4 +3,4 @@ export const metadata = {
   description: "Gerencie a tabela anual de valores venais.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

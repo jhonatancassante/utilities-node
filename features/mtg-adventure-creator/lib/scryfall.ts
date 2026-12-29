@@ -2,6 +2,26 @@ const SCRYFALL_API_URL = "https://api.scryfall.com";
 const REQUEST_INTERVAL_IN_MILLISECONDS = 100;
 const REQUEST_TIMEOUT_IN_MILLISECONDS = 8 * 1000; // 8 segundos
 
+type AdventureSlot = { id: string; query: string };
+type ImageUris = Record<string, string | undefined>;
+
+// Só os campos usados da resposta da Scryfall.
+type ScryfallCard = {
+  id: string;
+  oracle_id?: string;
+  name: string;
+  printed_name?: string;
+  type_line: string;
+  printed_type_line?: string;
+  flavor_text?: string;
+  image_uris?: ImageUris;
+  card_faces?: { image_uris?: ImageUris; flavor_text?: string }[];
+  scryfall_uri?: string;
+  lang: string;
+};
+
+export type AdventureCardItem = ReturnType<typeof normalizeScryfallCard>;
+
 export const ADVENTURE_SLOTS = Object.freeze([
   {
     id: "problem",
@@ -40,7 +60,11 @@ export const ADVENTURE_SLOTS = Object.freeze([
   },
 ]);
 
-export function buildScryfallQuery(slot, language, excludedOracleIds = []) {
+export function buildScryfallQuery(
+  slot: Pick<AdventureSlot, "query">,
+  language: string,
+  excludedOracleIds: (string | null | undefined)[] = [],
+) {
   const exclusions = excludedOracleIds
     .filter(Boolean)
     .map((oracleId) => "-oracleid:" + oracleId)
@@ -49,7 +73,9 @@ export function buildScryfallQuery(slot, language, excludedOracleIds = []) {
   return [slot.query, "lang:" + language, exclusions].filter(Boolean).join(" ");
 }
 
-export function getCardImageUris(card) {
+export function getCardImageUris(
+  card: Pick<ScryfallCard, "image_uris" | "card_faces">,
+) {
   if (card.image_uris) {
     return card.image_uris;
   }
@@ -58,7 +84,10 @@ export function getCardImageUris(card) {
   return firstFace?.image_uris || null;
 }
 
-export function normalizeScryfallCard(card, slot) {
+export function normalizeScryfallCard(
+  card: ScryfallCard,
+  slot: Pick<AdventureSlot, "id">,
+) {
   const imageUris = getCardImageUris(card);
   const thumbnailImage = imageUris?.thumb || imageUris?.grid;
   const expandedImage = imageUris?.grid || imageUris?.thumb;
@@ -94,7 +123,7 @@ async function waitForNextRequest() {
   );
 }
 
-async function requestRandomCard(query) {
+async function requestRandomCard(query: string): Promise<ScryfallCard> {
   const url = SCRYFALL_API_URL + "/cards/random?q=" + encodeURIComponent(query);
   const response = await fetch(url, {
     headers: {
@@ -106,7 +135,7 @@ async function requestRandomCard(query) {
   });
 
   if (!response.ok) {
-    const error = new Error(
+    const error: Error & { status?: number } = new Error(
       "A Scryfall não encontrou uma carta para esta seleção.",
     );
     error.status = response.status;
@@ -116,14 +145,17 @@ async function requestRandomCard(query) {
   return response.json();
 }
 
-async function getRandomCardForSlot(slot, excludedOracleIds) {
+async function getRandomCardForSlot(
+  slot: AdventureSlot,
+  excludedOracleIds: string[],
+) {
   const portugueseQuery = buildScryfallQuery(slot, "pt", excludedOracleIds);
 
   try {
     const card = await requestRandomCard(portugueseQuery);
     return normalizeScryfallCard(card, slot);
   } catch (error) {
-    if (error.status !== 404) {
+    if ((error as { status?: number }).status !== 404) {
       throw error;
     }
   }
@@ -135,8 +167,8 @@ async function getRandomCardForSlot(slot, excludedOracleIds) {
 }
 
 export async function getAdventureCards() {
-  const cards = [];
-  const excludedOracleIds = [];
+  const cards: AdventureCardItem[] = [];
+  const excludedOracleIds: string[] = [];
 
   for (const slot of ADVENTURE_SLOTS) {
     if (cards.length > 0) {

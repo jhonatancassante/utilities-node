@@ -3,8 +3,8 @@
 import AccessFallback from "@/components/AccessFallback";
 import Layout from "@/components/Layout";
 import PocketCollection from "@/features/pokemon-pocket/components/PocketCollection";
-import useUsageTracking from "@/hooks/use-usage-tracking.js";
-import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
+import useUsageTracking from "@/hooks/use-usage-tracking.ts";
+import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";
 
 function PokemonPocketPage() {
   const access = useAccessGate({

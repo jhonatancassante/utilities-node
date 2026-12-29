@@ -4,4 +4,4 @@ export const metadata = {
     "Gere cinco cartas de Magic e transforme-as no ponto de partida de uma aventura de RPG.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

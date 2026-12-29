@@ -7,10 +7,21 @@ import {
   getCardBoosterNames,
   formatCardCode,
   getCardImageUrl,
-} from "@/features/pokemon-pocket/lib/filters.js";
+} from "@/features/pokemon-pocket/lib/filters.ts";
+import type { PocketCardItem, PocketSetItem } from "@/lib/client/api.ts";
 import styles from "./index.module.css";
 
-function PocketCard({ card, set, isLocked, onToggle }) {
+function PocketCard({
+  card,
+  set,
+  isLocked,
+  onToggle,
+}: {
+  card: PocketCardItem;
+  set: PocketSetItem;
+  isLocked: boolean;
+  onToggle: (card: PocketCardItem) => void;
+}) {
   const [imageStatus, setImageStatus] = useState("loading");
   const imageUrl = getCardImageUrl(card);
   const boosterNames = getCardBoosterNames(card, set);

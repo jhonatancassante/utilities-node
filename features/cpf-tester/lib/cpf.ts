@@ -1,4 +1,10 @@
-export function formatCpf(value) {
+export type CpfVariation = {
+  cpf: string;
+  isOriginal: boolean;
+  changedIndex: number | null;
+};
+
+export function formatCpf(value: unknown) {
   const digits = String(value ?? "")
     .replace(/\D/g, "")
     .slice(0, 11);
@@ -9,7 +15,7 @@ export function formatCpf(value) {
     .replace(/(\d{3})(\d{1,2})$/, "$1-$2");
 }
 
-export function calculateVerifiers(base) {
+export function calculateVerifiers(base: string) {
   if (!/^\d{9}$/.test(base)) {
     return "";
   }
@@ -38,7 +44,7 @@ export function calculateVerifiers(base) {
   return String(firstDigit) + String(secondDigit);
 }
 
-export function isValidCpf(value) {
+export function isValidCpf(value: string) {
   if (!/^\d{11}$/.test(value)) {
     return false;
   }
@@ -49,13 +55,13 @@ export function isValidCpf(value) {
   return value.slice(9) === calculateVerifiers(value.slice(0, 9));
 }
 
-export function generateCpfVariations(originalCpf) {
+export function generateCpfVariations(originalCpf: string) {
   if (!/^\d{11}$/.test(originalCpf)) {
     return [];
   }
 
-  const results = [];
-  const uniqueCpfs = new Set();
+  const results: CpfVariation[] = [];
+  const uniqueCpfs = new Set<string>();
   const digits = originalCpf.split("");
 
   for (let position = 0; position < digits.length; position++) {

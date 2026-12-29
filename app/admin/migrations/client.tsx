@@ -8,34 +8,46 @@ import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import Modal from "@/components/Modal";
 import StatusMessage from "@/components/StatusMessage";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import requestAPI from "@/lib/client/api.js";
-import { hasAdminSectionAccess } from "@/models/authorization.js";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import requestAPI, {
+  type APIError,
+  type PendingMigration,
+} from "@/lib/client/api.ts";
+import { hasAdminSectionAccess } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
+
+type LoadResult =
+  | { success: true; migrations: PendingMigration[] }
+  | { success: false; error: APIError };
 
 function AdminMigrationsPage() {
   const access = useAccessGate({
     checks: [adminSectionCheck("migrations")],
   });
   const { user, isLoading } = access;
-  const [pendingMigrations, setPendingMigrations] = useState([]);
+  const [pendingMigrations, setPendingMigrations] = useState<
+    PendingMigration[]
+  >([]);
   const [isLoadingMigrations, setIsLoadingMigrations] = useState(false);
   const [hasLoadError, setHasLoadError] = useState(false);
   const [isExecuting, setIsExecuting] = useState(false);
   const [isConfirmationOpen, setIsConfirmationOpen] = useState(false);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const hasMigrationAccess =
     !isLoading && Boolean(user) && hasAdminSectionAccess(user, "migrations");
   const canExecute = user?.features?.includes("create:migration") ?? false;
 
-  async function loadPendingMigrations({ showFeedback = true } = {}) {
+  async function loadPendingMigrations({
+    showFeedback = true,
+  } = {}): Promise<LoadResult> {
     setIsLoadingMigrations(true);
 
     try {
-      const migrations = await requestAPI("/api/v1/migrations");
+      const migrations =
+        await requestAPI<PendingMigration[]>("/api/v1/migrations");
       setPendingMigrations(migrations);
       setHasLoadError(false);
       return { success: true, migrations };
@@ -45,7 +57,7 @@ function AdminMigrationsPage() {
         setFeedback(feedbackFromError(requestError));
       }
 
-      return { success: false, error: requestError };
+      return { success: false, error: requestError as APIError };
     } finally {
       setIsLoadingMigrations(false);
     }
@@ -62,7 +74,8 @@ function AdminMigrationsPage() {
       setIsLoadingMigrations(true);
 
       try {
-        const migrations = await requestAPI("/api/v1/migrations");
+        const migrations =
+          await requestAPI<PendingMigration[]>("/api/v1/migrations");
         if (active) {
           setPendingMigrations(migrations);
           setHasLoadError(false);
@@ -109,9 +122,12 @@ function AdminMigrationsPage() {
     setFeedback(null);
 
     try {
-      const appliedMigrations = await requestAPI("/api/v1/migrations", {
-        method: "POST",
-      });
+      const appliedMigrations = await requestAPI<PendingMigration[]>(
+        "/api/v1/migrations",
+        {
+          method: "POST",
+        },
+      );
       const refreshResult = await loadPendingMigrations({
         showFeedback: false,
       });
@@ -136,7 +152,8 @@ function AdminMigrationsPage() {
           ? `${appliedMigrations.length} migration(s) aplicada(s) com sucesso.`
           : "Não havia migrations pendentes para executar.",
       });
-    } catch (requestError) {
+    } catch (caught) {
+      const requestError = caught as APIError;
       const refreshResult = await loadPendingMigrations({
         showFeedback: false,
       });

@@ -1,10 +1,20 @@
 import { QRCodeCanvas } from "qrcode.react";
 import styles from "./index.module.css";
 
+export type QrColors = Record<"qr" | "bg" | "border" | "text", string>;
+
 const QR_SIZE = 260;
 
 // `ref` aponta para o container inteiro: é ele que vira a imagem baixada.
-function QrCard({ ref, value, colors }) {
+function QrCard({
+  ref,
+  value,
+  colors,
+}: {
+  ref: React.Ref<HTMLDivElement>;
+  value: string;
+  colors: QrColors;
+}) {
   return (
     <div className={styles.container} ref={ref}>
       {/* Fundo sempre branco por fora do QR: mantém a leitura em qualquer tema. */}

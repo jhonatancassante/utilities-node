@@ -1,17 +1,33 @@
 // Regras do Divisor de PDF, independentes de React. O processamento ocorre
 // no navegador: os arquivos não são enviados ao servidor. `pdf-lib` e `jszip`
 // são importados sob demanda, dentro das funções que os utilizam.
-import { getFormattedTimestamp } from "@/lib/client/files.js";
+import { getFormattedTimestamp } from "@/lib/client/files.ts";
+
+type PdfFile = Pick<File, "name" | "arrayBuffer">;
+type PageRange = { pageInit: number; pageCount: number };
+type Failure = { ok: false; error: string };
+type ExtractedPages =
+  | {
+      ok: true;
+      status: "extracted";
+      bytes: Uint8Array;
+      totalPages: number;
+      extractedCount: number;
+    }
+  | { ok: true; status: "skipped"; totalPages: number };
+type SplitResult =
+  { ok: true; blob: Blob; filename: string; warnings: string[] } | Failure;
 
 const PDF_EXTENSION = ".pdf";
 
-/**
- * Valida os campos numéricos do intervalo de páginas.
- *
- * @param {{ pageInit: string | number, pageCount: string | number }} input
- * @returns {{ ok: true, value: { pageInit: number, pageCount: number } } | { ok: false, error: string }}
- */
-export function validateRange({ pageInit, pageCount }) {
+// Valida os campos numéricos do intervalo de páginas.
+export function validateRange({
+  pageInit,
+  pageCount,
+}: {
+  pageInit: string | number;
+  pageCount: string | number;
+}): { ok: true; value: PageRange } | Failure {
   const init = Number(pageInit);
   const count = Number(pageCount);
 
@@ -39,12 +55,16 @@ export function validateRange({ pageInit, pageCount }) {
 }
 
 /** Nome do PDF gerado a partir do original. */
-export function buildOutputName(fileName, pageInit, pageCount) {
+export function buildOutputName(
+  fileName: string,
+  pageInit: number,
+  pageCount: number,
+) {
   return `${pageCount}_pages_from_${pageInit}_${fileName}`;
 }
 
 // Nomes iguais no ZIP se sobrescreveriam, e o Windows não diferencia maiúsculas.
-function getUniqueName(name, usedNames) {
+function getUniqueName(name: string, usedNames: Set<string>) {
   const base = name.slice(0, -PDF_EXTENSION.length);
   const extension = name.slice(-PDF_EXTENSION.length);
   let uniqueName = name;
@@ -57,24 +77,18 @@ function getUniqueName(name, usedNames) {
   return uniqueName;
 }
 
-const pluralizePages = (count) =>
+const pluralizePages = (count: number) =>
   `${count} ${count === 1 ? "página" : "páginas"}`;
 
-/**
- * Extrai um intervalo de páginas de um PDF. Se o documento tiver menos
- * páginas que o pedido, extrai da página inicial até a última. Se o documento
- * não chegar à página inicial, não há o que extrair e o arquivo é ignorado.
- *
- * @param {{ name: string, arrayBuffer: () => Promise<ArrayBuffer> }} file
- * @param {number} pageInit Primeira página (começa em 1).
- * @param {number} pageCount Quantidade de páginas pedidas.
- * @returns {Promise<
- *   { ok: true, status: "extracted", bytes: Uint8Array, totalPages: number, extractedCount: number }
- *   | { ok: true, status: "skipped", totalPages: number }
- *   | { ok: false, error: string }
- * >}
- */
-export async function extractPages(file, pageInit, pageCount) {
+// Extrai um intervalo de páginas de um PDF. Se o documento tiver menos
+// páginas que o pedido, extrai da página inicial até a última. Se o documento
+// não chegar à página inicial, não há o que extrair e o arquivo é ignorado.
+// `pageInit` é a primeira página (começa em 1); `pageCount`, a quantidade pedida.
+export async function extractPages(
+  file: PdfFile,
+  pageInit: number,
+  pageCount: number,
+): Promise<ExtractedPages | Failure> {
   const { PDFDocument } = await import("pdf-lib");
 
   let source;
@@ -118,7 +132,12 @@ export async function extractPages(file, pageInit, pageCount) {
  * Texto do aviso de um arquivo que não tem páginas suficientes.
  * Retorna `null` quando o arquivo atendeu ao intervalo completo.
  */
-function describeShortfall(file, result, pageInit, pageCount) {
+function describeShortfall(
+  file: PdfFile,
+  result: ExtractedPages,
+  pageInit: number,
+  pageCount: number,
+) {
   const total = pluralizePages(result.totalPages);
 
   if (result.status === "skipped") {
@@ -137,24 +156,18 @@ function describeShortfall(file, result, pageInit, pageCount) {
   return null;
 }
 
-/**
- * Extrai o intervalo de cada arquivo. Com um único arquivo o resultado é um
- * PDF; com vários, um ZIP com todos os PDFs extraídos. Arquivos com menos
- * páginas que o pedido são extraídos até o fim (ou ignorados, se não chegam à
- * página inicial) e listados em `warnings`.
- *
- * @param {{ name: string, arrayBuffer: () => Promise<ArrayBuffer> }[]} files
- * @param {{ pageInit: number, pageCount: number }} range
- * @param {Date} [now]
- * @returns {Promise<
- *   { ok: true, blob: Blob, filename: string, warnings: string[] }
- *   | { ok: false, error: string }
- * >}
- */
-export async function splitPdfFiles(files, { pageInit, pageCount }, now) {
-  const outputs = [];
-  const usedNames = new Set();
-  const warnings = [];
+// Extrai o intervalo de cada arquivo. Com um único arquivo o resultado é um
+// PDF; com vários, um ZIP com todos os PDFs extraídos. Arquivos com menos
+// páginas que o pedido são extraídos até o fim (ou ignorados, se não chegam à
+// página inicial) e listados em `warnings`.
+export async function splitPdfFiles(
+  files: PdfFile[],
+  { pageInit, pageCount }: PageRange,
+  now?: Date,
+): Promise<SplitResult> {
+  const outputs: { name: string; bytes: Uint8Array }[] = [];
+  const usedNames = new Set<string>();
+  const warnings: string[] = [];
 
   // Em sequência (e não em paralelo) para limitar o uso de memória com PDFs grandes.
   for (const file of files) {
@@ -187,10 +200,13 @@ export async function splitPdfFiles(files, { pageInit, pageCount }, now) {
   }
 
   if (outputs.length === 1) {
-    const [{ name, bytes }] = outputs;
+    const [{ name, bytes }] = outputs as [(typeof outputs)[number]];
     return {
       ok: true,
-      blob: new Blob([bytes], { type: "application/pdf" }),
+      // O `pdf-lib` nunca devolve memória compartilhada, que o `Blob` não aceita.
+      blob: new Blob([bytes as Uint8Array<ArrayBuffer>], {
+        type: "application/pdf",
+      }),
       filename: name,
       warnings,
     };

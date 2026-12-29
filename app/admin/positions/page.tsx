@@ -3,4 +3,4 @@ export const metadata = {
   description: "Gerencie os cargos disponíveis no sistema.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

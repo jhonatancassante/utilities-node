@@ -4,4 +4,4 @@ export const metadata = {
     "Jogos, experiências e ferramentas para criar, explorar e se divertir.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

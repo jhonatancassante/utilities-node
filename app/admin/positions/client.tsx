@@ -9,14 +9,14 @@ import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
-import usePagination from "@/hooks/use-pagination.js";
-import useRowSelection from "@/hooks/use-row-selection.js";
-import useSortableData from "@/hooks/use-sortable-data.js";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { formatDateTime } from "@/lib/client/format.js";
-import requestAPI from "@/lib/client/api.js";
-import { hasAdminSectionAccess } from "@/models/authorization.js";
+import usePagination from "@/hooks/use-pagination.ts";
+import useRowSelection from "@/hooks/use-row-selection.ts";
+import useSortableData from "@/hooks/use-sortable-data.ts";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { formatDateTime } from "@/lib/client/format.ts";
+import requestAPI, { type PositionItem } from "@/lib/client/api.ts";
+import { hasAdminSectionAccess } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
@@ -25,14 +25,17 @@ function PositionsPage() {
     checks: [adminSectionCheck("positions")],
   });
   const { user } = access;
-  const [records, setRecords] = useState([]);
+  const [records, setRecords] = useState<PositionItem[]>([]);
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const selection = useRowSelection();
   const clearSelection = selection.clear;
-  const [deleteDialog, setDeleteDialog] = useState(null);
+  const [deleteDialog, setDeleteDialog] = useState<{
+    ids: string[];
+    message: string;
+  } | null>(null);
   const [search, setSearch] = useState("");
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   const canCreate = user?.features?.includes("create:position");
   const canUpdate = user?.features?.includes("update:position");
@@ -41,7 +44,7 @@ function PositionsPage() {
   const loadRecords = useCallback(async () => {
     setIsLoadingRecords(true);
     try {
-      const data = await requestAPI("/api/v1/admin/positions");
+      const data = await requestAPI<PositionItem[]>("/api/v1/admin/positions");
       setRecords(data);
       clearSelection();
     } catch (requestError) {

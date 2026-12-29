@@ -4,16 +4,20 @@ import {
   fetchSetCards,
   fetchSets,
   updateCardCollected,
-} from "@/features/pokemon-pocket/lib/api.js";
+} from "@/features/pokemon-pocket/lib/api.ts";
+import type { PocketCardItem, PocketSetItem } from "@/lib/client/api.ts";
+
+export type CardsBySet = Record<string, PocketCardItem[]>;
+export type SetStatus = "loading" | "done" | "error";
 
 // Carrega as coleções e, uma de cada vez, as cartas das coleções pedidas
 // com `requestSets`.
 function usePocketCollection() {
-  const [sets, setSets] = useState(null);
-  const [cardsBySet, setCardsBySet] = useState({});
-  const [setStatus, setSetStatus] = useState({}); // loading | done | error
-  const [error, setError] = useState(null);
-  const requestedRef = useRef(new Set());
+  const [sets, setSets] = useState<PocketSetItem[] | null | undefined>(null);
+  const [cardsBySet, setCardsBySet] = useState<CardsBySet>({});
+  const [setStatus, setSetStatus] = useState<Record<string, SetStatus>>({});
+  const [error, setError] = useState<unknown>(null);
+  const requestedRef = useRef(new Set<string>());
   const queueRef = useRef(Promise.resolve());
 
   useEffect(() => {
@@ -28,7 +32,7 @@ function usePocketCollection() {
     };
   }, []);
 
-  const loadSet = useCallback(async (setId) => {
+  const loadSet = useCallback(async (setId: string) => {
     setSetStatus((current) => ({ ...current, [setId]: "loading" }));
 
     try {
@@ -58,7 +62,7 @@ function usePocketCollection() {
 
   // Enfileira as coleções pedidas para não sobrecarregar a origem dos dados.
   const requestSets = useCallback(
-    (setIds) => {
+    (setIds: string[]) => {
       for (const setId of setIds) {
         if (requestedRef.current.has(setId)) {
           continue;
@@ -71,12 +75,12 @@ function usePocketCollection() {
     [loadSet],
   );
 
-  const toggleCollected = useCallback(async (card) => {
+  const toggleCollected = useCallback(async (card: PocketCardItem) => {
     const collected = !card.collected;
-    const apply = (value) => {
+    const apply = (value: boolean) => {
       setCardsBySet((current) => ({
         ...current,
-        [card.set_id]: current[card.set_id].map((item) =>
+        [card.set_id]: current[card.set_id]!.map((item) =>
           item.id === card.id ? { ...item, collected: value } : item,
         ),
       }));

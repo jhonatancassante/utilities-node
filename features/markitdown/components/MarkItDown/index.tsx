@@ -5,7 +5,7 @@ import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
-import { downloadBlob } from "@/lib/client/files.js";
+import { downloadBlob } from "@/lib/client/files.ts";
 import {
   convertFile,
   describeApiError,
@@ -18,20 +18,28 @@ import {
   getQuotaUsagePercent,
   getServiceUrl,
   requestUploadTicket,
-} from "@/features/markitdown/lib/markitdown-client.js";
-import useTransientFlag from "@/hooks/use-transient-flag.js";
+  type ConvertedFile,
+  type ServiceInfo,
+  type UploadTicket,
+} from "@/features/markitdown/lib/markitdown-client.ts";
+import type { MarkdownQuotaItem } from "@/lib/client/api.ts";
+import useTransientFlag from "@/hooks/use-transient-flag.ts";
 import styles from "./index.module.css";
+
+// O que as chamadas ao site e ao serviço de conversão lançam.
+type ConversionError = Error & { action?: string; ticketUnused?: boolean };
+type FileTicket = UploadTicket & { filename: string };
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo aqui";
 const LARGE_FILE_BYTES = 20 * 1024 * 1024;
 
-function hasExtension(filename, extensions) {
+function hasExtension(filename: string, extensions: string[]) {
   const lower = filename.toLowerCase();
 
   return extensions.some((extension) => lower.endsWith(extension));
 }
 
-function QuotaSummary({ quota }) {
+function QuotaSummary({ quota }: { quota: MarkdownQuotaItem }) {
   const percent = getQuotaUsagePercent(quota);
 
   return (
@@ -60,16 +68,18 @@ function QuotaSummary({ quota }) {
 
 function MarkItDown() {
   const baseUrl = getServiceUrl();
-  const [info, setInfo] = useState(null);
-  const [quota, setQuota] = useState(null);
+  const [info, setInfo] = useState<
+    (Partial<ServiceInfo> & { unavailable?: boolean }) | null
+  >(null);
+  const [quota, setQuota] = useState<MarkdownQuotaItem | null>(null);
   const [quotaError, setQuotaError] = useState("");
-  const [currentFile, setCurrentFile] = useState(null);
+  const [currentFile, setCurrentFile] = useState<File | null>(null);
   const [status, setStatus] = useState("idle");
-  const [result, setResult] = useState(null);
+  const [result, setResult] = useState<ConvertedFile | null>(null);
   const [error, setError] = useState("");
   const [isCopied, setIsCopied] = useTransientFlag();
-  const requestRef = useRef(null);
-  const unusedTicketRef = useRef(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const unusedTicketRef = useRef<FileTicket | null>(null);
 
   useEffect(() => {
     if (!baseUrl) {
@@ -115,7 +125,7 @@ function MarkItDown() {
   const canUpload =
     isConfigured && !isUnavailable && quota && !isQuotaExhausted;
 
-  async function runConversion(file) {
+  async function runConversion(file: File) {
     requestRef.current?.abort();
     const controller = new AbortController();
     requestRef.current = controller;
@@ -123,7 +133,7 @@ function MarkItDown() {
     setStatus("converting");
     setError("");
     setResult(null);
-    let issuedTicket = null;
+    let issuedTicket: FileTicket | null = null;
 
     try {
       let ticket = findUnusedTicket(unusedTicketRef.current, file);
@@ -152,15 +162,18 @@ function MarkItDown() {
       setResult(response);
       setStatus("done");
     } catch (reason) {
-      if (reason?.name === "AbortError") {
+      if ((reason as ConversionError)?.name === "AbortError") {
         return;
       }
 
-      if (reason.ticketUnused) {
+      if ((reason as ConversionError).ticketUnused) {
         unusedTicketRef.current = issuedTicket;
       }
 
-      setError(describeApiError(reason) || reason.message);
+      setError(
+        describeApiError(reason as ConversionError) ||
+          (reason as ConversionError).message,
+      );
       setStatus("error");
 
       // A cota pode ter mudado (ex.: acabou entre uma visita e outra).
@@ -168,7 +181,7 @@ function MarkItDown() {
     }
   }
 
-  function handleFiles(files) {
+  function handleFiles(files: File[]) {
     const file = files[0];
 
     if (!file) {
@@ -203,7 +216,7 @@ function MarkItDown() {
 
   async function handleCopy() {
     try {
-      await navigator.clipboard.writeText(result.markdown);
+      await navigator.clipboard.writeText(result!.markdown);
       setIsCopied(true);
       setError("");
     } catch {
@@ -214,11 +227,11 @@ function MarkItDown() {
   }
 
   function handleDownload() {
-    const blob = new Blob([result.markdown], {
+    const blob = new Blob([result!.markdown], {
       type: "text/markdown;charset=utf-8",
     });
 
-    downloadBlob(blob, getMarkdownFilename(result.filename));
+    downloadBlob(blob, getMarkdownFilename(result!.filename));
   }
 
   function handleClear() {
@@ -265,7 +278,7 @@ function MarkItDown() {
 
       {isQuotaExhausted && (
         <StatusMessage type="inline-error">
-          {`A cota mensal do conversor foi atingida. Ele volta a funcionar em ${formatResetDate(quota.resets_at)}.`}
+          {`A cota mensal do conversor foi atingida. Ele volta a funcionar em ${formatResetDate(quota!.resets_at)}.`}
         </StatusMessage>
       )}
 
@@ -294,7 +307,7 @@ function MarkItDown() {
         <p className={styles.progress} role="status">
           <i className="fas fa-spinner fa-spin" aria-hidden="true"></i>{" "}
           Convertendo {currentFile?.name}…
-          {currentFile?.size > LARGE_FILE_BYTES &&
+          {(currentFile?.size as number) > LARGE_FILE_BYTES &&
             " Arquivos grandes podem levar alguns minutos."}
         </p>
       )}

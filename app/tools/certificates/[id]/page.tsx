@@ -5,7 +5,13 @@ export const metadata = {
   description: "Emita e mantenha Certidões de Valor Venal.",
 };
 
-export default async function Page({ params, searchParams }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ mode?: string | string[] }>;
+}) {
   const { id } = await params;
   const { mode } = await searchParams;
 

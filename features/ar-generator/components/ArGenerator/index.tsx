@@ -5,10 +5,16 @@ import { useEffect, useRef, useState } from "react";
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
-import { downloadBlob } from "@/lib/client/files.js";
+import { downloadBlob } from "@/lib/client/files.ts";
+import type { Address, ArRecord } from "@/features/ar-generator/lib/pdf.ts";
+import type { Feedback } from "@/lib/client/feedback.ts";
 import styles from "./index.module.css";
 
-const DEFAULT_SENDER = {
+type Uf = { sigla: string };
+type City = { id: number; nome: string };
+type AddressKind = "recipient" | "sender";
+
+const DEFAULT_SENDER: Address = {
   name: "MUNICÍPIO DE NOVA ODESSA - SETOR DE TRIBUTAÇÃO E DÍVIDA ATIVA",
   cep: "13380-017",
   address: "AVENIDA JOÃO PESSOA",
@@ -18,7 +24,7 @@ const DEFAULT_SENDER = {
   uf: "SP",
   city: "Nova Odessa",
 };
-const EMPTY = {
+const EMPTY: Address = {
   cep: "",
   name: "",
   address: "",
@@ -30,7 +36,7 @@ const EMPTY = {
   observation: "",
 };
 const IBGE = "https://servicodados.ibge.gov.br/api/v1/localidades/estados";
-async function loadLogoAsPng(blob) {
+async function loadLogoAsPng(blob: Blob) {
   const objectUrl = URL.createObjectURL(blob);
   try {
     const image = new Image();
@@ -47,7 +53,7 @@ async function loadLogoAsPng(blob) {
       throw new Error("Não foi possível preparar o logo.");
     }
     context.drawImage(image, 0, 0);
-    const base64 = canvas.toDataURL("image/png").split(",")[1];
+    const base64 = canvas.toDataURL("image/png").split(",")[1]!;
     return Uint8Array.from(atob(base64), (character) =>
       character.charCodeAt(0),
     );
@@ -64,10 +70,24 @@ function AddressFields({
   onUfChange,
   onCepBlur,
   observation = false,
+}: {
+  value: Address;
+  setValue: React.Dispatch<React.SetStateAction<Address>>;
+  prefix: string;
+  ufs: Uf[];
+  cities: City[];
+  onUfChange: (uf: string) => void;
+  onCepBlur: () => void;
+  observation?: boolean;
 }) {
-  const update = (field, next) =>
+  const update = (field: keyof Address, next: string) =>
     setValue((current) => ({ ...current, [field]: next }));
-  const input = (field, label, required = true, maxLength = 65) => (
+  const input = (
+    field: keyof Address,
+    label: string,
+    required = true,
+    maxLength = 65,
+  ) => (
     <label className={styles.field} key={field}>
       <span>
         {label}
@@ -155,20 +175,20 @@ export default function ArGenerator() {
   const [tab, setTab] = useState("recipient");
   const [recipient, setRecipient] = useState(EMPTY);
   const [sender, setSender] = useState(DEFAULT_SENDER);
-  const [records, setRecords] = useState([]);
+  const [records, setRecords] = useState<ArRecord[]>([]);
   const [includeSenderLabels, setIncludeSenderLabels] = useState(false);
-  const [ufs, setUfs] = useState([]);
-  const [recipientCities, setRecipientCities] = useState([]);
-  const [senderCities, setSenderCities] = useState([]);
-  const [logoBytes, setLogoBytes] = useState(null);
-  const [status, setStatus] = useState({ type: "info", message: "" });
+  const [ufs, setUfs] = useState<Uf[]>([]);
+  const [recipientCities, setRecipientCities] = useState<City[]>([]);
+  const [senderCities, setSenderCities] = useState<City[]>([]);
+  const [logoBytes, setLogoBytes] = useState<Uint8Array | null>(null);
+  const [status, setStatus] = useState<Feedback>({ type: "info", message: "" });
   const [busy, setBusy] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const requestIds = useRef({ recipient: 0, sender: 0 });
 
   // Uma consulta nova, ou o formulário limpo, descarta as respostas de CEP e
   // cidades que ainda não chegaram: elas são de um endereço que já mudou.
-  function startRequest(kind) {
+  function startRequest(kind: AddressKind) {
     requestIds.current[kind] += 1;
     const id = requestIds.current[kind];
     return () => requestIds.current[kind] === id;
@@ -224,7 +244,11 @@ export default function ArGenerator() {
     };
   }, []);
 
-  async function fetchCities(kind, uf, isCurrent = startRequest(kind)) {
+  async function fetchCities(
+    kind: AddressKind,
+    uf: string,
+    isCurrent = startRequest(kind),
+  ) {
     const setter = kind === "recipient" ? setRecipientCities : setSenderCities;
     setter([]);
     if (!uf) {
@@ -249,13 +273,13 @@ export default function ArGenerator() {
     }
   }
 
-  function changeUf(kind, uf) {
+  function changeUf(kind: AddressKind, uf: string) {
     const setter = kind === "recipient" ? setRecipient : setSender;
     setter((current) => ({ ...current, uf, city: "" }));
     fetchCities(kind, uf);
   }
 
-  async function lookupCep(kind) {
+  async function lookupCep(kind: AddressKind) {
     const data = kind === "recipient" ? recipient : sender;
     const setter = kind === "recipient" ? setRecipient : setSender;
     const cep = data.cep.replace(/\D/g, "");
@@ -306,15 +330,17 @@ export default function ArGenerator() {
     setRecipientCities([]);
   }
 
-  function addRecord(event) {
+  function addRecord(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const senderForm = document.getElementById("sender-form");
+    const senderForm = document.getElementById(
+      "sender-form",
+    ) as HTMLFormElement | null;
     if (!senderForm?.checkValidity()) {
       setTab("sender");
       window.requestAnimationFrame(() => senderForm?.reportValidity());
       return;
     }
-    const requiredFields = [
+    const requiredFields: (keyof Address)[] = [
       "cep",
       "name",
       "address",
@@ -341,10 +367,10 @@ export default function ArGenerator() {
 
     const cleanRecipient = Object.fromEntries(
       Object.entries(recipient).map(([field, value]) => [field, value.trim()]),
-    );
+    ) as Address;
     const cleanSender = Object.fromEntries(
       Object.entries(sender).map(([field, value]) => [field, value.trim()]),
-    );
+    ) as Address;
 
     setRecords((current) => [
       ...current,
@@ -365,10 +391,13 @@ export default function ArGenerator() {
     });
     try {
       const result = await (
-        await import("@/features/ar-generator/lib/pdf.js")
+        await import("@/features/ar-generator/lib/pdf.ts")
       ).generateArPdf(records, includeSenderLabels, logoBytes);
       downloadBlob(
-        new Blob([result.bytes], { type: "application/pdf" }),
+        // O `pdf-lib` nunca devolve memória compartilhada, que o `Blob` não aceita.
+        new Blob([result.bytes as Uint8Array<ArrayBuffer>], {
+          type: "application/pdf",
+        }),
         result.filename,
       );
       setStatus({ type: "success", message: `PDF gerado: ${result.filename}` });
@@ -507,7 +536,11 @@ export default function ArGenerator() {
               setTab("recipient");
             }
             window.requestAnimationFrame(() =>
-              document.getElementById("recipient-form")?.requestSubmit(),
+              (
+                document.getElementById(
+                  "recipient-form",
+                ) as HTMLFormElement | null
+              )?.requestSubmit(),
             );
           }}
         >

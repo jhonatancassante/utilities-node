@@ -5,10 +5,10 @@ import Link from "next/link";
 import Layout from "@/components/Layout";
 import ShortcutCard from "@/components/ShortcutCard";
 import UsagePanel from "@/components/UsagePanel";
-import { getVisibleEntertainmentApps } from "@/configs/entertainment.js";
-import site from "@/configs/site.js";
-import { tools } from "@/configs/tools.js";
-import useUser from "@/hooks/use-user.js";
+import { getVisibleEntertainmentApps } from "@/configs/entertainment.ts";
+import site from "@/configs/site.ts";
+import { tools } from "@/configs/tools.ts";
+import useUser from "@/hooks/use-user.ts";
 import styles from "./page.module.css";
 
 function Home() {

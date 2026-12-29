@@ -10,10 +10,12 @@ import Layout from "@/components/Layout";
 import OtpField from "@/components/OtpField";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
-import { LOGIN_CODE_LENGTH } from "@/configs/login-code.js";
-import site from "@/configs/site.js";
-import useUser from "@/hooks/use-user.js";
-import session from "@/lib/client/session.js";
+import { LOGIN_CODE_LENGTH } from "@/configs/login-code.ts";
+import site from "@/configs/site.ts";
+import useUser from "@/hooks/use-user.ts";
+import type { APIError } from "@/lib/client/api.ts";
+import type { Feedback } from "@/lib/client/feedback.ts";
+import session from "@/lib/client/session.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "@/styles/auth.module.css";
 
@@ -22,9 +24,9 @@ function LoginPage() {
   const { user: currentUser, isLoading, setUser } = useUser();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [loginCodeId, setLoginCodeId] = useState(null);
+  const [loginCodeId, setLoginCodeId] = useState<string | null>(null);
   const [code, setCode] = useState("");
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ function LoginPage() {
     }
   }, [currentUser, isLoading, router]);
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (!email.trim() || !password) {
@@ -47,7 +49,7 @@ function LoginPage() {
     await submit(requestCode);
   }
 
-  async function handleCodeSubmit(event) {
+  async function handleCodeSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (code.length !== LOGIN_CODE_LENGTH) {
@@ -59,7 +61,7 @@ function LoginPage() {
     }
 
     await submit(async () => {
-      await session.confirmLogin(loginCodeId, code);
+      await session.confirmLogin(loginCodeId!, code);
       await enter();
     });
   }
@@ -94,13 +96,14 @@ function LoginPage() {
     router.replace("/profile");
   }
 
-  async function submit(action) {
+  async function submit(action: () => Promise<void>) {
     setFeedback(null);
     setIsSubmitting(true);
 
     try {
       await action();
-    } catch (error) {
+    } catch (caught) {
+      const error = caught as APIError;
       setFeedback({
         type: "error",
         name: error.name === "BannedUserError" ? error.name : undefined,

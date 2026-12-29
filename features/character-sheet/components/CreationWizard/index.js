@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import WarningList from "@/components/WarningList";
-import useDialogFocus from "@/hooks/use-dialog-focus.js";
+import useDialogFocus from "@/hooks/use-dialog-focus.ts";
 import AttributeSection from "@/features/character-sheet/components/AttributeSection";
 import CharacterSummary from "@/features/character-sheet/components/CharacterSummary";
 import DeitySection from "@/features/character-sheet/components/DeitySection";

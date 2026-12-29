@@ -3,4 +3,4 @@ export const metadata = {
   description: "Consulte e aplique as migrations pendentes do banco de dados.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

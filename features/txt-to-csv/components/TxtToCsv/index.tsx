@@ -6,14 +6,15 @@ import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
-import { downloadBlob } from "@/lib/client/files.js";
+import { downloadBlob } from "@/lib/client/files.ts";
 import shared from "@/styles/shared.module.css";
 import {
   decodeBuffer,
   formatValue,
   parseFixedWidth,
   toCsv,
-} from "@/features/txt-to-csv/lib/txt.js";
+  type FixedWidthReport,
+} from "@/features/txt-to-csv/lib/txt.ts";
 import Switch from "@/components/Switch";
 import converter from "@/styles/converter.module.css";
 import styles from "./index.module.css";
@@ -21,7 +22,17 @@ import styles from "./index.module.css";
 const DEFAULT_LABEL = "Clique ou arraste o arquivo TXT aqui";
 const PREVIEW_ROWS = 15;
 
-function SwitchOption({ id, label, checked, onChange }) {
+function SwitchOption({
+  id,
+  label,
+  checked,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  checked: boolean;
+  onChange: React.ChangeEventHandler<HTMLInputElement>;
+}) {
   return (
     <label className={styles.switchRow} htmlFor={id}>
       <span className={styles.switchText}>{label}</span>
@@ -32,8 +43,8 @@ function SwitchOption({ id, label, checked, onChange }) {
 }
 
 function TxtToCsv() {
-  const [currentFile, setCurrentFile] = useState(null);
-  const [parsed, setParsed] = useState(null);
+  const [currentFile, setCurrentFile] = useState<File | null>(null);
+  const [parsed, setParsed] = useState<FixedWidthReport | null>(null);
   const [encoding, setEncoding] = useState("");
   const [separator, setSeparator] = useState(";");
   const [includeBom, setIncludeBom] = useState(true);
@@ -53,7 +64,7 @@ function TxtToCsv() {
     });
   }, [parsed, separator, dateOnly, decimalDot]);
 
-  async function handleFiles(files) {
+  async function handleFiles(files: File[]) {
     const file = files[0];
 
     if (!file) {
@@ -199,15 +210,15 @@ function TxtToCsv() {
           <DataTable
             records={parsed.rows.slice(0, PREVIEW_ROWS)}
             caption="Prévia das primeiras linhas do arquivo convertido"
-            getRowKey={(_, index) => index}
+            getRowKey={(_, index) => String(index)}
             monospace
             maxHeight="420px"
             columns={parsed.headers.map((header, index) => ({
               key: String(index),
               label: header,
               sortable: false,
-              render: (row) =>
-                formatValue(row[index], { dateOnly, decimalDot }),
+              render: (row: string[]) =>
+                formatValue(row[index]!, { dateOnly, decimalDot }),
             }))}
           />
 

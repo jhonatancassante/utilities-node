@@ -4,4 +4,4 @@ export const metadata = {
     "Painel de monitoramento do sistema e banco de dados em tempo real.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

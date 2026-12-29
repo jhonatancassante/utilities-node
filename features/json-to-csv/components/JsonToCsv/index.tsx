@@ -10,7 +10,7 @@ import {
   getFormattedTimestamp,
   hasFileExtension,
   readTextFile,
-} from "@/lib/client/files.js";
+} from "@/lib/client/files.ts";
 import shared from "@/styles/shared.module.css";
 import {
   collectOrderedFields,
@@ -18,18 +18,19 @@ import {
   normalizeToRows,
   parseJson,
   stringToLatin1Bytes,
-} from "@/features/json-to-csv/lib/json.js";
-import useTransientFlag from "@/hooks/use-transient-flag.js";
+  type JsonRow,
+} from "@/features/json-to-csv/lib/json.ts";
+import useTransientFlag from "@/hooks/use-transient-flag.ts";
 import styles from "@/styles/converter.module.css";
 
 const DEFAULT_LABEL = "Clique ou arraste o arquivo JSON aqui";
 
 function JsonToCsv() {
-  const [currentFile, setCurrentFile] = useState(null);
-  const [parsedRows, setParsedRows] = useState([]);
+  const [currentFile, setCurrentFile] = useState<File | null>(null);
+  const [parsedRows, setParsedRows] = useState<JsonRow[]>([]);
   const [delimiter, setDelimiter] = useState(";");
   const [encoding, setEncoding] = useState("utf8-bom");
-  const [selectedFields, setSelectedFields] = useState(null);
+  const [selectedFields, setSelectedFields] = useState<string[] | null>(null);
   const [fileError, setFileError] = useState("");
   const [isCopied, setIsCopied] = useTransientFlag();
 
@@ -48,8 +49,8 @@ function JsonToCsv() {
     ? generatedCsv
     : "Selecione ao menos uma coluna para gerar o CSV.";
 
-  function handleFiles(files) {
-    const file = files[0];
+  function handleFiles(files: File[]) {
+    const file = files[0]!;
 
     if (!hasFileExtension(file, ".json")) {
       setFileError("Selecione apenas arquivos com a extensão .json.");
@@ -65,12 +66,14 @@ function JsonToCsv() {
     readTextFile(file).then(
       (text) => {
         const content = text.replace(/^\uFEFF/, "");
-        let parsed;
+        let parsed: unknown;
 
         try {
           parsed = parseJson(content);
         } catch (error) {
-          setFileError("O arquivo não contém um JSON válido: " + error.message);
+          setFileError(
+            "O arquivo não contém um JSON válido: " + (error as Error).message,
+          );
           return;
         }
 
@@ -100,7 +103,7 @@ function JsonToCsv() {
     );
   }
 
-  function handleColumnChange(field, checked) {
+  function handleColumnChange(field: string, checked: boolean) {
     setSelectedFields((current) => {
       const currentFields = current === null ? fields : current;
 
@@ -142,7 +145,7 @@ function JsonToCsv() {
       return;
     }
 
-    let blob;
+    let blob: Blob;
 
     if (encoding === "latin1") {
       blob = new Blob([stringToLatin1Bytes(generatedCsv)], {

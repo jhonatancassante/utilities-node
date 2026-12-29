@@ -1,7 +1,24 @@
-import { ValidationError } from "@/infra/errors.js";
-import { SECTOR_FIELDS } from "@/lib/shared/assessed-value-fields.js";
+import { ValidationError } from "@/infra/errors.ts";
+import {
+  type BuildingLevel,
+  type BuildingType,
+  type NumericField,
+  SECTOR_FIELDS,
+} from "@/lib/shared/assessed-value-fields.ts";
+import type { AssessedValue } from "@/models/assessed-value.ts";
+import type { RealEstateProperty } from "@/models/real-estate-property.ts";
 
-const CONSTRUCTION_TYPES = {
+type CalculationProperty = Pick<
+  RealEstateProperty,
+  | "land_sector"
+  | "land_area"
+  | "built_area"
+  | "construction_type"
+  | "points"
+  | "ideal_fraction"
+>;
+
+const CONSTRUCTION_TYPES: Record<number, BuildingType> = {
   10: "residential",
   11: "commercial",
   12: "industrial",
@@ -9,7 +26,7 @@ const CONSTRUCTION_TYPES = {
   14: "commercial",
 };
 
-function getConstructionCategory(constructionType) {
+function getConstructionCategory(constructionType: number | null | undefined) {
   if (
     constructionType === null ||
     constructionType === undefined ||
@@ -28,8 +45,12 @@ function getConstructionCategory(constructionType) {
   return category;
 }
 
-function getPropertyClassification(points, year, category) {
-  if (!Number.isInteger(points) || points <= 0) {
+function getPropertyClassification(
+  points: number | null | undefined,
+  year: number,
+  category: BuildingType,
+): BuildingLevel {
+  if (points == null || !Number.isInteger(points) || points <= 0) {
     throw new ValidationError({
       message:
         "A pontuação do imóvel é necessária para calcular o valor da construção.",
@@ -84,13 +105,19 @@ function getPropertyClassification(points, year, category) {
 
 // `toPrecision` desfaz o erro do ponto flutuante antes de arredondar: 170,75 ×
 // 10,02 = 1710,915 vira 1710,92, e não 1710,91.
-function roundMoney(value) {
+function roundMoney(value: number) {
   return Math.round(Number((value * 100).toPrecision(15))) / 100;
 }
 
-function calculateSimple(property, assessedValues, requestedYear) {
-  const landColumn = "sector_" + property.land_sector;
-  if (!SECTOR_FIELDS.includes(landColumn)) {
+function calculateSimple(
+  property: CalculationProperty,
+  assessedValues: Partial<Record<NumericField, AssessedValue[NumericField]>>,
+  requestedYear: number,
+) {
+  const landColumn = SECTOR_FIELDS.find(
+    (field) => field === "sector_" + property.land_sector,
+  );
+  if (!landColumn) {
     throw new ValidationError({
       message:
         "O setor do terreno não possui uma coluna de valor venal correspondente.",
@@ -121,7 +148,7 @@ function calculateSimple(property, assessedValues, requestedYear) {
         requestedYear,
         category,
       );
-      const buildingColumn = category + "_" + classification;
+      const buildingColumn: NumericField = `${category}_${classification}`;
       const configuredPrice = assessedValues[buildingColumn];
       if (configuredPrice === null || configuredPrice === undefined) {
         throw new ValidationError({

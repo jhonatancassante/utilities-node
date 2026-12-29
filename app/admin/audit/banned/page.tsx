@@ -3,4 +3,4 @@ export const metadata = {
   description: "Histórico de banimentos e desbanimentos de contas.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

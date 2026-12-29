@@ -5,7 +5,7 @@ import Link from "next/link";
 import AccessFallback from "@/components/AccessFallback";
 import AdminBackButton from "@/components/AdminBackButton";
 import Layout from "@/components/Layout";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 

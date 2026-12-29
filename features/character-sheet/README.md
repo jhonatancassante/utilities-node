@@ -24,7 +24,7 @@ Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de a
 
 - `lib/character-file.js`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida e id inexistente. É o mesmo conteúdo guardado no banco.
 - `lib/character-pdf-model.js` e `lib/character-pdf.js`: PDF no navegador com pdf-lib, nas versões resumida (só nomes) e completa (com descrições). A página 1 traz a experiência (acima de Tamanho), o equipamento, os parceiros e montarias e, logo depois, Carga e Dinheiro; a versão completa detalha os parceiros nas páginas seguintes. Parceiros e montarias também aparecem na ficha em tela, em abas próprias abaixo do card de Defesa/Poderes/Magias/Equipamento (`buildPartnerGroups`).
-- Personagens salvos (só logados): `models/character.js` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.js` e `components/SavedCharacters` formam a lista "Meus personagens".
+- Personagens salvos (só logados): `models/character.ts` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.js` e `components/SavedCharacters` formam a lista "Meus personagens".
 - `hooks/use-local-draft.js`: rascunho da ficha pronta em `localStorage`, para não perder o trabalho de visitantes ao recarregar ou ao entrar na conta.
 - Ao mudar o formato de forma incompatível, aumente `SCHEMA_VERSION` e escreva a conversão das versões antigas antes de recusá-las.
 
@@ -117,7 +117,7 @@ Projeto não oficial. A [Licença Aberta da Jambô](https://jamboeditora.com.br/
 
 ## Acessibilidade
 
-- `hooks/use-dialog-focus.js` (na raiz do projeto) cuida do foco dos diálogos modais: foco ao abrir, Tab contido e foco devolvido ao fechar. Usado pelo `Modal` compartilhado e pelos assistentes `CreationWizard` e `LevelUpWizard`.
+- `hooks/use-dialog-focus.ts` (na raiz do projeto) cuida do foco dos diálogos modais: foco ao abrir, Tab contido e foco devolvido ao fechar. Usado pelo `Modal` compartilhado e pelos assistentes `CreationWizard` e `LevelUpWizard`.
 - Todo botão que perde o texto visível em telas pequenas precisa de `aria-label` (por exemplo, os passos do assistente).
 - Cores de texto e de fundo usam os tokens de `styles/globals.css`; para botão com texto branco use `--success-solid`, e para texto de sucesso, `--success-fg`.
 - Ao criar um componente com lista de escolhas ou diálogo, rode uma varredura com axe-core (WCAG 2.2 AA) nos temas claro e escuro, em 360 e 1280 px.

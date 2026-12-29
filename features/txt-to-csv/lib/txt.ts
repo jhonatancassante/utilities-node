@@ -1,14 +1,18 @@
 // Leitura e conversão de relatórios TXT com colunas de largura fixa.
 
+export type FixedWidthReport = {
+  title: string | null;
+  headers: string[];
+  rows: string[][];
+  headerLineNumber: number;
+  misaligned: number;
+};
+type FormatOptions = { dateOnly?: boolean; decimalDot?: boolean };
+
 const COLUMN_GAP = /\S {2,}\S/;
 
-/**
- * Decodifica o conteúdo do arquivo como UTF-8 ou, se inválido, Windows-1252.
- *
- * @param {ArrayBuffer} buffer
- * @returns {{ text: string, encoding: string }}
- */
-export function decodeBuffer(buffer) {
+// Decodifica o conteúdo do arquivo como UTF-8 ou, se inválido, Windows-1252.
+export function decodeBuffer(buffer: ArrayBuffer) {
   const bytes = new Uint8Array(buffer);
 
   try {
@@ -24,14 +28,9 @@ export function decodeBuffer(buffer) {
   }
 }
 
-/**
- * Identifica o início de cada coluna a partir dos espaços do cabeçalho.
- *
- * @param {string} headerLine
- * @returns {number[]}
- */
-function findColumnStarts(headerLine) {
-  const starts = [];
+// Identifica o início de cada coluna a partir dos espaços do cabeçalho.
+function findColumnStarts(headerLine: string) {
+  const starts: number[] = [];
 
   for (let index = 0; index < headerLine.length; index += 1) {
     if (headerLine[index] === " ") {
@@ -57,23 +56,18 @@ function findColumnStarts(headerLine) {
   return starts;
 }
 
-/**
- * Interpreta relatório de largura fixa. O cabeçalho pode estar na primeira
- * linha ou na segunda, precedido por um título.
- *
- * @param {string} text
- * @returns {{ title: string|null, headers: string[], rows: string[][], headerLineNumber: number, misaligned: number }}
- */
-export function parseFixedWidth(text) {
+// Interpreta relatório de largura fixa. O cabeçalho pode estar na primeira
+// linha ou na segunda, precedido por um título.
+export function parseFixedWidth(text: string): FixedWidthReport {
   const lines = text.split(/\r\n|\n|\r/);
 
-  while (lines.length && !lines[lines.length - 1].trim()) {
+  while (lines.length && !lines[lines.length - 1]!.trim()) {
     lines.pop();
   }
 
   let firstLineIndex = 0;
 
-  while (firstLineIndex < lines.length && !lines[firstLineIndex].trim()) {
+  while (firstLineIndex < lines.length && !lines[firstLineIndex]!.trim()) {
     firstLineIndex += 1;
   }
 
@@ -88,7 +82,7 @@ export function parseFixedWidth(text) {
     index < Math.min(firstLineIndex + 2, lines.length);
     index += 1
   ) {
-    if (COLUMN_GAP.test(lines[index].trimEnd())) {
+    if (COLUMN_GAP.test(lines[index]!.trimEnd())) {
       headerIndex = index;
       break;
     }
@@ -101,8 +95,8 @@ export function parseFixedWidth(text) {
   }
 
   const title =
-    headerIndex > firstLineIndex ? lines[firstLineIndex].trim() : null;
-  const headerLine = lines[headerIndex];
+    headerIndex > firstLineIndex ? lines[firstLineIndex]!.trim() : null;
+  const headerLine = lines[headerIndex]!;
   const starts = findColumnStarts(headerLine);
 
   if (starts.length < 2) {
@@ -115,11 +109,11 @@ export function parseFixedWidth(text) {
       .trim(),
   );
 
-  const rows = [];
+  const rows: string[][] = [];
   let misaligned = 0;
 
   for (let index = headerIndex + 1; index < lines.length; index += 1) {
-    const line = lines[index];
+    const line = lines[index]!;
 
     if (!line.trim()) {
       continue;
@@ -155,14 +149,8 @@ export function parseFixedWidth(text) {
   };
 }
 
-/**
- * Aplica as opções de formatação a um valor.
- *
- * @param {string} value
- * @param {{ dateOnly?: boolean, decimalDot?: boolean }} options
- * @returns {string}
- */
-export function formatValue(value, options = {}) {
+// Aplica as opções de formatação a um valor.
+export function formatValue(value: string, options: FormatOptions = {}) {
   let formattedValue = value;
 
   if (options.dateOnly) {
@@ -179,14 +167,8 @@ export function formatValue(value, options = {}) {
   return formattedValue;
 }
 
-/**
- * Escapa uma célula CSV quando ela contém delimitador, aspas ou quebra de linha.
- *
- * @param {string} value
- * @param {string} separator
- * @returns {string}
- */
-function escapeCell(value, separator) {
+// Escapa uma célula CSV quando ela contém delimitador, aspas ou quebra de linha.
+function escapeCell(value: string, separator: string) {
   if (
     value.includes(separator) ||
     value.includes('"') ||
@@ -198,15 +180,12 @@ function escapeCell(value, separator) {
   return value;
 }
 
-/**
- * Gera CSV com CRLF e quebra de linha ao final do arquivo.
- *
- * @param {string[]} headers
- * @param {string[][]} rows
- * @param {{ separator?: string, decimalDot?: boolean, dateOnly?: boolean }} options
- * @returns {string}
- */
-export function toCsv(headers, rows, options = {}) {
+// Gera CSV com CRLF e quebra de linha ao final do arquivo.
+export function toCsv(
+  headers: string[],
+  rows: string[][],
+  options: FormatOptions & { separator?: string } = {},
+) {
   const settings = {
     separator: ";",
     decimalDot: false,
@@ -214,7 +193,7 @@ export function toCsv(headers, rows, options = {}) {
     ...options,
   };
 
-  const format = (value) =>
+  const format = (value: string) =>
     formatValue(value, {
       dateOnly: settings.dateOnly,
       decimalDot: settings.decimalDot,

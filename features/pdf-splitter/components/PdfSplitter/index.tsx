@@ -6,36 +6,37 @@ import FileDropzone from "@/components/FileDropzone";
 import HelpToggle from "@/components/HelpToggle";
 import StatusMessage from "@/components/StatusMessage";
 import WarningList from "@/components/WarningList";
-import { addPdfFiles, downloadBlob } from "@/lib/client/files.js";
+import { addPdfFiles, downloadBlob } from "@/lib/client/files.ts";
 import shared from "@/styles/shared.module.css";
 import {
   splitPdfFiles,
   validateRange,
-} from "@/features/pdf-splitter/lib/pdf.js";
+} from "@/features/pdf-splitter/lib/pdf.ts";
+import type { Feedback } from "@/lib/client/feedback.ts";
 import styles from "./index.module.css";
 
 const DEFAULT_LABEL =
   "Clique ou arraste seus arquivos PDF aqui (permite múltiplos)";
 
-function getDropzoneLabel(files) {
+function getDropzoneLabel(files: File[]) {
   if (files.length === 0) {
     return DEFAULT_LABEL;
   }
   if (files.length === 1) {
-    return files[0].name;
+    return files[0]!.name;
   }
   return `${files.length} arquivos PDF selecionados`;
 }
 
 function PdfSplitter() {
-  const [files, setFiles] = useState([]);
+  const [files, setFiles] = useState<File[]>([]);
   const [pageInit, setPageInit] = useState("1");
   const [pageCount, setPageCount] = useState("4");
-  const [status, setStatus] = useState({ type: "info", message: "" });
-  const [warnings, setWarnings] = useState([]);
+  const [status, setStatus] = useState<Feedback>({ type: "info", message: "" });
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  function handleFiles(incoming) {
+  function handleFiles(incoming: File[]) {
     const result = addPdfFiles(files, incoming);
 
     if (!result.ok) {
@@ -53,7 +54,7 @@ function PdfSplitter() {
     setStatus({ type: "info", message: "" });
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (files.length === 0) {

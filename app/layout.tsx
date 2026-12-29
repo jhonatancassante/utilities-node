@@ -12,7 +12,7 @@ import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
 import "@fortawesome/fontawesome-free/css/solid.min.css";
 import "@fortawesome/fontawesome-free/css/brands.min.css";
 import "@/styles/globals.css";
-import site from "@/configs/site.js";
+import site from "@/configs/site.ts";
 
 export const metadata = {
   title: { template: `${site.name} | %s`, default: site.name },
@@ -47,7 +47,11 @@ const themeInitScript = `
 })();
 `;
 
-export default function RootLayout({ children }) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   // O script do tema muda o <html> antes do React: a diferença é esperada.
   return (
     <html lang="pt-BR" data-scroll-behavior="smooth" suppressHydrationWarning>

@@ -3,4 +3,4 @@ export const metadata = {
   description: "Gerencie os dados cadastrais dos imóveis.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

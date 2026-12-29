@@ -12,16 +12,19 @@ import MonthlyBars from "@/components/MonthlyBars";
 import StatCard from "@/components/StatCard";
 import StatusMessage from "@/components/StatusMessage";
 import TableSection from "@/components/TableSection";
-import usePagination from "@/hooks/use-pagination.js";
-import useSortableData from "@/hooks/use-sortable-data.js";
-import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import requestAPI from "@/lib/client/api.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
+import usePagination from "@/hooks/use-pagination.ts";
+import useSortableData from "@/hooks/use-sortable-data.ts";
+import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.ts";
+import requestAPI, {
+  type APIError,
+  type UsageReport,
+} from "@/lib/client/api.ts";
+import { feedbackFromError } from "@/lib/client/feedback.ts";
 import {
   formatDay,
   resolveUsageItem,
   toMonthlyBars,
-} from "@/lib/client/usage-panel.js";
+} from "@/lib/client/usage-panel.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
 
@@ -37,17 +40,17 @@ const SWR_OPTIONS = Object.freeze({
   shouldRetryOnError: false,
 });
 
-function formatNumber(value) {
+function formatNumber(value: number) {
   return value.toLocaleString("pt-BR");
 }
 
-function buildUrl(days, item) {
+function buildUrl(days: number, item: string) {
   const params = new URLSearchParams({ days: String(days) });
 
   if (item) {
     const [kind, slug] = item.split(":");
-    params.set("kind", kind);
-    params.set("slug", slug);
+    params.set("kind", kind!);
+    params.set("slug", slug!);
   }
 
   return `/api/v1/admin/usage?${params}`;
@@ -58,7 +61,7 @@ function UsageAdminPage() {
   const [days, setDays] = useState(30);
   const [item, setItem] = useState("");
 
-  const { data, error, isLoading } = useSWR(
+  const { data, error, isLoading } = useSWR<UsageReport, APIError>(
     access.state === "allowed" ? buildUrl(days, item) : null,
     requestAPI,
     SWR_OPTIONS,

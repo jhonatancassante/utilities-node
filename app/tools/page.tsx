@@ -4,4 +4,4 @@ export const metadata = {
     "Ferramentas de apoio ao trabalho: QR Code, PDF, conversores de arquivos e mais.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

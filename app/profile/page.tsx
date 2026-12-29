@@ -3,4 +3,4 @@ export const metadata = {
   description: "Consulte e atualize os dados da sua conta.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

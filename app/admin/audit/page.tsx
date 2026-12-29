@@ -3,4 +3,4 @@ export const metadata = {
   description: "Consulte os registros de auditoria do sistema.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

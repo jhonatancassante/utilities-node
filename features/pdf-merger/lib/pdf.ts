@@ -1,14 +1,15 @@
 // Regras de unificação independentes de React. O processamento ocorre no
 // navegador: os arquivos não são enviados ao servidor. pdf-lib é carregado
 // sob demanda, apenas quando a unificação é solicitada.
-import { getFormattedTimestamp } from "@/lib/client/files.js";
+import { getFormattedTimestamp } from "@/lib/client/files.ts";
 
-/**
- * Ordena os arquivos alfabeticamente, considerando sequências numéricas.
- *
- * @param {{ name: string }[]} files
- */
-export function sortPdfFiles(files) {
+type PdfFile = Pick<File, "name" | "arrayBuffer">;
+type MergeResult =
+  | { ok: true; bytes: Uint8Array; filename: string; pageCount: number }
+  | { ok: false; error: string };
+
+// Ordena os arquivos alfabeticamente, considerando sequências numéricas.
+export function sortPdfFiles<Item extends { name: string }>(files: Item[]) {
   return [...files].sort((a, b) =>
     a.name.localeCompare(b.name, undefined, {
       numeric: true,
@@ -17,19 +18,13 @@ export function sortPdfFiles(files) {
   );
 }
 
-/**
- * Unifica dois ou mais PDFs. Quando solicitado, acrescenta uma página em
- * branco após cada documento que tenha quantidade ímpar de páginas.
- *
- * @param {{ name: string, arrayBuffer: () => Promise<ArrayBuffer> }[]} files
- * @param {boolean} [addBlankPage=true]
- * @param {Date} [now]
- * @returns {Promise<
- *   { ok: true, bytes: Uint8Array, filename: string, pageCount: number }
- *   | { ok: false, error: string }
- * >}
- */
-export async function mergePdfFiles(files, addBlankPage = true, now) {
+// Unifica dois ou mais PDFs. Quando solicitado, acrescenta uma página em
+// branco após cada documento que tenha quantidade ímpar de páginas.
+export async function mergePdfFiles(
+  files: PdfFile[],
+  addBlankPage = true,
+  now?: Date,
+): Promise<MergeResult> {
   if (files.length < 2) {
     return {
       ok: false,
@@ -68,7 +63,7 @@ export async function mergePdfFiles(files, addBlankPage = true, now) {
     copiedPages.forEach((page) => mergedPdf.addPage(page));
 
     if (addBlankPage && pageCount % 2 !== 0) {
-      const lastPage = copiedPages[copiedPages.length - 1];
+      const lastPage = copiedPages[copiedPages.length - 1]!;
       const { width, height } = lastPage.getSize();
       mergedPdf.addPage([width, height]);
     }

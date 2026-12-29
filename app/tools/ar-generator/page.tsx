@@ -1,8 +1,8 @@
 import ToolPage from "@/components/ToolPage";
-import { getToolBySlug } from "@/configs/tools.js";
+import { getToolBySlug } from "@/configs/tools.ts";
 import ArGenerator from "@/features/ar-generator/components/ArGenerator";
 
-const tool = getToolBySlug("ar-generator");
+const tool = getToolBySlug("ar-generator")!;
 
 export const metadata = { title: tool.title, description: tool.description };
 

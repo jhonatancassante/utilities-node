@@ -9,16 +9,16 @@ import Layout from "@/components/Layout";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
 import ProfilePhotoField from "@/components/ProfilePhotoField";
-import site from "@/configs/site.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import requestAPI from "@/lib/client/api.js";
+import site from "@/configs/site.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import requestAPI from "@/lib/client/api.ts";
 import {
   validateUsername,
   validateEmail,
   validatePassword,
   validatePasswordConfirmation,
   PASSWORD_REQUIREMENTS_HINT,
-} from "@/lib/shared/user-validation.js";
+} from "@/lib/shared/user-validation.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "@/styles/auth.module.css";
 
@@ -38,7 +38,7 @@ const INITIAL_TOUCHED = {
   passwordConfirmation: false,
 };
 
-function getFieldErrors(form) {
+function getFieldErrors(form: typeof INITIAL_FORM) {
   return {
     name:
       !form.name.trim() || form.name.trim().length > 150
@@ -57,13 +57,13 @@ function RegistrationPage() {
   const [form, setForm] = useState(INITIAL_FORM);
   const [profilePhoto, setProfilePhoto] = useState("");
   const [touched, setTouched] = useState(INITIAL_TOUCHED);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState("");
 
   const fieldErrors = getFieldErrors(form);
 
-  function handleChange(event) {
+  function handleChange(event: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target;
 
     setForm((currentForm) => ({
@@ -73,14 +73,14 @@ function RegistrationPage() {
     setFeedback(null);
   }
 
-  function handleBlur(name) {
+  function handleBlur(name: keyof typeof INITIAL_FORM) {
     setTouched((currentTouched) => ({
       ...currentTouched,
       [name]: true,
     }));
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setTouched({
@@ -119,7 +119,7 @@ function RegistrationPage() {
     }
   }
 
-  function fieldProps(name) {
+  function fieldProps(name: keyof typeof INITIAL_FORM) {
     return {
       id: name,
       value: form[name],
@@ -232,7 +232,7 @@ function RegistrationPage() {
   );
 }
 
-function RegistrationSuccess({ email }) {
+function RegistrationSuccess({ email }: { email: string }) {
   return (
     <>
       <div
