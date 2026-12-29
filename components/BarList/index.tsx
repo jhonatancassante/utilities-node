@@ -1,7 +1,15 @@
 // Lista de barras horizontais proporcionais ao maior valor.
+import type { ReactNode } from "react";
+
 import styles from "./index.module.css";
 
-function BarList({ items, formatValue = (value) => value }) {
+function BarList({
+  items,
+  formatValue = (value) => value,
+}: {
+  items: { key: string; label: string; value: number; icon?: string }[];
+  formatValue?: (value: number) => ReactNode;
+}) {
   const max = Math.max(...items.map((item) => item.value), 1);
 
   return (

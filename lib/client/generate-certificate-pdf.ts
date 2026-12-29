@@ -1,16 +1,54 @@
-import { toSupportedText } from "@/lib/client/pdf-text.js";
-import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
+import { toSupportedText } from "@/lib/client/pdf-text.ts";
+import {
+  PDFDocument,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+  type PDFPageDrawTextOptions,
+  StandardFonts,
+  degrees,
+  rgb,
+} from "pdf-lib";
+import type { CertificateItem } from "./api.ts";
 import {
   amountToCertificateWords,
   formatCertificateArea,
   formatCertificateCurrency,
-} from "./certificate-format.js";
-import { downloadBlob } from "./files.js";
-import { getCertificateDiscountPercentage } from "@/lib/shared/certificate-discount.js";
+} from "./certificate-format.ts";
+import { downloadBlob } from "./files.ts";
+import { getCertificateDiscountPercentage } from "@/lib/shared/certificate-discount.ts";
 
 // A certidão é desenhada diretamente no PDF (texto vetorial, A4), seguindo o
 // modelo oficial. As coordenadas abaixo estão em pontos (1/72 polegada),
 // medidas a partir do canto superior esquerdo da página, como no modelo.
+
+type Fonts = { regular: PDFFont; bold: PDFFont };
+type Images = { logo: PDFImage | null; title: PDFImage | null };
+type Box = [x0: number, top0: number, x1: number, top1: number];
+type DateParts = { year: number; month: number; day: number };
+type ParagraphOptions = {
+  x: number;
+  width: number;
+  baseline: number;
+  size: number;
+  pitch: number;
+  font?: PDFFont;
+  align?: "left" | "center" | "justify";
+  underline?: boolean;
+};
+
+// As colunas `numeric` vêm do banco como texto; o PDF também aceita números.
+type NumericText =
+  | "property_number"
+  | "land_area"
+  | "built_area"
+  | "land_value"
+  | "building_value"
+  | "total_value";
+export type CertificatePdfRecord = Partial<
+  Omit<CertificateItem, NumericText> &
+    Record<NumericText, string | number | null>
+>;
 
 const PAGE_WIDTH = 595.32;
 const PAGE_HEIGHT = 841.92;
@@ -24,15 +62,15 @@ const TITLE_URL = "/certificates/municipio-de-nova-odessa.png";
 const LOGO_BOX = { x: 57.2, top: 15.2, width: 70.5, height: 68.1 };
 const TITLE_BOX = { x: 176, top: 12, width: 255, height: 32.1 };
 
-const FRAME = [70.9, 125.4, 525, 534.2];
-const REGISTRATION_BOX = [85.1, 150.1, 284.3, 175.8];
-const CONTROL_BOX = [311.6, 150.1, 510.8, 175.8];
-const OWNER_BOX = [85.1, 199.6, 510.8, 212.9];
-const BUYER_BOX = [85.1, 236.6, 510.8, 250];
-const BLOCK_BOX = [85.1, 273.7, 284.3, 299.4];
-const LOTS_BOX = [311.6, 273.7, 510.8, 299.4];
-const LOCATION_BOX = [85.1, 323.2, 510.8, 373.6];
-const CERTIFICATION_BOX = [85.1, 385, 510.8, 521.9];
+const FRAME: Box = [70.9, 125.4, 525, 534.2];
+const REGISTRATION_BOX: Box = [85.1, 150.1, 284.3, 175.8];
+const CONTROL_BOX: Box = [311.6, 150.1, 510.8, 175.8];
+const OWNER_BOX: Box = [85.1, 199.6, 510.8, 212.9];
+const BUYER_BOX: Box = [85.1, 236.6, 510.8, 250];
+const BLOCK_BOX: Box = [85.1, 273.7, 284.3, 299.4];
+const LOTS_BOX: Box = [311.6, 273.7, 510.8, 299.4];
+const LOCATION_BOX: Box = [85.1, 323.2, 510.8, 373.6];
+const CERTIFICATION_BOX: Box = [85.1, 385, 510.8, 521.9];
 
 const CERTIFICATION_X = 101.64;
 const CERTIFICATION_WIDTH = 392.9;
@@ -48,7 +86,7 @@ const CLOSING_BASELINE = 654.5;
 const CLOSING_LIMIT = 718;
 const SIGNATURE_RULE_TOP = 731;
 
-function saoPauloDateParts(value) {
+function saoPauloDateParts(value?: string): DateParts {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Sao_Paulo",
     year: "numeric",
@@ -66,7 +104,7 @@ function saoPauloDateParts(value) {
   };
 }
 
-function addDays(parts, days) {
+function addDays(parts: DateParts, days: number) {
   const date = new Date(
     Date.UTC(parts.year, parts.month - 1, parts.day + days),
   );
@@ -78,7 +116,7 @@ function addDays(parts, days) {
   };
 }
 
-function longDate(parts) {
+function longDate(parts: DateParts) {
   return new Intl.DateTimeFormat("pt-BR", {
     timeZone: "UTC",
     weekday: "long",
@@ -88,27 +126,27 @@ function longDate(parts) {
   }).format(new Date(Date.UTC(parts.year, parts.month - 1, parts.day)));
 }
 
-function formatValidityDate(record) {
+function formatValidityDate(record: CertificatePdfRecord) {
   const issued = saoPauloDateParts(record.created_at);
   const days = Math.max(1, Number(record.validity_days) || 30);
 
   return longDate(addDays(issued, days)).toLocaleUpperCase("pt-BR");
 }
 
-function formatNumber(value) {
+function formatNumber(value: unknown) {
   return Number(value ?? 0).toLocaleString("pt-BR", {
     maximumFractionDigits: 2,
   });
 }
 
-function formatAmount(value) {
+function formatAmount(value: unknown) {
   return Number(value ?? 0).toLocaleString("pt-BR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
 }
 
-function formatAddress(record) {
+function formatAddress(record: CertificatePdfRecord) {
   const number =
     record.property_number == null ? "0" : formatNumber(record.property_number);
   const complement = record.property_complement
@@ -134,7 +172,7 @@ function formatAddress(record) {
   );
 }
 
-function certificationText(record) {
+function certificationText(record: CertificatePdfRecord) {
   const applicant = String(record.applicant_name ?? "").toLocaleUpperCase(
     "pt-BR",
   );
@@ -165,7 +203,7 @@ function certificationText(record) {
   );
 }
 
-function formatFileTimestamp(date) {
+function formatFileTimestamp(date: Date) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Sao_Paulo",
     year: "numeric",
@@ -181,7 +219,7 @@ function formatFileTimestamp(date) {
   );
 
   return (
-    values.year +
+    values.year! +
     values.month +
     values.day +
     values.hour +
@@ -190,15 +228,18 @@ function formatFileTimestamp(date) {
   );
 }
 
-export function createCertificateFileName(records, issuedAt = new Date()) {
+export function createCertificateFileName(
+  records: CertificatePdfRecord[],
+  issuedAt = new Date(),
+) {
   const timestamp = formatFileTimestamp(issuedAt);
 
   if (records.length === 1) {
     return (
       "cvv-" +
-      records[0].physical_property_id +
+      records[0]!.physical_property_id +
       "-" +
-      records[0].year +
+      records[0]!.year +
       "-" +
       timestamp +
       ".pdf"
@@ -210,8 +251,13 @@ export function createCertificateFileName(records, issuedAt = new Date()) {
 
 // Quebra o texto em linhas de no máximo `maxWidth`. Apenas o espaço comum
 // separa palavras; o espaço inseparável (usado em "R$ 1.000,00") não quebra.
-export function wrapText(font, text, size, maxWidth) {
-  const lines = [];
+export function wrapText(
+  font: Pick<PDFFont, "widthOfTextAtSize">,
+  text: string,
+  size: number,
+  maxWidth: number,
+) {
+  const lines: string[] = [];
 
   for (const paragraph of String(text).split("\n")) {
     const words = paragraph.split(" ").filter(Boolean);
@@ -233,11 +279,11 @@ export function wrapText(font, text, size, maxWidth) {
   return lines;
 }
 
-function createPainter(page, fonts) {
+function createPainter(page: PDFPage, fonts: Fonts) {
   const black = rgb(0, 0, 0);
-  const toY = (top) => PAGE_HEIGHT - top;
+  const toY = (top: number) => PAGE_HEIGHT - top;
 
-  function rectangle(x0, top0, x1, top1) {
+  function rectangle(x0: number, top0: number, x1: number, top1: number) {
     page.drawRectangle({
       x: x0,
       y: toY(top1),
@@ -247,7 +293,7 @@ function createPainter(page, fonts) {
     });
   }
 
-  function outline([x0, top0, x1, top1], thickness = 0.95) {
+  function outline([x0, top0, x1, top1]: Box, thickness = 0.95) {
     rectangle(x0, top0, x1, top0 + thickness);
     rectangle(x0, top1 - thickness, x1, top1);
     rectangle(x0, top0, x0 + thickness, top1);
@@ -257,7 +303,14 @@ function createPainter(page, fonts) {
   // O "²" é desenhado como um "2" sobrescrito: alguns leitores de PDF não
   // exibem esse caractere com as fontes padrão. A largura medida continua
   // sendo a do caractere original.
-  function text(value, x, baseline, size, font = fonts.regular, options = {}) {
+  function text(
+    value: string,
+    x: number,
+    baseline: number,
+    size: number,
+    font = fonts.regular,
+    options: PDFPageDrawTextOptions = {},
+  ) {
     const parts = toSupportedText(font, value).split("\u00b2");
     let cursor = x;
 
@@ -288,19 +341,36 @@ function createPainter(page, fonts) {
     });
   }
 
-  function measure(value, size, font = fonts.regular) {
+  function measure(value: string, size: number, font = fonts.regular) {
     return font.widthOfTextAtSize(toSupportedText(font, value), size);
   }
 
-  function centered(value, centerX, baseline, size, font = fonts.regular) {
+  function centered(
+    value: string,
+    centerX: number,
+    baseline: number,
+    size: number,
+    font = fonts.regular,
+  ) {
     text(value, centerX - measure(value, size, font) / 2, baseline, size, font);
   }
 
-  function rightAligned(value, rightX, baseline, size, font = fonts.regular) {
+  function rightAligned(
+    value: string,
+    rightX: number,
+    baseline: number,
+    size: number,
+    font = fonts.regular,
+  ) {
     text(value, rightX - measure(value, size, font), baseline, size, font);
   }
 
-  function fitSize(value, maxWidth, size, font = fonts.regular) {
+  function fitSize(
+    value: string,
+    maxWidth: number,
+    size: number,
+    font = fonts.regular,
+  ) {
     let fitted = size;
     while (fitted > MINIMUM_SIZE && measure(value, fitted, font) > maxWidth) {
       fitted -= 0.25;
@@ -308,12 +378,24 @@ function createPainter(page, fonts) {
     return fitted;
   }
 
-  function fittedCentered(value, [x0, , x1], baseline, font = fonts.regular) {
+  function fittedCentered(
+    value: string,
+    [x0, , x1]: Box,
+    baseline: number,
+    font = fonts.regular,
+  ) {
     const size = fitSize(value, x1 - x0 - 12, BODY_SIZE, font);
     centered(value, (x0 + x1) / 2, baseline, size, font);
   }
 
-  function justified(value, x, baseline, width, size, font = fonts.regular) {
+  function justified(
+    value: string,
+    x: number,
+    baseline: number,
+    width: number,
+    size: number,
+    font = fonts.regular,
+  ) {
     const clean = toSupportedText(font, value);
     const words = clean.split(" ").filter(Boolean);
     if (words.length < 2) {
@@ -333,7 +415,7 @@ function createPainter(page, fonts) {
   }
 
   // Desenha um parágrafo e devolve a linha de base da última linha.
-  function paragraph(value, options) {
+  function paragraph(value: string, options: ParagraphOptions) {
     const {
       x,
       width,
@@ -388,7 +470,11 @@ function createPainter(page, fonts) {
   };
 }
 
-function drawStaticStructure(page, painter, images) {
+function drawStaticStructure(
+  page: PDFPage,
+  painter: ReturnType<typeof createPainter>,
+  images: Images,
+) {
   const { centered, rectangle, outline, text, measure } = painter;
   const bold = painter.fonts.bold;
 
@@ -467,7 +553,12 @@ function drawStaticStructure(page, painter, images) {
   centered("Fone: (19) 3476-8600", 297.8, 816.2, BODY_SIZE);
 }
 
-function drawCertificate(page, fonts, images, record) {
+function drawCertificate(
+  page: PDFPage,
+  fonts: Fonts,
+  images: Images,
+  record: CertificatePdfRecord,
+) {
   const painter = createPainter(page, fonts);
   const { text, measure, centered, rightAligned, fittedCentered, rectangle } =
     painter;
@@ -548,13 +639,13 @@ function drawCertificate(page, fonts, images, record) {
 
   // Valores.
   const buildingValue = Number(record.building_value ?? 0);
-  const rows = [
+  const rows: [label: string, amount: string][] = [
     ["TERRENO:", formatAmount(record.land_value)],
     ["CONSTRUÇÃO:", buildingValue === 0 ? "-" : formatAmount(buildingValue)],
     ["SOMA TOTAL:", formatAmount(record.total_value)],
   ];
   rows.forEach(([label, amount], index) => {
-    const baseline = VALUE_BASELINES[index];
+    const baseline = VALUE_BASELINES[index]!;
     rightAligned(label, 250.8, baseline, BODY_SIZE);
     text("R$", 260.76, baseline, BODY_SIZE, bold);
     rightAligned(
@@ -593,7 +684,7 @@ function drawCertificate(page, fonts, images, record) {
     ? toSupportedText(regular, "Observação: " + observation)
     : "";
 
-  function layoutBlocks(observationSize) {
+  function layoutBlocks(observationSize: number) {
     const observationLines = observationText
       ? wrapText(regular, observationText, observationSize, PARAGRAPH_WIDTH)
       : [];
@@ -705,7 +796,11 @@ function drawCertificate(page, fonts, images, record) {
   }
 }
 
-async function embedOptionalImage(pdf, bytes, kind) {
+async function embedOptionalImage(
+  pdf: PDFDocument,
+  bytes: Uint8Array | undefined,
+  kind: "jpg" | "png",
+) {
   if (!bytes) {
     return null;
   }
@@ -714,7 +809,10 @@ async function embedOptionalImage(pdf, bytes, kind) {
 
 // Gera os bytes do PDF (uma página A4 por certidão). Recebe os bytes do
 // brasão (JPEG) e do título "Município de Nova Odessa" (PNG).
-export async function buildCertificatePdf(records, assets = {}) {
+export async function buildCertificatePdf(
+  records: CertificatePdfRecord[],
+  assets: { logo?: Uint8Array; title?: Uint8Array } = {},
+) {
   if (!Array.isArray(records) || !records.length) {
     throw new Error("Selecione ao menos uma certidão para gerar o PDF.");
   }
@@ -739,7 +837,7 @@ export async function buildCertificatePdf(records, assets = {}) {
   return await pdf.save();
 }
 
-async function fetchAsset(url, errorMessage) {
+async function fetchAsset(url: string, errorMessage: string) {
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(errorMessage);
@@ -747,7 +845,7 @@ async function fetchAsset(url, errorMessage) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-export async function downloadCertificatePdf(records) {
+export async function downloadCertificatePdf(records: CertificatePdfRecord[]) {
   if (!Array.isArray(records) || !records.length) {
     throw new Error("Selecione ao menos uma certidão para gerar o PDF.");
   }
@@ -758,6 +856,9 @@ export async function downloadCertificatePdf(records) {
   ]);
   const bytes = await buildCertificatePdf(records, { logo, title });
 
-  const blob = new Blob([bytes], { type: "application/pdf" });
+  // O `pdf-lib` nunca devolve memória compartilhada, que o `Blob` não aceita.
+  const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], {
+    type: "application/pdf",
+  });
   downloadBlob(blob, createCertificateFileName(records));
 }

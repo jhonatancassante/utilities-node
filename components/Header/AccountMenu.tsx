@@ -3,10 +3,11 @@ import Image from "next/image";
 import Link from "next/link";
 
 import ThemeToggle from "@/components/ThemeToggle";
-import { hasAdminAccess } from "@/models/authorization.js";
+import type { CurrentUser } from "@/lib/client/api.ts";
+import { hasAdminAccess } from "@/models/authorization.ts";
 import styles from "./index.module.css";
 
-function getInitials(username) {
+function getInitials(username: string) {
   const parts = username.split(/[-_]+/).filter(Boolean);
   const initials = parts
     .slice(0, 2)
@@ -15,7 +16,19 @@ function getInitials(username) {
   return (initials || username.slice(0, 2)).toUpperCase();
 }
 
-function AccountMenu({ user, isOpen, onToggle, onNavigate, onLogout }) {
+function AccountMenu({
+  user,
+  isOpen,
+  onToggle,
+  onNavigate,
+  onLogout,
+}: {
+  user: CurrentUser;
+  isOpen: boolean;
+  onToggle: () => void;
+  onNavigate: () => void;
+  onLogout: () => void;
+}) {
   return (
     <div className={styles.accountMenu}>
       <button

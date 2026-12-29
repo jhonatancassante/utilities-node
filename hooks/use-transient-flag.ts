@@ -19,7 +19,7 @@ function useTransientFlag() {
     return () => window.clearTimeout(timeoutId);
   }, [isActive]);
 
-  return [isActive, setIsActive];
+  return [isActive, setIsActive] as const;
 }
 
 export default useTransientFlag;

@@ -4,32 +4,32 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { buildBreadcrumb } from "@/lib/client/breadcrumb.js";
+import { buildBreadcrumb } from "@/lib/client/breadcrumb.ts";
 import styles from "./index.module.css";
 
 function Breadcrumb() {
   const pathname = usePathname();
-  const menuRef = useRef(null);
+  const menuRef = useRef<HTMLLIElement>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const items = useMemo(() => buildBreadcrumb(pathname), [pathname]);
 
   const hiddenItems = items.slice(1, -2);
   const visibleItems =
-    items.length > 3 ? [items[0], ...items.slice(-2)] : items;
+    items.length > 3 ? [items[0]!, ...items.slice(-2)] : items;
 
   useEffect(() => {
     if (!isMenuOpen) {
       return undefined;
     }
 
-    function handlePointerDown(event) {
-      if (!menuRef.current?.contains(event.target)) {
+    function handlePointerDown(event: PointerEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) {
         setIsMenuOpen(false);
       }
     }
 
-    function handleKeyDown(event) {
+    function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setIsMenuOpen(false);
       }
@@ -52,8 +52,8 @@ function Breadcrumb() {
     <nav className={styles.breadcrumb} aria-label="Navegação estrutural">
       <ol className={styles.list}>
         <li className={styles.item}>
-          <Link href={items[0].href} className={styles.link}>
-            {items[0].label}
+          <Link href={items[0]!.href} className={styles.link}>
+            {items[0]!.label}
           </Link>
         </li>
 
@@ -97,7 +97,7 @@ function Breadcrumb() {
         ))}
 
         <li className={`${styles.item} ${styles.current}`} aria-current="page">
-          <span>{items[items.length - 1].label}</span>
+          <span>{items[items.length - 1]!.label}</span>
         </li>
       </ol>
     </nav>

@@ -1,26 +1,52 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import NextImage from "next/image";
 
-import useDialogFocus from "@/hooks/use-dialog-focus.js";
+import useDialogFocus from "@/hooks/use-dialog-focus.ts";
 import styles from "./index.module.css";
+
+export type ImageSize = { width: number; height: number };
 
 const VIEWPORT_SIZE = 280;
 const OUTPUT_SIZE = 1024;
 const KEYBOARD_STEP = 10;
-const KEYBOARD_MOVES = {
+const KEYBOARD_MOVES: Record<string, [x: number, y: number]> = {
   ArrowLeft: [-1, 0],
   ArrowRight: [1, 0],
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
 };
 
-function PhotoCropper({ source, imageSize, onCancel, onCrop, onError }) {
+function PhotoCropper({
+  source,
+  imageSize,
+  onCancel,
+  onCrop,
+  onError,
+}: {
+  source: string;
+  imageSize: ImageSize;
+  onCancel: () => void;
+  onCrop: (dataUrl: string) => void;
+  onError: (message: string) => void;
+}) {
   const [zoom, setZoom] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [viewportSize, setViewportSize] = useState(VIEWPORT_SIZE);
-  const dialogRef = useRef(null);
-  const cropViewportRef = useRef(null);
-  const dragRef = useRef(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const cropViewportRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
 
   useDialogFocus(dialogRef, { onEscape: onCancel });
 
@@ -39,10 +65,10 @@ function PhotoCropper({ source, imageSize, onCancel, onCrop, onError }) {
   const imageTop = (viewportSize - imageHeight) / 2 + safeOffset.y;
 
   useEffect(() => {
-    setViewportSize(cropViewportRef.current.getBoundingClientRect().width);
+    setViewportSize(cropViewportRef.current!.getBoundingClientRect().width);
   }, []);
 
-  function handlePointerDown(event) {
+  function handlePointerDown(event: PointerEvent) {
     event.currentTarget.setPointerCapture(event.pointerId);
     dragRef.current = {
       pointerId: event.pointerId,
@@ -53,7 +79,7 @@ function PhotoCropper({ source, imageSize, onCancel, onCrop, onError }) {
     };
   }
 
-  function handlePointerMove(event) {
+  function handlePointerMove(event: PointerEvent) {
     if (!dragRef.current || dragRef.current.pointerId !== event.pointerId) {
       return;
     }
@@ -67,7 +93,7 @@ function PhotoCropper({ source, imageSize, onCancel, onCrop, onError }) {
     dragRef.current = null;
   }
 
-  function handleKeyDown(event) {
+  function handleKeyDown(event: KeyboardEvent) {
     const move = KEYBOARD_MOVES[event.key];
     if (!move) {
       return;

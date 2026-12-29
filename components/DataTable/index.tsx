@@ -1,12 +1,56 @@
 "use client";
 
+import type { ComponentProps, ReactNode } from "react";
+
 import Pagination from "@/components/Pagination";
-import RowAction from "./RowAction.js";
+import type useRowSelection from "@/hooks/use-row-selection.ts";
+import type { SortState } from "@/lib/client/sort-records.ts";
+import RowAction from "./RowAction.tsx";
 import styles from "./index.module.css";
 
-const NO_SORT = { sortState: null, handleSort: null, sortAnnouncement: "" };
+export type Column<Item> = {
+  key: string;
+  label: string;
+  sortable?: boolean;
+  render?: (record: Item) => ReactNode;
+};
 
-function DataTable({
+type Sort = {
+  sortState: SortState;
+  handleSort: ((key: string, label: string) => void) | null;
+  sortAnnouncement: string;
+};
+
+type DataTableProps<Item> = {
+  records: Item[];
+  columns: Column<Item>[];
+  selection?: Pick<
+    ReturnType<typeof useRowSelection>,
+    "selectedSet" | "toggleRecord" | "setManySelected"
+  > | null;
+  // Obrigatório com `selection`.
+  getSelectionLabel?: (record: Item) => string;
+  renderActions?: (record: Item, className: string | undefined) => ReactNode;
+  showActions?: boolean;
+  onRowClick?: (record: Item) => void;
+  getRowKey?: (record: Item, index: number) => string;
+  sort?: Sort;
+  pagination?: ComponentProps<typeof Pagination> | null;
+  loading?: boolean;
+  loadingMessage?: string;
+  emptyMessage?: string;
+  caption?: string;
+  monospace?: boolean;
+  maxHeight?: string;
+};
+
+const NO_SORT: Sort = {
+  sortState: null,
+  handleSort: null,
+  sortAnnouncement: "",
+};
+
+function DataTable<Item extends object>({
   records,
   columns,
   selection = null,
@@ -14,7 +58,7 @@ function DataTable({
   renderActions,
   showActions = Boolean(renderActions),
   onRowClick,
-  getRowKey = (record) => record.id,
+  getRowKey = (record) => (record as { id: string }).id,
   sort = NO_SORT,
   pagination = null,
   loading = false,
@@ -23,14 +67,14 @@ function DataTable({
   caption = "Tabela de dados",
   monospace = false,
   maxHeight = "min(940px, 70vh)",
-}) {
+}: DataTableProps<Item>) {
   const { sortState, handleSort: onSort, sortAnnouncement } = sort;
   const selectable = Boolean(selection);
   const allVisibleSelected =
     selectable &&
     records.length > 0 &&
     records.every((record, index) =>
-      selection.selectedSet.has(getRowKey(record, index)),
+      selection!.selectedSet.has(getRowKey(record, index)),
     );
 
   if (loading || records.length === 0) {
@@ -62,7 +106,7 @@ function DataTable({
                     aria-label="Selecionar todos desta página"
                     checked={allVisibleSelected}
                     onChange={(event) =>
-                      selection.setManySelected(
+                      selection!.setManySelected(
                         records.map(getRowKey),
                         event.target.checked,
                       )
@@ -73,7 +117,7 @@ function DataTable({
               {columns.map((column) => {
                 const isSorted = sortState?.key === column.key;
                 const ariaSort = isSorted
-                  ? sortState.direction === "asc"
+                  ? sortState!.direction === "asc"
                     ? "ascending"
                     : "descending"
                   : undefined;
@@ -101,7 +145,7 @@ function DataTable({
                           className={
                             "fas " +
                             (isSorted
-                              ? sortState.direction === "asc"
+                              ? sortState!.direction === "asc"
                                 ? "fa-sort-up"
                                 : "fa-sort-down"
                               : "fa-sort")
@@ -141,12 +185,12 @@ function DataTable({
                   <td onClick={(event) => event.stopPropagation()}>
                     <input
                       type="checkbox"
-                      aria-label={getSelectionLabel(record)}
-                      checked={selection.selectedSet.has(
+                      aria-label={getSelectionLabel!(record)}
+                      checked={selection!.selectedSet.has(
                         getRowKey(record, index),
                       )}
                       onChange={() =>
-                        selection.toggleRecord(getRowKey(record, index))
+                        selection!.toggleRecord(getRowKey(record, index))
                       }
                     />
                   </td>
@@ -155,7 +199,8 @@ function DataTable({
                   <td key={column.key}>
                     {column.render
                       ? column.render(record)
-                      : (record[column.key] ?? "—")}
+                      : ((record as Record<string, ReactNode>)[column.key] ??
+                        "—")}
                   </td>
                 ))}
                 {showActions && (

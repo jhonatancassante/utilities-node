@@ -1,7 +1,13 @@
 // Gráfico de colunas simples, um mês por coluna.
 import styles from "./index.module.css";
 
-function MonthlyBars({ items, ariaLabel }) {
+function MonthlyBars({
+  items,
+  ariaLabel,
+}: {
+  items: { key: string; label: string; value: number; highlight?: boolean }[];
+  ariaLabel: string;
+}) {
   const max = Math.max(...items.map((item) => item.value), 1);
   const description = items
     .map((item) => `${item.label} ${item.value}`)

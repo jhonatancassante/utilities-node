@@ -2,8 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import requestAPI from "@/lib/client/api.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
+import requestAPI, {
+  type FeatureItem,
+  type RoleItem,
+} from "@/lib/client/api.ts";
+import { feedbackFromError, type Feedback } from "@/lib/client/feedback.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -22,8 +25,18 @@ function FeaturesPicker({
   defaultOpen = false,
   isEditingSelf = false,
   disabled,
+}: {
+  selected: string[];
+  onToggle: (name: string) => void;
+  onError: (feedback: Feedback) => void;
+  description: string;
+  role?: Pick<RoleItem, "name" | "features"> | null;
+  canGrant: (name: string) => boolean;
+  defaultOpen?: boolean;
+  isEditingSelf?: boolean;
+  disabled?: boolean;
 }) {
-  const [features, setFeatures] = useState([]);
+  const [features, setFeatures] = useState<FeatureItem[]>([]);
   const [isLoadingFeatures, setIsLoadingFeatures] = useState(true);
   const [featureSearch, setFeatureSearch] = useState("");
   const [privilegedOnly, setPrivilegedOnly] = useState(false);
@@ -31,7 +44,7 @@ function FeaturesPicker({
   useEffect(() => {
     let isMounted = true;
 
-    requestAPI("/api/v1/admin/features")
+    requestAPI<FeatureItem[]>("/api/v1/admin/features")
       .then((availableFeatures) => {
         if (isMounted) {
           setFeatures(availableFeatures);
@@ -219,7 +232,7 @@ function FeaturesPicker({
                           <span className={styles.featureOrigin}>
                             <i className="fas fa-lock" aria-hidden="true"></i>
                             <span>
-                              Dada pelo perfil de acesso {role.name}
+                              Dada pelo perfil de acesso {role!.name}
                               {isSelected && " e também avulsa"}
                             </span>
                           </span>

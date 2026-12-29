@@ -7,11 +7,11 @@ import useSWR from "swr";
 import BarList from "@/components/BarList";
 import MonthlyBars from "@/components/MonthlyBars";
 import StatCard from "@/components/StatCard";
-import requestAPI from "@/lib/client/api.js";
+import requestAPI, { type UsageOverview } from "@/lib/client/api.ts";
 import {
   getUsageViewModel,
   resolveUsageItem,
-} from "@/lib/client/usage-panel.js";
+} from "@/lib/client/usage-panel.ts";
 import styles from "./index.module.css";
 
 export const USAGE_SUMMARY_PATH = "/api/v1/usage/summary";
@@ -22,7 +22,11 @@ const SWR_OPTIONS = Object.freeze({
 });
 
 function UsagePanel() {
-  const { data } = useSWR(USAGE_SUMMARY_PATH, requestAPI, SWR_OPTIONS);
+  const { data } = useSWR<UsageOverview>(
+    USAGE_SUMMARY_PATH,
+    requestAPI,
+    SWR_OPTIONS,
+  );
 
   if (!data) {
     return null;

@@ -1,18 +1,48 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import Button from "@/components/Button";
 import Modal from "@/components/Modal";
 import styles from "./index.module.css";
 
-const TYPE_CLASS = {
+type StatusMessageProps = {
+  type?:
+    | "info"
+    | "success"
+    | "warning"
+    | "error"
+    | "inline-error"
+    | "critical"
+    | "warning-modal"
+    | "confirmation";
+  children?: ReactNode;
+  action?: ReactNode;
+  name?: string;
+  // Muda quando a mesma mensagem precisa aparecer de novo.
+  resetKey?: ReactNode | object;
+  // Obrigatórios em "confirmation".
+  onConfirm?: () => void;
+  onCancel?: () => void;
+  confirmLabel?: string;
+  cancelLabel?: string;
+};
+
+type Toast = {
+  id: number;
+  type: string;
+  children: ReactNode;
+  action: ReactNode;
+  duration: number;
+};
+
+const TYPE_CLASS: Record<string, string | undefined> = {
   info: styles.info,
   success: styles.success,
   warning: styles.warning,
   error: styles.error,
 };
 
-const TYPE_ICON = {
+const TYPE_ICON: Record<string, string> = {
   info: "fa-info-circle",
   success: "fa-check-circle",
   warning: "fa-exclamation-triangle",
@@ -26,7 +56,13 @@ const DISPLAY_DURATION_IN_MILLISECONDS = {
   error: 8 * 1000,
 };
 
-function ToastNotification({ item, onDismiss }) {
+function ToastNotification({
+  item,
+  onDismiss,
+}: {
+  item: Toast;
+  onDismiss: (id: number) => void;
+}) {
   useEffect(() => {
     const timeout = setTimeout(() => onDismiss(item.id), item.duration);
     return () => clearTimeout(timeout);
@@ -82,11 +118,17 @@ function StatusMessage({
   onCancel,
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
-}) {
+}: StatusMessageProps) {
   const messageKey = resetKey ?? children;
-  const [dismissedKey, setDismissedKey] = useState(null);
-  const [toastState, setToastState] = useState({ items: [], nextId: 0 });
-  const [lastToastKey, setLastToastKey] = useState(null);
+  const [dismissedKey, setDismissedKey] = useState<ReactNode | object>(null);
+  const [toastState, setToastState] = useState<{
+    items: Toast[];
+    nextId: number;
+  }>({
+    items: [],
+    nextId: 0,
+  });
+  const [lastToastKey, setLastToastKey] = useState<ReactNode | object>(null);
   const isToast =
     !name &&
     !["inline-error", "critical", "warning-modal", "confirmation"].includes(
@@ -110,15 +152,16 @@ function StatusMessage({
           children,
           action,
           duration:
-            DISPLAY_DURATION_IN_MILLISECONDS[type] ??
-            DISPLAY_DURATION_IN_MILLISECONDS.info,
+            DISPLAY_DURATION_IN_MILLISECONDS[
+              type as keyof typeof DISPLAY_DURATION_IN_MILLISECONDS
+            ] ?? DISPLAY_DURATION_IN_MILLISECONDS.info,
         },
       ],
       nextId: currentState.nextId + 1,
     }));
   }
 
-  const dismissToast = useCallback((id) => {
+  const dismissToast = useCallback((id: number) => {
     setToastState((currentState) => ({
       ...currentState,
       items: currentState.items.filter((item) => item.id !== id),
@@ -154,7 +197,7 @@ function StatusMessage({
             <span>{isWarning ? "Atenção" : "Não foi possível concluir"}</span>
           </span>
         }
-        onClose={type === "confirmation" ? onCancel : closeDialog}
+        onClose={type === "confirmation" ? onCancel! : closeDialog}
         closeOnBackdrop={false}
         closeOnEscape={false}
         showCloseButton={false}

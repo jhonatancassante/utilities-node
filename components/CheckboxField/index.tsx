@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, type ComponentProps } from "react";
 
 import styles from "./index.module.css";
 
@@ -15,6 +15,9 @@ function CheckboxField({
   hint,
   children,
   ...inputProps
+}: ComponentProps<"input"> & {
+  variant?: "card" | "inline";
+  hint?: string;
 }) {
   const hintId = useId();
   const classNames = [

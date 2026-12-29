@@ -10,6 +10,10 @@ function AdminBackButton({
   href = "/admin",
   label = "Voltar ao painel administrativo",
   onClick,
+}: {
+  href?: string;
+  label?: string;
+  onClick?: () => void;
 }) {
   const [isStuck, setIsStuck] = useState(false);
 

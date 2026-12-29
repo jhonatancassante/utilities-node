@@ -8,14 +8,17 @@ import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import FieldError from "@/components/FieldError";
 import StatusMessage from "@/components/StatusMessage";
-import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import useRecord from "@/hooks/use-record.js";
-import requestAPI from "@/lib/client/api.js";
+import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import useRecord from "@/hooks/use-record.ts";
+import requestAPI, { type PositionItem } from "@/lib/client/api.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-function PositionEditor({ recordId }) {
+// O navegador também indexa os campos pelo `id` e pelo `name`.
+type NamedElements = HTMLFormControlsCollection & Record<string, HTMLElement>;
+
+function PositionEditor({ recordId }: { recordId?: string }) {
   const router = useRouter();
   const isEditing = Boolean(recordId);
   const requiredFeature = isEditing ? "read:position" : "create:position";
@@ -25,11 +28,11 @@ function PositionEditor({ recordId }) {
   const { user } = access;
   const [name, setName] = useState("");
   const [isSaving, setIsSaving] = useState(false);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [nameError, setNameError] = useState("");
   const canUpdate = user?.features?.includes("update:position");
 
-  const { record, isLoadingRecord } = useRecord({
+  const { record, isLoadingRecord } = useRecord<PositionItem>({
     endpoint: "/api/v1/admin/positions",
     recordId,
     enabled: Boolean(user?.features?.includes("read:position")),
@@ -37,7 +40,7 @@ function PositionEditor({ recordId }) {
     onError: (requestError) => setFeedback(feedbackFromError(requestError)),
   });
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const normalizedName = name.trim();
 
@@ -45,7 +48,7 @@ function PositionEditor({ recordId }) {
 
     if (!normalizedName || normalizedName.length > 60) {
       setNameError("Informe um nome de cargo com até 60 caracteres.");
-      event.currentTarget.elements["position-name"]?.focus();
+      (event.currentTarget.elements as NamedElements)["position-name"]?.focus();
       return;
     }
 
@@ -55,7 +58,7 @@ function PositionEditor({ recordId }) {
     try {
       await requestAPI(
         isEditing
-          ? "/api/v1/admin/positions/" + encodeURIComponent(recordId)
+          ? "/api/v1/admin/positions/" + encodeURIComponent(recordId!)
           : "/api/v1/admin/positions",
         {
           method: isEditing ? "PATCH" : "POST",

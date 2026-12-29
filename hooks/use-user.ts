@@ -1,6 +1,7 @@
 import useSWR, { useSWRConfig } from "swr";
 
-import session from "@/lib/client/session.js";
+import type { APIError, CurrentUser } from "@/lib/client/api.ts";
+import session from "@/lib/client/session.ts";
 
 export const USER_KEY = "/api/v1/user";
 
@@ -15,7 +16,7 @@ const SWR_OPTIONS = Object.freeze({
  */
 function useUser() {
   const { mutate } = useSWRConfig();
-  const { data, error, isLoading } = useSWR(
+  const { data, error, isLoading } = useSWR<CurrentUser | null, APIError>(
     USER_KEY,
     session.getCurrentUser,
     SWR_OPTIONS,
@@ -26,7 +27,7 @@ function useUser() {
     error,
     isLoading,
     refreshUser: () => mutate(USER_KEY),
-    setUser: (updatedUser) =>
+    setUser: (updatedUser: CurrentUser) =>
       mutate(USER_KEY, updatedUser, { revalidate: false }),
     clearUser: () => mutate(USER_KEY, null, { revalidate: false }),
   };

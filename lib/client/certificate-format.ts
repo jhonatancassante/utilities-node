@@ -50,37 +50,37 @@ const hundreds = [
 // Extenso no estilo das certidões oficiais: cada palavra com inicial
 // maiúscula e sem conjunções entre os grupos (ex.: "Setenta Três Mil
 // Oitocentos Oitenta Dois Reais e Trinta Oito Centavos").
-function capitalizeWords(text) {
+function capitalizeWords(text: string) {
   return text
     .split(" ")
     .map((word) => word.charAt(0).toLocaleUpperCase("pt-BR") + word.slice(1))
     .join(" ");
 }
 
-function spellGroupWithoutConjunction(value) {
+function spellGroupWithoutConjunction(value: number) {
   if (value === 100) {
     return "cem";
   }
   const hundred = Math.floor(value / 100);
   const remainder = value % 100;
-  const parts = [];
+  const parts: string[] = [];
   if (hundred) {
-    parts.push(hundreds[hundred]);
+    parts.push(hundreds[hundred]!);
   }
   if (remainder >= 10 && remainder <= 19) {
-    parts.push(teens[remainder - 10]);
+    parts.push(teens[remainder - 10]!);
   } else {
     if (Math.floor(remainder / 10)) {
-      parts.push(tens[Math.floor(remainder / 10)]);
+      parts.push(tens[Math.floor(remainder / 10)]!);
     }
     if (remainder % 10) {
-      parts.push(units[remainder % 10]);
+      parts.push(units[remainder % 10]!);
     }
   }
   return parts.join(" ");
 }
 
-function numberToCertificateWords(value) {
+function numberToCertificateWords(value: number) {
   const number = Math.floor(Math.abs(Number(value)));
   if (!Number.isFinite(number) || number === 0) {
     return "Zero";
@@ -112,7 +112,7 @@ function numberToCertificateWords(value) {
   return capitalizeWords(words.join(" "));
 }
 
-export function amountToCertificateWords(value) {
+export function amountToCertificateWords(value: unknown) {
   const amount = Math.abs(Number(value) || 0);
   const [integerText, centsText] = amount.toFixed(2).split(".");
   const integer = Number(integerText);
@@ -131,14 +131,14 @@ export function amountToCertificateWords(value) {
   return words;
 }
 
-export function formatCertificateCurrency(value) {
+export function formatCertificateCurrency(value: unknown) {
   return Number(value ?? 0).toLocaleString("pt-BR", {
     style: "currency",
     currency: "BRL",
   });
 }
 
-export function formatCertificateArea(value) {
+export function formatCertificateArea(value: unknown) {
   return Number(value ?? 0).toLocaleString("pt-BR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,

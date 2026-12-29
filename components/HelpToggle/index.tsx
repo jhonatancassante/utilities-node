@@ -1,11 +1,17 @@
 "use client";
 
 // Botão "Como funciona?" que mostra e oculta uma caixa informativa.
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-function HelpToggle({ label = "Como funciona?", children }) {
+function HelpToggle({
+  label = "Como funciona?",
+  children,
+}: {
+  label?: string;
+  children: ReactNode;
+}) {
   const id = useId();
   const [isOpen, setIsOpen] = useState(false);
 

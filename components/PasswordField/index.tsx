@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 
 import FieldError from "@/components/FieldError";
 import shared from "@/styles/shared.module.css";
@@ -22,6 +22,21 @@ function PasswordField({
   toggleSubject = "senha",
   disabled = false,
   required = false,
+}: Pick<
+  ComponentProps<"input">,
+  | "value"
+  | "onChange"
+  | "onBlur"
+  | "autoComplete"
+  | "placeholder"
+  | "disabled"
+  | "required"
+> & {
+  id: string;
+  label: ReactNode;
+  error?: string | null;
+  hint?: ReactNode;
+  toggleSubject?: string;
 }) {
   const [isVisible, setIsVisible] = useState(false);
   const errorId = `${id}-error`;

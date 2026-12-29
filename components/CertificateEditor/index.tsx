@@ -8,23 +8,51 @@ import AccessFallback from "@/components/AccessFallback";
 import Button from "@/components/Button";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
-import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.js";
-import useUsageTracking from "@/hooks/use-usage-tracking.js";
+import useAccessGate, { featureCheck } from "@/hooks/use-access-gate.ts";
+import useUsageTracking from "@/hooks/use-usage-tracking.ts";
 import {
   CALCULATION_FIELDS,
   EDITABLE_FIELDS,
   PROPERTY_FIELDS,
   toCertificatePayload,
   validateCertificateForm,
-} from "@/lib/client/certificate-form.js";
-import { formatCertificateCurrency } from "@/lib/client/certificate-format.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { formatDate } from "@/lib/client/format.js";
-import requestAPI from "@/lib/client/api.js";
+} from "@/lib/client/certificate-form.ts";
+import { formatCertificateCurrency } from "@/lib/client/certificate-format.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { formatDate } from "@/lib/client/format.ts";
+import requestAPI, {
+  type CertificateCalculation,
+  type CertificateItem,
+} from "@/lib/client/api.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-function CertificateField({ name, className, label, error, ...props }) {
+type CertificateForm = {
+  applicant_name: string;
+  purpose: string;
+  protocol_number: string;
+  protocol_year: string;
+  physical_property_id: string;
+  year: string;
+  is_updated: boolean;
+  owner_rg: string;
+  observations: string;
+  validity_days: string;
+};
+
+type CertificateFieldProps = React.ComponentProps<"input"> & {
+  name: string;
+  label: string;
+  error?: string;
+};
+
+function CertificateField({
+  name,
+  className,
+  label,
+  error,
+  ...props
+}: CertificateFieldProps) {
   const errorId = `certificate-${name}-error`;
   return (
     <label className={className}>
@@ -46,7 +74,13 @@ function CertificateField({ name, className, label, error, ...props }) {
   );
 }
 
-function CertificateEditor({ recordId, viewOnly = false }) {
+function CertificateEditor({
+  recordId,
+  viewOnly = false,
+}: {
+  recordId?: string;
+  viewOnly?: boolean;
+}) {
   const router = useRouter();
   const access = useAccessGate({
     checks: [
@@ -64,8 +98,8 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     enabled: access.state === "allowed",
   });
   const isEditing = Boolean(recordId);
-  const [record, setRecord] = useState(null);
-  const [form, setForm] = useState({
+  const [record, setRecord] = useState<CertificateItem | null>(null);
+  const [form, setForm] = useState<CertificateForm>({
     applicant_name: "",
     purpose: "",
     protocol_number: "",
@@ -77,15 +111,17 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     observations: "",
     validity_days: "30",
   });
-  const [calculation, setCalculation] = useState(null);
+  const [calculation, setCalculation] = useState<
+    CertificateCalculation | CertificateItem | null
+  >(null);
   const [isLoadingRecord, setIsLoadingRecord] = useState(isEditing);
   const [isCalculating, setIsCalculating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-  const [savedRecord, setSavedRecord] = useState(null);
-  const [feedback, setFeedback] = useState(null);
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [toastMessage, setToastMessage] = useState(null);
+  const [savedRecord, setSavedRecord] = useState<CertificateItem | null>(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastKey, setToastKey] = useState(0);
 
   const canUpdateOwn = user?.features?.includes("update:certificate");
@@ -99,7 +135,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
       return undefined;
     }
     let active = true;
-    requestAPI("/api/v1/certificates/" + encodeURIComponent(recordId))
+    requestAPI<CertificateItem>(
+      "/api/v1/certificates/" + encodeURIComponent(recordId),
+    )
       .then((data) => {
         if (!active) {
           return;
@@ -136,7 +174,7 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     };
   }, [recordId, user]);
 
-  function focusElement(element) {
+  function focusElement(element: HTMLElement | null) {
     if (!element) {
       return;
     }
@@ -144,11 +182,11 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     element.focus({ preventScroll: true });
   }
 
-  function focusField(fieldName) {
+  function focusField(fieldName: string) {
     focusElement(document.getElementById(`certificate-${fieldName}`));
   }
 
-  function updateField(name, value) {
+  function updateField(name: keyof CertificateForm, value: string | boolean) {
     setForm((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => {
       if (!current[name]) {
@@ -165,7 +203,7 @@ function CertificateEditor({ recordId, viewOnly = false }) {
 
   // Durante o cálculo, os campos que entram na conta ficam travados: o resultado
   // que chega precisa ser o do que está na tela.
-  function isFieldDisabled(name) {
+  function isFieldDisabled(name: string) {
     return (
       isReadOnly ||
       isSaving ||
@@ -173,17 +211,18 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     );
   }
 
-  function fieldProps(name) {
+  function fieldProps(name: Exclude<keyof CertificateForm, "is_updated">) {
     return {
       name,
       value: form[name],
       error: fieldErrors[name],
-      onChange: (event) => updateField(name, event.target.value),
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+        updateField(name, event.target.value),
       disabled: isFieldDisabled(name),
     };
   }
 
-  function validateFields(fieldNames) {
+  function validateFields(fieldNames: string[]) {
     const nextErrors = validateCertificateForm(form, fieldNames);
     setFieldErrors(nextErrors);
     const firstInvalidField = fieldNames.find(
@@ -195,7 +234,7 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     return Object.keys(nextErrors).length === 0;
   }
 
-  async function handleCalculate(event) {
+  async function handleCalculate(event: React.MouseEvent) {
     event.preventDefault();
     setFeedback(null);
     if (!validateFields(PROPERTY_FIELDS)) {
@@ -204,10 +243,13 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     setIsCalculating(true);
     setCalculation(null);
     try {
-      const result = await requestAPI("/api/v1/certificates/calculate", {
-        method: "POST",
-        body: JSON.stringify(toCertificatePayload(form, CALCULATION_FIELDS)),
-      });
+      const result = await requestAPI<CertificateCalculation>(
+        "/api/v1/certificates/calculate",
+        {
+          method: "POST",
+          body: JSON.stringify(toCertificatePayload(form, CALCULATION_FIELDS)),
+        },
+      );
       setCalculation(result);
       setFeedback({
         type: "success",
@@ -221,20 +263,24 @@ function CertificateEditor({ recordId, viewOnly = false }) {
   }
 
   // Devolve `false` quando o PDF não pôde ser gerado (o motivo vai para a tela).
-  async function downloadPdf(certificate, failure = {}) {
+  async function downloadPdf(
+    certificate: CertificateItem,
+    failure: Partial<Feedback> = {},
+  ) {
     setIsGeneratingPdf(true);
     setFeedback(null);
     try {
       const { downloadCertificatePdf } =
-        await import("@/lib/client/generate-certificate-pdf.js");
+        await import("@/lib/client/generate-certificate-pdf.ts");
       await downloadCertificatePdf([certificate]);
       return true;
     } catch (pdfError) {
       setFeedback({
         type: "error",
-        name: pdfError.name,
+        name: (pdfError as Error).name,
         message:
-          pdfError.message || "Não foi possível gerar o PDF da certidão.",
+          (pdfError as Error).message ||
+          "Não foi possível gerar o PDF da certidão.",
         action: "Confira sua conexão e tente novamente.",
         ...failure,
       });
@@ -244,7 +290,7 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     }
   }
 
-  async function handleSave(event) {
+  async function handleSave(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isReadOnly || savedRecord) {
       return;
@@ -265,9 +311,9 @@ function CertificateEditor({ recordId, viewOnly = false }) {
     setIsSaving(true);
     setFeedback(null);
     try {
-      const savedCertificate = await requestAPI(
+      const savedCertificate = await requestAPI<CertificateItem>(
         isEditing
-          ? "/api/v1/certificates/" + encodeURIComponent(recordId)
+          ? "/api/v1/certificates/" + encodeURIComponent(recordId!)
           : "/api/v1/certificates",
         {
           method: isEditing ? "PATCH" : "POST",
@@ -295,13 +341,13 @@ function CertificateEditor({ recordId, viewOnly = false }) {
   }
 
   async function handleDownloadSavedPdf() {
-    if (await downloadPdf(savedRecord)) {
+    if (await downloadPdf(savedRecord!)) {
       router.push("/tools/certificates");
     }
   }
 
   async function handlePrint() {
-    if (await downloadPdf(record)) {
+    if (await downloadPdf(record!)) {
       setFeedback({
         type: "success",
         message: "PDF da certidão gerado e baixado com sucesso.",

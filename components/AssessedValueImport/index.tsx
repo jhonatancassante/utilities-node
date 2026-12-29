@@ -5,16 +5,16 @@ import { useMemo, useState } from "react";
 import Button from "@/components/Button";
 import DataTable from "@/components/DataTable";
 import FileDropzone from "@/components/FileDropzone";
-import useSortableData from "@/hooks/use-sortable-data.js";
-import requestAPI from "@/lib/client/api.js";
-import { ASSESSED_VALUE_COLUMNS } from "@/lib/client/assessed-value-columns.js";
+import useSortableData from "@/hooks/use-sortable-data.ts";
+import requestAPI, { type AssessedValueItem } from "@/lib/client/api.ts";
+import { ASSESSED_VALUE_COLUMNS } from "@/lib/client/assessed-value-columns.ts";
 import {
   CSV_FIELDS,
   parseAssessedValuesCsv,
-} from "@/lib/client/assessed-value-csv.js";
-import { readCsvFile } from "@/lib/client/csv-import.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { downloadBlob } from "@/lib/client/files.js";
+} from "@/lib/client/assessed-value-csv.ts";
+import { readCsvFile } from "@/lib/client/csv-import.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { downloadBlob } from "@/lib/client/files.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -22,12 +22,23 @@ const PREVIEW_COLUMNS = ASSESSED_VALUE_COLUMNS.filter(({ key }) =>
   ["year", "decree", "cleaning", "garbage", "rural"].includes(key),
 );
 
+type AssessedValueImportProps = {
+  onFeedback: (feedback: Feedback | null) => void;
+  onImported: () => Promise<void>;
+};
+
 // Leitura, conferência e gravação de uma planilha CSV de valores venais.
-function AssessedValueImport({ onFeedback, onImported }) {
-  const [csvFile, setCsvFile] = useState(null);
+function AssessedValueImport({
+  onFeedback,
+  onImported,
+}: AssessedValueImportProps) {
+  const [csvFile, setCsvFile] = useState<File | null>(null);
   const [encoding, setEncoding] = useState("UTF-8");
   const [delimiter, setDelimiter] = useState(";");
-  const [preview, setPreview] = useState(null);
+  const [preview, setPreview] = useState<{
+    records: ReturnType<typeof parseAssessedValuesCsv>;
+    fileName: string;
+  } | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const previewSample = useMemo(
     () => preview?.records.slice(0, 5) ?? [],
@@ -47,10 +58,10 @@ function AssessedValueImport({ onFeedback, onImported }) {
   async function handleReadCsv() {
     try {
       const records = parseAssessedValuesCsv(
-        await readCsvFile(csvFile, encoding),
+        await readCsvFile(csvFile!, encoding),
         delimiter,
       );
-      setPreview({ records, fileName: csvFile.name });
+      setPreview({ records, fileName: csvFile!.name });
       onFeedback({
         type: "success",
         message:
@@ -59,7 +70,7 @@ function AssessedValueImport({ onFeedback, onImported }) {
       });
     } catch (parseError) {
       setPreview(null);
-      onFeedback({ type: "error", message: parseError.message });
+      onFeedback({ type: "error", message: (parseError as Error).message });
     }
   }
 
@@ -215,9 +226,10 @@ function AssessedValueImport({ onFeedback, onImported }) {
             antes da importação.
           </p>
           <DataTable
-            records={previewSort.sortedRecords}
+            // Linhas do CSV, ainda sem `id` nem datas: a prévia só mostra os valores.
+            records={previewSort.sortedRecords as AssessedValueItem[]}
             columns={PREVIEW_COLUMNS}
-            getRowKey={(record, index) => record.id ?? index}
+            getRowKey={(record, index) => String(record.id ?? index)}
             sort={previewSort}
             caption="Prévia dos valores venais do arquivo CSV"
           />

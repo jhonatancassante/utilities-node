@@ -1,11 +1,11 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-const listeners = new Set();
+const listeners = new Set<() => void>();
 // Usado quando o navegador não deixa gravar no `localStorage` (bloqueado ou
 // cheio): o valor vale até recarregar a página.
-const memoryValues = new Map();
+const memoryValues = new Map<string, string | null>();
 
-function subscribe(listener) {
+function subscribe(listener: () => void) {
   listeners.add(listener);
   window.addEventListener("storage", listener);
 
@@ -15,9 +15,9 @@ function subscribe(listener) {
   };
 }
 
-function readValue(key) {
+function readValue(key: string) {
   if (memoryValues.has(key)) {
-    return memoryValues.get(key);
+    return memoryValues.get(key)!;
   }
   try {
     return window.localStorage.getItem(key);
@@ -28,7 +28,7 @@ function readValue(key) {
 
 // Texto lembrado neste navegador, igual em todas as abas e componentes. Gravar
 // `null` apaga.
-function useStoredValue(key) {
+function useStoredValue(key: string) {
   // No servidor (e na hidratação) não há valor: evita diferença de HTML.
   const value = useSyncExternalStore(
     subscribe,
@@ -37,7 +37,7 @@ function useStoredValue(key) {
   );
 
   const store = useCallback(
-    (newValue) => {
+    (newValue: string | null) => {
       try {
         if (newValue === null) {
           window.localStorage.removeItem(key);
@@ -53,7 +53,7 @@ function useStoredValue(key) {
     [key],
   );
 
-  return [value, store];
+  return [value, store] as const;
 }
 
 export default useStoredValue;

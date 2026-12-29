@@ -3,10 +3,22 @@
 // `onLoad(data)` e `onError(error)` rodam apenas enquanto a requisição ainda vale.
 import { useEffect, useRef, useState } from "react";
 
-import requestAPI from "@/lib/client/api.js";
+import requestAPI, { type APIError } from "@/lib/client/api.ts";
 
-function useRecord({ endpoint, recordId, enabled, onLoad, onError }) {
-  const [record, setRecord] = useState(null);
+function useRecord<Item>({
+  endpoint,
+  recordId,
+  enabled,
+  onLoad,
+  onError,
+}: {
+  endpoint: string;
+  recordId?: string;
+  enabled: boolean;
+  onLoad?: (record: Item) => void;
+  onError?: (error: APIError) => void;
+}) {
+  const [record, setRecord] = useState<Item | null>(null);
   const [isLoadingRecord, setIsLoadingRecord] = useState(Boolean(recordId));
   const handlers = useRef({ onLoad, onError });
 
@@ -20,7 +32,7 @@ function useRecord({ endpoint, recordId, enabled, onLoad, onError }) {
     }
 
     let active = true;
-    requestAPI(`${endpoint}/${encodeURIComponent(recordId)}`)
+    requestAPI<Item>(`${endpoint}/${encodeURIComponent(recordId)}`)
       .then((data) => {
         if (active) {
           setRecord(data);

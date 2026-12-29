@@ -1,29 +1,36 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import StatusMessage from "@/components/StatusMessage";
 import ThemeToggle from "@/components/ThemeToggle";
-import site from "@/configs/site.js";
-import { tools, TOOLS_BASE_PATH } from "@/configs/tools.js";
+import site from "@/configs/site.ts";
+import { tools, TOOLS_BASE_PATH } from "@/configs/tools.ts";
 import {
   getVisibleEntertainmentApps,
   ENTERTAINMENT_BASE_PATH,
-} from "@/configs/entertainment.js";
-import useUser from "@/hooks/use-user.js";
-import session from "@/lib/client/session.js";
-import AccountMenu from "./AccountMenu.js";
-import AuthLinks from "./AuthLinks.js";
-import NavDropdown from "./NavDropdown.js";
-import useHeaderMenus, { MENU, SECTION } from "./use-header-menus.js";
+} from "@/configs/entertainment.ts";
+import useUser from "@/hooks/use-user.ts";
+import session from "@/lib/client/session.ts";
+import AccountMenu from "./AccountMenu.tsx";
+import AuthLinks from "./AuthLinks.tsx";
+import NavDropdown from "./NavDropdown.tsx";
+import useHeaderMenus, {
+  MENU,
+  SECTION,
+  type Menu,
+} from "./use-header-menus.ts";
 import styles from "./index.module.css";
 
 function Header() {
   const router = useRouter();
   const pathname = usePathname();
-  const [logoutError, setLogoutError] = useState(null);
+  const [logoutError, setLogoutError] = useState<{
+    id: number;
+    message: string;
+  } | null>(null);
   const { user, clearUser } = useUser();
   const {
     headerRef,
@@ -41,7 +48,7 @@ function Header() {
       !tool.requiredFeature || user?.features?.includes(tool.requiredFeature),
   );
 
-  function handleToggleMenu(menu) {
+  function handleToggleMenu(menu: Menu) {
     toggleMenu(menu);
     setLogoutError(null);
   }
@@ -53,7 +60,7 @@ function Header() {
       closeMenus();
       router.push("/login");
     } catch (error) {
-      setLogoutError({ id: Date.now(), message: error.message });
+      setLogoutError({ id: Date.now(), message: (error as Error).message });
     }
   }
 
@@ -161,7 +168,17 @@ function Header() {
   );
 }
 
-function NavLink({ href, active, onNavigate, children }) {
+function NavLink({
+  href,
+  active,
+  onNavigate,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  onNavigate: () => void;
+  children: ReactNode;
+}) {
   return (
     <Link
       href={href}

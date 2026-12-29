@@ -8,22 +8,27 @@ import Button from "@/components/Button";
 import FeaturesPicker from "@/components/FeaturesPicker";
 import PasswordField from "@/components/PasswordField";
 import StatusMessage from "@/components/StatusMessage";
-import requestAPI from "@/lib/client/api.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
+import requestAPI, {
+  type CurrentUser,
+  type ManagedUser,
+  type PositionItem,
+} from "@/lib/client/api.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
 import {
   canGrantRole,
   canManageUser,
   findMissingFeatures,
-} from "@/models/authorization.js";
+} from "@/models/authorization.ts";
 import {
   validateEmail,
   validatePassword,
   validateUsername,
-} from "@/lib/shared/user-validation.js";
+} from "@/lib/shared/user-validation.ts";
+import type { UserRole } from "@/models/user.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
-import RoleSelect from "./RoleSelect.js";
-import TimeoutModal from "./TimeoutModal.js";
+import RoleSelect from "./RoleSelect.tsx";
+import TimeoutModal from "./TimeoutModal.tsx";
 
 const EDIT_FEATURES = [
   "update:user:others",
@@ -31,6 +36,37 @@ const EDIT_FEATURES = [
   "update:user:role",
   "update:user:status",
 ];
+
+type TextField =
+  | "username"
+  | "name"
+  | "position"
+  | "email"
+  | "currentPassword"
+  | "password"
+  | "passwordConfirmation";
+type UserForm = Record<TextField, string> & {
+  features: string[];
+  role: UserRole | null;
+};
+type FieldErrors = Partial<Record<TextField, string>>;
+type EditorFeedback = Omit<Feedback, "type"> & {
+  id?: number;
+  type: Feedback["type"] | "critical";
+};
+
+type UserEditorProps = {
+  user: ManagedUser;
+  currentUser: CurrentUser;
+  onUpdated: (user: ManagedUser) => Promise<void>;
+  onBanStatusChanged: (user: ManagedUser, message?: string) => Promise<void>;
+  canManageUserStatus: boolean;
+  canManageUserData: boolean;
+  canManageEmailAndPosition: boolean;
+  canManageUserFeatures: boolean;
+  canManageUserRole: boolean;
+  onCancel: () => void;
+};
 
 function UserEditor({
   user,
@@ -43,12 +79,12 @@ function UserEditor({
   canManageUserFeatures,
   canManageUserRole,
   onCancel,
-}) {
+}: UserEditorProps) {
   const isEditingSelf = user.id === currentUser.id;
   const hasEditFeature = EDIT_FEATURES.some((name) =>
     currentUser.features.includes(name),
   );
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<UserForm>({
     username: user.username,
     name: user.name ?? "",
     position: user.position ?? "",
@@ -62,10 +98,10 @@ function UserEditor({
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdatingBan, setIsUpdatingBan] = useState(false);
   const [isTimeoutModalOpen, setIsTimeoutModalOpen] = useState(false);
-  const [confirming, setConfirming] = useState(null);
-  const [feedback, setFeedback] = useState(null);
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [positions, setPositions] = useState([]);
+  const [confirming, setConfirming] = useState<"ban" | "photo" | null>(null);
+  const [feedback, setFeedback] = useState<EditorFeedback | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [positions, setPositions] = useState<Pick<PositionItem, "name">[]>([]);
   const [isLoadingPositions, setIsLoadingPositions] = useState(
     canManageEmailAndPosition,
   );
@@ -75,7 +111,7 @@ function UserEditor({
       return undefined;
     }
     let isMounted = true;
-    requestAPI("/api/v1/admin/users/positions")
+    requestAPI<Pick<PositionItem, "name">[]>("/api/v1/admin/users/positions")
       .then((availablePositions) => {
         if (isMounted) {
           setPositions(availablePositions);
@@ -97,7 +133,7 @@ function UserEditor({
     };
   }, [canManageEmailAndPosition]);
 
-  function updateField(name, value) {
+  function updateField(name: TextField, value: string) {
     setForm((current) => ({ ...current, [name]: value }));
     setFeedback(null);
     setFieldErrors((current) => {
@@ -116,11 +152,12 @@ function UserEditor({
     });
   }
 
-  function fieldProps(name, id) {
+  function fieldProps(name: TextField, id: string) {
     return {
       id,
       value: form[name],
-      onChange: (event) => updateField(name, event.target.value),
+      onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
+        updateField(name, event.target.value),
       error: fieldErrors[name],
       disabled: isSaving,
     };
@@ -130,7 +167,7 @@ function UserEditor({
     isEditingSelf &&
     (Boolean(form.password) || form.email.trim() !== user.email);
 
-  function toggleFeature(featureName) {
+  function toggleFeature(featureName: string) {
     setForm((current) => ({
       ...current,
       features: current.features.includes(featureName)
@@ -141,8 +178,8 @@ function UserEditor({
   }
 
   // As features que o perfil de acesso dá ficam travadas: voltam a como estavam na conta.
-  function changeRole(role) {
-    const isFromRole = (name) => Boolean(role?.features.includes(name));
+  function changeRole(role: UserRole | null) {
+    const isFromRole = (name: string) => Boolean(role?.features.includes(name));
     setForm((current) => ({
       ...current,
       role,
@@ -180,7 +217,7 @@ function UserEditor({
     setFeedback(null);
 
     try {
-      const updatedUser = await requestAPI(
+      const updatedUser = await requestAPI<ManagedUser>(
         `/api/v1/admin/users/${encodeURIComponent(user.username)}/ban`,
         { method: isBanned ? "DELETE" : "POST" },
       );
@@ -200,7 +237,7 @@ function UserEditor({
     setFeedback(null);
 
     try {
-      const updatedUser = await requestAPI(
+      const updatedUser = await requestAPI<ManagedUser>(
         `/api/v1/admin/users/${encodeURIComponent(user.username)}/photo`,
         { method: "DELETE" },
       );
@@ -212,10 +249,10 @@ function UserEditor({
     }
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const errors = {};
+    const errors: FieldErrors = {};
     if (!form.name.trim() || form.name.trim().length > 150) {
       errors.name = "Informe um nome com até 150 caracteres.";
     }
@@ -247,14 +284,16 @@ function UserEditor({
       errors.currentPassword = "Informe sua senha atual.";
     }
 
-    const firstInvalid = [
-      "name",
-      "username",
-      "email",
-      "password",
-      "passwordConfirmation",
-      "currentPassword",
-    ].find((field) => errors[field]);
+    const firstInvalid = (
+      [
+        "name",
+        "username",
+        "email",
+        "password",
+        "passwordConfirmation",
+        "currentPassword",
+      ] as const
+    ).find((field) => errors[field]);
     setFieldErrors(errors);
     if (firstInvalid) {
       setFeedback(null);
@@ -270,7 +309,17 @@ function UserEditor({
       return;
     }
 
-    const payload = {};
+    const payload: Partial<
+      Record<
+        | "name"
+        | "position"
+        | "username"
+        | "email"
+        | "password"
+        | "current_password",
+        string
+      >
+    > & { features?: string[]; role_id?: string | null } = {};
     if (form.name.trim() !== user.name) {
       payload.name = form.name.trim();
     }
@@ -311,7 +360,7 @@ function UserEditor({
     setFeedback(null);
 
     try {
-      const updatedUser = await requestAPI(
+      const updatedUser = await requestAPI<ManagedUser>(
         `/api/v1/admin/users/${encodeURIComponent(user.username)}`,
         {
           method: "PATCH",

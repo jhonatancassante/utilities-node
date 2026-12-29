@@ -1,5 +1,7 @@
 "use client";
 
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
+
 import FieldError from "@/components/FieldError";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -15,11 +17,21 @@ function OtpField({
   length = 6,
   error = "",
   ...inputProps
+}: Omit<ComponentProps<"input">, "value" | "onChange"> & {
+  id: string;
+  label: ReactNode;
+  value: string;
+  onChange: (digits: string) => void;
+  length?: number;
+  error?: string | null;
 }) {
   const current = Math.min(value.length, length - 1);
 
   return (
-    <div className={styles.field} style={{ "--otp-length": length }}>
+    <div
+      className={styles.field}
+      style={{ "--otp-length": length } as CSSProperties}
+    >
       <label className={shared.label} htmlFor={id}>
         {label}
       </label>

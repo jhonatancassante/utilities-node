@@ -3,14 +3,20 @@ import { useState } from "react";
 import Button from "@/components/Button";
 import Modal from "@/components/Modal";
 import StatusMessage from "@/components/StatusMessage";
-import requestAPI from "@/lib/client/api.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { formatDateTime } from "@/lib/client/format.js";
+import requestAPI, { type ManagedUser } from "@/lib/client/api.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import { formatDateTime } from "@/lib/client/format.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
+type TimeoutModalProps = {
+  user: ManagedUser;
+  onClose: () => void;
+  onChanged: (user: ManagedUser, message: string) => Promise<void>;
+};
+
 // Suspensão temporária da conta: por duração ou até uma data.
-function TimeoutModal({ user, onClose, onChanged }) {
+function TimeoutModal({ user, onClose, onChanged }: TimeoutModalProps) {
   const [isUpdatingTimeout, setIsUpdatingTimeout] = useState(false);
   const [timeoutMode, setTimeoutMode] = useState("duration");
   const [timeoutAmount, setTimeoutAmount] = useState("1");
@@ -21,9 +27,11 @@ function TimeoutModal({ user, onClose, onChanged }) {
       .toISOString()
       .slice(0, 16);
   });
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
-  async function handleTimeoutSubmit(event) {
+  async function handleTimeoutSubmit(
+    event: React.SubmitEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
     if (isUpdatingTimeout || user.banned_at) {
       return;
@@ -71,7 +79,7 @@ function TimeoutModal({ user, onClose, onChanged }) {
     setIsUpdatingTimeout(true);
     setFeedback(null);
     try {
-      const updatedUser = await requestAPI(
+      const updatedUser = await requestAPI<ManagedUser>(
         "/api/v1/admin/users/" + encodeURIComponent(user.username) + "/timeout",
         {
           method: "POST",
@@ -98,7 +106,7 @@ function TimeoutModal({ user, onClose, onChanged }) {
     setIsUpdatingTimeout(true);
     setFeedback(null);
     try {
-      const updatedUser = await requestAPI(
+      const updatedUser = await requestAPI<ManagedUser>(
         "/api/v1/admin/users/" + encodeURIComponent(user.username) + "/timeout",
         { method: "DELETE" },
       );

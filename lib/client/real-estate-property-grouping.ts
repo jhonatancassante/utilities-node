@@ -1,22 +1,30 @@
-export default function getGroupingIssues(records) {
-  const groups = new Map();
+type GroupedProperty = {
+  ctm?: unknown;
+  grouping?: unknown;
+  physical_registration?: unknown;
+};
+
+export default function getGroupingIssues<Item extends GroupedProperty>(
+  records: Item[],
+) {
+  const groups = new Map<string, Item[]>();
 
   records.forEach((record) => {
     const ctm = String(record.ctm ?? "").replace(/[^0-9]/g, "");
     if (!groups.has(ctm)) {
       groups.set(ctm, []);
     }
-    groups.get(ctm).push(record);
+    groups.get(ctm)!.push(record);
   });
 
   return Array.from(groups.entries())
     .map(([ctm, properties]) => {
-      const issues = [];
+      const issues: string[] = [];
       const hasIndividual = properties.some(
         (property) => property.grouping === "I",
       );
       const hasEnglobed = properties.some((property) =>
-        ["P", "A"].includes(property.grouping),
+        ["P", "A"].includes(String(property.grouping)),
       );
       const principals = properties.filter(
         (property) => property.grouping === "P",
@@ -24,7 +32,7 @@ export default function getGroupingIssues(records) {
 
       if (
         properties.some(
-          (property) => !["I", "P", "A"].includes(property.grouping),
+          (property) => !["I", "P", "A"].includes(String(property.grouping)),
         )
       ) {
         issues.push("Há cadastro com classificação diferente de I, P ou A.");

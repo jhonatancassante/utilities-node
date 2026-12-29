@@ -1,6 +1,16 @@
 // Converte o CSV do cadastro imobiliário nos registros enviados à importação.
-import { parseCsvTable } from "@/lib/client/csv-import.js";
-import { hasTwoDecimals, parseDecimal } from "@/lib/shared/decimal.js";
+import { parseCsvTable } from "@/lib/client/csv-import.ts";
+import { hasTwoDecimals, parseDecimal } from "@/lib/shared/decimal.ts";
+
+// Um imóvel do arquivo, com os nomes das colunas do banco.
+export type PropertyImportRecord = {
+  year: number;
+  annual: boolean;
+  [field: string]: string | number | boolean | null;
+} & {
+  // Só existe quando o arquivo traz a coluna.
+  ctm?: string | number | boolean | null;
+};
 
 const MAX_IMPORT_RECORDS = 100000;
 const CSV_FIELDS = Object.fromEntries([
@@ -59,7 +69,7 @@ const NUMBER_FIELDS = [
   "ideal_fraction",
 ];
 
-function parseValue(field, value, rowNumber) {
+function parseValue(field: string, value: string, rowNumber: number) {
   if (!value) {
     if (REQUIRED_FIELDS.includes(field)) {
       throw new Error(
@@ -90,13 +100,20 @@ function parseValue(field, value, rowNumber) {
   return field === "grouping" ? value.toUpperCase() : value;
 }
 
-export function parsePropertiesCsv(source, { delimiter, year, annual }) {
+export function parsePropertiesCsv(
+  source: string,
+  {
+    delimiter,
+    year,
+    annual,
+  }: { delimiter?: string; year: number; annual: boolean },
+) {
   return parseCsvTable(source, {
     delimiter,
     fields: CSV_FIELDS,
     maxRecords: MAX_IMPORT_RECORDS,
   }).map(({ rowNumber, values }) => {
-    const record = { year, annual };
+    const record: PropertyImportRecord = { year, annual };
     for (const [field, raw] of Object.entries(values)) {
       const value = parseValue(field, raw, rowNumber);
       if (value !== undefined) {

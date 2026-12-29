@@ -1,12 +1,16 @@
 // Converte o CSV dos valores venais nos registros enviados à importação.
-import { parseCsvTable } from "@/lib/client/csv-import.js";
-import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.js";
-import { hasTwoDecimals, parseDecimal } from "@/lib/shared/decimal.js";
+import { parseCsvTable } from "@/lib/client/csv-import.ts";
+import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.ts";
+import { hasTwoDecimals, parseDecimal } from "@/lib/shared/decimal.ts";
 
 export const CSV_FIELDS = ["year", "decree", ...NUMERIC_FIELDS];
 const MAX_IMPORT_RECORDS = 500;
 
-function parseCsvValue(field, value, rowNumber) {
+function parseCsvValue(
+  field: string,
+  value: string | undefined,
+  rowNumber: number,
+) {
   if (!value) {
     return null;
   }
@@ -40,7 +44,7 @@ function parseCsvValue(field, value, rowNumber) {
   return parsed;
 }
 
-export function parseAssessedValuesCsv(source, delimiter) {
+export function parseAssessedValuesCsv(source: string, delimiter?: string) {
   return parseCsvTable(source, {
     delimiter,
     fields: Object.fromEntries(CSV_FIELDS.map((field) => [field, field])),

@@ -1,3 +1,5 @@
+import type { ComponentProps, ReactNode } from "react";
+
 import FieldError from "@/components/FieldError";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
@@ -5,7 +7,18 @@ import styles from "./index.module.css";
 // Campo de texto das telas de conta (login, cadastro, perfil e edição de
 // usuário), com o mesmo visual do PasswordField. As demais propriedades vão
 // direto para o `<input>`.
-function AccountField({ id, label, error = "", hint, ...inputProps }) {
+function AccountField({
+  id,
+  label,
+  error = "",
+  hint,
+  ...inputProps
+}: ComponentProps<"input"> & {
+  id: string;
+  label: ReactNode;
+  error?: string | null;
+  hint?: ReactNode;
+}) {
   return (
     <div className={styles.field}>
       <label className={shared.label} htmlFor={id}>

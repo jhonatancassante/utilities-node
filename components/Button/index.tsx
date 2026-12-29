@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react";
+
 import styles from "./index.module.css";
 
 const VARIANT_CLASS = {
@@ -18,6 +20,10 @@ function Button({
   className = "",
   children,
   ...props
+}: ComponentProps<"button"> & {
+  variant?: keyof typeof VARIANT_CLASS;
+  icon?: string;
+  iconOnlyOnMobile?: boolean;
 }) {
   return (
     <button

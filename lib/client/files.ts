@@ -2,12 +2,9 @@
 
 const REVOKE_DELAY_IN_MILLISECONDS = 1000; // 1 segundo
 
-/**
- * Gera uma string AAAAMMDDHHmmSS para nomear arquivos baixados.
- * @param {Date} [date]
- */
+// Gera uma string AAAAMMDDHHmmSS para nomear arquivos baixados.
 export function getFormattedTimestamp(date = new Date()) {
-  const pad = (value) => String(value).padStart(2, "0");
+  const pad = (value: number) => String(value).padStart(2, "0");
 
   return (
     date.getFullYear() +
@@ -19,13 +16,8 @@ export function getFormattedTimestamp(date = new Date()) {
   );
 }
 
-/**
- * Inicia o download de um Blob com o nome informado.
- *
- * @param {Blob} blob
- * @param {string} filename
- */
-export function downloadBlob(blob, filename) {
+// Inicia o download de um Blob com o nome informado.
+export function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -35,26 +27,23 @@ export function downloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_IN_MILLISECONDS);
 }
 
-/**
- * Indica se o nome do arquivo termina com a extensão informada (sem diferenciar
- * maiúsculas de minúsculas). Ex.: `hasFileExtension(file, ".csv")`.
- *
- * @param {File | undefined | null} file
- * @param {string} extension
- */
-export function hasFileExtension(file, extension) {
-  return Boolean(file) && file.name.toLowerCase().endsWith(extension);
+// Indica se o nome do arquivo termina com a extensão informada (sem diferenciar
+// maiúsculas de minúsculas). Ex.: `hasFileExtension(file, ".csv")`.
+export function hasFileExtension(
+  file: { name: string } | null | undefined,
+  extension: string,
+): boolean {
+  return Boolean(file) && file!.name.toLowerCase().endsWith(extension);
 }
 
-/**
- * Acrescenta arquivos PDF à seleção, sem repetir o mesmo arquivo.
- * Arquivos diferentes podem ter o mesmo nome.
- *
- * @param {{ name: string, size?: number, lastModified?: number }[]} current
- * @param {{ name: string, size?: number, lastModified?: number }[]} incoming
- * @returns {{ ok: true, files: object[] } | { ok: false, error: string }}
- */
-export function addPdfFiles(current, incoming) {
+// Acrescenta arquivos PDF à seleção, sem repetir o mesmo arquivo.
+// Arquivos diferentes podem ter o mesmo nome.
+export function addPdfFiles<
+  Item extends { name: string; size?: number; lastModified?: number },
+>(
+  current: Item[],
+  incoming: Iterable<Item>,
+): { ok: true; files: Item[] } | { ok: false; error: string } {
   const pdfs = Array.from(incoming).filter((file) =>
     hasFileExtension(file, ".pdf"),
   );
@@ -66,7 +55,7 @@ export function addPdfFiles(current, incoming) {
     };
   }
 
-  const getFileKey = (file) =>
+  const getFileKey = (file: Item) =>
     [file.name, file.size ?? "", file.lastModified ?? ""].join("::");
   const knownFiles = new Set(current.map(getFileKey));
   const added = pdfs.filter((file) => {
@@ -81,17 +70,11 @@ export function addPdfFiles(current, incoming) {
   return { ok: true, files: [...current, ...added] };
 }
 
-/**
- * Lê um arquivo como texto, na codificação informada.
- *
- * @param {File} file
- * @param {string} [encoding]
- * @returns {Promise<string>}
- */
-export function readTextFile(file, encoding = "UTF-8") {
-  return new Promise((resolve, reject) => {
+// Lê um arquivo como texto, na codificação informada.
+export function readTextFile(file: File, encoding = "UTF-8") {
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = (event) => resolve(String(event.target.result ?? ""));
+    reader.onload = (event) => resolve(String(event.target!.result ?? ""));
     reader.onerror = () => reject(reader.error);
     reader.readAsText(file, encoding);
   });

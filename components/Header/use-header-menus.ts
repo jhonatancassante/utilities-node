@@ -13,10 +13,13 @@ export const SECTION = Object.freeze({
   entertainment: "entertainment",
 });
 
+export type Menu = keyof typeof MENU;
+type Section = keyof typeof SECTION;
+
 function useHeaderMenus() {
-  const headerRef = useRef(null);
-  const [openMenu, setOpenMenu] = useState(null);
-  const [expandedSection, setExpandedSection] = useState(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const [openMenu, setOpenMenu] = useState<Menu | null>(null);
+  const [expandedSection, setExpandedSection] = useState<Section | null>(null);
 
   const closeMenus = useCallback(() => {
     setOpenMenu(null);
@@ -28,14 +31,14 @@ function useHeaderMenus() {
       return undefined;
     }
 
-    function handleKeyDown(event) {
+    function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         closeMenus();
       }
     }
 
-    function handlePointerDown(event) {
-      if (!headerRef.current?.contains(event.target)) {
+    function handlePointerDown(event: PointerEvent) {
+      if (!headerRef.current?.contains(event.target as Node)) {
         closeMenus();
       }
     }
@@ -49,14 +52,14 @@ function useHeaderMenus() {
     };
   }, [openMenu, expandedSection, closeMenus]);
 
-  function toggleMenu(menu) {
+  function toggleMenu(menu: Menu) {
     setOpenMenu((current) => (current === menu ? null : menu));
     if (menu === MENU.mobile && openMenu === MENU.mobile) {
       setExpandedSection(null);
     }
   }
 
-  function toggleSection(section) {
+  function toggleSection(section: Section) {
     setExpandedSection((current) => (current === section ? null : section));
   }
 

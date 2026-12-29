@@ -1,12 +1,17 @@
 // Envia os imóveis em lotes e finaliza a importação.
-import requestAPI from "@/lib/client/api.js";
+import requestAPI, { APIError } from "@/lib/client/api.ts";
+import type { PropertyImportRecord } from "@/lib/client/real-estate-property-csv.ts";
+
+export type ImportProgress =
+  | { stage: "uploading"; current: number; total: number }
+  | { stage: "finalizing" };
 
 const IMPORTS_PATH = "/api/v1/admin/real-estate-properties/bulk/imports";
 const MAX_CHUNK_BYTES = 750 * 1024;
 
-export function splitIntoChunks(records) {
+export function splitIntoChunks<Item>(records: Item[]) {
   const encoder = new TextEncoder();
-  const chunks = [];
+  const chunks: Item[][] = [];
   let chunkBytes = Infinity;
 
   for (const record of records) {
@@ -21,7 +26,7 @@ export function splitIntoChunks(records) {
       chunks.push([]);
       chunkBytes = 1;
     }
-    chunks.at(-1).push(record);
+    chunks.at(-1)!.push(record);
     chunkBytes += recordBytes;
   }
   return chunks;
@@ -30,11 +35,17 @@ export function splitIntoChunks(records) {
 // Devolve `false` quando a pessoa desiste. `confirmOverwrite(mensagem)` só é
 // chamada quando a importação altera ou exclui imóveis já cadastrados.
 export async function importProperties(
-  records,
-  { onProgress, confirmOverwrite },
+  records: PropertyImportRecord[],
+  {
+    onProgress,
+    confirmOverwrite,
+  }: {
+    onProgress?: (progress: ImportProgress) => void;
+    confirmOverwrite: (message: string) => Promise<boolean>;
+  },
 ) {
   const chunks = splitIntoChunks(records);
-  const { id } = await requestAPI(IMPORTS_PATH, {
+  const { id } = await requestAPI<{ id: string }>(IMPORTS_PATH, {
     method: "POST",
     body: JSON.stringify({
       totalRecords: records.length,
@@ -42,7 +53,7 @@ export async function importProperties(
     }),
   });
   const importPath = `${IMPORTS_PATH}/${encodeURIComponent(id)}`;
-  const finalize = (overwriteExisting) =>
+  const finalize = (overwriteExisting: boolean) =>
     requestAPI(`${importPath}/finalize`, {
       method: "POST",
       body: JSON.stringify({ overwriteExisting }),
@@ -68,7 +79,7 @@ export async function importProperties(
     try {
       await finalize(false);
     } catch (error) {
-      if (error.statusCode !== 409) {
+      if (!(error instanceof APIError) || error.statusCode !== 409) {
         throw error;
       }
       if (!(await confirmOverwrite(error.message))) {

@@ -4,20 +4,22 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AdminBackButton from "@/components/AdminBackButton";
 import AccessFallback from "@/components/AccessFallback";
-import AssessedValueForm from "@/components/AssessedValueForm";
+import AssessedValueForm, {
+  type AssessedValuePayload,
+} from "@/components/AssessedValueForm";
 import Layout from "@/components/Layout";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, {
   adminSectionCheck,
   featureCheck,
-} from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import requestAPI from "@/lib/client/api.js";
-import { hasAdminSectionAccess } from "@/models/authorization.js";
+} from "@/hooks/use-access-gate.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import requestAPI, { type AssessedValueItem } from "@/lib/client/api.ts";
+import { hasAdminSectionAccess } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-function AssessedValueEditor({ recordId }) {
+function AssessedValueEditor({ recordId }: { recordId?: string }) {
   const router = useRouter();
   const isEditing = Boolean(recordId);
   const requiredFeature = isEditing
@@ -30,17 +32,19 @@ function AssessedValueEditor({ recordId }) {
     ],
   });
   const { user } = access;
-  const [record, setRecord] = useState(null);
+  const [record, setRecord] = useState<AssessedValueItem | null>(null);
   const [isLoadingRecord, setIsLoadingRecord] = useState(Boolean(recordId));
   const [isSaving, setIsSaving] = useState(false);
-  const [feedback, setFeedback] = useState(null);
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   useEffect(() => {
     if (!recordId || !user || !hasAdminSectionAccess(user, "assessed-values")) {
       return undefined;
     }
     let active = true;
-    requestAPI("/api/v1/admin/assessed-values/" + encodeURIComponent(recordId))
+    requestAPI<AssessedValueItem>(
+      "/api/v1/admin/assessed-values/" + encodeURIComponent(recordId),
+    )
       .then((data) => {
         if (active) {
           setRecord(data);
@@ -61,13 +65,13 @@ function AssessedValueEditor({ recordId }) {
     };
   }, [recordId, user]);
 
-  async function handleSubmit(payload) {
+  async function handleSubmit(payload: AssessedValuePayload) {
     setIsSaving(true);
     setFeedback(null);
     try {
       await requestAPI(
         isEditing
-          ? "/api/v1/admin/assessed-values/" + encodeURIComponent(recordId)
+          ? "/api/v1/admin/assessed-values/" + encodeURIComponent(recordId!)
           : "/api/v1/admin/assessed-values",
         { method: isEditing ? "PATCH" : "POST", body: JSON.stringify(payload) },
       );

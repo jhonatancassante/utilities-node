@@ -2,9 +2,11 @@
 
 // Tela "Em construção" que já foi a home. Fica guardada aqui para uso futuro:
 // para exibi-la de novo, basta fazer `export { default } from
-// "@/components/UnderConstruction";` em app/page.js.
+// "@/components/UnderConstruction";` em app/page.tsx.
+import type { CSSProperties } from "react";
+
 import Layout from "@/components/Layout";
-import site from "@/configs/site.js";
+import site from "@/configs/site.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -40,7 +42,7 @@ function UnderConstruction() {
 
           <div
             className={styles.progressWrapper}
-            style={{ "--progress-width": `${PROGRESS}%` }}
+            style={{ "--progress-width": `${PROGRESS}%` } as CSSProperties}
           >
             <div
               className={styles.progress}

@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState } from "react";
 
 export default function useRowSelection() {
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
-  const toggleRecord = useCallback((id) => {
+  const toggleRecord = useCallback((id: string) => {
     setSelectedIds((current) =>
       current.includes(id)
         ? current.filter((item) => item !== id)
@@ -12,7 +12,7 @@ export default function useRowSelection() {
     );
   }, []);
 
-  const setManySelected = useCallback((ids, checked) => {
+  const setManySelected = useCallback((ids: string[], checked: boolean) => {
     setSelectedIds((current) =>
       checked
         ? Array.from(new Set([...current, ...ids]))

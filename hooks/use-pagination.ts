@@ -2,8 +2,8 @@ import { useState } from "react";
 
 export const DEFAULT_PAGE_SIZE = 10;
 
-export default function usePagination(
-  records,
+export default function usePagination<Item>(
+  records: Item[],
   initialPageSize = DEFAULT_PAGE_SIZE,
 ) {
   const [page, setPage] = useState(1);

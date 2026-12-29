@@ -4,7 +4,13 @@ import Link from "next/link";
 import styles from "./index.module.css";
 
 // Com `asListItems`, cada link vem dentro de um `<li>` (menu mobile).
-function AuthLinks({ onNavigate, asListItems = false }) {
+function AuthLinks({
+  onNavigate,
+  asListItems = false,
+}: {
+  onNavigate: () => void;
+  asListItems?: boolean;
+}) {
   const links = [
     <Link
       key="signup"

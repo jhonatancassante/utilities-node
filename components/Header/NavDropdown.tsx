@@ -14,6 +14,22 @@ function NavDropdown({
   items,
   onToggle,
   onNavigate,
+}: {
+  id: string;
+  href: string;
+  icon: string;
+  label: string;
+  isExpanded: boolean;
+  pathname: string;
+  items: readonly {
+    slug: string;
+    href: string;
+    icon: string;
+    title: string;
+    isAvailable?: boolean;
+  }[];
+  onToggle: () => void;
+  onNavigate: () => void;
 }) {
   return (
     <li className={styles.group}>

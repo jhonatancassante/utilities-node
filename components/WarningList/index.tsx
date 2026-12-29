@@ -2,7 +2,7 @@
 // e rolagem própria, para continuar legível mesmo com centenas de itens.
 import styles from "./index.module.css";
 
-function WarningList({ title, items }) {
+function WarningList({ title, items }: { title: string; items?: string[] }) {
   if (!items || items.length === 0) {
     return null;
   }

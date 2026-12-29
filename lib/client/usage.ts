@@ -1,11 +1,11 @@
 // Registro anônimo de uso. Envia apenas o tipo e o código da ferramenta, no
 // máximo uma vez por aba/sessão do navegador, e respeita "Do Not Track".
-import requestAPI from "@/lib/client/api.js";
+import requestAPI from "@/lib/client/api.ts";
 
 export const USAGE_EVENTS_PATH = "/api/v1/usage/events";
 export const USAGE_CHARACTERS_PATH = "/api/v1/usage/characters";
 
-function markAsTracked(key) {
+function markAsTracked(key: string) {
   try {
     if (window.sessionStorage.getItem(key)) {
       return false;
@@ -17,7 +17,7 @@ function markAsTracked(key) {
   return true;
 }
 
-export function trackUsage(kind, slug) {
+export function trackUsage(kind: "tool" | "entertainment", slug: string) {
   if (typeof window === "undefined" || window.navigator?.doNotTrack === "1") {
     return;
   }

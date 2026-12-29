@@ -12,15 +12,31 @@ import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, {
   adminSectionCheck,
   featureCheck,
-} from "@/hooks/use-access-gate.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import useRecord from "@/hooks/use-record.js";
-import requestAPI from "@/lib/client/api.js";
-import { hasAdminSectionAccess } from "@/models/authorization.js";
+} from "@/hooks/use-access-gate.ts";
+import { type Feedback, feedbackFromError } from "@/lib/client/feedback.ts";
+import useRecord from "@/hooks/use-record.ts";
+import requestAPI, { type RealEstatePropertyItem } from "@/lib/client/api.ts";
+import { hasAdminSectionAccess } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-const SECTIONS = [
+type PropertyForm = ReturnType<typeof initialForm>;
+type FieldName = Exclude<keyof PropertyForm, "annual">;
+type FieldType = "integer" | "decimal" | "registration" | "ctm";
+type Field = {
+  name: FieldName;
+  label: string;
+  type?: FieldType;
+  required?: boolean;
+  nullable?: boolean;
+  maxLength?: number;
+  width: "quarter" | "third" | "half";
+};
+
+// O navegador também indexa os campos pelo `id` e pelo `name`.
+type NamedElements = HTMLFormControlsCollection & Record<string, HTMLElement>;
+
+const SECTIONS: { title: string; description: string; fields: Field[] }[] = [
   {
     title: "Identificação do imóvel",
     description: "Códigos e inscrições utilizados para localizar o cadastro.",
@@ -181,10 +197,10 @@ const SECTIONS = [
   },
 ];
 
-function digitsOnly(value) {
+function digitsOnly(value: unknown) {
   return String(value ?? "").replace(/\D/g, "");
 }
-function formatRegistration(value) {
+function formatRegistration(value: unknown) {
   const digits = digitsOnly(value).slice(0, 15);
   return [
     digits.slice(0, 2),
@@ -195,20 +211,20 @@ function formatRegistration(value) {
     .filter(Boolean)
     .join(".");
 }
-function formatCtm(value) {
+function formatCtm(value: unknown) {
   const digits = digitsOnly(value).slice(0, 11);
   return [digits.slice(0, 2), digits.slice(2, 7), digits.slice(7, 11)]
     .filter(Boolean)
     .join(".");
 }
-function decimalDisplay(value) {
+function decimalDisplay(value: unknown) {
   if (value === null || value === undefined || value === "") {
     return "";
   }
   const number = Number(value);
   return Number.isFinite(number) ? number.toFixed(2).replace(".", ",") : "";
 }
-function maskDecimal(value) {
+function maskDecimal(value: string) {
   const digits = digitsOnly(value).slice(0, 12);
   if (!digits) {
     return "";
@@ -217,7 +233,7 @@ function maskDecimal(value) {
   const integer = digits.slice(0, -2).replace(/^0+(?=\d)/, "") || "0";
   return integer + "," + cents;
 }
-function initialForm(record) {
+function initialForm(record: RealEstatePropertyItem | null) {
   return {
     year: String(record?.year ?? new Date().getFullYear()),
     physical_property_id: String(record?.physical_property_id ?? ""),
@@ -242,7 +258,7 @@ function initialForm(record) {
     annual: record?.annual ?? false,
   };
 }
-function RealEstatePropertyEditor({ recordId }) {
+function RealEstatePropertyEditor({ recordId }: { recordId?: string }) {
   const router = useRouter();
   const isEditing = Boolean(recordId);
   const requiredFeature = isEditing
@@ -257,11 +273,13 @@ function RealEstatePropertyEditor({ recordId }) {
   const { user } = access;
   const [form, setForm] = useState(() => initialForm(null));
   const [isSaving, setIsSaving] = useState(false);
-  const [feedback, setFeedback] = useState(null);
-  const [fieldErrors, setFieldErrors] = useState({});
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<FieldName, string>>
+  >({});
   const canUpdate = user?.features?.includes("update:real_estate_property");
 
-  const { record, isLoadingRecord } = useRecord({
+  const { record, isLoadingRecord } = useRecord<RealEstatePropertyItem>({
     endpoint: "/api/v1/admin/real-estate-properties",
     recordId,
     enabled: Boolean(
@@ -271,7 +289,7 @@ function RealEstatePropertyEditor({ recordId }) {
     onError: (requestError) => setFeedback(feedbackFromError(requestError)),
   });
 
-  function updateField(name, value, type) {
+  function updateField(name: FieldName, value: string, type?: FieldType) {
     let next = value;
     if (type === "registration") {
       next = formatRegistration(value);
@@ -294,8 +312,8 @@ function RealEstatePropertyEditor({ recordId }) {
   }
 
   function validateForm() {
-    const errors = {};
-    const payload = {};
+    const errors: Partial<Record<FieldName, string>> = {};
+    const payload: Record<string, string | number | boolean | null> = {};
 
     for (const section of SECTIONS) {
       for (const field of section.fields) {
@@ -355,7 +373,7 @@ function RealEstatePropertyEditor({ recordId }) {
     return { errors, payload };
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setFeedback(null);
     const { errors, payload } = validateForm();
@@ -363,7 +381,7 @@ function RealEstatePropertyEditor({ recordId }) {
 
     const firstInvalid = Object.keys(errors)[0];
     if (firstInvalid) {
-      event.currentTarget.elements[firstInvalid]?.focus();
+      (event.currentTarget.elements as NamedElements)[firstInvalid]?.focus();
       return;
     }
 
@@ -373,7 +391,7 @@ function RealEstatePropertyEditor({ recordId }) {
       await requestAPI(
         isEditing
           ? "/api/v1/admin/real-estate-properties/" +
-              encodeURIComponent(recordId)
+              encodeURIComponent(recordId!)
           : "/api/v1/admin/real-estate-properties",
         { method: isEditing ? "PATCH" : "POST", body: JSON.stringify(payload) },
       );
@@ -469,9 +487,11 @@ function RealEstatePropertyEditor({ recordId }) {
                           inputMode={
                             field.type === "decimal"
                               ? "decimal"
-                              : ["integer", "ctm", "registration"].includes(
-                                    field.type,
-                                  )
+                              : (
+                                    ["integer", "ctm", "registration"] as (
+                                      string | undefined
+                                    )[]
+                                  ).includes(field.type)
                                 ? "numeric"
                                 : "text"
                           }

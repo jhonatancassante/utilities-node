@@ -3,7 +3,15 @@ import Link from "next/link";
 
 import styles from "./index.module.css";
 
-function ShortcutCard({ href, icon, title }) {
+function ShortcutCard({
+  href,
+  icon,
+  title,
+}: {
+  href: string;
+  icon: string;
+  title: string;
+}) {
   return (
     <Link href={href} className={styles.card}>
       <span className={styles.icon} aria-hidden="true">

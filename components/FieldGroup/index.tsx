@@ -1,3 +1,5 @@
+import type { ComponentProps, ReactNode } from "react";
+
 import styles from "./index.module.css";
 
 // Grupo de campos (`<fieldset>` com `<legend>`). `variant="boxed"` desenha uma
@@ -8,6 +10,9 @@ function FieldGroup({
   className = "",
   children,
   ...props
+}: ComponentProps<"fieldset"> & {
+  legend: ReactNode;
+  variant?: "plain" | "boxed";
 }) {
   const classNames = [
     variant === "boxed" ? styles.boxed : styles.plain,

@@ -1,19 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import NextImage from "next/image";
 
-import PhotoCropper from "./PhotoCropper.js";
+import PhotoCropper, { type ImageSize } from "./PhotoCropper.tsx";
 import styles from "./index.module.css";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const MIN_DIMENSION = 128;
 const MAX_DIMENSION = 2048;
 
-function ProfilePhotoField({ value, initialUrl, onChange, disabled = false }) {
+function ProfilePhotoField({
+  value,
+  initialUrl,
+  onChange,
+  disabled = false,
+}: {
+  value?: string | null;
+  initialUrl?: string | null;
+  onChange: (dataUrl: string) => void;
+  disabled?: boolean;
+}) {
   const [error, setError] = useState("");
   const [cropSource, setCropSource] = useState("");
-  const [imageSize, setImageSize] = useState(null);
+  const [imageSize, setImageSize] = useState<ImageSize | null>(null);
   const preview = value || initialUrl;
 
   useEffect(
@@ -30,7 +40,7 @@ function ProfilePhotoField({ value, initialUrl, onChange, disabled = false }) {
     setImageSize(null);
   }
 
-  function handleFileChange(event) {
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) {
       return;

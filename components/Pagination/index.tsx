@@ -1,6 +1,7 @@
 "use client";
 
 import Button from "@/components/Button";
+import type usePagination from "@/hooks/use-pagination.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
@@ -21,7 +22,10 @@ function Pagination({
   setPageSize,
   pageCount,
   currentPage,
-}) {
+}: Pick<
+  ReturnType<typeof usePagination>,
+  "setPage" | "pageSize" | "setPageSize" | "pageCount" | "currentPage"
+>) {
   const paginationStart = Math.max(1, Math.min(currentPage - 2, pageCount - 3));
   const paginationEnd = Math.min(pageCount, paginationStart + 3);
   const paginationPages = Array.from(

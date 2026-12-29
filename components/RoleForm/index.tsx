@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 
 import AccountField from "@/components/AccountField";
 import Button from "@/components/Button";
@@ -8,16 +8,34 @@ import CheckboxField from "@/components/CheckboxField";
 import FeaturesPicker from "@/components/FeaturesPicker";
 import FieldError from "@/components/FieldError";
 import StatusMessage from "@/components/StatusMessage";
-import { ADMIN_LEVEL, DEFAULT_LEVEL } from "@/configs/features.js";
-import { feedbackFromError } from "@/lib/client/feedback.js";
-import { findMissingFeatures } from "@/models/authorization.js";
+import { ADMIN_LEVEL, DEFAULT_LEVEL } from "@/configs/features.ts";
+import type { CurrentUser, RoleItem } from "@/lib/client/api.ts";
+import { feedbackFromError, type Feedback } from "@/lib/client/feedback.ts";
+import { findMissingFeatures } from "@/models/authorization.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
+
+type RoleInput = Pick<
+  RoleItem,
+  "name" | "description" | "features" | "level" | "can_edit_same_level"
+>;
 
 // Formulário de cadastro e edição de perfis de acesso. `onSubmit` devolve o erro da
 // requisição, quando houver. `currentUser`: quem edita, que só mexe em níveis abaixo
 // do seu e só dá as features que tem.
-function RoleForm({ role, currentUser, onSubmit, onCancel, isSaving }) {
+function RoleForm({
+  role,
+  currentUser,
+  onSubmit,
+  onCancel,
+  isSaving,
+}: {
+  role?: Partial<RoleItem> | null;
+  currentUser: CurrentUser;
+  onSubmit: (role: RoleInput) => Promise<unknown>;
+  onCancel: () => void;
+  isSaving: boolean;
+}) {
   const [form, setForm] = useState({
     name: role?.name ?? "",
     description: role?.description ?? "",
@@ -25,17 +43,19 @@ function RoleForm({ role, currentUser, onSubmit, onCancel, isSaving }) {
     level: String(role?.level ?? DEFAULT_LEVEL),
     can_edit_same_level: role?.can_edit_same_level ?? false,
   });
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [formError, setFormError] = useState(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string | null>>(
+    {},
+  );
+  const [formError, setFormError] = useState<Feedback | null>(null);
   const maxLevel = (currentUser.role?.level ?? DEFAULT_LEVEL) - 1;
 
-  function updateField(field, value) {
+  function updateField(field: string, value: string | boolean | string[]) {
     setForm((current) => ({ ...current, [field]: value }));
     setFieldErrors((current) => ({ ...current, [field]: null }));
     setFormError(null);
   }
 
-  function toggleFeature(name) {
+  function toggleFeature(name: string) {
     updateField(
       "features",
       form.features.includes(name)
@@ -44,10 +64,10 @@ function RoleForm({ role, currentUser, onSubmit, onCancel, isSaving }) {
     );
   }
 
-  async function handleSubmit(event) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
 
-    const errors = {};
+    const errors: Record<string, string> = {};
     if (!form.name.trim()) {
       errors.name = "Informe o nome do perfil de acesso.";
     }

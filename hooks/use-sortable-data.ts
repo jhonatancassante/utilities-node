@@ -1,15 +1,19 @@
 import { useCallback, useMemo, useState } from "react";
-import { getNextSortState, sortRecords } from "@/lib/client/sort-records.js";
+import {
+  getNextSortState,
+  sortRecords,
+  type SortState,
+} from "@/lib/client/sort-records.ts";
 
-export default function useSortableData(records) {
-  const [sortState, setSortState] = useState(null);
+export default function useSortableData<Item extends object>(records: Item[]) {
+  const [sortState, setSortState] = useState<SortState>(null);
   const [sortAnnouncement, setSortAnnouncement] = useState("");
   const sortedRecords = useMemo(
     () => sortRecords(records, sortState),
     [records, sortState],
   );
   const handleSort = useCallback(
-    (key, label) => {
+    (key: string, label: string) => {
       const nextSortState = getNextSortState(sortState, key);
       setSortState(nextSortState);
       setSortAnnouncement(

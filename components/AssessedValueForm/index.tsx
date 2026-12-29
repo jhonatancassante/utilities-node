@@ -3,17 +3,21 @@
 import { useState } from "react";
 import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
+import type { AssessedValueItem } from "@/lib/client/api.ts";
 import {
   BUILDING_LEVEL_LABELS,
   NUMERIC_FIELD_LABELS,
   OTHER_LABELS,
   SECTOR_FIELDS,
-} from "@/lib/shared/assessed-value-fields.js";
-import { hasTwoDecimals, parseDecimal } from "@/lib/shared/decimal.js";
+} from "@/lib/shared/assessed-value-fields.ts";
+import { hasTwoDecimals, parseDecimal } from "@/lib/shared/decimal.ts";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-const GROUPS = [
+const GROUPS: {
+  title: string;
+  fields: { name: string; label: string | undefined }[];
+}[] = [
   {
     title: "Setores",
     fields: SECTOR_FIELDS.map((name) => ({
@@ -47,6 +51,26 @@ const EMPTY_FORM = {
   ...Object.fromEntries(ALL_NUMERIC_FIELDS.map((field) => [field.name, ""])),
 };
 
+// Só o ano começa como número; os outros campos são sempre texto.
+type AssessedValueFormValues = {
+  year: string | number;
+  decree: string;
+  [field: string]: string | number;
+};
+export type AssessedValuePayload = Record<string, string | number | null>;
+
+type AssessedValueFormProps = {
+  initialValue?: AssessedValueItem | null;
+  onSubmit: (payload: AssessedValuePayload) => void;
+  onCancel: () => void;
+  isSaving: boolean;
+  isReadOnly: boolean;
+  submitLabel: string;
+};
+
+// O navegador também indexa os campos pelo `id` e pelo `name`.
+type NamedElements = HTMLFormControlsCollection & Record<string, HTMLElement>;
+
 function AssessedValueForm({
   initialValue,
   onSubmit,
@@ -54,8 +78,8 @@ function AssessedValueForm({
   isSaving,
   isReadOnly,
   submitLabel,
-}) {
-  const [form, setForm] = useState(() => ({
+}: AssessedValueFormProps) {
+  const [form, setForm] = useState<AssessedValueFormValues>(() => ({
     ...EMPTY_FORM,
     ...Object.fromEntries(
       Object.entries(initialValue || {}).map(([key, value]) => [
@@ -68,9 +92,9 @@ function AssessedValueForm({
       ]),
     ),
   }));
-  const [fieldErrors, setFieldErrors] = useState({});
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
-  function updateField(name, value) {
+  function updateField(name: string, value: string) {
     setForm((current) => ({ ...current, [name]: value }));
     setFieldErrors((current) => {
       if (!current[name]) {
@@ -82,10 +106,10 @@ function AssessedValueForm({
     });
   }
 
-  function handleSubmit(event) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const errors = {};
-    const payload = {};
+    const errors: Record<string, string> = {};
+    const payload: AssessedValuePayload = {};
     const year = Number(form.year);
 
     if (!Number.isInteger(year) || year < 1 || year > 9999) {
@@ -95,7 +119,7 @@ function AssessedValueForm({
     payload.decree = form.decree.trim() || null;
 
     for (const field of ALL_NUMERIC_FIELDS) {
-      const rawValue = form[field.name].trim();
+      const rawValue = (form[field.name] as string).trim();
       if (!rawValue) {
         payload[field.name] = null;
         continue;
@@ -112,7 +136,7 @@ function AssessedValueForm({
     setFieldErrors(errors);
     const firstInvalid = Object.keys(errors)[0];
     if (firstInvalid) {
-      event.currentTarget.elements[
+      (event.currentTarget.elements as NamedElements)[
         firstInvalid === "year" ? "assessed-year" : "assessed-" + firstInvalid
       ]?.focus();
       return;
@@ -154,7 +178,7 @@ function AssessedValueForm({
             className={shared.input}
             id="assessed-decree"
             type="text"
-            maxLength="12"
+            maxLength={12}
             value={form.decree}
             onChange={(event) => updateField("decree", event.target.value)}
             disabled={isSaving || isReadOnly}

@@ -6,8 +6,8 @@ import styles from "./index.module.css";
 const STORAGE_KEY = "theme";
 
 // A fonte da verdade é o atributo data-theme em <html>, aplicado antes da
-// primeira pintura pelo script do app/layout.js (a partir do localStorage).
-function subscribe(callback) {
+// primeira pintura pelo script do app/layout.tsx (a partir do localStorage).
+function subscribe(callback: () => void) {
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, {
     attributes: true,

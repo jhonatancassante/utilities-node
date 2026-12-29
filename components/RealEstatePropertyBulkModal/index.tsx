@@ -8,44 +8,71 @@ import Button from "@/components/Button";
 import FileDropzone from "@/components/FileDropzone";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
-import requestAPI from "@/lib/client/api.js";
-import { readCsvFile } from "@/lib/client/csv-import.js";
-import { parsePropertiesCsv } from "@/lib/client/real-estate-property-csv.js";
-import getGroupingIssues from "@/lib/client/real-estate-property-grouping.js";
+import requestAPI, {
+  type APIError,
+  type RealEstatePropertyItem,
+  type RecordsPage,
+} from "@/lib/client/api.ts";
+import { readCsvFile } from "@/lib/client/csv-import.ts";
+import {
+  parsePropertiesCsv,
+  type PropertyImportRecord,
+} from "@/lib/client/real-estate-property-csv.ts";
+import getGroupingIssues from "@/lib/client/real-estate-property-grouping.ts";
+import type { ImportProgress } from "@/lib/client/real-estate-property-import.ts";
 import {
   deleteRealEstatePropertyImportDraft,
   getRealEstatePropertyImportDraft,
   saveRealEstatePropertyImportDraft,
-} from "@/lib/client/real-estate-property-import-draft.js";
+} from "@/lib/client/real-estate-property-import-draft.ts";
 
-function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
+type RealEstatePropertyBulkModalProps = {
+  onSubmit: (
+    records: PropertyImportRecord[],
+    onProgress: (progress: ImportProgress) => void,
+  ) => Promise<boolean>;
+  isSaving: boolean;
+};
+
+// `ctm` entre as propriedades conhecidas: é por ele que getGroupingIssues agrupa.
+type Registry = RecordsPage<RealEstatePropertyItem> & {
+  latest_exercise: number | null;
+};
+
+function RealEstatePropertyBulkModal({
+  onSubmit,
+  isSaving,
+}: RealEstatePropertyBulkModalProps) {
   const router = useRouter();
-  const [file, setFile] = useState(null);
+  const [file, setFile] = useState<File | null>(null);
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [encoding, setEncoding] = useState("UTF-8");
   const [delimiter, setDelimiter] = useState(";");
   // `null` enquanto a pessoa não escolhe: vale o padrão do ano informado.
-  const [updatedChoice, setUpdatedChoice] = useState(null);
-  const [records, setRecords] = useState(null);
-  const [groupingIssues, setGroupingIssues] = useState([]);
+  const [updatedChoice, setUpdatedChoice] = useState<boolean | null>(null);
+  const [records, setRecords] = useState<PropertyImportRecord[] | null>(null);
+  const [groupingIssues, setGroupingIssues] = useState<
+    ReturnType<typeof getGroupingIssues<PropertyImportRecord>>
+  >([]);
   const [error, setError] = useState("");
-  const [progress, setProgress] = useState(null);
+  const [progress, setProgress] = useState<ImportProgress | null>(null);
 
   const {
     data: registry,
     isLoading: isLoadingRegistry,
     mutate: reloadRegistry,
-  } = useSWR(
+  } = useSWR<Registry, APIError>(
     /^\d{4}$/.test(year)
       ? `/api/v1/admin/real-estate-properties?annual=true&year=${year}&page_size=1`
       : null,
     requestAPI,
     { revalidateOnFocus: false, shouldRetryOnError: false },
   );
-  const isUpdated = updatedChoice ?? registry?.total > 0;
-  // Mesma regra do servidor, que decide de fato (models/real-estate-property.js).
+  // Sem o cadastro carregado, `undefined > 0` é falso.
+  const isUpdated = updatedChoice ?? (registry?.total as number) > 0;
+  // Mesma regra do servidor, que decide de fato (models/real-estate-property.ts).
   const isNewExercise =
-    Boolean(registry) && Number(year) > (registry.latest_exercise ?? 0);
+    Boolean(registry) && Number(year) > (registry!.latest_exercise ?? 0);
 
   useEffect(() => {
     let active = true;
@@ -81,7 +108,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
 
   async function handleOpenGroupingReview() {
     try {
-      await saveRealEstatePropertyImportDraft(records);
+      await saveRealEstatePropertyImportDraft(records!);
       router.push("/admin/real-estate-properties/import-review");
     } catch {
       setError(
@@ -118,7 +145,7 @@ function RealEstatePropertyBulkModal({ onSubmit, isSaving }) {
     } catch (parseError) {
       setRecords(null);
       setGroupingIssues([]);
-      setError(parseError.message);
+      setError((parseError as Error).message);
     }
   }
 

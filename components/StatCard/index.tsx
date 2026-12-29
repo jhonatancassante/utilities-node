@@ -1,7 +1,19 @@
 // Cartão com um número em destaque, um rótulo e um ícone.
+import type { ReactNode } from "react";
+
 import styles from "./index.module.css";
 
-function StatCard({ icon, value, label, hint }) {
+function StatCard({
+  icon,
+  value,
+  label,
+  hint,
+}: {
+  icon: string;
+  value: ReactNode;
+  label: string;
+  hint?: ReactNode;
+}) {
   return (
     <div className={styles.card}>
       <span className={styles.icon} aria-hidden="true">

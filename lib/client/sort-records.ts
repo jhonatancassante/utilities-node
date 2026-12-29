@@ -1,4 +1,10 @@
-export function getNextSortState(currentSort, key) {
+export type SortState = { key: string; direction: "asc" | "desc" } | null;
+type ColumnType = "text" | "number" | "date";
+
+export function getNextSortState(
+  currentSort: SortState | undefined,
+  key: string,
+): SortState {
   if (currentSort?.key !== key) {
     return { key, direction: "asc" };
   }
@@ -8,7 +14,7 @@ export function getNextSortState(currentSort, key) {
   return null;
 }
 
-function parseNumericValue(value) {
+function parseNumericValue(value: unknown) {
   if (typeof value === "number") {
     return Number.isFinite(value) ? value : null;
   }
@@ -30,7 +36,7 @@ function parseNumericValue(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function isDateValue(value) {
+function isDateValue(value: unknown) {
   if (value instanceof Date) {
     return !Number.isNaN(value.getTime());
   }
@@ -41,9 +47,16 @@ function isDateValue(value) {
   );
 }
 
-function getColumnType(records, key) {
+function getValue(record: object, key: string) {
+  return (record as Record<string, unknown>)[key];
+}
+
+function getColumnType<Item extends object>(
+  records: readonly Item[],
+  key: string,
+): ColumnType {
   const values = records
-    .map((record) => record[key])
+    .map((record) => getValue(record, key))
     .filter((value) => value !== null && value !== undefined && value !== "");
   if (!values.length) {
     return "text";
@@ -57,17 +70,19 @@ function getColumnType(records, key) {
   return "text";
 }
 
-function compareValues(first, second, type) {
+function compareValues(first: unknown, second: unknown, type: ColumnType) {
   const firstEmpty = first === null || first === undefined || first === "";
   const secondEmpty = second === null || second === undefined || second === "";
   if (firstEmpty || secondEmpty) {
     return firstEmpty === secondEmpty ? 0 : firstEmpty ? 1 : -1;
   }
   if (type === "number") {
-    return parseNumericValue(first) - parseNumericValue(second);
+    return parseNumericValue(first)! - parseNumericValue(second)!;
   }
   if (type === "date") {
-    return new Date(first).getTime() - new Date(second).getTime();
+    return (
+      new Date(first as string).getTime() - new Date(second as string).getTime()
+    );
   }
   return String(first).localeCompare(String(second), "pt-BR", {
     numeric: true,
@@ -75,7 +90,10 @@ function compareValues(first, second, type) {
   });
 }
 
-export function sortRecords(records, sortState) {
+export function sortRecords<Item extends object>(
+  records: Item[],
+  sortState?: SortState,
+) {
   if (!sortState) {
     return records;
   }
@@ -84,8 +102,8 @@ export function sortRecords(records, sortState) {
   return records
     .map((record, index) => ({ record, index }))
     .sort((first, second) => {
-      const firstValue = first.record[sortState.key];
-      const secondValue = second.record[sortState.key];
+      const firstValue = getValue(first.record, sortState.key);
+      const secondValue = getValue(second.record, sortState.key);
       const comparison = compareValues(firstValue, secondValue, type);
       if (comparison === 0) {
         return first.index - second.index;

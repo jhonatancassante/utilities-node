@@ -1,4 +1,6 @@
-import FormField from "@/components/FormField";
+import type { ComponentProps } from "react";
+
+import FormField, { type FieldProps } from "@/components/FormField";
 
 // Campo de texto com rótulo e erro. As demais propriedades vão direto para o
 // `<input>`; para números, prefira NumberField.
@@ -9,7 +11,7 @@ function TextField({
   compact,
   type = "text",
   ...inputProps
-}) {
+}: FieldProps & ComponentProps<"input">) {
   return (
     <FormField label={label} error={error} errorId={errorId} compact={compact}>
       <input

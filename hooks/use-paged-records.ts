@@ -1,17 +1,20 @@
 // Listagem paginada, filtrada e ordenada pelo servidor (ver
-// lib/server/find-page.js). Devolve `sort` e `pagination` no formato que o
+// lib/server/find-page.ts). Devolve `sort` e `pagination` no formato que o
 // DataTable e o Pagination já usam.
 import { useEffect, useState } from "react";
 import useSWR from "swr";
 
-import { DEFAULT_PAGE_SIZE } from "@/hooks/use-pagination.js";
-import useSortableData from "@/hooks/use-sortable-data.js";
-import requestAPI from "@/lib/client/api.js";
+import { DEFAULT_PAGE_SIZE } from "@/hooks/use-pagination.ts";
+import useSortableData from "@/hooks/use-sortable-data.ts";
+import requestAPI, {
+  type APIError,
+  type RecordsPage,
+} from "@/lib/client/api.ts";
 
 const TYPING_DELAY_IN_MILLISECONDS = 300;
-const NO_RECORDS = [];
+const NO_RECORDS: never[] = [];
 
-function useDebouncedValue(value) {
+function useDebouncedValue(value: string) {
   const [debounced, setDebounced] = useState(value);
   useEffect(() => {
     const timeoutId = setTimeout(
@@ -24,7 +27,15 @@ function useDebouncedValue(value) {
 }
 
 // `filters`: parâmetros da URL; os vazios (undefined ou "") não são enviados.
-export default function usePagedRecords(endpoint, filters, { enabled }) {
+// `Page`: o que a rota devolve; a auditoria soma um `summary` à página.
+export default function usePagedRecords<
+  Item,
+  Page extends RecordsPage<Item> = RecordsPage<Item>,
+>(
+  endpoint: string,
+  filters: Record<string, string | boolean | undefined>,
+  { enabled }: { enabled: boolean },
+) {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const sort = useSortableData(NO_RECORDS);
@@ -33,18 +44,19 @@ export default function usePagedRecords(endpoint, filters, { enabled }) {
     new URLSearchParams(
       Object.entries(filters).filter(
         ([, value]) => value !== undefined && value !== "",
-      ),
+        // O `URLSearchParams` converte os booleanos em texto.
+      ) as [string, string][],
     ).toString(),
   );
   const query = new URLSearchParams(filterQuery);
-  query.set("page", page);
-  query.set("page_size", pageSize);
+  query.set("page", String(page));
+  query.set("page_size", String(pageSize));
   if (sort.sortState) {
     query.set("sort", sort.sortState.key);
     query.set("direction", sort.sortState.direction);
   }
 
-  const { data, error, isLoading, mutate } = useSWR(
+  const { data, error, isLoading, mutate } = useSWR<Page, APIError>(
     enabled ? `${endpoint}?${query}` : null,
     requestAPI,
     {
@@ -56,8 +68,9 @@ export default function usePagedRecords(endpoint, filters, { enabled }) {
   const total = data?.total ?? 0;
 
   return {
-    ...data,
-    records: data?.records ?? NO_RECORDS,
+    // O que a rota soma à página (`summary`, `years`) só existe depois da resposta.
+    ...(data as Partial<Page>),
+    records: data?.records ?? (NO_RECORDS as Item[]),
     total,
     error,
     isLoading: !error && (!data || (isLoading && total === 0)),

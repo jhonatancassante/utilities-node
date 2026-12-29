@@ -2,7 +2,7 @@
 // venais): codificação, cabeçalho e quantidade de colunas.
 import Papa from "papaparse";
 
-export async function readCsvFile(file, encoding) {
+export async function readCsvFile(file: File, encoding: string) {
   try {
     return new TextDecoder(encoding, { fatal: true }).decode(
       await file.arrayBuffer(),
@@ -16,11 +16,25 @@ export async function readCsvFile(file, encoding) {
 
 // Devolve uma lista de { rowNumber, values: { campo: texto } }.
 // `fields`: { cabeçalho no arquivo: campo }.
-export function parseCsvTable(source, { delimiter, fields, maxRecords }) {
-  const { data: rows, errors } = Papa.parse(source.replace(/^\uFEFF/, ""), {
+export function parseCsvTable(
+  source: string,
+  {
     delimiter,
-    skipEmptyLines: "greedy",
-  });
+    fields,
+    maxRecords,
+  }: {
+    delimiter?: string;
+    fields: Record<string, string>;
+    maxRecords: number;
+  },
+) {
+  const { data: rows, errors } = Papa.parse<string[]>(
+    source.replace(/^\uFEFF/, ""),
+    {
+      delimiter,
+      skipEmptyLines: "greedy",
+    },
+  );
   if (errors.some((error) => error.type === "Quotes")) {
     throw new Error("O arquivo contém aspas não fechadas.");
   }
@@ -35,7 +49,7 @@ export function parseCsvTable(source, { delimiter, fields, maxRecords }) {
     );
   }
 
-  const headers = rows[0].map((header) => header.trim().toLowerCase());
+  const headers = rows[0]!.map((header) => header.trim().toLowerCase());
   const expected = Object.fromEntries(
     Object.entries(fields).map(([header, field]) => [
       header.toLowerCase(),
@@ -73,7 +87,10 @@ export function parseCsvTable(source, { delimiter, fields, maxRecords }) {
     return {
       rowNumber,
       values: Object.fromEntries(
-        headers.map((header, column) => [expected[header], row[column].trim()]),
+        headers.map((header, column) => [
+          expected[header]!,
+          row[column]!.trim(),
+        ]),
       ),
     };
   });

@@ -1,24 +1,21 @@
-const charactersByFont = new WeakMap();
+import type { PDFFont } from "pdf-lib";
 
-function getSupportedCharacters(font) {
+const charactersByFont = new WeakMap<PDFFont, Set<number>>();
+
+function getSupportedCharacters(font: PDFFont) {
   if (!charactersByFont.has(font)) {
     charactersByFont.set(font, new Set(font.getCharacterSet()));
   }
 
-  return charactersByFont.get(font);
+  return charactersByFont.get(font)!;
 }
 
-/**
- * Deixa o texto só com os caracteres que a fonte do PDF tem. As fontes padrão
- * não têm todos, e um único caractere a mais derrubaria a geração.
- *
- * @param {import("pdf-lib").PDFFont} font
- * @param {unknown} value
- * @returns {string}
- */
-export function toSupportedText(font, value) {
+// Deixa o texto só com os caracteres que a fonte do PDF tem. As fontes padrão
+// não têm todos, e um único caractere a mais derrubaria a geração.
+export function toSupportedText(font: PDFFont, value: unknown) {
   const supported = getSupportedCharacters(font);
-  const isSupported = (character) => supported.has(character.codePointAt(0));
+  const isSupported = (character: string) =>
+    supported.has(character.codePointAt(0)!);
   // `Cf` são os caracteres invisíveis, como o espaço de largura zero.
   const text = String(value ?? "")
     .normalize("NFC")

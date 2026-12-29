@@ -1,11 +1,23 @@
 // Estrutura comum das páginas de auditoria do administrador: cabeçalho da
 // página, cartão largo, botão de voltar e título com ícone e descrição.
+import type { ReactNode } from "react";
+
 import AdminBackButton from "@/components/AdminBackButton";
 import Layout from "@/components/Layout";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
-function AdminAuditShell({ icon, heading, intro, children }) {
+function AdminAuditShell({
+  icon,
+  heading,
+  intro,
+  children,
+}: {
+  icon: string;
+  heading: string;
+  intro: string;
+  children: ReactNode;
+}) {
   return (
     <Layout>
       <main

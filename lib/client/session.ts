@@ -1,24 +1,30 @@
-import requestAPI from "@/lib/client/api.js";
+import requestAPI, { APIError, type CurrentUser } from "@/lib/client/api.ts";
 
 async function getCurrentUser() {
   try {
-    return await requestAPI("/api/v1/user");
+    return await requestAPI<CurrentUser>("/api/v1/user");
   } catch (error) {
-    if (error.statusCode === 401 || error.statusCode === 403) {
+    if (
+      error instanceof APIError &&
+      (error.statusCode === 401 || error.statusCode === 403)
+    ) {
       return null;
     }
     throw error;
   }
 }
 
-async function login(email, password) {
-  return requestAPI("/api/v1/sessions", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
+async function login(email: string, password: string) {
+  return requestAPI<{ login_code_id: string; expires_at: string }>(
+    "/api/v1/sessions",
+    {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    },
+  );
 }
 
-async function confirmLogin(loginCodeId, code) {
+async function confirmLogin(loginCodeId: string, code: string) {
   return requestAPI(`/api/v1/login-codes/${encodeURIComponent(loginCodeId)}`, {
     method: "POST",
     body: JSON.stringify({ code }),

@@ -1,5 +1,7 @@
 // Regras do formulário da certidão, sem depender da tela.
 
+export type CertificateFormValues = Record<string, string | boolean>;
+
 export const PROPERTY_FIELDS = ["physical_property_id", "year"];
 // Únicos campos que ainda mudam depois da emissão.
 export const EDITABLE_FIELDS = [
@@ -17,14 +19,17 @@ export const CALCULATION_FIELDS = [
   "owner_rg",
 ];
 
-const REQUIRED_MESSAGES = {
+const REQUIRED_MESSAGES: Record<string, string> = {
   applicant_name: "Informe o nome do requerente.",
   purpose: "Informe a finalidade da certidão.",
   physical_property_id: "Informe o código físico do imóvel.",
   year: "Informe o exercício da certidão.",
   validity_days: "Informe a validade da certidão.",
 };
-const NUMBER_RULES = {
+const NUMBER_RULES: Record<
+  string,
+  { min: number; max?: number; message: string }
+> = {
   physical_property_id: {
     min: 1,
     message: "Informe um código físico válido.",
@@ -47,8 +52,11 @@ const NUMBER_RULES = {
 };
 
 // Devolve { campo: mensagem } com os campos de `fieldNames` que têm erro.
-export function validateCertificateForm(form, fieldNames) {
-  const errors = {};
+export function validateCertificateForm(
+  form: CertificateFormValues,
+  fieldNames: string[],
+) {
+  const errors: Record<string, string> = {};
   for (const name of fieldNames) {
     const text = String(form[name] ?? "").trim();
     const rule = NUMBER_RULES[name];
@@ -71,13 +79,17 @@ export function validateCertificateForm(form, fieldNames) {
 }
 
 // Textos do formulário nos tipos da API; os opcionais vazios viram `null`.
-export function toCertificatePayload(form, fieldNames) {
+export function toCertificatePayload(
+  form: CertificateFormValues,
+  fieldNames: string[],
+) {
   return Object.fromEntries(
     fieldNames.map((name) => {
-      if (typeof form[name] === "boolean") {
-        return [name, form[name]];
+      const value = form[name]!;
+      if (typeof value === "boolean") {
+        return [name, value];
       }
-      const text = form[name].trim();
+      const text = value.trim();
       return [name, text ? (NUMBER_RULES[name] ? Number(text) : text) : null];
     }),
   );

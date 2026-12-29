@@ -1,8 +1,8 @@
-import { adminSections } from "@/configs/admin.js";
-import { entertainmentApps } from "@/configs/entertainment.js";
-import { tools } from "@/configs/tools.js";
+import { adminSections } from "@/configs/admin.ts";
+import { entertainmentApps } from "@/configs/entertainment.ts";
+import { tools } from "@/configs/tools.ts";
 
-const ROUTE_LABELS = Object.freeze({
+const ROUTE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   ...Object.fromEntries(
     [...adminSections, ...tools, ...entertainmentApps].map((item) => [
       item.href,
@@ -27,7 +27,7 @@ const ROUTE_LABELS = Object.freeze({
 });
 
 // Rotas com o identificador do registro ou o token no fim do endereço.
-const DYNAMIC_LABELS = Object.freeze({
+const DYNAMIC_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "/admin/assessed-values": "Dados dos valores venais",
   "/admin/positions": "Dados do cargo",
   "/admin/real-estate-properties": "Dados do imóvel",
@@ -45,8 +45,11 @@ const GROUPS_WITHOUT_PAGE = [
 ];
 
 // Itens da navegação estrutural, da página inicial até `asPath`.
-export function buildBreadcrumb(asPath) {
-  const segments = asPath.split(/[?#]/)[0].split("/").filter(Boolean);
+export function buildBreadcrumb(asPath: string) {
+  const segments = asPath
+    .replace(/[?#].*/, "")
+    .split("/")
+    .filter(Boolean);
 
   if (segments.length === 0) {
     return [];

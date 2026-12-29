@@ -1,6 +1,18 @@
+import type { ReactNode } from "react";
+
 import styles from "./index.module.css";
 
-function TableSection({ title, countLabel, actions, children }) {
+function TableSection({
+  title,
+  countLabel,
+  actions,
+  children,
+}: {
+  title: string;
+  countLabel?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
   return (
     <section className={styles.section}>
       <div className={styles.heading}>

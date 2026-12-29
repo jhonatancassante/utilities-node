@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
-import useDialogFocus from "@/hooks/use-dialog-focus.js";
+import useDialogFocus from "@/hooks/use-dialog-focus.ts";
 import styles from "./index.module.css";
 
 function Modal({
@@ -13,8 +13,16 @@ function Modal({
   closeOnBackdrop = true,
   closeOnEscape = true,
   showCloseButton = true,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+  onClose: () => void;
+  wide?: boolean;
+  closeOnBackdrop?: boolean;
+  closeOnEscape?: boolean;
+  showCloseButton?: boolean;
 }) {
-  const dialogRef = useRef(null);
+  const dialogRef = useRef<HTMLElement>(null);
   const titleId = useId();
 
   useDialogFocus(dialogRef);
@@ -24,9 +32,11 @@ function Modal({
       return undefined;
     }
 
-    function handleKeyDown(event) {
+    function handleKeyDown(event: KeyboardEvent) {
       // Um diálogo aberto por cima (o recorte da foto) trata o próprio Escape.
-      const targetDialog = event.target?.closest?.("[role='dialog']");
+      const targetDialog = (event.target as Element | null)?.closest?.(
+        "[role='dialog']",
+      );
 
       if (
         event.key === "Escape" &&

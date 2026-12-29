@@ -1,7 +1,13 @@
 import Link from "next/link";
 import styles from "./index.module.css";
 
-export default function RowAction({ href, editable = false }) {
+export default function RowAction({
+  href,
+  editable = false,
+}: {
+  href: string;
+  editable?: boolean;
+}) {
   return (
     <Link className={styles.actionLink} href={href}>
       <i
