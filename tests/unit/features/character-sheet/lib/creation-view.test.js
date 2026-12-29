@@ -44,6 +44,16 @@ describe("features/character-sheet/lib/creation-view.js", () => {
       expect(isDisabled("foco-em-arma", "agePower")).toBe(false);
     });
 
+    test("Com uma variante de classe devota, pede dois poderes concedidos", () => {
+      const deityPowerCount = (classId) =>
+        makeSheetCharacter({ classId, deityId: "allihanna" }).view
+          .deityPowerCount;
+
+      expect(deityPowerCount("druid")).toBe(2);
+      expect(deityPowerCount("hermit")).toBe(2);
+      expect(deityPowerCount("warrior")).toBe(1);
+    });
+
     test("Com uma perícia já escolhida em outra fonte, bloqueia só nas demais", () => {
       const { view } = makeSheetCharacter();
 

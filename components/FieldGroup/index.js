@@ -2,7 +2,13 @@ import styles from "./index.module.css";
 
 // Grupo de campos (`<fieldset>` com `<legend>`). `variant="boxed"` desenha uma
 // moldura ao redor, em linha; o padrão é um grupo sem moldura.
-function FieldGroup({ legend, variant = "plain", className = "", children }) {
+function FieldGroup({
+  legend,
+  variant = "plain",
+  className = "",
+  children,
+  ...props
+}) {
   const classNames = [
     variant === "boxed" ? styles.boxed : styles.plain,
     className,
@@ -11,7 +17,7 @@ function FieldGroup({ legend, variant = "plain", className = "", children }) {
     .join(" ");
 
   return (
-    <fieldset className={classNames}>
+    <fieldset className={classNames} {...props}>
       <legend>{legend}</legend>
       {children}
     </fieldset>

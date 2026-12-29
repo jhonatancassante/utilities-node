@@ -1,6 +1,10 @@
-import { SYSTEM_ROLE_IDS } from "@/configs/features.js";
+import { ADMIN_LEVEL, SYSTEM_ROLE_IDS } from "@/configs/features.js";
 import database from "@/infra/database.js";
-import { ValidationError } from "@/infra/errors.js";
+import {
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from "@/infra/errors.js";
 import {
   assertRecordId,
   insertRecord,
@@ -9,6 +13,7 @@ import {
   updateRecord,
   validateRecordInput,
 } from "@/lib/server/record-helpers.js";
+import authorization from "@/models/authorization.js";
 import feature from "@/models/feature.js";
 import user from "@/models/user.js";
 
@@ -16,7 +21,10 @@ const RULES = {
   name: { type: "string", maxLength: 50 },
   description: { type: "string" },
   features: { type: "string_list" },
+  level: { type: "integer", min: 1, max: ADMIN_LEVEL - 1 },
+  can_edit_same_level: { type: "boolean" },
 };
+const REQUIRED_FIELDS = ["name", "description", "features", "level"];
 const NOT_FOUND = {
   message: "O perfil de acesso com o ID informado não foi encontrado.",
   action: "Atualize a lista e tente novamente.",
@@ -54,27 +62,47 @@ async function findAll() {
   }
 }
 
-async function create(inputValues) {
-  const values = await validateInput(inputValues, Object.keys(RULES));
+async function create(inputValues, { actorUserId }) {
+  const values = await validateInput(inputValues, REQUIRED_FIELDS);
+
   return translateUniqueViolation(
-    insertRecord("roles", values),
+    database.transaction(async (client) => {
+      await user.lockPermissionChanges(client);
+      const actor = await user.findActor(client, actorUserId);
+      assertOutranks(actor, values.level);
+      authorization.assertCanGrantFeatures(actor, values.features);
+
+      return insertRecord("roles", values, client);
+    }),
     toUniqueViolationError,
   );
 }
 
-async function update(id, inputValues, { actorUserId } = {}) {
+async function update(id, inputValues, { actorUserId }) {
   assertRecordId(id, NOT_FOUND);
   assertNotSystemRole(id);
   const values = await validateInput(inputValues);
 
   return translateUniqueViolation(
     database.transaction(async (client) => {
-      const removedFeatures = values.features
-        ? (await findFeatures(client, id)).filter(
-            (name) => !values.features.includes(name),
-          )
-        : [];
-      await assertActorKeepsAccess(client, id, removedFeatures, actorUserId);
+      await user.lockPermissionChanges(client);
+      const actor = await user.findActor(client, actorUserId);
+      const currentRole = await findOneById(client, id);
+      const nextRole = { ...currentRole, ...values };
+      assertOutranks(actor, currentRole.level);
+      assertOutranks(actor, nextRole.level);
+
+      // Com mais alcance, as features que o perfil de acesso já tinha passam a valer mais.
+      const gainsReach =
+        nextRole.level > currentRole.level ||
+        (nextRole.can_edit_same_level && !currentRole.can_edit_same_level);
+      authorization.assertCanGrantFeatures(
+        actor,
+        nextRole.features.filter(
+          (name) => gainsReach || !currentRole.features.includes(name),
+        ),
+      );
+
       return updateRecord("roles", id, values, NOT_FOUND.message, client);
     }),
     toUniqueViolationError,
@@ -82,14 +110,14 @@ async function update(id, inputValues, { actorUserId } = {}) {
 }
 
 // Quem tinha o perfil de acesso fica sem perfil de acesso e mantém as features avulsas.
-async function deleteRole(id, { actorUserId } = {}) {
+async function deleteRole(id, { actorUserId }) {
   assertRecordId(id, NOT_FOUND);
   assertNotSystemRole(id);
 
   return database.transaction(async (client) => {
     await user.lockPermissionChanges(client);
-    const removedFeatures = await findFeatures(client, id);
-    await assertActorKeepsAccess(client, id, removedFeatures, actorUserId);
+    const actor = await user.findActor(client, actorUserId);
+    assertOutranks(actor, (await findOneById(client, id)).level);
     await runUpdateQuery(client, id);
     return softDeleteRecord("roles", id, NOT_FOUND.message, client);
   });
@@ -110,17 +138,16 @@ async function deleteRole(id, { actorUserId } = {}) {
   }
 }
 
-// Vazio quando o perfil de acesso não existe: a escrita logo em seguida responde 404.
-async function findFeatures(client, id) {
-  const features = await runSelectQuery(client, id);
+async function findOneById(client, id) {
+  const roleFound = await runSelectQuery(client, id);
 
-  return features;
+  return roleFound;
 
   async function runSelectQuery(client, id) {
     const results = await client.query({
       text: `
         SELECT
-          features
+          *
         FROM
           roles
         WHERE
@@ -130,42 +157,22 @@ async function findFeatures(client, id) {
       values: [id],
     });
 
-    return results.rows[0]?.features ?? [];
+    if (results.rowCount === 0) {
+      throw new NotFoundError(NOT_FOUND);
+    }
+
+    return results.rows[0];
   }
 }
 
-// Quem altera ou exclui o próprio perfil de acesso não pode ficar sem uma feature que não
-// poderia retirar de si mesmo.
-async function assertActorKeepsAccess(
-  client,
-  id,
-  removedFeatures,
-  actorUserId,
-) {
-  const actorWithRole = await runSelectQuery(client, id, actorUserId);
-
-  if (actorWithRole) {
-    await user.assertSelfRemovable(
-      client,
-      removedFeatures.filter((name) => !actorWithRole.features.includes(name)),
-    );
-  }
-
-  async function runSelectQuery(client, id, actorUserId) {
-    const results = await client.query({
-      text: `
-        SELECT
-          features
-        FROM
-          users
-        WHERE
-          id = $1
-          AND role_id = $2
-      ;`,
-      values: [actorUserId, id],
+// O próprio perfil de acesso tem o nível de quem o altera: ninguém mexe no seu.
+function assertOutranks(actor, level) {
+  if (!authorization.outranks(actor, level)) {
+    throw new ForbiddenError({
+      message:
+        "Você só pode criar, alterar ou excluir perfis de acesso de nível menor que o seu.",
+      action: "Escolha um perfil de acesso ou um nível menor.",
     });
-
-    return results.rows[0];
   }
 }
 
@@ -187,7 +194,8 @@ async function validateInput(inputValues, requiredFields = []) {
       message: "Os dados do perfil de acesso devem ser enviados em um objeto.",
       action: "Envie um objeto com os campos do perfil de acesso.",
     },
-    missingAction: "Informe nome, descrição e features do perfil de acesso.",
+    missingAction:
+      "Informe nome, descrição, features e nível do perfil de acesso.",
   });
   if (values.features) {
     values.features = await feature.resolveSelection(values.features);

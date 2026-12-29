@@ -1,5 +1,6 @@
 import {
   craftMatches,
+  getCraftErrorIndex,
   getCraftName,
   normalizeCraftSpecialization,
   toCraftList,
@@ -33,6 +34,14 @@ describe("features/character-sheet/lib/rules/craft.js", () => {
       expect(toCraftList(["a", "b"])).toEqual(["a", "b"]);
       expect(toCraftList("armeiro")).toEqual(["armeiro"]);
       expect(toCraftList(undefined)).toEqual([]);
+    });
+  });
+
+  describe(".getCraftErrorIndex()", () => {
+    test("Com um Ofício vazio e com dois iguais", () => {
+      expect(getCraftErrorIndex([], 1)).toBe(0);
+      expect(getCraftErrorIndex(["ferreiro", " "], 2)).toBe(1);
+      expect(getCraftErrorIndex(["ferreiro", "ferreiro"], 2)).toBe(1);
     });
   });
 

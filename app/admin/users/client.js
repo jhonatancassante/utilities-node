@@ -15,6 +15,8 @@ import usePagedRecords from "@/hooks/use-paged-records.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import requestAPI from "@/lib/client/api.js";
 import {
+  canEditUserBasics,
+  canManageUser,
   hasAdminAccess,
   hasAdminSectionAccess,
 } from "@/models/authorization.js";
@@ -147,6 +149,12 @@ function AdminUsersPage({ username }) {
     return <AccessFallback access={access} />;
   }
 
+  function canManage(featureName) {
+    return (
+      user.features.includes(featureName) && canManageUser(user, selectedUser)
+    );
+  }
+
   return (
     <Layout>
       <main
@@ -201,7 +209,7 @@ function AdminUsersPage({ username }) {
               type={shownFeedback.type}
               name={shownFeedback.name}
               action={shownFeedback.action}
-              resetKey={shownFeedback}
+              resetKey={feedback ?? table.error}
             >
               {shownFeedback.message}
             </StatusMessage>
@@ -293,15 +301,17 @@ function AdminUsersPage({ username }) {
             <UserEditor
               key={selectedUser.id}
               user={selectedUser}
-              currentUserId={user.id}
+              currentUser={user}
               onUpdated={handleUserUpdated}
               onBanStatusChanged={handleBanStatusChanged}
-              canManageUserStatus={user.features.includes("update:user:status")}
-              canManageUserData={user.features.includes("update:user:others")}
-              canManageUserFeatures={user.features.includes(
-                "update:user:features",
-              )}
-              canManageUserRole={user.features.includes("update:user:role")}
+              canManageUserStatus={canManage("update:user:status")}
+              canManageUserData={
+                user.features.includes("update:user:others") &&
+                canEditUserBasics(user, selectedUser)
+              }
+              canManageEmailAndPosition={canManage("update:user:others")}
+              canManageUserFeatures={canManage("update:user:features")}
+              canManageUserRole={canManage("update:user:role")}
               onCancel={() => setSelectedUser(null)}
             />
           )}

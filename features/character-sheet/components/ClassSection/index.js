@@ -1,14 +1,13 @@
+import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import FieldError from "@/components/FieldError";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
 import TrainerCompanionFields from "@/features/character-sheet/components/TrainerCompanionFields";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
-import {
-  skillOptions,
-  spellSchoolOptions,
-} from "@/features/character-sheet/lib/creation-view.js";
+import { spellSchoolOptions } from "@/features/character-sheet/lib/creation-view.js";
+import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.js";
+import { getSelectedKnownSpellIds } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
 import {
   spellsByName as spells,
@@ -26,40 +25,35 @@ function ClassSection({ character }) {
   const {
     draft,
     actions,
-    validation,
     hasStarted,
     getFieldErrors,
     initialSpellcastingProgress,
+    progressionSummary,
   } = character;
+  const spellRules = spellcastingRules[draft.classId];
+  // Escolas à escolha: algumas variantes têm as escolas fixas pela classe.
+  const schoolCount = spellRules?.fixedSchools
+    ? 0
+    : (spellRules?.allowedSchools ?? 0);
+  // A linhagem fica guardada na evolução, que já é quem a valida.
+  const { classChoices, levels, updateClassChoice, updateBloodlineChoice } =
+    progressionSummary ?? {};
+  const bloodlineChoices = {
+    ...classChoices,
+    arcanist: {
+      ...classChoices?.arcanist,
+      magicPath: draft.classChoices.magicPath,
+    },
+  };
 
   return (
     <>
-      {draft.classId === "rogue" && (
-        <SheetSubSection>
-          <h3>Especialista</h3>
-          <SheetHelper>
-            Escolha {Math.max(1, validation.attributes?.intelligence || 0)}{" "}
-            perícia(s) nas quais o personagem já seja treinado.
-          </SheetHelper>
-          <ToggleList
-            name="Perícias de Especialista"
-            options={skillOptions
-              .filter(({ id }) => (validation.trainedSkills || []).includes(id))
-              .map(({ id, name }) => ({ id, name }))}
-            selected={draft.classFeatureChoices?.specialistSkillIds || []}
-            maxSelection={Math.max(1, validation.attributes?.intelligence || 0)}
-            onToggle={(id) =>
-              actions.toggleClassFeatureValue("specialistSkillIds", id)
-            }
-          />
-          <FieldError id="initial-specialist-error">
-            {getFieldErrors("especialista").join(" ")}
-          </FieldError>
-        </SheetSubSection>
-      )}
-
       {draft.classId === "trainer" && (
-        <SheetSubSection>
+        <SheetSubSection
+          label="Melhor amigo"
+          error={getFieldErrors("companion").join(" ")}
+          errorId="initial-trainer-error"
+        >
           <h3>Melhor amigo</h3>
           <SheetHelper>
             Seu melhor amigo é um parceiro iniciante com ficha completa. Defina
@@ -71,9 +65,6 @@ function ClassSection({ character }) {
               actions.setClassFeatureChoice("companion", value)
             }
           />
-          <FieldError id="initial-trainer-error">
-            {getFieldErrors("melhor amigo").join(" ")}
-          </FieldError>
         </SheetSubSection>
       )}
 
@@ -83,7 +74,7 @@ function ClassSection({ character }) {
           <SelectField
             label="Tipo de protótipo"
             errorId="initial-prototype-type-error"
-            error={getFieldErrors("escolha o tipo de protótipo").join(" ")}
+            error={getFieldErrors("prototypeType").join(" ")}
             value={draft.classFeatureChoices?.prototype?.type || ""}
             onChange={(event) => {
               const type = event.target.value;
@@ -110,7 +101,7 @@ function ClassSection({ character }) {
             <TextField
               label="Item superior escolhido"
               errorId="initial-prototype-description-error"
-              error={getFieldErrors("item superior").join(" ")}
+              error={getFieldErrors("prototypeItem").join(" ")}
               value={draft.classFeatureChoices.prototype.description || ""}
               onChange={(event) =>
                 actions.setClassFeatureChoice("prototype", {
@@ -123,7 +114,11 @@ function ClassSection({ character }) {
           )}
           {draft.classFeatureChoices?.prototype?.type ===
             "alchemical-items" && (
-            <SheetSubSection>
+            <SheetSubSection
+              label="Itens alquímicos"
+              error={getFieldErrors("prototypeItems").join(" ")}
+              errorId="initial-prototype-items-error"
+            >
               <strong>Itens alquímicos (10)</strong>
               {Array.from({ length: 10 }, (_, itemIndex) => {
                 const item =
@@ -159,42 +154,37 @@ function ClassSection({ character }) {
                   </SheetFieldGrid>
                 );
               })}
-              <FieldError id="initial-prototype-items-error">
-                {getFieldErrors("protótipo alquímico", "t$ 500").join(" ")}
-              </FieldError>
             </SheetSubSection>
           )}
         </SheetSubSection>
       )}
 
       {SPELLCASTING_CLASS_IDS.includes(draft.classId) && (
-        <SheetSubSection as="section">
+        <SheetSubSection
+          as="section"
+          label="Magias iniciais"
+          error={getFieldErrors("spells").join(" ")}
+          errorId="initial-spells-error"
+        >
           <h3>Conjuração e magias iniciais</h3>
           <SheetHelper>
             As escolas e as magias conhecidas são definidas durante a criação do
             personagem.
           </SheetHelper>
 
-          {["bard", "druid"].includes(draft.classId) && (
-            <>
-              <ToggleList
-                name="Escolas de magia"
-                options={spellSchoolOptions.map(([id, name]) => ({
-                  id,
-                  name,
-                }))}
-                selected={draft.selectedSchoolsByClass?.[draft.classId] || []}
-                maxSelection={3}
-                onToggle={actions.toggleSchool}
-              />
-              <FieldError id="initial-magic-schools-error">
-                {hasStarted &&
-                (draft.selectedSchoolsByClass?.[draft.classId] || []).length !==
-                  3
-                  ? "Escolha exatamente três escolas de magia."
-                  : ""}
-              </FieldError>
-            </>
+          {schoolCount > 0 && (
+            <ToggleList
+              name="Escolas de magia"
+              errorId="initial-magic-schools-error"
+              error={getFieldErrors("schools").join(" ")}
+              options={spellSchoolOptions.map(([id, name]) => ({
+                id,
+                name,
+              }))}
+              selected={draft.selectedSchoolsByClass?.[draft.classId] || []}
+              maxSelection={schoolCount}
+              onToggle={actions.toggleSchool}
+            />
           )}
 
           {draft.classId === "arcanist" && !draft.classChoices.magicPath && (
@@ -203,6 +193,32 @@ function ClassSection({ character }) {
               magias iniciais.
             </SheetHelper>
           )}
+
+          {draft.classId === "arcanist" &&
+            draft.classChoices.magicPath === "sorcerer" &&
+            progressionSummary && (
+              <SheetSubSection
+                label="Linhagem sobrenatural"
+                error={getFieldErrors("bloodline").join(" ")}
+                errorId="initial-bloodline-error"
+              >
+                <ArcanistLevelChoices
+                  hidePath
+                  level={{ classId: "arcanist", classLevel: 1 }}
+                  progress={{
+                    allSelectedKnownSpellIds: getSelectedKnownSpellIds(
+                      draft.knownSpellsByClass || {},
+                      levels,
+                      bloodlineChoices,
+                    ),
+                    progression: progressionSummary,
+                    classChoices: bloodlineChoices,
+                    updateClassChoice,
+                    updateBloodlineChoice,
+                  }}
+                />
+              </SheetSubSection>
+            )}
 
           {initialSpellcastingProgress && (
             <>

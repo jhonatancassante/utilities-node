@@ -1,11 +1,18 @@
+import { getErrorProps } from "@/features/character-sheet/components/SheetSection";
+
+import FieldError from "@/components/FieldError";
 import styles from "./index.module.css";
 
 // Painel com título dentro do inventário ("Equipamento inicial da classe").
-function InventorySection({ title, children }) {
+function InventorySection({ title, error, errorId, children }) {
   return (
-    <section className={styles.section}>
+    <section
+      className={styles.section}
+      {...getErrorProps(title, error, errorId)}
+    >
       <h3>{title}</h3>
       {children}
+      <FieldError id={errorId}>{error}</FieldError>
     </section>
   );
 }

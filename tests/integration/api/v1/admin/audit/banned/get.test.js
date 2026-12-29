@@ -85,7 +85,9 @@ describe("GET /api/v1/admin/audit/banned", () => {
   describe("Usuário privilegiado", () => {
     test("Consultando os eventos, inclusive de contas que não existem mais", async () => {
       const { user: auditor, session } =
-        await orchestrator.createUserWithFeatures(["read:audit"]);
+        await orchestrator.createUserWithFeatures(["read:audit"], {
+          level: 10,
+        });
       const retainedUser = await orchestrator.createUser();
       const deletedUser = await orchestrator.createUser();
       await user.setBanStatus(retainedUser.username, true, auditor.id);
@@ -149,9 +151,10 @@ describe("GET /api/v1/admin/audit/banned", () => {
       ]);
       const targetUser = await orchestrator.createUser();
       const otherUser = await orchestrator.createUser();
+      const { user: administrator } = await orchestrator.createAdministrator();
       for (const { username } of [targetUser, otherUser]) {
-        await user.setBanStatus(username, true);
-        await user.setBanStatus(username, false);
+        await user.setBanStatus(username, true, administrator.id);
+        await user.setBanStatus(username, false, administrator.id);
       }
 
       const response = await fetch(

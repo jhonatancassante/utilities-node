@@ -4,23 +4,30 @@ import { useState } from "react";
 
 import AccountField from "@/components/AccountField";
 import Button from "@/components/Button";
+import CheckboxField from "@/components/CheckboxField";
 import FeaturesPicker from "@/components/FeaturesPicker";
 import FieldError from "@/components/FieldError";
 import StatusMessage from "@/components/StatusMessage";
+import { ADMIN_LEVEL, DEFAULT_LEVEL } from "@/configs/features.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
+import { findMissingFeatures } from "@/models/authorization.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./index.module.css";
 
 // Formulário de cadastro e edição de perfis de acesso. `onSubmit` devolve o erro da
-// requisição, quando houver.
-function RoleForm({ role, onSubmit, onCancel, isSaving }) {
+// requisição, quando houver. `currentUser`: quem edita, que só mexe em níveis abaixo
+// do seu e só dá as features que tem.
+function RoleForm({ role, currentUser, onSubmit, onCancel, isSaving }) {
   const [form, setForm] = useState({
     name: role?.name ?? "",
     description: role?.description ?? "",
     features: role?.features ?? [],
+    level: String(role?.level ?? DEFAULT_LEVEL),
+    can_edit_same_level: role?.can_edit_same_level ?? false,
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState(null);
+  const maxLevel = (currentUser.role?.level ?? DEFAULT_LEVEL) - 1;
 
   function updateField(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
@@ -47,6 +54,10 @@ function RoleForm({ role, onSubmit, onCancel, isSaving }) {
     if (!form.description.trim()) {
       errors.description = "Informe a descrição.";
     }
+    const level = Number(form.level);
+    if (!Number.isInteger(level) || level < DEFAULT_LEVEL || level > maxLevel) {
+      errors.level = `Informe um número inteiro de ${DEFAULT_LEVEL} a ${maxLevel}.`;
+    }
     setFieldErrors(errors);
     setFormError(null);
 
@@ -60,6 +71,8 @@ function RoleForm({ role, onSubmit, onCancel, isSaving }) {
       name: form.name.trim(),
       description: form.description.trim(),
       features: form.features,
+      level,
+      can_edit_same_level: form.can_edit_same_level,
     });
     if (requestError) {
       setFormError(feedbackFromError(requestError));
@@ -97,7 +110,41 @@ function RoleForm({ role, onSubmit, onCancel, isSaving }) {
         {fieldErrors.description}
       </FieldError>
 
+      <div className={styles.level}>
+        <AccountField
+          id="role-level"
+          type="number"
+          label="Nível"
+          value={form.level}
+          error={fieldErrors.level}
+          onChange={(event) => updateField("level", event.target.value)}
+          min={DEFAULT_LEVEL}
+          max={maxLevel}
+          step={1}
+          disabled={isSaving}
+          hint={`De ${DEFAULT_LEVEL} a ${maxLevel}. Quem tem este perfil de acesso só mexe em contas de nível menor. O Usuário é o ${DEFAULT_LEVEL} e o Administrador geral, o ${ADMIN_LEVEL}.`}
+        />
+      </div>
+      <CheckboxField
+        checked={form.can_edit_same_level}
+        onChange={(event) =>
+          updateField("can_edit_same_level", event.target.checked)
+        }
+        disabled={isSaving}
+      >
+        <strong>Editar contas do mesmo nível</strong>
+        <small className={styles.sameLevelHint}>
+          Permite alterar só o nome, o nome de usuário, a foto e a senha, e
+          exige a feature “Administrar outros usuários”. No nível{" "}
+          {DEFAULT_LEVEL}, isso inclui todos os usuários comuns.
+        </small>
+      </CheckboxField>
+
       <FeaturesPicker
+        canGrant={(name) =>
+          Boolean(role?.features?.includes(name)) ||
+          findMissingFeatures(currentUser, [name]).length === 0
+        }
         selected={form.features}
         onToggle={toggleFeature}
         onError={setFormError}

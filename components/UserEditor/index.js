@@ -11,6 +11,11 @@ import StatusMessage from "@/components/StatusMessage";
 import requestAPI from "@/lib/client/api.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import {
+  canGrantRole,
+  canManageUser,
+  findMissingFeatures,
+} from "@/models/authorization.js";
+import {
   validateEmail,
   validatePassword,
   validateUsername,
@@ -20,18 +25,29 @@ import styles from "./index.module.css";
 import RoleSelect from "./RoleSelect.js";
 import TimeoutModal from "./TimeoutModal.js";
 
+const EDIT_FEATURES = [
+  "update:user:others",
+  "update:user:features",
+  "update:user:role",
+  "update:user:status",
+];
+
 function UserEditor({
   user,
-  currentUserId,
+  currentUser,
   onUpdated,
   onBanStatusChanged,
   canManageUserStatus,
   canManageUserData,
+  canManageEmailAndPosition,
   canManageUserFeatures,
   canManageUserRole,
   onCancel,
 }) {
-  const isEditingSelf = user.id === currentUserId;
+  const isEditingSelf = user.id === currentUser.id;
+  const hasEditFeature = EDIT_FEATURES.some((name) =>
+    currentUser.features.includes(name),
+  );
   const [form, setForm] = useState({
     username: user.username,
     name: user.name ?? "",
@@ -45,17 +61,17 @@ function UserEditor({
   });
   const [isSaving, setIsSaving] = useState(false);
   const [isUpdatingBan, setIsUpdatingBan] = useState(false);
-  const [isUpdatingTimeout, setIsUpdatingTimeout] = useState(false);
   const [isTimeoutModalOpen, setIsTimeoutModalOpen] = useState(false);
   const [confirming, setConfirming] = useState(null);
   const [feedback, setFeedback] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const [positions, setPositions] = useState([]);
-  const [isLoadingPositions, setIsLoadingPositions] =
-    useState(canManageUserData);
+  const [isLoadingPositions, setIsLoadingPositions] = useState(
+    canManageEmailAndPosition,
+  );
 
   useEffect(() => {
-    if (!canManageUserData) {
+    if (!canManageEmailAndPosition) {
       return undefined;
     }
     let isMounted = true;
@@ -79,7 +95,7 @@ function UserEditor({
     return () => {
       isMounted = false;
     };
-  }, [canManageUserData]);
+  }, [canManageEmailAndPosition]);
 
   function updateField(name, value) {
     setForm((current) => ({ ...current, [name]: value }));
@@ -193,30 +209,6 @@ function UserEditor({
       setFeedback(feedbackFromError(requestError));
     } finally {
       setIsSaving(false);
-    }
-  }
-
-  async function handleOpenTimeoutModal() {
-    if (!canManageUserStatus || isEditingSelf || isUpdatingTimeout) {
-      return;
-    }
-
-    setIsUpdatingTimeout(true);
-    setFeedback(null);
-
-    try {
-      await requestAPI(
-        `/api/v1/admin/users/${encodeURIComponent(user.username)}/timeout`,
-      );
-
-      setIsTimeoutModalOpen(true);
-    } catch (requestError) {
-      setFeedback((currentFeedback) => ({
-        id: (currentFeedback?.id ?? 0) + 1,
-        ...feedbackFromError(requestError),
-      }));
-    } finally {
-      setIsUpdatingTimeout(false);
     }
   }
 
@@ -342,10 +334,21 @@ function UserEditor({
       <div className={styles.sectionHeading}>
         <div>
           <h2>Dados do usuário</h2>
-          <span>Altere os campos desejados e salve as alterações.</span>
+          {canManageUserData && (
+            <span>Altere os campos desejados e salve as alterações.</span>
+          )}
         </div>
         <span className={styles.userId}>ID: {user.id}</span>
       </div>
+
+      {hasEditFeature && !canManageUser(currentUser, user) && (
+        <p className={styles.levelNotice}>
+          <i className="fas fa-lock" aria-hidden="true"></i>
+          {canManageUserData
+            ? "Esta conta tem o mesmo nível que a sua: você só pode alterar o nome, o nome de usuário, a foto e a senha."
+            : "Você só pode consultar esta conta: o perfil de acesso dela tem nível igual ou superior ao seu."}
+        </p>
+      )}
 
       {canManageUserStatus && (
         <div className={styles.banActions}>
@@ -355,9 +358,7 @@ function UserEditor({
             onClick={() =>
               user.banned_at ? handleToggleBan() : setConfirming("ban")
             }
-            disabled={
-              isEditingSelf || isSaving || isUpdatingBan || isUpdatingTimeout
-            }
+            disabled={isEditingSelf || isSaving || isUpdatingBan}
           >
             {isUpdatingBan
               ? user.banned_at
@@ -370,7 +371,7 @@ function UserEditor({
           <Button
             variant="outline"
             icon="fa-clock"
-            onClick={handleOpenTimeoutModal}
+            onClick={() => setIsTimeoutModalOpen(true)}
             disabled={
               isEditingSelf ||
               isSaving ||
@@ -382,11 +383,9 @@ function UserEditor({
                 ))
             }
           >
-            {isUpdatingTimeout
-              ? "Verificando..."
-              : user.timeout_until && new Date(user.timeout_until) > new Date()
-                ? "Gerenciar suspensão"
-                : "Suspender"}
+            {user.timeout_until && new Date(user.timeout_until) > new Date()
+              ? "Gerenciar suspensão"
+              : "Suspender"}
           </Button>
           {isEditingSelf && (
             <small>
@@ -430,48 +429,52 @@ function UserEditor({
               label="Nome"
               maxLength={150}
             />
-            <div className={styles.field}>
-              <label className={shared.label} htmlFor="edit-position">
-                Cargo
-              </label>
-              <select
-                className={shared.input}
-                id="edit-position"
-                value={form.position}
-                onChange={(event) =>
-                  updateField("position", event.target.value)
-                }
-                disabled={isSaving || isLoadingPositions}
-              >
-                <option value="">Selecione um cargo</option>
-                {form.position &&
-                  !positions.some((item) => item.name === form.position) && (
-                    <option value={form.position} disabled>
-                      {form.position} (não cadastrado)
+            {canManageEmailAndPosition && (
+              <div className={styles.field}>
+                <label className={shared.label} htmlFor="edit-position">
+                  Cargo
+                </label>
+                <select
+                  className={shared.input}
+                  id="edit-position"
+                  value={form.position}
+                  onChange={(event) =>
+                    updateField("position", event.target.value)
+                  }
+                  disabled={isSaving || isLoadingPositions}
+                >
+                  <option value="">Selecione um cargo</option>
+                  {form.position &&
+                    !positions.some((item) => item.name === form.position) && (
+                      <option value={form.position} disabled>
+                        {form.position} (não cadastrado)
+                      </option>
+                    )}
+                  {positions.map((item) => (
+                    <option key={item.name} value={item.name}>
+                      {item.name}
                     </option>
-                  )}
-                {positions.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              {isLoadingPositions && <small>Carregando cargos...</small>}
-            </div>
+                  ))}
+                </select>
+                {isLoadingPositions && <small>Carregando cargos...</small>}
+              </div>
+            )}
             <AccountField
               {...fieldProps("username", "edit-username")}
               label="Nome de usuário"
             />
-            <AccountField
-              {...fieldProps("email", "edit-email")}
-              label="E-mail"
-              type="email"
-              hint={
-                isEditingSelf
-                  ? "Ao trocar, enviaremos um link de confirmação para o novo endereço."
-                  : undefined
-              }
-            />
+            {canManageEmailAndPosition && (
+              <AccountField
+                {...fieldProps("email", "edit-email")}
+                label="E-mail"
+                type="email"
+                hint={
+                  isEditingSelf
+                    ? "Ao trocar, enviaremos um link de confirmação para o novo endereço."
+                    : undefined
+                }
+              />
+            )}
           </div>
         )}
 
@@ -525,6 +528,9 @@ function UserEditor({
         {canManageUserRole && (
           <RoleSelect
             role={form.role}
+            canGrant={(role) =>
+              role.id === user.role?.id || canGrantRole(currentUser, role)
+            }
             onChange={changeRole}
             onError={setFeedback}
             disabled={isSaving}
@@ -533,7 +539,11 @@ function UserEditor({
 
         {canManageUserFeatures && (
           <FeaturesPicker
-            description="Marque as permissões avulsas desta conta. As do perfil de acesso já vêm incluídas."
+            description="Marque as permissões avulsas desta conta. As do perfil de acesso já vêm incluídas. Para agir sobre outras contas, a pessoa também precisa de um perfil de acesso de nível maior que o delas."
+            canGrant={(name) =>
+              user.standalone_features.includes(name) ||
+              findMissingFeatures(currentUser, [name]).length === 0
+            }
             role={form.role}
             selected={form.features}
             onToggle={toggleFeature}

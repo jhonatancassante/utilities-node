@@ -1,22 +1,21 @@
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import {
+  toArmorOption,
+  toWeaponOption,
+} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 
 import InventorySection, {
   InventoryGrid,
   InventoryNote,
 } from "@/features/character-sheet/components/InventorySection";
 
-const startingArmorOptions = [
-  ["leather-armor", "Armadura de couro"],
-  ["studded-leather", "Couro batido"],
-  ["fur-armor", "Gibão de peles"],
-  ["scale-mail", "Brunea (armadura pesada)", true],
-].map(([id, name, heavy = false]) => ({
-  id,
-  name,
-  heavy,
-  source: armors.find((armor) => armor.id === id)?.source,
-}));
+const startingArmors = [
+  "leather-armor",
+  "studded-leather",
+  "fur-armor",
+  "scale-mail",
+].map((armorId) => armors.find(({ id }) => id === armorId));
 
 function StartingEquipment({
   classId,
@@ -40,7 +39,7 @@ function StartingEquipment({
           name="Arma simples"
           compact
           allowEmpty={false}
-          options={simpleWeapons}
+          options={simpleWeapons.map(toWeaponOption)}
           selected={classChoices.simpleWeaponId}
           onChange={(value) =>
             setClassChoices((current) => ({
@@ -55,7 +54,7 @@ function StartingEquipment({
             name="Arma marcial"
             compact
             allowEmpty={false}
-            options={martialWeapons}
+            options={martialWeapons.map(toWeaponOption)}
             selected={classChoices.martialWeaponId}
             onChange={(value) =>
               setClassChoices((current) => ({
@@ -71,10 +70,13 @@ function StartingEquipment({
             name="Armadura inicial"
             compact
             allowEmpty={!wearsStartingArmor}
-            options={startingArmorOptions.filter(
-              ({ heavy }) =>
-                !heavy || selectedClass?.proficiencies.includes("heavy-armor"),
-            )}
+            options={startingArmors
+              .filter(
+                ({ category }) =>
+                  category !== "heavy" ||
+                  selectedClass?.proficiencies.includes("heavy-armor"),
+              )
+              .map(toArmorOption)}
             selected={classChoices.armorId}
             onChange={(value) =>
               setClassChoices((current) => ({

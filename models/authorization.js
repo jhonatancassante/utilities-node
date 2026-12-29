@@ -1,5 +1,10 @@
-import { InternalServerError } from "@/infra/errors.js";
+import { ForbiddenError, InternalServerError } from "@/infra/errors.js";
 import { adminSections } from "@/configs/admin.js";
+import {
+  ADMIN_LEVEL,
+  DEFAULT_LEVEL,
+  DEFAULT_ROLE_ID,
+} from "@/configs/features.js";
 import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.js";
 
 const CHARACTER_FEATURES = [
@@ -44,13 +49,98 @@ function can(user, feature, resource) {
 
 // Trocar o e-mail ou a senha de outra conta equivale a poder entrar nela. Só
 // pode quem já tem todas as permissões privilegiadas do alvo.
-export function canChangeCredentials(user, target) {
+function canChangeCredentials(user, target) {
   return (
     user.id === target.id ||
-    (target.privileged_features ?? []).every((name) =>
-      user.features.includes(name),
-    )
+    findMissingFeatures(user, target.privileged_features ?? []).length === 0
   );
+}
+
+function getLevel(user) {
+  return user.role?.level ?? DEFAULT_LEVEL;
+}
+
+// O Administrador geral não tem ninguém acima: por isso alcança outro igual.
+export function outranks(user, level) {
+  const userLevel = getLevel(user);
+  return userLevel > level || userLevel === ADMIN_LEVEL;
+}
+
+// Ninguém dá o que não tem. O Administrador geral pode dar todas, mesmo que uma
+// migration esqueça de incluir a feature nova no perfil de acesso dele.
+export function findMissingFeatures(user, names) {
+  return getLevel(user) === ADMIN_LEVEL
+    ? []
+    : names.filter((name) => !user.features.includes(name));
+}
+
+export function canManageUser(user, target) {
+  return user.id === target.id || outranks(user, getLevel(target));
+}
+
+export function canEditUserBasics(user, target) {
+  return (
+    canManageUser(user, target) ||
+    (Boolean(user.role?.can_edit_same_level) &&
+      getLevel(user) === getLevel(target))
+  );
+}
+
+// Toda conta ativada já recebe o perfil de acesso Usuário: dá-lo não aumenta o acesso.
+export function canGrantRole(user, role) {
+  return (
+    outranks(user, role.level) &&
+    (role.id === DEFAULT_ROLE_ID ||
+      findMissingFeatures(user, role.features).length === 0)
+  );
+}
+
+const BASIC_FIELDS = ["name", "username", "password", "profile_photo"];
+
+// `fields`: o que muda na conta. Vale para toda alteração de uma conta por outra.
+function assertCanUpdateUser(user, target, fields) {
+  if (!canEditUserBasics(user, target)) {
+    throw new ForbiddenError({
+      message:
+        "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",
+      action:
+        "Peça a alteração a alguém com um perfil de acesso de nível maior.",
+    });
+  }
+
+  if (
+    !canManageUser(user, target) &&
+    fields.some((field) => !BASIC_FIELDS.includes(field))
+  ) {
+    throw new ForbiddenError({
+      message:
+        "Em contas do mesmo nível, você só pode alterar o nome, o nome de usuário, a foto e a senha.",
+      action:
+        "Peça a alteração a alguém com um perfil de acesso de nível maior.",
+    });
+  }
+
+  if (
+    (fields.includes("email") || fields.includes("password")) &&
+    !canChangeCredentials(user, target)
+  ) {
+    throw new ForbiddenError({
+      message:
+        "Você não pode alterar o e-mail ou a senha de um usuário com permissões que você não possui.",
+      action: "Peça a alteração a um administrador com essas permissões.",
+    });
+  }
+}
+
+function assertCanGrantFeatures(user, names) {
+  const missingFeatures = findMissingFeatures(user, names);
+
+  if (missingFeatures.length) {
+    throw new ForbiddenError({
+      message: `Você não pode dar features que não possui: ${missingFeatures.join(", ")}.`,
+      action: "Retire essas features ou peça a alteração a quem as possui.",
+    });
+  }
 }
 
 export function hasAdminAccess(user) {
@@ -138,6 +228,8 @@ const OUTPUT_FIELDS = {
     "name",
     "description",
     "features",
+    "level",
+    "can_edit_same_level",
     "users_count",
     "created_at",
     "updated_at",
@@ -160,7 +252,6 @@ const OUTPUT_FIELDS = {
   "read:password_reset": ["expires_at"],
   "update:password_reset": ["used_at"],
   "update:email_change": ["confirmed"],
-  "read:user:timeout": ["allowed"],
   "read:feature": [
     "id",
     "name",
@@ -347,6 +438,7 @@ function filterOutput(user, feature, resource) {
         "name",
         "email",
         "features",
+        "role",
         "created_at",
         "updated_at",
       ]),
@@ -504,7 +596,13 @@ function validateResource(resource) {
 
 const authorization = {
   can,
-  canChangeCredentials,
+  assertCanUpdateUser,
+  assertCanGrantFeatures,
+  outranks,
+  findMissingFeatures,
+  canManageUser,
+  canEditUserBasics,
+  canGrantRole,
   filterOutput,
   hasAdminAccess,
   hasAdminSectionAccess,

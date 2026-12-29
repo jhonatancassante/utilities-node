@@ -3,9 +3,11 @@ import HelpToggle from "@/components/HelpToggle";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
-import WarningList from "@/components/WarningList";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { getWeaponOptions } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+import {
+  getWeaponOptions,
+  toWeaponOption,
+} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import DiceRoller from "@/features/character-sheet/components/DiceRoller";
@@ -32,12 +34,7 @@ function WeaponChoiceField({
       name="Escolha a arma"
       compact
       allowEmpty={false}
-      options={options.map((weapon) => ({
-        id: weapon.id,
-        name: weapon.name,
-        source: weapon.source,
-        description: `${weapon.damage}, ${weapon.spaces} espaço(s)`,
-      }))}
+      options={options.map(toWeaponOption)}
       selected={selectedId}
       onChange={(weaponId) => updateOriginChoice(index, { weaponId })}
     />
@@ -49,13 +46,17 @@ function OriginEquipment({
   originEntries,
   originChoices,
   updateOriginChoice,
-  originResolution,
+  error,
   onOriginMoneyChange,
   originMoneyBonus,
   trainedSkillIds,
 }) {
   return (
-    <InventorySection title="Equipamento inicial da origem">
+    <InventorySection
+      title="Equipamento inicial da origem"
+      error={error}
+      errorId="origin-equipment-error"
+    >
       {originEntries.map((entry, index) => {
         const weaponOptions = getWeaponOptions(entry.item || "");
         const choice = originChoices[index] || {};
@@ -239,10 +240,6 @@ function OriginEquipment({
           </div>
         );
       })}
-      <WarningList
-        title="Escolhas de equipamento da origem precisam de ajustes"
-        items={originResolution.errors}
-      />
       <div>
         <HelpToggle>
           <p>

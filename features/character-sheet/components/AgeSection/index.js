@@ -1,4 +1,3 @@
-import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
@@ -40,6 +39,8 @@ function AgeSection({ character }) {
   return (
     <SheetSection
       title="Idade"
+      error={getFieldErrors("age").join(" ")}
+      errorId="age-error"
       description="Regra opcional: a faixa etária muda atributos, níveis e traz complicações. Jovem é o padrão e não altera a ficha."
     >
       <SelectField
@@ -112,14 +113,6 @@ function AgeSection({ character }) {
           )}
         </SheetSubSection>
       )}
-      <FieldError id="age-error">
-        {getFieldErrors(
-          "faixa etária",
-          "complicação",
-          "complicações de idade",
-          "já vi coisas",
-        ).join(" ")}
-      </FieldError>
     </SheetSection>
   );
 }

@@ -9,6 +9,9 @@ import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 // Limite de parceiros (Tormenta20, p. 261): iniciantes (até o 4º nível) têm
 // um, veteranos e campeões (5º ao 16º) até dois e lendas (17º em diante) até
 // três. Montarias e grupos de capangas contam como parceiros.
+export const ALIKUNHA_ERROR =
+  "Escolha o elemento e o tipo do alikunhá (parceiro da origem).";
+
 export function getPartnerLimit(characterLevel = 1) {
   if (characterLevel >= 17) {
     return 3;
@@ -81,6 +84,31 @@ export const ORIGIN_PARTNER_GRANTS = Object.freeze({
 
 export function getOriginPartnerGrant(originId) {
   return ORIGIN_PARTNER_GRANTS[originId] || null;
+}
+
+// O Amigo dos Animais só recebe o parceiro com o poder Amigo Especial.
+function isOriginGrantActive(grant, originPowers = []) {
+  return Boolean(
+    grant &&
+    (!grant.requiresPower || originPowers.includes(grant.requiresPower)),
+  );
+}
+
+// O personagem tem ou recebe algum parceiro ou montaria? Vale a origem, e não o
+// parceiro já escolhido: o alikunhá começa vazio.
+export function hasPartners({
+  classId,
+  originId,
+  originPowers,
+  partners,
+  partnerEntries,
+} = {}) {
+  return (
+    Boolean(partners?.length) ||
+    classId === "trainer" ||
+    isOriginGrantActive(getOriginPartnerGrant(originId), originPowers) ||
+    Boolean(partnerEntries?.some(({ fromGrant }) => fromGrant))
+  );
 }
 
 // "air:guardiao" -> { element, typeId } (ou null se inválido).
@@ -414,10 +442,7 @@ export function resolvePartnerEntries({
   }));
   const grant = getOriginPartnerGrant(originId);
 
-  if (
-    grant &&
-    (!grant.requiresPower || originPowers.includes(grant.requiresPower))
-  ) {
+  if (isOriginGrantActive(grant, originPowers)) {
     const extra = originPartners?.[grant.slot] || {};
     const alikunha = grant.alikunha ? parseAlikunhaChoice(extra.choice) : null;
     const partnerId = grant.alikunha ? alikunha?.typeId : grant.partnerId;
@@ -580,9 +605,7 @@ export function validatePartners({
     grant?.alikunha &&
     !parseAlikunhaChoice(originPartners?.alikunha?.choice)
   ) {
-    errors.push(
-      "Escolha o elemento e o tipo do alikunhá (parceiro da origem).",
-    );
+    errors.push(ALIKUNHA_ERROR);
   }
 
   const seen = new Set();

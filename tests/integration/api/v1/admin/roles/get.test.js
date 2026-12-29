@@ -75,7 +75,10 @@ describe("GET /api/v1/admin/roles", () => {
       const createdRoles = await response.json();
       const generalAdmin = createdRoles.shift();
       const defaultRole = createdRoles.pop();
-      expect(generalAdmin.name).toBe("Administrador geral");
+      expect(generalAdmin).toMatchObject({
+        name: "Administrador geral",
+        level: 100,
+      });
       expect(generalAdmin.features.sort()).toEqual(
         (await feature.findAllVisible()).map((item) => item.name).sort(),
       );
@@ -98,6 +101,7 @@ describe("GET /api/v1/admin/roles", () => {
         id: DEFAULT_ROLE_ID,
         name: "Usuário",
         features: ACTIVE_USER_FEATURES,
+        level: 1,
       });
       expect(createdRoles).toEqual([
         {
@@ -105,6 +109,8 @@ describe("GET /api/v1/admin/roles", () => {
           name: "Auditor",
           description: auditor.description,
           features: [],
+          level: 1,
+          can_edit_same_level: false,
           users_count: 0,
           created_at: auditor.created_at.toISOString(),
           updated_at: auditor.updated_at.toISOString(),
@@ -114,6 +120,8 @@ describe("GET /api/v1/admin/roles", () => {
           name: "suporte",
           description: support.description,
           features: ["read:usage"],
+          level: 1,
+          can_edit_same_level: false,
           users_count: 1,
           created_at: support.created_at.toISOString(),
           updated_at: support.updated_at.toISOString(),

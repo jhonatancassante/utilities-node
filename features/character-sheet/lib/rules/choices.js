@@ -1,4 +1,5 @@
 import { classes as classesById } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { createIssues } from "./issues.js";
 import { validateSuraggelHeritage } from "./suraggel-heritage.js";
 import { deities as deitiesById } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { generalPowers as generalPowersById } from "@/features/character-sheet/lib/rules/data/general-powers.js";
@@ -1143,10 +1144,16 @@ export function resolveClassSkillSelection({
   const characterClass = classesById[classId];
 
   if (!characterClass) {
-    return { valid: false, errors: ["Classe não encontrada."] };
+    const errors = ["Classe não encontrada."];
+
+    return {
+      valid: false,
+      errors,
+      issues: [{ field: "class", message: errors[0] }],
+    };
   }
 
-  const errors = [];
+  const { issues, report, getErrors } = createIssues();
   const skillRules = characterClass.trainedSkills;
   const fixedSkills = skillRules.fixed || [];
   const groups = skillRules.chooseGroups || [];
@@ -1157,7 +1164,10 @@ export function resolveClassSkillSelection({
       const selected = groupSelections[index];
 
       if (!selected || !group.includes(selected)) {
-        errors.push(`Escolha uma perícia do grupo obrigatório ${index + 1}.`);
+        report(
+          "classSkillGroups",
+          `Escolha uma perícia do grupo obrigatório ${index + 1}.`,
+        );
         return null;
       }
 
@@ -1166,40 +1176,52 @@ export function resolveClassSkillSelection({
     .filter(Boolean);
 
   if (selectedSkills.length !== expectedClassChoices) {
-    errors.push(
+    report(
+      "classSkills",
       `Escolha ${expectedClassChoices} perícia(s) entre as opções da classe.`,
     );
   }
 
   if (hasRepeatedSkills(selectedSkills)) {
-    errors.push("Não escolha a mesma perícia mais de uma vez.");
+    report("classSkills", "Não escolha a mesma perícia mais de uma vez.");
   }
 
   if (selectedSkills.some((id) => !validClassChoices.has(id))) {
-    errors.push("Uma ou mais perícias não estão disponíveis para esta classe.");
+    report(
+      "classSkills",
+      "Uma ou mais perícias não estão disponíveis para esta classe.",
+    );
   }
 
   if (selectedGroupSkills.some((id) => selectedSkills.includes(id))) {
-    errors.push(
+    report(
+      "classSkills",
       "Uma perícia escolhida no grupo obrigatório não pode ser repetida.",
     );
   }
 
   // Ofício pode ser treinado de novo (outra especialização, validada à parte).
   if (selectedSkills.some((id) => id !== "craft" && fixedSkills.includes(id))) {
-    errors.push("Uma perícia fixa da classe não pode ser escolhida novamente.");
+    report(
+      "classSkills",
+      "Uma perícia fixa da classe não pode ser escolhida novamente.",
+    );
   }
 
   const expectedIntelligenceSkills = Math.max(0, intelligence);
 
   if (intelligenceSkills.length !== expectedIntelligenceSkills) {
-    errors.push(
+    report(
+      "intelligenceSkills",
       `Inteligência ${intelligence} concede ${expectedIntelligenceSkills} perícia(s) adicional(is).`,
     );
   }
 
   if (hasRepeatedSkills(intelligenceSkills)) {
-    errors.push("As perícias adicionais de Inteligência devem ser diferentes.");
+    report(
+      "intelligenceSkills",
+      "As perícias adicionais de Inteligência devem ser diferentes.",
+    );
   }
 
   if (
@@ -1212,14 +1234,18 @@ export function resolveClassSkillSelection({
             selectedGroupSkills.includes(id))),
     )
   ) {
-    errors.push(
+    report(
+      "intelligenceSkills",
       "Uma perícia adicional de Inteligência não é válida ou já foi escolhida.",
     );
   }
 
+  const errors = getErrors();
+
   return {
     valid: errors.length === 0,
     errors,
+    issues,
     selected:
       errors.length === 0
         ? [

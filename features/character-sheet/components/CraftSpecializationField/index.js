@@ -1,5 +1,8 @@
 import CraftPicker from "@/features/character-sheet/components/CraftPicker";
-import { toCraftList } from "@/features/character-sheet/lib/rules/craft.js";
+import {
+  getCraftErrorIndex,
+  toCraftList,
+} from "@/features/character-sheet/lib/rules/craft.js";
 
 // Especialização de Ofício para fontes que não usam interruptores (perícias
 // fixas, escolhas únicas). Mostra um seletor por treinamento em Ofício.
@@ -16,7 +19,7 @@ function CraftSpecializationField({
     return null;
   }
 
-  const error = getFieldErrors("treinamento em ofício")[0];
+  const error = getFieldErrors("craft-" + source)[0];
 
   if (allowedOptions.length > 0) {
     return (
@@ -51,7 +54,7 @@ function CraftSpecializationField({
         next[index] = id;
         actions.setNested("skillSpecializations", source, next);
       }}
-      error={index === 0 ? error : undefined}
+      error={index === getCraftErrorIndex(values, count) ? error : undefined}
       errorId={"craft-" + source + "-error"}
     />
   ));

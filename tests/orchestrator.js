@@ -4,9 +4,10 @@ import retry from "async-retry";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import * as cookie from "cookie";
 
+import { ADMIN_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.js";
 import database from "@/infra/database.js";
+import { insertRecord } from "@/lib/server/record-helpers.js";
 import migrator from "@/models/migrator.js";
-import role from "@/models/role.js";
 import user from "@/models/user.js";
 import session from "@/models/session.js";
 import webserver from "@/infra/webserver.js";
@@ -188,20 +189,56 @@ async function createPocketCatalog() {
   });
 }
 
-async function createUserWithFeatures(features, userInputValues) {
+// Sem `level` a conta fica com o perfil de acesso Usuário, de nível 1, que não altera ninguém.
+async function createUserWithFeatures(
+  features,
+  { level, can_edit_same_level, ...userInputValues } = {},
+) {
   const createdUser = await createUser(userInputValues);
   await activateUser(createdUser);
+  if (level) {
+    await giveRoleToUser(
+      createdUser,
+      await createRole(ESSENTIAL_FEATURES, { level, can_edit_same_level }),
+    );
+  }
   await addFeaturesToUser(createdUser, features);
   const sessionObject = await createSession(createdUser);
 
   return { user: createdUser, session: sessionObject };
 }
 
-async function createRole(features, { name } = {}) {
-  return await role.create({
+async function createAdministrator() {
+  const administrator = await createUserWithFeatures([]);
+  await giveRoleToUser(administrator.user, { id: ADMIN_ROLE_ID });
+
+  return administrator;
+}
+
+async function banUser(userObject) {
+  const { user: administrator } = await createAdministrator();
+  return await user.setBanStatus(userObject.username, true, administrator.id);
+}
+
+async function suspendUser(userObject, timeoutUntil) {
+  const { user: administrator } = await createAdministrator();
+  return await user.setTimeoutStatus(
+    userObject.username,
+    timeoutUntil,
+    administrator.id,
+  );
+}
+
+async function createRole(
+  features,
+  { name, level = 1, can_edit_same_level = false } = {},
+) {
+  return await insertRecord("roles", {
     name: name || `perfil_${faker.string.uuid().slice(0, 8)}`,
     description: "Perfil de acesso criado para o teste.",
     features,
+    level,
+    can_edit_same_level,
   });
 }
 
@@ -265,6 +302,9 @@ const orchestrator = {
   addFeaturesToUser,
   createPocketCatalog,
   createUserWithFeatures,
+  createAdministrator,
+  banUser,
+  suspendUser,
   createRole,
   giveRoleToUser,
   removeRoleFromUser,

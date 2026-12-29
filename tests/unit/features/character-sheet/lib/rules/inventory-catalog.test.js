@@ -3,7 +3,11 @@ import {
   getInventoryItemName,
   getWeaponOptions,
   inventoryOptions,
+  toArmorOption,
+  toWeaponOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 
 describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
   describe("inventoryOptions", () => {
@@ -34,6 +38,50 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
 
       expect(byId["leather-armor"]).toBe("Armadura");
       expect(byId["light-shield"]).toBe("Escudo");
+    });
+  });
+
+  describe(".toWeaponOption()", () => {
+    test("Com todas as armas do catálogo, mostra o dano e os espaços", () => {
+      for (const weapon of weapons) {
+        expect(toWeaponOption(weapon)).toEqual({
+          id: weapon.id,
+          name: weapon.name,
+          source: weapon.source,
+          description: `${weapon.damage || "sem dano"}, ${weapon.spaces} espaço(s)`,
+        });
+        expect(weapon.spaces).toEqual(expect.any(Number));
+      }
+    });
+
+    test("Com arma que não causa dano (rede)", () => {
+      const net = weapons.find(({ id }) => id === "net");
+
+      expect(toWeaponOption(net).description).toMatch(/^sem dano, /);
+    });
+  });
+
+  describe(".toArmorOption()", () => {
+    const describeById = (armorId) => {
+      const { name, description } = toArmorOption(
+        armors.find(({ id }) => id === armorId),
+      );
+
+      return { name, description };
+    };
+
+    test("Com armadura leve", () => {
+      expect(describeById("leather-armor")).toEqual({
+        name: "Armadura de couro",
+        description: "Defesa +2, penalidade 0, 2 espaço(s)",
+      });
+    });
+
+    test("Com armadura pesada, avisa no nome", () => {
+      expect(describeById("scale-mail")).toEqual({
+        name: "Brunea (armadura pesada)",
+        description: "Defesa +5, penalidade -2, 5 espaço(s)",
+      });
     });
   });
 

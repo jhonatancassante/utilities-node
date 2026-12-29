@@ -212,6 +212,7 @@ function PowerChoiceList({
         className={styles.powerChoiceTrigger}
         aria-haspopup={hasGuide ? undefined : "listbox"}
         aria-expanded={open}
+        aria-describedby={error ? errorId : undefined}
         aria-label={name}
         aria-labelledby={`${triggerId} ${triggerId}-value`}
         disabled={readOnly || (disabled && !selected)}

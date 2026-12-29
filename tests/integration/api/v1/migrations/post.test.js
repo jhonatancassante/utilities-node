@@ -1,4 +1,4 @@
-import { runner as migrationRunner } from "node-pg-migrate";
+import fs from "node:fs/promises";
 
 import database from "@/infra/database.js";
 import migrator from "@/models/migrator.js";
@@ -12,26 +12,19 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-// Deixa pendente só a última migration.
-async function recreateDatabaseWithoutLastMigration() {
-  await orchestrator.clearDatabase();
-  const migrations = await migrator.listPendingMigrations();
-  const dbClient = await database.getNewClient();
+// Uma migration só do teste: na falta de uma real de `roles` ou `users`, o código
+// atual não consegue nem ler a conta que faz o pedido.
+async function createTestMigration() {
+  const name = `${Date.now()}_create-migration-test`;
+  const path = `infra/migrations/${name}.js`;
+  await fs.writeFile(
+    path,
+    `export const up = (pgm) => pgm.createTable("migration_test", { id: "id" });
+export const down = false;
+`,
+  );
 
-  try {
-    await migrationRunner({
-      dbClient,
-      dir: "infra/migrations",
-      direction: "up",
-      count: migrations.length - 1,
-      migrationsTable: "pgmigrations",
-      log: () => {},
-    });
-  } finally {
-    await dbClient.end();
-  }
-
-  return migrations.at(-1);
+  return { name, path };
 }
 
 describe("POST /api/v1/migrations", () => {
@@ -102,36 +95,40 @@ describe("POST /api/v1/migrations", () => {
     });
 
     test("Com uma migração pendente", async () => {
-      const { name } = await recreateDatabaseWithoutLastMigration();
       const { session } = await orchestrator.createUserWithFeatures([
         "create:migration",
       ]);
+      const { name, path } = await createTestMigration();
 
-      const response = await fetch(`${orchestrator.API_URL}/migrations`, {
-        method: "POST",
-        headers: { Cookie: `session_id=${session.token}` },
-      });
-      expect(response.status).toBe(201);
-      expect(await response.json()).toEqual([
-        {
-          path: expect.stringContaining(name),
-          name,
-          timestamp: expect.any(Number),
-        },
-      ]);
+      try {
+        const response = await fetch(`${orchestrator.API_URL}/migrations`, {
+          method: "POST",
+          headers: { Cookie: `session_id=${session.token}` },
+        });
+        expect(response.status).toBe(201);
+        expect(await response.json()).toEqual([
+          {
+            path: expect.stringContaining(name),
+            name,
+            timestamp: expect.any(Number),
+          },
+        ]);
 
-      const applied = await database.query(`
-        SELECT
-          name
-        FROM
-          pgmigrations
-        ORDER BY
-          id DESC
-        LIMIT
-          1
-      ;`);
-      expect(applied.rows).toEqual([{ name }]);
-      expect(await migrator.listPendingMigrations()).toEqual([]);
+        const applied = await database.query(`
+          SELECT
+            name
+          FROM
+            pgmigrations
+          ORDER BY
+            id DESC
+          LIMIT
+            1
+        ;`);
+        expect(applied.rows).toEqual([{ name }]);
+        expect(await migrator.listPendingMigrations()).toEqual([]);
+      } finally {
+        await fs.rm(path);
+      }
     });
 
     test("Com outra execução em andamento", async () => {

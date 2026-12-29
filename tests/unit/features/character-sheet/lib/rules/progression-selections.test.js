@@ -4,6 +4,7 @@ import {
   getSelectedPowers,
   getStartingGeneralPowers,
   getSpellChoicesForClass,
+  withCreationFeatureChoices,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 
 describe("features/character-sheet/lib/rules/progression-selections.js", () => {
@@ -175,6 +176,31 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
       expect(
         getSelectedKnownSpellIds({ arcanist: ["alarme"] }, levels),
       ).toEqual(["alarme", "luz", "caminhos-da-natureza"]);
+    });
+  });
+
+  describe(".withCreationFeatureChoices()", () => {
+    const levels = [
+      { classId: "trainer", featureChoices: { companion: { type: "beast" } } },
+      { classId: "warrior" },
+    ];
+
+    test("Com escolhas da criação, atualiza só o 1º nível", () => {
+      const companion = { type: "spirit" };
+
+      expect(
+        withCreationFeatureChoices(levels, "trainer", { companion }),
+      ).toEqual([
+        { classId: "trainer", featureChoices: { companion } },
+        levels[1],
+      ]);
+    });
+
+    test("Sem escolhas ou com outra classe, mantém o que estava salvo", () => {
+      expect(withCreationFeatureChoices(levels, "trainer", {})).toEqual(levels);
+      expect(
+        withCreationFeatureChoices(levels, "warrior", { companion: {} }),
+      ).toBe(levels);
     });
   });
 });

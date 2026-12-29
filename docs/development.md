@@ -339,8 +339,10 @@ Da rota `GET /api/v1/entertainment/mtg-adventure`, a integração testa só o li
 - `extractLoginCode(text)`: extrai o código de acesso do e-mail de login.
 - `extractUUID(emailText)`: extrai UUID do texto do e-mail.
 - `addFeaturesToUser(user, features)`: adiciona permissões para cenários privilegiados.
-- `createUserWithFeatures(features, userInputValues)`: cria um usuário ativado com as features informadas e devolve `{ user, session }`.
-- `createRole(features, { name })`: cria um perfil de acesso de teste.
+- `createUserWithFeatures(features, { level, can_edit_same_level, ...userInputValues })`: cria um usuário ativado com as features informadas e devolve `{ user, session }`. Sem `level`, a conta tem o perfil de acesso Usuário, de nível 1, e não altera outras contas: informe-o em quem vai alterar.
+- `createAdministrator()`: cria uma conta com o perfil de acesso Administrador geral e devolve `{ user, session }`.
+- `banUser(user)` e `suspendUser(user, timeoutUntil)`: banem e suspendem a conta, por um Administrador geral criado na hora.
+- `createRole(features, { name, level, can_edit_same_level })`: cria um perfil de acesso de teste, direto no banco e de nível 1 se não for informado.
 - `runDuringBan(userId, action)`: executa a ação enquanto a conta é banida, para testar operações simultâneas.
 - `createPocketCatalog()`: semeia no banco uma coleção de teste (`T1`, com 3 cartas) para os testes do Pokémon TCG Pocket, já que o servidor do Next.js não pode ter o `fetch` simulado.
 

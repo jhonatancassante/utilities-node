@@ -142,7 +142,11 @@ describe("GET /api/v1/admin/users", () => {
         "read:user:others",
       ]);
       const targetUser = await orchestrator.createUser();
-      await user.update(targetUser.username, { name: "Zefirina Quaresmeira" });
+      await user.update(
+        targetUser.username,
+        { name: "Zefirina Quaresmeira" },
+        { actorUserId: targetUser.id },
+      );
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users?search=quaresmeira`,

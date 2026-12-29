@@ -160,3 +160,13 @@
   border-bottom-color: var(--accent);
   color: var(--accent);
 }
+
+/* No celular as abas dividem a largura: com o espaço lateral do computador,
+   as quatro não cabem na tela. */
+@media (max-width: 600px) {
+  .methodTab {
+    flex: 1 1 0;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+}

@@ -8,6 +8,8 @@ import CraftSpecializationField from "@/features/character-sheet/components/Craf
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
+import ToggleList from "@/features/character-sheet/components/ToggleList";
+import { skillOptions } from "@/features/character-sheet/lib/creation-view.js";
 import { getSkillName } from "@/features/character-sheet/lib/labels.js";
 
 import SheetSection, {
@@ -17,7 +19,7 @@ import SheetSection, {
 import styles from "./index.module.css";
 
 function SkillPicker({ character }) {
-  const { draft, actions, view, getFieldErrors } = character;
+  const { draft, actions, view, validation, getFieldErrors } = character;
   const [usesSkillId, setUsesSkillId] = useState(null);
   const {
     classSkillRules,
@@ -27,6 +29,19 @@ function SkillPicker({ character }) {
     intelligenceCount,
     intelligenceOptions,
   } = view;
+  // Grupo obrigatório ainda sem escolha: se uma perícia dele já foi marcada nas
+  // adicionais, as outras ficam guardadas para o grupo.
+  const reservedSkillIds = (classSkillRules?.chooseGroups || []).flatMap(
+    (group, index) => {
+      if (draft.classSkillGroupSelections?.[index]) {
+        return [];
+      }
+
+      const chosen = group.find((id) => draft.classSkills.includes(id));
+
+      return chosen ? group.filter((id) => id !== chosen) : [];
+    },
+  );
 
   return (
     <SheetSection
@@ -66,6 +81,11 @@ function SkillPicker({ character }) {
           return (
             <FieldGroup
               key={index}
+              aria-describedby={
+                getFieldErrors("classSkillGroups").length
+                  ? "class-skill-groups-error"
+                  : undefined
+              }
               legend={<>Perícia obrigatória {index + 1} — escolha uma opção</>}
             >
               <div className={styles.radioGroup}>
@@ -98,7 +118,7 @@ function SkillPicker({ character }) {
           );
         })}
         <FieldError id="class-skill-groups-error">
-          {getFieldErrors("grupo obrigatório").join(" ")}
+          {getFieldErrors("classSkillGroups").join(" ")}
         </FieldError>
         <h3>
           Perícias adicionais da classe ({draft.classSkills.length}/
@@ -109,40 +129,21 @@ function SkillPicker({ character }) {
           source="classSkills"
 
           name="Perícias da classe"
+          error={getFieldErrors("classSkills").join(" ")}
+          errorId="class-skills-error"
           options={(classSkillRules?.chooseFrom || []).map((id) => ({
             id,
             name: getSkillName(id),
+            disabledReason: reservedSkillIds.includes(id)
+              ? "Fica para a perícia obrigatória, que ainda falta escolher."
+              : undefined,
           }))}
           selected={draft.classSkills}
-          disabledIds={[
-            ...getUnavailableSkillIds("classSkills"),
-            ...(classSkillRules?.chooseGroups || []).flatMap((group, index) => {
-              const groupSelection = draft.classSkillGroupSelections?.[index];
-
-              if (groupSelection) {
-                return [];
-              }
-
-              const selectedGroupSkill = group.find((id) =>
-                draft.classSkills.includes(id),
-              );
-
-              return selectedGroupSkill
-                ? group.filter((id) => id !== selectedGroupSkill)
-                : [];
-            }),
-          ]}
+          disabledIds={getUnavailableSkillIds("classSkills")}
           maxSelection={expectedClassSkills}
           onToggle={(id) => actions.changeArray("classSkills", id)}
           skillInfo
         />
-        <FieldError id="class-skills-error">
-          {getFieldErrors(
-            "perícia(s) entre as opções da classe",
-            "perícia(s) adicionais de inteligência",
-            "perícia(s) selecionada(s) mais de uma vez",
-          ).join(" ")}
-        </FieldError>
         <h3>
           Perícias adicionais por Inteligência (
           {draft.intelligenceSkills.length}/{intelligenceCount})
@@ -154,6 +155,8 @@ function SkillPicker({ character }) {
               source="intelligenceSkills"
 
               name="Perícias de Inteligência"
+              error={getFieldErrors("intelligenceSkills").join(" ")}
+              errorId="intelligence-skills-error"
               options={intelligenceOptions}
               selected={draft.intelligenceSkills}
               disabledIds={getUnavailableSkillIds("intelligenceSkills")}
@@ -161,9 +164,6 @@ function SkillPicker({ character }) {
               onToggle={(id) => actions.changeArray("intelligenceSkills", id)}
               skillInfo
             />
-            <FieldError id="intelligence-skills-error">
-              {getFieldErrors("inteligência concede").join(" ")}
-            </FieldError>
           </>
         ) : (
           <SheetHelper>
@@ -171,6 +171,28 @@ function SkillPicker({ character }) {
           </SheetHelper>
         )}
       </SheetSubSection>
+      {draft.classId === "rogue" && (
+        <SheetSubSection>
+          <h3>Especialista</h3>
+          <SheetHelper>
+            Escolha {Math.max(1, validation.attributes?.intelligence || 0)}{" "}
+            perícia(s) nas quais o personagem já seja treinado.
+          </SheetHelper>
+          <ToggleList
+            name="Perícias de Especialista"
+            error={getFieldErrors("specialist").join(" ")}
+            errorId="initial-specialist-error"
+            options={skillOptions
+              .filter(({ id }) => (validation.trainedSkills || []).includes(id))
+              .map(({ id, name }) => ({ id, name }))}
+            selected={draft.classFeatureChoices?.specialistSkillIds || []}
+            maxSelection={Math.max(1, validation.attributes?.intelligence || 0)}
+            onToggle={(id) =>
+              actions.toggleClassFeatureValue("specialistSkillIds", id)
+            }
+          />
+        </SheetSubSection>
+      )}
       {usesSkillId && (
         <SkillUsesModal
           skillId={usesSkillId}

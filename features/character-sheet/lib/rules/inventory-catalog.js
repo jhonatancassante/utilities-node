@@ -24,6 +24,31 @@ export const inventoryOptions = [
   })),
 ].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
+export function describeArmor({ defenseBonus, armorPenalty }) {
+  return `Defesa +${defenseBonus}, penalidade ${armorPenalty}`;
+}
+
+// Opções das listas de equipamento inicial, com o que importa para comparar.
+export function toWeaponOption({ id, name, source, damage, spaces }) {
+  return {
+    id,
+    name,
+    source,
+    description: `${damage || "sem dano"}, ${spaces} espaço(s)`,
+  };
+}
+
+export function toArmorOption(armor) {
+  const { id, name, category, source, spaces } = armor;
+
+  return {
+    id,
+    name: category === "heavy" ? `${name} (armadura pesada)` : name,
+    source,
+    description: `${describeArmor(armor)}, ${spaces} espaço(s)`,
+  };
+}
+
 export function getWeaponOptions(label) {
   const normalized = label.toLocaleLowerCase("pt-BR");
   let proficiency;

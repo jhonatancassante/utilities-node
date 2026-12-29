@@ -44,7 +44,7 @@ O que existe hoje:
 - Criador de personagens de Tormenta20 em `/entertainment/character-sheet`: criação passo a passo, evolução de níveis, exportação e importação em JSON, PDF resumido e completo, e personagens salvos na conta (até 10). Consulte o [guia do criador de personagens](docs/character-creator.md), inclusive a situação de licença.
 - Entretenimento em `/entertainment`: Criador de Aventuras de Magic (`/entertainment/mtg-adventure-creator`, com cartas da Scryfall) e Coleção do Pokémon TCG Pocket (`/entertainment/pokemon-pocket`, exige login e `read:pocket_collection`), com catálogo lido do PocketDecks. Também há o Criador de Personagens de Tormenta20 (`/entertainment/character-sheet`), descrito no [guia próprio](docs/character-creator.md).
 - Cadastro, ativação, login em dois fatores (código por e-mail), recuperação de senha (`/login/recover`) e perfil (`/profile`, com foto).
-- Painel administrativo em `/admin`: usuários (dados, perfil de acesso, features avulsas, banimento e suspensão), perfis de acesso (conjuntos de features dados de uma vez), migrations, auditoria, valores venais, imóveis (com importação em lotes), cargos, uso do site e atalho para o status do sistema.
+- Painel administrativo em `/admin`: usuários (dados, perfil de acesso, features avulsas, banimento e suspensão), perfis de acesso com níveis (conjuntos de features dados de uma vez), migrations, auditoria, valores venais, imóveis (com importação em lotes), cargos, uso do site e atalho para o status do sistema.
 - Página `/official-gazette/edition-0012026`, com visualização no navegador e opção para baixar a edição 001/2026 do Diário Oficial. A página utiliza `noindex, nofollow`.
 - Página `/status`, com painel de monitoramento do banco de dados e atualização automática a cada 5 segundos.
 - `GET /api/v1/status`: consulta a saúde do banco. A versão do PostgreSQL só é incluída para usuários com a feature `read:status:all`.
@@ -59,7 +59,7 @@ O que existe hoje:
 - `GET /api/v1/user`: consulta os dados do usuário autenticado e renova a sessão.
 - Ambiente local com PostgreSQL e Mailcatcher em Docker, testes de integração, lint, hooks de commit, verificação de segredos e GitHub Actions.
 
-O sistema de autorização é baseado em _features_, dadas uma a uma ou em conjunto, por um perfil de acesso. O cadastro começa com permissões limitadas; após a ativação, o usuário recebe as permissões padrão de uma conta ativa. Recursos administrativos, como migrations, exigem permissões adicionais. O catálogo de features fica no banco (`features`) e muda só por migration. Consulte [Autenticação e autorização](docs/authentication.md).
+O sistema de autorização é baseado em _features_, dadas uma a uma ou em conjunto, por um perfil de acesso. O nível do perfil diz em quem a pessoa pode mexer: ninguém altera uma conta de nível igual ou maior, nem dá uma feature que não tem. O cadastro começa com permissões limitadas; após a ativação, o usuário recebe as permissões padrão de uma conta ativa. Recursos administrativos, como migrations, exigem permissões adicionais. O catálogo de features fica no banco (`features`) e muda só por migration. Consulte [Autenticação e autorização](docs/authentication.md).
 
 ## Tecnologias
 
@@ -234,7 +234,7 @@ Todos os endpoints usam o prefixo `/api/v1`.
 | `GET`                            | `/admin/users`                                                                         | Lista e pesquisa contas; exige `read:user:others`                                                                       |
 | `GET`, `PATCH`                   | `/admin/users/{username}`                                                              | Consulta (`read:user:others`) e altera (`update:user:others`, `update:user:features` e/ou `update:user:role`) uma conta |
 | `GET`                            | `/admin/users/positions`                                                               | Nomes dos cargos para o editor de usuários; exige `update:user:others`                                                  |
-| `GET`, `POST`, `DELETE`          | `/admin/users/{username}/timeout`                                                      | Verifica se a conta pode ser suspensa (`read:user:others`), suspende e libera (`update:user:status`)                    |
+| `POST`, `DELETE`                 | `/admin/users/{username}/timeout`                                                      | Suspende e libera (`update:user:status`)                                                                                |
 | `GET`                            | `/admin/usage`                                                                         | Detalhamento de uso; exige `read:usage`                                                                                 |
 | `GET`                            | `/admin/audit/banned`                                                                  | Consulta banimentos; exige `read:audit`                                                                                 |
 | `GET`                            | `/admin/audit/migrations`                                                              | Consulta migrations aplicadas; exige `read:audit`                                                                       |

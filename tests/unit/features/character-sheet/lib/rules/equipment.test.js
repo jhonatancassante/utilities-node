@@ -304,9 +304,15 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com armadura e escudo inexistentes", () => {
-      expect(load({ armorId: "nada", shieldId: "nada" }).errors).toEqual([
-        "A armadura selecionada não existe no catálogo.",
-        "O escudo selecionado não existe no catálogo.",
+      expect(load({ armorId: "nada", shieldId: "nada" }).issues).toEqual([
+        {
+          field: "armor",
+          message: "A armadura selecionada não existe no catálogo.",
+        },
+        {
+          field: "shield",
+          message: "O escudo selecionado não existe no catálogo.",
+        },
       ]);
     });
 

@@ -142,3 +142,18 @@ export function getSelectedPowers(levels, startingGeneralPowers = []) {
     },
   );
 }
+
+// Leva ao 1º nível da evolução as escolhas de classe feitas na criação.
+export function withCreationFeatureChoices(levels, classId, featureChoices) {
+  const [first, ...rest] = levels;
+
+  return first?.classId === classId
+    ? [
+        {
+          ...first,
+          featureChoices: { ...first.featureChoices, ...featureChoices },
+        },
+        ...rest,
+      ]
+    : levels;
+}

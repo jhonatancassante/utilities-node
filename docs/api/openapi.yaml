@@ -393,7 +393,7 @@ paths:
       tags: [Admin]
       operationId: updateAdminUser
       summary: Atualiza dados e permissões de um usuário
-      description: Alterações de name, username, email, password, position e profile_photo exigem update:user:others; alterações de features exigem update:user:features; alterações de role_id exigem update:user:role. Requisições que misturam os grupos exigem todas as features correspondentes. Permite alterar qualquer conta, inclusive a própria conta do administrador; nela, email e password exigem current_password. A lista de features enviada substitui as avulsas (standalone_features), só aceita valores do catálogo e não pode acrescentar nem retirar uma feature dada pelo perfil de acesso.
+      description: Alterações de name, username, email, password, position e profile_photo exigem update:user:others; alterações de features exigem update:user:features; alterações de role_id exigem update:user:role. Requisições que misturam os grupos exigem todas as features correspondentes. Permite alterar a própria conta e as de nível menor (403 nas demais); com can_edit_same_level, também name, username, password e profile_photo das de mesmo nível. Só se dá perfil de acesso de nível menor e features que quem pede tem. Na própria conta, email e password exigem current_password. A lista de features enviada substitui as avulsas (standalone_features), só aceita valores do catálogo e não pode acrescentar nem retirar uma feature dada pelo perfil de acesso.
       x-required-feature: update:user:others (dados gerais) / update:user:features (features) / update:user:role (role_id)
       security:
         - SessionCookie: []
@@ -457,8 +457,6 @@ paths:
           $ref: "#/components/responses/UserNotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
-        "409":
-          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
         "503":
@@ -494,43 +492,11 @@ paths:
   /api/v1/admin/users/{username}/timeout:
     parameters:
       - $ref: "#/components/parameters/Username"
-    get:
-      tags: [Admin]
-      operationId: checkAdminUserStatusChange
-      summary: Verifica se uma conta pode ser banida ou suspensa
-      description: Exige read:user:others. Não altera nada. Responde 409 para o último Administrador geral.
-      x-required-feature: read:user:others
-      security:
-        - SessionCookie: []
-      responses:
-        "200":
-          description: A conta pode ser banida ou suspensa.
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [allowed]
-                properties:
-                  allowed: { type: boolean, const: true }
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/UserNotFound"
-        "405":
-          $ref: "#/components/responses/MethodNotAllowed"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "500":
-          $ref: "#/components/responses/InternalServerError"
-        "503":
-          $ref: "#/components/responses/ServiceUnavailable"
     post:
       tags: [Admin]
       operationId: applyAdminUserTimeout
       summary: Aplica suspensão temporária a uma conta
-      description: Exige sessão válida e update:user:status. Recebe timeout_until como data/hora ISO 8601 futura. Não permite suspender a própria conta nem uma conta banida. Encerra as sessões existentes e bloqueia login, renovação e uso de sessões até o prazo. A liberação é automática, mas exige novo login.
+      description: Exige sessão válida e update:user:status. Recebe timeout_until como data/hora ISO 8601 futura. Não permite suspender a própria conta, uma conta banida nem uma de nível igual ou maior. Encerra as sessões existentes e bloqueia login, renovação e uso de sessões até o prazo. A liberação é automática, mas exige novo login.
       x-required-feature: update:user:status
       security:
         - SessionCookie: []
@@ -563,8 +529,6 @@ paths:
           $ref: "#/components/responses/UserNotFound"
         "405":
           $ref: "#/components/responses/MethodNotAllowed"
-        "409":
-          $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
         "500":
@@ -1610,7 +1574,7 @@ paths:
       operationId: updateRole
       summary: Atualiza um perfil de acesso
       description: |
-        Exige update:role. A mudança vale para todas as contas com o perfil de acesso. Os perfis do sistema (Administrador geral e Usuário) não podem ser alterados (400).
+        Exige update:role e um nível maior que o do perfil, antes e depois da mudança. A mudança vale para todas as contas com o perfil de acesso. Os perfis do sistema (Administrador geral e Usuário) não podem ser alterados (400).
       x-required-feature: update:role
       security:
         - SessionCookie: []
@@ -1649,7 +1613,7 @@ paths:
       operationId: deleteRole
       summary: Exclui um perfil de acesso
       description: |
-        Exige delete:role. As contas com o perfil de acesso ficam sem ele e mantêm as features avulsas. Os perfis do sistema (Administrador geral e Usuário) não podem ser excluídos (400).
+        Exige delete:role e um nível maior que o do perfil. As contas com o perfil de acesso ficam sem ele e mantêm as features avulsas. Os perfis do sistema (Administrador geral e Usuário) não podem ser excluídos (400).
       x-required-feature: delete:role
       security:
         - SessionCookie: []
@@ -3548,6 +3512,8 @@ components:
                 features:
                   type: array
                   items: { type: string }
+                level: { type: integer, minimum: 1, maximum: 100 }
+                can_edit_same_level: { type: boolean }
             banned_at:
               type: [string, "null"]
               format: date-time
@@ -3625,6 +3591,14 @@ components:
         features:
           type: array
           items: { type: string }
+        level:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Só se mexe em contas e perfis de acesso de nível menor. O 100 é do Administrador geral.
+        can_edit_same_level:
+          type: boolean
+          description: Libera nome, username, foto e senha de contas do mesmo nível.
         users_count:
           type: integer
           description: Quantidade de contas com o perfil de acesso; só na listagem.
@@ -3633,14 +3607,22 @@ components:
     RoleInput:
       type: object
       additionalProperties: false
-      description: No POST, todos os campos são obrigatórios; no PATCH, apenas os campos enviados são alterados.
+      description: No POST, só can_edit_same_level é opcional; no PATCH, apenas os campos enviados são alterados.
       properties:
         name: { type: string, minLength: 1, maxLength: 50 }
         description: { type: string, minLength: 1 }
         features:
           type: array
-          description: Nomes de features ativas do catálogo; pode ser vazia.
+          description: Nomes de features ativas do catálogo, que quem pede também tenha; pode ser vazia.
           items: { type: string }
+        level:
+          type: integer
+          minimum: 1
+          maximum: 99
+          description: Menor que o de quem pede.
+        can_edit_same_level:
+          type: boolean
+          description: Libera nome, username, foto e senha de contas do mesmo nível. O padrão é false.
     Position:
       type: object
       properties:

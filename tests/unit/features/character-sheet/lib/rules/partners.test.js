@@ -5,6 +5,7 @@ import {
   getPartnerLimit,
   getPowerPartnerBonuses,
   getSacredMountLevel,
+  hasPartners,
   isPartnerRequirementMet,
   parseAlikunhaChoice,
   resolvePartnerEntries,
@@ -52,6 +53,35 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
       });
       expect(parseAlikunhaChoice("air:guardiao")).toBeNull();
       expect(parseAlikunhaChoice(undefined)).toBeNull();
+    });
+  });
+
+  describe(".hasPartners()", () => {
+    test("Sem parceiro nem quem o conceda", () => {
+      expect(hasPartners()).toBe(false);
+      expect(
+        hasPartners({ classId: "warrior", originId: "acolyte", partners: [] }),
+      ).toBe(false);
+    });
+
+    test("Com cada forma de ter ou receber parceiro", () => {
+      const originId = "animal-friend";
+
+      expect(hasPartners({ partners: [{ id: "cavalo" }] })).toBe(true);
+      expect(hasPartners({ classId: "trainer" })).toBe(true);
+      expect(hasPartners({ originId: "andarilho-ubaneri" })).toBe(true);
+      expect(hasPartners({ originId, originPowers: [] })).toBe(false);
+      expect(hasPartners({ originId, originPowers: ["special-friend"] })).toBe(
+        true,
+      );
+      expect(
+        hasPartners({
+          partnerEntries: getGrantedPartnerEntries({
+            deityPowers: ["companheiro-celeste"],
+          }),
+        }),
+      ).toBe(true);
+      expect(hasPartners({ partnerEntries: [{ id: "cavalo" }] })).toBe(false);
     });
   });
 

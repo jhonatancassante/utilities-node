@@ -58,15 +58,17 @@ describe("DELETE /api/v1/admin/users/[username]/photo", () => {
 
   describe("Usuário privilegiado", () => {
     test("Removendo a foto de outro usuário", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:others",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:others"],
+        { level: 10 },
+      );
       const targetUser = await orchestrator.createUser();
       // Sem publicId não há imagem para apagar no Cloudinary.
-      await user.setProfilePhoto(targetUser.id, {
-        url: "https://example.com/foto.png",
-        publicId: null,
-      });
+      await user.setProfilePhoto(
+        targetUser.id,
+        { url: "https://example.com/foto.png", publicId: null },
+        { actorUserId: targetUser.id },
+      );
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}/photo`,
@@ -125,5 +127,68 @@ describe("DELETE /api/v1/admin/users/[username]/photo", () => {
         status_code: 404,
       });
     });
+
+    test("Removendo a foto de uma conta do mesmo nível, com essa edição liberada", async () => {
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:others"],
+        { level: 10, can_edit_same_level: true },
+      );
+      const { user: targetUser } = await orchestrator.createUserWithFeatures(
+        [],
+        { level: 10 },
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/photo`,
+        {
+          method: "DELETE",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(200);
+    });
+
+    test.each([
+      ["igual", { level: 10 }],
+      ["superior", { level: 9, can_edit_same_level: true }],
+    ])(
+      "Removendo a foto de uma conta de nível %s",
+      async (_situation, actorRole) => {
+        const { session } = await orchestrator.createUserWithFeatures(
+          ["update:user:others"],
+          actorRole,
+        );
+        const { user: targetUser } = await orchestrator.createUserWithFeatures(
+          [],
+          { level: 10 },
+        );
+        await user.setProfilePhoto(
+          targetUser.id,
+          { url: "https://example.com/foto.png", publicId: null },
+          { actorUserId: targetUser.id },
+        );
+
+        const response = await fetch(
+          `${orchestrator.API_URL}/admin/users/${targetUser.username}/photo`,
+          {
+            method: "DELETE",
+            headers: { Cookie: `session_id=${session.token}` },
+          },
+        );
+        expect(response.status).toBe(403);
+
+        expect(await response.json()).toEqual({
+          name: "ForbiddenError",
+          message:
+            "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",
+          action:
+            "Peça a alteração a alguém com um perfil de acesso de nível maior.",
+          status_code: 403,
+        });
+        expect((await user.findOneById(targetUser.id)).profile_photo_url).toBe(
+          "https://example.com/foto.png",
+        );
+      },
+    );
   });
 });

@@ -13,7 +13,8 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import { ClassChoiceFields } from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
-function ArcanistLevelChoices({ progress, level }) {
+// `hidePath` tira o caminho, que na criação tem campo próprio.
+function ArcanistLevelChoices({ progress, level, hidePath = false }) {
   const {
     allSelectedKnownSpellIds,
     progression,
@@ -25,7 +26,7 @@ function ArcanistLevelChoices({ progress, level }) {
 
   return (
     <>
-      {classId === "arcanist" && classLevel === 1 && (
+      {!hidePath && classId === "arcanist" && classLevel === 1 && (
         <SelectField
           label="Caminho do Arcanista"
           compact

@@ -35,7 +35,9 @@ async function getHandler(request, response) {
 
 async function postHandler(request, response) {
   const userTryingToPost = request.context.user;
-  const newRole = await role.create(request.body);
+  const newRole = await role.create(request.body, {
+    actorUserId: userTryingToPost.id,
+  });
 
   const secureOutputValues = authorization.filterOutput(
     userTryingToPost,

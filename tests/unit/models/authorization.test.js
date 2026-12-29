@@ -1,5 +1,5 @@
 import { InternalServerError } from "@/infra/errors.js";
-import authorization from "@/models/authorization.js";
+import authorization, { findMissingFeatures } from "@/models/authorization.js";
 
 describe("models/authorization.js", () => {
   describe(".can()", () => {
@@ -325,6 +325,22 @@ describe("models/authorization.js", () => {
           internal: "não deve sair",
         }),
       ).toEqual({ cards: [{ id: "c1", name: "Ilha" }] });
+    });
+  });
+
+  describe(".findMissingFeatures()", () => {
+    // O perfil Administrador geral tem todas as features. A exceção é para o dia
+    // em que uma migration esquecer de incluir a nova.
+    test("Com feature que o Administrador geral ainda não recebeu", () => {
+      const names = ["create:session", "create:something"];
+      const features = ["create:session"];
+
+      expect(
+        findMissingFeatures({ features, role: { level: 99 } }, names),
+      ).toEqual(["create:something"]);
+      expect(
+        findMissingFeatures({ features, role: { level: 100 } }, names),
+      ).toEqual([]);
     });
   });
 

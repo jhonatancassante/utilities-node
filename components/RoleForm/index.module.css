@@ -22,3 +22,15 @@
 .description[aria-invalid="true"] {
   border-color: var(--danger);
 }
+
+.level {
+  margin-top: 14px;
+}
+
+.sameLevelHint {
+  display: block;
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+}

@@ -48,6 +48,21 @@ describe("models/user.js", () => {
     });
   });
 
+  describe(".setTimeoutStatus()", () => {
+    test("Sem informar quem suspende, não suspende a conta", async () => {
+      const account = await orchestrator.createUser();
+
+      await expect(
+        user.setTimeoutStatus(
+          account.username,
+          new Date(Date.now() + 60000).toISOString(),
+        ),
+      ).rejects.toMatchObject({ name: "NotFoundError" });
+
+      expect((await user.findOneById(account.id)).timeout_until).toBeNull();
+    });
+  });
+
   describe(".update()", () => {
     test("Com outro campo alterado ao mesmo tempo, mantém as duas alterações", async () => {
       const account = await orchestrator.createUser();
@@ -67,7 +82,11 @@ describe("models/user.js", () => {
           values: [account.id, newEmail],
         });
         // Já leu o e-mail antigo e espera a conta ser liberada para gravar.
-        nameUpdate = user.update(account.username, { name: "Outro Nome" });
+        nameUpdate = user.update(
+          account.username,
+          { name: "Outro Nome" },
+          { actorUserId: account.id },
+        );
         await setTimeout(200);
       });
       await nameUpdate;

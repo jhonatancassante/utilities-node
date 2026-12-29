@@ -5,6 +5,7 @@ import { useId, useMemo, useState } from "react";
 import Button from "@/components/Button";
 import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
 import CheckboxField from "@/components/CheckboxField";
+import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
@@ -23,6 +24,7 @@ import {
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import {
   ALIKUNHA_ELEMENTS,
+  ALIKUNHA_ERROR,
   getOriginPartnerGrant,
   getPartnerLimit,
   getEntrySkillChoice,
@@ -30,6 +32,7 @@ import {
   PARTNER_VETERAN_LEVEL,
   resolvePartnerEntries,
   SACRED_MOUNT_MINIMUM_LEVEL,
+  validatePartners,
 } from "@/features/character-sheet/lib/rules/partners.js";
 
 import styles from "./index.module.css";
@@ -74,6 +77,7 @@ function PartnerPicker({
   grantedEntries = [],
   grantedPartners = {},
   onGrantedChange,
+  errors = [],
 }) {
   const { enabledSources } = useSourceFilter();
   const [adding, setAdding] = useState(false);
@@ -86,6 +90,18 @@ function PartnerPicker({
     [draft.originPartners],
   );
   const grant = getOriginPartnerGrant(draft.originId);
+  // Cada erro fica no parceiro que o causou; o resto (limite, repetidos) vai no
+  // quadro de parceiros.
+  const getEntryErrors = (entry) =>
+    errors.length === 0
+      ? []
+      : validatePartners({
+          entries: [entry],
+          characterLevel: level,
+          divineStatus: draft.divineStatus || 0,
+          deityId: draft.deityId || null,
+          classLevels,
+        }).filter((error) => errors.includes(error));
   const resolved = resolvePartnerEntries({
     partners: entries,
     originId: draft.originId,
@@ -106,6 +122,12 @@ function PartnerPicker({
     }))
     .filter(({ entry }) => isShown(entry.id));
   const grantedShown = grantedEntries.filter((entry) => isShown(entry.id));
+  const entryErrors = [...resolved, ...grantedEntries].flatMap(getEntryErrors);
+  const listErrors = isMount
+    ? []
+    : errors.filter(
+        (error) => error !== ALIKUNHA_ERROR && !entryErrors.includes(error),
+      );
   const originEntry = resolved.find((entry) => entry.fromOrigin);
   const showOriginEntry = Boolean(originEntry) && isShown(originEntry.id);
 
@@ -177,6 +199,8 @@ function PartnerPicker({
         update(index, next);
       }
     };
+    const entryError = getEntryErrors(entry).join(" ");
+    const errorId = `${helpId}-${entry.id}`;
     // Sobras de um nível maior (parceiro que voltou a exigir menos perícias)
     // não aparecem nem voltam a ser gravadas.
     const skillsChosen = (entry.skills || []).slice(0, choice?.count ?? 0);
@@ -185,6 +209,11 @@ function PartnerPicker({
       <div
         key={`${entry.id}-${entry.fromGrant || entry.fromOrigin || "escolha"}`}
         className={styles.item}
+        {...(entryError && {
+          role: "group",
+          "aria-label": partner.name,
+          "aria-describedby": errorId,
+        })}
       >
         <div className={styles.header}>
           <strong>{partner.name}</strong>
@@ -313,6 +342,7 @@ function PartnerPicker({
             Não conta no limite de parceiros.
           </p>
         )}
+        <FieldError id={errorId}>{entryError}</FieldError>
       </div>
     );
   }
@@ -352,6 +382,8 @@ function PartnerPicker({
       {grant?.alikunha && !isMount && (
         <SelectField
           label="Alikunhá (parceiro da origem)"
+          errorId={`${helpId}-alikunha`}
+          error={errors.find((error) => error === ALIKUNHA_ERROR)}
           value={originPartners.alikunha?.choice || ""}
           onChange={(event) =>
             updateOrigin({
@@ -389,6 +421,7 @@ function PartnerPicker({
         {grantedShown.map((entry) => renderCard({ entry, index: -1 }))}
         {shown.map(renderCard)}
       </div>
+      <FieldError>{listErrors.join(" ")}</FieldError>
 
       {options.length > 0 && (
         <Button

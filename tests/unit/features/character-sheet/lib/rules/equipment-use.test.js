@@ -219,7 +219,14 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
       });
 
       expect(result.handsUsed).toBe(3);
-      expect(result.errors[0]).toContain("3 mãos");
+      expect(result.issues).toEqual([
+        {
+          field: "hands",
+          message:
+            "Montante (2 mãos) e Escudo leve (1 mão) ocupam 3 mãos; o limite é 2. Guarde um deles para continuar.",
+        },
+      ]);
+      expect(result.errors).toEqual([result.issues[0].message]);
     });
 
     test("Com item que impõe penalidade de armadura", () => {

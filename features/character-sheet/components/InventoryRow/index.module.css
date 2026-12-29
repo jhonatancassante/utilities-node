@@ -4,7 +4,7 @@
   min-width: 0;
 }
 
-.itemDetails small {
+.itemDetails small:not([role="alert"]) {
   color: var(--text-secondary);
   font-size: var(--fs-13);
 }

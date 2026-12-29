@@ -62,7 +62,7 @@ function RaceClassOriginSection({ character }) {
           name="Raça"
           allowEmpty={false}
           errorId="race-selection-error"
-          error={getFieldErrors("escolha uma raça").join(" ")}
+          error={getFieldErrors("race").join(" ")}
           options={raceOptions}
           selected={draft.raceId}
           onChange={actions.changeRace}
@@ -70,6 +70,8 @@ function RaceClassOriginSection({ character }) {
         <PowerChoiceList
           label="Classe"
           name="Classe"
+          errorId="class-selection-error"
+          error={getFieldErrors("class").join(" ")}
           allowEmpty={false}
           options={classOptions}
           selected={draft.classId}
@@ -81,7 +83,7 @@ function RaceClassOriginSection({ character }) {
               label="Origem"
               name="Origem"
               errorId="origin-selection-error"
-              error={getFieldErrors("escolha uma origem").join(" ")}
+              error={getFieldErrors("origin").join(" ")}
               emptyLabel="Selecione uma origem"
               allowEmpty={false}
               options={originOptions}
@@ -93,7 +95,7 @@ function RaceClassOriginSection({ character }) {
           <SelectField
             label="Caminho do Arcanista"
             errorId="arcanist-path-error"
-            error={getFieldErrors("caminho").join(" ")}
+            error={getFieldErrors("classPath").join(" ")}
             value={draft.classChoices.magicPath || ""}
             onChange={(event) =>
               actions.setNested("classChoices", "magicPath", event.target.value)

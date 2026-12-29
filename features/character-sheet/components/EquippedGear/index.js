@@ -3,12 +3,9 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.js";
 import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { describeArmor } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 
 import { InventoryGrid } from "@/features/character-sheet/components/InventorySection";
-
-function describe(armor) {
-  return `${armor.name} — Defesa +${armor.defenseBonus}, penalidade ${armor.armorPenalty}`;
-}
 
 function toMaterialOptions(piece) {
   if (!piece || piece.specific) {
@@ -29,13 +26,13 @@ function toMaterialOptions(piece) {
 function toGearOptions(list) {
   return list.map((armor) => ({
     id: armor.id,
-    name: describe(armor),
+    name: `${armor.name} — ${describeArmor(armor)}`,
     source: armor.source,
   }));
 }
 
 // Armadura vestida e escudo equipado: só aparece o que está na lista de itens.
-function EquippedGear({ equipment, onChange }) {
+function EquippedGear({ equipment, onChange, armorError, shieldError }) {
   const listedIds = new Set(
     equipment.items.filter(({ type }) => type === "armor").map(({ id }) => id),
   );
@@ -76,6 +73,8 @@ function EquippedGear({ equipment, onChange }) {
         emptyLabel="Nenhuma"
         options={toGearOptions(available(false, equipment.armorId))}
         selected={equipment.armorId}
+        errorId="equipped-armor-error"
+        error={armorError}
         onChange={(value) =>
           onChange({
             armorId: value,
@@ -110,6 +109,8 @@ function EquippedGear({ equipment, onChange }) {
         emptyLabel="Nenhum"
         options={toGearOptions(available(true, equipment.shieldId))}
         selected={equipment.shieldId}
+        errorId="equipped-shield-error"
+        error={shieldError}
         onChange={(value) =>
           onChange({
             shieldId: value,

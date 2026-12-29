@@ -590,6 +590,25 @@ export const down = false;
 
 ### Migrations
 
+**Toda migration nasce do comando do `package.json`.** É obrigatório, sem exceção:
+
+```bash
+npm run migrations:create -- add-color-to-notes
+```
+
+O comando põe na frente do nome a data e a hora em que ele rodou, até o milissegundo (`1798401755258_add-color-to-notes.js`). Esse número é o timestamp, e é ele que decide a ordem em que as migrations rodam.
+
+- **Nunca crie o arquivo à mão, copie outra migration nem mude o número.** Depois do comando, só o conteúdo do arquivo muda. Errou o nome antes de aplicar? Apague o arquivo e rode o comando de novo.
+- **Uma migration por comando.** Precisa de três? Rode três vezes, na ordem em que elas devem ser aplicadas.
+
+| Nome                               | Por que está errado                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `0001_create-notes.js`             | Não é data: fica antes de todas as outras, até das que já foram aplicadas |
+| `1798243200000_create-notes.js`    | Milissegundos zerados: a data foi digitada, não veio do comando           |
+| `1798401755259_create-comments.js` | Cópia da anterior com mais 1: duas pessoas podem chegar ao mesmo número   |
+
+Uma migration com número menor que o da última aplicada é recusada, e **nenhuma** pendente roda. Depois de publicada, não dá para consertar: o nome fica gravado no banco. Algumas antigas têm o número digitado à mão e ficam como estão. `tests/unit/infra/migrations.test.js` confere os nomes das criadas depois delas.
+
 - **Toda migration termina com `export const down = false;`.** Não existe desfazer: para reverter algo, crie uma migration nova que faça o contrário.
 - **Migration já aplicada nunca se altera nem se renomeia**, nem para formatar: crie outra. As antigas com nome em português ou SQL fora do formato ficam como estão.
 - O SQL dentro de `pgm.sql` segue a [seção 6](#6-formato-do-sql).
@@ -884,6 +903,8 @@ npm install --save-exact package-name
 - O catálogo de features fica no banco e só muda por migration. Features que ninguém precisa dar ou tirar ficam ocultas (`is_visible: false`).
 - Quem edita precisa ver: uma seção do painel lista em `requiredFeatures` tudo o que dá acesso a ela, sem exigir uma `read:*` separada só para abrir a tela.
 - O site nunca fica sem um Administrador geral ativo. [Como funciona](authentication.md#perfis-do-sistema).
+- **A feature diz o que a pessoa faz; o nível do perfil de acesso diz em quem.** Toda operação de uma conta sobre outra chama `authorization.assertCanUpdateUser`, dentro da transação e com as duas contas relidas por `lockActorAndTarget`. Toda operação que dá features chama `authorization.assertCanGrantFeatures`. [As regras](authentication.md#níveis).
+- Em função de model que altera outra conta, `actorUserId` é obrigatório: sem saber quem pede, não há como conferir o nível.
 
 ## 14. Erros
 

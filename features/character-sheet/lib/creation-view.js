@@ -22,6 +22,7 @@ import {
 import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.js";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
@@ -119,7 +120,7 @@ export function buildCreationView({
   const deityPowerCount = getRequiredGrantedPowerCount({
     deity: selectedDeity,
     hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
-      draft.classId,
+      getDevotionClassId(draft.classId, classes),
     ),
     fundamentalist: draft.fundamentalist,
   });

@@ -20,7 +20,9 @@ import RaceSection from "@/features/character-sheet/components/RaceSection";
 import SourceFilter from "@/features/character-sheet/components/SourceFilter";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
+import { hasPartners } from "@/features/character-sheet/lib/rules/partners.js";
 import {
+  CREATION_STEPS,
   getCreationSteps,
   canAdvanceFrom,
   groupErrorsByStep,
@@ -30,10 +32,23 @@ import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.
 
 import styles from "./index.module.css";
 
+const MONEY_ERROR = "Role os 4d6 do dinheiro inicial para continuar.";
+
 function PartnersStep({ character, creationLevel }) {
-  const { draft, actions } = character;
-  const classLevels = character.progression?.classLevels || {};
-  const level = creationLevel;
+  const { draft, actions, progressionSummary, getFieldErrors } = character;
+  const shared = {
+    draft,
+    level: creationLevel,
+    classLevels: character.progression?.classLevels || {},
+    onChange: (next) => actions.set("partners", next),
+    onOriginChange: (next) => actions.set("originPartners", next),
+    grantedEntries: (progressionSummary?.partnerEntries || []).filter(
+      (entry) => entry.fromGrant,
+    ),
+    grantedPartners: draft.grantedPartners || {},
+    onGrantedChange: (next) => actions.set("grantedPartners", next),
+    errors: getFieldErrors("partners"),
+  };
 
   return (
     <>
@@ -41,27 +56,13 @@ function PartnersStep({ character, creationLevel }) {
         title="Parceiros"
         description="Aliados que auxiliam o personagem com bônus (Tormenta20, p. 260). Passo opcional: dá para pular e voltar depois."
       >
-        <PartnerPicker
-          draft={draft}
-          level={level}
-          kind="partner"
-          classLevels={classLevels}
-          onChange={(next) => actions.set("partners", next)}
-          onOriginChange={(next) => actions.set("originPartners", next)}
-        />
+        <PartnerPicker {...shared} kind="partner" />
       </SheetSection>
       <SheetSection
         title="Montaria"
         description="Montarias são parceiros e contam no limite. Os bônus só entram na ficha enquanto estiver montado."
       >
-        <PartnerPicker
-          draft={draft}
-          level={level}
-          kind="mount"
-          classLevels={classLevels}
-          onChange={(next) => actions.set("partners", next)}
-          onOriginChange={(next) => actions.set("originPartners", next)}
-        />
+        <PartnerPicker {...shared} kind="mount" />
       </SheetSection>
     </>
   );
@@ -73,6 +74,7 @@ function StepContent({
   startLevel,
   creationLevel,
   editing,
+  moneyError,
   onStartLevelChange,
 }) {
   switch (stepId) {
@@ -131,6 +133,7 @@ function StepContent({
           character={character}
           level={creationLevel}
           editing={editing}
+          moneyError={moneyError}
         />
       );
     case "partners":
@@ -152,13 +155,10 @@ function CreationWizard({
   onCancel,
   onFinish,
 }) {
-  const {
-    validation,
-    progressionErrors,
-    initialSpellcastingValidation,
-    originEquipmentValid,
-  } = character;
-  const [stepIndex, setStepIndex] = useState(0);
+  const { progressionErrors } = character;
+  // Pelo id, e não pela posição: quando uma etapa surge ou some, a pessoa
+  // continua onde estava.
+  const [stepId, setStepId] = useState(CREATION_STEPS[0].id);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const stepperRef = useRef(null);
   const dialogRef = useRef(null);
@@ -167,7 +167,7 @@ function CreationWizard({
   // Ao trocar de etapa, o conteúdo volta ao topo em vez de manter a rolagem.
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
-  }, [stepIndex]);
+  }, [stepId]);
 
   // Escape pede a confirmação de descarte, como o botão "Cancelar".
   useDialogFocus(dialogRef, { onEscape: () => setConfirmingCancel(true) });
@@ -181,7 +181,7 @@ function CreationWizard({
       container.scrollLeft =
         current.offsetLeft - (container.clientWidth - current.offsetWidth) / 2;
     }
-  }, [stepIndex]);
+  }, [stepId]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -192,7 +192,6 @@ function CreationWizard({
     };
   }, []);
 
-  const errors = validation.errors;
   const creationLevel = getCreationLevel({
     startLevel,
     ageBracket: character.draft.ageBracket,
@@ -208,58 +207,50 @@ function CreationWizard({
       character.initialMoneyState?.level === 1 &&
       typeof character.initialMoneyState.value === "number"
     );
-  // Pendências que não vêm da validação textual: magias iniciais (etapa de
-  // classe) e equipamento da origem.
-  const forced = useMemo(
-    () => ({
-      basics: initialSpellcastingValidation.valid
-        ? []
-        : initialSpellcastingValidation.errors,
-      equipment: [
-        ...(originEquipmentValid
-          ? []
-          : ["Conclua as escolhas do equipamento inicial da origem."]),
-        ...(needsMoneyRoll
-          ? ["Role os 4d6 do dinheiro inicial para continuar."]
-          : []),
-      ],
-      partners: progressionErrors.filter((error) =>
-        /parceiro|montaria/i.test(error),
-      ),
-    }),
-    [
-      initialSpellcastingValidation,
-      originEquipmentValid,
-      needsMoneyRoll,
-      progressionErrors,
+  const issues = useMemo(
+    () => [
+      ...character.issues,
+      ...(needsMoneyRoll ? [{ field: "money", message: MONEY_ERROR }] : []),
     ],
+    [character.issues, needsMoneyRoll],
   );
-  const groups = useMemo(
-    () => groupErrorsByStep(errors, forced),
-    [errors, forced],
-  );
+  // Quem está na etapa continua nela ao remover o último parceiro.
+  const showPartners =
+    stepId === "partners" ||
+    hasPartners({
+      ...character.draft,
+      partnerEntries: character.progressionSummary?.partnerEntries,
+    });
   const steps = useMemo(
     () =>
       getCreationSteps(character.draft.raceId, {
         openRaces: Boolean(character.draft.openRaces),
         ageBracket: character.draft.ageBracket,
+        level: creationLevel,
+        showPartners,
       }),
     [
       character.draft.raceId,
       character.draft.openRaces,
       character.draft.ageBracket,
+      creationLevel,
+      showPartners,
     ],
   );
-  const step = steps[Math.min(stepIndex, steps.length - 1)];
+  const groups = groupErrorsByStep(issues, steps);
+  const stepIndex = Math.max(
+    0,
+    steps.findIndex(({ id }) => id === stepId),
+  );
+  const step = steps[stepIndex];
   const isLast = step.id === "review";
   const stepErrors = isLast
     ? [...new Set([...Object.values(groups).flat(), ...progressionErrors])]
     : groups[step.id];
   const canAdvance = canAdvanceFrom(
     stepIndex,
-    errors,
+    issues,
     progressionErrors,
-    forced,
     steps,
   );
 
@@ -271,14 +262,12 @@ function CreationWizard({
 
     return steps
       .slice(0, index)
-      .every((_, previous) =>
-        canAdvanceFrom(previous, errors, [], forced, steps),
-      );
+      .every((_, previous) => canAdvanceFrom(previous, issues, [], steps));
   }
 
   function goTo(index) {
     setConfirmingCancel(false);
-    setStepIndex(index);
+    setStepId(steps[index].id);
   }
 
   return (
@@ -299,8 +288,7 @@ function CreationWizard({
             {steps.map((candidate, index) => {
               const reachable = isReachable(index);
               const done =
-                index < stepIndex &&
-                canAdvanceFrom(index, errors, [], forced, steps);
+                index < stepIndex && canAdvanceFrom(index, issues, [], steps);
               const classNames = [styles.stepButton];
 
               if (index === stepIndex) {
@@ -356,6 +344,9 @@ function CreationWizard({
             character={character}
             startLevel={startLevel}
             creationLevel={creationLevel}
+            moneyError={
+              needsMoneyRoll && character.hasStarted ? MONEY_ERROR : ""
+            }
             editing={editing}
             onStartLevelChange={editing ? undefined : onStartLevelChange}
           />

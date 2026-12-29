@@ -1,5 +1,4 @@
 import Button from "@/components/Button";
-import FieldError from "@/components/FieldError";
 import HelpToggle from "@/components/HelpToggle";
 import { attributeValues } from "@/features/character-sheet/lib/creation-view.js";
 import {
@@ -52,7 +51,12 @@ function AttributeSection({ character }) {
   const method = draft.attributeMethod || "point-buy";
 
   return (
-    <SheetSection title="Atributos" description={METHOD_DESCRIPTIONS[method]}>
+    <SheetSection
+      title="Atributos"
+      error={getFieldErrors("attributes").join(" ")}
+      errorId="attributes-error"
+      description={METHOD_DESCRIPTIONS[method]}
+    >
       <div
         className={styles.methodTabs}
         role="tablist"
@@ -252,17 +256,6 @@ function AttributeSection({ character }) {
           );
         })}
       </div>
-      <FieldError id="attributes-error">
-        {getFieldErrors("pontos disponíveis", "distribuição", "atributo")
-          .filter(
-            (error) =>
-              !error.toLocaleLowerCase("pt-BR").includes("bônus racial") &&
-              !error
-                .toLocaleLowerCase("pt-BR")
-                .includes("atributos escolhidos"),
-          )
-          .join(" ")}
-      </FieldError>
       <SheetHelper>
         Os modificadores raciais e as escolhas flexíveis são aplicados
         automaticamente após a distribuição.

@@ -3,12 +3,13 @@
 import { useState } from "react";
 
 import CheckboxField from "@/components/CheckboxField";
-import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import MinorGodFields from "@/features/character-sheet/components/MinorGodFields";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import { getDeityGuide } from "@/features/character-sheet/lib/choice-guide.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { canChooseDeity } from "@/features/character-sheet/lib/rules/choices.js";
 import { ancientGods } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/ancient-gods.js";
@@ -42,7 +43,17 @@ function DeitySection({ character }) {
     deityPowers,
     getPowerOptions,
   } = view;
-  const classIds = Object.keys(character.progression?.classLevels || {});
+  const progressionClassIds = Object.keys(
+    character.progression?.classLevels || {},
+  );
+  // Variantes seguem a devoção da classe básica (o Ermitão, a do Druida), como
+  // na validação.
+  const devotionClassId = getDevotionClassId(draft.classId, classes);
+  const classIds = (
+    progressionClassIds.length ? progressionClassIds : [draft.classId]
+  )
+    .map((classId) => getDevotionClassId(classId, classes))
+    .filter(Boolean);
   // Filtro só de tela: some com os deuses menores da lista (o deus já
   // escolhido continua aparecendo).
   const [onlyMajorGods, setOnlyMajorGods] = useState(false);
@@ -56,7 +67,7 @@ function DeitySection({ character }) {
         deityId: deity.id,
         raceId: draft.raceId,
         lineage: draft.raceSelections?.lineage,
-        classIds: classIds.length ? classIds : [draft.classId],
+        classIds,
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
@@ -100,9 +111,7 @@ function DeitySection({ character }) {
         label="Divindade"
         name="Divindade"
         errorId="deity-error"
-        error={getFieldErrors("divindade", "devoção", "paladino deve").join(
-          " ",
-        )}
+        error={getFieldErrors("deity").join(" ")}
         options={deityOptions}
         selected={draft.deityId}
         onChange={(deityId) => actions.changeDeity(deityId)}
@@ -123,7 +132,7 @@ function DeitySection({ character }) {
           </SheetHelper>
         ))}
       </details>
-      {draft.classId === "paladin" && (
+      {devotionClassId === "paladin" && (
         <CheckboxField
           checked={draft.worshipGood}
           onChange={(event) => {
@@ -137,7 +146,7 @@ function DeitySection({ character }) {
           Paladino do bem — cultuar a bondade e a justiça como um todo
         </CheckboxField>
       )}
-      {draft.classId === "druid" && (
+      {devotionClassId === "druid" && (
         <CheckboxField
           checked={Boolean(draft.worshipArton)}
           onChange={(event) => {
@@ -151,14 +160,14 @@ function DeitySection({ character }) {
           Druida de Arton — respeita toda forma de vida, sem poderes concedidos
         </CheckboxField>
       )}
-      {draft.classId === "druid" && draft.worshipArton && (
+      {devotionClassId === "druid" && draft.worshipArton && (
         <SheetHelper>
           O Druida de Arton não é devoto de um único deus nem recebe poderes
           concedidos: usa a foice como arma preferida, nunca mata o que não
           ameaça sua sobrevivência e recebe +2 PM por patamar.
         </SheetHelper>
       )}
-      {["cleric", "friar"].includes(draft.classId) && (
+      {["cleric", "friar"].includes(devotionClassId) && (
         <CheckboxField
           checked={draft.worshipPantheon}
           onChange={(event) => {
@@ -171,30 +180,33 @@ function DeitySection({ character }) {
             }
           }}
         >
-          {draft.classId === "friar" ? "Frade" : "Clérigo"} do Panteão — não
+          {devotionClassId === "friar" ? "Frade" : "Clérigo"} do Panteão — não
           recebe poderes concedidos
         </CheckboxField>
       )}
-      {["cleric", "friar"].includes(draft.classId) && draft.worshipPantheon && (
-        <>
-          <SheetHelper>
-            {draft.classId === "friar" ? "O Frade" : "O Clérigo"} do Panteão não
-            recebe poderes concedidos, usa a maça como arma preferida e não pode
-            usar armas cortantes ou perfurantes.
-          </SheetHelper>
-          <SelectField
-            label="Energia canalizada"
-            value={draft.pantheonEnergy}
-            onChange={(event) =>
-              actions.set("pantheonEnergy", event.target.value)
-            }
-          >
-            <option value="">Selecione a energia</option>
-            <option value="positive">Positiva</option>
-            <option value="negative">Negativa</option>
-          </SelectField>
-        </>
-      )}
+      {["cleric", "friar"].includes(devotionClassId) &&
+        draft.worshipPantheon && (
+          <>
+            <SheetHelper>
+              {devotionClassId === "friar" ? "O Frade" : "O Clérigo"} do Panteão
+              não recebe poderes concedidos, usa a maça como arma preferida e
+              não pode usar armas cortantes ou perfurantes.
+            </SheetHelper>
+            <SelectField
+              label="Energia canalizada"
+              errorId="pantheon-energy-error"
+              error={getFieldErrors("pantheonEnergy").join(" ")}
+              value={draft.pantheonEnergy}
+              onChange={(event) =>
+                actions.set("pantheonEnergy", event.target.value)
+              }
+            >
+              <option value="">Selecione a energia</option>
+              <option value="positive">Positiva</option>
+              <option value="negative">Negativa</option>
+            </SelectField>
+          </>
+        )}
       {(draft.worshipPantheon || draft.worshipGood || draft.worshipArton) && (
         <SheetHelper>
           Devoção ampla: sem poderes concedidos, em troca de +2 PM por patamar.
@@ -203,8 +215,13 @@ function DeitySection({ character }) {
       {(selectedDeity ||
         draft.worshipPantheon ||
         draft.worshipGood ||
-        draft.worshipArton) && (
-        <SheetSubSection>
+        draft.worshipArton ||
+        draft.fundamentalist) && (
+        <SheetSubSection
+          label="Fundamentalista"
+          error={getFieldErrors("fundamentalist").join(" ")}
+          errorId="fundamentalist-error"
+        >
           <FundamentalistFields character={character} />
         </SheetSubSection>
       )}
@@ -222,7 +239,7 @@ function DeitySection({ character }) {
         </CheckboxField>
       )}
       {selectedDeity?.restrictions?.clericMustHaveGivenBirth &&
-        draft.classId === "cleric" && (
+        devotionClassId === "cleric" && (
           <CheckboxField
             checked={Boolean(draft.lenaClericHasGivenBirth)}
             onChange={(event) =>
@@ -243,6 +260,8 @@ function DeitySection({ character }) {
           </h3>
           <ToggleList
             name="Poderes concedidos"
+            error={getFieldErrors("deityPowers").join(" ")}
+            errorId="deity-powers-error"
             powerInfo
             options={getPowerOptions(deityPowers, "deityPowers")}
             selected={draft.deityPowers}
@@ -250,12 +269,6 @@ function DeitySection({ character }) {
             maxSelection={deityPowerCount}
             onToggle={(id) => actions.changeArray("deityPowers", id)}
           />
-          <FieldError id="deity-powers-error">
-            {getFieldErrors(
-              "poder(es) concedido(s) pela divindade",
-              "poderes concedidos",
-            ).join(" ")}
-          </FieldError>
         </SheetSubSection>
       )}
     </SheetSection>
@@ -276,7 +289,8 @@ function FundamentalistFields({ character }) {
     deityId: draft.deityId,
     broadDevotion: broad,
   });
-  const ownKind = OWN_DOGMA_KIND[draft.classId] || null;
+  const ownKind =
+    OWN_DOGMA_KIND[getDevotionClassId(draft.classId, classes)] || null;
   const dogmaKinds = draft.deityId
     ? getFundamentalistDogmaKinds(draft.deityId)
     : [];
