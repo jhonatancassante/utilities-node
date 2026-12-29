@@ -32,7 +32,7 @@ function toGearOptions(list) {
 }
 
 // Armadura vestida e escudo equipado: só aparece o que está na lista de itens.
-function EquippedGear({ equipment, onChange }) {
+function EquippedGear({ equipment, onChange, shieldError }) {
   const listedIds = new Set(
     equipment.items.filter(({ type }) => type === "armor").map(({ id }) => id),
   );
@@ -107,6 +107,8 @@ function EquippedGear({ equipment, onChange }) {
         emptyLabel="Nenhum"
         options={toGearOptions(available(true, equipment.shieldId))}
         selected={equipment.shieldId}
+        errorId="equipped-shield-error"
+        error={shieldError}
         onChange={(value) =>
           onChange({
             shieldId: value,

@@ -1,4 +1,7 @@
+import { useId } from "react";
+
 import Button from "@/components/Button";
+import FieldError from "@/components/FieldError";
 import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 
@@ -11,6 +14,7 @@ function InventoryRow({
   effectText,
   useSlot,
   onInUseChange,
+  handsError,
   materialOptions = [],
   materialEffectText,
   onMaterialChange,
@@ -19,6 +23,10 @@ function InventoryRow({
   onQuantityChange,
   onRemove,
 }) {
+  const handsErrorId = useId();
+  const showsHandsError =
+    Boolean(handsError) && item.inUse && useSlot?.slot === "held";
+
   return (
     <li key={item.type + ":" + item.id + ":" + index}>
       <div className={styles.itemDetails}>
@@ -37,6 +45,8 @@ function InventoryRow({
             <input
               type="checkbox"
               checked={Boolean(item.inUse)}
+              aria-invalid={showsHandsError || undefined}
+              aria-describedby={showsHandsError ? handsErrorId : undefined}
               onChange={(event) => onInUseChange(event.target.checked)}
             />
             <span>
@@ -45,6 +55,9 @@ function InventoryRow({
                 : `Empunhado (${useSlot.hands} mão${useSlot.hands > 1 ? "s" : ""})`}
             </span>
           </label>
+        )}
+        {showsHandsError && (
+          <FieldError id={handsErrorId}>{handsError}</FieldError>
         )}
         {materialOptions.length > 0 && (
           <PowerChoiceList

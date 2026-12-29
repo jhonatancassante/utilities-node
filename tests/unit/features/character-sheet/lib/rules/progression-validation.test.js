@@ -1,5 +1,6 @@
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { ALIKUNHA_ERROR } from "@/features/character-sheet/lib/rules/partners.js";
 import {
   validateCharacterProgression,
   getCharacterTier,
@@ -97,6 +98,28 @@ describe("features/character-sheet/lib/rules/progression-validation.js", () => {
   });
 
   describe(".validateCharacterProgression()", () => {
+    test("Com pendência que tem campo na criação", () => {
+      const arcanist = {
+        levels: [{ classId: "arcanist" }],
+        classChoices: { arcanist: { magicPath: "sorcerer" } },
+      };
+      const bloodline =
+        "Linhagem sobrenatural: Escolha uma linhagem sobrenatural válida.";
+      const alikunha = progress({ originId: "andarilho-ubaneri" });
+
+      expect(alikunha.issues).toEqual([
+        { field: "partners", message: ALIKUNHA_ERROR },
+      ]);
+      expect(alikunha.errors).toContain(ALIKUNHA_ERROR);
+      expect(
+        progress({ ...arcanist, primaryClassId: "arcanist" }).issues,
+      ).toEqual([{ field: "bloodline", message: bloodline }]);
+      // Arcanista só na multiclasse: a criação não tem o campo da linhagem.
+      expect(
+        progress({ ...arcanist, primaryClassId: "warrior" }).issues,
+      ).toEqual([{ field: null, message: bloodline }]);
+    });
+
     const soldier = {
       attributes: { strength: 3, constitution: 1, dexterity: 1 },
       raceId: "human",

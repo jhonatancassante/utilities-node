@@ -992,6 +992,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       expect(resolve(["aim", "animalHandling"])).toEqual({
         valid: true,
         errors: [],
+        issues: [],
         selected: ["fortitude", "fight", "aim", "animalHandling"],
       });
       expect(resolve(["fight", "animalHandling"]).errors).toEqual([

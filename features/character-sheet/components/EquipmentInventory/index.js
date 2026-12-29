@@ -117,7 +117,7 @@ function EquipmentInventory({
   value = {},
   onChange,
   onStartingEquipmentChange,
-  onStartingEquipmentValidationChange,
+  onOriginEquipmentErrorsChange,
   onOriginMoneyChange,
   originMoneyBonus = 0,
   classId,
@@ -125,6 +125,7 @@ function EquipmentInventory({
   summary,
   movement,
   trainedSkillIds,
+  getFieldErrors,
 }) {
   const [newItem, setNewItem] = useState("");
   const [customName, setCustomName] = useState("");
@@ -232,8 +233,8 @@ function EquipmentInventory({
   }, [originEntries, originChoices, originId, trainedSkillIds]);
 
   useEffect(() => {
-    onStartingEquipmentValidationChange?.(originResolution.valid);
-  }, [onStartingEquipmentValidationChange, originResolution.valid]);
+    onOriginEquipmentErrorsChange?.(originResolution.errors);
+  }, [onOriginEquipmentErrorsChange, originResolution.errors]);
 
   useEffect(() => {
     if (!onStartingEquipmentChange || !selectedClass) {
@@ -387,6 +388,8 @@ function EquipmentInventory({
     setCustomSpaces("");
   }
 
+  const handsError = getFieldErrors("mãos; o limite").join(" ");
+
   return (
     <div className={styles.inventory}>
       <StartingEquipment
@@ -464,6 +467,7 @@ function EquipmentInventory({
               effectText={getEntryEffectText(item)}
               useSlot={getItemUseSlot(item)}
               onInUseChange={(inUse) => updateItemAt(index, { inUse })}
+              handsError={handsError}
               materialOptions={getEntryMaterials(item).map((material) => ({
                 id: material.id,
                 name: material.name,
@@ -491,7 +495,11 @@ function EquipmentInventory({
       ) : (
         <InventoryNote>Nenhum item adicional no inventário.</InventoryNote>
       )}
-      <EquippedGear equipment={equipment} onChange={updateEquipment} />
+      <EquippedGear
+        equipment={equipment}
+        onChange={updateEquipment}
+        shieldError={equipment.shieldId ? handsError : ""}
+      />
       <NumberField
         label="Moedas carregadas (cada 1.000 ocupam 1 espaço)"
         compact

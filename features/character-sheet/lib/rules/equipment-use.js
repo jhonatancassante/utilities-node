@@ -8,12 +8,14 @@ import {
   getEnchantableKind,
   validateEnchantments,
 } from "./enchantments.js";
+import { createIssues } from "./issues.js";
 
 export const WORN_ITEM_LIMIT = 4;
 export const HELD_ITEM_LIMIT = 2;
 // 1.000 moedas ocupam 1 espaço (p. 141).
 export const COINS_PER_SPACE = 1000;
 
+const listFormat = new Intl.ListFormat("pt-BR");
 const SAVING_THROW_IDS = ["fortitude", "reflexes", "will"];
 const damageSteps = ["1", "1d2", "1d3", "1d4", "1d6", "1d8", "1d10", "1d12"];
 
@@ -115,7 +117,7 @@ export function calculateEquipmentEffects({
   arcaneCircle = 0,
 } = {}) {
   const items = Array.isArray(equipment.items) ? equipment.items : [];
-  const errors = [];
+  const { issues, report, getErrors } = createIssues();
   const warnings = [];
   const notes = [];
   const skillBonuses = {};
@@ -154,7 +156,8 @@ export function calculateEquipmentEffects({
   let armorPenalty = 0;
   let manaBonus = 0;
   let wornCount = 0;
-  let handsUsed = shield ? shield.shieldHands || 1 : 0;
+  // O que ocupa as mãos, para o aviso dizer quais itens passaram do limite.
+  const held = [];
   const wornLimit =
     WORN_ITEM_LIMIT +
     (generalPowerIds.includes("costas-largas") ? 1 : 0) +
@@ -227,7 +230,8 @@ export function calculateEquipmentEffects({
     if (!piece || !ids?.length) {
       continue;
     }
-    errors.push(
+    report(
+      "enchantments",
       ...validateEnchantments({
         ids,
         kind: getEnchantableKind("armor", piece),
@@ -344,7 +348,9 @@ export function calculateEquipmentEffects({
     if (entry?.enchantmentIds?.length) {
       const catalog = getCatalogEntry(entry);
 
-      errors.push(
+      report(
+        // Sem tipo encantável, a linha não mostra o seletor com o próprio erro.
+        getEnchantableKind(entry.type, catalog) ? "enchantments" : "inventory",
         ...validateEnchantments({
           ids: entry.enchantmentIds,
           kind: getEnchantableKind(entry.type, catalog),
@@ -371,7 +377,10 @@ export function calculateEquipmentEffects({
     const item = getCatalogEntry(entry);
 
     if (slot.slot === "held") {
-      handsUsed += slot.hands;
+      held.push({
+        name: entry.displayName || item.name,
+        hands: slot.hands,
+      });
       applyItemBenefits(item);
       applyEntryEnchantments(entry);
       continue;
@@ -388,9 +397,20 @@ export function calculateEquipmentEffects({
     applyEntryEnchantments(entry);
   }
 
+  if (shield) {
+    held.push({ name: shield.name, hands: shield.shieldHands || 1 });
+  }
+
+  const handsUsed = held.reduce((total, { hands }) => total + hands, 0);
+
   if (handsUsed > HELD_ITEM_LIMIT) {
-    errors.push(
-      `Os itens empunhados ocupam ${handsUsed} mãos; o limite é ${HELD_ITEM_LIMIT}.`,
+    const names = held.map(
+      ({ name, hands }) => `${name} (${hands} ${hands > 1 ? "mãos" : "mão"})`,
+    );
+
+    report(
+      "hands",
+      `${listFormat.format(names)} ocupam ${handsUsed} mãos; o limite é ${HELD_ITEM_LIMIT}. Guarde um deles para continuar.`,
     );
   }
 
@@ -444,7 +464,8 @@ export function calculateEquipmentEffects({
   );
 
   return {
-    errors,
+    issues,
+    errors: getErrors(),
     warnings,
     notes,
     skillBonuses,

@@ -10,6 +10,7 @@ import { materialEffects } from "@/features/character-sheet/lib/rules/data/mater
 import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.js";
 import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
 import { getEnchantment } from "./enchantments.js";
+import { createIssues } from "./issues.js";
 import { COINS_PER_SPACE, calculateEquipmentEffects } from "./equipment-use.js";
 import {
   WEAPON_PROFICIENCY_PENALTY,
@@ -325,7 +326,7 @@ export function calculateEquipmentLoad({
   proficiencies = null,
   arcaneCircle = 0,
 } = {}) {
-  const errors = [];
+  const { issues, report, getErrors } = createIssues();
   const armor = armors.find(
     ({ id, category }) => category !== "shield" && id === equipment.armorId,
   );
@@ -333,10 +334,10 @@ export function calculateEquipmentLoad({
     ({ id, category }) => category === "shield" && id === equipment.shieldId,
   );
   if (equipment.armorId && !armor) {
-    errors.push("A armadura selecionada não existe no catálogo.");
+    report("armor", "A armadura selecionada não existe no catálogo.");
   }
   if (equipment.shieldId && !shield) {
-    errors.push("O escudo selecionado não existe no catálogo.");
+    report("shield", "O escudo selecionado não existe no catálogo.");
   }
 
   for (const [piece, materialId] of [
@@ -344,7 +345,8 @@ export function calculateEquipmentLoad({
     [shield, equipment.shieldMaterialId],
   ]) {
     if (piece && materialId) {
-      errors.push(
+      report(
+        piece === shield ? "shield" : "armor",
         ...validateItemImprovements({
           itemCategory: piece.category === "shield" ? "shield" : "armor",
           itemId: piece.id,
@@ -385,18 +387,22 @@ export function calculateEquipmentLoad({
     Math.floor(coins / COINS_PER_SPACE);
   for (const entry of inventoryItems) {
     if (!Number.isInteger(entry?.quantity) || entry.quantity < 1) {
-      errors.push("O inventário contém um item ou quantidade inválida.");
+      report(
+        "inventory",
+        "O inventário contém um item ou quantidade inválida.",
+      );
       continue;
     }
 
     if (entry.type === "custom") {
       if (typeof entry.name !== "string" || !entry.name.trim()) {
-        errors.push("Itens personalizados precisam ter um nome.");
+        report("inventory", "Itens personalizados precisam ter um nome.");
         continue;
       }
       if (entry.spaces !== null && entry.spaces !== undefined) {
         if (!Number.isFinite(entry.spaces) || entry.spaces < 0) {
-          errors.push(
+          report(
+            "inventory",
             `O item personalizado "${entry.name}" possui espaços de carga inválidos.`,
           );
           continue;
@@ -410,7 +416,10 @@ export function calculateEquipmentLoad({
       ({ id }) => id === entry.id,
     );
     if (!item) {
-      errors.push("O inventário contém um item ou quantidade inválida.");
+      report(
+        "inventory",
+        "O inventário contém um item ou quantidade inválida.",
+      );
       continue;
     }
     if (!Number.isFinite(item.spaces)) {
@@ -446,11 +455,12 @@ export function calculateEquipmentLoad({
   const overloaded = carriedSpaces > carryingCapacity;
   const cannotCarry = carriedSpaces > maximumCapacity;
   if (cannotCarry) {
-    errors.push(
+    report(
+      "load",
       `A carga de ${carriedSpaces} espaços ultrapassa o máximo de ${maximumCapacity} espaços que o personagem pode carregar.`,
     );
   }
-  errors.push(...effects.errors);
+  issues.push(...effects.issues);
   // Mitral reduz a penalidade de cada peça (que nunca passa de zero).
   const reducedPenalty = (piece, materialId) =>
     Math.min(
@@ -573,6 +583,7 @@ export function calculateEquipmentLoad({
     cannotCarry,
     movementPenalty:
       (armor?.category === "heavy" ? 3 : 0) + (overloaded ? 3 : 0),
-    errors,
+    issues,
+    errors: getErrors(),
   };
 }

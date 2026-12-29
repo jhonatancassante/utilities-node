@@ -30,6 +30,8 @@ import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.
 
 import styles from "./index.module.css";
 
+const MONEY_ERROR = "Role os 4d6 do dinheiro inicial para continuar.";
+
 function PartnersStep({ character, creationLevel }) {
   const { draft, actions } = character;
   const classLevels = character.progression?.classLevels || {};
@@ -152,12 +154,7 @@ function CreationWizard({
   onCancel,
   onFinish,
 }) {
-  const {
-    validation,
-    progressionErrors,
-    initialSpellcastingValidation,
-    originEquipmentValid,
-  } = character;
+  const { progressionErrors } = character;
   const [stepIndex, setStepIndex] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const stepperRef = useRef(null);
@@ -192,7 +189,6 @@ function CreationWizard({
     };
   }, []);
 
-  const errors = validation.errors;
   const creationLevel = getCreationLevel({
     startLevel,
     ageBracket: character.draft.ageBracket,
@@ -208,35 +204,12 @@ function CreationWizard({
       character.initialMoneyState?.level === 1 &&
       typeof character.initialMoneyState.value === "number"
     );
-  // Pendências que não vêm da validação textual: magias iniciais (etapa de
-  // classe) e equipamento da origem.
-  const forced = useMemo(
-    () => ({
-      basics: initialSpellcastingValidation.valid
-        ? []
-        : initialSpellcastingValidation.errors,
-      equipment: [
-        ...(originEquipmentValid
-          ? []
-          : ["Conclua as escolhas do equipamento inicial da origem."]),
-        ...(needsMoneyRoll
-          ? ["Role os 4d6 do dinheiro inicial para continuar."]
-          : []),
-      ],
-      partners: progressionErrors.filter((error) =>
-        /parceiro|montaria/i.test(error),
-      ),
-    }),
-    [
-      initialSpellcastingValidation,
-      originEquipmentValid,
-      needsMoneyRoll,
-      progressionErrors,
+  const issues = useMemo(
+    () => [
+      ...character.issues,
+      ...(needsMoneyRoll ? [{ field: "money", message: MONEY_ERROR }] : []),
     ],
-  );
-  const groups = useMemo(
-    () => groupErrorsByStep(errors, forced),
-    [errors, forced],
+    [character.issues, needsMoneyRoll],
   );
   const steps = useMemo(
     () =>
@@ -250,6 +223,7 @@ function CreationWizard({
       character.draft.ageBracket,
     ],
   );
+  const groups = groupErrorsByStep(issues, steps);
   const step = steps[Math.min(stepIndex, steps.length - 1)];
   const isLast = step.id === "review";
   const stepErrors = isLast
@@ -257,9 +231,8 @@ function CreationWizard({
     : groups[step.id];
   const canAdvance = canAdvanceFrom(
     stepIndex,
-    errors,
+    issues,
     progressionErrors,
-    forced,
     steps,
   );
 
@@ -271,9 +244,7 @@ function CreationWizard({
 
     return steps
       .slice(0, index)
-      .every((_, previous) =>
-        canAdvanceFrom(previous, errors, [], forced, steps),
-      );
+      .every((_, previous) => canAdvanceFrom(previous, issues, [], steps));
   }
 
   function goTo(index) {
@@ -299,8 +270,7 @@ function CreationWizard({
             {steps.map((candidate, index) => {
               const reachable = isReachable(index);
               const done =
-                index < stepIndex &&
-                canAdvanceFrom(index, errors, [], forced, steps);
+                index < stepIndex && canAdvanceFrom(index, issues, [], steps);
               const classNames = [styles.stepButton];
 
               if (index === stepIndex) {

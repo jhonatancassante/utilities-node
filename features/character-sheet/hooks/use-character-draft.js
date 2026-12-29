@@ -36,7 +36,7 @@ function useCharacterDraft() {
   // nível, por exemplo ao cancelar uma subida, o saldo daquele nível volta.
   const moneyByLevel = useRef({});
   const [originMoneyBonus, setOriginMoneyBonus] = useState(0);
-  const [originEquipmentValid, setOriginEquipmentValid] = useState(true);
+  const [originEquipmentErrors, setOriginEquipmentErrors] = useState([]);
 
   const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
 
@@ -105,7 +105,7 @@ function useCharacterDraft() {
   const characterValid =
     validation.valid &&
     initialSpellcastingValidation.valid &&
-    originEquipmentValid &&
+    originEquipmentErrors.length === 0 &&
     progressionErrors.length === 0;
 
   const pointBuy = validation.pointBuy;
@@ -121,6 +121,36 @@ function useCharacterDraft() {
       ),
     [draft.rolledAttributeResults],
   );
+
+  // Tudo o que impede a ficha de avançar, com o campo de cada pendência.
+  const issues = useMemo(() => {
+    const spellField = initialSpellcastingProgress
+      ? "spells"
+      : draft.classId === "arcanist" && !draft.classChoices.magicPath
+        ? "classPath"
+        : "schools";
+
+    return [
+      ...validation.issues,
+      ...initialSpellcastingValidation.errors.map((message) => ({
+        field: spellField,
+        message,
+      })),
+      ...originEquipmentErrors.map((message) => ({
+        field: "originEquipment",
+        message,
+      })),
+      ...(progressionSummary?.issues ?? []),
+    ];
+  }, [
+    draft.classId,
+    draft.classChoices.magicPath,
+    validation.issues,
+    initialSpellcastingProgress,
+    initialSpellcastingValidation,
+    originEquipmentErrors,
+    progressionSummary?.issues,
+  ]);
 
   // Erros de validação que mencionam algum dos termos; só aparecem depois que
   // a pessoa começou a preencher a ficha.
@@ -197,7 +227,7 @@ function useCharacterDraft() {
         setInitialMoneyState(null);
         moneyByLevel.current = {};
         setOriginMoneyBonus(0);
-        setOriginEquipmentValid(true);
+        setOriginEquipmentErrors([]);
       },
       // Carrega uma ficha importada (já validada) no estado da criação.
       load: ({
@@ -212,7 +242,7 @@ function useCharacterDraft() {
         setInitialMoneyState(money ?? null);
         moneyByLevel.current = money ? { [money.level]: money } : {};
         setOriginMoneyBonus(bonus ?? 0);
-        setOriginEquipmentValid(true);
+        setOriginEquipmentErrors([]);
       },
       rollInitialMoney: () => {
         const { dice, total } = rollInitialMoneyDetailed();
@@ -229,7 +259,7 @@ function useCharacterDraft() {
       applyStartingEquipment: (equipment) =>
         dispatch({ type: "applyStartingEquipment", ...equipment }),
       setOriginMoneyBonus,
-      setOriginEquipmentValid,
+      setOriginEquipmentErrors,
       setProgressionSummary: (summary) => {
         setProgressionSummary(summary);
         const level = summary?.characterLevel;
@@ -292,7 +322,7 @@ function useCharacterDraft() {
     initialMoneyState,
     initialSpellcastingProgress,
     initialSpellcastingValidation,
-    originEquipmentValid,
+    issues,
     progressionErrors,
     pointBuy: { availablePoints, pointsSpent, remainingPoints },
     sortedRollResults,

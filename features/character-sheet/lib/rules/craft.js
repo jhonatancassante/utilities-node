@@ -108,3 +108,13 @@ export function toCraftSkillIds(values = []) {
     ),
   ];
 }
+
+// Qual dos `count` treinamentos em Ofício mostra o erro: o primeiro sem
+// especialização ou, se há duas iguais, o último.
+export function getCraftErrorIndex(values, count) {
+  const empty = Array.from({ length: count }, (_, i) => values[i]).findIndex(
+    (value) => !value?.trim(),
+  );
+
+  return empty < 0 ? count - 1 : empty;
+}

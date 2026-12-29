@@ -1,6 +1,10 @@
-import { validateKhalmyrAttributes } from "@/features/character-sheet/lib/rules/attributes.js";
+import { readdir, readFile } from "node:fs/promises";
+
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
+import { races } from "@/features/character-sheet/lib/rules/data/races.js";
 import {
   CREATION_STEPS,
   canAdvanceFrom,
@@ -45,102 +49,196 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
     });
   });
 
+  // Rascunho com as mudanças pedidas, passando pela validação de verdade.
+  const validate = (changes) =>
+    validateCharacterCreation({ ...initialDraft, ...changes });
+  const findStep = (issues, text) =>
+    Object.entries(groupErrorsByStep(issues))
+      .filter(([, errors]) => errors.some((error) => error.includes(text)))
+      .map(([id]) => id);
+
   describe(".groupErrorsByStep()", () => {
-    test("Com erros de várias etapas e um desconhecido", () => {
-      const groups = groupErrorsByStep([
-        "Informe o nome do personagem.",
-        "A distribuição ultrapassa os pontos disponíveis.",
+    test("Com o rascunho inicial, separa os erros e nenhum sobra para a revisão", () => {
+      const groups = groupErrorsByStep(validate({}).issues);
+
+      expect(groups.basics).toEqual(["Informe o nome do personagem."]);
+      expect(groups.origin).toEqual([
         "Escolha exatamente dois benefícios da origem.",
-        "Escolha uma divindade válida.",
-        "Algo que ninguém reconhece.",
       ]);
-
-      expect(groups.basics).toHaveLength(1);
-      expect(groups.attributes).toHaveLength(1);
-      expect(groups.origin).toHaveLength(1);
-      expect(groups.deity).toHaveLength(1);
-      expect(groups.review).toEqual(["Algo que ninguém reconhece."]);
-    });
-
-    test("Com erros de escolhas da raça, separa da etapa de identidade", () => {
-      const groups = groupErrorsByStep([
-        "Escolha uma raça válida.",
+      expect(groups.race).toEqual([
         "Escolha 3 atributos para o bônus racial.",
         "Escolha duas perícias para a habilidade Versátil.",
-        "Ao trocar uma perícia por um poder geral, escolha exatamente uma perícia.",
-        "Escolha 2 perícia(s) adicional(is) concedida(s) pela raça.",
-        "Esta raça não concede perícias adicionais livres.",
-        "Escolha uma opção válida para Memória Póstuma.",
       ]);
-
-      expect(groups.basics).toEqual(["Escolha uma raça válida."]);
-      expect(groups.race).toHaveLength(6);
       expect(groups.review).toEqual([]);
     });
 
-    test("Sem a etapa de origem, os erros dela vão para a revisão", () => {
-      const steps = getCreationSteps("golem");
-      const groups = groupErrorsByStep(
-        ["Escolha exatamente dois benefícios da origem."],
-        {},
-        steps,
-      );
+    const equipmentWith = (changes) => ({
+      raceId: "dwarf",
+      classId: "barbarian",
+      equipment: { armorId: "", shieldId: "", items: [], ...changes },
+    });
+    const axe = { type: "weapon", id: "battleaxe", quantity: 1, inUse: true };
 
-      expect(groups.origin).toBeUndefined();
-      expect(groups.review).toHaveLength(1);
-      expect(canAdvanceFrom(1, [], [], {}, steps)).toBe(true);
+    test.each([
+      [
+        "attributes",
+        "valor inválido para compra",
+        { baseAttributes: { ...initialDraft.baseAttributes, strength: 9 } },
+      ],
+      ["attributes", "Khalmyr", { attributeMethod: "khalmyr" }],
+      [
+        "basics",
+        "caminho de arcanista",
+        { raceId: "dwarf", classId: "arcanist" },
+      ],
+      ["basics", "Protótipo", { classId: "inventor" }],
+      ["basics", "melhor amigo", { classId: "trainer" }],
+      ["deity", "Clérigo deve", { classId: "cleric" }],
+      ["deity", "energia", { classId: "cleric", worshipPantheon: true }],
+      ["skills", "opções da classe", { raceId: "dwarf" }],
+      ["skills", "grupo obrigatório", { raceId: "dwarf", classId: "warrior" }],
+      ["skills", "Especialista", { raceId: "dwarf", classId: "rogue" }],
+      ["skills", "Ofício", { raceId: "dwarf", classSkills: ["craft"] }],
+      ["origin", "Ofício", { originSkills: ["craft"] }],
+      ["race", "Ofício", { versatilitySkills: ["craft"] }],
+      ["race", "Vanguardista", { raceId: "kliren" }],
+      ["race", "Deformidade", { raceId: "lefou" }],
+      [
+        "equipment",
+        "Machado de batalha (1 mão), Machado de batalha (1 mão) e Escudo leve (1 mão) ocupam 3 mãos",
+        equipmentWith({ shieldId: "light-shield", items: [axe, axe] }),
+      ],
+      [
+        "equipment",
+        "ultrapassa o máximo",
+        equipmentWith({ items: [{ ...axe, inUse: false, quantity: 99 }] }),
+      ],
+      [
+        "equipment",
+        "precisam ter um nome",
+        equipmentWith({ items: [{ type: "custom", name: "", quantity: 1 }] }),
+      ],
+      [
+        "equipment",
+        "encanto inexistente",
+        equipmentWith({
+          items: [{ ...axe, inUse: false, enchantmentIds: ["inexistente"] }],
+        }),
+      ],
+      [
+        "equipment",
+        "Material especial não encontrado",
+        equipmentWith({
+          armorId: "leather-armor",
+          armorMaterialId: "inexistente",
+        }),
+      ],
+    ])("Na etapa %s, com o erro sobre %s", (stepId, text, changes) => {
+      expect(findStep(validate(changes).issues, text)).toEqual([stepId]);
     });
 
-    test("Com erros de parceiro e montaria", () => {
-      const groups = groupErrorsByStep([
-        "Parceiros: o limite é 1 (nível 1).",
-        "Escolha o poder do parceiro Guardião.",
-        "A montaria Cavalo exige algo.",
-      ]);
+    // A linhagem é validada na evolução, mas o feiticeiro a escolhe com a classe.
+    test("Na etapa basics, com o erro sobre a linhagem do feiticeiro", () => {
+      const issues = [{ field: "bloodline", message: "Linhagem." }];
 
-      expect(groups.partners).toHaveLength(3);
+      expect(groupErrorsByStep(issues).basics).toEqual(["Linhagem."]);
     });
 
-    test("Com os erros do rascunho inicial, nenhum sobra para a revisão", () => {
-      const { errors } = validateCharacterCreation(initialDraft);
-      const groups = groupErrorsByStep(errors);
-
-      expect(errors.length).toBeGreaterThan(0);
-      expect(groups.review).toEqual([]);
-    });
-
-    test("Com erro da distribuição Khalmyr, vai para a etapa de atributos", () => {
-      const { errors } = validateKhalmyrAttributes({
-        strength: 0,
-        dexterity: 0,
-        constitution: 0,
-        intelligence: 0,
-        wisdom: 0,
-        charisma: 0,
+    test("Com perícia repetida, a pendência fica na última etapa que a escolheu", () => {
+      const { issues } = validate({
+        raceId: "dwarf",
+        classSkills: ["religion"],
+        originSkills: ["religion"],
       });
 
-      expect(errors).toHaveLength(1);
-      expect(groupErrorsByStep(errors).attributes).toEqual(errors);
+      expect(findStep(issues, "mais de uma vez: Religião")).toEqual(["skills"]);
+    });
+
+    test("Com poder repetido, a pendência fica na última etapa que o escolheu", () => {
+      const { issues } = validate({
+        originPowers: ["medicina"],
+        versatilityPower: "medicina",
+      });
+
+      expect(findStep(issues, "mais de uma vez: Medicina")).toEqual(["race"]);
+    });
+
+    test("Com cada classe, raça e origem sem escolhas, nada cai na revisão", () => {
+      const drafts = [
+        ...Object.keys(classes).map((classId) => ({ classId })),
+        ...Object.keys(races).map((raceId) => ({ raceId })),
+        ...Object.keys(races).map((raceId) => ({ raceId, openRaces: true })),
+        ...origins.map(({ id }) => ({ originId: id })),
+      ];
+
+      for (const changes of drafts) {
+        const { issues, errors } = validate(changes);
+
+        expect({ changes, review: groupErrorsByStep(issues).review }).toEqual({
+          changes,
+          review: [],
+        });
+        expect(errors).toEqual([
+          ...new Set(issues.map(({ message }) => message)),
+        ]);
+      }
+    });
+
+    // Um campo novo na validação precisa entrar em uma etapa; sem isso, o erro
+    // só apareceria na revisão.
+    test("Todo campo citado pelas regras pertence a uma etapa", async () => {
+      const directory = "features/character-sheet/lib/rules";
+      const known = new Set(CREATION_STEPS.flatMap(({ fields }) => fields));
+      const reported = new Set();
+
+      for (const file of await readdir(directory)) {
+        if (file.endsWith(".js")) {
+          const source = await readFile(`${directory}/${file}`, "utf8");
+
+          for (const [, field] of source.matchAll(
+            /(?:\breport(?:Step)?\(\s*|\bfield: )"([^"]+)"/g,
+          )) {
+            reported.add(field);
+          }
+        }
+      }
+
+      expect(reported.size).toBeGreaterThan(20);
+      expect([...reported].filter((field) => !known.has(field))).toEqual([]);
+    });
+
+    test("Sem campo ou com a etapa escondida, a pendência vai para a revisão", () => {
+      const steps = getCreationSteps("golem");
+      const issues = [
+        { field: "originBenefits", message: "Da origem." },
+        { field: null, message: "Sem campo." },
+      ];
+      const groups = groupErrorsByStep(issues, steps);
+
+      expect(groups.origin).toBeUndefined();
+      expect(groups.review).toEqual(["Da origem.", "Sem campo."]);
+      expect(canAdvanceFrom(1, issues, [], steps)).toBe(true);
+      expect(canAdvanceFrom(steps.length - 1, issues, [], steps)).toBe(false);
+    });
+
+    test("Com a mesma mensagem em dois campos, conta uma vez na etapa", () => {
+      const message = "Cada treinamento em Ofício…";
+
+      expect(
+        groupErrorsByStep([
+          { field: "craft-classSkills", message },
+          { field: "craft-intelligenceSkills", message },
+        ]).skills,
+      ).toEqual([message]);
     });
   });
 
   describe(".canAdvanceFrom()", () => {
+    const issues = [{ field: "attributes", message: "Distribua os pontos." }];
+
     test("Com pendência em outra etapa e na própria etapa", () => {
-      const errors = ["A distribuição ultrapassa os pontos disponíveis."];
-
-      expect(canAdvanceFrom(0, errors)).toBe(true);
-      expect(canAdvanceFrom(1, errors)).toBe(false);
-    });
-
-    test("Com erros forçados em uma etapa", () => {
-      const forced = { basics: ["Escolha as magias iniciais."] };
-
-      expect(groupErrorsByStep([], forced).basics).toHaveLength(1);
-      expect(canAdvanceFrom(0, [], [], forced)).toBe(false);
-      expect(canAdvanceFrom(1, [], [], forced)).toBe(true);
-      expect(canAdvanceFrom(CREATION_STEPS.length - 1, [], [], forced)).toBe(
-        false,
-      );
+      expect(canAdvanceFrom(0, issues)).toBe(true);
+      expect(canAdvanceFrom(1, issues)).toBe(false);
     });
 
     test("Na revisão, com e sem pendências da ficha e da evolução", () => {
@@ -150,7 +248,7 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
       expect(canAdvanceFrom(last, [], ["Escolha o tipo de Protótipo."])).toBe(
         false,
       );
-      expect(canAdvanceFrom(last, ["Qualquer erro."])).toBe(false);
+      expect(canAdvanceFrom(last, issues)).toBe(false);
     });
 
     test("Com índice inexistente", () => {

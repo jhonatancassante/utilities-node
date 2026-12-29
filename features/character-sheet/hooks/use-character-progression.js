@@ -294,6 +294,7 @@ function useCharacterProgression({
     onProgressionSummaryChange({
       valid: progression.valid,
       errors: progression.errors,
+      issues: progression.issues,
       characterLevel: progression.characterLevel,
       classLevels: progression.classLevels,
       partnerEntries: progression.partnerEntries,

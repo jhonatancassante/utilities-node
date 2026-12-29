@@ -17,6 +17,7 @@ function EquipmentSection({ character, level, editing = false }) {
     view,
     initialMoneyState,
     originMoneyBonus,
+    getFieldErrors,
   } = character;
   // Na criação a evolução ainda está no 1º nível; o nível que vale é o inicial
   // escolhido (mais os extras da idade). Ao editar, vale o nível registrado.
@@ -42,7 +43,7 @@ function EquipmentSection({ character, level, editing = false }) {
         value={draft.equipment}
         onChange={(equipment) => actions.set("equipment", equipment)}
         onStartingEquipmentChange={actions.applyStartingEquipment}
-        onStartingEquipmentValidationChange={actions.setOriginEquipmentValid}
+        onOriginEquipmentErrorsChange={actions.setOriginEquipmentErrors}
         onOriginMoneyChange={actions.setOriginMoneyBonus}
         originMoneyBonus={originMoneyBonus}
         classId={draft.classId}
@@ -50,6 +51,7 @@ function EquipmentSection({ character, level, editing = false }) {
         summary={view.summaryEquipmentLoad}
         movement={view.summaryMovement}
         trainedSkillIds={validation.trainedSkills}
+        getFieldErrors={getFieldErrors}
       />
       <SheetSubSection>
         <h3>Dinheiro inicial</h3>

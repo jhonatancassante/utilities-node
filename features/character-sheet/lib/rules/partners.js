@@ -9,6 +9,9 @@ import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 // Limite de parceiros (Tormenta20, p. 261): iniciantes (até o 4º nível) têm
 // um, veteranos e campeões (5º ao 16º) até dois e lendas (17º em diante) até
 // três. Montarias e grupos de capangas contam como parceiros.
+export const ALIKUNHA_ERROR =
+  "Escolha o elemento e o tipo do alikunhá (parceiro da origem).";
+
 export function getPartnerLimit(characterLevel = 1) {
   if (characterLevel >= 17) {
     return 3;
@@ -580,9 +583,7 @@ export function validatePartners({
     grant?.alikunha &&
     !parseAlikunhaChoice(originPartners?.alikunha?.choice)
   ) {
-    errors.push(
-      "Escolha o elemento e o tipo do alikunhá (parceiro da origem).",
-    );
+    errors.push(ALIKUNHA_ERROR);
   }
 
   const seen = new Set();

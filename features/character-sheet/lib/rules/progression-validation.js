@@ -4,6 +4,7 @@ import {
   getBloodlineTier,
   resolveSorcererBloodline,
 } from "./bloodlines.js";
+import { createIssues } from "./issues.js";
 import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.js";
 import { calculateSkillBonus, getSkillAttribute } from "./calculations.js";
 import {
@@ -576,17 +577,24 @@ export function validateCharacterProgression({
   startingPowerIds = [],
 } = {}) {
   const errors = [];
+  // Pendências que só a evolução confere e que pertencem a uma etapa da criação.
+  const { issues, report } = createIssues();
+  const reportStep = (field, ...messages) => {
+    errors.push(...messages);
+    report(field, ...messages);
+  };
 
   if (
     !Number.isInteger(divineStatus) ||
     divineStatus < 0 ||
     divineStatus > DIVINE_STATUS_RANGE.maximum
   ) {
-    errors.push("O status divino deve ficar entre 1 e 5.");
+    reportStep("deity", "O status divino deve ficar entre 1 e 5.");
     divineStatus = 0;
   }
   if (divineStatus && deity) {
-    errors.push(
+    reportStep(
+      "deity",
       "Um deus menor perde qualquer devoção e é devoto de si mesmo: remova a divindade escolhida.",
     );
   }
@@ -1434,7 +1442,8 @@ export function validateCharacterProgression({
           selectedDeity.grantedPowers.map((powerId) => grantedPowers[powerId]),
         )
       ) {
-        errors.push(
+        reportStep(
+          "deityPowers",
           "Não é possível escolher poderes concedidos mutuamente exclusivos.",
         );
       }
@@ -1449,7 +1458,8 @@ export function validateCharacterProgression({
           deityContext,
         );
         if (!requirements.eligible) {
-          errors.push(
+          reportStep(
+            "deityPowers",
             `Pré-requisitos não atendidos para o poder concedido ${power.name}: ${requirements.missing.join(", ")}.`,
           );
         }
@@ -1514,7 +1524,9 @@ export function validateCharacterProgression({
         },
         knownSpellIds: effectiveKnownSpellIds,
       });
-      errors.push(
+      reportStep(
+        // Só o arcanista inicial escolhe a linhagem na criação.
+        primaryClassId === "arcanist" ? "bloodline" : null,
         ...bloodline.errors.map((error) => `Linhagem sobrenatural: ${error}`),
       );
     }
@@ -1881,7 +1893,8 @@ export function validateCharacterProgression({
     const classLevel = classLevels[originClassPower.classId] || 0;
 
     if (classLevel < 2) {
-      errors.push(
+      reportStep(
+        "originBenefits",
         `Cosmopolita: o poder de ${classes[originClassPower.classId]?.name || "classe"} exige pelo menos 2 níveis nessa classe. Escolha um poder geral ou suba de nível.`,
       );
     } else if (
@@ -1898,13 +1911,15 @@ export function validateCharacterProgression({
         },
       ).eligible
     ) {
-      errors.push(
+      reportStep(
+        "originBenefits",
         `Cosmopolita: pré-requisitos não atendidos para ${originClassPower.power.name} no nível atual.`,
       );
     }
   }
 
-  errors.push(
+  reportStep(
+    "partners",
     ...validatePartners({
       entries: partnerEntries,
       characterLevel,
@@ -1926,6 +1941,7 @@ export function validateCharacterProgression({
   return {
     valid: errors.length === 0,
     errors: [...new Set(errors)],
+    issues,
     trainerBuild,
     characterLevel,
     primaryClassId: effectivePrimaryClassId || null,

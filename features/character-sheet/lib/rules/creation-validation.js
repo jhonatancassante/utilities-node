@@ -46,6 +46,7 @@ import {
   getRaceBonusSkillCount,
   raceAllowsOrigin,
 } from "./choices.js";
+import { createIssues } from "./issues.js";
 import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
 import {
   applyOriginAttributeBonus,
@@ -81,7 +82,7 @@ import {
 export { normalizeCraftSpecialization };
 
 export function validateCharacterCreation(draft) {
-  const errors = [];
+  const { issues, report, getErrors } = createIssues();
   // Criança não recebe origem (idades variadas); raças como o golem também não.
   const allowsOrigin = (raceId) =>
     raceAllowsOrigin(raceId) && ageAllowsOrigin(draft.ageBracket);
@@ -94,20 +95,20 @@ export function validateCharacterCreation(draft) {
   const deity = draft.deityId ? deities[draft.deityId] : null;
 
   if (!draft.name?.trim()) {
-    errors.push("Informe o nome do personagem.");
+    report("name", "Informe o nome do personagem.");
   }
 
   const imageCheck = validateImageUrl(draft.imageUrl);
   if (!imageCheck.valid) {
-    errors.push(imageCheck.error);
+    report("image", imageCheck.error);
   }
 
   if (!race) {
-    errors.push("Escolha uma raça válida.");
+    report("race", "Escolha uma raça válida.");
   }
 
   if (!characterClass) {
-    errors.push("Escolha uma classe válida.");
+    report("class", "Escolha uma classe válida.");
   }
 
   if (
@@ -115,11 +116,11 @@ export function validateCharacterCreation(draft) {
     race?.choices?.origin?.allowed !== false &&
     ageAllowsOrigin(draft.ageBracket)
   ) {
-    errors.push("Escolha uma origem.");
+    report("origin", "Escolha uma origem.");
   }
 
   if (draft.originId && !origin) {
-    errors.push("Escolha uma origem válida.");
+    report("origin", "Escolha uma origem válida.");
   }
 
   let pointBuy = null;
@@ -150,12 +151,16 @@ export function validateCharacterCreation(draft) {
       const uniqueAssignments = new Set(assignedIds.filter(Boolean)).size;
 
       if (hasGeneratedResults && !allAssigned) {
-        errors.push("Distribua os seis resultados rolados entre os atributos.");
+        report(
+          "attributes",
+          "Distribua os seis resultados rolados entre os atributos.",
+        );
       } else if (
         hasGeneratedResults &&
         uniqueAssignments !== ATTRIBUTE_IDS.length
       ) {
-        errors.push(
+        report(
+          "attributes",
           "Cada resultado rolado deve ser atribuído a um único atributo.",
         );
       } else {
@@ -172,14 +177,17 @@ export function validateCharacterCreation(draft) {
 
             convertedAttributes[attribute] = convertRollToAttribute(roll);
           } catch (error) {
-            errors.push(`${ATTRIBUTE_LABELS[attribute]}: ${error.message}`);
+            report(
+              "attributes",
+              `${ATTRIBUTE_LABELS[attribute]}: ${error.message}`,
+            );
           }
         }
 
         if (Object.keys(convertedAttributes).length === ATTRIBUTE_IDS.length) {
           const rolledValidation =
             validateRolledAttributes(convertedAttributes);
-          errors.push(...rolledValidation.errors);
+          report("attributes", ...rolledValidation.errors);
           attributeSelectionValid = rolledValidation.valid;
           baseAttributes = convertedAttributes;
         }
@@ -187,7 +195,7 @@ export function validateCharacterCreation(draft) {
     }
   } else if (draft.attributeMethod === "khalmyr") {
     const khalmyr = validateKhalmyrAttributes(baseAttributes);
-    errors.push(...khalmyr.errors);
+    report("attributes", ...khalmyr.errors);
     attributeSelectionValid = khalmyr.valid;
   } else if (draft.attributeMethod === "free") {
     const invalid = ATTRIBUTE_IDS.filter((attribute) => {
@@ -200,7 +208,8 @@ export function validateCharacterCreation(draft) {
     });
 
     if (invalid.length > 0) {
-      errors.push(
+      report(
+        "attributes",
         `Atributo livre inválido (${invalid
           .map((attribute) => ATTRIBUTE_LABELS[attribute])
           .join(
@@ -212,7 +221,7 @@ export function validateCharacterCreation(draft) {
     }
   } else {
     pointBuy = validatePointBuy(baseAttributes);
-    errors.push(...pointBuy.errors);
+    report("attributes", ...pointBuy.errors);
     attributeSelectionValid = pointBuy.valid;
   }
 
@@ -236,7 +245,7 @@ export function validateCharacterCreation(draft) {
 
       attributes = applyAgeAttributeModifiers(attributes, draft.ageBracket);
     } catch (error) {
-      errors.push(error.message);
+      report("raceAttributes", error.message);
     }
   }
 
@@ -246,14 +255,17 @@ export function validateCharacterCreation(draft) {
       raceId: draft.raceId,
       selections: draft.raceSelections || {},
     });
-    errors.push(...raceChoiceResult.errors);
+    report(
+      draft.raceId === "kliren" ? "vanguardCraft" : "raceChoices",
+      ...raceChoiceResult.errors,
+    );
 
     if (draft.raceId === "human") {
       const result = resolveHumanVersatility({
         selectedSkills: draft.versatilitySkills || [],
         selectedGeneralPower: draft.versatilityPower || null,
       });
-      errors.push(...result.errors);
+      report("versatility", ...result.errors);
     }
 
     if (draft.raceId === "lefou") {
@@ -261,7 +273,7 @@ export function validateCharacterCreation(draft) {
         selectedSkills: draft.deformitySkills || [],
         selectedTormentaPower: draft.deformityPower || null,
       });
-      errors.push(...result.errors);
+      report("deformity", ...result.errors);
     }
   }
 
@@ -282,11 +294,15 @@ export function validateCharacterCreation(draft) {
   );
   if (racialSkills.length !== requiredRacialSkillCount) {
     if (requiredRacialSkillCount > 0) {
-      errors.push(
+      report(
+        "racialSkills",
         `Escolha ${requiredRacialSkillCount} perícia(s) adicional(is) concedida(s) pela raça.`,
       );
     } else if (racialSkills.length > 0) {
-      errors.push("Esta raça não concede perícias adicionais livres.");
+      report(
+        "racialSkills",
+        "Esta raça não concede perícias adicionais livres.",
+      );
     }
   }
 
@@ -294,7 +310,7 @@ export function validateCharacterCreation(draft) {
     new Set(racialSkills).size !== racialSkills.length ||
     racialSkills.some((skillId) => !Object.hasOwn(skills, skillId))
   ) {
-    errors.push("Escolha perícias raciais válidas e diferentes.");
+    report("racialSkills", "Escolha perícias raciais válidas e diferentes.");
   }
 
   const allowedRacialSkills = race?.traits?.bonusTrainedSkillOptions;
@@ -302,12 +318,13 @@ export function validateCharacterCreation(draft) {
     allowedRacialSkills &&
     racialSkills.some((skillId) => !allowedRacialSkills.includes(skillId))
   ) {
-    errors.push(
+    report(
+      "racialSkills",
       "Escolha perícias raciais entre as opções permitidas pela raça.",
     );
   }
 
-  let classSkillResult = { valid: true, errors: [], selected: [] };
+  let classSkillResult = { valid: true, issues: [], selected: [] };
   if (characterClass && attributes) {
     classSkillResult = resolveClassSkillSelection({
       classId: draft.classId,
@@ -316,7 +333,7 @@ export function validateCharacterCreation(draft) {
       intelligenceSkills: draft.intelligenceSkills || [],
       intelligence: Math.max(0, attributes.intelligence || 0),
     });
-    errors.push(...classSkillResult.errors);
+    issues.push(...classSkillResult.issues);
   }
 
   let originResult = { valid: true, errors: [], selected: null };
@@ -341,7 +358,7 @@ export function validateCharacterCreation(draft) {
       specialSelections,
       benefitCount: getAgeOriginBenefitCount(draft.ageBracket),
     });
-    errors.push(...originResult.errors);
+    report("originBenefits", ...originResult.errors);
   }
 
   const devotionClassId = getDevotionClassId(draft.classId, classes);
@@ -353,34 +370,42 @@ export function validateCharacterCreation(draft) {
       draft.worshipPantheon ||
       draft.worshipArton)
   ) {
-    errors.push(
+    report(
+      "deity",
       `${classes[draft.classId].name} não pode ter devoção a divindades nem a formas de culto.`,
     );
   }
   if (devotionClassId === "paladin" && !draft.deityId && !draft.worshipGood) {
-    errors.push("O Paladino deve escolher uma divindade ou cultuar o bem.");
+    report("deity", "O Paladino deve escolher uma divindade ou cultuar o bem.");
   }
   if (
     devotionClassId === "cleric" &&
     !draft.deityId &&
     !draft.worshipPantheon
   ) {
-    errors.push("O Clérigo deve escolher uma divindade ou cultuar o Panteão.");
+    report(
+      "deity",
+      "O Clérigo deve escolher uma divindade ou cultuar o Panteão.",
+    );
   }
   if (devotionClassId === "friar" && !draft.deityId && !draft.worshipPantheon) {
-    errors.push("O Frade deve escolher uma divindade ou cultuar o Panteão.");
+    report(
+      "deity",
+      "O Frade deve escolher uma divindade ou cultuar o Panteão.",
+    );
   }
   if (devotionClassId === "druid" && !draft.deityId && !draft.worshipArton) {
-    errors.push("O Druida deve escolher uma divindade ou cultuar Arton.");
+    report("deity", "O Druida deve escolher uma divindade ou cultuar Arton.");
   }
   if (draft.worshipGood && devotionClassId !== "paladin") {
-    errors.push("A opção de cultuar o bem é exclusiva do Paladino.");
+    report("deity", "A opção de cultuar o bem é exclusiva do Paladino.");
   }
   if (
     draft.worshipPantheon &&
     !BROAD_DEVOTION_CLASS_IDS.pantheon.includes(devotionClassId)
   ) {
-    errors.push(
+    report(
+      "deity",
       "A opção de cultuar o Panteão é exclusiva do Clérigo e do Frade.",
     );
   }
@@ -388,19 +413,22 @@ export function validateCharacterCreation(draft) {
     draft.worshipPantheon &&
     !["positive", "negative"].includes(draft.pantheonEnergy)
   ) {
-    errors.push(
+    report(
+      "pantheonEnergy",
       `Escolha a energia que o ${devotionClassId === "friar" ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
     );
   }
   if (!draft.worshipPantheon && draft.pantheonEnergy) {
-    errors.push(
+    report(
+      "deity",
       "A energia canalizada só pode ser escolhida ao cultuar o Panteão.",
     );
   }
   if (draft.deityId && (draft.worshipGood || draft.worshipPantheon)) {
-    errors.push("Escolha uma divindade ou uma forma de culto, não ambos.");
+    report("deity", "Escolha uma divindade ou uma forma de culto, não ambos.");
   }
-  errors.push(
+  report(
+    draft.fundamentalist ? "fundamentalist" : "deity",
     ...validateDevotionExtras({
       classIds: [devotionClassId].filter(Boolean),
       deityId: draft.deityId,
@@ -413,37 +441,52 @@ export function validateCharacterCreation(draft) {
     }),
   );
 
+  // Na ordem das etapas: entre escolhas repetidas, a pendência fica na última.
   const selectedSkillEntries = [
-    ...(characterClass?.trainedSkills?.fixed || []).map((id) => ({
-      id,
+    { source: "fixedRaceSkills", field: "class", ids: raceFixedSkills },
+    {
       source: "fixedClassSkills",
-    })),
-    ...raceFixedSkills.map((id) => ({ id, source: "fixedRaceSkills" })),
-    ...(draft.racialSkills || []).map((id) => ({ id, source: "racialSkills" })),
-    ...raceMemorySkill.map((id) => ({ id, source: "posthumousMemory" })),
-    ...Object.values(draft.classSkillGroupSelections || {})
-      .filter(Boolean)
-      .map((id) => ({ id, source: "classSkillGroupSelections" })),
-    ...(draft.classSkills || []).map((id) => ({ id, source: "classSkills" })),
-    ...(draft.intelligenceSkills || []).map((id) => ({
-      id,
-      source: "intelligenceSkills",
-    })),
-    ...(draft.originSkills || []).map((id) => ({ id, source: "originSkills" })),
-    ...(draft.versatilitySkills || []).map((id) => ({
-      id,
+      field: "class",
+      ids: characterClass?.trainedSkills?.fixed || [],
+    },
+    {
+      source: "originSkills",
+      field: "originBenefits",
+      ids: draft.originSkills || [],
+    },
+    {
+      source: "gameMasterSkill",
+      field: "originBenefits",
+      ids:
+        draft.originId === "amnesiac"
+          ? [draft.originSpecialSelections?.gameMasterSkill]
+          : [],
+    },
+    { source: "racialSkills", field: "racialSkills", ids: racialSkills },
+    { source: "posthumousMemory", field: "raceChoices", ids: raceMemorySkill },
+    {
       source: "versatilitySkills",
-    })),
-    ...(draft.originId === "amnesiac" &&
-    draft.originSpecialSelections?.gameMasterSkill
-      ? [
-          {
-            id: draft.originSpecialSelections.gameMasterSkill,
-            source: "gameMasterSkill",
-          },
-        ]
-      : []),
-  ];
+      field: "versatility",
+      ids: draft.versatilitySkills || [],
+    },
+    {
+      source: "classSkillGroupSelections",
+      field: "classSkillGroups",
+      ids: Object.values(draft.classSkillGroupSelections || {}),
+    },
+    {
+      source: "classSkills",
+      field: "classSkills",
+      ids: draft.classSkills || [],
+    },
+    {
+      source: "intelligenceSkills",
+      field: "intelligenceSkills",
+      ids: draft.intelligenceSkills || [],
+    },
+  ].flatMap(({ source, field, ids }) =>
+    ids.filter(Boolean).map((id) => ({ id, source, field })),
+  );
   const skillSelectionsById = new Map();
 
   for (const entry of selectedSkillEntries) {
@@ -452,68 +495,63 @@ export function validateCharacterCreation(draft) {
     skillSelectionsById.set(entry.id, current);
   }
 
-  const duplicatedSkills = [...skillSelectionsById.entries()]
-    .filter(([skillId, entries]) => skillId !== "craft" && entries.length > 1)
-    .map(([skillId]) => skills[skillId]?.name || skillId);
-
-  if (duplicatedSkills.length > 0) {
-    errors.push(
-      `Perícia(s) selecionada(s) mais de uma vez: ${duplicatedSkills.join(", ")}.`,
-    );
+  for (const [skillId, entries] of skillSelectionsById) {
+    if (skillId !== "craft" && entries.length > 1) {
+      report(
+        entries.at(-1).field,
+        `Perícia(s) selecionada(s) mais de uma vez: ${skills[skillId]?.name || skillId}.`,
+      );
+    }
   }
 
-  const selectedPowerEntries = [
-    ...(draft.originId === "amnesiac"
-      ? ["gradual-memories", draft.originSpecialSelections?.gameMasterPower]
-      : [
-          ...(draft.originPowers || []),
-          draft.originSpecialSelections?.combatPower,
-          draft.originSpecialSelections?.tormentaPower,
-        ]),
-    ...(draft.deityPowers || []),
-    draft.fundamentalistPowerId,
-    draft.versatilityPower,
-    draft.deformityPower,
-    draft.agePower,
-    draft.raceSelections?.generalPower,
-    draft.raceSelections?.posthumousMemory?.type === "general-power"
-      ? draft.raceSelections.posthumousMemory.id
-      : "",
-  ].filter(Boolean);
-  const selectedPowerCounts = new Map();
+  const powerSelections = [
+    { field: "age", ids: [draft.agePower] },
+    {
+      field: "originBenefits",
+      ids:
+        draft.originId === "amnesiac"
+          ? ["gradual-memories", draft.originSpecialSelections?.gameMasterPower]
+          : [
+              ...(draft.originPowers || []),
+              draft.originSpecialSelections?.combatPower,
+              draft.originSpecialSelections?.tormentaPower,
+            ],
+    },
+    { field: "deityPowers", ids: draft.deityPowers || [] },
+    { field: "fundamentalist", ids: [draft.fundamentalistPowerId] },
+    { field: "versatility", ids: [draft.versatilityPower] },
+    { field: "deformity", ids: [draft.deformityPower] },
+    {
+      field: "raceChoices",
+      ids: [
+        draft.raceSelections?.generalPower,
+        draft.raceSelections?.posthumousMemory?.type === "general-power"
+          ? draft.raceSelections.posthumousMemory.id
+          : "",
+      ],
+    },
+  ].flatMap(({ field, ids }) =>
+    ids.filter(Boolean).map((id) => ({ id, field })),
+  );
+  const selectedPowerEntries = powerSelections.map(({ id }) => id);
 
-  for (const powerId of selectedPowerEntries) {
-    selectedPowerCounts.set(
-      powerId,
-      (selectedPowerCounts.get(powerId) || 0) + 1,
-    );
+  for (const powerId of new Set(selectedPowerEntries)) {
+    const entries = powerSelections.filter(({ id }) => id === powerId);
+    const power =
+      generalPowers[powerId] ||
+      tormentaPowers[powerId] ||
+      grantedPowers[powerId];
+
+    if (entries.length > 1 && !power?.repeatable) {
+      report(
+        entries.at(-1).field,
+        `Poder(es) selecionado(s) mais de uma vez: ${power?.name || powerId}.`,
+      );
+    }
   }
 
-  const duplicatedPowers = [...selectedPowerCounts.entries()]
-    .filter(
-      ([powerId, count]) =>
-        count > 1 &&
-        !(
-          generalPowers[powerId]?.repeatable ||
-          tormentaPowers[powerId]?.repeatable ||
-          grantedPowers[powerId]?.repeatable
-        ),
-    )
-    .map(
-      ([powerId]) =>
-        generalPowers[powerId]?.name ||
-        tormentaPowers[powerId]?.name ||
-        grantedPowers[powerId]?.name ||
-        powerId,
-    );
-
-  if (duplicatedPowers.length > 0) {
-    errors.push(
-      `Poder(es) selecionado(s) mais de uma vez: ${duplicatedPowers.join(", ")}.`,
-    );
-  }
-
-  errors.push(
+  report(
+    "age",
     ...validateAge(
       {
         ageBracket: draft.ageBracket,
@@ -538,7 +576,8 @@ export function validateCharacterCreation(draft) {
   );
 
   if (origin?.regional && allowsOrigin(draft.raceId)) {
-    errors.push(
+    report(
+      "originBenefits",
       ...validateOriginChoices(draft.originId, draft.originSpecialSelections, {
         classId: draft.classId,
         trainedElsewhere: selectedSkillEntries
@@ -587,19 +626,27 @@ export function validateCharacterCreation(draft) {
       specialization ? normalizeCraftSpecialization(specialization) : "",
     );
 
-    if (
-      specializations.some((specialization) => !specialization) ||
-      new Set(normalizedSpecializations).size !== specializations.length
-    ) {
-      errors.push(
+    // A pendência fica em cada Ofício vazio ou, se há dois iguais, no último.
+    craftSelections.forEach(({ source }, index) => {
+      const specialization = normalizedSpecializations[index];
+
+      if (
+        specialization &&
+        !normalizedSpecializations.slice(0, index).includes(specialization)
+      ) {
+        return;
+      }
+
+      report(
+        `craft-${source}`,
         "Cada treinamento em Ofício deve ter uma especialização informada e diferente das demais.",
       );
-    }
+    });
   }
 
   if (draft.deityId) {
     if (!deity) {
-      errors.push("Escolha uma divindade válida.");
+      report("deity", "Escolha uma divindade válida.");
     } else {
       const eligibility = canChooseDeity({
         deityId: draft.deityId,
@@ -613,7 +660,7 @@ export function validateCharacterCreation(draft) {
       });
 
       if (!eligibility.eligible) {
-        errors.push(eligibility.reason);
+        report("deity", eligibility.reason);
       }
 
       const requiredGrantedPowers = getRequiredGrantedPowerCount({
@@ -626,7 +673,8 @@ export function validateCharacterCreation(draft) {
       const selectedGrantedPowers = draft.deityPowers || [];
 
       if (selectedGrantedPowers.length !== requiredGrantedPowers) {
-        errors.push(
+        report(
+          "deityPowers",
           `Escolha ${requiredGrantedPowers} poder(es) concedido(s) pela divindade.`,
         );
       }
@@ -636,19 +684,76 @@ export function validateCharacterCreation(draft) {
           (powerId) => !deity.grantedPowers.includes(powerId),
         )
       ) {
-        errors.push("Escolha poderes concedidos pela divindade selecionada.");
+        report(
+          "deityPowers",
+          "Escolha poderes concedidos pela divindade selecionada.",
+        );
       }
 
       if (
         new Set(selectedGrantedPowers).size !== selectedGrantedPowers.length
       ) {
-        errors.push("Os poderes concedidos escolhidos devem ser diferentes.");
+        report(
+          "deityPowers",
+          "Os poderes concedidos escolhidos devem ser diferentes.",
+        );
       }
     }
   } else if ((draft.deityPowers || []).length > 0) {
-    errors.push(
+    report(
+      "deity",
       "Escolha uma divindade antes de selecionar poderes concedidos.",
     );
+  }
+
+  if (draft.classId === "trainer") {
+    const build = collectTrainerBuild([
+      {
+        classId: "trainer",
+        featureChoices: draft.classFeatureChoices || {},
+      },
+    ]);
+    report("companion", ...build.errors);
+  }
+
+  if (draft.classId === "inventor") {
+    const prototype = draft.classFeatureChoices?.prototype || {};
+    if (!["superior-item", "alchemical-items"].includes(prototype.type)) {
+      report("prototypeType", "Escolha o tipo de Protótipo do Inventor.");
+    } else if (
+      prototype.type === "superior-item" &&
+      !prototype.description?.trim()
+    ) {
+      report("prototypeItem", "Descreva o item superior do Protótipo.");
+    } else if (prototype.type === "alchemical-items") {
+      const items = Array.isArray(prototype.items) ? prototype.items : [];
+      const invalidItems =
+        items.length !== 10 ||
+        items.some(
+          (item) =>
+            !item?.name?.trim() ||
+            item.price === "" ||
+            item.price === null ||
+            item.price === undefined ||
+            !Number.isFinite(Number(item.price)) ||
+            Number(item.price) < 0,
+        );
+      const totalCost = items.reduce(
+        (total, item) => total + Number(item?.price || 0),
+        0,
+      );
+      if (invalidItems) {
+        report(
+          "prototypeItems",
+          "O Protótipo alquímico exige exatamente 10 itens com nome e preço válidos.",
+        );
+      } else if (totalCost > 500) {
+        report(
+          "prototypeItems",
+          "Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.",
+        );
+      }
+    }
   }
 
   let derivedStats = null;
@@ -724,7 +829,7 @@ export function validateCharacterCreation(draft) {
             draft.equipment,
           ),
       });
-      errors.push(...equipmentLoad.errors);
+      issues.push(...equipmentLoad.issues);
       // Bônus de atributo de itens litúrgicos (só para devotos do deus do item).
       attributes = { ...attributes };
       for (const [attributeId, amount] of Object.entries(
@@ -792,7 +897,8 @@ export function validateCharacterCreation(draft) {
         draft.raceSelections,
       )) {
         if (options?.skillId && !trainedSkills.has(options.skillId)) {
-          errors.push(
+          report(
+            "raceChoices",
             `Escolha uma perícia em que o personagem seja treinado para ${racePowers[id].name}.`,
           );
         }
@@ -816,7 +922,7 @@ export function validateCharacterCreation(draft) {
           );
 
           if (borrowedError) {
-            errors.push(borrowedError);
+            report("raceChoices", borrowedError);
           }
         }
       }
@@ -826,7 +932,8 @@ export function validateCharacterCreation(draft) {
       if (draft.raceId === "lefou") {
         (draft.deformitySkills || []).forEach((skillId) => {
           if (skills[skillId]?.trainedOnly && !trainedSkills.has(skillId)) {
-            errors.push(
+            report(
+              "deformity",
               `A perícia ${skills[skillId].name} exige treinamento para receber o bônus da Deformidade.`,
             );
           }
@@ -841,65 +948,22 @@ export function validateCharacterCreation(draft) {
           attributes.intelligence || 0,
         );
         if (specialistSkillIds.length !== requiredSpecialistSkills) {
-          errors.push(
+          report(
+            "specialist",
             `Especialista exige escolher exatamente ${requiredSpecialistSkills} perícia(s) treinada(s).`,
           );
         }
         if (new Set(specialistSkillIds).size !== specialistSkillIds.length) {
-          errors.push("As perícias de Especialista devem ser diferentes.");
+          report(
+            "specialist",
+            "As perícias de Especialista devem ser diferentes.",
+          );
         }
         if (specialistSkillIds.some((skillId) => !trainedSkills.has(skillId))) {
-          errors.push(
+          report(
+            "specialist",
             "Especialista só pode escolher perícias nas quais o personagem seja treinado.",
           );
-        }
-      }
-
-      if (draft.classId === "trainer") {
-        const build = collectTrainerBuild([
-          {
-            classId: "trainer",
-            featureChoices: draft.classFeatureChoices || {},
-          },
-        ]);
-        errors.push(...build.errors);
-      }
-
-      if (draft.classId === "inventor") {
-        const prototype = draft.classFeatureChoices?.prototype || {};
-        if (!["superior-item", "alchemical-items"].includes(prototype.type)) {
-          errors.push("Escolha o tipo de Protótipo do Inventor.");
-        } else if (
-          prototype.type === "superior-item" &&
-          !prototype.description?.trim()
-        ) {
-          errors.push("Descreva o item superior do Protótipo.");
-        } else if (prototype.type === "alchemical-items") {
-          const items = Array.isArray(prototype.items) ? prototype.items : [];
-          const invalidItems =
-            items.length !== 10 ||
-            items.some(
-              (item) =>
-                !item?.name?.trim() ||
-                item.price === "" ||
-                item.price === null ||
-                item.price === undefined ||
-                !Number.isFinite(Number(item.price)) ||
-                Number(item.price) < 0,
-            );
-          const totalCost = items.reduce(
-            (total, item) => total + Number(item?.price || 0),
-            0,
-          );
-          if (invalidItems) {
-            errors.push(
-              "O Protótipo alquímico exige exatamente 10 itens com nome e preço válidos.",
-            );
-          } else if (totalCost > 500) {
-            errors.push(
-              "Os 10 itens alquímicos do Protótipo não podem ultrapassar T$ 500.",
-            );
-          }
         }
       }
 
@@ -976,7 +1040,11 @@ export function validateCharacterCreation(draft) {
         }),
       );
     } catch (error) {
-      errors.push(error.message);
+      if (draft.classId === "arcanist" && !draft.classChoices?.magicPath) {
+        report("classPath", "Escolha um caminho de arcanista válido.");
+      } else {
+        report(null, error.message);
+      }
     }
   }
 
@@ -997,8 +1065,9 @@ export function validateCharacterCreation(draft) {
       : null;
 
   return {
-    valid: errors.length === 0,
-    errors: [...new Set(errors)],
+    valid: issues.length === 0,
+    errors: [...new Set(getErrors())],
+    issues,
     pointBuy,
     attributeMethod: draft.attributeMethod || "point-buy",
     baseAttributes,
