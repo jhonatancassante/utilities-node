@@ -1,3 +1,4 @@
+import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import FieldError from "@/components/FieldError";
 import NumberField from "@/components/NumberField";
@@ -9,6 +10,8 @@ import {
   skillOptions,
   spellSchoolOptions,
 } from "@/features/character-sheet/lib/creation-view.js";
+import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.js";
+import { getSelectedKnownSpellIds } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
 import {
   spellsByName as spells,
@@ -30,7 +33,23 @@ function ClassSection({ character }) {
     hasStarted,
     getFieldErrors,
     initialSpellcastingProgress,
+    progressionSummary,
   } = character;
+  const spellRules = spellcastingRules[draft.classId];
+  // Escolas à escolha: algumas variantes têm as escolas fixas pela classe.
+  const schoolCount = spellRules?.fixedSchools
+    ? 0
+    : (spellRules?.allowedSchools ?? 0);
+  // A linhagem fica guardada na evolução, que já é quem a valida.
+  const { classChoices, levels, updateClassChoice, updateBloodlineChoice } =
+    progressionSummary ?? {};
+  const bloodlineChoices = {
+    ...classChoices,
+    arcanist: {
+      ...classChoices?.arcanist,
+      magicPath: draft.classChoices.magicPath,
+    },
+  };
 
   return (
     <>
@@ -175,7 +194,7 @@ function ClassSection({ character }) {
             personagem.
           </SheetHelper>
 
-          {["bard", "druid"].includes(draft.classId) && (
+          {schoolCount > 0 && (
             <>
               <ToggleList
                 name="Escolas de magia"
@@ -184,14 +203,14 @@ function ClassSection({ character }) {
                   name,
                 }))}
                 selected={draft.selectedSchoolsByClass?.[draft.classId] || []}
-                maxSelection={3}
+                maxSelection={schoolCount}
                 onToggle={actions.toggleSchool}
               />
               <FieldError id="initial-magic-schools-error">
                 {hasStarted &&
                 (draft.selectedSchoolsByClass?.[draft.classId] || []).length !==
-                  3
-                  ? "Escolha exatamente três escolas de magia."
+                  schoolCount
+                  ? `Escolha exatamente ${schoolCount} escolas de magia.`
                   : ""}
               </FieldError>
             </>
@@ -203,6 +222,28 @@ function ClassSection({ character }) {
               magias iniciais.
             </SheetHelper>
           )}
+
+          {draft.classId === "arcanist" &&
+            draft.classChoices.magicPath === "sorcerer" &&
+            progressionSummary && (
+              <SheetSubSection>
+                <ArcanistLevelChoices
+                  hidePath
+                  level={{ classId: "arcanist", classLevel: 1 }}
+                  progress={{
+                    allSelectedKnownSpellIds: getSelectedKnownSpellIds(
+                      draft.knownSpellsByClass || {},
+                      levels,
+                      bloodlineChoices,
+                    ),
+                    progression: progressionSummary,
+                    classChoices: bloodlineChoices,
+                    updateClassChoice,
+                    updateBloodlineChoice,
+                  }}
+                />
+              </SheetSubSection>
+            )}
 
           {initialSpellcastingProgress && (
             <>

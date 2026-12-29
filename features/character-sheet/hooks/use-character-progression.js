@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
   canChooseDeity,
@@ -25,6 +25,7 @@ import {
   getSelectedKnownSpellIds,
   getSelectedPowers,
   getStartingGeneralPowers,
+  withCreationFeatureChoices,
 } from "@/features/character-sheet/lib/rules/progression-selections.js";
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
 import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
@@ -68,7 +69,7 @@ function useCharacterProgression({
 }) {
   // `initialLevels` e `initialClassChoices` vêm de uma ficha importada e só
   // valem na montagem (o componente é remontado com outra `key` a cada import).
-  const [levels, setLevels] = useState(() =>
+  const [storedLevels, setLevels] = useState(() =>
     migrateLegacyDistinction(
       initialLevels ?? [
         {
@@ -78,6 +79,17 @@ function useCharacterProgression({
       ],
       draft.distinctionIds,
     ),
+  );
+  // As escolhas do 1º nível (protótipo, melhor amigo, especialista) são feitas no
+  // rascunho, que continua mudando depois que a evolução já foi montada.
+  const levels = useMemo(
+    () =>
+      withCreationFeatureChoices(
+        storedLevels,
+        draft.classId,
+        draft.classFeatureChoices,
+      ),
+    [storedLevels, draft.classId, draft.classFeatureChoices],
   );
   const [localClassChoices, setClassChoices] = useState(
     () => initialClassChoices ?? draft.classChoices ?? {},
@@ -257,6 +269,27 @@ function useCharacterProgression({
     ],
   );
 
+  // Estáveis (useCallback): vão no resumo, que o rascunho guarda.
+  const updateClassChoice = useCallback((classId, key, value) => {
+    setClassChoices((current) => ({
+      ...current,
+      [classId]: { ...current[classId], [key]: value },
+    }));
+  }, []);
+
+  const updateBloodlineChoice = useCallback((key, value) => {
+    setClassChoices((current) => ({
+      ...current,
+      arcanist: {
+        ...current.arcanist,
+        bloodlineChoices: {
+          ...current.arcanist?.bloodlineChoices,
+          [key]: value,
+        },
+      },
+    }));
+  }, []);
+
   useEffect(() => {
     onProgressionSummaryChange({
       valid: progression.valid,
@@ -278,8 +311,17 @@ function useCharacterProgression({
       trainerBuild: progression.trainerBuild,
       levels,
       classChoices: localClassChoices,
+      updateClassChoice,
+      updateBloodlineChoice,
     });
-  }, [progression, levels, localClassChoices, onProgressionSummaryChange]);
+  }, [
+    progression,
+    levels,
+    localClassChoices,
+    updateClassChoice,
+    updateBloodlineChoice,
+    onProgressionSummaryChange,
+  ]);
 
   // O rascunho guarda a distinção vigente (ficha, PDF e exportação a leem de lá).
   useEffect(() => {
@@ -303,26 +345,6 @@ function useCharacterProgression({
         entryIndex === index ? { ...entry, ...changes } : entry,
       ),
     );
-  }
-
-  function updateClassChoice(classId, key, value) {
-    setClassChoices((current) => ({
-      ...current,
-      [classId]: { ...current[classId], [key]: value },
-    }));
-  }
-
-  function updateBloodlineChoice(key, value) {
-    setClassChoices((current) => ({
-      ...current,
-      arcanist: {
-        ...current.arcanist,
-        bloodlineChoices: {
-          ...current.arcanist?.bloodlineChoices,
-          [key]: value,
-        },
-      },
-    }));
   }
 
   function getLevelContext(index) {
