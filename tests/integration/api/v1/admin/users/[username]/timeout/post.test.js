@@ -1,9 +1,8 @@
 import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import {
-  ADMIN_ROLE_ID,
-  DEFAULT_ROLE_ID,
   ACTIVE_USER_FEATURES,
+  DEFAULT_ROLE_ID,
   ESSENTIAL_FEATURES,
 } from "@/configs/features.js";
 import user from "@/models/user.js";
@@ -136,9 +135,10 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
     });
 
     test("Suspendendo outro usuário, encerrando suas sessões e bloqueando o login", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:status",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:status"],
+        { level: 10 },
+      );
       const targetUser = await orchestrator.createUser({
         password: defaultPassword,
       });
@@ -171,6 +171,8 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
           id: DEFAULT_ROLE_ID,
           name: "Usuário",
           features: ACTIVE_USER_FEATURES,
+          level: 1,
+          can_edit_same_level: false,
         },
         privileged_features: [],
         banned_at: null,
@@ -302,11 +304,12 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
     });
 
     test("Suspendendo uma conta já banida", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:status",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:status"],
+        { level: 10 },
+      );
       const targetUser = await orchestrator.createUser();
-      await user.setBanStatus(targetUser.username, true);
+      await orchestrator.banUser(targetUser);
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
@@ -332,18 +335,25 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
       expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
     });
 
-    test("Suspendendo o único Administrador geral", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:status",
-      ]);
-      const { user: lastAdministrator } =
-        await orchestrator.createUserWithFeatures([]);
-      await orchestrator.giveRoleToUser(lastAdministrator, {
-        id: ADMIN_ROLE_ID,
-      });
+    test.each([
+      ["igual", { level: 10 }],
+      [
+        "igual, mesmo com a edição do mesmo nível liberada",
+        { level: 10, can_edit_same_level: true },
+      ],
+      ["superior", { level: 9 }],
+    ])("Suspendendo uma conta de nível %s", async (_situation, actorRole) => {
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:status"],
+        actorRole,
+      );
+      const { user: targetUser } = await orchestrator.createUserWithFeatures(
+        [],
+        { level: 10 },
+      );
 
       const response = await fetch(
-        `${orchestrator.API_URL}/admin/users/${lastAdministrator.username}/timeout`,
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
         {
           method: "POST",
           headers: {
@@ -353,21 +363,18 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
           body: JSON.stringify({ timeout_until: timeoutUntil }),
         },
       );
-      expect(response.status).toBe(409);
+      expect(response.status).toBe(403);
 
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        name: "ConflictError",
-        message:
-          "Esta operação não pode ser realizada porque o usuário é o último Administrador geral.",
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: actorRole.can_edit_same_level
+          ? "Em contas do mesmo nível, você só pode alterar o nome, o nome de usuário, a foto e a senha."
+          : "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",
         action:
-          "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
-        status_code: 409,
+          "Peça a alteração a alguém com um perfil de acesso de nível maior.",
+        status_code: 403,
       });
-      expect(
-        (await user.findOneById(lastAdministrator.id)).timeout_until,
-      ).toBeNull();
+      expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
     });
   });
 });

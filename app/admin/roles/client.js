@@ -11,9 +11,10 @@ import Modal from "@/components/Modal";
 import RoleForm from "@/components/RoleForm";
 import StatusMessage from "@/components/StatusMessage";
 import useAccessGate, { adminSectionCheck } from "@/hooks/use-access-gate.js";
-import { SYSTEM_ROLE_IDS } from "@/configs/features.js";
+import { DEFAULT_LEVEL, SYSTEM_ROLE_IDS } from "@/configs/features.js";
 import requestAPI from "@/lib/client/api.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
+import { outranks } from "@/models/authorization.js";
 import { normalizeSearchText } from "@/lib/shared/search-text.js";
 import shared from "@/styles/shared.module.css";
 import styles from "./page.module.css";
@@ -69,7 +70,8 @@ function AdminRolesPage() {
     return <AccessFallback access={access} />;
   }
 
-  const canCreate = user.features.includes("create:role");
+  const canCreate =
+    user.features.includes("create:role") && outranks(user, DEFAULT_LEVEL);
   const canUpdate = user.features.includes("update:role");
   const canDelete = user.features.includes("delete:role");
 
@@ -140,7 +142,8 @@ function AdminRolesPage() {
             <p className={styles.description}>
               Um perfil de acesso é um conjunto de features. Ao mudar um perfil
               de acesso, a mudança vale na hora para todos os usuários que o
-              possuem.
+              possuem. O nível diz em quem a pessoa pode mexer: só em contas e
+              perfis de acesso de nível menor que o dela.
             </p>
           </header>
 
@@ -199,6 +202,7 @@ function AdminRolesPage() {
             >
               <RoleForm
                 role={editingRole}
+                currentUser={user}
                 onSubmit={handleSave}
                 onCancel={() => setEditingRole(null)}
                 isSaving={isSaving}
@@ -261,16 +265,19 @@ function AdminRolesPage() {
               <ul className={styles.roleList}>
                 {visibleRoles.map((role) => {
                   const isSystemRole = SYSTEM_ROLE_IDS.includes(role.id);
+                  const canEdit = !isSystemRole && outranks(user, role.level);
                   return (
                     <li className={styles.roleItem} key={role.id}>
                       <div className={styles.roleDetails}>
                         <h3>{role.name}</h3>
                         <p>{role.description}</p>
                         <p className={styles.roleCount}>
-                          {role.users_count} usuário(s) com este perfil de
-                          acesso
+                          Nível {role.level}. {role.users_count} usuário(s) com
+                          este perfil de acesso
                           {isSystemRole &&
                             ". Perfil do sistema, muda só por migration."}
+                          {role.can_edit_same_level &&
+                            ". Edita os dados básicos de contas do mesmo nível."}
                         </p>
                         {role.features.length > 0 ? (
                           <ul
@@ -291,7 +298,7 @@ function AdminRolesPage() {
                       </div>
 
                       <div className={styles.actions}>
-                        {canUpdate && !isSystemRole && (
+                        {canUpdate && canEdit && (
                           <button
                             type="button"
                             className={styles.iconButton}
@@ -305,7 +312,7 @@ function AdminRolesPage() {
                             <i className="fas fa-pen" aria-hidden="true"></i>
                           </button>
                         )}
-                        {canDelete && !isSystemRole && (
+                        {canDelete && canEdit && (
                           <button
                             type="button"
                             className={`${styles.iconButton} ${styles.deleteButton}`}

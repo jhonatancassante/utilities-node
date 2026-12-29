@@ -6,8 +6,9 @@ import requestAPI from "@/lib/client/api.js";
 import { feedbackFromError } from "@/lib/client/feedback.js";
 import styles from "./index.module.css";
 
-// Escolha do perfil de acesso da conta. `onError` precisa ser estável (ex.: um `setState`).
-function RoleSelect({ role, onChange, onError, disabled }) {
+// Escolha do perfil de acesso da conta, entre os que `canGrant` aceita. `onError` precisa ser
+// estável (ex.: um `setState`).
+function RoleSelect({ role, canGrant, onChange, onError, disabled }) {
   const { data, error, isLoading } = useSWR("/api/v1/admin/roles", requestAPI, {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
@@ -19,7 +20,7 @@ function RoleSelect({ role, onChange, onError, disabled }) {
     }
   }, [error, onError]);
 
-  const roles = data ?? (role ? [role] : []);
+  const roles = data?.filter(canGrant) ?? (role ? [role] : []);
   const description = roles.find((item) => item.id === role?.id)?.description;
 
   return (
@@ -27,7 +28,8 @@ function RoleSelect({ role, onChange, onError, disabled }) {
       <h3>Perfil de acesso</h3>
       <p>
         O perfil de acesso dá um conjunto de features de uma vez. Cada conta tem
-        no máximo um; o que faltar pode ser dado avulso.
+        no máximo um; o que faltar pode ser dado avulso. Aparecem só os que você
+        pode dar.
       </p>
       <SelectField
         id="edit-role"
@@ -43,7 +45,7 @@ function RoleSelect({ role, onChange, onError, disabled }) {
         <option value="">Sem perfil de acesso</option>
         {roles.map((item) => (
           <option key={item.id} value={item.id}>
-            {item.name} ({item.features.length}{" "}
+            {item.name} (nível {item.level}, {item.features.length}{" "}
             {item.features.length === 1 ? "feature" : "features"})
           </option>
         ))}

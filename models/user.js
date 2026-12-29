@@ -13,6 +13,7 @@ import {
   translateUniqueViolation,
 } from "@/lib/server/record-helpers.js";
 import { ADMIN_ROLE_ID } from "@/configs/features.js";
+import authorization from "@/models/authorization.js";
 import feature from "@/models/feature.js";
 import {
   validateUsername,
@@ -114,7 +115,11 @@ const ROLE = `
         'name',
         roles.name,
         'features',
-        roles.features
+        roles.features,
+        'level',
+        roles.level,
+        'can_edit_same_level',
+        roles.can_edit_same_level
       )
     FROM
       roles
@@ -141,13 +146,13 @@ const PRIVILEGED_FEATURES = `
 `;
 
 // `condition` é sempre um texto fixo deste arquivo; o valor vai como parâmetro.
-async function findOneBy(condition, value, notFoundError) {
-  const userFound = await runSelectQuery(condition, value);
+async function findOneBy(condition, value, notFoundError, client = database) {
+  const userFound = await runSelectQuery(client, condition, value);
 
   return userFound;
 
-  async function runSelectQuery(condition, value) {
-    const results = await database.query({
+  async function runSelectQuery(client, condition, value) {
+    const results = await client.query({
       text: `
         SELECT
           users.*,
@@ -173,12 +178,17 @@ async function findOneBy(condition, value, notFoundError) {
   }
 }
 
-async function findOneById(id) {
-  return findOneBy("users.id = $1", id, {
-    message: "O id de usuário informado não foi encontrado no sistema.",
-    action:
-      "Verifique se digitou o id de usuário corretamente e tente novamente.",
-  });
+async function findOneById(id, client = database) {
+  return findOneBy(
+    "users.id = $1",
+    id,
+    {
+      message: "O id de usuário informado não foi encontrado no sistema.",
+      action:
+        "Verifique se digitou o id de usuário corretamente e tente novamente.",
+    },
+    client,
+  );
 }
 
 async function findOneByUsername(username) {
@@ -220,10 +230,12 @@ async function list(query) {
   });
 }
 
+// `actorUserId`: quem faz a alteração, que pode ser a própria conta. É obrigatório
+// porque é por ele que se sabe se a alteração é permitida.
 async function update(
   username,
   userInputValues,
-  { allowFeatures = false, allowPosition = false, actorUserId } = {},
+  { allowFeatures = false, allowPosition = false, actorUserId },
 ) {
   const currentUser = await findOneByUsername(username);
   const allowedInputValues = pickUpdatableFields(userInputValues, {
@@ -267,7 +279,7 @@ async function update(
   }
 
   if ("features" in allowedInputValues) {
-    if (!Array.isArray(allowedInputValues.features)) {
+    if (!isTextList(allowedInputValues.features)) {
       throw new ValidationError({
         message: "O campo features deve ser uma lista de permissões.",
         action: "Envie uma lista de features válidas.",
@@ -290,24 +302,34 @@ async function update(
 
   return translateUniqueViolation(
     database.transaction(async (client) => {
+      const { actor, target } = await lockActorAndTarget(client, {
+        actorUserId,
+        targetUserId: currentUser.id,
+      });
+      const changedFields = findChangedFields(target, allowedInputValues);
+      authorization.assertCanUpdateUser(actor, target, changedFields);
+
       if ("features" in allowedInputValues || "role_id" in allowedInputValues) {
         await validatePermissionsChange(client, {
+          actor,
+          target,
           currentUser,
           newFeatures: allowedInputValues.features,
           newRoleId: allowedInputValues.role_id,
-          isSelfUpdate: !actorUserId || actorUserId === currentUser.id,
         });
       }
 
       const updatedUser = await runUpdateQuery(
         client,
         currentUser.id,
-        allowedInputValues,
+        Object.fromEntries(
+          changedFields.map((field) => [field, allowedInputValues[field]]),
+        ),
       );
 
       if ("password" in allowedInputValues) {
         await session.expireAllByUserId(currentUser.id, client);
-      } else if (updatedUser.email !== currentUser.email) {
+      } else if (updatedUser.email !== target.email) {
         await session.cancelPendingLinks(currentUser.id, client);
       }
 
@@ -344,18 +366,45 @@ async function update(
   }
 }
 
+// Um campo reenviado com o valor atual não conta como mudança.
+function findChangedFields(target, newValues) {
+  return Object.keys(newValues).filter((field) => {
+    if (field === "password" || field === "profile_photo") {
+      return Boolean(newValues[field]);
+    }
+    if (field === "features") {
+      return (
+        toSortedText(newValues.features) !==
+        toSortedText(target.standalone_features)
+      );
+    }
+    return typeof newValues[field] === "string"
+      ? newValues[field].trim() !== target[field]
+      : newValues[field] !== target[field];
+  });
+}
+
+function toSortedText(names) {
+  return JSON.stringify(isTextList(names) ? [...names].sort() : names);
+}
+
+function isTextList(value) {
+  return (
+    Array.isArray(value) && value.every((item) => typeof item === "string")
+  );
+}
+
 // `newFeatures` e `newRoleId` ficam `undefined` quando não foram enviados.
 async function validatePermissionsChange(
   client,
-  { currentUser, newFeatures, newRoleId, isSelfUpdate },
+  { actor, target, currentUser, newFeatures, newRoleId },
 ) {
-  await lockPermissionChanges(client);
-  const { features: currentFeatures, role_id: currentRoleId } =
-    await runSelectQuery(client, currentUser.id);
+  const { standalone_features: currentFeatures, role_id: currentRoleId } =
+    target;
   if (
     currentRoleId !== currentUser.role_id ||
-    JSON.stringify([...currentFeatures].sort()) !==
-      JSON.stringify([...currentUser.standalone_features].sort())
+    toSortedText(currentFeatures) !==
+      toSortedText(currentUser.standalone_features)
   ) {
     throw new ValidationError({
       message:
@@ -379,8 +428,16 @@ async function validatePermissionsChange(
     });
   }
 
+  authorization.assertCanGrantFeatures(
+    actor,
+    nextFeatures.filter((name) => !currentFeatures.includes(name)),
+  );
+  if (newRoleId && newRoleId !== currentRoleId) {
+    assertCanGrantRole(actor, nextRole);
+  }
+
   const nextEffectiveFeatures = [...nextFeatures, ...nextRole.features];
-  if (isSelfUpdate) {
+  if (actor.id === target.id) {
     await assertSelfRemovable(
       client,
       [...currentFeatures, ...currentRole.features].filter(
@@ -402,37 +459,11 @@ async function validatePermissionsChange(
         "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
     });
   }
-
-  async function runSelectQuery(client, userId) {
-    const results = await client.query({
-      text: `
-        SELECT
-          id,
-          features,
-          role_id
-        FROM
-          users
-        WHERE
-          id = $1
-        FOR UPDATE
-      ;`,
-      values: [userId],
-    });
-
-    if (results.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O usuário não foi encontrado.",
-        action: "Atualize a lista e tente novamente.",
-      });
-    }
-
-    return results.rows[0];
-  }
 }
 
 async function findRole(client, roleId) {
   if (!roleId) {
-    return { name: null, features: [] };
+    return { features: [] };
   }
 
   const roleFound = await runSelectQuery(client, roleId);
@@ -443,8 +474,10 @@ async function findRole(client, roleId) {
     const results = await client.query({
       text: `
         SELECT
+          id,
           name,
-          features
+          features,
+          level
         FROM
           roles
         WHERE
@@ -459,6 +492,19 @@ async function findRole(client, roleId) {
     }
 
     return results.rows[0];
+  }
+}
+
+function assertCanGrantRole(actor, role) {
+  if (!authorization.outranks(actor, role.level)) {
+    throw new ForbiddenError({
+      message: "Você só pode dar perfis de acesso de nível menor que o seu.",
+      action: "Escolha um perfil de acesso de nível menor.",
+    });
+  }
+
+  if (!authorization.canGrantRole(actor, role)) {
+    authorization.assertCanGrantFeatures(actor, role.features);
   }
 }
 
@@ -545,17 +591,24 @@ function pickUpdatableFields(
   return picked;
 }
 
-async function setProfilePhoto(userId, profilePhoto) {
-  const updatedUser = await runUpdateQuery(
-    userId,
-    profilePhoto?.url ?? null,
-    profilePhoto?.publicId ?? null,
-  );
+async function setProfilePhoto(userId, profilePhoto, { actorUserId }) {
+  return database.transaction(async (client) => {
+    const { actor, target } = await lockActorAndTarget(client, {
+      actorUserId,
+      targetUserId: userId,
+    });
+    authorization.assertCanUpdateUser(actor, target, ["profile_photo"]);
 
-  return updatedUser;
+    return runUpdateQuery(
+      client,
+      userId,
+      profilePhoto?.url ?? null,
+      profilePhoto?.publicId ?? null,
+    );
+  });
 
-  async function runUpdateQuery(userId, photoUrl, photoPublicId) {
-    const results = await database.query({
+  async function runUpdateQuery(client, userId, photoUrl, photoPublicId) {
+    const results = await client.query({
       text: `
         UPDATE
           users
@@ -591,6 +644,50 @@ async function lockPermissionChanges(client) {
   }
 }
 
+// Quem altera uma conta e a conta alterada, relidos depois da trava: o perfil de acesso de um
+// dos dois pode ter mudado desde o começo do pedido.
+async function lockActorAndTarget(client, { actorUserId, targetUserId }) {
+  await lockPermissionChanges(client);
+  await runSelectQuery(client, targetUserId);
+
+  return {
+    actor: await findActor(client, actorUserId),
+    target: await findOneById(targetUserId, client),
+  };
+
+  async function runSelectQuery(client, userId) {
+    await client.query({
+      text: `
+        SELECT
+          id
+        FROM
+          users
+        WHERE
+          id = $1
+        FOR UPDATE
+      ;`,
+      values: [userId],
+    });
+  }
+}
+
+// Quem foi banido ou suspenso enquanto o pedido esperava a trava não altera nada.
+async function findActor(client, actorUserId) {
+  const actor = await findOneById(actorUserId, client);
+
+  if (
+    actor.banned_at ||
+    (actor.timeout_until && new Date(actor.timeout_until) > new Date())
+  ) {
+    throw new ForbiddenError({
+      message: "Sua conta está banida ou suspensa e não pode fazer alterações.",
+      action: "Entre em contato com a administração do site.",
+    });
+  }
+
+  return actor;
+}
+
 // Contas banidas ou suspensas não conseguem entrar: não contam.
 async function hasOtherActiveAdmin(client, userId) {
   const otherAdmins = await runSelectQuery(client, userId);
@@ -623,45 +720,16 @@ async function hasOtherActiveAdmin(client, userId) {
   }
 }
 
-async function ensureAdminCoverage(client, targetUserId) {
-  const targetAdmins = await runSelectQuery(client, targetUserId);
-
-  if (
-    targetAdmins.length > 0 &&
-    !(await hasOtherActiveAdmin(client, targetUserId))
-  ) {
-    throw new ConflictError({
-      message:
-        "Esta operação não pode ser realizada porque o usuário é o último Administrador geral.",
-      action:
-        "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
-    });
-  }
-
-  async function runSelectQuery(client, userId) {
-    const results = await client.query({
-      text: `
-        SELECT
-          id
-        FROM
-          users
-        WHERE
-          id = $1
-          AND role_id = $2
-      ;`,
-      values: [userId, ADMIN_ROLE_ID],
-    });
-
-    return results.rows;
-  }
-}
-
-async function validateStatusChangeEligibility(username) {
-  const targetUser = await findOneByUsername(username);
-
-  await database.transaction(async (client) => {
-    await ensureAdminCoverage(client, targetUser.id);
+// Quem bane ou suspende um Administrador geral é outro, ativo: o site nunca fica
+// sem nenhum.
+async function lockStatusChange(client, targetUserId, actorUserId) {
+  const { actor, target } = await lockActorAndTarget(client, {
+    actorUserId,
+    targetUserId,
   });
+  authorization.assertCanUpdateUser(actor, target, ["status"]);
+
+  return { actor, target };
 }
 
 async function setBanStatus(username, isBanned, actorUserId) {
@@ -682,34 +750,27 @@ async function setBanStatus(username, isBanned, actorUserId) {
   }
 
   return database.transaction(async (client) => {
-    if (isBanned) {
-      await lockPermissionChanges(client);
-    }
+    const { actor, target } = await lockStatusChange(
+      client,
+      currentUser.id,
+      actorUserId,
+    );
 
-    const lockedUser = await runSelectUserQuery(client, currentUser.id);
-
-    if (Boolean(lockedUser.banned_at) === isBanned) {
-      return lockedUser;
-    }
-
-    if (isBanned) {
-      await ensureAdminCoverage(client, currentUser.id);
+    if (Boolean(target.banned_at) === isBanned) {
+      return target;
     }
 
     const updatedUser = await runUpdateQuery(client, currentUser.id, isBanned);
-    const actor = actorUserId
-      ? await runSelectActorQuery(client, actorUserId)
-      : null;
 
     await runInsertQuery(client, {
-      user_id: lockedUser.id,
-      actor_user_id: actorUserId ?? null,
+      user_id: target.id,
+      actor_user_id: actor.id,
       action: isBanned ? "ban" : "unban",
-      username: lockedUser.username,
-      email: lockedUser.email,
-      account_created_at: lockedUser.created_at,
-      actor_username: actor?.username ?? null,
-      actor_email: actor?.email ?? null,
+      username: target.username,
+      email: target.email,
+      account_created_at: target.created_at,
+      actor_username: actor.username,
+      actor_email: actor.email,
       created_at: updatedUser.updated_at,
     });
 
@@ -719,30 +780,6 @@ async function setBanStatus(username, isBanned, actorUserId) {
 
     return updatedUser;
   });
-
-  async function runSelectUserQuery(client, userId) {
-    const results = await client.query({
-      text: `
-        SELECT
-          *
-        FROM
-          users
-        WHERE
-          id = $1
-        FOR UPDATE
-      ;`,
-      values: [userId],
-    });
-
-    if (results.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O usuário não foi encontrado.",
-        action: "Atualize a lista e tente novamente.",
-      });
-    }
-
-    return results.rows[0];
-  }
 
   async function runUpdateQuery(client, userId, isBanned) {
     const results = await client.query({
@@ -761,23 +798,6 @@ async function setBanStatus(username, isBanned, actorUserId) {
           *
       ;`,
       values: [userId, isBanned],
-    });
-
-    return results.rows[0];
-  }
-
-  async function runSelectActorQuery(client, actorUserId) {
-    const results = await client.query({
-      text: `
-        SELECT
-          username,
-          email
-        FROM
-          users
-        WHERE
-          id = $1
-      ;`,
-      values: [actorUserId],
     });
 
     return results.rows[0];
@@ -849,21 +869,17 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
   }
 
   return database.transaction(async (client) => {
-    if (normalizedTimeout) {
-      await lockPermissionChanges(client);
-    }
+    const { target } = await lockStatusChange(
+      client,
+      currentUser.id,
+      actorUserId,
+    );
 
-    const lockedUser = await runSelectQuery(client, currentUser.id);
-
-    if (normalizedTimeout && lockedUser.banned_at) {
+    if (normalizedTimeout && target.banned_at) {
       throw new ForbiddenError({
         message: "Não é possível suspender uma conta que já está banida.",
         action: "Remova o banimento antes de aplicar uma suspensão temporária.",
       });
-    }
-
-    if (normalizedTimeout) {
-      await ensureAdminCoverage(client, currentUser.id);
     }
 
     const updatedUser = await runUpdateQuery(
@@ -878,31 +894,6 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
 
     return updatedUser;
   });
-
-  async function runSelectQuery(client, userId) {
-    const results = await client.query({
-      text: `
-        SELECT
-          id,
-          banned_at
-        FROM
-          users
-        WHERE
-          id = $1
-        FOR UPDATE
-      ;`,
-      values: [userId],
-    });
-
-    if (results.rowCount === 0) {
-      throw new NotFoundError({
-        message: "O usuário não foi encontrado.",
-        action: "Atualize a lista e tente novamente.",
-      });
-    }
-
-    return results.rows[0];
-  }
 
   async function runUpdateQuery(client, userId, timeoutUntil) {
     const results = await client.query({
@@ -1164,8 +1155,9 @@ async function hashPasswordInObject(userInputValues) {
 }
 
 const user = {
-  assertSelfRemovable,
   lockPermissionChanges,
+  findActor,
+  findChangedFields,
   create,
   validateNewUser,
   validateNewEmail,
@@ -1177,7 +1169,6 @@ const user = {
   findOneByEmail,
   update,
   setBanStatus,
-  validateStatusChangeEligibility,
   setTimeoutStatus,
   setProfilePhoto,
   setFeatures,

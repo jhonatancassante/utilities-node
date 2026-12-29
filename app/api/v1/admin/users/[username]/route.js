@@ -62,11 +62,8 @@ async function patchHandler(request, response) {
     actor: userTryingToPatch,
     targetUser,
     body: request.body,
-    options: {
-      allowFeatures: true,
-      allowPosition: true,
-      actorUserId: userTryingToPatch.id,
-    },
+    allowFeatures: true,
+    allowPosition: true,
   });
 
   // A troca de senha encerra todas as sessões; quem trocou continua logado.

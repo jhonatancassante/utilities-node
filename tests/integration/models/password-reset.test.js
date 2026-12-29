@@ -55,10 +55,14 @@ describe("models/password-reset.js", () => {
       const account = await orchestrator.createUser();
       const resetToken = await passwordReset.create(account.id);
 
-      await user.update(account.username, {
-        name: "Outro Nome",
-        email: account.email,
-      });
+      await user.update(
+        account.username,
+        {
+          name: "Outro Nome",
+          email: account.email,
+        },
+        { actorUserId: account.id },
+      );
 
       await expect(
         passwordReset.findOneValidById(resetToken.id),
@@ -97,13 +101,22 @@ describe("models/password-reset.js", () => {
       [
         "trocar o e-mail pela administração",
         (account) =>
-          user.update(account.username, {
-            email: `novo-${account.id}@example.com`,
-          }),
+          user.update(
+            account.username,
+            {
+              email: `novo-${account.id}@example.com`,
+            },
+            { actorUserId: account.id },
+          ),
       ],
       [
         "trocar a senha",
-        (account) => user.update(account.username, { password: NEW_PASSWORD }),
+        (account) =>
+          user.update(
+            account.username,
+            { password: NEW_PASSWORD },
+            { actorUserId: account.id },
+          ),
       ],
     ])("Com um link pedido antes de %s", async (_, change) => {
       const account = await orchestrator.createUser();

@@ -26,7 +26,6 @@ Guia dos endpoints implementados. O contrato formal está em [openapi.yaml](open
 | `PATCH`  | `/api/v1/admin/users/{username}`                                  | `update:user:others`; `features` exige `update:user:features`, e `role_id`, `update:user:role` |
 | `POST`   | `/api/v1/admin/users/{username}/ban`                              | Feature `update:user:status`; bane a conta                                                     |
 | `DELETE` | `/api/v1/admin/users/{username}/ban`                              | Feature `update:user:status`; desbane a conta                                                  |
-| `GET`    | `/api/v1/admin/users/{username}/timeout`                          | Feature `read:user:others`; verifica se a conta pode ser banida ou suspensa                    |
 | `POST`   | `/api/v1/admin/users/{username}/timeout`                          | Feature `update:user:status`; aplica suspensão temporária                                      |
 | `DELETE` | `/api/v1/admin/users/{username}/timeout`                          | Feature `update:user:status`; remove suspensão temporária                                      |
 | `DELETE` | `/api/v1/admin/users/{username}/photo`                            | Feature `update:user:others`; remove a foto de perfil                                          |
@@ -194,9 +193,11 @@ Respostas relevantes: `201` criado; `400` dados obrigatórios ausentes, username
 
 Os endpoints administrativos de consulta exigem uma sessão válida e a feature `read:user:others`. A edição de dados gerais exige `update:user:others`. A alteração do campo `features` exige `update:user:features`, e a do campo `role_id`, `update:user:role`; uma requisição que mistura campos exige todas as permissões correspondentes. O banimento, o desbanimento e o gerenciamento de timeout são operações separadas: exigem `update:user:status`. A autorização é sempre verificada no servidor; ocultar controles na interface não substitui essa validação.
 
+Além da feature, **toda alteração confere o nível do perfil de acesso**: só se mexe em conta de nível menor, com a exceção da edição do mesmo nível, e ninguém dá uma feature ou um perfil que não alcança. Quem não pode recebe `403 ForbiddenError`, com o motivo em `message`. As regras completas estão em [Níveis](../authentication.md#níveis).
+
 ### `GET /api/v1/admin/users`
 
-Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) com `id`, `username`, `name`, `email`, `features` (todas as que valem para a conta), `standalone_features` (só as avulsas), `role` (`id`, `name` e `features`, ou `null`), `privileged_features`, `banned_at`, `timeout_until`, `created_at` e `updated_at` (e `profile_photo_url`, quando há foto). A pesquisa procura no nome de usuário, no nome e no e-mail. Nunca inclui o hash de senha.
+Lista paginada (veja [Listagens paginadas](#listagens-paginadas)) com `id`, `username`, `name`, `email`, `features` (todas as que valem para a conta), `standalone_features` (só as avulsas), `role` (`id`, `name`, `features`, `level` e `can_edit_same_level`, ou `null`), `privileged_features`, `banned_at`, `timeout_until`, `created_at` e `updated_at` (e `profile_photo_url`, quando há foto). A pesquisa procura no nome de usuário, no nome e no e-mail. Nunca inclui o hash de senha.
 
 ### `GET /api/v1/admin/users/{username}`
 
@@ -204,9 +205,9 @@ Consulta os dados administrativos de uma conta, incluindo e-mail, perfil de aces
 
 ### `PATCH /api/v1/admin/users/{username}`
 
-Permite alterar `name`, `username`, `email`, `password`, `position` (cargo) e, com a autorização específica, `features` e `role_id` de qualquer conta, inclusive a própria conta do administrador. Os campos gerais exigem `update:user:others`; `features`, `update:user:features`; `role_id`, `update:user:role`. Também aceita `profile_photo` com uma imagem em Data URL nos formatos JPEG, PNG ou WebP, estática, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A imagem é enviada ao Cloudinary com o identificador estável `{CLOUDINARY_PROFILE_PHOTOS_FOLDER}/{user_id}` e `overwrite: true`, substituindo a foto anterior e invalidando o cache. Quando a conta ainda possui uma foto legada com identificador aleatório, ela é excluída após a persistência da nova referência. A senha segue as mesmas regras de validação e hash do fluxo de edição do perfil. A lista de features é validada contra o catálogo da tabela `features`; valores desconhecidos são rejeitados com `400 ValidationError`. A lista enviada substitui integralmente as features **avulsas** (`standalone_features`), inclusive quando vazia. Ela não pode acrescentar nem retirar uma feature que o perfil de acesso já dá (`400`). `role_id` recebe o ID de um perfil de acesso ou `null` para retirá-lo; um perfil de acesso inexistente dá `400`. Campos omitidos permanecem inalterados.
+Permite alterar `name`, `username`, `email`, `password`, `position` (cargo) e, com a autorização específica, `features` e `role_id` da própria conta e das de nível menor. Os campos gerais exigem `update:user:others`; `features`, `update:user:features`; `role_id`, `update:user:role`. Também aceita `profile_photo` com uma imagem em Data URL nos formatos JPEG, PNG ou WebP, estática, com até 2 MB e dimensões entre 128 e 2048 pixels por lado. A imagem é enviada ao Cloudinary com o identificador estável `{CLOUDINARY_PROFILE_PHOTOS_FOLDER}/{user_id}` e `overwrite: true`, substituindo a foto anterior e invalidando o cache. Quando a conta ainda possui uma foto legada com identificador aleatório, ela é excluída após a persistência da nova referência. A senha segue as mesmas regras de validação e hash do fluxo de edição do perfil. A lista de features é validada contra o catálogo da tabela `features`; valores desconhecidos são rejeitados com `400 ValidationError`. A lista enviada substitui integralmente as features **avulsas** (`standalone_features`), inclusive quando vazia. Ela não pode acrescentar nem retirar uma feature que o perfil de acesso já dá (`400`). `role_id` recebe o ID de um perfil de acesso ou `null` para retirá-lo; um perfil de acesso inexistente dá `400`. Campos omitidos permanecem inalterados.
 
-A consulta retorna `403` quando falta `read:user:others`; a edição de dados gerais, quando falta `update:user:others`; a alteração de features, quando falta `update:user:features`; a do perfil de acesso, quando falta `update:user:role`. Os endpoints de banimento, desbanimento e timeout retornam `403` quando falta `update:user:status`, para a própria conta e, no timeout, para conta já banida. Retirar o perfil do último Administrador geral ativo, bani-lo ou suspendê-lo retorna `409`. As operações retornam `404` quando o usuário alvo não existe e `400` quando a pesquisa ou os dados enviados são inválidos.
+A consulta retorna `403` quando falta `read:user:others`; a edição de dados gerais, quando falta `update:user:others`; a alteração de features, quando falta `update:user:features`; a do perfil de acesso, quando falta `update:user:role`. Os endpoints de banimento, desbanimento e timeout retornam `403` quando falta `update:user:status`, para a própria conta e, no timeout, para conta já banida. Todas retornam `403` quando o nível não permite. Retirar de si o último perfil de Administrador geral retorna `409`. As operações retornam `404` quando o usuário alvo não existe e `400` quando a pesquisa ou os dados enviados são inválidos.
 
 ### `DELETE /api/v1/admin/users/{username}/photo`
 
@@ -223,8 +224,6 @@ Remove a foto de perfil do usuário. Exige `update:user:others`. A URL e o ident
 `POST /api/v1/admin/users/{username}/timeout` exige `update:user:status`. Recebe `timeout_until` como data/hora ISO 8601 futura. A operação não permite suspender a própria conta nem uma conta já banida. O prazo é armazenado em `users.timeout_until`, as sessões existentes são encerradas e o sistema bloqueia novos logins, a renovação e o uso de sessões enquanto o prazo estiver ativo. Ao atingir a data, o acesso é liberado automaticamente; por segurança, o usuário precisa iniciar uma nova sessão.
 
 `DELETE /api/v1/admin/users/{username}/timeout` exige a mesma feature e remove a suspensão antes do prazo. Sessões encerradas não são reativadas. A suspensão temporária não altera `banned_at`; uma conta banida continua banida mesmo que a suspensão seja removida.
-
-`GET /api/v1/admin/users/{username}/timeout` exige `read:user:others` e confere, sem alterar nada, se banir ou suspender a conta deixaria o sistema sem administrador: responde `200` com `{ "allowed": true }`, `409` para o último Administrador geral ou `404`.
 
 ### `GET /api/v1/admin/audit/banned`
 
@@ -428,17 +427,19 @@ Só tem `GET`: devolve as features que a administração pode dar (`is_visible =
 
 ### Perfis de acesso (`/admin/roles`)
 
-Gerencia a tabela `roles`: `name` (até 50 caracteres, único sem diferenciar maiúsculas), `description` e `features` (nomes do catálogo). No `POST`, os três são obrigatórios; `features` pode ser uma lista vazia.
+Gerencia a tabela `roles`: `name` (até 50 caracteres, único sem diferenciar maiúsculas), `description`, `features` (nomes do catálogo), `level` (número inteiro de 1 a 99) e `can_edit_same_level` (padrão `false`). No `POST`, os quatro primeiros são obrigatórios; `features` pode ser uma lista vazia.
 
 ```json
 {
   "name": "Suporte",
   "description": "Atende os usuários e acompanha o uso do site.",
-  "features": ["read:user:others", "read:usage"]
+  "features": ["read:user:others", "read:usage"],
+  "level": 10,
+  "can_edit_same_level": false
 }
 ```
 
-`GET` devolve também `users_count`, a quantidade de contas com o perfil de acesso. `PATCH` altera só os campos enviados, e a mudança vale para todos que têm o perfil de acesso. `DELETE` retira o perfil de acesso das contas, que mantêm as features avulsas. `PATCH` e `DELETE` respondem `400` nos perfis do sistema (**Administrador geral** e **Usuário**), que só mudam por migration, e também se quem pede perderia uma feature que não pode retirar de si. As regras completas estão em [Perfis de acesso](../authentication.md#perfis-de-acesso).
+`GET` devolve também `users_count`, a quantidade de contas com o perfil de acesso. `PATCH` altera só os campos enviados, e a mudança vale para todos que têm o perfil de acesso. `DELETE` retira o perfil de acesso das contas, que mantêm as features avulsas. `PATCH` e `DELETE` respondem `400` nos perfis do sistema (**Administrador geral** e **Usuário**), que só mudam por migration. `POST`, `PATCH` e `DELETE` respondem `403` para um perfil de nível igual ou maior que o de quem pede, ou com uma feature que a pessoa não tem. As regras completas estão em [Perfis de acesso](../authentication.md#perfis-de-acesso).
 
 ### Cargos (`/admin/positions`)
 
@@ -470,7 +471,7 @@ As duas rotas exigem `create:markdown_conversion`. `GET /api/v1/markitdown/quota
 - A validação de senha já exige de 16 a 64 caracteres, ao menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial, além de rejeitar os termos comuns listados em `lib/shared/user-validation.js`; não há verificação de vazamento em bases de senhas comprometidas.
 - No cadastro, o e-mail é armazenado com a capitalização enviada (após `trim()`); a unicidade é verificada sem diferenciar maiúsculas de minúsculas.
 - A rota de status é pública. A feature `read:status:all` controla apenas a inclusão da versão do banco.
-- Dar features avulsas exige `update:user:features`, e dar um perfil de acesso, `update:user:role`; a edição de dados gerais continua exigindo `update:user:others`. As features ocultas (`is_visible = false`) não podem ser dadas; as que a conta já tem são mantidas.
+- Dar features avulsas exige `update:user:features`, e dar um perfil de acesso, `update:user:role`; a edição de dados gerais continua exigindo `update:user:others`. Nenhuma delas alcança contas de [nível](../authentication.md#níveis) igual ou maior. As features ocultas (`is_visible = false`) não podem ser dadas; as que a conta já tem são mantidas.
 - Contas banidas não conseguem iniciar sessão; sessões existentes são expiradas no banimento. O desbanimento não restaura sessões anteriores.
 - `read:audit` permite consultar os eventos de banimento e desbanimento e o histórico de migrations aplicadas, sem conceder acesso às demais operações administrativas.
 

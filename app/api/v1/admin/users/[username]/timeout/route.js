@@ -6,7 +6,6 @@ import { ValidationError } from "@/infra/errors.js";
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
     {
-      GET: [controller.canRequest("read:user:others"), getHandler],
       POST: [
         controller.canRequest("update:user:status"),
         controller.requireJsonObjectBody({
@@ -19,19 +18,6 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     },
     { middlewares: [controller.injectAnonymousOrUser] },
   );
-
-async function getHandler(request, response) {
-  const userTryingToGet = request.context.user;
-  await user.validateStatusChangeEligibility(request.query.username);
-
-  const secureOutputValues = authorization.filterOutput(
-    userTryingToGet,
-    "read:user:timeout",
-    { allowed: true },
-  );
-
-  return response.status(200).json(secureOutputValues);
-}
 
 async function postHandler(request, response) {
   if (typeof request.body.timeout_until !== "string") {

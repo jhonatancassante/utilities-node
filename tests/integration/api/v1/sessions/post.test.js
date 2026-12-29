@@ -4,7 +4,6 @@ import { version as uuidVersion } from "uuid";
 import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import session from "@/models/session.js";
-import user from "@/models/user.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -226,7 +225,7 @@ describe("POST /api/v1/sessions", () => {
 
     test("Com a conta banida e a senha incorreta, sem revelar o banimento", async () => {
       const newUser = await orchestrator.createUser();
-      await user.setBanStatus(newUser.username, true);
+      await orchestrator.banUser(newUser);
 
       const response = await fetch(`${orchestrator.API_URL}/sessions`, {
         method: "POST",

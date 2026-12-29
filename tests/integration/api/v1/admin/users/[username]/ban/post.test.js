@@ -1,3 +1,5 @@
+import { setTimeout } from "node:timers/promises";
+
 import orchestrator from "@/tests/orchestrator.js";
 import database from "@/infra/database.js";
 import {
@@ -96,11 +98,10 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
 
     test("Banindo outro usuário, encerrando suas sessões e bloqueando o login", async () => {
       const { user: statusManager, session } =
-        await orchestrator.createUserWithFeatures([
-          "update:user:status",
-          "read:user:others",
-          "read:audit",
-        ]);
+        await orchestrator.createUserWithFeatures(
+          ["update:user:status", "read:user:others", "read:audit"],
+          { level: 10 },
+        );
       const targetUser = await orchestrator.createUser({
         password: defaultPassword,
       });
@@ -132,6 +133,8 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
           id: DEFAULT_ROLE_ID,
           name: "Usuário",
           features: ACTIVE_USER_FEATURES,
+          level: 1,
+          can_edit_same_level: false,
         },
         privileged_features: [],
         banned_at: responseBody.banned_at,
@@ -197,9 +200,10 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
     });
 
     test("Impedindo um novo cadastro com o nome de usuário ou o e-mail da conta banida", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:status",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:status"],
+        { level: 10 },
+      );
       const targetUser = await orchestrator.createUser();
       // Um cadastro nunca ativado e vencido seria liberado se não fosse o banimento.
       await database.query({
@@ -257,12 +261,12 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
     });
 
     test("Banindo uma conta já banida, sem registrar outro evento", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:status",
-        "read:audit",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:status", "read:audit"],
+        { level: 10 },
+      );
       const targetUser = await orchestrator.createUser();
-      const { banned_at } = await user.setBanStatus(targetUser.username, true);
+      const { banned_at } = await orchestrator.banUser(targetUser);
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}/ban`,
@@ -310,39 +314,113 @@ describe("POST /api/v1/admin/users/[username]/ban", () => {
       expect((await user.findOneById(statusManager.id)).banned_at).toBeNull();
     });
 
-    test("Banindo o único Administrador geral", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:status",
-      ]);
-      const { user: lastAdministrator } =
-        await orchestrator.createUserWithFeatures([]);
-      await orchestrator.giveRoleToUser(lastAdministrator, {
-        id: ADMIN_ROLE_ID,
-      });
+    test.each([
+      ["igual", { level: 10 }],
+      [
+        "igual, mesmo com a edição do mesmo nível liberada",
+        { level: 10, can_edit_same_level: true },
+      ],
+      ["superior", { level: 9 }],
+    ])("Banindo uma conta de nível %s", async (_situation, actorRole) => {
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:status"],
+        actorRole,
+      );
+      const { user: targetUser } = await orchestrator.createUserWithFeatures(
+        [],
+        { level: 10 },
+      );
 
       const response = await fetch(
-        `${orchestrator.API_URL}/admin/users/${lastAdministrator.username}/ban`,
+        `${orchestrator.API_URL}/admin/users/${targetUser.username}/ban`,
         {
           method: "POST",
           headers: { Cookie: `session_id=${session.token}` },
         },
       );
-      expect(response.status).toBe(409);
+      expect(response.status).toBe(403);
 
-      const responseBody = await response.json();
-
-      expect(responseBody).toEqual({
-        name: "ConflictError",
-        message:
-          "Esta operação não pode ser realizada porque o usuário é o último Administrador geral.",
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message: actorRole.can_edit_same_level
+          ? "Em contas do mesmo nível, você só pode alterar o nome, o nome de usuário, a foto e a senha."
+          : "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",
         action:
-          "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
-        status_code: 409,
+          "Peça a alteração a alguém com um perfil de acesso de nível maior.",
+        status_code: 403,
       });
-      expect(
-        (await user.findOneById(lastAdministrator.id)).banned_at,
-      ).toBeNull();
+      expect((await user.findOneById(targetUser.id)).banned_at).toBeNull();
     });
+
+    test("Banindo outro Administrador geral", async () => {
+      const { user: administrator, session } =
+        await orchestrator.createUserWithFeatures([]);
+      const { user: otherAdministrator } =
+        await orchestrator.createUserWithFeatures([]);
+      for (const account of [administrator, otherAdministrator]) {
+        await orchestrator.giveRoleToUser(account, { id: ADMIN_ROLE_ID });
+      }
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/admin/users/${otherAdministrator.username}/ban`,
+        {
+          method: "POST",
+          headers: { Cookie: `session_id=${session.token}` },
+        },
+      );
+      expect(response.status).toBe(200);
+      expect((await response.json()).banned_at).not.toBeNull();
+    });
+
+    test.each([
+      ["banido", "banned_at", "NOW()"],
+      ["suspenso", "timeout_until", "NOW() + interval '1 hour'"],
+    ])(
+      "Banindo outro usuário e sendo %s enquanto o pedido esperava",
+      async (_situation, column, value) => {
+        const { user: statusManager, session } =
+          await orchestrator.createUserWithFeatures(["update:user:status"], {
+            level: 10,
+          });
+        const targetUser = await orchestrator.createUser();
+        let ban;
+
+        await database.transaction(async (client) => {
+          await user.lockPermissionChanges(client);
+          ban = fetch(
+            `${orchestrator.API_URL}/admin/users/${targetUser.username}/ban`,
+            {
+              method: "POST",
+              headers: { Cookie: `session_id=${session.token}` },
+            },
+          );
+          // Tempo para o pedido chegar à trava, depois de já ter lido quem o fez.
+          await setTimeout(500);
+          await client.query({
+            text: `
+            UPDATE
+              users
+            SET
+              ${column} = ${value}
+            WHERE
+              id = $1
+          ;`,
+            values: [statusManager.id],
+          });
+        });
+        const response = await ban;
+        expect(response.status).toBe(403);
+
+        expect(await response.json()).toEqual({
+          name: "ForbiddenError",
+          message:
+            "Sua conta está banida ou suspensa e não pode fazer alterações.",
+          action: "Entre em contato com a administração do site.",
+          status_code: 403,
+        });
+        expect((await user.findOneById(targetUser.id)).banned_at).toBeNull();
+      },
+    );
 
     test("Com nome de usuário inexistente", async () => {
       const { session } = await orchestrator.createUserWithFeatures([

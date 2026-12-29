@@ -37,3 +37,8 @@ export const ACTIVE_USER_FEATURES = [
   "update:character",
   "delete:character",
 ];
+
+// Nível do perfil de acesso: diz em quem a conta pode mexer (docs/authentication.md). Só o
+// Administrador geral tem o 100, e a conta sem perfil de acesso vale o mesmo que o Usuário.
+export const ADMIN_LEVEL = 100;
+export const DEFAULT_LEVEL = 1;

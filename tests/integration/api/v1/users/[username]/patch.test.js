@@ -573,10 +573,10 @@ describe("PATCH /api/v1/users/[username]", () => {
 
   describe("Usuário privilegiado", () => {
     test("Alterando o email ou o password de quem tem mais permissões", async () => {
-      const actor = await orchestrator.createUser();
-      await orchestrator.activateUser(actor);
-      await orchestrator.addFeaturesToUser(actor, ["update:user:others"]);
-      const actorSession = await orchestrator.createSession(actor);
+      const { session: actorSession } =
+        await orchestrator.createUserWithFeatures(["update:user:others"], {
+          level: 10,
+        });
 
       const admin = await orchestrator.createUser();
       await orchestrator.activateUser(admin);
@@ -617,13 +617,10 @@ describe("PATCH /api/v1/users/[username]", () => {
     });
 
     test("Com `update:user:others` alterando outro usuário", async () => {
-      const privilegedUser = await orchestrator.createUser();
-      await orchestrator.activateUser(privilegedUser);
-      await orchestrator.addFeaturesToUser(privilegedUser, [
-        "update:user:others",
-      ]);
-      const privilegedUserSessionObject =
-        await orchestrator.createSession(privilegedUser);
+      const { session: privilegedUserSessionObject } =
+        await orchestrator.createUserWithFeatures(["update:user:others"], {
+          level: 10,
+        });
 
       const user2 = await orchestrator.createUser();
 
@@ -651,6 +648,43 @@ describe("PATCH /api/v1/users/[username]", () => {
         created_at: responseBody.created_at,
         updated_at: responseBody.updated_at,
       });
+    });
+
+    test.each([
+      ["o nome", { name: "Outro Nome" }],
+      ["a foto", { profile_photo: "data:image/png;base64,AAAA" }],
+    ])("Alterando %s de uma conta do mesmo nível", async (_field, body) => {
+      const { session } = await orchestrator.createUserWithFeatures([
+        "update:user:others",
+      ]);
+      const { user: targetUser } = await orchestrator.createUserWithFeatures(
+        [],
+      );
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/users/${targetUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${session.token}`,
+          },
+          body: JSON.stringify(body),
+        },
+      );
+      expect(response.status).toBe(403);
+
+      expect(await response.json()).toEqual({
+        name: "ForbiddenError",
+        message:
+          "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",
+        action:
+          "Peça a alteração a alguém com um perfil de acesso de nível maior.",
+        status_code: 403,
+      });
+      expect((await user.findOneById(targetUser.id)).name).toBe(
+        targetUser.name,
+      );
     });
   });
 });

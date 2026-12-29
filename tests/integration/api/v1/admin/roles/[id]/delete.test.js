@@ -63,9 +63,10 @@ describe("DELETE /api/v1/admin/roles/[id]", () => {
 
   describe("Usuário privilegiado", () => {
     test("Excluindo um perfil de acesso, com os usuários sem ele e com as features avulsas", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "delete:role",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["delete:role"],
+        { level: 10 },
+      );
       const role = await orchestrator.createRole(
         ["read:certificate", "read:assessed_value"],
         {
@@ -93,6 +94,8 @@ describe("DELETE /api/v1/admin/roles/[id]", () => {
         name: "Temporário",
         description: role.description,
         features: ["read:certificate", "read:assessed_value"],
+        level: 1,
+        can_edit_same_level: false,
         created_at: role.created_at.toISOString(),
         updated_at: responseBody.updated_at,
       });
@@ -112,9 +115,10 @@ describe("DELETE /api/v1/admin/roles/[id]", () => {
     });
 
     test("Excluindo um perfil de acesso enquanto ele é dado a uma conta", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "delete:role",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["delete:role"],
+        { level: 10 },
+      );
       const targetUser = await orchestrator.createUser();
       const role = await orchestrator.createRole(["read:usage"]);
       let deletion;
@@ -196,5 +200,36 @@ describe("DELETE /api/v1/admin/roles/[id]", () => {
         status_code: 404,
       });
     });
+
+    test.each([
+      ["igual", 10],
+      ["superior", 11],
+    ])(
+      "Excluindo um perfil de acesso de nível %s",
+      async (_situation, level) => {
+        const { session } = await orchestrator.createUserWithFeatures(
+          ["delete:role"],
+          { level: 10 },
+        );
+        const role = await orchestrator.createRole([], { level });
+
+        const response = await fetch(
+          `${orchestrator.API_URL}/admin/roles/${role.id}`,
+          {
+            method: "DELETE",
+            headers: { Cookie: `session_id=${session.token}` },
+          },
+        );
+        expect(response.status).toBe(403);
+
+        expect(await response.json()).toEqual({
+          name: "ForbiddenError",
+          message:
+            "Você só pode criar, alterar ou excluir perfis de acesso de nível menor que o seu.",
+          action: "Escolha um perfil de acesso ou um nível menor.",
+          status_code: 403,
+        });
+      },
+    );
   });
 });

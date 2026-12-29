@@ -45,7 +45,7 @@ describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
         "read:user:others",
       ]);
       const targetUser = await orchestrator.createUser();
-      await user.setTimeoutStatus(targetUser.username, timeoutUntil);
+      await orchestrator.suspendUser(targetUser, timeoutUntil);
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
@@ -71,15 +71,16 @@ describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
     });
 
     test("Removendo a suspensão de outro usuário sem reativar as sessões encerradas", async () => {
-      const { session } = await orchestrator.createUserWithFeatures([
-        "update:user:status",
-      ]);
+      const { session } = await orchestrator.createUserWithFeatures(
+        ["update:user:status"],
+        { level: 10 },
+      );
       const targetUser = await orchestrator.createUser({
         password: defaultPassword,
       });
       await orchestrator.activateUser(targetUser);
       const targetSession = await orchestrator.createSession(targetUser);
-      await user.setTimeoutStatus(targetUser.username, timeoutUntil);
+      await orchestrator.suspendUser(targetUser, timeoutUntil);
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
@@ -103,6 +104,8 @@ describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
           id: DEFAULT_ROLE_ID,
           name: "Usuário",
           features: ACTIVE_USER_FEATURES,
+          level: 1,
+          can_edit_same_level: false,
         },
         privileged_features: [],
         banned_at: null,
@@ -130,5 +133,49 @@ describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
       });
       expect(loginResponse.status).toBe(202);
     });
+
+    test.each([
+      ["igual", { level: 10 }],
+      [
+        "igual, mesmo com a edição do mesmo nível liberada",
+        { level: 10, can_edit_same_level: true },
+      ],
+      ["superior", { level: 9 }],
+    ])(
+      "Tirando a suspensão de uma conta de nível %s",
+      async (_situation, actorRole) => {
+        const { session } = await orchestrator.createUserWithFeatures(
+          ["update:user:status"],
+          actorRole,
+        );
+        const { user: targetUser } = await orchestrator.createUserWithFeatures(
+          [],
+          { level: 10 },
+        );
+        await orchestrator.suspendUser(targetUser, timeoutUntil);
+
+        const response = await fetch(
+          `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+          {
+            method: "DELETE",
+            headers: { Cookie: `session_id=${session.token}` },
+          },
+        );
+        expect(response.status).toBe(403);
+
+        expect(await response.json()).toEqual({
+          name: "ForbiddenError",
+          message: actorRole.can_edit_same_level
+            ? "Em contas do mesmo nível, você só pode alterar o nome, o nome de usuário, a foto e a senha."
+            : "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",
+          action:
+            "Peça a alteração a alguém com um perfil de acesso de nível maior.",
+          status_code: 403,
+        });
+        expect((await user.findOneById(targetUser.id)).timeout_until).toEqual(
+          new Date(timeoutUntil),
+        );
+      },
+    );
   });
 });

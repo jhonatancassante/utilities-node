@@ -3,7 +3,15 @@ import { version as uuidVersion } from "uuid";
 
 import orchestrator from "@/tests/orchestrator.js";
 import session from "@/models/session.js";
-import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
+import { DEFAULT_ROLE_ID, ACTIVE_USER_FEATURES } from "@/configs/features.js";
+
+const DEFAULT_ROLE = {
+  id: DEFAULT_ROLE_ID,
+  name: "Usuário",
+  features: ACTIVE_USER_FEATURES,
+  level: 1,
+  can_edit_same_level: false,
+};
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -89,6 +97,7 @@ describe("GET /api/v1/user", () => {
         name: activatedUser.name,
         email: activatedUser.email,
         features: ACTIVE_USER_FEATURES,
+        role: DEFAULT_ROLE,
         privileged_features: [],
         created_at: activatedUser.created_at.toISOString(),
         updated_at: activatedUser.updated_at.toISOString(),
@@ -215,6 +224,7 @@ describe("GET /api/v1/user", () => {
         name: activatedUser.name,
         email: activatedUser.email,
         features: ACTIVE_USER_FEATURES,
+        role: DEFAULT_ROLE,
         privileged_features: [],
         created_at: activatedUser.created_at.toISOString(),
         updated_at: activatedUser.updated_at.toISOString(),

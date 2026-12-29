@@ -91,6 +91,8 @@ describe("GET /api/v1/admin/users/[username]", () => {
           id: DEFAULT_ROLE_ID,
           name: "Usuário",
           features: ACTIVE_USER_FEATURES,
+          level: 1,
+          can_edit_same_level: false,
         },
         privileged_features: ["read:audit"],
         banned_at: null,
@@ -123,6 +125,8 @@ describe("GET /api/v1/admin/users/[username]", () => {
           id: role.id,
           name: role.name,
           features: ["read:usage", "read:audit"],
+          level: 1,
+          can_edit_same_level: false,
         },
         privileged_features: expect.arrayContaining([
           "read:usage",

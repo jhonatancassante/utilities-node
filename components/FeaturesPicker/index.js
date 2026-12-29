@@ -9,6 +9,7 @@ import styles from "./index.module.css";
 
 // Lista pesquisável das permissões, com as de `selected` marcadas. As de `role`
 // (o perfil de acesso do usuário editado) aparecem marcadas e travadas, com a origem.
+// `canGrant` diz quais quem edita pode marcar; as outras ficam travadas.
 // Vem recolhida; `defaultOpen` a deixa aberta ao carregar.
 // `onError` precisa ser estável (ex.: um `setState`).
 function FeaturesPicker({
@@ -17,6 +18,7 @@ function FeaturesPicker({
   onError,
   description,
   role = null,
+  canGrant,
   defaultOpen = false,
   isEditingSelf = false,
   disabled,
@@ -145,7 +147,10 @@ function FeaturesPicker({
                     isEditingSelf &&
                     feature.is_self_removable === false &&
                     isSelected;
-                  const isLocked = isFromRole || isLockedForSelf;
+                  const isNotGrantable =
+                    !isFromRole && !isSelected && !canGrant(feature.name);
+                  const isLocked =
+                    isFromRole || isLockedForSelf || isNotGrantable;
 
                   return (
                     <label
@@ -202,6 +207,14 @@ function FeaturesPicker({
                         <strong>{feature.label}</strong>
                         <small>{feature.description}</small>
                         <code>{feature.name}</code>
+                        {isNotGrantable && (
+                          <span className={styles.featureOrigin}>
+                            <i className="fas fa-lock" aria-hidden="true"></i>
+                            <span>
+                              Você não tem esta feature e não pode dá-la
+                            </span>
+                          </span>
+                        )}
                         {isFromRole && (
                           <span className={styles.featureOrigin}>
                             <i className="fas fa-lock" aria-hidden="true"></i>
