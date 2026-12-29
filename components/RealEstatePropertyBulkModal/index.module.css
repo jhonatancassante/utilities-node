@@ -1,9 +1,9 @@
 .importSection {
   padding: 20px;
   margin-bottom: 28px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
 }
 .sectionTitle {
   display: flex;
@@ -13,18 +13,18 @@
 }
 .sectionTitle h2 {
   margin: 0 0 5px;
-  color: var(--text-primary);
-  font-size: var(--fs-18);
+  color: var(--foreground);
+  font-size: 1.125rem;
 }
 .sectionTitle p {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 .sectionTitle > i {
-  color: var(--accent);
-  font-size: var(--fs-28);
+  color: var(--primary);
+  font-size: 1.75rem;
 }
 .importSettings,
 .formatSettings {
@@ -63,8 +63,8 @@
 .selectedFile span {
   min-width: 0;
   overflow-wrap: anywhere;
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 .importActions {
   display: flex;
@@ -75,13 +75,13 @@
 }
 .error {
   margin-top: 12px;
-  color: var(--danger-fg);
-  font-size: var(--fs-13);
+  color: var(--destructive);
+  font-size: 0.8125rem;
 }
 .preview {
   padding-top: 18px;
   margin-top: 18px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--border);
 }
 .previewHeading {
   display: flex;
@@ -91,13 +91,13 @@
   gap: 10px;
 }
 .previewHeading strong {
-  color: var(--text-primary);
-  font-size: var(--fs-14);
+  color: var(--foreground);
+  font-size: 0.875rem;
 }
 .previewHeading span,
 .preview p {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 .preview p {
   margin: 8px 0 0;
@@ -111,8 +111,8 @@
 .newExercise {
   grid-column: 1 / -1;
   margin: 0 0 14px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 @media (max-width: 768px) {
@@ -131,30 +131,30 @@
   gap: 10px;
   padding: 12px 14px;
   margin-top: 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 .importProgress i {
   flex-shrink: 0;
-  color: var(--accent);
-  font-size: var(--fs-16);
+  color: var(--primary);
+  font-size: 1rem;
 }
 
 .groupingWarning {
   padding: 13px 15px;
   margin-top: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-size: var(--fs-13);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--foreground);
+  font-size: 0.8125rem;
   line-height: 1.6;
 }
 .groupingWarning p {
   margin: 5px 0 0;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }

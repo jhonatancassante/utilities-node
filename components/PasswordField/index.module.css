@@ -15,8 +15,8 @@
 
 .invalid,
 .invalid:focus-visible {
-  border-color: var(--danger);
-  box-shadow: 0 0 0 1px var(--danger);
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 1px var(--destructive);
 }
 
 .toggle {
@@ -31,23 +31,23 @@
   padding: 0;
   transform: translateY(-50%);
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background: transparent;
-  color: var(--text-faint);
+  color: var(--muted-foreground);
   cursor: pointer;
   transition:
-    color var(--transition-fast),
-    background-color var(--transition-fast);
+    color 0.18s ease,
+    background-color 0.18s ease;
 }
 
 .toggle:hover,
 .toggle:focus-visible {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--primary);
 }
 
 .toggle:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -59,7 +59,7 @@
 .hint {
   display: block;
   margin-top: 6px;
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   line-height: 1.5;
 }

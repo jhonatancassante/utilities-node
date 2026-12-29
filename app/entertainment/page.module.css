@@ -37,8 +37,8 @@
 
 .card:hover {
   transform: translateY(-3px);
-  border-color: var(--accent);
-  box-shadow: var(--shadow-md);
+  border-color: var(--primary);
+  box-shadow: var(--elevation-md);
 }
 
 .search {

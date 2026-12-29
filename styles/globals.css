@@ -1,272 +1,295 @@
-/* eslint-disable css/no-important */
-/* styles/globals.css */
+/* styles/globals.css
+   Cores e medidas do site, base das páginas e animações. O resto do visual fica
+   nas classes do Tailwind, dentro dos componentes. Enquanto a troca não termina,
+   as telas que faltam ainda usam um `index.module.css` com estas variáveis. */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* `dark:` segue o tema escolhido no site, não o do sistema. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* As peças do shadcn/ui (Base UI) marcam a direção em `data-orientation`. */
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
 
 :root {
   /* Superfícies */
-  --bg-primary: #eef2f8;
-  --bg-card: #ffffff;
-  --bg-elevated: #ffffff;
+  --background: #eef2f8;
+  --card: #ffffff;
+  --popover: #ffffff;
 
   /* Texto */
-  --text-primary: #10233d;
-  --text-secondary: #52627a;
-  --text-faint: #5a6a82;
+  --foreground: #10233d;
+  --muted-foreground: #52627a;
 
-  /* Marca / Ação */
-  --accent: #2554c7;
-  --accent-hover: #1c3f9e;
-  --accent-soft: #dde8fb;
+  /* Marca e ação (`accent` é o fundo suave de destaque, como no shadcn/ui) */
+  --primary: #2554c7;
+  --primary-hover: #1c3f9e;
+  --primary-foreground: #ffffff;
+  --accent: #dde8fb;
+  --secondary: #e4edfc;
   --header-grad-start: #16305a;
   --header-grad-end: #2554c7;
   --header-text: #ffffff;
 
-  /* Estados semânticos */
-  --success: #1f9d6b;
-  --success-solid: #137a52;
-  --success-bg: #e3f5ec;
-  --success-fg: #137a52;
-  --warning-bg: #fef3d6;
-  --warning-fg: #9a5b00;
-  --danger: #d93b3f;
-  --danger-soft: rgba(217, 59, 63, 0.2);
-  --danger-bg: #fce8e6;
-  --danger-fg: #c5221f;
-  --danger-box-bg: #fff5f5;
-  --danger-box-border: #fed7d7;
+  /* Estados: a cor do texto; o fundo é a mesma cor com transparência */
+  --success: #11704b;
+  --warning: #8a5200;
+  --destructive: #b91c1c;
 
   /* Estrutura */
-  --border-color: #d7e1ef;
-  --box-bg: #f6f9fe;
-  --box-border: #e1e9f5;
-  --info-bg: #e4edfc;
+  --border: #d7e1ef;
+  --muted: #edf3fc;
   --footer-bg: #e3ebf6;
   --grid-line: rgba(37, 84, 199, 0.07);
-  --focus-ring: #1a47b8;
-  --focus-ring-surface: #1a47b8;
-  --focus-ring-on-dark: #ffffff;
+  --media-bg: #111111; /* fundo atrás de fotos, igual nos dois temas */
+  --ring: #1a47b8; /* contorno do foco */
+  --ring-on-dark: #ffffff; /* foco sobre o cabeçalho, que é sempre escuro */
 
-  /* Bordas de controles de formulário (contraste mínimo de 3:1, WCAG 1.4.11) */
-  --input-border: #74849f;
-
-  /* Texto sobre fundos de ação (botões) */
-  --on-accent: #ffffff;
-  --on-danger: #ffffff;
-  --on-success: #ffffff;
-  --danger-hover: #b92e32;
-
-  /* Superfícies e textos fixos (iguais nos dois temas) */
-  --knob: #ffffff; /* botão deslizante dos interruptores */
+  /* Iguais nos dois temas */
   --paper: #ffffff; /* papel: QR Code e prévias de documento */
   --code-bg: #1c2333; /* blocos de código e prévias de texto */
   --code-fg: #e8edf7;
-  --media-bg: #111111; /* fundo atrás de fotos */
   --on-media: #ffffff; /* texto sobre fotos e sobreposições escuras */
+
+  /* Provisório: só as telas ainda não convertidas usam */
   --warning-solid: #d99a19;
+  --danger-hover: #b92e32;
+  --focus-ring-surface: var(--ring);
 
-  /* Tipografia */
-  --font-display: "Space Grotesk", "Segoe UI", Tahoma, sans-serif;
-  --font-body: "Inter", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  --font-mono: "JetBrains Mono", "Courier New", monospace;
+  /* Bordas de controles de formulário (contraste mínimo de 3:1, WCAG 1.4.11) */
+  --input: #74849f;
 
-  /* Tipografia: escala fechada (em rem, respeita o zoom de texto do navegador) */
-  --fs-12: 0.75rem;
-  --fs-13: 0.8125rem;
-  --fs-14: 0.875rem;
-  --fs-15: 0.9375rem;
-  --fs-16: 1rem;
-  --fs-18: 1.125rem;
-  --fs-20: 1.25rem;
-  --fs-24: 1.5rem;
-  --fs-28: 1.75rem;
-  --fs-32: 2rem;
-
-  /* Espaçamento: múltiplos de 4 px */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 64px;
-
-  /* Camadas (z-index): da mais baixa à mais alta */
-  --z-raised: 10;
-  --z-dropdown: 60;
-  --z-floating: 90;
-  --z-sticky: 100;
-  --z-header: 110;
-  --z-popover: 120;
-  --z-overlay: 1000;
-  --z-modal: 1500;
-  --z-toast: 2000;
-
-  /*
-   * Breakpoints (variáveis CSS não funcionam dentro de @media; use somente
-   * estes valores, cobertos por tests/unit/styles/globals.test.ts):
-   * 400, 480, 600, 768, 900, 1024, 1100 e 1280 px.
-   */
-
-  /* Forma e profundidade */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --shadow-sm: 0 1px 2px rgba(16, 35, 61, 0.07);
-  --shadow-md: 0 10px 25px rgba(16, 35, 61, 0.12);
-  --transition-fast: 0.18s ease;
+  /* Profundidade */
+  --elevation-sm: 0 1px 2px rgba(16, 35, 61, 0.07);
+  --elevation-md: 0 10px 25px rgba(16, 35, 61, 0.12);
 
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg-primary: #0b1526;
-  --bg-card: #12213b;
-  --bg-elevated: #17284a;
+  --background: #0b1526;
+  --card: #12213b;
+  --popover: #17284a;
 
-  --text-primary: #e8edf7;
-  --text-secondary: #9aacc5;
-  --text-faint: #7f91ab;
+  --foreground: #e8edf7;
+  --muted-foreground: #9aacc5;
 
-  --accent: #6d9bf5;
-  --accent-hover: #8ab0f7;
-  --accent-soft: #1c2f52;
+  --primary: #6d9bf5;
+  --primary-hover: #8ab0f7;
+  --primary-foreground: #0b1526;
+  --accent: #1c2f52;
+  --secondary: #1c2f52;
   --header-grad-start: #08101f;
   --header-grad-end: #1c3868;
   --header-text: #f2f6fd;
 
-  --success: #35c98d;
-  --success-bg: rgba(53, 201, 141, 0.14);
-  --success-fg: #4fd9a0;
-  --warning-bg: rgba(245, 183, 64, 0.14);
-  --warning-fg: #f5c04d;
-  --danger: #f0787b;
-  --danger-soft: rgba(240, 120, 123, 0.2);
-  --danger-bg: rgba(240, 120, 123, 0.14);
-  --danger-fg: #f48f92;
-  --danger-box-bg: rgba(240, 120, 123, 0.08);
-  --danger-box-border: rgba(240, 120, 123, 0.3);
+  --success: #4fd9a0;
+  --warning: #f5c04d;
+  --destructive: #f48f92;
 
-  --border-color: #26385a;
-  --box-bg: #0f1c33;
-  --box-border: #22345a;
-  --info-bg: #17284a;
+  --border: #26385a;
+  --muted: #1c2f52;
   --footer-bg: #0d1728;
   --grid-line: rgba(109, 155, 245, 0.08);
-  --focus-ring: #8ab0f7;
-  --focus-ring-surface: #8ab0f7;
-  --focus-ring-on-dark: #ffffff;
-  --input-border: #6a7fa6;
-  --on-accent: #0b1526;
-  --on-danger: #0b1526;
-  --danger-hover: #f79a9c;
-  --warning-solid: #f5b740;
+  --ring: #8ab0f7;
+  --input: #6a7fa6;
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 10px 25px rgba(0, 0, 0, 0.45);
+  --warning-solid: #f5b740;
+  --danger-hover: #f79a9c;
+
+  --elevation-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --elevation-md: 0 10px 25px rgba(0, 0, 0, 0.45);
 
   color-scheme: dark;
 }
 
-/* 1. Reset universal: padroniza a forma como as dimensões são calculadas */
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* Dá nome às cores no Tailwind: `--color-card` cria `bg-card`, `text-card`...
+   Só existem as cores, os tamanhos de texto e as larguras desta lista. */
+@theme inline {
+  --color-*: initial;
+  --color-black: #000000;
+  --color-white: #ffffff;
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--primary);
+  --color-header-grad-start: var(--header-grad-start);
+  --color-header-grad-end: var(--header-grad-end);
+  --color-header-text: var(--header-text);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-muted: var(--muted);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--foreground);
+  --color-footer-bg: var(--footer-bg);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-media-bg: var(--media-bg);
+  --color-paper: var(--paper);
+  --color-code-bg: var(--code-bg);
+  --color-code-fg: var(--code-fg);
+  --color-on-media: var(--on-media);
+  --shadow-sm: var(--elevation-sm);
+  --shadow-md: var(--elevation-md);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-html {
-  scroll-behavior: smooth;
+@theme {
+  /* Arredondamento: todos os tamanhos saem deste, na escala do shadcn/ui */
+  --radius: 0.625rem;
+
+  --font-heading: "Space Grotesk", "Segoe UI", Tahoma, sans-serif;
+  --font-sans: "Inter", "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  --font-mono: "JetBrains Mono", "Courier New", monospace;
+
+  /* Em rem: respeita o zoom de texto do navegador */
+  --text-*: initial;
+  --text-xs: 0.75rem; /* 12 px */
+  --text-sm: 0.875rem; /* 14 px */
+  --text-md: 0.9375rem; /* 15 px */
+  --text-base: 1rem; /* 16 px */
+  --text-lg: 1.125rem; /* 18 px */
+  --text-xl: 1.25rem; /* 20 px */
+  --text-2xl: 1.5rem; /* 24 px */
+  --text-3xl: 1.75rem; /* 28 px */
+  --text-4xl: 2rem; /* 32 px */
+
+  /* Largura mínima de cada tamanho de tela. `max-md:` vale até 768 px. */
+  --breakpoint-*: initial;
+  --breakpoint-xs: 481px;
+  --breakpoint-sm: 601px;
+  --breakpoint-md: 769px;
+  --breakpoint-lg: 901px;
+
+  /* `p-1` = 4 px, `p-4` = 16 px */
+  --spacing: 4px;
+
+  --default-transition-duration: 180ms;
+  --default-transition-timing-function: ease;
 }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  font-family: var(--font-body);
-  line-height: 1.5;
-  color: var(--text-primary);
-  background-color: var(--bg-primary);
-  /* Grade técnica sutil ao fundo */
-  background-image:
-    linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 32px 32px;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  transition:
-    background-color 0.3s ease,
-    color 0.3s ease;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--border);
+  }
 
-/* 2. Remove margens indesejadas de elementos de texto */
-h1,
-h2,
-h3,
-h4,
-h5,
-h6,
-p,
-figure,
-blockquote,
-dl,
-dd {
-  margin: 0;
-}
+  html {
+    scroll-behavior: smooth;
+    /* O cabeçalho fixo (altura dele + 12 px) não cobre o campo que recebe o foco */
+    scroll-padding-top: calc(clamp(64px, 9vw, 76px) + 12px);
+  }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  letter-spacing: -0.01em;
-}
+  /* Dentro do próprio cabeçalho, a folga rolaria a página a cada Tab */
+  html:has(header:not(main header) :focus) {
+    scroll-padding-top: 0;
+  }
 
-/* 3. Remove o estilo padrão de listas */
-ul,
-ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
+  body {
+    min-height: 100vh;
+    font-family: var(--font-sans);
+    color: var(--foreground);
+    background-color: var(--background);
+    /* Grade técnica sutil ao fundo */
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
 
-/* 4. Torna imagens e mídias fluidas */
-img,
-picture,
-video,
-canvas,
-svg {
-  display: block;
-  max-width: 100%;
-}
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 700;
+  }
 
-/* 5. Herda fontes em campos de formulário */
-input,
-button,
-textarea,
-select {
-  font: inherit;
-}
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.01em;
+  }
 
-/* 6. Links sem sublinhado, herdando a cor */
-a {
-  text-decoration: none;
-  color: inherit;
-}
+  /* Provisório: o tamanho que o navegador dá e o Tailwind tira, para os títulos
+     das telas ainda não convertidas */
+  h1 {
+    font-size: 2em;
+  }
 
-/* Acessibilidade: foco visível consistente em toda a aplicação */
-:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
+  h2 {
+    font-size: 1.5em;
+  }
 
-/* O <main> recebe foco só pelo link "Pular para o conteúdo" */
-main:focus {
-  outline: none;
-}
+  h3 {
+    font-size: 1.17em;
+  }
 
-/* Modo de alto contraste do sistema (Windows): usa a cor de destaque nativa */
-@media (forced-colors: active) {
+  /* Provisório: a folga que o navegador dá às caixas das telas ainda não
+     convertidas */
+  input:where([type="checkbox"], [type="radio"]) {
+    margin: 3px 3px 3px 4px;
+  }
+
+  /* O Tailwind usa metade da cor do texto, que fica clara demais para ler */
+  ::placeholder {
+    color: var(--muted-foreground);
+  }
+
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  /* Acessibilidade: foco visível consistente em toda a aplicação */
   :focus-visible {
-    outline-color: Highlight;
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  /* O <main> recebe foco só pelo link "Pular para o conteúdo" */
+  main:focus {
+    outline: none;
+  }
+
+  /* Modo de alto contraste do sistema (Windows): usa a cor de destaque nativa */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline-color: Highlight;
+    }
   }
 }
 
@@ -275,6 +298,7 @@ main:focus {
   *,
   *::before,
   *::after {
+    /* eslint-disable css/no-important -- vale por cima de qualquer animação */
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;

@@ -5,8 +5,8 @@
 
 .empty {
   margin: 0;
-  font-size: var(--fs-14);
-  color: var(--text-secondary);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
 }
 
 .list {
@@ -18,9 +18,9 @@
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
 }
 
 .header {
@@ -31,13 +31,13 @@
 }
 
 .kind {
-  font-size: var(--fs-14);
-  color: var(--text-secondary);
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
 }
 
 .description {
   margin: 0;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   line-height: 1.5;
 }
 
@@ -46,7 +46,7 @@
   gap: 4px;
   margin: 0;
   padding-left: 18px;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
@@ -57,12 +57,12 @@
 .skills {
   display: grid;
   gap: 8px;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
 }
 
 .applied {
   margin: 0;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 

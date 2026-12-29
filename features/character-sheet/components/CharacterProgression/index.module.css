@@ -3,9 +3,9 @@
   gap: 18px;
   margin-top: 24px;
   padding: 24px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
 }
 
 .heading {
@@ -18,19 +18,19 @@
 
 .heading h2 {
   margin: 6px 0;
-  font-size: var(--fs-20);
+  font-size: 1.25rem;
 }
 
 .heading p {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
 .eyebrow {
-  color: var(--accent);
-  font-size: var(--fs-12);
+  color: var(--primary);
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -46,17 +46,17 @@
   display: grid;
   gap: 4px;
   padding: 12px;
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
+  border-radius: 10px;
+  background: var(--background);
 }
 
 .summary span {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .summary strong {
-  font-size: var(--fs-20);
+  font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -67,9 +67,9 @@
 
 .valid {
   padding: 14px 16px;
-  border: 1px solid var(--danger);
-  border-radius: var(--radius-md);
-  font-size: var(--fs-14);
+  border: 1px solid var(--destructive);
+  border-radius: 10px;
+  font-size: 0.875rem;
 }
 
 .valid {
@@ -78,7 +78,7 @@
 
 .valid p {
   margin: 8px 0 0;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }
 
 @media (max-width: 600px) {

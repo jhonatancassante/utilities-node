@@ -13,23 +13,23 @@
   aspect-ratio: 245 / 337;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--elevation-sm);
   cursor: pointer;
   transition:
-    transform var(--transition-fast),
-    box-shadow var(--transition-fast);
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
 .imageButton:not(:disabled):hover {
   transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-md);
 }
 
 .imageButton:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 
@@ -44,8 +44,8 @@
   object-fit: cover;
   opacity: 0;
   transition:
-    opacity var(--transition-fast),
-    filter var(--transition-fast);
+    opacity 0.18s ease,
+    filter 0.18s ease;
 }
 
 .imageLoaded {
@@ -67,10 +67,10 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: var(--success-solid);
-  color: var(--on-success);
-  font-size: var(--fs-13);
-  box-shadow: var(--shadow-sm);
+  background: #137a52;
+  color: #ffffff;
+  font-size: 0.8125rem;
+  box-shadow: var(--elevation-sm);
 }
 
 .imagePlaceholder,
@@ -82,20 +82,20 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  color: var(--text-faint);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   text-align: center;
 }
 
 .imageError i {
-  font-size: var(--fs-24);
+  font-size: 1.5rem;
 }
 
 .loader {
   width: 26px;
   height: 26px;
-  border: 3px solid var(--border-color);
-  border-top-color: var(--accent);
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -108,23 +108,23 @@
 }
 
 .code {
-  color: var(--accent);
+  color: var(--primary);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.04em;
 }
 
 .name {
-  color: var(--text-primary);
-  font-size: var(--fs-15);
+  color: var(--foreground);
+  font-size: 0.9375rem;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
 .rarity {
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 
 .boosters {
@@ -139,9 +139,9 @@
 .boosters li {
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-12);
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 

@@ -13,10 +13,10 @@
   max-width: 1280px;
   align-self: flex-start;
   padding: 32px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--elevation-md);
 }
 
 .card::before,
@@ -25,7 +25,7 @@
   position: absolute;
   width: 16px;
   height: 16px;
-  border: 2px solid var(--accent);
+  border: 2px solid var(--primary);
   opacity: 0.45;
   pointer-events: none;
 }
@@ -57,23 +57,23 @@
 .eyebrow {
   display: block;
   margin-bottom: 6px;
-  color: var(--accent);
+  color: var(--primary);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 1.2px;
 }
 
 .heading h1 {
-  color: var(--text-primary);
+  color: var(--foreground);
   font-size: clamp(26px, 4vw, 34px);
   line-height: 1.2;
 }
 
 .subtitle {
   margin-top: 6px;
-  color: var(--text-secondary);
-  font-size: var(--fs-15);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
 }
 
 .downloadButton {
@@ -84,29 +84,29 @@
   gap: 10px;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--fs-14);
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.875rem;
   font-weight: 600;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    transform var(--transition-fast);
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .downloadButton:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
   transform: translateY(-1px);
 }
 
 .viewer {
   overflow: hidden;
   width: 100%;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   background: var(--code-bg);
 }
 
@@ -121,8 +121,8 @@
 
 .helpText {
   margin-top: 14px;
-  color: var(--text-faint);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   text-align: center;
 }
 

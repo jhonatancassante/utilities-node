@@ -4,7 +4,7 @@
 }
 
 .details {
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
 }
 
 .details summary {
@@ -13,6 +13,6 @@
 
 .details p {
   margin: 10px 0 0;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   line-height: 1.5;
 }

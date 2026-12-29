@@ -2,11 +2,11 @@
   display: grid;
   gap: 4px;
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  font-size: var(--fs-14);
+  border-radius: 6px;
+  background: var(--card);
+  font-size: 0.875rem;
 }
 
 .features span {
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }

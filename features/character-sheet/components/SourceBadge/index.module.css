@@ -2,11 +2,11 @@
   display: inline-block;
   margin-left: 6px;
   padding: 1px 7px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent-hover);
-  font-size: var(--fs-12);
+  background: var(--accent);
+  color: var(--primary-hover);
+  font-size: 0.75rem;
   font-weight: 650;
   line-height: 1.5;
   letter-spacing: 0.02em;

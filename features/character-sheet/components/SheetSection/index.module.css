@@ -1,9 +1,9 @@
 .section {
   padding: 24px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--elevation-sm);
 }
 
 .sectionTitle {
@@ -19,29 +19,29 @@
   height: 38px;
   flex: 0 0 38px;
   place-items: center;
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--accent);
-  font-size: var(--fs-13);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--primary);
+  font-size: 0.8125rem;
   font-weight: 800;
 }
 
 .sectionTitle h2 {
   margin: 0 0 4px;
-  font-size: var(--fs-20);
+  font-size: 1.25rem;
 }
 
 .sectionTitle p,
 .helper {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.55;
 }
 
 .section h3 {
   margin: 0 0 12px;
-  font-size: var(--fs-15);
+  font-size: 0.9375rem;
 }
 
 .fieldGrid {
@@ -58,7 +58,7 @@
 .subsection {
   margin-top: 22px;
   padding-top: 20px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--border);
 }
 
 .subsection .helper {

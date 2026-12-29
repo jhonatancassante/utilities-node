@@ -11,29 +11,29 @@
 
 .card h1 {
   margin: 0 0 20px;
-  color: var(--text-primary);
-  font-size: var(--fs-32);
+  color: var(--foreground);
+  font-size: 2rem;
   line-height: 1.2;
 }
 
 .card p {
   margin: 0 0 12px;
-  color: var(--text-primary);
-  font-size: var(--fs-16);
+  color: var(--foreground);
+  font-size: 1rem;
   line-height: 1.6;
 }
 
 .secondaryText {
-  font-size: var(--fs-15);
-  color: var(--text-secondary);
+  font-size: 0.9375rem;
+  color: var(--muted-foreground);
   margin-bottom: 24px;
   text-align: center;
 }
 
 .card small {
-  color: var(--text-faint);
+  color: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   display: block;
   text-align: center;
   margin-top: 24px;
@@ -59,7 +59,7 @@
   margin: 24px 0;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--border-color);
+  background: color-mix(in oklab, var(--input) 30%, transparent);
   position: relative;
 }
 
@@ -67,33 +67,33 @@
   width: 100%;
   height: 100%;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--primary);
   animation: loadingSlide 1.5s infinite ease-in-out;
 }
 
 /* Variantes do badge principal (base em shared.module.css) */
 
 .badgeSuccess {
-  background: var(--success-bg);
-  color: var(--success-fg);
+  background: color-mix(in oklab, var(--success) 10%, transparent);
+  color: var(--success);
 }
 
 .badgeWarning {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
+  background: color-mix(in oklab, var(--warning) 10%, transparent);
+  color: var(--warning);
 }
 
 .badgeError {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  color: var(--destructive);
 }
 
 /* Caixa de métricas */
 
 .metricsBox {
-  background: var(--box-bg);
-  border: 1px solid var(--box-border);
-  border-radius: var(--radius-md);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   padding: 20px;
   margin: 24px 0;
   display: flex;
@@ -105,15 +105,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-display);
-  font-size: var(--fs-18);
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
 }
 
 .metricsBoxError {
-  background: var(--danger-box-bg);
-  border: 1px solid var(--danger-box-border);
-  color: var(--danger-fg);
-  border-radius: var(--radius-md);
+  background: color-mix(in oklab, var(--destructive) 5%, transparent);
+  border: 1px solid color-mix(in oklab, var(--destructive) 30%, transparent);
+  color: var(--destructive);
+  border-radius: 10px;
   padding: 20px;
   margin: 24px 0;
   text-align: center;
@@ -121,7 +121,7 @@
 
 .metricsBoxError p {
   margin: 0;
-  color: var(--danger-fg);
+  color: var(--destructive);
 }
 
 .metricRow {
@@ -143,7 +143,7 @@
 .tagError {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   font-weight: 500;
   padding: 2px 6px;
   border-radius: 4px;
@@ -152,47 +152,47 @@
 }
 
 .tagSuccess {
-  background: var(--success-bg);
-  color: var(--success-fg);
+  background: color-mix(in oklab, var(--success) 10%, transparent);
+  color: var(--success);
 }
 
 .tagWarning {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
+  background: color-mix(in oklab, var(--warning) 10%, transparent);
+  color: var(--warning);
 }
 
 .tagError {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  color: var(--destructive);
 }
 
 /* Badges de valor: base + variantes só com cor */
 
 .valueBadge {
   padding: 4px 10px;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   font-family: var(--font-mono);
   font-weight: 500;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
 }
 
 .valueBadgeSuccess {
-  background: var(--success-bg);
-  color: var(--success-fg);
+  background: color-mix(in oklab, var(--success) 10%, transparent);
+  color: var(--success);
 }
 
 .valueBadgeWarning {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
+  background: color-mix(in oklab, var(--warning) 10%, transparent);
+  color: var(--warning);
 }
 
 .valueBadgeError {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+  color: var(--destructive);
 }
 
 @media (max-width: 600px) {
   .card h1 {
-    font-size: var(--fs-28);
+    font-size: 1.75rem;
   }
 }

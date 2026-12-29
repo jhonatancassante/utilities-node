@@ -11,17 +11,16 @@
   position: absolute;
   top: 8px;
   left: 8px;
-  z-index: var(--z-toast);
+  z-index: 2000;
   padding: 10px 16px;
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  color: var(--accent);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--primary);
   font-weight: 600;
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-md);
   transform: translateY(-200%);
 }
 
 .skipLink:focus-visible {
   transform: translateY(0);
-  --focus-ring: var(--focus-ring-surface);
 }

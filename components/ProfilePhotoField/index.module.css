@@ -5,8 +5,8 @@
 .label {
   display: block;
   margin-bottom: 8px;
-  color: var(--text-primary);
-  font-size: var(--fs-14);
+  color: var(--foreground);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
@@ -21,7 +21,7 @@
   width: 88px;
   height: 88px;
   flex-shrink: 0;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border);
   border-radius: 50%;
   object-fit: cover;
 }
@@ -30,9 +30,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-elevated);
-  color: var(--text-faint);
-  font-size: var(--fs-28);
+  background: var(--popover);
+  color: var(--muted-foreground);
+  font-size: 1.75rem;
 }
 
 .actions {
@@ -43,8 +43,8 @@
 }
 
 .actions small {
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -53,18 +53,18 @@
   align-items: center;
   gap: 8px;
   padding: 9px 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  font-size: var(--fs-13);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--foreground);
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .uploadButton:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .uploadButton input {
@@ -77,21 +77,21 @@
 }
 
 .uploadButton:focus-within {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 
 .error {
   display: block;
   margin-top: 7px;
-  color: var(--danger-fg);
-  font-size: var(--fs-12);
+  color: var(--destructive);
+  font-size: 0.75rem;
 }
 
 .cropOverlay {
   position: fixed;
   inset: 0;
-  z-index: calc(var(--z-overlay) + 100);
+  z-index: 1100;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -101,22 +101,22 @@
 .cropDialog {
   width: min(100%, 420px);
   padding: 24px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-md);
-  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--elevation-md);
+  color: var(--foreground);
 }
 
 .cropDialog h2 {
   margin: 0 0 8px;
-  font-size: var(--fs-20);
+  font-size: 1.25rem;
 }
 
 .cropDialog p {
   margin: 0 0 18px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
   line-height: 1.5;
 }
 
@@ -159,8 +159,8 @@
   flex-direction: column;
   gap: 8px;
   margin-top: 20px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 
 .zoomControl input {
@@ -176,20 +176,20 @@
 
 .cropActions button {
   padding: 9px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--foreground);
   font: inherit;
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .cropActions button:last-child {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .cropActions button:hover {

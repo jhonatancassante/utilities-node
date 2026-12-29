@@ -10,7 +10,7 @@
   align-items: center;
   gap: 12px;
   cursor: pointer;
-  color: var(--text-primary);
+  color: var(--foreground);
   font-weight: 500;
   -webkit-user-select: none;
   -moz-user-select: none;
@@ -28,7 +28,7 @@
   text-align: left;
   font-family: var(--font-mono);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }
 
 .actions {

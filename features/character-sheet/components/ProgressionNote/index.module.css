@@ -1,18 +1,18 @@
 .note {
   margin: 0;
   padding: 10px 12px;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   line-height: 1.55;
-  border-left: 3px solid var(--border-color);
-  background: var(--bg-card);
+  border-left: 3px solid var(--border);
+  background: var(--card);
 }
 
 .classChoiceFields {
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
 }

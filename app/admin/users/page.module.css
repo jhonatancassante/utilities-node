@@ -12,9 +12,9 @@
 
 .searchForm {
   padding: 20px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
 }
 
 .searchControls {
@@ -30,8 +30,8 @@
 .hint {
   display: block;
   margin-top: 8px;
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   line-height: 1.5;
 }
 
@@ -50,13 +50,13 @@
 .sectionHeading h2,
 .sectionHeading h3 {
   margin: 0;
-  color: var(--text-primary);
-  font-size: var(--fs-18);
+  color: var(--foreground);
+  font-size: 1.125rem;
 }
 
 .sectionHeading span {
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .userList {
@@ -73,21 +73,21 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--foreground);
   text-align: left;
   cursor: pointer;
   transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
+    border-color 0.18s ease,
+    background-color 0.18s ease;
 }
 
 .userResult:hover,
 .userResultActive {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--primary);
+  background: var(--accent);
 }
 
 .userAvatar {
@@ -97,9 +97,9 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-13);
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
@@ -112,19 +112,19 @@
 }
 
 .userIdentity strong {
-  color: var(--text-primary);
-  font-size: var(--fs-14);
+  color: var(--foreground);
+  font-size: 0.875rem;
 }
 
 .userIdentity small {
   overflow-wrap: anywhere;
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .userResult > i {
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .userIdentityHeading {
@@ -137,7 +137,7 @@
 .userStatusBadge {
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.3;
 }
@@ -146,24 +146,25 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
+/* Fundo opaco: o selo continua legível sobre a linha marcada */
 .userStatusBanned {
-  background: var(--danger-bg);
-  color: var(--danger-fg);
+  background: color-mix(in srgb, var(--destructive) 10%, var(--popover));
+  color: var(--destructive);
 }
 
 .userStatusActive {
-  background: var(--success-bg);
-  color: var(--success-fg);
+  background: color-mix(in srgb, var(--success) 10%, var(--popover));
+  color: var(--success);
 }
 
 .userStatusTimeout {
-  background: var(--warning-bg);
-  color: var(--warning-fg);
+  background: color-mix(in srgb, var(--warning) 10%, var(--popover));
+  color: var(--warning);
 }
 
 @media (max-width: 768px) {

@@ -8,15 +8,15 @@
 
 .card h1 {
   margin-bottom: 12px;
-  color: var(--text-primary);
-  font-size: var(--fs-32);
+  color: var(--foreground);
+  font-size: 2rem;
   line-height: 1.2;
 }
 
 .description {
   margin: 0 auto 28px;
-  color: var(--text-secondary);
-  font-size: var(--fs-15);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
   line-height: 1.6;
 }
 
@@ -25,27 +25,27 @@
 }
 
 .successIcon {
-  color: var(--success-fg);
+  color: var(--success);
 }
 
 .errorIcon {
-  color: var(--danger-fg);
+  color: var(--destructive);
 }
 
 .loadingIcon {
-  color: var(--accent);
+  color: var(--primary);
 }
 
 .errorMessage {
-  color: var(--danger-fg);
+  color: var(--destructive);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .message {
   margin: 0 auto;
-  color: var(--text-primary);
-  font-size: var(--fs-15);
+  color: var(--foreground);
+  font-size: 0.9375rem;
   line-height: 1.7;
 }
 
@@ -55,16 +55,16 @@
 }
 
 .hint {
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .feedback {
   margin: 8px 0 20px;
   padding: 12px;
-  border: 1px solid var(--danger-box-border);
-  border-radius: var(--radius-md);
-  background: var(--danger-box-bg);
+  border: 1px solid color-mix(in oklab, var(--destructive) 30%, transparent);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--destructive) 5%, transparent);
 }
 
 .feedback > div {
@@ -88,12 +88,12 @@
 
 .prompt {
   margin-top: 26px;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .prompt a {
-  color: var(--accent);
+  color: var(--primary);
   font-weight: 600;
 }
 
@@ -113,14 +113,14 @@
 .forgotPrompt {
   margin: -8px 0 0;
   text-align: right;
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
 }
 
 .forgotPrompt a {
   display: inline-block;
   padding-block: 14px;
   margin-block: -14px;
-  color: var(--accent);
+  color: var(--primary);
   font-weight: 600;
 }
 
@@ -131,12 +131,12 @@
   gap: 8px;
   margin-top: 18px;
   padding: 10px 16px;
-  border-radius: var(--radius-md);
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: var(--fs-14);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--primary);
+  font-size: 0.875rem;
   font-weight: 600;
-  transition: background-color var(--transition-fast);
+  transition: background-color 0.18s ease;
 }
 
 .backLink + .backLink {
@@ -144,11 +144,11 @@
 }
 
 .backLink:hover {
-  background: var(--border-color);
+  background: var(--border);
 }
 
 .backLink:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 
@@ -165,6 +165,6 @@
 
 @media (max-width: 600px) {
   .card h1 {
-    font-size: var(--fs-28);
+    font-size: 1.75rem;
   }
 }

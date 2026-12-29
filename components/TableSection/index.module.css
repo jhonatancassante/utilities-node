@@ -10,12 +10,12 @@
 }
 .heading h2 {
   margin: 0 0 5px;
-  color: var(--text-primary);
-  font-size: var(--fs-18);
+  color: var(--foreground);
+  font-size: 1.125rem;
 }
 .heading span {
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 .actions {
   display: flex;

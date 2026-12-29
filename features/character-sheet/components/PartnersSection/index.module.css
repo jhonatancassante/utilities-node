@@ -2,14 +2,14 @@
   display: grid;
   gap: 12px;
   padding: 12px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
 }
 
 .heading {
   margin: 0;
-  font-size: var(--fs-16);
+  font-size: 1rem;
 }
 
 .toggle {

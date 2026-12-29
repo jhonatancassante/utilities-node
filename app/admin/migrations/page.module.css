@@ -10,14 +10,14 @@
 
 .header h1 {
   margin: 10px 0;
-  color: var(--text-primary);
-  font-size: var(--fs-32);
+  color: var(--foreground);
+  font-size: 2rem;
 }
 
 .header p {
   max-width: 760px;
   margin: 0 auto;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   line-height: 1.6;
 }
 
@@ -27,20 +27,20 @@
   gap: 9px;
   margin-bottom: 18px;
   padding: 13px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 
 .environment strong {
-  color: var(--text-primary);
+  color: var(--foreground);
 }
 
 .environment small {
   margin-left: auto;
-  color: var(--text-faint);
+  color: var(--muted-foreground);
 }
 
 .environmentDot {
@@ -48,7 +48,7 @@
   height: 9px;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--primary);
 }
 
 .summary {
@@ -62,21 +62,21 @@
   display: grid;
   gap: 6px;
   padding: 18px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
   text-align: center;
 }
 
 .summary strong {
-  color: var(--text-primary);
-  font-size: var(--fs-24);
+  color: var(--foreground);
+  font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
 
 .summary span {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .actions {
@@ -101,13 +101,13 @@
 
 .sectionHeading h2 {
   margin: 0;
-  color: var(--text-primary);
-  font-size: var(--fs-18);
+  color: var(--foreground);
+  font-size: 1.125rem;
 }
 
 .sectionHeading span {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .list {
@@ -124,9 +124,9 @@
   justify-content: space-between;
   gap: 16px;
   padding: 15px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
 }
 
 .migrationDetails {
@@ -136,29 +136,29 @@
 }
 
 .migrationDetails strong {
-  color: var(--text-primary);
-  font-size: var(--fs-14);
+  color: var(--foreground);
+  font-size: 0.875rem;
   overflow-wrap: anywhere;
 }
 
 .migrationDetails code {
-  color: var(--text-faint);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 
 .list time {
   flex: 0 0 auto;
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   text-align: right;
 }
 
 .empty {
   padding: 24px;
-  border: 1px dashed var(--border-color);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted-foreground);
   text-align: center;
 }
 
@@ -166,16 +166,16 @@
   margin: 22px 0 0;
   padding: 13px 15px;
   border-left: 3px solid var(--warning-solid);
-  background: var(--bg-elevated);
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  background: var(--popover);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 
 .confirmation {
   display: grid;
   gap: 12px;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   line-height: 1.6;
 }
 
@@ -184,7 +184,7 @@
 }
 
 .confirmation strong {
-  color: var(--text-primary);
+  color: var(--foreground);
 }
 
 .confirmationActions {

@@ -2,25 +2,25 @@
   display: grid;
   gap: 14px;
   padding-top: 18px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--border);
 }
 
 .spellSection h3 {
   margin: 0;
-  font-size: var(--fs-16);
+  font-size: 1rem;
 }
 
 .spellClass {
   display: grid;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
 
 .spellClass h4 {
   margin: 0;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
 }
 
 .spellGrid {

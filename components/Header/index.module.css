@@ -2,7 +2,7 @@
 .header {
   position: sticky;
   top: 0;
-  z-index: var(--z-header);
+  z-index: 110;
   width: 100%;
   height: clamp(64px, 9vw, 76px);
   padding: 0 clamp(16px, 2.5vw, 28px);
@@ -13,10 +13,10 @@
     var(--header-grad-start),
     var(--header-grad-end)
   );
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--elevation-sm);
 
   /* Fundo escuro: o anel de foco precisa ser claro aqui */
-  --focus-ring: var(--focus-ring-on-dark);
+  --ring: var(--ring-on-dark);
 }
 
 .content {
@@ -34,7 +34,7 @@
   align-items: center;
   flex-shrink: 0;
   gap: 12px;
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: clamp(1.1rem, 2vw + 0.6rem, 1.4rem);
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -42,7 +42,7 @@
 }
 
 .brand i {
-  font-size: var(--fs-24);
+  font-size: 1.5rem;
 }
 
 /* ---------- Navegação (desktop) ---------- */
@@ -63,13 +63,13 @@
   gap: 8px;
   padding: 8px 14px;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   background: transparent;
   color: var(--header-text);
-  font-size: var(--fs-15);
+  font-size: 0.9375rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background-color var(--transition-fast);
+  transition: background-color 0.18s ease;
 }
 
 .navItem:hover,
@@ -81,11 +81,11 @@
 .splitItem {
   display: inline-flex;
   align-items: stretch;
-  border-radius: var(--radius-md);
+  border-radius: 10px;
 }
 
 .splitItem .navItem {
-  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  border-radius: 10px 0 0 10px;
 }
 
 .chevronButton {
@@ -96,12 +96,12 @@
   justify-content: center;
   border: none;
   border-left: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  border-radius: 0 10px 10px 0;
   background: transparent;
   color: var(--header-text);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   cursor: pointer;
-  transition: background-color var(--transition-fast);
+  transition: background-color 0.18s ease;
 }
 
 .chevronButton:hover {
@@ -109,7 +109,7 @@
 }
 
 .chevronButton i {
-  transition: transform var(--transition-fast);
+  transition: transform 0.18s ease;
 }
 
 .chevronButton[aria-expanded="true"] i {
@@ -124,15 +124,15 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  z-index: var(--z-dropdown);
+  z-index: 60;
   min-width: 360px;
   padding: 8px;
   display: none;
-  --focus-ring: var(--focus-ring-surface);
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  --ring: var(--focus-ring-surface);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: var(--elevation-md);
 }
 
 .dropdownOpen {
@@ -144,30 +144,30 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: var(--fs-15);
-  transition: background-color var(--transition-fast);
+  border-radius: 6px;
+  color: var(--foreground);
+  font-size: 0.9375rem;
+  transition: background-color 0.18s ease;
 }
 
 .toolItem i {
   width: 20px;
   text-align: center;
-  color: var(--accent);
+  color: var(--primary);
 }
 
 a.toolItem:hover,
 a.toolItem[aria-current="page"] {
-  background-color: var(--accent-soft);
+  background-color: var(--accent);
 }
 
 .toolItemSoon {
-  color: var(--text-faint);
+  color: var(--muted-foreground);
   cursor: not-allowed;
 }
 
 .toolItemSoon i {
-  color: var(--text-faint);
+  color: var(--muted-foreground);
 }
 
 .soonTag {
@@ -176,10 +176,10 @@ a.toolItem[aria-current="page"] {
   padding: 2px 8px;
   white-space: nowrap;
   border-radius: 999px;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--primary);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   letter-spacing: 0.5px;
   text-transform: uppercase;
 }
@@ -205,16 +205,16 @@ a.toolItem[aria-current="page"] {
   gap: 8px;
   padding: 9px 16px;
   border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.14);
   color: var(--header-text);
-  font-size: var(--fs-15);
+  font-size: 0.9375rem;
   font-weight: 600;
   white-space: nowrap;
   transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    transform var(--transition-fast);
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .signupLink:hover,
@@ -240,12 +240,12 @@ a.toolItem[aria-current="page"] {
   align-items: center;
   justify-content: center;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.1);
   color: var(--header-text);
-  font-size: var(--fs-20);
+  font-size: 1.25rem;
   cursor: pointer;
-  transition: background-color var(--transition-fast);
+  transition: background-color 0.18s ease;
 }
 
 .menuButton:hover {
@@ -275,15 +275,15 @@ a.toolItem[aria-current="page"] {
     top: 100%;
     left: 0;
     right: 0;
-    z-index: var(--z-floating);
+    z-index: 90;
     display: none;
     max-height: calc(100vh - 64px);
     overflow-y: auto;
     padding: 12px 20px 20px;
-    --focus-ring: var(--focus-ring-surface);
-    background: var(--bg-card);
-    border-bottom: 1px solid var(--border-color);
-    box-shadow: var(--shadow-md);
+    --ring: var(--focus-ring-surface);
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--elevation-md);
   }
 
   .navOpen {
@@ -305,25 +305,25 @@ a.toolItem[aria-current="page"] {
     width: 100%;
     justify-content: flex-start;
     padding: 10px 14px;
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .signupLink:hover,
   .signupLink[aria-current="page"] {
-    border-color: var(--accent-hover);
-    background: var(--accent-hover);
+    border-color: var(--primary-hover);
+    background: var(--primary-hover);
   }
 
   .navItem {
     display: flex;
-    color: var(--text-primary);
+    color: var(--foreground);
   }
 
   .navItem:hover,
   .navItemActive {
-    background-color: var(--accent-soft);
+    background-color: var(--accent);
   }
 
   .splitItem {
@@ -332,22 +332,22 @@ a.toolItem[aria-current="page"] {
 
   .splitItem .navItem {
     flex: 1;
-    border-radius: var(--radius-md);
+    border-radius: 10px;
   }
 
   .splitItem .navItem {
-    border-radius: var(--radius-md) 0 0 var(--radius-md);
+    border-radius: 10px 0 0 10px;
   }
 
   .chevronButton {
     padding: 0 14px;
-    border-left-color: var(--border-color);
-    border-radius: 0 var(--radius-md) var(--radius-md) 0;
-    color: var(--text-primary);
+    border-left-color: var(--border);
+    border-radius: 0 10px 10px 0;
+    color: var(--foreground);
   }
 
   .chevronButton:hover {
-    background-color: var(--accent-soft);
+    background-color: var(--accent);
   }
 
   .dropdown {
@@ -358,7 +358,7 @@ a.toolItem[aria-current="page"] {
     display: none;
     background: transparent;
     border: none;
-    border-left: 2px solid var(--border-color);
+    border-left: 2px solid var(--border);
     border-radius: 0;
     box-shadow: none;
   }
@@ -374,21 +374,21 @@ a.toolItem[aria-current="page"] {
   justify-content: center;
   gap: 8px;
   padding: 9px 16px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--fs-15);
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.9375rem;
   font-weight: 700;
   white-space: nowrap;
   transition:
-    background-color var(--transition-fast),
-    transform var(--transition-fast);
+    background-color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .loginLink:hover {
-  border-color: var(--accent-hover);
-  background: var(--accent-hover);
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
   transform: translateY(-1px);
 }
 
@@ -409,13 +409,13 @@ a.toolItem[aria-current="page"] {
   overflow: hidden;
   background: rgba(255, 255, 255, 0.18);
   color: var(--header-text);
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   cursor: pointer;
   transition:
-    background-color var(--transition-fast),
-    transform var(--transition-fast);
+    background-color 0.18s ease,
+    transform 0.18s ease;
 }
 
 .avatar:hover,
@@ -428,15 +428,15 @@ a.toolItem[aria-current="page"] {
   position: absolute;
   top: calc(100% + 12px);
   right: 0;
-  z-index: var(--z-popover);
+  z-index: 120;
   min-width: 190px;
   padding: 8px;
   display: none;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-md);
-  --focus-ring: var(--focus-ring-surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--elevation-md);
+  --ring: var(--focus-ring-surface);
 }
 
 .accountDropdownOpen {
@@ -446,9 +446,9 @@ a.toolItem[aria-current="page"] {
 .accountName {
   display: block;
   padding: 9px 12px 12px;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-primary);
-  font-size: var(--fs-14);
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 0.875rem;
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -460,23 +460,23 @@ a.toolItem[aria-current="page"] {
   gap: 10px;
   padding: 10px 12px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background: transparent;
-  color: var(--text-primary);
+  color: var(--foreground);
   font: inherit;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   text-align: left;
   cursor: pointer;
 }
 
 .accountItem i {
   width: 18px;
-  color: var(--accent);
+  color: var(--primary);
   text-align: center;
 }
 
 .accountItem:hover {
-  background: var(--accent-soft);
+  background: var(--accent);
 }
 
 @media (max-width: 900px) {
@@ -484,13 +484,13 @@ a.toolItem[aria-current="page"] {
     width: 100%;
     justify-content: flex-start;
     padding: 10px 14px;
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
   }
 
   .loginLink:hover {
-    background: var(--accent-hover);
+    background: var(--primary-hover);
   }
 
   .accountMenu {
@@ -509,21 +509,21 @@ a.toolItem[aria-current="page"] {
     border-color: var(--header-text);
     background: var(--header-text);
     color: var(--header-grad-start);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--elevation-sm);
   }
 
   :global(html:not([data-theme="dark"])) .loginLink:hover {
-    border-color: var(--info-bg);
-    background: var(--info-bg);
+    border-color: var(--secondary);
+    background: var(--secondary);
     color: var(--header-grad-start);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--elevation-md);
   }
 }
 
 .themeItem {
   padding: 4px 0;
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .themeItem > button {
@@ -533,10 +533,10 @@ a.toolItem[aria-current="page"] {
   padding: 9px 12px;
   justify-content: flex-start;
   gap: 10px;
-  border-radius: var(--radius-sm);
+  border-radius: 6px;
   background: transparent;
-  color: var(--text-primary);
-  font-size: var(--fs-14);
+  color: var(--foreground);
+  font-size: 0.875rem;
   transform: none;
 }
 
@@ -545,12 +545,12 @@ a.toolItem[aria-current="page"] {
 }
 
 .themeItem > button:hover {
-  background: var(--accent-soft);
+  background: var(--accent);
   transform: none;
 }
 
 .themeItem > button:focus-visible {
-  outline-color: var(--accent);
+  outline-color: var(--primary);
 }
 
 .avatarPhoto {

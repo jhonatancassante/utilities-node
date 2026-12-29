@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: calc(var(--z-modal) - 50);
+  z-index: 1450;
   display: grid;
   place-items: center;
   padding: 16px;
@@ -15,27 +15,27 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--elevation-md);
 }
 
 .header {
   min-width: 0;
   padding: 20px 24px 0;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
 }
 
 .header h2 {
   margin: 0 0 4px;
-  font-size: var(--fs-20);
+  font-size: 1.25rem;
 }
 
 .header p {
   margin: 0 0 14px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 
 .stepper {
@@ -53,8 +53,8 @@
   flex: 1 0 auto;
   align-items: center;
   gap: 8px;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 
@@ -64,20 +64,20 @@
   height: 26px;
   place-items: center;
   border-radius: 50%;
-  background: var(--border-color);
-  color: var(--text-primary);
-  font-size: var(--fs-12);
+  background: var(--border);
+  color: var(--foreground);
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .stepCurrent {
-  color: var(--text-primary);
+  color: var(--foreground);
   font-weight: 650;
 }
 
 .stepCurrent .stepNumber {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .body {
@@ -98,35 +98,35 @@
   display: grid;
   gap: 8px;
   padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  border-radius: 10px;
 }
 
 .groupTitle {
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 
 .classCard {
   display: grid;
   gap: 4px;
   padding: 12px 14px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
   cursor: pointer;
   font: inherit;
   text-align: left;
 }
 
 .classCard small {
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
 }
 
 .classSelected {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+  border-color: var(--primary);
+  background: var(--accent);
 }
 
 .className {
@@ -140,9 +140,9 @@
 .levelChip {
   padding: 2px 9px;
   border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--fs-12);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.75rem;
 }
 
 .gains,
@@ -156,8 +156,8 @@
 
 .muted {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-14);
+  color: var(--muted-foreground);
+  font-size: 0.875rem;
 }
 
 .footer {
@@ -167,7 +167,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 24px;
-  border-top: 1px solid var(--border-color);
+  border-top: 1px solid var(--border);
 }
 
 .navigation,
@@ -179,7 +179,7 @@
 }
 
 .confirm span {
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   font-weight: 600;
 }
 

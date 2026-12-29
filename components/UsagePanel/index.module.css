@@ -10,9 +10,9 @@
 .eyebrow {
   display: block;
   margin-bottom: 8px;
-  color: var(--accent);
+  color: var(--primary);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -24,8 +24,8 @@
 
 .heading p {
   margin-top: 6px;
-  color: var(--text-secondary);
-  font-size: var(--fs-15);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
 }
 
 .stats {
@@ -45,14 +45,14 @@
 
 .chartCard {
   padding: 22px;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--elevation-sm);
 }
 
 .chartCard h3 {
   margin-bottom: 18px;
-  color: var(--text-primary);
-  font-size: var(--fs-16);
+  color: var(--foreground);
+  font-size: 1rem;
 }

@@ -1,10 +1,10 @@
 .breadcrumb {
   position: relative;
-  z-index: var(--z-raised);
+  z-index: 10;
   width: min(calc(100% - 48px), 1280px);
   margin: 18px auto -14px;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 
 .list {
@@ -27,7 +27,7 @@
 
 .item:not(:first-child)::before {
   content: "/";
-  color: var(--text-faint);
+  color: var(--muted-foreground);
 }
 
 .link,
@@ -40,18 +40,18 @@
   /* Área de toque de 44 px sem aumentar a altura visual da linha */
   padding-block: 13px;
   margin-block: -13px;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   text-decoration: none;
-  transition: color var(--transition-fast);
+  transition: color 0.18s ease;
 }
 
 .link:hover {
-  color: var(--accent);
+  color: var(--primary);
   text-decoration: underline;
 }
 
 .current {
-  color: var(--text-primary);
+  color: var(--foreground);
   font-weight: 600;
 }
 
@@ -61,15 +61,15 @@
   height: 30px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--muted-foreground);
   cursor: pointer;
   transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    color var(--transition-fast);
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .moreButton::after {
@@ -80,15 +80,15 @@
 
 .moreButton:hover,
 .moreButton[aria-expanded="true"] {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent);
+  border-color: var(--primary);
+  background: var(--accent);
+  color: var(--primary);
 }
 
 .moreButton:focus-visible,
 .link:focus-visible,
 .dropdownLink:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 
@@ -96,33 +96,33 @@
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
-  z-index: var(--z-popover);
+  z-index: 120;
   min-width: 190px;
   max-width: min(280px, calc(100vw - 48px));
   padding: 6px;
   margin: 0;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--elevation-md);
   list-style: none;
 }
 
 .dropdownLink {
   display: block;
   padding: 9px 10px;
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
+  border-radius: 6px;
+  color: var(--foreground);
   text-decoration: none;
   overflow-wrap: anywhere;
   transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
+    background-color 0.18s ease,
+    color 0.18s ease;
 }
 
 .dropdownLink:hover {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--primary);
 }
 
 @media (max-width: 600px) {
@@ -130,7 +130,7 @@
     width: calc(100% - 32px);
     margin-top: 14px;
     margin-bottom: -10px;
-    font-size: var(--fs-12);
+    font-size: 0.75rem;
   }
 
   .list {

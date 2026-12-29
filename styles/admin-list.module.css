@@ -12,16 +12,16 @@
 
 .card h1 {
   margin-bottom: 10px;
-  color: var(--text-primary);
-  font-size: var(--fs-32);
+  color: var(--foreground);
+  font-size: 2rem;
   text-align: center;
 }
 
 .description {
   max-width: 660px;
   margin: 0 auto 28px;
-  color: var(--text-secondary);
-  font-size: var(--fs-15);
+  color: var(--muted-foreground);
+  font-size: 0.9375rem;
   line-height: 1.6;
   text-align: center;
 }
@@ -29,9 +29,9 @@
 .feedback {
   margin-top: 18px;
   padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--popover);
 }
 
 /* O erro da API abre em modal e deixa a caixa vazia depois de fechado. */
@@ -51,8 +51,8 @@
   width: 13px;
   height: 13px;
   border-radius: 50%;
-  background: var(--knob);
-  transition: transform var(--transition-fast);
+  background: #ffffff;
+  transition: transform 0.18s ease;
 }
 
 .formActions button {
@@ -77,8 +77,8 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -90,7 +90,7 @@
 }
 
 .filterSwitch input:checked + .switch {
-  background: var(--accent);
+  background: var(--primary);
 }
 
 .filterSwitch input:checked + .switch::after {
@@ -98,6 +98,6 @@
 }
 
 .filterSwitch input:focus-visible + .switch {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }

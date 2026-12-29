@@ -9,35 +9,35 @@
 
 .cpfInput {
   font-family: var(--font-mono);
-  font-size: var(--fs-20);
+  font-size: 1.25rem;
   text-align: center;
   letter-spacing: 1px;
 }
 
 .cpfInput.valid {
   border-color: var(--success);
-  background-color: var(--success-bg);
+  background-color: color-mix(in oklab, var(--success) 10%, transparent);
 }
 
 .cpfInput.invalid {
-  border-color: var(--danger);
-  background-color: var(--danger-soft);
+  border-color: var(--destructive);
+  background-color: color-mix(in oklab, var(--destructive) 20%, transparent);
 }
 
 .status {
   min-height: 22px;
   margin-top: 8px;
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   font-weight: 700;
   text-align: center;
 }
 
 .status.valid {
-  color: var(--success-fg);
+  color: var(--success);
 }
 
 .status.invalid {
-  color: var(--danger);
+  color: var(--destructive);
 }
 
 .actions {
@@ -51,10 +51,10 @@
 .verifierBox {
   margin-top: 28px;
   padding: 18px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-md);
-  background: var(--info-bg);
-  color: var(--text-primary);
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  background: var(--secondary);
+  color: var(--foreground);
   text-align: center;
 }
 
@@ -64,25 +64,25 @@
   justify-content: center;
   gap: 8px;
   margin: 0 0 12px;
-  color: var(--accent);
-  font-family: var(--font-display);
-  font-size: var(--fs-18);
+  color: var(--primary);
+  font-family: var(--font-heading);
+  font-size: 1.125rem;
 }
 
 .verifierBox p {
   margin: 0 0 12px;
-  font-size: var(--fs-15);
+  font-size: 0.9375rem;
 }
 
 .correctCpf {
   display: inline-block;
   padding: 8px 15px;
   border: 1px dashed var(--success);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-  color: var(--success-fg);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--success);
   font-family: var(--font-mono);
-  font-size: var(--fs-20);
+  font-size: 1.25rem;
   font-weight: 700;
 }
 
@@ -93,8 +93,8 @@
 
 .results h2 {
   margin: 0 0 14px;
-  font-family: var(--font-display);
-  font-size: var(--fs-16);
+  font-family: var(--font-heading);
+  font-size: 1rem;
 }
 
 .resultsList {
@@ -102,9 +102,9 @@
   overflow-y: auto;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
   list-style: none;
 }
 
@@ -114,8 +114,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color);
-  color: var(--text-primary);
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
 }
 
 .resultsList li:last-child {
@@ -124,7 +124,7 @@
 
 .resultCpf {
   font-family: var(--font-mono);
-  font-size: var(--fs-16);
+  font-size: 1rem;
 }
 
 .badge,
@@ -132,27 +132,27 @@
   flex-shrink: 0;
   padding: 4px 9px;
   border-radius: 999px;
-  background: var(--info-bg);
-  color: var(--accent);
-  font-size: var(--fs-12);
+  background: var(--secondary);
+  color: var(--primary);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .originalCpf {
-  background: var(--success-bg);
+  background: color-mix(in oklab, var(--success) 10%, transparent);
 }
 
 .originalBadge {
-  background: var(--success-solid);
-  color: var(--on-success);
+  background: #137a52;
+  color: #ffffff;
 }
 
 .empty {
   margin: 0;
   padding: 18px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted-foreground);
   text-align: center;
 }
 
@@ -163,7 +163,7 @@
   }
 
   .correctCpf {
-    font-size: var(--fs-16);
+    font-size: 1rem;
     padding: 6px 10px;
   }
 }

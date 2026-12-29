@@ -1,5 +1,5 @@
 .attribute > span {
-  font-size: var(--fs-14);
+  font-size: 0.875rem;
   font-weight: 650;
 }
 
@@ -7,16 +7,16 @@
   width: 100%;
   min-height: 42px;
   padding: 9px 11px;
-  border: 1px solid var(--input-border);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  border: 1px solid var(--input);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--foreground);
   font: inherit;
 }
 
 .attribute select:focus {
-  border-color: var(--accent);
-  outline: 2px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--primary);
+  outline: 2px solid color-mix(in srgb, var(--primary) 18%, transparent);
   outline-offset: 1px;
 }
 
@@ -26,9 +26,9 @@
   gap: 16px;
   margin-bottom: 16px;
   padding: 13px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
 }
 
 .pointBuy div {
@@ -37,17 +37,17 @@
 }
 
 .pointBuy span {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .pointBuy strong {
-  font-size: var(--fs-18);
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
 
 .negative {
-  color: var(--danger);
+  color: var(--destructive);
 }
 
 .attributeGrid {
@@ -62,14 +62,14 @@
   gap: 7px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
 }
 
 .attribute small {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 @media (max-width: 600px) {
@@ -92,13 +92,13 @@
   gap: 9px;
   min-width: 250px;
   padding: 13px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
 }
 
 .rolledResults > strong {
-  font-size: var(--fs-13);
+  font-size: 0.8125rem;
 }
 
 .rolledValues {
@@ -113,32 +113,32 @@
   justify-items: center;
   gap: 3px;
   padding: 8px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
 }
 
 .rolledValue > strong {
-  font-size: var(--fs-18);
+  font-size: 1.125rem;
   font-variant-numeric: tabular-nums;
 }
 
 .rolledValue small {
-  color: var(--text-secondary);
-  font-size: var(--fs-12);
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
 }
 
 .rolledResults p {
   margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--fs-13);
+  color: var(--muted-foreground);
+  font-size: 0.8125rem;
 }
 
 .methodTabs {
   display: flex;
   gap: 4px;
   margin-bottom: 16px;
-  border-bottom: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border);
 }
 
 .methodTab {
@@ -146,19 +146,19 @@
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--muted-foreground);
   cursor: pointer;
   font: inherit;
   font-weight: 650;
 }
 
 .methodTab:hover {
-  color: var(--text-primary);
+  color: var(--foreground);
 }
 
 .methodTabActive {
-  border-bottom-color: var(--accent);
-  color: var(--accent);
+  border-bottom-color: var(--primary);
+  color: var(--primary);
 }
 
 /* No celular as abas dividem a largura: com o espaço lateral do computador,
