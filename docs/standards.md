@@ -991,7 +991,8 @@ npm install --save-exact package-name
 ## 16. Telas e textos
 
 - Reaproveite `components/` antes de criar: `Button`, `Modal`, `StatusMessage`, `DataTable`.
-- Cores, raios e sombras vêm das variáveis de `styles/globals.css`, para funcionar no tema claro e no escuro.
+- **O visual está passando de CSS Modules para o Tailwind CSS**, uma área por vez. Em tela já convertida, use classes. Em tela que ainda tem um `.module.css`, continue nele até a vez dela. `tests/unit/styles/globals.test.ts` confere os dois.
+- As cores vêm das variáveis de `styles/globals.css`, para funcionar no tema claro e no escuro: `bg-card` no Tailwind e `var(--card)` no CSS. `--accent` é o fundo suave de destaque; a cor da marca é `--primary`.
 - **O que apaga ou bloqueia pede confirmação**, com `StatusMessage` do tipo `confirmation`. O texto diz o que vai acontecer, e o botão diz a ação ("Banir", "Excluir nota"), não "OK".
 - Funciona no celular, só com o teclado e com leitor de tela: todo campo tem rótulo, e botão só com ícone tem `aria-label`.
 - Textos diretos. Na tela, use "suspensão", não "timeout". **Cargo** é a função da pessoa, que sai na certidão (`positions`); o conjunto de permissões é o **perfil de acesso** (`roles`).
