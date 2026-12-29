@@ -5,16 +5,16 @@
   margin: 0 auto;
   padding: 20px;
   background-color: transparent;
-  border-radius: var(--radius-lg);
+  border-radius: 16px;
   scroll-margin-top: 96px;
 }
 
 .border {
   padding: 15px;
   border: 12px solid;
-  border-radius: var(--radius-md);
+  border-radius: 10px;
   background-color: var(--paper);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--elevation-md);
   overflow: hidden;
 }
 
@@ -26,7 +26,7 @@
   justify-content: center;
   gap: 15px;
   border-radius: 50px;
-  font-family: var(--font-display);
+  font-family: var(--font-heading);
   font-size: clamp(1.1rem, 4vw, 1.9rem);
   font-weight: 700;
   text-transform: uppercase;
