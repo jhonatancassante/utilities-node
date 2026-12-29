@@ -1,5 +1,6 @@
 import { readdir, readFile } from "node:fs/promises";
 
+import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.js";
 import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -46,6 +47,26 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
     test("Com criança, esconde a etapa de origem", () => {
       expect(stepIds("human", { ageBracket: "young" })).toContain("origin");
       expect(stepIds("human", { ageBracket: "child" })).not.toContain("origin");
+    });
+
+    test("No 1º nível, esconde a etapa de parceiros sem pular número", () => {
+      const all = CREATION_STEPS.map(({ id }) => id);
+
+      expect(stepIds("human")).toEqual(all.filter((id) => id !== "partners"));
+      expect(stepIds("human", { level: 1 }).slice(-2)).toEqual([
+        "equipment",
+        "review",
+      ]);
+    });
+
+    test("Com parceiro no 1º nível ou do 2º em diante, mostra a etapa", () => {
+      const all = CREATION_STEPS.map(({ id }) => id);
+      const levelByAge = getCreationLevel({ ageBracket: "mature" });
+
+      expect(levelByAge).toBe(2);
+      expect(stepIds("human", { showPartners: true })).toEqual(all);
+      expect(stepIds("human", { level: 2 })).toEqual(all);
+      expect(stepIds("human", { level: levelByAge })).toEqual(all);
     });
   });
 

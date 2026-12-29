@@ -94,9 +94,10 @@ export const CREATION_STEPS = Object.freeze([
 // revisão.
 // Com raças abertas, a etapa de escolhas da raça também aparece nas raças que
 // têm modificadores de atributo fixos, para distribuí-los.
+// No 1º nível, a de parceiros só aparece para quem tem ou recebe algum.
 export function getCreationSteps(
   raceId,
-  { openRaces = false, ageBracket } = {},
+  { openRaces = false, ageBracket, level = 1, showPartners = false } = {},
 ) {
   return CREATION_STEPS.filter(
     ({ id }) =>
@@ -104,7 +105,8 @@ export function getCreationSteps(
         (raceAllowsOrigin(raceId) && ageAllowsOrigin(ageBracket))) &&
       (id !== "race" ||
         raceHasCreationChoices(raceId) ||
-        (openRaces && getRaceModifierSlots(raceId).length > 0)),
+        (openRaces && getRaceModifierSlots(raceId).length > 0)) &&
+      (id !== "partners" || level > 1 || showPartners),
   );
 }
 

@@ -20,7 +20,9 @@ import RaceSection from "@/features/character-sheet/components/RaceSection";
 import SourceFilter from "@/features/character-sheet/components/SourceFilter";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
+import { hasPartners } from "@/features/character-sheet/lib/rules/partners.js";
 import {
+  CREATION_STEPS,
   getCreationSteps,
   canAdvanceFrom,
   groupErrorsByStep,
@@ -33,13 +35,18 @@ import styles from "./index.module.css";
 const MONEY_ERROR = "Role os 4d6 do dinheiro inicial para continuar.";
 
 function PartnersStep({ character, creationLevel }) {
-  const { draft, actions, getFieldErrors } = character;
+  const { draft, actions, progressionSummary, getFieldErrors } = character;
   const shared = {
     draft,
     level: creationLevel,
     classLevels: character.progression?.classLevels || {},
     onChange: (next) => actions.set("partners", next),
     onOriginChange: (next) => actions.set("originPartners", next),
+    grantedEntries: (progressionSummary?.partnerEntries || []).filter(
+      (entry) => entry.fromGrant,
+    ),
+    grantedPartners: draft.grantedPartners || {},
+    onGrantedChange: (next) => actions.set("grantedPartners", next),
     errors: getFieldErrors("partners"),
   };
 
@@ -149,7 +156,9 @@ function CreationWizard({
   onFinish,
 }) {
   const { progressionErrors } = character;
-  const [stepIndex, setStepIndex] = useState(0);
+  // Pelo id, e não pela posição: quando uma etapa surge ou some, a pessoa
+  // continua onde estava.
+  const [stepId, setStepId] = useState(CREATION_STEPS[0].id);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const stepperRef = useRef(null);
   const dialogRef = useRef(null);
@@ -158,7 +167,7 @@ function CreationWizard({
   // Ao trocar de etapa, o conteúdo volta ao topo em vez de manter a rolagem.
   useEffect(() => {
     bodyRef.current?.scrollTo({ top: 0 });
-  }, [stepIndex]);
+  }, [stepId]);
 
   // Escape pede a confirmação de descarte, como o botão "Cancelar".
   useDialogFocus(dialogRef, { onEscape: () => setConfirmingCancel(true) });
@@ -172,7 +181,7 @@ function CreationWizard({
       container.scrollLeft =
         current.offsetLeft - (container.clientWidth - current.offsetWidth) / 2;
     }
-  }, [stepIndex]);
+  }, [stepId]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -205,20 +214,35 @@ function CreationWizard({
     ],
     [character.issues, needsMoneyRoll],
   );
+  // Quem está na etapa continua nela ao remover o último parceiro.
+  const showPartners =
+    stepId === "partners" ||
+    hasPartners({
+      ...character.draft,
+      partnerEntries: character.progressionSummary?.partnerEntries,
+    });
   const steps = useMemo(
     () =>
       getCreationSteps(character.draft.raceId, {
         openRaces: Boolean(character.draft.openRaces),
         ageBracket: character.draft.ageBracket,
+        level: creationLevel,
+        showPartners,
       }),
     [
       character.draft.raceId,
       character.draft.openRaces,
       character.draft.ageBracket,
+      creationLevel,
+      showPartners,
     ],
   );
   const groups = groupErrorsByStep(issues, steps);
-  const step = steps[Math.min(stepIndex, steps.length - 1)];
+  const stepIndex = Math.max(
+    0,
+    steps.findIndex(({ id }) => id === stepId),
+  );
+  const step = steps[stepIndex];
   const isLast = step.id === "review";
   const stepErrors = isLast
     ? [...new Set([...Object.values(groups).flat(), ...progressionErrors])]
@@ -243,7 +267,7 @@ function CreationWizard({
 
   function goTo(index) {
     setConfirmingCancel(false);
-    setStepIndex(index);
+    setStepId(steps[index].id);
   }
 
   return (

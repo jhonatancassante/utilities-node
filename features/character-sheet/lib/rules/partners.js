@@ -86,6 +86,31 @@ export function getOriginPartnerGrant(originId) {
   return ORIGIN_PARTNER_GRANTS[originId] || null;
 }
 
+// O Amigo dos Animais só recebe o parceiro com o poder Amigo Especial.
+function isOriginGrantActive(grant, originPowers = []) {
+  return Boolean(
+    grant &&
+    (!grant.requiresPower || originPowers.includes(grant.requiresPower)),
+  );
+}
+
+// O personagem tem ou recebe algum parceiro ou montaria? Vale a origem, e não o
+// parceiro já escolhido: o alikunhá começa vazio.
+export function hasPartners({
+  classId,
+  originId,
+  originPowers,
+  partners,
+  partnerEntries,
+} = {}) {
+  return (
+    Boolean(partners?.length) ||
+    classId === "trainer" ||
+    isOriginGrantActive(getOriginPartnerGrant(originId), originPowers) ||
+    Boolean(partnerEntries?.some(({ fromGrant }) => fromGrant))
+  );
+}
+
 // "air:guardiao" -> { element, typeId } (ou null se inválido).
 export function parseAlikunhaChoice(choice) {
   const [element, typeId] = String(choice || "").split(":");
@@ -417,10 +442,7 @@ export function resolvePartnerEntries({
   }));
   const grant = getOriginPartnerGrant(originId);
 
-  if (
-    grant &&
-    (!grant.requiresPower || originPowers.includes(grant.requiresPower))
-  ) {
+  if (isOriginGrantActive(grant, originPowers)) {
     const extra = originPartners?.[grant.slot] || {};
     const alikunha = grant.alikunha ? parseAlikunhaChoice(extra.choice) : null;
     const partnerId = grant.alikunha ? alikunha?.typeId : grant.partnerId;
