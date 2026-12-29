@@ -8,17 +8,18 @@ const createJestConfig = nextJest({
 });
 
 const jestConfig = createJestConfig({
-  setupFilesAfterEnv: ["<rootDir>/tests/close-database-pool.js"],
+  setupFilesAfterEnv: ["<rootDir>/tests/close-database-pool.ts"],
+  extensionsToTreatAsEsm: [".ts", ".tsx"],
   moduleDirectories: ["node_modules", "<rootDir>"],
   testTimeout: 60000,
   collectCoverageFrom: [
-    "features/**/lib/**/*.js",
-    "infra/**/*.js",
-    "lib/**/*.js",
-    "models/**/*.js",
+    "features/**/lib/**/*.{js,ts}",
+    "infra/**/*.ts",
+    "lib/**/*.ts",
+    "models/**/*.ts",
     "!infra/migrations/**",
     "!infra/scripts/**",
-    "!**/*.test.js",
+    "!**/*.test.{js,ts}",
   ],
   coverageDirectory: "coverage",
   coverageReporters: ["text", "lcov", "json-summary"],

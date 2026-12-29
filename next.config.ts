@@ -3,7 +3,7 @@
  * navegador, sem bloquear; ver "Política de conteúdo" em docs/architecture.md.
  */
 function buildContentSecurityPolicy() {
-  const markitdownUrl = process.env.NEXT_PUBLIC_MARKITDOWN_API_URL;
+  const markitdownUrl = process.env.NEXT_PUBLIC_MARKITDOWN_API_URL ?? "";
   const markitdownOrigin = URL.canParse(markitdownUrl)
     ? new URL(markitdownUrl).origin
     : "";
