@@ -13,7 +13,7 @@ from app.main import Settings, create_app, load_settings, verify_ticket
 
 SECRET = "segredo" + "-de-teste-" + "do-conversor-com-mais-de-" + "32" + "-caracteres"
 
-# Tíquete gerado pelo código do site (lib/server/markitdown-ticket.js) com o
+# Tíquete gerado pelo código do site (lib/server/markitdown-ticket.ts) com o
 # segredo acima: usuário 1111..., até 2048 bytes, extensão .txt, validade em
 # 2100. Garante que Node.js e Python concordam sobre o formato.
 SITE_TICKET = (

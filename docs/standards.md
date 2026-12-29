@@ -6,7 +6,7 @@ As regras que todo código deste projeto segue. Se algo novo não segue, é o c�
 
 - **Vai criar uma ferramenta ou aplicação?** Siga primeiro [Adicionando ferramentas](adding-tools.md) ou [Adicionando entretenimento](adding-entertainment.md), e volte aqui para entender o motivo de cada regra.
 - **Vai mudar algo que já existe?** Leia a seção do que você vai mexer. Cada uma traz a regra, o motivo, um exemplo para copiar e as exceções.
-- **Terminou?** Rode os comandos do fim da [seção 16](#commits-e-pull-requests).
+- **Terminou?** Rode os comandos do fim da [seção 17](#commits-e-pull-requests).
 
 Alguns exemplos usam um cadastro inventado de notas (`notes`), só para mostrar a forma.
 
@@ -21,14 +21,15 @@ Alguns exemplos usam um cadastro inventado de notas (`notes`), só para mostrar 
 | [7. Tabelas, relações e migrations](#7-tabelas-relações-e-migrations)                 | Como crio uma tabela e a ligo a outra?                   |
 | [8. Testes](#8-testes)                                                                | Como testo o que fiz?                                    |
 | [9. Imports](#9-imports)                                                              | Como importo um arquivo?                                 |
-| [10. Tempo e datas](#10-tempo-e-datas)                                                | Como escrevo prazos e datas?                             |
-| [11. Segredos](#11-segredos)                                                          | Onde ponho senhas e chaves?                              |
-| [12. Dependências](#12-dependências)                                                  | Como instalo um pacote?                                  |
-| [13. Permissões](#13-permissões)                                                      | Como libero algo só para algumas pessoas?                |
-| [14. Erros](#14-erros)                                                                | Como aviso que algo deu errado?                          |
-| [15. Telas e textos](#15-telas-e-textos)                                              | O que toda tela precisa ter?                             |
-| [16. Commits, Pull Requests e documentação](#16-commits-pull-requests-e-documentação) | Como escrevo a mensagem do commit?                       |
-| [17. Idioma](#17-idioma)                                                              | Escrevo em português ou em inglês?                       |
+| [10. Tipos do TypeScript](#10-tipos-do-typescript)                                    | Como digo o formato de um dado?                          |
+| [11. Tempo e datas](#11-tempo-e-datas)                                                | Como escrevo prazos e datas?                             |
+| [12. Segredos](#12-segredos)                                                          | Onde ponho senhas e chaves?                              |
+| [13. Dependências](#13-dependências)                                                  | Como instalo um pacote?                                  |
+| [14. Permissões](#14-permissões)                                                      | Como libero algo só para algumas pessoas?                |
+| [15. Erros](#15-erros)                                                                | Como aviso que algo deu errado?                          |
+| [16. Telas e textos](#16-telas-e-textos)                                              | O que toda tela precisa ter?                             |
+| [17. Commits, Pull Requests e documentação](#17-commits-pull-requests-e-documentação) | Como escrevo a mensagem do commit?                       |
+| [18. Idioma](#18-idioma)                                                              | Escrevo em português ou em inglês?                       |
 
 O caminho de uma requisição, para situar as seções:
 
@@ -39,23 +40,23 @@ navegador ← filterOutput (3) ← rota ← model ← run...Query
 
 ## 1. Toda página e toda API é uma pasta
 
-O caminho do endereço vira pasta em `app/`, e o arquivo dentro dela tem o nome que o Next.js exige: `page.js` para página e `route.js` para API.
+O caminho do endereço vira pasta em `app/`, e o arquivo dentro dela tem o nome que o Next.js exige: `page.tsx` para página e `route.ts` para API.
 
 | Endereço                   | Certo                                  | Errado                           |
 | -------------------------- | -------------------------------------- | -------------------------------- |
-| `/tools/qr-code`           | `app/tools/qr-code/page.js`            | `app/tools/qr-code.js`           |
-| `/api/v1/users`            | `app/api/v1/users/route.js`            | `app/api/v1/users.js`            |
-| `/api/v1/users/{username}` | `app/api/v1/users/[username]/route.js` | `app/api/v1/users/[username].js` |
+| `/tools/qr-code`           | `app/tools/qr-code/page.tsx`           | `app/tools/qr-code.tsx`          |
+| `/api/v1/users`            | `app/api/v1/users/route.ts`            | `app/api/v1/users.ts`            |
+| `/api/v1/users/{username}` | `app/api/v1/users/[username]/route.ts` | `app/api/v1/users/[username].ts` |
 
-- **Página com estado, clique ou formulário:** o `page.js` guarda o `metadata` (título e descrição) e a tela fica em `client.js`, ao lado, começando com `"use client"`. O CSS fica em `page.module.css`.
+- **Página com estado, clique ou formulário:** o `page.tsx` guarda o `metadata` (título e descrição) e a tela fica em `client.tsx`, ao lado, começando com `"use client"`. O CSS fica em `page.module.css`.
 - **API:** exporte sempre todos os métodos, mesmo os que a rota não aceita. É o que faz o `405` sair no formato padrão:
 
-```js
+```ts
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController({ GET: getHandler });
 ```
 
-Os arquivos `.js` de `app/` são só `page.js`, `client.js`, `route.js`, `layout.js` e `not-found.js`. `tests/unit/app.test.js` falha se aparecer outro nome ou se faltar um método. O resto vai para `components/`, `features/`, `lib/` ou `models/`. Cada componente é `components/<Nome>/index.js`, e o que é só de uma ferramenta fica em `features/<slug>/`.
+Os arquivos `.ts` e `.tsx` de `app/` são só `page.tsx`, `client.tsx`, `route.ts`, `layout.tsx` e `not-found.tsx`. `tests/unit/app.test.ts` falha se aparecer outro nome ou se faltar um método. O resto vai para `components/`, `features/`, `lib/` ou `models/`. Cada componente é `components/<Nome>/index.tsx`, e o que é só de uma ferramenta fica em `features/<slug>/`.
 
 ## 2. Rotas da API
 
@@ -63,10 +64,14 @@ A rota só cuida de HTTP: lê a requisição, chama o model e responde. Regra de
 
 ### Um exemplo completo
 
-```js
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import note from "@/models/note.js";
+```ts
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import note from "@/models/note.ts";
+import type { User } from "@/models/user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -76,8 +81,11 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function postHandler(request, response) {
-  const userTryingToPost = request.context.user;
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToPost = request.context.user as User;
   const newNote = await note.create(request.body);
 
   const secureOutputValues = authorization.filterOutput(
@@ -93,7 +101,7 @@ async function postHandler(request, response) {
 Na ordem em que acontece:
 
 1. `injectAnonymousOrUser` descobre quem está chamando e guarda em `request.context.user`. Sem login, é o usuário anônimo.
-2. `canRequest` barra com `403` quem não tem a feature. **Ele vem sempre antes do handler**, no mesmo array. Só fica sem ele o que qualquer visitante pode fazer (`GET /status`) ou o que tem uma checagem própria, como o `authorizePatch` de `app/api/v1/admin/users/[username]/route.js`, que exige features diferentes conforme os campos enviados.
+2. `canRequest` barra com `403` quem não tem a feature. **Ele vem sempre antes do handler**, no mesmo array. Só fica sem ele o que qualquer visitante pode fazer (`GET /status`) ou o que tem uma checagem própria, como o `authorizePatch` de `app/api/v1/admin/users/[username]/route.ts`, que exige features diferentes conforme os campos enviados.
 3. O handler chama o model, que faz o trabalho.
 4. O resultado passa pelo filtro ([seção 3](#3-toda-resposta-da-api-passa-pelo-filtro)) e sai com o status certo.
 
@@ -108,23 +116,23 @@ A função que atende o método é `<método>Handler`, e a pessoa que está cham
 | `PATCH`  | Alterar parte       | `patchHandler`  | `userTryingToPatch`  |
 | `DELETE` | Excluir ou encerrar | `deleteHandler` | `userTryingToDelete` |
 
-```js
+```ts
 // Errado: o nome segue a ação, e cada pessoa escolheria um verbo diferente.
 const userTryingToCreate = request.context.user;
 const userTryingToUpdate = request.context.user;
 const userTryingToList = request.context.user;
 
 // Certo: o nome segue o método, e só existe uma resposta possível.
-const userTryingToPost = request.context.user;
-const userTryingToPatch = request.context.user;
-const userTryingToGet = request.context.user;
+const userTryingToPost = request.context.user as User;
+const userTryingToPatch = request.context.user as User;
+const userTryingToGet = request.context.user as User;
 ```
 
 - Vale também quando o `POST` ou o `DELETE` só muda um estado. Banir uma conta é `POST /admin/users/{username}/ban`, então é `userTryingToPost`.
-- Dois métodos da mesma rota fazem quase a mesma coisa? Extraia só a parte igual para uma função e passe `userTryingToPost` e `userTryingToDelete` como parâmetro, como em `app/api/v1/admin/users/[username]/ban/route.js`.
+- Dois métodos da mesma rota fazem quase a mesma coisa? Extraia só a parte igual para uma função e passe `userTryingToPost` e `userTryingToDelete` como parâmetro, como em `app/api/v1/admin/users/[username]/ban/route.ts`.
 - O único nome fora da tabela é `userTryingToRequest`, dentro do `canRequest`, que serve a todos os métodos.
 
-`tests/unit/app.test.js` falha se o nome não combinar com o método.
+`tests/unit/app.test.ts` falha se o nome não combinar com o método.
 
 ### Qual status devolver
 
@@ -132,7 +140,7 @@ const userTryingToGet = request.context.user;
 | ------ | ------------------------------ | ----------------------------------------------------- |
 | `201`  | Criou um registro              | `POST /users`, `POST /admin/roles`                    |
 | `200`  | Todo o resto que deu certo     | `GET`, `PATCH`, `DELETE`, banir, suspender            |
-| `4xx`  | A pessoa precisa corrigir algo | Lançado por uma classe de erro, [seção 14](#14-erros) |
+| `4xx`  | A pessoa precisa corrigir algo | Lançado por uma classe de erro, [seção 15](#15-erros) |
 
 - **`PATCH` e `DELETE` devolvem o registro alterado ou excluído**, já filtrado. Nunca respondem `204` nem corpo vazio: quem chamou fica sabendo como o registro ficou sem precisar de outra consulta.
 - O status vem escrito na resposta: `response.status(200).json(...)`, mesmo quando é `200`.
@@ -149,9 +157,12 @@ As exceções, cada uma com seu motivo:
 
 Nenhuma rota devolve o que veio do banco direto. A saída passa por `authorization.filterOutput`, mesmo quando hoje devolve todos os campos. Assim, um campo sensível criado depois no banco não sai na resposta por engano:
 
-```js
-async function getHandler(request, response) {
-  const userTryingToGet = request.context.user;
+```ts
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToGet = request.context.user as User;
   const userFound = await user.findOneById(userTryingToGet.id);
 
   const secureOutputValues = authorization.filterOutput(
@@ -164,8 +175,8 @@ async function getHandler(request, response) {
 }
 ```
 
-- **O nome é fixo:** o resultado do filtro se chama `secureOutputValues`, e o primeiro parâmetro é o `userTryingTo<Método>` da [seção 2](#os-nomes-seguem-o-método-http). `tests/unit/app.test.js` falha se uma rota fugir disso.
-- **Onde ficam os campos:** em `models/authorization.js`, como uma lista em `OUTPUT_FIELDS` ou, quando há regra de dono ou objeto aninhado, um `if` em `filterOutput`.
+- **O nome é fixo:** o resultado do filtro se chama `secureOutputValues`, e o primeiro parâmetro é o `userTryingTo<Método>` da [seção 2](#os-nomes-seguem-o-método-http). `tests/unit/app.test.ts` falha se uma rota fugir disso.
+- **Onde ficam os campos:** em `models/authorization.ts`, como uma lista em `OUTPUT_FIELDS` ou, quando há regra de dono ou objeto aninhado, um `if` em `filterOutput`.
 - **O nome da saída** segue o formato das features (`ação:recurso`), mas só escolhe os campos. Quem libera a rota é o `controller.canRequest`.
 - **Listagem paginada:** passe o retorno inteiro do model. O filtro trata `records` e os demais campos da página.
 - Um nome sem regra devolve `undefined`, e a resposta sai vazia.
@@ -176,13 +187,13 @@ O model guarda as regras de negócio e fala com o banco. Ele não sabe nada de H
 
 **O arquivo termina com um objeto que tem o nome do arquivo**, e esse objeto é o `export default`:
 
-```js
-// models/password-reset.js
-async function create(userId) {
+```ts
+// models/password-reset.ts
+async function create(userId: string) {
   // ...
 }
 
-async function findOneValidById(id) {
+async function findOneValidById(id: unknown) {
   // ...
 }
 
@@ -195,15 +206,15 @@ Assim, quem usa sabe de onde veio cada função: `passwordReset.create(...)`, `u
 
 | Arquivo                    | Objeto          |
 | -------------------------- | --------------- |
-| `models/user.js`           | `user`          |
-| `models/role.js`           | `role`          |
-| `models/password-reset.js` | `passwordReset` |
+| `models/user.ts`           | `user`          |
+| `models/role.ts`           | `role`          |
+| `models/password-reset.ts` | `passwordReset` |
 
 - Função que só o próprio arquivo usa não entra no objeto.
 - **Nomes das funções:** `create`, `update` e `delete` escrevem; `findOneBy<Campo>` busca um registro; `findAll` e `list` buscam vários.
 - **`findOneBy...` nunca devolve `null`.** Se não achou, lança `NotFoundError`. Quem chama pode usar o resultado direto, sem um `if`:
 
-```js
+```ts
 // Errado: cada rota precisa lembrar de conferir, e um dia alguém esquece.
 const userFound = await user.findOneByUsername(username);
 if (!userFound) {
@@ -214,7 +225,7 @@ if (!userFound) {
 const userFound = await user.findOneByUsername(username);
 ```
 
-- **Um cadastro simples não precisa de consulta própria.** `insertRecord`, `findRecordById`, `updateRecord`, `softDeleteRecord` (`lib/server/record-helpers.js`) e `findPage` (`lib/server/find-page.js`) já fazem tudo do jeito certo. Escreva uma consulta quando precisar de algo que eles não fazem.
+- **Um cadastro simples não precisa de consulta própria.** `insertRecord`, `findRecordById`, `updateRecord`, `softDeleteRecord` (`lib/server/record-helpers.ts`) e `findPage` (`lib/server/find-page.ts`) já fazem tudo do jeito certo. Escreva uma consulta quando precisar de algo que eles não fazem.
 
 ## 5. Consultas ao banco: `run...Query`
 
@@ -227,16 +238,16 @@ const userFound = await user.findOneByUsername(username);
 | `UPDATE` | `runUpdateQuery` |
 | `DELETE` | `runDeleteQuery` |
 
-```js
-async function create(userId) {
+```ts
+async function create(userId: string) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
 
   const newToken = await runInsertQuery(userId, expiresAt);
 
   return newToken;
 
-  async function runInsertQuery(userId, expiresAt) {
-    const results = await database.query({
+  async function runInsertQuery(userId: string, expiresAt: Date) {
+    const results = await database.query<ActivationToken>({
       text: `
         INSERT INTO
           user_activation_tokens (user_id, expires_at)
@@ -255,9 +266,9 @@ async function create(userId) {
 
 **Por que assim?** As primeiras linhas contam a história: calcula o prazo, grava, devolve. Quem só quer entender o que a função faz para no `return`. Quem precisa do SQL sabe que ele está logo abaixo. O JavaScript permite chamar uma função declarada depois do `return`, porque lê as declarações `function` antes de executar o resto.
 
-```js
+```ts
 // Errado: a regra e o SQL se misturam, e é preciso ler tudo para entender.
-async function create(userId) {
+async function create(userId: string) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
   const results = await database.query({
     text: "INSERT INTO user_activation_tokens (user_id, expires_at) VALUES ($1, $2) RETURNING *;",
@@ -270,10 +281,10 @@ async function create(userId) {
 ### As regras, uma a uma
 
 1. **Vale sempre**, mesmo para uma consulta de uma linha usada uma vez só.
-2. **Os valores chegam por parâmetro**, e a função devolve os dados prontos (`results.rows[0]` para um registro, `results.rows` para vários), nunca o `results` inteiro.
+2. **Os valores chegam por parâmetro**, e a função devolve os dados prontos (`results.rows[0]` para um registro, `results.rows` para vários), nunca o `results` inteiro. O tipo da linha vai na consulta: `database.query<Role>(...)` ([seção 10](#10-tipos-do-typescript)).
 3. **O valor que vem de fora vai em `values`**, com `$1`, `$2`. Nunca dentro do texto: é isso que impede alguém de mandar um pedaço de SQL no lugar do nome (SQL injection).
 
-```js
+```ts
 // Errado e perigoso.
 text: `SELECT * FROM users WHERE username = '${username}';`;
 
@@ -283,14 +294,14 @@ values: [username];
 
 4. **Se não achar é um erro, ele é lançado dentro da `run...Query`**, logo depois da consulta:
 
-```js
-async function findOneValidById(tokenId) {
+```ts
+async function findOneValidById(tokenId: string) {
   const tokenFound = await runSelectQuery(tokenId);
 
   return tokenFound;
 
-  async function runSelectQuery(tokenId) {
-    const results = await database.query({
+  async function runSelectQuery(tokenId: string) {
+    const results = await database.query<ActivationToken>({
       text: `
         SELECT
           *
@@ -322,8 +333,8 @@ async function findOneValidById(tokenId) {
 5. **Duas consultas do mesmo comando na mesma função?** Ponha o alvo no meio do nome: `runSelectUserQuery` e `runSelectActorQuery` (em `user.setBanStatus`), `runSelectTotalQuery` e `runSelectRecordsQuery` (em `findPage`).
 6. **Várias gravações que só valem juntas ficam em uma transação.** Se uma falhar, o banco desfaz todas. As `run…Query` recebem `client` como **primeiro parâmetro** e consultam por ele, não por `database`. Só uma função que também funciona fora de transação deixa o `client` por último, com valor padrão (`client = database`), como `insertRecord`:
 
-```js
-async function save(tokenId, userId, newEmail) {
+```ts
+async function save(tokenId: string, userId: string, newEmail: string) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
 
   await database.transaction(async (client) => {
@@ -331,7 +342,7 @@ async function save(tokenId, userId, newEmail) {
     await runInsertQuery(client, tokenId, userId, newEmail, expiresAt);
   });
 
-  async function runDeleteQuery(client, userId) {
+  async function runDeleteQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         DELETE FROM
@@ -343,7 +354,13 @@ async function save(tokenId, userId, newEmail) {
     });
   }
 
-  async function runInsertQuery(client, tokenId, userId, newEmail, expiresAt) {
+  async function runInsertQuery(
+    client: DatabaseClient,
+    tokenId: string,
+    userId: string,
+    newEmail: string,
+    expiresAt: Date,
+  ) {
     await client.query({
       text: `
         INSERT INTO
@@ -438,7 +455,7 @@ RETURNING
 
 No JavaScript, o texto começa na linha de baixo da crase, e o `;` fica colado na crase que fecha:
 
-```js
+```ts
 text: `
   SELECT
     *
@@ -480,8 +497,10 @@ WHERE
 
 Uma tabela que guarda registros tem sempre `id`, `created_at` e `updated_at`:
 
-```js
-export const up = (pgm) => {
+```ts
+import type { MigrationBuilder } from "node-pg-migrate";
+
+export const up = (pgm: MigrationBuilder) => {
   pgm.createTable("notes", {
     id: {
       type: "uuid",
@@ -535,7 +554,7 @@ Uma tabela nova só entra nesses casos se tiver o mesmo motivo. Na dúvida, use 
 
 **É obrigatório:** uma coluna que guarda o `id` de outra tabela leva `references`. Sem ela, o banco aceita uma nota de um usuário que não existe, e o erro só aparece muito depois, numa tela quebrada. Com ela, o banco recusa na hora.
 
-```js
+```ts
 // Errado: é só um uuid qualquer, o banco não confere nada.
 user_id: { type: "uuid", notNull: true },
 
@@ -563,7 +582,7 @@ São sempre três decisões:
 
 3. **O índice:** o Postgres não cria índice para a chave estrangeira. Sem ele, "todas as notas deste usuário" lê a tabela inteira:
 
-```js
+```ts
 pgm.createIndex("notes", "user_id");
 ```
 
@@ -571,8 +590,10 @@ O índice só é dispensado quando a coluna já é a chave primária ou a primei
 
 Para ligar uma tabela **que já existe**, crie uma migration nova:
 
-```js
-export const up = (pgm) => {
+```ts
+import type { MigrationBuilder } from "node-pg-migrate";
+
+export const up = (pgm: MigrationBuilder) => {
   pgm.addColumns("notes", {
     user_id: { type: "uuid", references: "users", onDelete: "SET NULL" },
   });
@@ -582,7 +603,7 @@ export const up = (pgm) => {
 export const down = false;
 ```
 
-**Sem chave ficam só dois casos.** O primeiro é o de listas dentro de uma coluna, que o Postgres não permite: `users.features` e `roles.features` guardam nomes de features. Aí é o model que confere se cada nome existe (`models/feature.js`). Para relações novas, prefira uma tabela com chave estrangeira. O segundo é `certificates.physical_property_id`: é o código do imóvel na prefeitura, que se repete a cada ano em `real_estate_properties`, e a certidão guarda uma cópia dos dados do imóvel no dia da emissão.
+**Sem chave ficam só dois casos.** O primeiro é o de listas dentro de uma coluna, que o Postgres não permite: `users.features` e `roles.features` guardam nomes de features. Aí é o model que confere se cada nome existe (`models/feature.ts`). Para relações novas, prefira uma tabela com chave estrangeira. O segundo é `certificates.physical_property_id`: é o código do imóvel na prefeitura, que se repete a cada ano em `real_estate_properties`, e a certidão guarda uma cópia dos dados do imóvel no dia da emissão.
 
 ### A exclusão é lógica
 
@@ -596,21 +617,21 @@ export const down = false;
 npm run migrations:create -- add-color-to-notes
 ```
 
-O comando põe na frente do nome a data e a hora em que ele rodou, até o milissegundo (`1798401755258_add-color-to-notes.js`). Esse número é o timestamp, e é ele que decide a ordem em que as migrations rodam.
+O comando põe na frente do nome a data e a hora em que ele rodou, até o milissegundo (`1798401755258_add-color-to-notes.ts`). Esse número é o timestamp, e é ele que decide a ordem em que as migrations rodam.
 
 - **Nunca crie o arquivo à mão, copie outra migration nem mude o número.** Depois do comando, só o conteúdo do arquivo muda. Errou o nome antes de aplicar? Apague o arquivo e rode o comando de novo.
 - **Uma migration por comando.** Precisa de três? Rode três vezes, na ordem em que elas devem ser aplicadas.
 
 | Nome                               | Por que está errado                                                       |
 | ---------------------------------- | ------------------------------------------------------------------------- |
-| `0001_create-notes.js`             | Não é data: fica antes de todas as outras, até das que já foram aplicadas |
-| `1798243200000_create-notes.js`    | Milissegundos zerados: a data foi digitada, não veio do comando           |
-| `1798401755259_create-comments.js` | Cópia da anterior com mais 1: duas pessoas podem chegar ao mesmo número   |
+| `0001_create-notes.ts`             | Não é data: fica antes de todas as outras, até das que já foram aplicadas |
+| `1798243200000_create-notes.ts`    | Milissegundos zerados: a data foi digitada, não veio do comando           |
+| `1798401755259_create-comments.ts` | Cópia da anterior com mais 1: duas pessoas podem chegar ao mesmo número   |
 
-Uma migration com número menor que o da última aplicada é recusada, e **nenhuma** pendente roda. Depois de publicada, não dá para consertar: o nome fica gravado no banco. Algumas antigas têm o número digitado à mão e ficam como estão. `tests/unit/infra/migrations.test.js` confere os nomes das criadas depois delas.
+Uma migration com número menor que o da última aplicada é recusada, e **nenhuma** pendente roda. Depois de publicada, não dá para consertar: o nome fica gravado no banco. Algumas antigas têm o número digitado à mão e ficam como estão. `tests/unit/infra/migrations.test.ts` confere os nomes das criadas depois delas.
 
 - **Toda migration termina com `export const down = false;`.** Não existe desfazer: para reverter algo, crie uma migration nova que faça o contrário.
-- **Migration já aplicada nunca se altera nem se renomeia**, nem para formatar: crie outra. As antigas com nome em português ou SQL fora do formato ficam como estão.
+- **Migration já aplicada nunca se altera nem se renomeia**, nem para formatar: crie outra. As antigas, em `.js`, com nome em português ou SQL fora do formato, ficam como estão. As novas nascem em `.ts`.
 - O SQL dentro de `pgm.sql` segue a [seção 6](#6-formato-do-sql).
 - As demais regras estão em [Migrations](development.md#migrations).
 
@@ -629,8 +650,8 @@ Ter teste unitário não é errado. Ele só não repete o que a integração já
 | Roda só no navegador                                 | `lib/client/`, a lógica das ferramentas em `features/<slug>/lib/`                  |
 | Conta, texto ou regra com muitas combinações         | Valor venal, validação de e-mail e senha, regras da ficha de personagem            |
 | Falha ou configuração que o teste não provoca na API | Variável de ambiente ausente, erro inesperado, cache, serviço externo (Cloudinary) |
-| Segunda barreira, que a rota não deixa acontecer     | O filtro de saída e as permissões em `models/authorization.js`                     |
-| Estrutura do projeto                                 | `tests/unit/app.test.js`, `tests/unit/next.config.test.js`, `tests/unit/configs/`  |
+| Segunda barreira, que a rota não deixa acontecer     | O filtro de saída e as permissões em `models/authorization.ts`                     |
+| Estrutura do projeto                                 | `tests/unit/app.test.ts`, `tests/unit/next.config.test.ts`, `tests/unit/configs/`  |
 
 - **Não repita.** Se um teste de integração já falha quando a regra quebra, não escreva o unitário. Na dúvida, quebre a regra no código e rode a integração: se ela falhar, está coberto.
 - **Achou um caso sem teste?** Acrescente-o no arquivo de integração da rota. Se nenhuma rota chega nele sozinha (duas operações ao mesmo tempo, uma segunda barreira), use `tests/integration/models/`, `infra/` ou `lib/server/`.
@@ -639,7 +660,7 @@ Ter teste unitário não é errado. Ele só não repete o que a integração já
 
 ### Integração
 
-Um arquivo por método (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.test.js`), na pasta que espelha a rota: `app/api/v1/users/[username]/route.js` é testado em `tests/integration/api/v1/users/[username]/patch.test.js`.
+Um arquivo por método (`get.test.ts`, `post.test.ts`, `patch.test.ts`, `delete.test.ts`), na pasta que espelha a rota: `app/api/v1/users/[username]/route.ts` é testado em `tests/integration/api/v1/users/[username]/patch.test.ts`.
 
 | Nível               | O que diz            | Exemplo                                                             |
 | ------------------- | -------------------- | ------------------------------------------------------------------- |
@@ -647,8 +668,8 @@ Um arquivo por método (`get.test.js`, `post.test.js`, `patch.test.js`, `delete.
 | Segundo `describe`  | Quem está chamando   | `"Usuário anônimo"`, `"Usuário padrão"` ou `"Usuário privilegiado"` |
 | `test`              | O que é feito e como | `"Alterando um usuário"`, `"Com nome de usuário inexistente"`       |
 
-```js
-import orchestrator from "@/tests/orchestrator.js";
+```ts
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -736,7 +757,7 @@ Para cada método que funciona, pelo menos um teste confere tudo, **nesta ordem*
 
 Ao criar:
 
-```js
+```ts
 import { version as uuidVersion } from "uuid";
 
 test("Criando um perfil de acesso", async () => {
@@ -780,13 +801,13 @@ test("Criando um perfil de acesso", async () => {
   const roleInDatabase = (await role.findAll()).find(
     (item) => item.id === responseBody.id,
   );
-  expect(roleInDatabase.name).toBe("Suporte");
+  expect(roleInDatabase!.name).toBe("Suporte");
 });
 ```
 
 Ao alterar ou excluir, `updated_at` precisa ter avançado:
 
-```js
+```ts
 expect(responseBody.updated_at > role.updated_at.toISOString()).toBe(true);
 ```
 
@@ -794,22 +815,25 @@ Os outros testes de sucesso do mesmo método conferem só o que os torna diferen
 
 ### Unitário
 
-Só para o que a [integração não alcança](#integração-primeiro), sem banco e sem rede. `models/authorization.js` é testado em `tests/unit/models/authorization.test.js`.
+Só para o que a [integração não alcança](#integração-primeiro), sem banco e sem rede. `models/authorization.ts` é testado em `tests/unit/models/authorization.test.ts`.
 
 | Nível               | O que diz                                        | Exemplo                                   |
 | ------------------- | ------------------------------------------------ | ----------------------------------------- |
-| Primeiro `describe` | O arquivo testado                                | `"models/authorization.js"`               |
+| Primeiro `describe` | O arquivo testado                                | `"models/authorization.ts"`               |
 | Segundo `describe`  | A função (para classe ou dado, o nome do export) | `".can()"`, `"ValidationError"`           |
 | `test`              | A situação                                       | `"Sem usuário"`, `"Usuário sem features"` |
 
-```js
-import authorization from "@/models/authorization.js";
-import { InternalServerError } from "@/infra/errors.js";
+```ts
+import authorization from "@/models/authorization.ts";
+import { InternalServerError } from "@/infra/errors.ts";
 
-describe("models/authorization.js", () => {
+describe("models/authorization.ts", () => {
   describe(".can()", () => {
     test("Sem usuário", () => {
-      expect(() => authorization.can()).toThrow(InternalServerError);
+      expect(() =>
+        // @ts-expect-error argumentos inválidos de propósito
+        authorization.can(),
+      ).toThrow(InternalServerError);
     });
 
     test("Usuário sem features", () => {
@@ -817,7 +841,10 @@ describe("models/authorization.js", () => {
         username: "UserWithoutFeatures",
       };
 
-      expect(() => authorization.can(createdUser)).toThrow(InternalServerError);
+      expect(() =>
+        // @ts-expect-error argumentos inválidos de propósito
+        authorization.can(createdUser),
+      ).toThrow(InternalServerError);
     });
   });
 });
@@ -826,40 +853,89 @@ describe("models/authorization.js", () => {
 ### O que testar
 
 - Cálculo, filtro, permissão, validação e o que muda no banco. Não teste dado fixo: "uma conta banida não consegue entrar" é uma regra; "o paladino vem com Golpe Divino" é só uma cópia do catálogo.
-- Não leia o código-fonte de um arquivo para testar o texto dele; para isso existem o ESLint e o build. As exceções são `tests/unit/app.test.js` (seções 1 a 3), `tests/unit/styles/globals.test.js` (contraste e uso das cores) e `tests/unit/configs/` (registro de uso das ferramentas e aplicações).
+- Não leia o código-fonte de um arquivo para testar o texto dele; para isso existem o ESLint e o build. As exceções são `tests/unit/app.test.ts` (seções 1 a 3), `tests/unit/styles/globals.test.ts` (contraste e uso das cores) e `tests/unit/configs/` (registro de uso das ferramentas e aplicações).
 
 ## 9. Imports
 
-**Arquivo do projeto: alias `@/` mais o caminho completo, com `.js` no final.** O `@/` é a raiz do projeto, então o caminho é o mesmo em qualquer pasta e não quebra quando o arquivo muda de lugar.
+**Arquivo do projeto: alias `@/` mais o caminho completo, com a extensão verdadeira no final: `.ts`, ou `.tsx` se o arquivo tem tela.** O `@/` é a raiz do projeto, então o caminho é o mesmo em qualquer pasta e não quebra quando o arquivo muda de lugar.
 
-**Dependência: do jeito que o pacote manda, sem `.js`.** Só use a extensão se a documentação dele exigir.
+**Dependência: do jeito que o pacote manda, sem extensão.** Só use a extensão se a documentação dele exigir.
 
-| O que importa                            | Certo                               | Errado                                |
-| ---------------------------------------- | ----------------------------------- | ------------------------------------- |
-| Arquivo do projeto                       | `"@/models/user.js"`                | `"@/models/user"`, `"models/user.js"` |
-| Arquivo de outra pasta                   | `"@/infra/database.js"`             | `"../../infra/database.js"`           |
-| Arquivo da mesma pasta                   | `"./client.js"`                     | `"./client"`                          |
-| Orchestrator, nos testes                 | `"@/tests/orchestrator.js"`         | `"tests/orchestrator.js"`             |
-| Componente (é uma pasta, com `index.js`) | `"@/components/Button"`             | `"@/components/Button/index.js"`      |
-| CSS e JSON                               | `"@/styles/shared.module.css"`      | Sem a extensão                        |
-| Dependência                              | `"swr"`, `"next/link"`, `"node:fs"` | `"next/link.js"`                      |
+| O que importa                             | Certo                               | Errado                                |
+| ----------------------------------------- | ----------------------------------- | ------------------------------------- |
+| Arquivo do projeto                        | `"@/models/user.ts"`                | `"@/models/user"`, `"models/user.ts"` |
+| Arquivo de outra pasta                    | `"@/infra/database.ts"`             | `"../../infra/database.ts"`           |
+| Arquivo da mesma pasta                    | `"./client.tsx"`                    | `"./client"`                          |
+| Orchestrator, nos testes                  | `"@/tests/orchestrator.ts"`         | `"tests/orchestrator.ts"`             |
+| Componente (é uma pasta, com `index.tsx`) | `"@/components/Button"`             | `"@/components/Button/index.tsx"`     |
+| CSS e JSON                                | `"@/styles/shared.module.css"`      | Sem a extensão                        |
+| Só o tipo                                 | `import type { User } from ...`     | `import { User } from ...`            |
+| Dependência                               | `"swr"`, `"next/link"`, `"node:fs"` | `"next/link.js"`                      |
 
-```js
+```ts
 import crypto from "node:crypto";
 
 import { version as uuidVersion } from "uuid";
 
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
 ```
 
 O caminho relativo (`./`) só vale para um arquivo da **mesma pasta**. Se precisar de `../`, use `@/`.
 
-## 10. Tempo e datas
+## 10. Tipos do TypeScript
+
+O projeto é em TypeScript, no modo estrito. Um campo escrito errado, um valor que pode não existir ou um parâmetro esquecido aparecem no editor, antes de rodar. Só a ficha de personagem (tudo que tem `character-sheet` no caminho) ainda está em JavaScript.
+
+**O tipo mora no arquivo que é dono do dado.** Não existe pasta `types/`: quem precisa importa de lá, com `import type`:
+
+```ts
+// models/note.ts: o tipo de uma linha da tabela fica no model.
+export type Note = RecordRow & {
+  title: string;
+  content: string | null;
+};
+
+// Em outro arquivo:
+import type { Note } from "@/models/note.ts";
+```
+
+| O que é                       | Onde fica                    | Exemplo                              |
+| ----------------------------- | ---------------------------- | ------------------------------------ |
+| Linha de uma tabela           | O model                      | `Role`, em `models/role.ts`          |
+| O que a API devolve às telas  | `lib/client/api.ts`          | `RoleItem`: nela, as datas são texto |
+| Nomes de features             | `configs/features.ts`        | `Feature`                            |
+| Propriedades de um componente | O próprio componente         | `DataTableProps`                     |
+| Dado que uma tela só usa      | A própria tela, sem `export` | `NoteItem`                           |
+
+- **O TypeScript descobre o resto.** Escreva o tipo dos parâmetros; o do retorno e o das variáveis, só quando ele não consegue sozinho.
+- **Dado de fora chega como `unknown`** e só vira um tipo depois de conferido. O tipo some quando o código roda: quem barra um dado errado continua sendo a validação do model.
+- **Sem `any`.** A única exceção é `request.body`, no `infra/controller.ts`, porque o corpo pode ser qualquer coisa; o model o recebe como `unknown`.
+- **`as` só depois de uma checagem que já garantiu o tipo**, como `request.context.user as User` depois do `canRequest`. O `!` segue a mesma regra: `results.rows[0]!` depois de um `INSERT ... RETURNING` ou de conferir o `rowCount`.
+- **`@ts-expect-error` só nos testes** que mandam um argumento errado de propósito, com o motivo ao lado.
+- Não use `enum`, `namespace` nem `private` no construtor: o Node.js executa os arquivos `.ts` apagando os tipos, e essas formas geram código. No lugar, use uma união (`"asc" | "desc"`).
+
+```ts
+// Errado: o tipo afirma algo que ninguém conferiu.
+const { title } = request.body as Note;
+
+// Certo: o model confere e devolve um erro claro.
+const newNote = await note.create(request.body);
+```
+
+Para conferir o projeto inteiro:
+
+```bash
+npm run lint:types:check
+```
+
+O projeto tem as duas versões do TypeScript, e o motivo está em [Atualização de dependências](development.md#atualização-de-dependências).
+
+## 11. Tempo e datas
 
 **O nome da constante diz a unidade, a conta mostra de onde saiu o número e o comentário diz o total:**
 
-```js
+```ts
 // Certo
 const EXPIRATION_IN_MILLISECONDS = 15 * 60 * 1000; // 15 minutos
 
@@ -871,19 +947,19 @@ const EXPIRATION = 900000;
 - A conta vai da unidade maior para a menor: `30 * 24 * 60 * 60 * 1000` são 30 dias × 24 horas × 60 minutos × 60 segundos × 1000 milissegundos.
 - Datas são guardadas e enviadas em UTC. A conversão para o horário da pessoa acontece só na tela.
 
-## 11. Segredos
+## 12. Segredos
 
 - Nenhum segredo real no repositório, nem em exemplo, comentário ou histórico. Os reais ficam no `.env.development`, que o Git ignora, e nas variáveis da Vercel.
 - Uma variável nova entra no `.env.example`, sem valor real.
 - **Segredos de exemplo** (senhas, tokens, chaves), nos testes ou na documentação, ficam quebrados com `+`, para o GitGuardian e o Gitleaks não os confundirem com um de verdade:
 
-```js
+```ts
 const secret = "isso-" + "e-um-segredo" + "d3" + "_" + "3xempl0" + "@_";
 ```
 
 - Vazou um segredo real? Apagar o texto não resolve: troque a credencial no serviço.
 
-## 12. Dependências
+## 13. Dependências
 
 - **Versões travadas, sem `^` nem `~`:** `"next": "16.5.3"`, nunca `"next": "^16.5.3"`. Ao instalar, use `--save-exact`:
 
@@ -896,23 +972,23 @@ npm install --save-exact package-name
 - Para atualizar, use `npm run deps:update` e siga [Atualização de dependências](development.md#atualização-de-dependências).
 - As actions do GitHub são fixadas pelo SHA do commit, com a versão em comentário.
 
-## 13. Permissões
+## 14. Permissões
 
 - Uma feature tem o formato `ação:recurso`, no singular: `create:note`, `read:note`, `update:note`, `delete:note`.
 - A rota é protegida por `controller.canRequest`. **Esconder o botão na tela não protege nada.**
-- O catálogo de features fica no banco e só muda por migration. Features que ninguém precisa dar ou tirar ficam ocultas (`is_visible: false`).
+- O catálogo de features fica no banco e só muda por migration. O nome novo entra também no tipo `Feature`, em `configs/features.ts`. Features que ninguém precisa dar ou tirar ficam ocultas (`is_visible: false`).
 - Quem edita precisa ver: uma seção do painel lista em `requiredFeatures` tudo o que dá acesso a ela, sem exigir uma `read:*` separada só para abrir a tela.
 - O site nunca fica sem um Administrador geral ativo. [Como funciona](authentication.md#perfis-do-sistema).
 - **A feature diz o que a pessoa faz; o nível do perfil de acesso diz em quem.** Toda operação de uma conta sobre outra chama `authorization.assertCanUpdateUser`, dentro da transação e com as duas contas relidas por `lockActorAndTarget`. Toda operação que dá features chama `authorization.assertCanGrantFeatures`. [As regras](authentication.md#níveis).
 - Em função de model que altera outra conta, `actorUserId` é obrigatório: sem saber quem pede, não há como conferir o nível.
 
-## 14. Erros
+## 15. Erros
 
-- Lance as classes de `infra/errors.js`; o controller responde no formato padrão, sem `try/catch` na rota.
+- Lance as classes de `infra/errors.ts`; o controller responde no formato padrão, sem `try/catch` na rota.
 - `message` diz o que aconteceu e `action` diz o que a pessoa pode fazer, sem detalhe técnico.
 - A lista de classes e status está em [Tratamento de erros](architecture.md#tratamento-de-erros).
 
-## 15. Telas e textos
+## 16. Telas e textos
 
 - Reaproveite `components/` antes de criar: `Button`, `Modal`, `StatusMessage`, `DataTable`.
 - Cores, raios e sombras vêm das variáveis de `styles/globals.css`, para funcionar no tema claro e no escuro.
@@ -921,7 +997,7 @@ npm install --save-exact package-name
 - Textos diretos. Na tela, use "suspensão", não "timeout". **Cargo** é a função da pessoa, que sai na certidão (`positions`); o conjunto de permissões é o **perfil de acesso** (`roles`).
 - Comentário no código só para o motivo que o código não mostra.
 
-## 16. Commits, Pull Requests e documentação
+## 17. Commits, Pull Requests e documentação
 
 ### A mensagem do commit
 
@@ -965,11 +1041,12 @@ O Commitlint recusa o tipo inexistente, a letra maiúscula e o ponto final. O ve
 ```bash
 npm run lint:prettier:check
 npm run lint:eslint:check
+npm run lint:types:check
 npm test
 npm run build
 ```
 
-## 17. Idioma
+## 18. Idioma
 
 **O que as pessoas leem fica em português; o que o código usa fica em inglês.**
 
@@ -983,7 +1060,7 @@ npm run build
 |                                                           | Variáveis, funções, componentes, classes de CSS, `id` do HTML e features |
 
 - O tipo do commit (`feat`, `fix`, `docs`) é do padrão Conventional Commits e continua em inglês.
-- O nome da página que aparece para a pessoa é em português, em `lib/client/breadcrumb.js`: a rota `/signup` aparece como "Criar conta".
+- O nome da página que aparece para a pessoa é em português, em `lib/client/breadcrumb.ts`: a rota `/signup` aparece como "Criar conta".
 - Nomes próprios ficam como são: os livros de Tormenta20 (`deuses-de-arton`) e os valores já gravados em fichas salvas.
-- Mudou o endereço de uma página? O antigo entra em `RENAMED_PATHS`, no `next.config.js`, para links e favoritos continuarem funcionando.
+- Mudou o endereço de uma página? O antigo entra em `RENAMED_PATHS`, no `next.config.ts`, para links e favoritos continuarem funcionando.
 - Os nomes das verificações do GitHub (`Jest Ubuntu`, `Commitlint`) não mudam: a proteção da `main` depende deles.

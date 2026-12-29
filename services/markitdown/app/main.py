@@ -107,7 +107,7 @@ def _b64decode(value: str) -> bytes:
 def verify_ticket(
     token: str, secret: str, now: float | None = None
 ) -> dict[str, Any] | None:
-    """Confere um tíquete emitido pelo site (lib/server/markitdown-ticket.js).
+    """Confere um tíquete emitido pelo site (lib/server/markitdown-ticket.ts).
 
     Formato: ``<payload>.<assinatura>`` em base64url; a assinatura é o
     HMAC-SHA256 do payload. Devolve o conteúdo ou ``None`` se for inválido ou

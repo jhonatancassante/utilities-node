@@ -3040,8 +3040,8 @@ paths:
         Rota pública. Soma 1 ao contador do dia da ferramenta ou aplicação
         informada. Nenhum dado pessoal é guardado (sem usuário, IP ou
         navegador). `kind` e `slug` precisam existir nos registros
-        `configs/tools.js` (ferramentas disponíveis) ou
-        `configs/entertainment.js`; caso contrário retorna ValidationError
+        `configs/tools.ts` (ferramentas disponíveis) ou
+        `configs/entertainment.ts`; caso contrário retorna ValidationError
         (400). O navegador envia no máximo um registro por ferramenta a cada
         sessão e respeita o "Do Not Track".
       requestBody:
