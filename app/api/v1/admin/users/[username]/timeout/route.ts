@@ -1,7 +1,10 @@
-import controller from "@/infra/controller.js";
-import user from "@/models/user.js";
-import authorization from "@/models/authorization.js";
-import { ValidationError } from "@/infra/errors.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import user, { type User } from "@/models/user.ts";
+import authorization from "@/models/authorization.ts";
+import { ValidationError } from "@/infra/errors.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -19,7 +22,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function postHandler(request, response) {
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   if (typeof request.body.timeout_until !== "string") {
     throw new ValidationError({
       message: "Informe a data e hora de término da suspensão.",
@@ -27,7 +33,7 @@ async function postHandler(request, response) {
     });
   }
 
-  const userTryingToPost = request.context.user;
+  const userTryingToPost = request.context.user as User;
   const updatedUser = await updateTimeout(
     request,
     userTryingToPost,
@@ -43,8 +49,11 @@ async function postHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function deleteHandler(request, response) {
-  const userTryingToDelete = request.context.user;
+async function deleteHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToDelete = request.context.user as User;
   const updatedUser = await updateTimeout(request, userTryingToDelete, null);
 
   const secureOutputValues = authorization.filterOutput(
@@ -56,7 +65,11 @@ async function deleteHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function updateTimeout(request, actor, timeoutUntil) {
+async function updateTimeout(
+  request: ControllerRequest,
+  actor: User,
+  timeoutUntil: string | null,
+) {
   const updatedUser = await user.setTimeoutStatus(
     request.query.username,
     timeoutUntil,

@@ -1,6 +1,10 @@
-import controller from "@/infra/controller.js";
-import migrator from "@/models/migrator.js";
-import authorization from "@/models/authorization.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import migrator from "@/models/migrator.ts";
+import authorization from "@/models/authorization.ts";
+import type { User } from "@/models/user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -11,7 +15,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function getHandler(request, response) {
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToGet = request.context.user;
   const pendingMigrations = await migrator.listPendingMigrations();
 
@@ -24,8 +31,11 @@ async function getHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function postHandler(request, response) {
-  const userTryingToPost = request.context.user;
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToPost = request.context.user as User;
   const startedAt = new Date().toISOString();
   let appliedMigrations;
 
@@ -58,7 +68,7 @@ async function postHandler(request, response) {
       started_at: startedAt,
       finished_at: new Date().toISOString(),
       status: "failure",
-      error_name: error.name,
+      error_name: (error as Error).name,
       pending_migrations: pendingMigrations?.map(({ name, path }) => ({
         name,
         path,

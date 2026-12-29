@@ -1,6 +1,9 @@
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import usage from "@/models/usage.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import usage from "@/models/usage.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -13,7 +16,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
   );
 
-async function postHandler(request, response) {
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPost = request.context.user;
   const recordedCharacter = await usage.recordCharacterCreated();
 

@@ -1,29 +1,75 @@
-import database from "@/infra/database.js";
-import findPage from "@/lib/server/find-page.js";
-import password from "@/models/password.js";
-import session from "@/models/session.js";
+import database, { type DatabaseClient } from "@/infra/database.ts";
+import findPage, { type PageQuery } from "@/lib/server/find-page.ts";
+import password from "@/models/password.ts";
+import session from "@/models/session.ts";
 import {
   ConflictError,
   ForbiddenError,
   ValidationError,
   NotFoundError,
-} from "@/infra/errors.js";
+} from "@/infra/errors.ts";
 import {
   isUuid,
   translateUniqueViolation,
-} from "@/lib/server/record-helpers.js";
-import { ADMIN_ROLE_ID } from "@/configs/features.js";
-import authorization from "@/models/authorization.js";
-import feature from "@/models/feature.js";
+} from "@/lib/server/record-helpers.ts";
+import { ADMIN_ROLE_ID } from "@/configs/features.ts";
+import authorization from "@/models/authorization.ts";
+import type { BanEventRow } from "@/models/audit.ts";
+import feature, { type FeatureRow } from "@/models/feature.ts";
+import type { Role } from "@/models/role.ts";
 import {
   validateUsername,
   validateEmail,
   validatePassword,
-} from "@/lib/shared/user-validation.js";
+} from "@/lib/shared/user-validation.ts";
+
+// Uma linha da tabela `users`. `features` tem só as avulsas.
+export type UserRow = {
+  id: string;
+  username: string;
+  name: string;
+  position: string;
+  email: string;
+  password: string;
+  features: string[];
+  role_id: string | null;
+  profile_photo_url: string | null;
+  profile_photo_public_id: string | null;
+  banned_at: Date | null;
+  timeout_until: Date | null;
+  deleted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+};
+
+export type UserRole = Pick<
+  Role,
+  "id" | "name" | "features" | "level" | "can_edit_same_level"
+>;
+
+// A conta como as consultas `findOne...` devolvem: `features` já soma as do perfil de acesso.
+export type User = UserRow & {
+  standalone_features: string[];
+  role: UserRole | null;
+  privileged_features: string[];
+};
+
+export type AnonymousUser = { id?: undefined; features: string[] };
+
+// Os campos chegam da API sem conferência: valem depois das funções `validate...`.
+export type UserInput = Partial<Record<string, unknown>>;
+
+type NewUserValues = Pick<
+  UserRow,
+  "username" | "name" | "email" | "password" | "features"
+> &
+  Partial<
+    Pick<UserRow, "id" | "profile_photo_url" | "profile_photo_public_id">
+  >;
 
 // Confere os dados de um cadastro sem gravar nada. Separado de `create` para a
 // API recusar dados inválidos antes de enviar a foto ao Cloudinary.
-async function validateNewUser(userInputValues) {
+async function validateNewUser(userInputValues: UserInput) {
   validateUsernameFormat(userInputValues.username);
   validateEmailFormat(userInputValues.email);
   validatePasswordFormat(userInputValues.password);
@@ -32,8 +78,10 @@ async function validateNewUser(userInputValues) {
   await validateUniqueEmail(userInputValues.email.trim());
 }
 
-async function create(userInputValues) {
-  await validateNewUser(userInputValues);
+async function create(inputValues: UserInput) {
+  await validateNewUser(inputValues);
+  // `validateNewUser` já recusou o que não é texto.
+  const userInputValues = inputValues as NewUserValues;
   userInputValues.username = userInputValues.username.trim();
   userInputValues.name = normalizeName(
     userInputValues.name ?? userInputValues.username,
@@ -48,8 +96,8 @@ async function create(userInputValues) {
     toUniqueViolationError,
   );
 
-  async function runInsertQuery(userInputValues) {
-    const results = await database.query({
+  async function runInsertQuery(userInputValues: NewUserValues) {
+    const results = await database.query<UserRow>({
       text: `
         INSERT INTO
           users (
@@ -81,10 +129,10 @@ async function create(userInputValues) {
       ],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  function injectDefaultFeaturesInObject(userInputValues) {
+  function injectDefaultFeaturesInObject(userInputValues: NewUserValues) {
     userInputValues.features = ["read:activation_token"];
   }
 }
@@ -146,13 +194,22 @@ const PRIVILEGED_FEATURES = `
 `;
 
 // `condition` é sempre um texto fixo deste arquivo; o valor vai como parâmetro.
-async function findOneBy(condition, value, notFoundError, client = database) {
+async function findOneBy(
+  condition: string,
+  value: unknown,
+  notFoundError: { message: string; action: string },
+  client: DatabaseClient = database,
+) {
   const userFound = await runSelectQuery(client, condition, value);
 
   return userFound;
 
-  async function runSelectQuery(client, condition, value) {
-    const results = await client.query({
+  async function runSelectQuery(
+    client: DatabaseClient,
+    condition: string,
+    value: unknown,
+  ) {
+    const results = await client.query<User>({
       text: `
         SELECT
           users.*,
@@ -174,11 +231,11 @@ async function findOneBy(condition, value, notFoundError, client = database) {
       throw new NotFoundError(notFoundError);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function findOneById(id, client = database) {
+async function findOneById(id: string, client: DatabaseClient = database) {
   return findOneBy(
     "users.id = $1",
     id,
@@ -191,7 +248,7 @@ async function findOneById(id, client = database) {
   );
 }
 
-async function findOneByUsername(username) {
+async function findOneByUsername(username: unknown) {
   return findOneBy("LOWER(users.username) = LOWER($1)", username, {
     message: "O nome de usuário informado não foi encontrado no sistema.",
     action:
@@ -199,7 +256,7 @@ async function findOneByUsername(username) {
   });
 }
 
-async function findOneByEmail(email) {
+async function findOneByEmail(email: string) {
   return findOneBy("LOWER(users.email) = LOWER($1)", email, {
     message: "O e-mail informado não foi encontrado no sistema.",
     action: "Verifique se digitou o e-mail corretamente e tente novamente.",
@@ -212,9 +269,10 @@ const ROLE_NOT_FOUND = {
   action: "Atualize a lista de perfis de acesso e escolha outro.",
 };
 
-// Uma página das contas, em ordem alfabética. `query`: page, page_size e search.
-async function list(query) {
-  return findPage({
+// Uma página das contas, em ordem alfabética. `query`: page, page_size, search, sort e
+// direction.
+async function list(query?: PageQuery) {
+  return findPage<Omit<User, "password">>({
     from: "users",
     select: `
       id, username, name, email, banned_at, timeout_until,
@@ -233,9 +291,17 @@ async function list(query) {
 // `actorUserId`: quem faz a alteração, que pode ser a própria conta. É obrigatório
 // porque é por ele que se sabe se a alteração é permitida.
 async function update(
-  username,
-  userInputValues,
-  { allowFeatures = false, allowPosition = false, actorUserId },
+  username: string,
+  userInputValues: UserInput,
+  {
+    allowFeatures = false,
+    allowPosition = false,
+    actorUserId,
+  }: {
+    allowFeatures?: boolean;
+    allowPosition?: boolean;
+    actorUserId: string;
+  },
 ) {
   const currentUser = await findOneByUsername(username);
   const allowedInputValues = pickUpdatableFields(userInputValues, {
@@ -254,22 +320,19 @@ async function update(
 
   if ("username" in allowedInputValues) {
     validateUsernameFormat(allowedInputValues.username);
-    allowedInputValues.username = allowedInputValues.username.trim();
-    if (
-      currentUser.username.toLowerCase() !==
-      allowedInputValues.username.toLowerCase()
-    ) {
-      await validateUniqueUsername(allowedInputValues.username);
+    const newUsername = allowedInputValues.username.trim();
+    allowedInputValues.username = newUsername;
+    if (currentUser.username.toLowerCase() !== newUsername.toLowerCase()) {
+      await validateUniqueUsername(newUsername);
     }
   }
 
   if ("email" in allowedInputValues) {
     validateEmailFormat(allowedInputValues.email);
-    allowedInputValues.email = allowedInputValues.email.trim();
-    if (
-      currentUser.email.toLowerCase() !== allowedInputValues.email.toLowerCase()
-    ) {
-      await validateUniqueEmail(allowedInputValues.email);
+    const newEmail = allowedInputValues.email.trim();
+    allowedInputValues.email = newEmail;
+    if (currentUser.email.toLowerCase() !== newEmail.toLowerCase()) {
+      await validateUniqueEmail(newEmail);
     }
   }
 
@@ -300,6 +363,12 @@ async function update(
     throw new ValidationError(ROLE_NOT_FOUND);
   }
 
+  // Os dois já foram conferidos acima.
+  const { features: newFeatures, role_id: newRoleId } = allowedInputValues as {
+    features?: string[];
+    role_id?: string | null;
+  };
+
   return translateUniqueViolation(
     database.transaction(async (client) => {
       const { actor, target } = await lockActorAndTarget(client, {
@@ -314,8 +383,8 @@ async function update(
           actor,
           target,
           currentUser,
-          newFeatures: allowedInputValues.features,
-          newRoleId: allowedInputValues.role_id,
+          newFeatures,
+          newRoleId,
         });
       }
 
@@ -340,7 +409,11 @@ async function update(
 
   // Só os campos enviados: regravar o usuário inteiro desfaria uma alteração
   // simultânea (ex.: a senha trocada enquanto o nome é editado).
-  async function runUpdateQuery(client, userId, newValues) {
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    userId: string,
+    newValues: UserInput,
+  ) {
     const assignments = [
       ...Object.keys(newValues).map(
         (field, index) => `${field} = $${index + 2}`,
@@ -362,12 +435,12 @@ async function update(
       values: [userId, ...Object.values(newValues)],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // Um campo reenviado com o valor atual não conta como mudança.
-function findChangedFields(target, newValues) {
+function findChangedFields(target: User, newValues: UserInput) {
   return Object.keys(newValues).filter((field) => {
     if (field === "password" || field === "profile_photo") {
       return Boolean(newValues[field]);
@@ -378,17 +451,19 @@ function findChangedFields(target, newValues) {
         toSortedText(target.standalone_features)
       );
     }
-    return typeof newValues[field] === "string"
-      ? newValues[field].trim() !== target[field]
-      : newValues[field] !== target[field];
+    const newValue = newValues[field];
+    const currentValue = target[field as keyof User];
+    return typeof newValue === "string"
+      ? newValue.trim() !== currentValue
+      : newValue !== currentValue;
   });
 }
 
-function toSortedText(names) {
+function toSortedText(names: unknown) {
   return JSON.stringify(isTextList(names) ? [...names].sort() : names);
 }
 
-function isTextList(value) {
+function isTextList(value: unknown): value is string[] {
   return (
     Array.isArray(value) && value.every((item) => typeof item === "string")
   );
@@ -396,8 +471,20 @@ function isTextList(value) {
 
 // `newFeatures` e `newRoleId` ficam `undefined` quando não foram enviados.
 async function validatePermissionsChange(
-  client,
-  { actor, target, currentUser, newFeatures, newRoleId },
+  client: DatabaseClient,
+  {
+    actor,
+    target,
+    currentUser,
+    newFeatures,
+    newRoleId,
+  }: {
+    actor: User;
+    target: User;
+    currentUser: User;
+    newFeatures?: string[];
+    newRoleId?: string | null;
+  },
 ) {
   const { standalone_features: currentFeatures, role_id: currentRoleId } =
     target;
@@ -433,7 +520,7 @@ async function validatePermissionsChange(
     nextFeatures.filter((name) => !currentFeatures.includes(name)),
   );
   if (newRoleId && newRoleId !== currentRoleId) {
-    assertCanGrantRole(actor, nextRole);
+    assertCanGrantRole(actor, nextRole as RoleFound);
   }
 
   const nextEffectiveFeatures = [...nextFeatures, ...nextRole.features];
@@ -461,7 +548,13 @@ async function validatePermissionsChange(
   }
 }
 
-async function findRole(client, roleId) {
+type RoleFound = Pick<Role, "id" | "name" | "features" | "level">;
+
+// Sem cargo, só a lista de features existe.
+async function findRole(
+  client: DatabaseClient,
+  roleId: string | null,
+): Promise<Partial<RoleFound> & Pick<RoleFound, "features">> {
   if (!roleId) {
     return { features: [] };
   }
@@ -470,8 +563,8 @@ async function findRole(client, roleId) {
 
   return roleFound;
 
-  async function runSelectQuery(client, roleId) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient, roleId: string) {
+    const results = await client.query<RoleFound>({
       text: `
         SELECT
           id,
@@ -491,11 +584,11 @@ async function findRole(client, roleId) {
       throw new ValidationError(ROLE_NOT_FOUND);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-function assertCanGrantRole(actor, role) {
+function assertCanGrantRole(actor: User, role: RoleFound) {
   if (!authorization.outranks(actor, role.level)) {
     throw new ForbiddenError({
       message: "Você só pode dar perfis de acesso de nível menor que o seu.",
@@ -509,7 +602,10 @@ function assertCanGrantRole(actor, role) {
 }
 
 // Impede que a própria pessoa perca uma feature como a de entrar no site.
-async function assertSelfRemovable(client, removedFeatures) {
+async function assertSelfRemovable(
+  client: DatabaseClient,
+  removedFeatures: string[],
+) {
   if (removedFeatures.length === 0) {
     return;
   }
@@ -527,8 +623,10 @@ async function assertSelfRemovable(client, removedFeatures) {
     });
   }
 
-  async function runSelectQuery(client, names) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient, names: string[]) {
+    const results = await client.query<
+      Pick<FeatureRow, "name" | "is_self_removable">
+    >({
       text: `
         SELECT
           name,
@@ -546,7 +644,7 @@ async function assertSelfRemovable(client, removedFeatures) {
 }
 
 function pickUpdatableFields(
-  userInputValues,
+  userInputValues: UserInput,
   { allowFeatures = false, allowPosition = false } = {},
 ) {
   const isPlainObject =
@@ -582,7 +680,7 @@ function pickUpdatableFields(
     });
   }
 
-  const picked = {};
+  const picked: UserInput = {};
   for (const field of updatableFields) {
     if (Object.hasOwn(userInputValues, field)) {
       picked[field] = userInputValues[field];
@@ -591,7 +689,11 @@ function pickUpdatableFields(
   return picked;
 }
 
-async function setProfilePhoto(userId, profilePhoto, { actorUserId }) {
+async function setProfilePhoto(
+  userId: string,
+  profilePhoto: { url: string; publicId: string | null } | null,
+  { actorUserId }: { actorUserId: string },
+) {
   return database.transaction(async (client) => {
     const { actor, target } = await lockActorAndTarget(client, {
       actorUserId,
@@ -607,8 +709,13 @@ async function setProfilePhoto(userId, profilePhoto, { actorUserId }) {
     );
   });
 
-  async function runUpdateQuery(client, userId, photoUrl, photoPublicId) {
-    const results = await client.query({
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    userId: string,
+    photoUrl: string | null,
+    photoPublicId: string | null,
+  ) {
+    const results = await client.query<UserRow>({
       text: `
         UPDATE
           users
@@ -624,16 +731,16 @@ async function setProfilePhoto(userId, profilePhoto, { actorUserId }) {
       values: [userId, photoUrl, photoPublicId],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // Serializa o que muda o acesso das contas: duas operações ao mesmo tempo poderiam
 // deixar o site sem Administrador geral, ou dar um perfil que está sendo excluído.
-async function lockPermissionChanges(client) {
+async function lockPermissionChanges(client: DatabaseClient) {
   await runSelectQuery(client);
 
-  async function runSelectQuery(client) {
+  async function runSelectQuery(client: DatabaseClient) {
     await client.query({
       text: `
         SELECT
@@ -646,7 +753,10 @@ async function lockPermissionChanges(client) {
 
 // Quem altera uma conta e a conta alterada, relidos depois da trava: o perfil de acesso de um
 // dos dois pode ter mudado desde o começo do pedido.
-async function lockActorAndTarget(client, { actorUserId, targetUserId }) {
+async function lockActorAndTarget(
+  client: DatabaseClient,
+  { actorUserId, targetUserId }: { actorUserId: string; targetUserId: string },
+) {
   await lockPermissionChanges(client);
   await runSelectQuery(client, targetUserId);
 
@@ -655,7 +765,7 @@ async function lockActorAndTarget(client, { actorUserId, targetUserId }) {
     target: await findOneById(targetUserId, client),
   };
 
-  async function runSelectQuery(client, userId) {
+  async function runSelectQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         SELECT
@@ -672,7 +782,7 @@ async function lockActorAndTarget(client, { actorUserId, targetUserId }) {
 }
 
 // Quem foi banido ou suspenso enquanto o pedido esperava a trava não altera nada.
-async function findActor(client, actorUserId) {
+async function findActor(client: DatabaseClient, actorUserId: string) {
   const actor = await findOneById(actorUserId, client);
 
   if (
@@ -689,13 +799,13 @@ async function findActor(client, actorUserId) {
 }
 
 // Contas banidas ou suspensas não conseguem entrar: não contam.
-async function hasOtherActiveAdmin(client, userId) {
+async function hasOtherActiveAdmin(client: DatabaseClient, userId: string) {
   const otherAdmins = await runSelectQuery(client, userId);
 
   return otherAdmins.length > 0;
 
-  async function runSelectQuery(client, userId) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient, userId: string) {
+    const results = await client.query<{ id: string }>({
       text: `
         SELECT
           id
@@ -722,7 +832,11 @@ async function hasOtherActiveAdmin(client, userId) {
 
 // Quem bane ou suspende um Administrador geral é outro, ativo: o site nunca fica
 // sem nenhum.
-async function lockStatusChange(client, targetUserId, actorUserId) {
+async function lockStatusChange(
+  client: DatabaseClient,
+  targetUserId: string,
+  actorUserId: string,
+) {
   const { actor, target } = await lockActorAndTarget(client, {
     actorUserId,
     targetUserId,
@@ -732,7 +846,11 @@ async function lockStatusChange(client, targetUserId, actorUserId) {
   return { actor, target };
 }
 
-async function setBanStatus(username, isBanned, actorUserId) {
+async function setBanStatus(
+  username: unknown,
+  isBanned: boolean,
+  actorUserId: string,
+) {
   if (typeof isBanned !== "boolean") {
     throw new ValidationError({
       message: "O status de banimento deve ser verdadeiro ou falso.",
@@ -749,7 +867,7 @@ async function setBanStatus(username, isBanned, actorUserId) {
     });
   }
 
-  return database.transaction(async (client) => {
+  return database.transaction<UserRow>(async (client) => {
     const { actor, target } = await lockStatusChange(
       client,
       currentUser.id,
@@ -781,8 +899,12 @@ async function setBanStatus(username, isBanned, actorUserId) {
     return updatedUser;
   });
 
-  async function runUpdateQuery(client, userId, isBanned) {
-    const results = await client.query({
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    userId: string,
+    isBanned: boolean,
+  ) {
+    const results = await client.query<UserRow>({
       text: `
         UPDATE
           users
@@ -800,10 +922,13 @@ async function setBanStatus(username, isBanned, actorUserId) {
       values: [userId, isBanned],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  async function runInsertQuery(client, banEvent) {
+  async function runInsertQuery(
+    client: DatabaseClient,
+    banEvent: Omit<BanEventRow, "id">,
+  ) {
     await client.query({
       text: `
         INSERT INTO
@@ -836,7 +961,11 @@ async function setBanStatus(username, isBanned, actorUserId) {
   }
 }
 
-async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
+async function setTimeoutStatus(
+  username: unknown,
+  timeoutUntil: unknown,
+  actorUserId: string,
+) {
   const currentUser = await findOneByUsername(username);
 
   if (currentUser.id === actorUserId) {
@@ -847,7 +976,7 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
     });
   }
 
-  let normalizedTimeout = null;
+  let normalizedTimeout: Date | null = null;
   if (timeoutUntil !== null) {
     if (typeof timeoutUntil !== "string") {
       throw new ValidationError({
@@ -895,8 +1024,12 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
     return updatedUser;
   });
 
-  async function runUpdateQuery(client, userId, timeoutUntil) {
-    const results = await client.query({
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    userId: string,
+    timeoutUntil: Date | null,
+  ) {
+    const results = await client.query<UserRow>({
       text: `
         UPDATE
           users
@@ -911,17 +1044,17 @@ async function setTimeoutStatus(username, timeoutUntil, actorUserId) {
       values: [userId, timeoutUntil],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function setFeatures(userId, userFeatures) {
+async function setFeatures(userId: string, userFeatures: string[]) {
   const updatedUser = await runUpdateQuery(userId, userFeatures);
 
   return updatedUser;
 
-  async function runUpdateQuery(userId, userFeatures) {
-    const results = await database.query({
+  async function runUpdateQuery(userId: string, userFeatures: string[]) {
+    const results = await database.query<UserRow>({
       text: `
         UPDATE
           users
@@ -936,17 +1069,17 @@ async function setFeatures(userId, userFeatures) {
       values: [userId, userFeatures],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function addFeatures(userId, userFeatures) {
+async function addFeatures(userId: string, userFeatures: string[]) {
   const updatedUser = await runUpdateQuery(userId, userFeatures);
 
   return updatedUser;
 
-  async function runUpdateQuery(userId, userFeatures) {
-    const results = await database.query({
+  async function runUpdateQuery(userId: string, userFeatures: string[]) {
+    const results = await database.query<UserRow>({
       text: `
         UPDATE
           users
@@ -961,7 +1094,7 @@ async function addFeatures(userId, userFeatures) {
       values: [userId, userFeatures],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
@@ -974,20 +1107,20 @@ const EMAIL_IN_USE = {
   action: "Utilize outro e-mail para realizar esta operação.",
 };
 
-function toUniqueViolationError(constraint) {
+function toUniqueViolationError(constraint?: string) {
   return new ValidationError(
     constraint?.includes("email") ? EMAIL_IN_USE : USERNAME_IN_USE,
   );
 }
 
-async function validateUniqueUsername(username) {
+async function validateUniqueUsername(username: string) {
   const usersFound = await runSelectQuery(username);
 
   if (usersFound.length > 0) {
     throw new ValidationError(USERNAME_IN_USE);
   }
 
-  async function runSelectQuery(username) {
+  async function runSelectQuery(username: string) {
     const results = await database.query({
       text: `
         SELECT
@@ -1006,7 +1139,7 @@ async function validateUniqueUsername(username) {
   }
 }
 
-async function validatePositionName(positionName) {
+async function validatePositionName(positionName: unknown) {
   if (typeof positionName !== "string" || !positionName.trim()) {
     throw new ValidationError({
       message: "O cargo deve ser informado como texto.",
@@ -1018,8 +1151,8 @@ async function validatePositionName(positionName) {
 
   return positionFound.name;
 
-  async function runSelectQuery(name) {
-    const results = await database.query({
+  async function runSelectQuery(name: string) {
+    const results = await database.query<{ name: string }>({
       text: `
         SELECT
           name
@@ -1041,11 +1174,11 @@ async function validatePositionName(positionName) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-function normalizeName(name) {
+function normalizeName(name: unknown) {
   if (typeof name !== "string") {
     throw new ValidationError({
       message: "O nome deve ser informado como texto.",
@@ -1062,35 +1195,35 @@ function normalizeName(name) {
   return normalizedName;
 }
 
-function validateUsernameFormat(username) {
+function validateUsernameFormat(username: unknown): asserts username is string {
   const error = validateUsername(username);
   if (error) {
     throw new ValidationError(error);
   }
 }
 
-function validateEmailFormat(email) {
+function validateEmailFormat(email: unknown): asserts email is string {
   const error = validateEmail(email);
   if (error) {
     throw new ValidationError(error);
   }
 }
 
-function validatePasswordFormat(password) {
+function validatePasswordFormat(password: unknown): asserts password is string {
   const error = validatePassword(password);
   if (error) {
     throw new ValidationError(error);
   }
 }
 
-async function validateUniqueEmail(email) {
+async function validateUniqueEmail(email: string) {
   const usersFound = await runSelectQuery(email);
 
   if (usersFound.length > 0) {
     throw new ValidationError(EMAIL_IN_USE);
   }
 
-  async function runSelectQuery(email) {
+  async function runSelectQuery(email: string) {
     const results = await database.query({
       text: `
         SELECT
@@ -1109,12 +1242,16 @@ async function validateUniqueEmail(email) {
   }
 }
 
-async function validateNewEmail(email) {
+async function validateNewEmail(email: unknown) {
   validateEmailFormat(email);
   await validateUniqueEmail(email.trim());
 }
 
-async function setPassword(userId, newPassword, client = database) {
+async function setPassword(
+  userId: string,
+  newPassword: unknown,
+  client: DatabaseClient = database,
+) {
   validatePasswordFormat(newPassword);
   const hashedPassword = await password.hash(newPassword);
 
@@ -1122,8 +1259,12 @@ async function setPassword(userId, newPassword, client = database) {
 
   return updatedUser;
 
-  async function runUpdateQuery(client, userId, hashedPassword) {
-    const results = await client.query({
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    userId: string,
+    hashedPassword: string,
+  ) {
+    const results = await client.query<UserRow>({
       text: `
         UPDATE
           users
@@ -1145,12 +1286,14 @@ async function setPassword(userId, newPassword, client = database) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function hashPasswordInObject(userInputValues) {
-  const hashedPassword = await password.hash(userInputValues.password);
+async function hashPasswordInObject(userInputValues: UserInput) {
+  const hashedPassword = await password.hash(
+    userInputValues.password as string,
+  );
   userInputValues.password = hashedPassword;
 }
 

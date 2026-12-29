@@ -1,6 +1,9 @@
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import position from "@/models/position.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import position from "@/models/position.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -10,7 +13,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function deleteHandler(request, response) {
+async function deleteHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToDelete = request.context.user;
   const records = await position.deleteMany(request.body?.ids);
   const secureOutputValues = authorization.filterOutput(

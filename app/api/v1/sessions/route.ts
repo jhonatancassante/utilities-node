@@ -1,10 +1,13 @@
-import controller from "@/infra/controller.js";
-import authentication from "@/models/authentication.js";
-import loginCode from "@/models/login-code.js";
-import session from "@/models/session.js";
-import authorization from "@/models/authorization.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authentication from "@/models/authentication.ts";
+import loginCode from "@/models/login-code.ts";
+import session from "@/models/session.ts";
+import authorization from "@/models/authorization.ts";
 
-import { ForbiddenError, ValidationError } from "@/infra/errors.js";
+import { ForbiddenError, ValidationError } from "@/infra/errors.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -31,7 +34,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
   );
 
-async function postHandler(request, response) {
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPost = request.context.user;
   const userInputValues = request.body;
   const hasRequiredCredentials =
@@ -74,7 +80,10 @@ async function postHandler(request, response) {
   return response.status(202).json(secureOutputValues);
 }
 
-async function deleteHandler(request, response) {
+async function deleteHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToDelete = request.context.user;
   const sessionToken = request.cookies.session_id;
 

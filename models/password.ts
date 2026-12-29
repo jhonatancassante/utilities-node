@@ -1,12 +1,12 @@
 import bcryptjs from "bcryptjs";
 import { createHmac } from "node:crypto";
-import { ConfigurationError } from "@/infra/errors.js";
+import { ConfigurationError } from "@/infra/errors.ts";
 
 function getNumberOfRounds() {
   return process.env.NODE_ENV === "production" ? 14 : 4;
 }
 
-function injectPepper(password) {
+function injectPepper(password: string) {
   const pepper = process.env.PASSWORD_PEPPER;
 
   if (!pepper) {
@@ -21,7 +21,7 @@ function injectPepper(password) {
     .digest("base64");
 }
 
-async function hash(password) {
+async function hash(password: string) {
   const rounds = getNumberOfRounds();
 
   const pepperedPassword = injectPepper(password);
@@ -29,7 +29,7 @@ async function hash(password) {
   return await bcryptjs.hash(pepperedPassword, rounds);
 }
 
-async function compare(providedPassword, storedPassword) {
+async function compare(providedPassword: string, storedPassword: string) {
   const pepperedPassword = injectPepper(providedPassword);
 
   return await bcryptjs.compare(pepperedPassword, storedPassword);

@@ -1,9 +1,13 @@
-import controller from "@/infra/controller.js";
-import user from "@/models/user.js";
-import authorization from "@/models/authorization.js";
-import session from "@/models/session.js";
-import { ForbiddenError } from "@/infra/errors.js";
-import { updateUser } from "@/lib/server/update-user.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import user, { type User } from "@/models/user.ts";
+import authorization from "@/models/authorization.ts";
+import session from "@/models/session.ts";
+import type { Feature } from "@/configs/features.ts";
+import { ForbiddenError } from "@/infra/errors.ts";
+import { updateUser } from "@/lib/server/update-user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -14,7 +18,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function getHandler(request, response) {
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToGet = request.context.user;
   const userFound = await user.findOneByUsername(request.query.username);
 
@@ -27,14 +34,18 @@ async function getHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-const PERMISSION_FIELDS = new Map([
+const PERMISSION_FIELDS = new Map<string, Feature>([
   ["features", "update:user:features"],
   ["role_id", "update:user:role"],
 ]);
 
-function authorizePatch(request, response, next) {
+function authorizePatch(
+  request: ControllerRequest,
+  response: ControllerResponse,
+  next: () => Promise<Response>,
+) {
   const fields = Object.keys(request.body ?? {});
-  const requiredFeatures = new Set(
+  const requiredFeatures = new Set<Feature>(
     fields.map((field) => PERMISSION_FIELDS.get(field) ?? "update:user:others"),
   );
 
@@ -54,8 +65,11 @@ function authorizePatch(request, response, next) {
   return next();
 }
 
-async function patchHandler(request, response) {
-  const userTryingToPatch = request.context.user;
+async function patchHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToPatch = request.context.user as User;
   const targetUser = await user.findOneByUsername(request.query.username);
 
   const updatedUser = await updateUser({

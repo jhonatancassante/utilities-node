@@ -1,9 +1,25 @@
-import database from "@/infra/database.js";
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
+import database, { type DatabaseClient } from "@/infra/database.ts";
+import { NotFoundError, ValidationError } from "@/infra/errors.ts";
 import {
   fetchPocketSet,
   fetchPocketSets,
-} from "@/features/pokemon-pocket/lib/pocketdecks.js";
+  type PocketCardSource,
+  type PocketSetSource,
+} from "@/features/pokemon-pocket/lib/pocketdecks.ts";
+
+export type PocketSet = PocketSetSource & {
+  cards_synced_at: Date | null;
+  updated_at: Date;
+};
+
+export type PocketSetListItem = PocketSet & { collected_count: number };
+
+export type PocketCard = PocketCardSource & {
+  collected: boolean;
+  collected_at: Date | null;
+};
+
+type ErrorText = { message: string; action: string };
 
 const SETS_MAX_AGE_IN_MILLISECONDS = 24 * 60 * 60 * 1000; // 1 dia
 const CARDS_MAX_AGE_IN_MILLISECONDS = 24 * 60 * 60 * 1000; // 1 dia
@@ -18,18 +34,24 @@ const CARD_NOT_FOUND = {
   action: "Verifique o código da carta e tente novamente.",
 };
 
-function assertCode(value, notFoundError) {
+function assertCode(
+  value: unknown,
+  notFoundError: ErrorText,
+): asserts value is string {
   if (typeof value !== "string" || !CODE_PATTERN.test(value)) {
     throw new NotFoundError(notFoundError);
   }
 }
 
-function isOlderThan(date, maxAge) {
+function isOlderThan(date: Date | null, maxAge: number) {
   return !date || Date.now() - new Date(date).getTime() > maxAge;
 }
 
 // Com o PocketDecks fora do ar ou com outro formato, quem já tem dados salvos segue com eles.
-async function refreshOrKeepStored(refresh, hasStoredData) {
+async function refreshOrKeepStored(
+  refresh: () => Promise<void>,
+  hasStoredData: boolean,
+) {
   try {
     await refresh();
   } catch (error) {
@@ -48,7 +70,7 @@ async function refreshSets() {
     await runInsertQuery(set);
   }
 
-  async function runInsertQuery(set) {
+  async function runInsertQuery(set: PocketSetSource) {
     await database.query({
       text: `
         INSERT INTO
@@ -74,13 +96,13 @@ async function refreshSets() {
   }
 }
 
-async function findAllSets(userId) {
+async function findAllSets(userId: string) {
   const setsFound = await runSelectQuery(userId);
 
   return setsFound;
 
-  async function runSelectQuery(userId) {
-    const results = await database.query({
+  async function runSelectQuery(userId: string) {
+    const results = await database.query<PocketSetListItem>({
       text: `
         SELECT
           pocket_sets.id,
@@ -110,7 +132,7 @@ async function findAllSets(userId) {
 
 // Lista as coleções já conhecidas e atualiza o catálogo no PocketDecks quando ele
 // está vazio ou desatualizado.
-async function listSets(userId) {
+async function listSets(userId: string) {
   const newest = await runSelectQuery();
 
   if (isOlderThan(newest, SETS_MAX_AGE_IN_MILLISECONDS)) {
@@ -120,7 +142,7 @@ async function listSets(userId) {
   return await findAllSets(userId);
 
   async function runSelectQuery() {
-    const results = await database.query({
+    const results = await database.query<{ newest: Date | null }>({
       text: `
         SELECT
           MAX(updated_at) AS newest
@@ -129,19 +151,19 @@ async function listSets(userId) {
       ;`,
     });
 
-    return results.rows[0].newest;
+    return results.rows[0]!.newest;
   }
 }
 
-async function findSetById(setId) {
+async function findSetById(setId: unknown) {
   assertCode(setId, SET_NOT_FOUND);
 
   const setFound = await runSelectQuery(setId);
 
   return setFound;
 
-  async function runSelectQuery(setId) {
-    const results = await database.query({
+  async function runSelectQuery(setId: string) {
+    const results = await database.query<PocketSet>({
       text: `
         SELECT
           id,
@@ -165,11 +187,11 @@ async function findSetById(setId) {
       throw new NotFoundError(SET_NOT_FOUND);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function syncSetCards(setRow) {
+async function syncSetCards(setRow: PocketSet) {
   if (!isOlderThan(setRow.cards_synced_at, CARDS_MAX_AGE_IN_MILLISECONDS)) {
     return;
   }
@@ -186,7 +208,11 @@ async function syncSetCards(setRow) {
     await runUpdateQuery(client, setRow.id);
   });
 
-  async function runInsertQuery(client, setId, cards) {
+  async function runInsertQuery(
+    client: DatabaseClient,
+    setId: string,
+    cards: PocketCardSource[],
+  ) {
     await client.query({
       text: `
         INSERT INTO
@@ -232,7 +258,11 @@ async function syncSetCards(setRow) {
 
   // Cartas marcadas por alguém ficam, mesmo fora do catálogo: a origem pode
   // devolver uma lista incompleta.
-  async function runDeleteQuery(client, setId, cards) {
+  async function runDeleteQuery(
+    client: DatabaseClient,
+    setId: string,
+    cards: PocketCardSource[],
+  ) {
     await client.query({
       text: `
         DELETE FROM
@@ -253,7 +283,7 @@ async function syncSetCards(setRow) {
     });
   }
 
-  async function runUpdateQuery(client, setId) {
+  async function runUpdateQuery(client: DatabaseClient, setId: string) {
     await client.query({
       // Sem `updated_at`: é por ele que o catálogo sabe quando vencer.
       text: `
@@ -272,7 +302,7 @@ async function syncSetCards(setRow) {
 // Devolve as cartas da coleção com a marcação do usuário. Na primeira
 // consulta (ou quando o catálogo envelhece) busca as cartas no PocketDecks,
 // em uma única requisição por coleção.
-async function findCardsBySet(setId, userId) {
+async function findCardsBySet(setId: unknown, userId: string) {
   const setRow = await findSetById(setId);
 
   await refreshOrKeepStored(
@@ -287,8 +317,8 @@ async function findCardsBySet(setId, userId) {
 
   return { set: updatedSet, cards };
 
-  async function runSelectQuery(setId, userId) {
-    const results = await database.query({
+  async function runSelectQuery(setId: string, userId: string) {
+    const results = await database.query<PocketCard>({
       text: `
         SELECT
           pocket_cards.id,
@@ -316,7 +346,11 @@ async function findCardsBySet(setId, userId) {
   }
 }
 
-async function setCollected(userId, cardId, collected) {
+async function setCollected(
+  userId: string,
+  cardId: unknown,
+  collected: unknown,
+) {
   assertCode(cardId, CARD_NOT_FOUND);
 
   if (typeof collected !== "boolean") {
@@ -346,8 +380,8 @@ async function setCollected(userId, cardId, collected) {
 
   return { id: cardId, collected: true, collected_at };
 
-  async function runSelectQuery(cardId) {
-    const results = await database.query({
+  async function runSelectQuery(cardId: string) {
+    const results = await database.query<{ id: string }>({
       text: `
         SELECT
           id
@@ -366,7 +400,7 @@ async function setCollected(userId, cardId, collected) {
     }
   }
 
-  async function runDeleteQuery(userId, cardId) {
+  async function runDeleteQuery(userId: string, cardId: string) {
     await database.query({
       text: `
         DELETE FROM
@@ -379,8 +413,8 @@ async function setCollected(userId, cardId, collected) {
     });
   }
 
-  async function runInsertQuery(userId, cardId) {
-    const results = await database.query({
+  async function runInsertQuery(userId: string, cardId: string) {
+    const results = await database.query<{ collected_at: Date }>({
       text: `
         INSERT INTO
           user_pocket_cards (user_id, card_id)
@@ -407,7 +441,7 @@ async function setCollected(userId, cardId, collected) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 

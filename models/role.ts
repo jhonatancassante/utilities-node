@@ -1,23 +1,41 @@
-import { ADMIN_LEVEL, SYSTEM_ROLE_IDS } from "@/configs/features.js";
-import database from "@/infra/database.js";
+import { ADMIN_LEVEL, SYSTEM_ROLE_IDS } from "@/configs/features.ts";
+import database, { type DatabaseClient } from "@/infra/database.ts";
 import {
   ForbiddenError,
   NotFoundError,
   ValidationError,
-} from "@/infra/errors.js";
+} from "@/infra/errors.ts";
 import {
   assertRecordId,
+  type FieldRule,
   insertRecord,
   softDeleteRecord,
   translateUniqueViolation,
   updateRecord,
   validateRecordInput,
-} from "@/lib/server/record-helpers.js";
-import authorization from "@/models/authorization.js";
-import feature from "@/models/feature.js";
-import user from "@/models/user.js";
+} from "@/lib/server/record-helpers.ts";
+import authorization from "@/models/authorization.ts";
+import feature from "@/models/feature.ts";
+import user, { type User } from "@/models/user.ts";
 
-const RULES = {
+export type Role = {
+  id: string;
+  name: string;
+  description: string;
+  features: string[];
+  level: number;
+  can_edit_same_level: boolean;
+  deleted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+};
+
+type RoleValues = Pick<
+  Role,
+  "name" | "description" | "features" | "level" | "can_edit_same_level"
+>;
+
+const RULES: Record<string, FieldRule> = {
   name: { type: "string", maxLength: 50 },
   description: { type: "string" },
   features: { type: "string_list" },
@@ -37,7 +55,7 @@ async function findAll() {
   return rolesFound;
 
   async function runSelectQuery() {
-    const results = await database.query({
+    const results = await database.query<Role & { users_count: number }>({
       text: `
         SELECT
           roles.*,
@@ -62,8 +80,15 @@ async function findAll() {
   }
 }
 
-async function create(inputValues, { actorUserId }) {
-  const values = await validateInput(inputValues, REQUIRED_FIELDS);
+async function create(
+  inputValues: unknown,
+  { actorUserId }: { actorUserId: string },
+) {
+  // `REQUIRED_FIELDS` garante os campos sem valor padrão no banco.
+  const values = (await validateInput(
+    inputValues,
+    REQUIRED_FIELDS,
+  )) as RoleValues;
 
   return translateUniqueViolation(
     database.transaction(async (client) => {
@@ -72,13 +97,17 @@ async function create(inputValues, { actorUserId }) {
       assertOutranks(actor, values.level);
       authorization.assertCanGrantFeatures(actor, values.features);
 
-      return insertRecord("roles", values, client);
+      return insertRecord<Role>("roles", values, client);
     }),
     toUniqueViolationError,
   );
 }
 
-async function update(id, inputValues, { actorUserId }) {
+async function update(
+  id: unknown,
+  inputValues: unknown,
+  { actorUserId }: { actorUserId: string },
+) {
   assertRecordId(id, NOT_FOUND);
   assertNotSystemRole(id);
   const values = await validateInput(inputValues);
@@ -103,14 +132,17 @@ async function update(id, inputValues, { actorUserId }) {
         ),
       );
 
-      return updateRecord("roles", id, values, NOT_FOUND.message, client);
+      return updateRecord<Role>("roles", id, values, NOT_FOUND.message, client);
     }),
     toUniqueViolationError,
   );
 }
 
 // Quem tinha o perfil de acesso fica sem perfil de acesso e mantém as features avulsas.
-async function deleteRole(id, { actorUserId }) {
+async function deleteRole(
+  id: unknown,
+  { actorUserId }: { actorUserId: string },
+) {
   assertRecordId(id, NOT_FOUND);
   assertNotSystemRole(id);
 
@@ -119,10 +151,10 @@ async function deleteRole(id, { actorUserId }) {
     const actor = await user.findActor(client, actorUserId);
     assertOutranks(actor, (await findOneById(client, id)).level);
     await runUpdateQuery(client, id);
-    return softDeleteRecord("roles", id, NOT_FOUND.message, client);
+    return softDeleteRecord<Role>("roles", id, NOT_FOUND.message, client);
   });
 
-  async function runUpdateQuery(client, id) {
+  async function runUpdateQuery(client: DatabaseClient, id: string) {
     await client.query({
       text: `
         UPDATE
@@ -138,13 +170,13 @@ async function deleteRole(id, { actorUserId }) {
   }
 }
 
-async function findOneById(client, id) {
+async function findOneById(client: DatabaseClient, id: string) {
   const roleFound = await runSelectQuery(client, id);
 
   return roleFound;
 
-  async function runSelectQuery(client, id) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient, id: string) {
+    const results = await client.query<Role>({
       text: `
         SELECT
           *
@@ -161,12 +193,12 @@ async function findOneById(client, id) {
       throw new NotFoundError(NOT_FOUND);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // O próprio perfil de acesso tem o nível de quem o altera: ninguém mexe no seu.
-function assertOutranks(actor, level) {
+function assertOutranks(actor: User, level: number) {
   if (!authorization.outranks(actor, level)) {
     throw new ForbiddenError({
       message:
@@ -176,7 +208,7 @@ function assertOutranks(actor, level) {
   }
 }
 
-function assertNotSystemRole(id) {
+function assertNotSystemRole(id: string) {
   if (SYSTEM_ROLE_IDS.includes(id.toLowerCase())) {
     throw new ValidationError({
       message:
@@ -186,8 +218,11 @@ function assertNotSystemRole(id) {
   }
 }
 
-async function validateInput(inputValues, requiredFields = []) {
-  const values = validateRecordInput(inputValues, {
+async function validateInput(
+  inputValues: unknown,
+  requiredFields: string[] = [],
+) {
+  const values: Partial<RoleValues> = validateRecordInput(inputValues, {
     rules: RULES,
     requiredFields,
     objectError: {

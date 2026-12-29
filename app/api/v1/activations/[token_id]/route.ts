@@ -1,6 +1,9 @@
-import controller from "@/infra/controller.js";
-import activation from "@/models/activation.js";
-import authorization from "@/models/authorization.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import activation from "@/models/activation.ts";
+import authorization from "@/models/authorization.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -10,7 +13,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
   );
 
-async function patchHandler(request, response) {
+async function patchHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPatch = request.context.user;
   const activationTokenId = request.query.token_id;
 

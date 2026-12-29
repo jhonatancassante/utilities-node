@@ -1,9 +1,23 @@
-class ApplicationError extends Error {
+type ErrorDetails = {
+  message?: string;
+  action?: string;
+  cause?: unknown;
+};
+
+export class ApplicationError extends Error {
   // Erros públicos são devolvidos ao cliente como estão; os demais viram
   // InternalServerError no controller.
   isPublic = false;
+  action: string;
+  statusCode: number;
 
-  constructor({ name, statusCode, message, action, cause }) {
+  constructor({
+    name,
+    statusCode,
+    message,
+    action,
+    cause,
+  }: ErrorDetails & { name: string; statusCode: number; action: string }) {
     super(message, { cause });
     this.name = name;
     this.action = action;
@@ -23,7 +37,7 @@ class ApplicationError extends Error {
 export class BannedUserError extends ApplicationError {
   isPublic = true;
 
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorDetails = {}) {
     super({
       name: "BannedUserError",
       statusCode: 403,
@@ -39,7 +53,7 @@ export class BannedUserError extends ApplicationError {
 export class TimedOutUserError extends ApplicationError {
   isPublic = true;
 
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorDetails = {}) {
     super({
       name: "TimedOutUserError",
       statusCode: 403,
@@ -57,7 +71,7 @@ export class TimedOutUserError extends ApplicationError {
 export class ConflictError extends ApplicationError {
   isPublic = true;
 
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorDetails = {}) {
     super({
       name: "ConflictError",
       statusCode: 409,
@@ -71,7 +85,7 @@ export class ConflictError extends ApplicationError {
 }
 
 export class ConfigurationError extends ApplicationError {
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorDetails = {}) {
     super({
       name: "ConfigurationError",
       statusCode: 500,
@@ -87,7 +101,7 @@ export class ConfigurationError extends ApplicationError {
 export class ForbiddenError extends ApplicationError {
   isPublic = true;
 
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorDetails = {}) {
     super({
       name: "ForbiddenError",
       statusCode: 403,
@@ -101,7 +115,7 @@ export class ForbiddenError extends ApplicationError {
 export class NotFoundError extends ApplicationError {
   isPublic = true;
 
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorDetails = {}) {
     super({
       name: "NotFoundError",
       statusCode: 404,
@@ -117,7 +131,7 @@ export class NotFoundError extends ApplicationError {
 export class UnauthorizedError extends ApplicationError {
   isPublic = true;
 
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorDetails = {}) {
     super({
       name: "UnauthorizedError",
       statusCode: 401,
@@ -133,7 +147,7 @@ export class UnauthorizedError extends ApplicationError {
 export class ValidationError extends ApplicationError {
   isPublic = true;
 
-  constructor({ cause, message, action } = {}) {
+  constructor({ cause, message, action }: ErrorDetails = {}) {
     super({
       name: "ValidationError",
       statusCode: 400,
@@ -145,7 +159,10 @@ export class ValidationError extends ApplicationError {
 }
 
 export class InternalServerError extends ApplicationError {
-  constructor({ cause, statusCode } = {}) {
+  constructor({
+    cause,
+    statusCode,
+  }: { cause?: unknown; statusCode?: number } = {}) {
     super({
       name: "InternalServerError",
       statusCode: statusCode || 500,
@@ -183,7 +200,14 @@ export class PayloadTooLargeError extends ApplicationError {
 export class QuotaExceededError extends ApplicationError {
   isPublic = true;
 
-  constructor({ cause, message, action, retryAfterSeconds } = {}) {
+  retryAfterSeconds?: number;
+
+  constructor({
+    cause,
+    message,
+    action,
+    retryAfterSeconds,
+  }: ErrorDetails & { retryAfterSeconds?: number } = {}) {
     super({
       name: "QuotaExceededError",
       statusCode: 429,
@@ -196,7 +220,14 @@ export class QuotaExceededError extends ApplicationError {
 }
 
 export class ServiceError extends ApplicationError {
-  constructor({ cause, message, action, context } = {}) {
+  context?: unknown;
+
+  constructor({
+    cause,
+    message,
+    action,
+    context,
+  }: ErrorDetails & { context?: unknown } = {}) {
     super({
       name: "ServiceError",
       statusCode: 503,

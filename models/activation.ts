@@ -1,13 +1,22 @@
 import dedent from "dedent";
 
-import email from "@/infra/email.js";
-import database from "@/infra/database.js";
-import webserver from "@/infra/webserver.js";
-import { DEFAULT_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.js";
-import { NotFoundError, ForbiddenError } from "@/infra/errors.js";
-import { assertRecordId } from "@/lib/server/record-helpers.js";
-import user from "@/models/user.js";
-import authorization from "@/models/authorization.js";
+import email from "@/infra/email.ts";
+import database, { type DatabaseClient } from "@/infra/database.ts";
+import webserver from "@/infra/webserver.ts";
+import { DEFAULT_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.ts";
+import { NotFoundError, ForbiddenError } from "@/infra/errors.ts";
+import { assertRecordId } from "@/lib/server/record-helpers.ts";
+import user, { type UserRow } from "@/models/user.ts";
+import authorization from "@/models/authorization.ts";
+
+type ActivationToken = {
+  id: string;
+  used_at: Date | null;
+  user_id: string;
+  expires_at: Date;
+  created_at: Date;
+  updated_at: Date;
+};
 
 const INVALID_TOKEN_ERROR = {
   message:
@@ -17,14 +26,14 @@ const INVALID_TOKEN_ERROR = {
 
 const EXPIRATION_IN_MILLISECONDS = 15 * 60 * 1000; // 15 minutos
 
-async function create(userId) {
+async function create(userId: string) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
 
   const newToken = await runInsertQuery(userId, expiresAt);
   return newToken;
 
-  async function runInsertQuery(userId, expiresAt) {
-    const results = await database.query({
+  async function runInsertQuery(userId: string, expiresAt: Date) {
+    const results = await database.query<ActivationToken>({
       text: `
         INSERT INTO
           user_activation_tokens (user_id, expires_at)
@@ -36,19 +45,19 @@ async function create(userId) {
       values: [userId, expiresAt],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function findOneValidById(id) {
+async function findOneValidById(id: unknown) {
   assertRecordId(id, INVALID_TOKEN_ERROR);
 
   const tokenFound = await runSelectQuery(id);
 
   return tokenFound;
 
-  async function runSelectQuery(id) {
-    const results = await database.query({
+  async function runSelectQuery(id: string) {
+    const results = await database.query<ActivationToken>({
       text: `
         SELECT
           *
@@ -68,7 +77,7 @@ async function findOneValidById(id) {
       throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
@@ -76,13 +85,19 @@ async function findOneValidById(id) {
 // cujo link já venceu ou nem chegou a ser criado. Quem já recebeu um perfil de acesso
 // fica: pode ser o último Administrador geral. Devolve as contas removidas (para
 // apagar as fotos).
-async function removeExpiredSignups({ username, email }) {
+async function removeExpiredSignups({
+  username,
+  email,
+}: {
+  username: string;
+  email: string;
+}) {
   const removedUsers = await runDeleteQuery(username.trim(), email.trim());
 
   return removedUsers;
 
-  async function runDeleteQuery(username, email) {
-    const results = await database.query({
+  async function runDeleteQuery(username: string, email: string) {
+    const results = await database.query<UserRow>({
       text: `
         DELETE FROM
           users
@@ -130,10 +145,10 @@ async function removeExpiredSignups({ username, email }) {
 
 // Sem o e-mail a conta não poderia ser ativada: vence o link na hora, para o
 // próximo cadastro com os mesmos dados ser aceito.
-async function expireToken(activationTokenId) {
+async function expireToken(activationTokenId: string) {
   await runUpdateQuery(activationTokenId);
 
-  async function runUpdateQuery(activationTokenId) {
+  async function runUpdateQuery(activationTokenId: string) {
     await database.query({
       text: `
         UPDATE
@@ -149,7 +164,10 @@ async function expireToken(activationTokenId) {
   }
 }
 
-async function sendEmailToUser(user, activationToken) {
+async function sendEmailToUser(
+  user: UserRow,
+  activationToken: ActivationToken,
+) {
   await email.send({
     from: "Jhonatan Cassante<contato@jhonatancassante.com.br>",
     to: user.email,
@@ -165,13 +183,14 @@ async function sendEmailToUser(user, activationToken) {
   });
 }
 
-async function activate(activationTokenId) {
+async function activate(activationTokenId: unknown) {
   assertRecordId(activationTokenId, INVALID_TOKEN_ERROR);
 
   return await database.transaction(async (client) => {
     const usedToken = await runUpdateQuery(client, activationTokenId);
     const userToActivate = await runSelectQuery(client, usedToken.user_id);
 
+    // Esta feature é sempre avulsa: o cargo não entra na conta.
     if (!authorization.can(userToActivate, "read:activation_token")) {
       throw new ForbiddenError({
         message: "Você não pode mais utilizar tokens de ativação.",
@@ -184,8 +203,11 @@ async function activate(activationTokenId) {
     return usedToken;
   });
 
-  async function runUpdateQuery(client, activationTokenId) {
-    const results = await client.query({
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    activationTokenId: string,
+  ) {
+    const results = await client.query<ActivationToken>({
       text: `
         UPDATE
           user_activation_tokens
@@ -206,11 +228,11 @@ async function activate(activationTokenId) {
       throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  async function runSelectQuery(client, userId) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient, userId: string) {
+    const results = await client.query<UserRow>({
       text: `
         SELECT
           *
@@ -230,14 +252,14 @@ async function activate(activationTokenId) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function grantInitialAccess(client, userId) {
+async function grantInitialAccess(client: DatabaseClient, userId: string) {
   await runUpdateQuery(client, userId);
 
-  async function runUpdateQuery(client, userId) {
+  async function runUpdateQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         UPDATE
@@ -254,7 +276,7 @@ async function grantInitialAccess(client, userId) {
   }
 }
 
-async function activateUserByUserId(userId) {
+async function activateUserByUserId(userId: string) {
   const userToActivate = await user.findOneById(userId);
 
   if (!authorization.can(userToActivate, "read:activation_token")) {

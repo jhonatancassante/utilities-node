@@ -1,7 +1,11 @@
-import controller from "@/infra/controller.js";
-import certificate from "@/models/certificate.js";
-import issueCertificate from "@/features/certificates/services/issue-certificate.js";
-import authorization from "@/models/authorization.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import certificate from "@/models/certificate.ts";
+import issueCertificate from "@/features/certificates/services/issue-certificate.ts";
+import authorization from "@/models/authorization.ts";
+import type { User } from "@/models/user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -19,7 +23,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function getHandler(request, response) {
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToGet = request.context.user;
   const page = await certificate.list(request.query);
   const secureOutputValues = authorization.filterOutput(
@@ -30,8 +37,11 @@ async function getHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function postHandler(request, response) {
-  const userTryingToPost = request.context.user;
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToPost = request.context.user as User;
   const record = await issueCertificate(request.body, userTryingToPost.id);
   const secureOutputValues = authorization.filterOutput(
     userTryingToPost,

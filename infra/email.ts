@@ -1,9 +1,10 @@
-import nodemailer from "nodemailer";
-import { ServiceError } from "./errors.js";
+import nodemailer, { type SendMailOptions } from "nodemailer";
+
+import { ServiceError } from "./errors.ts";
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_SMTP_HOST,
-  port: process.env.EMAIL_SMTP_PORT,
+  port: Number(process.env.EMAIL_SMTP_PORT),
   auth: {
     user: process.env.EMAIL_SMTP_USER,
     pass: process.env.EMAIL_SMTP_PASSWORD,
@@ -11,7 +12,7 @@ const transporter = nodemailer.createTransport({
   secure: process.env.NODE_ENV === "production",
 });
 
-async function send(mailOptions) {
+async function send(mailOptions: SendMailOptions) {
   try {
     await transporter.sendMail(mailOptions);
   } catch (error) {

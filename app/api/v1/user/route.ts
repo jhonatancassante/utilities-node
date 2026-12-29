@@ -1,7 +1,10 @@
-import controller from "@/infra/controller.js";
-import session from "@/models/session.js";
-import user from "@/models/user.js";
-import authorization from "@/models/authorization.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import session from "@/models/session.ts";
+import user from "@/models/user.ts";
+import authorization from "@/models/authorization.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -11,9 +14,13 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function getHandler(request, response) {
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToGet = request.context.user;
-  const sessionToken = request.cookies.session_id;
+  // `read:session` só passa com uma sessão, e ela vem do cookie.
+  const sessionToken = request.cookies.session_id!;
 
   const sessionObject = await session.findOneValidByToken(sessionToken);
 

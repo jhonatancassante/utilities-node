@@ -1,20 +1,31 @@
 import crypto from "node:crypto";
-import database from "@/infra/database.js";
+import database, { type DatabaseClient } from "@/infra/database.ts";
 import {
   BannedUserError,
   TimedOutUserError,
   UnauthorizedError,
-} from "@/infra/errors.js";
+} from "@/infra/errors.ts";
+
+export type Session = {
+  id: string;
+  token: string;
+  user_id: string;
+  expires_at: Date;
+  created_at: Date;
+  updated_at: Date;
+};
+
+type AccountStatus = { banned_at: Date | null; timeout_active: boolean | null };
 
 const EXPIRATION_IN_MILLISECONDS = 30 * 24 * 60 * 60 * 1000; // 30 dias
 
 // O banco guarda só o hash: quem ler a tabela não consegue usar as sessões.
-function hashToken(token) {
+function hashToken(token: string | undefined) {
   return crypto.createHash("sha256").update(String(token)).digest("hex");
 }
 
 // Devolve a sessão com o token original, que só existe aqui e no cookie.
-async function create(userId) {
+async function create(userId: string) {
   const token = crypto.randomBytes(48).toString("hex");
   const expiresAt = getExpiresAt();
 
@@ -41,8 +52,8 @@ async function create(userId) {
     return { ...newSession, token };
   });
 
-  async function runSelectQuery(client, userId) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient, userId: string) {
+    const results = await client.query<AccountStatus>({
       text: `
         SELECT
           banned_at,
@@ -64,10 +75,10 @@ async function create(userId) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  async function runDeleteQuery(client, userId) {
+  async function runDeleteQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         DELETE FROM
@@ -80,8 +91,13 @@ async function create(userId) {
     });
   }
 
-  async function runInsertQuery(client, tokenHash, userId, expiresAt) {
-    const results = await client.query({
+  async function runInsertQuery(
+    client: DatabaseClient,
+    tokenHash: string,
+    userId: string,
+    expiresAt: Date,
+  ) {
+    const results = await client.query<Session>({
       text: `
         INSERT INTO
           sessions (token, user_id, expires_at)
@@ -93,17 +109,17 @@ async function create(userId) {
       values: [tokenHash, userId, expiresAt],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function findOneValidByToken(sessionToken) {
+async function findOneValidByToken(sessionToken: string | undefined) {
   const sessionFound = await runSelectQuery(sessionToken);
 
   return sessionFound;
 
-  async function runSelectQuery(sessionToken) {
-    const results = await database.query({
+  async function runSelectQuery(sessionToken: string | undefined) {
+    const results = await database.query<Session>({
       text: `
         SELECT
           sessions.*
@@ -131,11 +147,11 @@ async function findOneValidByToken(sessionToken) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function renew(sessionId) {
+async function renew(sessionId: string) {
   const expiresAt = getExpiresAt();
 
   return database.transaction(async (client) => {
@@ -156,8 +172,8 @@ async function renew(sessionId) {
     return renewedSession;
   });
 
-  async function runSelectQuery(client, sessionId) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient, sessionId: string) {
+    const results = await client.query<AccountStatus>({
       text: `
         SELECT
           users.banned_at,
@@ -178,8 +194,12 @@ async function renew(sessionId) {
 
   // Sair ou trocar a senha enquanto isto espera a trava da conta vence a sessão:
   // ela não pode voltar a valer.
-  async function runUpdateQuery(client, sessionId, expiresAt) {
-    const results = await client.query({
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    sessionId: string,
+    expiresAt: Date,
+  ) {
+    const results = await client.query<Session>({
       text: `
         UPDATE
           sessions
@@ -199,12 +219,12 @@ async function renew(sessionId) {
   }
 }
 
-async function expireById(sessionId) {
+async function expireById(sessionId: string) {
   const expiredSession = await runUpdateQuery(sessionId);
   return expiredSession;
 
-  async function runUpdateQuery(sessionId) {
-    const results = await database.query({
+  async function runUpdateQuery(sessionId: string) {
+    const results = await database.query<Session>({
       text: `
         UPDATE
           sessions
@@ -219,16 +239,16 @@ async function expireById(sessionId) {
       values: [sessionId],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // Links e códigos já enviados (troca de e-mail, senha e login) deixam de valer
 // quando o e-mail ou a senha muda: podem estar com quem perdeu o acesso.
-async function cancelPendingLinks(userId, client) {
+async function cancelPendingLinks(userId: string, client: DatabaseClient) {
   await runUpdateQuery(client, userId);
 
-  async function runUpdateQuery(client, userId) {
+  async function runUpdateQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         WITH
@@ -258,14 +278,17 @@ async function cancelPendingLinks(userId, client) {
   }
 }
 
-async function expireAllByUserId(userId, client = database) {
+async function expireAllByUserId(
+  userId: string,
+  client: DatabaseClient = database,
+) {
   const expiredSessions = await runUpdateQuery(client, userId);
   await cancelPendingLinks(userId, client);
 
   return expiredSessions;
 
-  async function runUpdateQuery(client, userId) {
-    const results = await client.query({
+  async function runUpdateQuery(client: DatabaseClient, userId: string) {
+    const results = await client.query<Session>({
       text: `
         UPDATE
           sessions

@@ -1,14 +1,14 @@
 import crypto from "node:crypto";
-import user from "@/models/user.js";
-import password from "@/models/password.js";
+import user from "@/models/user.ts";
+import password from "@/models/password.ts";
 import {
   BannedUserError,
   TimedOutUserError,
   NotFoundError,
   UnauthorizedError,
-} from "@/infra/errors.js";
+} from "@/infra/errors.ts";
 
-let dummyHashPromise = null;
+let dummyHashPromise: Promise<string | null> | null = null;
 
 // O hash falso só é gerado na primeira vez em que é necessário, e não no
 // carregamento do módulo. Se a geração falhar, a próxima chamada tenta de novo.
@@ -25,9 +25,9 @@ function getDummyHash() {
   return dummyHashPromise;
 }
 
-async function getUser(providedEmail, providedPassword) {
+async function getUser(providedEmail: string, providedPassword: string) {
   try {
-    const storedUser = await findUserByEmail(providedEmail, providedPassword);
+    const storedUser = await findUserByEmail(providedEmail);
 
     await validatePassword(providedPassword, storedUser.password);
 
@@ -58,7 +58,7 @@ async function getUser(providedEmail, providedPassword) {
     throw error;
   }
 
-  async function findUserByEmail(providedEmail) {
+  async function findUserByEmail(providedEmail: string) {
     try {
       return await user.findOneByEmail(providedEmail);
     } catch (error) {
@@ -78,7 +78,10 @@ async function getUser(providedEmail, providedPassword) {
     }
   }
 
-  async function validatePassword(providedPassword, storedPassword) {
+  async function validatePassword(
+    providedPassword: string,
+    storedPassword: string,
+  ) {
     const correctPasswordMatch = await password.compare(
       providedPassword,
       storedPassword,

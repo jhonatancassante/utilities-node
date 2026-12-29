@@ -1,6 +1,10 @@
-import controller from "@/infra/controller.js";
-import role from "@/models/role.js";
-import authorization from "@/models/authorization.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import role from "@/models/role.ts";
+import authorization from "@/models/authorization.ts";
+import type { User } from "@/models/user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -11,8 +15,11 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function patchHandler(request, response) {
-  const userTryingToPatch = request.context.user;
+async function patchHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToPatch = request.context.user as User;
   const updatedRole = await role.update(request.query.id, request.body, {
     actorUserId: userTryingToPatch.id,
   });
@@ -26,8 +33,11 @@ async function patchHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function deleteHandler(request, response) {
-  const userTryingToDelete = request.context.user;
+async function deleteHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToDelete = request.context.user as User;
   const deletedRole = await role.delete(request.query.id, {
     actorUserId: userTryingToDelete.id,
   });

@@ -1,8 +1,8 @@
-import database from "@/infra/database.js";
-import { ValidationError } from "@/infra/errors.js";
-import { tools } from "@/configs/tools.js";
-import { entertainmentApps } from "@/configs/entertainment.js";
-import { createTtlCache } from "@/lib/server/ttl-cache.js";
+import database from "@/infra/database.ts";
+import { ValidationError } from "@/infra/errors.ts";
+import { tools } from "@/configs/tools.ts";
+import { entertainmentApps } from "@/configs/entertainment.ts";
+import { createTtlCache } from "@/lib/server/ttl-cache.ts";
 
 // Só guarda contagens agregadas por dia (tabela usage_daily_counts): nenhum
 // dado pessoal é registrado.
@@ -16,24 +16,60 @@ const DETAIL_DEFAULT_DAYS = 30;
 const DETAIL_MAX_DAYS = 365;
 const SUMMARY_CACHE_IN_MILLISECONDS = 5 * 60 * 1000; // 5 minutos
 
-const TRACKABLE_SLUGS = Object.freeze({
+const TRACKABLE_SLUGS: Readonly<Record<string, string[]>> = Object.freeze({
   tool: tools.filter((tool) => tool.isAvailable).map((tool) => tool.slug),
   entertainment: entertainmentApps.map((app) => app.slug),
 });
 
+type EventFilter = { kind: string; slug: string };
+type UsageRow = EventFilter & { total: number };
+type MonthTotal = { month: string; total: number };
+type MonthlySummary = {
+  current_month: number;
+  period_total: number;
+  by_month: MonthTotal[];
+};
+
+// Os números gerais da página inicial.
+export type UsageSummary = {
+  generated_at: string;
+  certificates: Pick<MonthlySummary, "current_month" | "by_month">;
+  top_usage: { period_days: number; items: UsageRow[] };
+  users_total: number;
+  pocket_cards_total: number;
+  characters_total: number;
+};
+
+export type UsageDetail = {
+  period_days: number;
+  kind: string | null;
+  slug: string | null;
+  total: number;
+  by_item: UsageRow[];
+  by_day: { day: string; total: number }[];
+  usage_by_month: MonthTotal[];
+  certificates: MonthlySummary;
+  users: { total: number; new_in_period: number };
+  pocket: { cards_total: number; users_total: number };
+  characters: MonthlySummary;
+};
+
 // Em desenvolvimento e nos testes os números precisam refletir o banco na hora.
-const summaryCache = createTtlCache({
+const summaryCache = createTtlCache<UsageSummary>({
   ttlInMilliseconds:
     process.env.NODE_ENV === "production" ? SUMMARY_CACHE_IN_MILLISECONDS : 0,
 });
 
-function validateEvent(inputValues) {
+type EventInput = { kind?: unknown; slug?: unknown };
+
+function validateEvent(inputValues?: EventInput): EventFilter {
   const { kind, slug } = inputValues ?? {};
 
   if (
     typeof kind !== "string" ||
+    typeof slug !== "string" ||
     !Object.hasOwn(TRACKABLE_SLUGS, kind) ||
-    !TRACKABLE_SLUGS[kind].includes(slug)
+    !TRACKABLE_SLUGS[kind]!.includes(slug)
   ) {
     throw new ValidationError({
       message: "A ferramenta ou aplicação informada não é válida.",
@@ -45,14 +81,14 @@ function validateEvent(inputValues) {
   return { kind, slug };
 }
 
-async function recordEvent(inputValues) {
+async function recordEvent(inputValues?: EventInput) {
   const { kind, slug } = validateEvent(inputValues);
 
   await runInsertQuery(kind, slug);
 
   return { kind, slug };
 
-  async function runInsertQuery(kind, slug) {
+  async function runInsertQuery(kind: string, slug: string) {
     await database.query({
       text: `
         INSERT INTO
@@ -102,13 +138,13 @@ const MONTHS_CTE = `
 `;
 
 // Certidões emitidas (não excluídas) por mês, do mais antigo ao atual.
-async function findCertificatesByMonth(months) {
+async function findCertificatesByMonth(months: number) {
   const certificatesByMonth = await runSelectQuery(months);
 
   return certificatesByMonth;
 
-  async function runSelectQuery(months) {
-    const results = await database.query({
+  async function runSelectQuery(months: number) {
+    const results = await database.query<MonthTotal>({
       text: `
         ${MONTHS_CTE}
         SELECT
@@ -130,7 +166,7 @@ async function findCertificatesByMonth(months) {
   }
 }
 
-async function loadSummary() {
+async function loadSummary(): Promise<UsageSummary> {
   const [
     certificatesByMonth,
     usageByItem,
@@ -162,8 +198,8 @@ async function loadSummary() {
     characters_total: charactersTotal,
   };
 
-  async function runSelectUsageQuery(periodDays) {
-    const results = await database.query({
+  async function runSelectUsageQuery(periodDays: number) {
+    const results = await database.query<UsageRow>({
       text: `
         SELECT
           kind,
@@ -187,7 +223,7 @@ async function loadSummary() {
   }
 
   async function runSelectUsersQuery() {
-    const results = await database.query({
+    const results = await database.query<{ total: number }>({
       text: `
         SELECT
           COUNT(*)::int AS total
@@ -198,11 +234,11 @@ async function loadSummary() {
       ;`,
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 
   async function runSelectPocketCardsQuery() {
-    const results = await database.query({
+    const results = await database.query<{ total: number }>({
       text: `
         SELECT
           COUNT(*)::int AS total
@@ -213,11 +249,11 @@ async function loadSummary() {
       ;`,
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 
   async function runSelectCharactersQuery() {
-    const results = await database.query({
+    const results = await database.query<{ total: number }>({
       text: `
         SELECT
           COALESCE(SUM(total), 0)::int AS total
@@ -226,11 +262,11 @@ async function loadSummary() {
       ;`,
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 }
 
-function parseDays(value) {
+function parseDays(value: unknown) {
   if (value === undefined || value === "") {
     return DETAIL_DEFAULT_DAYS;
   }
@@ -250,7 +286,11 @@ function parseDays(value) {
 // Detalhamento para a administração: total por ferramenta/aplicação e total
 // por dia no período, mais os mesmos números gerais da página inicial
 // (certidões, usuários e cartas do Pocket) com mais detalhe. `kind` e `slug` (opcionais, juntos) filtram os dias.
-async function getDetail({ days, kind, slug } = {}) {
+async function getDetail({
+  days,
+  kind,
+  slug,
+}: EventInput & { days?: unknown } = {}): Promise<UsageDetail> {
   const periodDays = parseDays(days);
   const filter = kind || slug ? validateEvent({ kind, slug }) : null;
 
@@ -311,8 +351,8 @@ async function getDetail({ days, kind, slug } = {}) {
     },
   };
 
-  async function runSelectItemsQuery(periodDays) {
-    const results = await database.query({
+  async function runSelectItemsQuery(periodDays: number) {
+    const results = await database.query<UsageRow>({
       text: `
         SELECT
           kind,
@@ -332,8 +372,11 @@ async function getDetail({ days, kind, slug } = {}) {
     return results.rows;
   }
 
-  async function runSelectDaysQuery(periodDays, filter) {
-    const results = await database.query({
+  async function runSelectDaysQuery(
+    periodDays: number,
+    filter: EventFilter | null,
+  ) {
+    const results = await database.query<{ day: string; total: number }>({
       text: `
         WITH
           days AS (
@@ -364,8 +407,11 @@ async function getDetail({ days, kind, slug } = {}) {
     return results.rows;
   }
 
-  async function runSelectMonthsQuery(months, filter) {
-    const results = await database.query({
+  async function runSelectMonthsQuery(
+    months: number,
+    filter: EventFilter | null,
+  ) {
+    const results = await database.query<MonthTotal>({
       text: `
         ${MONTHS_CTE}
         SELECT
@@ -392,8 +438,8 @@ async function getDetail({ days, kind, slug } = {}) {
     return results.rows;
   }
 
-  async function runSelectCertificatesQuery(periodDays) {
-    const results = await database.query({
+  async function runSelectCertificatesQuery(periodDays: number) {
+    const results = await database.query<{ total: number }>({
       text: `
         SELECT
           COUNT(*)::int AS total
@@ -406,11 +452,11 @@ async function getDetail({ days, kind, slug } = {}) {
       values: [periodDays],
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 
-  async function runSelectUsersQuery(periodDays) {
-    const results = await database.query({
+  async function runSelectUsersQuery(periodDays: number) {
+    const results = await database.query<UsageDetail["users"]>({
       text: `
         SELECT
           COUNT(*)::int AS total,
@@ -426,11 +472,11 @@ async function getDetail({ days, kind, slug } = {}) {
       values: [periodDays],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
   async function runSelectPocketQuery() {
-    const results = await database.query({
+    const results = await database.query<UsageDetail["pocket"]>({
       text: `
         SELECT
           COUNT(*)::int AS cards_total,
@@ -442,11 +488,11 @@ async function getDetail({ days, kind, slug } = {}) {
       ;`,
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  async function runSelectCharactersByMonthQuery(months) {
-    const results = await database.query({
+  async function runSelectCharactersByMonthQuery(months: number) {
+    const results = await database.query<MonthTotal>({
       text: `
         ${MONTHS_CTE}
         SELECT
@@ -466,8 +512,8 @@ async function getDetail({ days, kind, slug } = {}) {
     return results.rows;
   }
 
-  async function runSelectCharactersQuery(periodDays) {
-    const results = await database.query({
+  async function runSelectCharactersQuery(periodDays: number) {
+    const results = await database.query<{ total: number }>({
       text: `
         SELECT
           COALESCE(SUM(total), 0)::int AS total
@@ -479,7 +525,7 @@ async function getDetail({ days, kind, slug } = {}) {
       values: [periodDays],
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 }
 

@@ -1,7 +1,10 @@
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import { ValidationError } from "@/infra/errors.js";
-import passwordReset from "@/models/password-reset.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import { ValidationError } from "@/infra/errors.ts";
+import passwordReset from "@/models/password-reset.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -18,7 +21,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
   );
 
-async function getHandler(request, response) {
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToGet = request.context.user;
   const token = await passwordReset.findOneValidById(request.query.token_id);
 
@@ -31,7 +37,10 @@ async function getHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function patchHandler(request, response) {
+async function patchHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPatch = request.context.user;
   const newPassword = request.body.password;
 

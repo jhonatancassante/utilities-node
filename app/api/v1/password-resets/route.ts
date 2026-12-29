@@ -1,8 +1,11 @@
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import { ValidationError } from "@/infra/errors.js";
-import passwordReset from "@/models/password-reset.js";
-import { validateEmail } from "@/lib/shared/user-validation.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import { ValidationError } from "@/infra/errors.ts";
+import passwordReset from "@/models/password-reset.ts";
+import { validateEmail } from "@/lib/shared/user-validation.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -22,7 +25,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
   );
 
-async function postHandler(request, response) {
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPost = request.context.user;
   const providedEmail = request.body.email;
   const emailError = validateEmail(providedEmail);

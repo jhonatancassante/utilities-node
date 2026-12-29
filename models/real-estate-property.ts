@@ -1,12 +1,16 @@
-import database from "@/infra/database.js";
+import database, { type DatabaseClient } from "@/infra/database.ts";
 import {
   ConflictError,
   NotFoundError,
   ValidationError,
-} from "@/infra/errors.js";
-import findPage, { parseIntegerParam } from "@/lib/server/find-page.js";
+} from "@/infra/errors.ts";
+import findPage, {
+  type PageQuery,
+  parseIntegerParam,
+} from "@/lib/server/find-page.ts";
 import {
   assertRecordId,
+  type FieldRule,
   findRecordById,
   insertRecord,
   softDeleteMany,
@@ -14,11 +18,65 @@ import {
   translateUniqueViolation,
   updateRecord,
   validateRecordInput,
-} from "@/lib/server/record-helpers.js";
+} from "@/lib/server/record-helpers.ts";
+
+// Colunas `numeric`: o `pg` devolve como texto, para não perder casas decimais.
+export type RealEstateProperty = {
+  id: string;
+  year: number;
+  physical_property_id: number;
+  physical_registration: string;
+  ctm: string;
+  ctm_count: number;
+  grouping: string;
+  property_block: string | null;
+  property_lots: string | null;
+  land_area: string;
+  built_area: string;
+  property_neighborhood: string;
+  owner_name: string;
+  promissory_buyer: string | null;
+  land_sector: string;
+  property_street: string;
+  property_number: string | null;
+  property_complement: string | null;
+  construction_type: number | null;
+  ideal_fraction: string | null;
+  points: number | null;
+  annual: boolean;
+  deleted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+};
+
+// Os campos já conferidos por `validateInput`; só os enviados.
+type PropertyValues = Record<string, unknown> & {
+  year?: number;
+  physical_property_id?: number;
+  ctm?: string;
+  land_area?: number;
+  ideal_fraction?: number | string | null;
+  annual?: boolean;
+};
+
+// Na importação o ano é obrigatório e `annual` já saiu com o valor padrão.
+type BulkProperty = PropertyValues & { year: number; annual: boolean };
+
+type ImportSession = {
+  id: string;
+  total_records: number;
+  total_chunks: number;
+  status: string;
+};
+type ImportChunk = {
+  chunk_index: number;
+  records: unknown[];
+  record_count: number;
+};
 
 const NOT_FOUND_MESSAGE = "O imóvel informado não foi encontrado.";
 
-const FIELD_RULES = {
+const FIELD_RULES: Record<string, FieldRule & { required?: boolean }> = {
   year: { type: "integer", min: 1, max: 9999 },
   physical_property_id: { type: "integer", min: 1, required: true },
   physical_registration: { type: "string", required: true },
@@ -57,7 +115,11 @@ const IMPORT_NOT_FOUND = {
   action: "Inicie uma nova importação do arquivo.",
 };
 
-function formatCtm(value) {
+function isInteger(value: unknown): value is number {
+  return Number.isInteger(value);
+}
+
+function formatCtm(value: string) {
   const digits = value.replace(/\D/g, "");
   if (digits.length !== 11) {
     return value;
@@ -68,11 +130,14 @@ function formatCtm(value) {
 }
 
 const REQUIRED_FIELDS = WRITABLE_FIELDS.filter(
-  (field) => FIELD_RULES[field].required,
+  (field) => FIELD_RULES[field]!.required,
 );
 
-function validateInput(inputValues, { requiredFields = [] } = {}) {
-  const property = validateRecordInput(inputValues, {
+function validateInput(
+  inputValues: unknown,
+  { requiredFields = [] }: { requiredFields?: string[] } = {},
+) {
+  const property: PropertyValues = validateRecordInput(inputValues, {
     rules: FIELD_RULES,
     requiredFields,
     objectError: {
@@ -87,29 +152,33 @@ function validateInput(inputValues, { requiredFields = [] } = {}) {
   return property;
 }
 
-function applyIdealFractionDefault(property) {
+function applyIdealFractionDefault(property: PropertyValues) {
   if (property.ideal_fraction == null && Object.hasOwn(property, "land_area")) {
     property.ideal_fraction = property.land_area;
   }
   return property;
 }
 
-function getColumns(property) {
+function getColumns(property: PropertyValues) {
   return WRITABLE_FIELDS.filter((field) => Object.hasOwn(property, field));
 }
 
-async function upsertRecords(client, properties, annual) {
-  const records = [];
+async function upsertRecords(
+  client: DatabaseClient,
+  properties: PropertyValues[],
+  annual: boolean,
+) {
+  const records: RealEstateProperty[] = [];
   let start = 0;
 
   while (start < properties.length) {
-    const columns = getColumns(properties[start]);
+    const columns = getColumns(properties[start]!);
     let end = start + 1;
 
     while (
       end < properties.length &&
       end - start < INSERT_BATCH_SIZE &&
-      JSON.stringify(getColumns(properties[end])) === JSON.stringify(columns)
+      JSON.stringify(getColumns(properties[end]!)) === JSON.stringify(columns)
     ) {
       end += 1;
     }
@@ -121,7 +190,12 @@ async function upsertRecords(client, properties, annual) {
 
   return records;
 
-  async function runInsertQuery(client, columns, batch, annual) {
+  async function runInsertQuery(
+    client: DatabaseClient,
+    columns: string[],
+    batch: PropertyValues[],
+    annual: boolean,
+  ) {
     const valueGroups = batch.map((_, rowIndex) => {
       const placeholders = columns.map(
         (_, columnIndex) => `$${rowIndex * columns.length + columnIndex + 1}`,
@@ -135,7 +209,7 @@ async function upsertRecords(client, properties, annual) {
       .filter((field) => !conflictColumns.includes(field))
       .map((field) => `${field} = EXCLUDED.${field}`);
 
-    const results = await client.query({
+    const results = await client.query<RealEstateProperty>({
       text: `
         INSERT INTO
           real_estate_properties (${columns.join(", ")})
@@ -163,10 +237,10 @@ async function upsertRecords(client, properties, annual) {
 
 // Escritas simultâneas esperam: a conferência do que já existe continua valendo
 // até a gravação.
-async function lockProperties(client) {
+async function lockProperties(client: DatabaseClient) {
   await runLockQuery(client);
 
-  async function runLockQuery(client) {
+  async function runLockQuery(client: DatabaseClient) {
     await client.query({
       text: `
         LOCK TABLE
@@ -176,7 +250,7 @@ async function lockProperties(client) {
   }
 }
 
-async function create(inputValues) {
+async function create(inputValues: unknown) {
   const property = applyIdealFractionDefault(
     validateInput(inputValues, {
       requiredFields: REQUIRED_FIELDS,
@@ -191,11 +265,15 @@ async function create(inputValues) {
       await lockProperties(client);
 
       if (property.annual) {
-        return insertRecord("real_estate_properties", property, client);
+        return insertRecord<RealEstateProperty>(
+          "real_estate_properties",
+          property,
+          client,
+        );
       }
 
       const [record] = await upsertRecords(client, [property], false);
-      return record;
+      return record!;
     }),
     toDuplicatedPropertyError,
   );
@@ -210,8 +288,8 @@ function toDuplicatedPropertyError() {
 }
 
 // `query`: page, page_size, sort, direction, search, year e annual.
-async function list(query = {}) {
-  const conditions = ["deleted_at IS NULL"];
+async function list(query: PageQuery = {}) {
+  const conditions: (string | [string, unknown])[] = ["deleted_at IS NULL"];
   if (query.year !== undefined) {
     conditions.push(["year = ?", parseIntegerParam("year", query.year)]);
   }
@@ -219,7 +297,7 @@ async function list(query = {}) {
     conditions.push(["annual = ?", query.annual === "true"]);
   }
 
-  const page = await findPage({
+  const page = await findPage<RealEstateProperty>({
     from: "real_estate_properties",
     conditions,
     searchColumns: [
@@ -239,7 +317,7 @@ async function list(query = {}) {
   return { ...page, years, latest_exercise: await findLatestExercise() };
 
   async function runSelectYearsQuery() {
-    const results = await database.query({
+    const results = await database.query<{ year: number }>({
       text: `
         SELECT
           DISTINCT year
@@ -256,11 +334,15 @@ async function list(query = {}) {
   }
 }
 
-async function findOneById(id) {
-  return findRecordById("real_estate_properties", id, NOT_FOUND_MESSAGE);
+async function findOneById(id: unknown) {
+  return findRecordById<RealEstateProperty>(
+    "real_estate_properties",
+    id,
+    NOT_FOUND_MESSAGE,
+  );
 }
 
-async function update(id, inputValues) {
+async function update(id: unknown, inputValues: unknown) {
   const property = validateInput(inputValues);
   // Fração limpa: volta a valer a área do terreno (a enviada ou a cadastrada).
   if (property.ideal_fraction === null) {
@@ -268,17 +350,26 @@ async function update(id, inputValues) {
       property.land_area ?? (await findOneById(id)).land_area;
   }
   return translateUniqueViolation(
-    updateRecord("real_estate_properties", id, property, NOT_FOUND_MESSAGE),
+    updateRecord<RealEstateProperty>(
+      "real_estate_properties",
+      id,
+      property,
+      NOT_FOUND_MESSAGE,
+    ),
     toDuplicatedPropertyError,
   );
 }
 
-async function deleteProperty(id) {
-  return softDeleteRecord("real_estate_properties", id, NOT_FOUND_MESSAGE);
+async function deleteProperty(id: unknown) {
+  return softDeleteRecord<RealEstateProperty>(
+    "real_estate_properties",
+    id,
+    NOT_FOUND_MESSAGE,
+  );
 }
 
-async function deleteMany(ids) {
-  return softDeleteMany("real_estate_properties", ids, {
+async function deleteMany(ids: unknown) {
+  return softDeleteMany<RealEstateProperty>("real_estate_properties", ids, {
     selectionLabel: "imóveis",
     notFoundMessage:
       "Um ou mais imóveis selecionados não foram encontrados ou já foram excluídos.",
@@ -286,7 +377,7 @@ async function deleteMany(ids) {
   });
 }
 
-function prepareBulkRecords(inputValues) {
+function prepareBulkRecords(inputValues: unknown) {
   if (
     !Array.isArray(inputValues) ||
     inputValues.length === 0 ||
@@ -306,9 +397,9 @@ function prepareBulkRecords(inputValues) {
     if (!Object.hasOwn(property, "annual")) {
       property.annual = false;
     }
-    return property;
+    return property as BulkProperty;
   });
-  const annual = properties[0].annual;
+  const annual = properties[0]!.annual;
   if (properties.some((property) => property.annual !== annual)) {
     throw new ValidationError({
       message:
@@ -335,13 +426,13 @@ function prepareBulkRecords(inputValues) {
 
 // O último exercício lançado. No atualizado vale o ano da maioria: um imóvel
 // avulso cadastrado com o ano novo não é o lançamento do exercício.
-async function findLatestExercise(client = database) {
+async function findLatestExercise(client: DatabaseClient = database) {
   const latestExercise = await runSelectQuery(client);
 
   return latestExercise;
 
-  async function runSelectQuery(client) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient) {
+    const results = await client.query<{ latest: number | null }>({
       text: `
         SELECT
           GREATEST(
@@ -364,22 +455,29 @@ async function findLatestExercise(client = database) {
       ;`,
     });
 
-    return results.rows[0].latest;
+    return results.rows[0]!.latest;
   }
 }
 
 // Um exercício mais novo que o último é lançado no anual e no atualizado, que
 // recomeça igual ao anual. Um ano antigo não substitui o atualizado.
-async function isNewExercise(client, properties) {
-  const { year } = properties[0];
+async function isNewExercise(
+  client: DatabaseClient,
+  properties: BulkProperty[],
+) {
+  const { year } = properties[0]!;
   return (
     year > ((await findLatestExercise(client)) ?? 0) &&
     properties.every((property) => property.year === year)
   );
 }
 
-async function launchNewExercise(client, properties, overwriteExisting) {
-  const { year } = properties[0];
+async function launchNewExercise(
+  client: DatabaseClient,
+  properties: BulkProperty[],
+  overwriteExisting: boolean,
+) {
+  const { year } = properties[0]!;
   const total = await runSelectQuery(client);
   if (total && !overwriteExisting) {
     throw new ConflictError({
@@ -396,8 +494,8 @@ async function launchNewExercise(client, properties, overwriteExisting) {
   await runDeleteQuery(client);
   await runInsertQuery(client, year);
 
-  async function runSelectQuery(client) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient) {
+    const results = await client.query<{ total: number }>({
       text: `
         SELECT
           COUNT(*)::int AS total
@@ -409,10 +507,10 @@ async function launchNewExercise(client, properties, overwriteExisting) {
       ;`,
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 
-  async function runDeleteQuery(client) {
+  async function runDeleteQuery(client: DatabaseClient) {
     await client.query({
       text: `
         DELETE FROM
@@ -423,7 +521,7 @@ async function launchNewExercise(client, properties, overwriteExisting) {
     });
   }
 
-  async function runInsertQuery(client, year) {
+  async function runInsertQuery(client: DatabaseClient, year: number) {
     const columns = WRITABLE_FIELDS.filter((field) => field !== "annual").join(
       ", ",
     );
@@ -447,12 +545,16 @@ async function launchNewExercise(client, properties, overwriteExisting) {
   }
 }
 
-async function persistBulkRecords(client, properties, overwriteExisting) {
+async function persistBulkRecords(
+  client: DatabaseClient,
+  properties: BulkProperty[],
+  overwriteExisting: boolean,
+) {
   await lockProperties(client);
   if (await isNewExercise(client, properties)) {
     return launchNewExercise(client, properties, overwriteExisting);
   }
-  const { annual } = properties[0];
+  const { annual } = properties[0]!;
   const total = await runSelectQuery(client, properties, annual);
   if (total && !overwriteExisting) {
     throw new ConflictError({
@@ -464,8 +566,12 @@ async function persistBulkRecords(client, properties, overwriteExisting) {
   await upsertRecords(client, properties, annual);
 
   // O atualizado tem um só registro por imóvel, qualquer que seja o ano.
-  async function runSelectQuery(client, properties, annual) {
-    const results = await client.query({
+  async function runSelectQuery(
+    client: DatabaseClient,
+    properties: BulkProperty[],
+    annual: boolean,
+  ) {
+    const results = await client.query<{ total: number }>({
       text: `
         SELECT
           COUNT(*)::int AS total
@@ -487,17 +593,25 @@ async function persistBulkRecords(client, properties, overwriteExisting) {
       ],
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 }
 
-async function createImport({ userId, totalRecords, totalChunks }) {
+async function createImport({
+  userId,
+  totalRecords,
+  totalChunks,
+}: {
+  userId: string;
+  totalRecords: unknown;
+  totalChunks: unknown;
+}) {
   if (
     typeof userId !== "string" ||
-    !Number.isInteger(totalRecords) ||
+    !isInteger(totalRecords) ||
     totalRecords < 1 ||
     totalRecords > MAX_BULK_RECORDS ||
-    !Number.isInteger(totalChunks) ||
+    !isInteger(totalChunks) ||
     totalChunks < 1 ||
     totalChunks > MAX_IMPORT_CHUNKS ||
     totalChunks > totalRecords
@@ -512,7 +626,7 @@ async function createImport({ userId, totalRecords, totalChunks }) {
     return runInsertQuery(client, userId, totalRecords, totalChunks);
   });
 
-  async function runDeleteQuery(client) {
+  async function runDeleteQuery(client: DatabaseClient) {
     await client.query({
       text: `
         DELETE FROM
@@ -523,8 +637,13 @@ async function createImport({ userId, totalRecords, totalChunks }) {
     });
   }
 
-  async function runInsertQuery(client, userId, totalRecords, totalChunks) {
-    const results = await client.query({
+  async function runInsertQuery(
+    client: DatabaseClient,
+    userId: string,
+    totalRecords: number,
+    totalChunks: number,
+  ) {
+    const results = await client.query<{ id: string }>({
       text: `
         INSERT INTO
           real_estate_property_imports (user_id, total_records, total_chunks)
@@ -536,19 +655,27 @@ async function createImport({ userId, totalRecords, totalChunks }) {
       values: [userId, totalRecords, totalChunks],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // A linha fica travada até o fim da transação: dois pedidos da mesma importação
 // não se misturam.
-async function findOneImportForUpdate(client, importId, userId) {
+async function findOneImportForUpdate(
+  client: DatabaseClient,
+  importId: string,
+  userId: string,
+) {
   const importFound = await runSelectQuery(client, importId, userId);
 
   return importFound;
 
-  async function runSelectQuery(client, importId, userId) {
-    const results = await client.query({
+  async function runSelectQuery(
+    client: DatabaseClient,
+    importId: string,
+    userId: string,
+  ) {
+    const results = await client.query<ImportSession>({
       text: `
         SELECT
           id,
@@ -570,17 +697,27 @@ async function findOneImportForUpdate(client, importId, userId) {
       throw new NotFoundError(IMPORT_NOT_FOUND);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function addImportChunk({ importId, userId, chunkIndex, records }) {
+async function addImportChunk({
+  importId,
+  userId,
+  chunkIndex,
+  records,
+}: {
+  importId: unknown;
+  userId: string;
+  chunkIndex: unknown;
+  records: unknown;
+}) {
   assertRecordId(importId, IMPORT_NOT_FOUND);
 
   if (
     !Array.isArray(records) ||
     records.length === 0 ||
-    !Number.isInteger(chunkIndex) ||
+    !isInteger(chunkIndex) ||
     chunkIndex < 0 ||
     Buffer.byteLength(JSON.stringify(records), "utf8") > MAX_IMPORT_CHUNK_BYTES
   ) {
@@ -626,8 +763,13 @@ async function addImportChunk({ importId, userId, chunkIndex, records }) {
     return { received: true, duplicate: false };
   });
 
-  async function runSelectQuery(client, importId, chunkIndex, records) {
-    const results = await client.query({
+  async function runSelectQuery(
+    client: DatabaseClient,
+    importId: string,
+    chunkIndex: number,
+    records: unknown[],
+  ) {
+    const results = await client.query<{ matches: boolean }>({
       text: `
         SELECT
           records = $3::jsonb AS matches
@@ -643,7 +785,12 @@ async function addImportChunk({ importId, userId, chunkIndex, records }) {
     return results.rows[0];
   }
 
-  async function runInsertQuery(client, importId, chunkIndex, records) {
+  async function runInsertQuery(
+    client: DatabaseClient,
+    importId: string,
+    chunkIndex: number,
+    records: unknown[],
+  ) {
     await client.query({
       text: `
         INSERT INTO
@@ -656,7 +803,15 @@ async function addImportChunk({ importId, userId, chunkIndex, records }) {
   }
 }
 
-async function finalizeImport({ importId, userId, overwriteExisting = false }) {
+async function finalizeImport({
+  importId,
+  userId,
+  overwriteExisting = false,
+}: {
+  importId: unknown;
+  userId: string;
+  overwriteExisting?: boolean;
+}) {
   assertRecordId(importId, IMPORT_NOT_FOUND);
 
   return database.transaction(async (client) => {
@@ -692,8 +847,8 @@ async function finalizeImport({ importId, userId, overwriteExisting = false }) {
     return { importedCount: properties.length };
   });
 
-  async function runSelectQuery(client, importId) {
-    const results = await client.query({
+  async function runSelectQuery(client: DatabaseClient, importId: string) {
+    const results = await client.query<ImportChunk>({
       text: `
         SELECT
           chunk_index,
@@ -712,7 +867,7 @@ async function finalizeImport({ importId, userId, overwriteExisting = false }) {
     return results.rows;
   }
 
-  async function runDeleteQuery(client, importId) {
+  async function runDeleteQuery(client: DatabaseClient, importId: string) {
     await client.query({
       text: `
         DELETE FROM
@@ -725,15 +880,21 @@ async function finalizeImport({ importId, userId, overwriteExisting = false }) {
   }
 }
 
-async function cancelImport({ importId, userId }) {
+async function cancelImport({
+  importId,
+  userId,
+}: {
+  importId: unknown;
+  userId: string;
+}) {
   assertRecordId(importId, IMPORT_NOT_FOUND);
 
   const cancelledImport = await runDeleteQuery(importId, userId);
 
   return { id: cancelledImport.id, cancelled: true };
 
-  async function runDeleteQuery(importId, userId) {
-    const results = await database.query({
+  async function runDeleteQuery(importId: string, userId: string) {
+    const results = await database.query<{ id: string }>({
       text: `
         DELETE FROM
           real_estate_property_imports
@@ -753,16 +914,16 @@ async function cancelImport({ importId, userId }) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // O atualizado é um só por imóvel, qualquer que seja o ano; o ano só separa os
 // lançamentos anuais. Sem cadastro em `year`, vale o de `fallbackYear`.
 async function findOneByPhysicalPropertyIdAndYear(
-  physicalPropertyId,
-  year,
-  { annual, fallbackYear },
+  physicalPropertyId: number,
+  year: number,
+  { annual, fallbackYear }: { annual: boolean; fallbackYear: number },
 ) {
   const propertyFound = await runSelectQuery(
     physicalPropertyId,
@@ -774,12 +935,12 @@ async function findOneByPhysicalPropertyIdAndYear(
   return propertyFound;
 
   async function runSelectQuery(
-    physicalPropertyId,
-    year,
-    annual,
-    fallbackYear,
+    physicalPropertyId: number,
+    year: number,
+    annual: boolean,
+    fallbackYear: number,
   ) {
-    const results = await database.query({
+    const results = await database.query<RealEstateProperty>({
       text: `
         SELECT
           *
@@ -810,17 +971,17 @@ async function findOneByPhysicalPropertyIdAndYear(
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function findAllByCtmAndYear(ctm, year, annual) {
+async function findAllByCtmAndYear(ctm: string, year: number, annual: boolean) {
   const propertiesFound = await runSelectQuery(ctm, year, annual);
 
   return propertiesFound;
 
-  async function runSelectQuery(ctm, year, annual) {
-    const results = await database.query({
+  async function runSelectQuery(ctm: string, year: number, annual: boolean) {
+    const results = await database.query<RealEstateProperty>({
       text: `
         SELECT
           *

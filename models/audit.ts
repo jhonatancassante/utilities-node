@@ -1,10 +1,36 @@
-import database from "@/infra/database.js";
-import findPage from "@/lib/server/find-page.js";
+import database from "@/infra/database.ts";
+import findPage, { type PageQuery } from "@/lib/server/find-page.ts";
+
+export type BanEventRow = {
+  id: string;
+  user_id: string | null;
+  actor_user_id: string | null;
+  action: "ban" | "unban";
+  username: string;
+  email: string;
+  account_created_at: Date;
+  actor_username: string | null;
+  actor_email: string | null;
+  created_at: Date;
+};
+
+export type BanEvent = BanEventRow & {
+  is_currently_banned: boolean;
+  current_banned_at: Date | null;
+};
+
+export type BanSummary = {
+  bans: number;
+  unbans: number;
+  currently_banned: number;
+};
+
+export type MigrationEvent = { id: number; name: string; run_on: Date };
 
 // Uma página dos banimentos e desbanimentos, com o resumo de todo o histórico.
 // `query`: page, page_size, sort, direction, search e action (ban ou unban).
-async function listBanEvents(query = {}) {
-  const page = await findPage({
+async function listBanEvents(query: PageQuery = {}) {
+  const page = await findPage<BanEvent>({
     from: `
       user_ban_events AS events
       LEFT JOIN users ON users.id = events.user_id
@@ -23,9 +49,10 @@ async function listBanEvents(query = {}) {
       users.banned_at IS NOT NULL AS is_currently_banned,
       users.banned_at AS current_banned_at
     `,
-    conditions: ["ban", "unban"].includes(query.action)
-      ? [["events.action = ?", query.action]]
-      : [],
+    conditions:
+      query.action === "ban" || query.action === "unban"
+        ? [["events.action = ?", query.action]]
+        : [],
     searchColumns: [
       "events.username",
       "events.email",
@@ -50,7 +77,7 @@ async function listBanEvents(query = {}) {
   return { ...page, summary };
 
   async function runSelectQuery() {
-    const results = await database.query({
+    const results = await database.query<BanSummary>({
       text: `
         SELECT
           COUNT(*) FILTER (
@@ -71,7 +98,7 @@ async function listBanEvents(query = {}) {
       ;`,
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
@@ -81,7 +108,7 @@ async function findMigrationEvents() {
   return migrationEvents;
 
   async function runSelectQuery() {
-    const results = await database.query({
+    const results = await database.query<MigrationEvent>({
       text: `
         SELECT
           id,

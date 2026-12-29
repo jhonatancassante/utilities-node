@@ -1,21 +1,61 @@
-import database from "@/infra/database.js";
-import { NotFoundError } from "@/infra/errors.js";
-import findPage, { parseIntegerParam } from "@/lib/server/find-page.js";
+import database from "@/infra/database.ts";
+import { NotFoundError } from "@/infra/errors.ts";
+import findPage, {
+  type PageQuery,
+  parseIntegerParam,
+} from "@/lib/server/find-page.ts";
 import {
+  type FieldRule,
   findRecordById,
   insertRecord,
   softDeleteMany,
   softDeleteRecord,
   updateRecord,
   validateRecordInput,
-} from "@/lib/server/record-helpers.js";
+} from "@/lib/server/record-helpers.ts";
+import type { UserRow } from "@/models/user.ts";
+
+// Colunas `numeric`: o `pg` devolve como texto, para não perder casas decimais.
+export type Certificate = {
+  id: string;
+  user_id: string | null;
+  issuer_name: string;
+  issuer_position: string;
+  protocol_number: number | null;
+  protocol_year: number | null;
+  applicant_name: string;
+  year: number;
+  purpose: string;
+  physical_property_id: number;
+  physical_registration: string;
+  owner_name: string;
+  owner_rg: string | null;
+  promissory_buyer: string;
+  property_street: string;
+  property_number: string | null;
+  property_neighborhood: string;
+  property_block: string | null;
+  property_lots: string | null;
+  property_complement: string | null;
+  land_area: string;
+  built_area: string;
+  land_value: string;
+  building_value: string;
+  total_value: string;
+  observations: string | null;
+  validity_days: number;
+  is_updated: boolean | null;
+  deleted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+};
 
 const NOT_FOUND_MESSAGE = "A certidão informada não foi encontrada.";
 
 // Limite das colunas numeric(12, 2).
-const AMOUNT = { type: "number", min: 0, max: 9999999999.99 };
+const AMOUNT = { type: "number", min: 0, max: 9999999999.99 } as const;
 
-const FIELD_RULES = {
+const FIELD_RULES: Record<string, FieldRule & { required?: boolean }> = {
   protocol_number: { type: "integer", nullable: true },
   protocol_year: {
     type: "integer",
@@ -62,7 +102,10 @@ const EDITABLE_FIELDS = [
   "validity_days",
 ];
 
-function validateInput(inputValues, options) {
+function validateInput(
+  inputValues: unknown,
+  options: { requiredFields?: string[]; allowedFields?: string[] },
+) {
   return validateRecordInput(inputValues, {
     rules: FIELD_RULES,
     objectError: {
@@ -74,24 +117,24 @@ function validateInput(inputValues, options) {
   });
 }
 
-async function create(inputValues, userId) {
+async function create(inputValues: unknown, userId: string) {
   const certificate = validateInput(inputValues, {
     requiredFields: Object.keys(FIELD_RULES).filter(
-      (field) => FIELD_RULES[field].required,
+      (field) => FIELD_RULES[field]!.required,
     ),
   });
   await runSelectPropertyQuery(certificate.physical_property_id);
   const issuer = await runSelectIssuerQuery(userId);
 
-  return insertRecord("certificates", {
+  return insertRecord<Certificate>("certificates", {
     user_id: userId,
     issuer_name: issuer.name,
     issuer_position: issuer.position,
     ...certificate,
   });
 
-  async function runSelectPropertyQuery(physicalPropertyId) {
-    const results = await database.query({
+  async function runSelectPropertyQuery(physicalPropertyId: unknown) {
+    const results = await database.query<{ physical_property_id: number }>({
       text: `
         SELECT
           physical_property_id
@@ -114,11 +157,11 @@ async function create(inputValues, userId) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  async function runSelectIssuerQuery(userId) {
-    const results = await database.query({
+  async function runSelectIssuerQuery(userId: string) {
+    const results = await database.query<Pick<UserRow, "name" | "position">>({
       text: `
         SELECT
           name,
@@ -141,18 +184,18 @@ async function create(inputValues, userId) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // `query`: page, page_size, sort, direction, search e year.
-async function list(query = {}) {
-  const conditions = ["deleted_at IS NULL"];
+async function list(query: PageQuery = {}) {
+  const conditions: (string | [string, unknown])[] = ["deleted_at IS NULL"];
   if (query.year !== undefined) {
     conditions.push(["year = ?", parseIntegerParam("year", query.year)]);
   }
 
-  const page = await findPage({
+  const page = await findPage<Certificate>({
     from: "certificates",
     conditions,
     searchColumns: [
@@ -178,7 +221,7 @@ async function list(query = {}) {
   return { ...page, years };
 
   async function runSelectYearsQuery() {
-    const results = await database.query({
+    const results = await database.query<{ year: number }>({
       text: `
         SELECT
           DISTINCT year
@@ -195,23 +238,28 @@ async function list(query = {}) {
   }
 }
 
-async function findOneById(id) {
-  return findRecordById("certificates", id, NOT_FOUND_MESSAGE);
+async function findOneById(id: unknown) {
+  return findRecordById<Certificate>("certificates", id, NOT_FOUND_MESSAGE);
 }
 
-async function update(id, inputValues) {
+async function update(id: unknown, inputValues: unknown) {
   const values = validateInput(inputValues, {
     allowedFields: EDITABLE_FIELDS,
   });
-  return updateRecord("certificates", id, values, NOT_FOUND_MESSAGE);
+  return updateRecord<Certificate>(
+    "certificates",
+    id,
+    values,
+    NOT_FOUND_MESSAGE,
+  );
 }
 
-async function deleteCertificate(id) {
-  return softDeleteRecord("certificates", id, NOT_FOUND_MESSAGE);
+async function deleteCertificate(id: unknown) {
+  return softDeleteRecord<Certificate>("certificates", id, NOT_FOUND_MESSAGE);
 }
 
-async function deleteMany(ids) {
-  return softDeleteMany("certificates", ids, {
+async function deleteMany(ids: unknown) {
+  return softDeleteMany<Certificate>("certificates", ids, {
     selectionLabel: "certidões",
     notFoundMessage:
       "Uma ou mais certidões selecionadas não foram encontradas ou já foram excluídas.",

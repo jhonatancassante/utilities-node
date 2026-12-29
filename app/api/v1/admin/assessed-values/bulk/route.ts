@@ -1,6 +1,9 @@
-import controller from "@/infra/controller.js";
-import assessedValue from "@/models/assessed-value.js";
-import authorization from "@/models/authorization.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import assessedValue from "@/models/assessed-value.ts";
+import authorization from "@/models/authorization.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -11,7 +14,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function postHandler(request, response) {
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPost = request.context.user;
   const records = await assessedValue.createMany(request.body?.records);
   const secureOutputValues = authorization.filterOutput(
@@ -22,7 +28,10 @@ async function postHandler(request, response) {
   return response.status(201).json(secureOutputValues);
 }
 
-async function deleteHandler(request, response) {
+async function deleteHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToDelete = request.context.user;
   const records = await assessedValue.deleteMany(request.body?.ids);
   const secureOutputValues = authorization.filterOutput(

@@ -1,20 +1,45 @@
-import database from "@/infra/database.js";
+import database, { type DatabaseClient } from "@/infra/database.ts";
 import {
   ConflictError,
   NotFoundError,
   ValidationError,
-} from "@/infra/errors.js";
+} from "@/infra/errors.ts";
 import {
   buildCharacterSnapshot,
   MAX_FILE_BYTES,
   validateSnapshot,
 } from "@/features/character-sheet/lib/character-file.js";
-import { assertRecordId } from "@/lib/server/record-helpers.js";
+import { assertRecordId } from "@/lib/server/record-helpers.ts";
 
 // Todas as consultas de escrita são restritas ao dono (`user_id`), além da
 // checagem de autorização feita na API.
 export const MAX_CHARACTERS_PER_USER = 10;
 export const MAX_CONTENT_BYTES = MAX_FILE_BYTES;
+
+// O JSON exportado pela ficha (`buildCharacterSnapshot`).
+type CharacterSnapshot = ReturnType<typeof buildCharacterSnapshot>;
+
+// O que `validateSnapshot` já conferiu do JSON recebido.
+type ValidatedSnapshot = {
+  draft: CharacterSnapshot["draft"];
+  progression: CharacterSnapshot["progression"];
+  money?: { initialMoneyState?: object | null; originMoneyBonus?: unknown };
+};
+
+export type Character = {
+  id: string;
+  user_id: string;
+  name: string;
+  schema_version: number;
+  content: CharacterSnapshot;
+  deleted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+};
+
+type CharacterListItem = Omit<Character, "content" | "deleted_at"> & {
+  summary: CharacterSnapshot["summary"] | null;
+};
 
 const DEFAULT_NAME = "Personagem sem nome";
 const NAME_MAX_LENGTH = 150;
@@ -27,7 +52,7 @@ const NOT_FOUND = {
 // Valida o conteúdo com as mesmas regras da importação e o reconstrói só com
 // os campos conhecidos: `sources` e `summary` são recalculados aqui, nunca
 // confiados ao cliente.
-function prepareContent(content) {
+function prepareContent(content: unknown) {
   if (!content || typeof content !== "object" || Array.isArray(content)) {
     throw new ValidationError({
       message: 'O campo "content" deve ser o JSON da ficha.',
@@ -51,7 +76,7 @@ function prepareContent(content) {
     });
   }
 
-  const { draft, progression, money } = result.snapshot;
+  const { draft, progression, money } = result.snapshot as ValidatedSnapshot;
   const snapshot = buildCharacterSnapshot({
     draft,
     progression,
@@ -66,7 +91,7 @@ function prepareContent(content) {
   return { snapshot, name };
 }
 
-async function create(userId, content) {
+async function create(userId: string, content: unknown) {
   const { snapshot, name } = prepareContent(content);
 
   return await database.transaction(async (client) => {
@@ -87,8 +112,8 @@ async function create(userId, content) {
 
   // Trava a linha do usuário para que duas requisições simultâneas não passem
   // juntas do limite de personagens.
-  async function runSelectUserQuery(client, userId) {
-    const results = await client.query({
+  async function runSelectUserQuery(client: DatabaseClient, userId: string) {
+    const results = await client.query<{ id: string }>({
       text: `
         SELECT
           id
@@ -109,11 +134,11 @@ async function create(userId, content) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  async function runSelectTotalQuery(client, userId) {
-    const results = await client.query({
+  async function runSelectTotalQuery(client: DatabaseClient, userId: string) {
+    const results = await client.query<{ total: number }>({
       text: `
         SELECT
           COUNT(*)::int AS total
@@ -126,11 +151,16 @@ async function create(userId, content) {
       values: [userId],
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 
-  async function runInsertQuery(client, userId, name, snapshot) {
-    const results = await client.query({
+  async function runInsertQuery(
+    client: DatabaseClient,
+    userId: string,
+    name: string,
+    snapshot: CharacterSnapshot,
+  ) {
+    const results = await client.query<Character>({
       text: `
         INSERT INTO
           characters (user_id, name, schema_version, content)
@@ -142,18 +172,18 @@ async function create(userId, content) {
       values: [userId, name, snapshot.schemaVersion, JSON.stringify(snapshot)],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // Lista sem o JSON completo: só o que a tela de "Meus personagens" mostra.
-async function listByUser(userId) {
+async function listByUser(userId: string) {
   const charactersFound = await runSelectQuery(userId);
 
   return charactersFound;
 
-  async function runSelectQuery(userId) {
-    const results = await database.query({
+  async function runSelectQuery(userId: string) {
+    const results = await database.query<CharacterListItem>({
       text: `
         SELECT
           id,
@@ -179,15 +209,15 @@ async function listByUser(userId) {
   }
 }
 
-async function findOneById(id) {
+async function findOneById(id: unknown) {
   assertRecordId(id, NOT_FOUND);
 
   const characterFound = await runSelectQuery(id);
 
   return characterFound;
 
-  async function runSelectQuery(id) {
-    const results = await database.query({
+  async function runSelectQuery(id: string) {
+    const results = await database.query<Character>({
       text: `
         SELECT
           *
@@ -206,11 +236,11 @@ async function findOneById(id) {
       throw new NotFoundError(NOT_FOUND);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function update(id, userId, content) {
+async function update(id: unknown, userId: string, content: unknown) {
   assertRecordId(id, NOT_FOUND);
   const { snapshot, name } = prepareContent(content);
 
@@ -218,8 +248,13 @@ async function update(id, userId, content) {
 
   return updatedCharacter;
 
-  async function runUpdateQuery(id, userId, name, snapshot) {
-    const results = await database.query({
+  async function runUpdateQuery(
+    id: string,
+    userId: string,
+    name: string,
+    snapshot: CharacterSnapshot,
+  ) {
+    const results = await database.query<Character>({
       text: `
         UPDATE
           characters
@@ -248,19 +283,19 @@ async function update(id, userId, content) {
       throw new NotFoundError(NOT_FOUND);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function remove(id, userId) {
+async function remove(id: unknown, userId: string) {
   assertRecordId(id, NOT_FOUND);
 
   const deletedCharacter = await runUpdateQuery(id, userId);
 
   return deletedCharacter;
 
-  async function runUpdateQuery(id, userId) {
-    const results = await database.query({
+  async function runUpdateQuery(id: string, userId: string) {
+    const results = await database.query<Character>({
       text: `
         UPDATE
           characters
@@ -281,7 +316,7 @@ async function remove(id, userId) {
       throw new NotFoundError(NOT_FOUND);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 

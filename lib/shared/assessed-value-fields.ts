@@ -21,10 +21,17 @@ export const SECTORS = [
   "15",
   "16",
   "17",
-];
-export const SECTOR_FIELDS = SECTORS.map((sector) => `sector_${sector}`);
+] as const;
+type SectorField = `sector_${(typeof SECTORS)[number]}`;
+export const SECTOR_FIELDS = SECTORS.map(
+  (sector): SectorField => `sector_${sector}`,
+);
 
-export const BUILDING_TYPES = ["residential", "commercial", "industrial"];
+export const BUILDING_TYPES = [
+  "residential",
+  "commercial",
+  "industrial",
+] as const;
 export const BUILDING_LEVELS = [
   "precarious",
   "simple",
@@ -32,12 +39,21 @@ export const BUILDING_LEVELS = [
   "medium",
   "good",
   "sophisticated",
-];
+] as const;
+export type BuildingType = (typeof BUILDING_TYPES)[number];
+export type BuildingLevel = (typeof BUILDING_LEVELS)[number];
 
-export const NUMERIC_FIELDS = [
+export type NumericField =
+  | SectorField
+  | `${BuildingType}_${BuildingLevel}`
+  | "cleaning"
+  | "garbage"
+  | "rural";
+
+export const NUMERIC_FIELDS: NumericField[] = [
   ...SECTOR_FIELDS,
   ...BUILDING_TYPES.flatMap((type) =>
-    BUILDING_LEVELS.map((level) => `${type}_${level}`),
+    BUILDING_LEVELS.map((level) => `${type}_${level}` as const),
   ),
   "cleaning",
   "garbage",
@@ -63,7 +79,7 @@ export const OTHER_LABELS = {
   rural: "Área rural",
 };
 
-export const NUMERIC_FIELD_LABELS = {
+export const NUMERIC_FIELD_LABELS: Record<string, string> = {
   ...Object.fromEntries(
     SECTORS.map((sector) => [`sector_${sector}`, `Setor ${sector}`]),
   ),

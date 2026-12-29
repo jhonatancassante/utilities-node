@@ -2,11 +2,17 @@
 // recalcula quando expira; chamadas simultâneas durante o cálculo dividem a
 // mesma promessa, então o banco recebe uma consulta só.
 
-export function createTtlCache({ ttlInMilliseconds, now = Date.now }) {
-  let entry = null;
-  let pending = null;
+export function createTtlCache<Value>({
+  ttlInMilliseconds,
+  now = Date.now,
+}: {
+  ttlInMilliseconds: number;
+  now?: () => number;
+}) {
+  let entry: { value: Value; expiresAt: number } | null = null;
+  let pending: Promise<Value> | null = null;
 
-  async function get(loader) {
+  async function get(loader: () => Value | Promise<Value>) {
     if (entry && entry.expiresAt > now()) {
       return entry.value;
     }

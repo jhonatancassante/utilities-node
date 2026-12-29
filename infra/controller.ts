@@ -1,11 +1,12 @@
 import * as cookie from "cookie";
 
-import { ANONYMOUS_USER_FEATURES } from "@/configs/features.js";
-import rateLimit from "@/models/rate-limit.js";
-import session from "@/models/session.js";
-import user from "@/models/user.js";
-import authorization from "@/models/authorization.js";
+import { ANONYMOUS_USER_FEATURES, type Feature } from "@/configs/features.ts";
+import rateLimit from "@/models/rate-limit.ts";
+import session from "@/models/session.ts";
+import user, { type AnonymousUser, type User } from "@/models/user.ts";
+import authorization from "@/models/authorization.ts";
 import {
+  type ApplicationError,
   ConfigurationError,
   ForbiddenError,
   InternalServerError,
@@ -15,16 +16,42 @@ import {
   QuotaExceededError,
   UnauthorizedError,
   ValidationError,
-} from "@/infra/errors.js";
+} from "@/infra/errors.ts";
 
-const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"];
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"] as const;
+
+type Method = (typeof METHODS)[number];
+
+export type ControllerRequest = {
+  headers: Headers;
+  cookies: Record<string, string | undefined>;
+  // Os parâmetros do caminho e os do endereço. Um repetido no endereço vira lista.
+  query: Record<string, string | string[] | undefined>;
+  // O corpo vem de fora com qualquer formato: quem confere é o model, que o
+  // recebe como `unknown`. Só aqui o projeto usa `any`.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  body: any;
+  context: { user: User | AnonymousUser };
+};
+
+export type ControllerResponse = ReturnType<typeof createResponse>;
+
+// Serve para os `<method>Handler` das rotas e para os middlewares.
+export type Handler = (
+  request: ControllerRequest,
+  response: ControllerResponse,
+  next: () => Promise<Response>,
+) => Response | Promise<Response>;
 
 // A foto de perfil vai em base64 dentro do JSON; o resto cabe em bem menos.
 const MAX_BODY_BYTES = 3 * 1024 * 1024;
 
-// Devolve uma função para cada método, que o `route.js` exporta. Os que a rota
+// Devolve uma função para cada método, que o `route.ts` exporta. Os que a rota
 // não aceita também são exportados: sozinho, o Next.js responderia 405 sem corpo.
-function createController(handlers, { middlewares = [] } = {}) {
+function createController(
+  handlers: Partial<Record<Method, Handler | Handler[]>>,
+  { middlewares = [] }: { middlewares?: Handler[] } = {},
+) {
   middlewares.forEach((middleware, index) => {
     if (typeof middleware !== "function") {
       throw new ConfigurationError({
@@ -39,34 +66,44 @@ function createController(handlers, { middlewares = [] } = {}) {
 
   return Object.fromEntries(
     METHODS.map((method) => {
-      const stack = handlers[method]
-        ? [...middlewares, handlers[method]].flat()
+      const handler = handlers[method];
+      const stack = handler
+        ? [...middlewares, handler].flat()
         : [createOnNoMatchHandler(allowedMethods)];
 
       return [method, createRouteHandler(stack)];
     }),
-  );
+  ) as Record<Method, ReturnType<typeof createRouteHandler>>;
 }
 
-function createRouteHandler(stack) {
-  return async function routeHandler(webRequest, { params } = {}) {
+function createRouteHandler(stack: Handler[]) {
+  return async function routeHandler(
+    webRequest: Request,
+    { params }: { params?: Promise<Record<string, string>> } = {},
+  ) {
     const response = createResponse();
-    let request;
 
     try {
-      request = await createRequest(webRequest, await params);
+      const request = await createRequest(webRequest, await params);
       return await runStack(stack, request, response);
     } catch (error) {
-      return onErrorHandler(error, response);
+      return onErrorHandler(error as ApplicationError, response);
     }
   };
 }
 
-function runStack([handler, ...rest], request, response) {
-  return handler(request, response, () => runStack(rest, request, response));
+async function runStack(
+  [handler, ...rest]: Handler[],
+  request: ControllerRequest,
+  response: ControllerResponse,
+): Promise<Response> {
+  return handler!(request, response, () => runStack(rest, request, response));
 }
 
-async function createRequest(webRequest, params) {
+async function createRequest(
+  webRequest: Request,
+  params?: Record<string, string>,
+) {
   return {
     headers: webRequest.headers,
     cookies: cookie.parseCookie(webRequest.headers.get("cookie") ?? ""),
@@ -75,11 +112,12 @@ async function createRequest(webRequest, params) {
       ...params,
     },
     body: await parseBody(webRequest),
-  };
+    // Quem preenche o `context` são os middlewares `inject...`.
+  } as ControllerRequest;
 }
 
 // Parâmetro repetido no endereço vira lista.
-function parseQuery(searchParams) {
+function parseQuery(searchParams: URLSearchParams) {
   return Object.fromEntries(
     [...new Set(searchParams.keys())].map((key) => {
       const values = searchParams.getAll(key);
@@ -88,8 +126,8 @@ function parseQuery(searchParams) {
   );
 }
 
-async function parseBody(webRequest) {
-  const chunks = [];
+async function parseBody(webRequest: Request) {
+  const chunks: Uint8Array[] = [];
   let size = 0;
 
   for await (const chunk of webRequest.body ?? []) {
@@ -124,20 +162,20 @@ function createResponse() {
   let status = 200;
 
   return {
-    setHeader(name, value) {
+    setHeader(name: string, value: string) {
       headers.set(name, value);
     },
-    status(statusCode) {
+    status(statusCode: number) {
       status = statusCode;
       return this;
     },
-    json(body) {
+    json(body: unknown) {
       return Response.json(body, { status, headers });
     },
   };
 }
 
-function createOnNoMatchHandler(allowedMethods) {
+function createOnNoMatchHandler(allowedMethods: string): Handler {
   return function onNoMatchHandler(request, response) {
     const publicErrorObject = new MethodNotAllowedError();
 
@@ -148,7 +186,7 @@ function createOnNoMatchHandler(allowedMethods) {
   };
 }
 
-function onErrorHandler(error, response) {
+function onErrorHandler(error: ApplicationError, response: ControllerResponse) {
   if (error instanceof UnauthorizedError) {
     clearSessionCookie(response);
   }
@@ -171,7 +209,7 @@ function onErrorHandler(error, response) {
   return response.status(publicErrorObject.statusCode).json(publicErrorObject);
 }
 
-function setSessionCookie(response, sessionToken) {
+function setSessionCookie(response: ControllerResponse, sessionToken: string) {
   const setCookie = cookie.stringifySetCookie({
     name: "session_id",
     value: sessionToken,
@@ -189,7 +227,7 @@ function setSessionCookie(response, sessionToken) {
   );
 }
 
-function clearSessionCookie(response) {
+function clearSessionCookie(response: ControllerResponse) {
   const setCookie = cookie.stringifySetCookie({
     name: "session_id",
     value: "invalid",
@@ -207,7 +245,11 @@ function clearSessionCookie(response) {
   );
 }
 
-async function injectAnonymousOrUser(request, response, next) {
+async function injectAnonymousOrUser(
+  request: ControllerRequest,
+  response: ControllerResponse,
+  next: () => Promise<Response>,
+) {
   if (request.cookies?.session_id) {
     await injectAuthenticatedUser(request);
   } else {
@@ -217,7 +259,11 @@ async function injectAnonymousOrUser(request, response, next) {
   return next();
 }
 
-async function injectUserOrAnonymousOnInvalidSession(request, response, next) {
+async function injectUserOrAnonymousOnInvalidSession(
+  request: ControllerRequest,
+  response: ControllerResponse,
+  next: () => Promise<Response>,
+) {
   if (!request.cookies?.session_id) {
     injectAnonymousUser(request);
     return next();
@@ -239,7 +285,7 @@ async function injectUserOrAnonymousOnInvalidSession(request, response, next) {
   return next();
 }
 
-async function injectAuthenticatedUser(request) {
+async function injectAuthenticatedUser(request: ControllerRequest) {
   const sessionToken = request.cookies.session_id;
   const sessionObject = await session.findOneValidByToken(sessionToken);
   const userObject = await user.findOneById(sessionObject.user_id);
@@ -250,8 +296,8 @@ async function injectAuthenticatedUser(request) {
   };
 }
 
-function injectAnonymousUser(request) {
-  const anonymousUserObject = {
+function injectAnonymousUser(request: ControllerRequest) {
+  const anonymousUserObject: AnonymousUser = {
     features: ANONYMOUS_USER_FEATURES,
   };
 
@@ -262,7 +308,7 @@ function injectAnonymousUser(request) {
 }
 
 // Com mais de uma feature, basta ter uma delas.
-function canRequest(...features) {
+function canRequest(...features: Feature[]): Handler {
   return function canRequestMiddleware(request, response, next) {
     const userTryingToRequest = request.context.user;
 
@@ -287,7 +333,18 @@ function canRequest(...features) {
 // Limita as tentativas por IP ou, com `by`, por um texto tirado do pedido.
 // `x-real-ip` é definido pela Vercel e não pode ser forjado pelo visitante. Fora
 // dela, `x-forwarded-for` só serve para o ambiente local: quem chama pode forjar.
-function limitRequests(name, { limit, windowInSeconds, by = () => "" }) {
+function limitRequests(
+  name: string,
+  {
+    limit,
+    windowInSeconds,
+    by = () => "",
+  }: {
+    limit: number;
+    windowInSeconds: number;
+    by?: (request: ControllerRequest) => string;
+  },
+): Handler {
   return async function limitRequestsMiddleware(request, response, next) {
     const ip =
       request.headers.get("x-real-ip") ??
@@ -305,7 +362,7 @@ function limitRequests(name, { limit, windowInSeconds, by = () => "" }) {
 function requireJsonObjectBody({
   message = "O corpo da requisição deve ser um objeto JSON.",
   action = "Envie um objeto com os campos a serem alterados.",
-} = {}) {
+}: { message?: string; action?: string } = {}): Handler {
   return function requireJsonObjectBodyMiddleware(request, response, next) {
     const body = request.body;
 

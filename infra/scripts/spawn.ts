@@ -1,10 +1,14 @@
-import { spawn } from "node:child_process";
+import {
+  spawn,
+  type ChildProcess,
+  type SpawnOptions,
+} from "node:child_process";
 
 function npmBin() {
   return process.platform === "win32" ? "npm.cmd" : "npm";
 }
 
-function spawnCmd(cmd, args = [], opts = {}) {
+function spawnCmd(cmd: string, args: string[] = [], opts: SpawnOptions = {}) {
   const child = spawn(cmd, args, {
     stdio: "inherit",
     shell: true,
@@ -18,7 +22,7 @@ function spawnCmd(cmd, args = [], opts = {}) {
   return child;
 }
 
-function killTree(child, signal = "SIGTERM") {
+function killTree(child: ChildProcess, signal: NodeJS.Signals = "SIGTERM") {
   if (process.platform === "win32") {
     // /t mata a árvore inteira (cmd -> npm -> next dev); /f força
     spawn("taskkill", ["/pid", String(child.pid), "/t", "/f"], {
@@ -30,7 +34,7 @@ function killTree(child, signal = "SIGTERM") {
 }
 
 async function cleanServices() {
-  return new Promise((resolve) => {
+  return new Promise<void>((resolve) => {
     console.log(`🧹 Encerrando serviços...`);
     const stop = spawnCmd(npmBin(), ["run", "services:stop"]);
     let resolved = false;
@@ -64,7 +68,10 @@ async function cleanServices() {
   });
 }
 
-function runScript(script, options = {}) {
+function runScript(
+  script: string,
+  options: { cleanup?: boolean; afterExit?: () => void } = {},
+) {
   const { cleanup, afterExit } = options;
   let cleanupCalled = false;
 

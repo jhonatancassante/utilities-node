@@ -1,10 +1,13 @@
 import { v2 as cloudinary } from "cloudinary";
 
-import { ConfigurationError, ValidationError } from "@/infra/errors.js";
+import { ConfigurationError, ValidationError } from "@/infra/errors.ts";
 
 const MAX_FILE_SIZE = 2 * 1024 * 1024;
 const MIN_DIMENSION = 128;
 const MAX_DIMENSION = 2048;
+
+export type ProfilePhoto = { url: string; publicId: string };
+
 function getProfilePhotosFolder() {
   const folder = process.env.CLOUDINARY_PROFILE_PHOTOS_FOLDER;
   if (!folder) {
@@ -44,9 +47,9 @@ function getCloudinary() {
   return cloudinary;
 }
 
-function validateImage(buffer, mimeType) {
-  let width;
-  let height;
+function validateImage(buffer: Buffer, mimeType: string) {
+  let width: number | undefined;
+  let height: number | undefined;
   if (mimeType === "image/png") {
     if (
       buffer.length < 24 ||
@@ -78,7 +81,7 @@ function validateImage(buffer, mimeType) {
         [
           0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd,
           0xce, 0xcf,
-        ].includes(marker)
+        ].includes(marker!)
       ) {
         height = buffer.readUInt16BE(offset + 5);
         width = buffer.readUInt16BE(offset + 7);
@@ -99,7 +102,7 @@ function validateImage(buffer, mimeType) {
     }
     const chunkType = buffer.toString("ascii", 12, 16);
     if (chunkType === "VP8X" && buffer.length >= 30) {
-      if (buffer[20] & 0x02) {
+      if (buffer[20]! & 0x02) {
         throw new ValidationError({
           message: "Imagens animadas não são permitidas.",
         });
@@ -147,7 +150,7 @@ function validateImage(buffer, mimeType) {
   }
 }
 
-function decodeImage(dataUrl) {
+function decodeImage(dataUrl: unknown) {
   if (typeof dataUrl !== "string") {
     throw new ValidationError({ message: "A imagem de perfil é inválida." });
   }
@@ -160,18 +163,21 @@ function decodeImage(dataUrl) {
       action: "Envie uma imagem JPEG, PNG ou WebP.",
     });
   }
-  const buffer = Buffer.from(match[2], "base64");
+  const buffer = Buffer.from(match[2]!, "base64");
   if (!buffer.length || buffer.length > MAX_FILE_SIZE) {
     throw new ValidationError({
       message: "O tamanho da imagem não é permitido.",
       action: "Envie uma imagem com no máximo 2 MB.",
     });
   }
-  validateImage(buffer, match[1]);
+  validateImage(buffer, match[1]!);
   return { buffer, mimeType: match[1] };
 }
 
-async function uploadProfilePhoto(dataUrl, userId) {
+async function uploadProfilePhoto(
+  dataUrl: unknown,
+  userId: string,
+): Promise<ProfilePhoto> {
   const { buffer, mimeType } = decodeImage(dataUrl);
   if (typeof userId !== "string" || !userId.trim()) {
     throw new ValidationError({
@@ -209,7 +215,7 @@ async function uploadProfilePhoto(dataUrl, userId) {
   };
 }
 
-async function deleteProfilePhoto(publicId) {
+async function deleteProfilePhoto(publicId: string) {
   const folder = getProfilePhotosFolder();
   if (typeof publicId !== "string" || !publicId.startsWith(`${folder}/`)) {
     throw new ValidationError({

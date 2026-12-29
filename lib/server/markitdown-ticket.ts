@@ -5,10 +5,12 @@
 // `MARKITDOWN_SIGNING_SECRET`.
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
-import { ConfigurationError } from "@/infra/errors.js";
+import { ConfigurationError } from "@/infra/errors.ts";
 
 const MIN_SECRET_LENGTH = 32;
 const VERSION = 1;
+
+type TicketOptions = { secret?: string; now?: number };
 
 function getSecret(value = process.env.MARKITDOWN_SIGNING_SECRET) {
   if (!value || value.length < MIN_SECRET_LENGTH) {
@@ -21,19 +23,25 @@ function getSecret(value = process.env.MARKITDOWN_SIGNING_SECRET) {
   return value;
 }
 
-function sign(encodedPayload, secret) {
+function sign(encodedPayload: string, secret: string) {
   return createHmac("sha256", secret)
     .update(encodedPayload)
     .digest("base64url");
 }
 
-/**
- * @param {{ userId: string, maxBytes: number, extension: string, ttlInSeconds: number }} input
- * @param {{ secret?: string, now?: number }} [options]
- */
 export function createTicket(
-  { userId, maxBytes, extension, ttlInSeconds },
-  { secret, now = Date.now() } = {},
+  {
+    userId,
+    maxBytes,
+    extension,
+    ttlInSeconds,
+  }: {
+    userId: string;
+    maxBytes: number;
+    extension: string;
+    ttlInSeconds: number;
+  },
+  { secret, now = Date.now() }: TicketOptions = {},
 ) {
   const expiresAt = Math.floor(now / 1000) + ttlInSeconds;
   const payload = {
@@ -52,11 +60,12 @@ export function createTicket(
   return { token: `${encodedPayload}.${signature}`, expiresAt };
 }
 
-/**
- * Confere assinatura e validade. Devolve o conteúdo ou `null` se inválido.
- * (O serviço Python faz a mesma conferência; esta função serve aos testes.)
- */
-export function verifyTicket(token, { secret, now = Date.now() } = {}) {
+// Confere assinatura e validade. Devolve o conteúdo ou `null` se inválido.
+// (O serviço Python faz a mesma conferência; esta função serve aos testes.)
+export function verifyTicket(
+  token: unknown,
+  { secret, now = Date.now() }: TicketOptions = {},
+) {
   if (typeof token !== "string") {
     return null;
   }

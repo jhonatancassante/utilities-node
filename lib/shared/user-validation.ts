@@ -1,3 +1,5 @@
+type ValidationProblem = { message: string; action: string };
+
 const USERNAME_MIN_LENGTH = 3;
 const USERNAME_MAX_LENGTH = 30;
 const EMAIL_MAX_LENGTH = 254;
@@ -10,7 +12,7 @@ const EMAIL_PATTERN =
 
 const COMMON_TERMS = ["password", "admin", "qwerty", "letmein", "welcome"];
 
-function validateUsername(username) {
+function validateUsername(username: unknown): ValidationProblem | null {
   if (typeof username !== "string" || !username.trim()) {
     return {
       message: "O nome de usuário é obrigatório.",
@@ -46,7 +48,7 @@ function validateUsername(username) {
   return null;
 }
 
-function validateEmail(email) {
+function validateEmail(email: unknown): ValidationProblem | null {
   if (typeof email !== "string" || !email.trim()) {
     return {
       message: "O e-mail é obrigatório.",
@@ -85,11 +87,11 @@ function validateEmail(email) {
   return null;
 }
 
-function matchesCommonPhrase(candidate) {
+function matchesCommonPhrase(candidate: string) {
   return COMMON_TERMS.some((term) => candidate.includes(term));
 }
 
-function validatePassword(password) {
+function validatePassword(password: unknown): ValidationProblem | null {
   if (typeof password !== "string" || !password) {
     return {
       message: "A senha é obrigatória.",
@@ -160,7 +162,10 @@ function validatePassword(password) {
 const PASSWORD_REQUIREMENTS_HINT =
   "De 16 a 64 caracteres, com pelo menos 1 letra minúscula, 1 maiúscula, 1 número e 1 caractere especial.";
 
-function validatePasswordConfirmation(password, confirmation) {
+function validatePasswordConfirmation(
+  password: string,
+  confirmation: string,
+): ValidationProblem | null {
   if (!confirmation) {
     return {
       message: "A confirmação da senha é obrigatória.",

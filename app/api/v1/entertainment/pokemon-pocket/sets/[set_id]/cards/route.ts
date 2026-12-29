@@ -1,6 +1,10 @@
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import pocketCollection from "@/models/pocket-collection.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import pocketCollection from "@/models/pocket-collection.ts";
+import type { User } from "@/models/user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -8,8 +12,11 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function getHandler(request, response) {
-  const userTryingToGet = request.context.user;
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToGet = request.context.user as User;
   const result = await pocketCollection.findCardsBySet(
     request.query.set_id,
     userTryingToGet.id,

@@ -1,5 +1,7 @@
-import database from "@/infra/database.js";
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
+import type { DatabaseError, QueryResultRow } from "pg";
+
+import database, { type DatabaseClient } from "@/infra/database.ts";
+import { NotFoundError, ValidationError } from "@/infra/errors.ts";
 
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -10,13 +12,29 @@ const MAX_INTEGER = 2147483647;
 
 export const MAX_BULK_DELETE = 500;
 
-export function isUuid(value) {
+type ErrorText = { message: string; action: string };
+
+export type FieldRule = {
+  type: "string" | "string_list" | "boolean" | "integer" | "number";
+  nullable?: boolean;
+  min?: number;
+  max?: number;
+  maxLength?: number;
+};
+
+// Colunas comuns a todas as tabelas.
+export type RecordRow = QueryResultRow & { id: string };
+
+export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
 }
 
 // Um ID fora do formato UUID nunca existe no banco. Sem esta checagem o
 // Postgres devolve erro 22P02 e a API responderia 5xx em vez de 404.
-export function assertRecordId(id, { message, action }) {
+export function assertRecordId(
+  id: unknown,
+  { message, action }: ErrorText,
+): asserts id is string {
   if (!isUuid(id)) {
     throw new NotFoundError({ message, action });
   }
@@ -25,18 +43,22 @@ export function assertRecordId(id, { message, action }) {
 // Dois pedidos simultâneos passam juntos pela checagem feita antes da escrita;
 // o índice único do banco barra o segundo, que recebe um erro compreensível em
 // vez de 503. `toError` recebe o nome do índice violado.
-export async function translateUniqueViolation(promise, toError) {
+export async function translateUniqueViolation<Result>(
+  promise: Promise<Result>,
+  toError: (constraint: string | undefined) => Error,
+) {
   try {
     return await promise;
   } catch (error) {
-    if (error.cause?.code === "23505") {
-      throw toError(error.cause.constraint);
+    const { cause } = error as { cause?: DatabaseError };
+    if (cause?.code === "23505") {
+      throw toError(cause.constraint);
     }
     throw error;
   }
 }
 
-function assertTableName(table) {
+function assertTableName(table: string) {
   if (!TABLE_NAME_PATTERN.test(table)) {
     throw new Error(`Nome de tabela inválido: ${table}`);
   }
@@ -46,15 +68,21 @@ function assertTableName(table) {
 // nullable, min, max, maxLength } }) e devolve só os campos enviados, já com os
 // textos aparados.
 export function validateRecordInput(
-  inputValues,
+  inputValues: unknown,
   {
     rules,
     allowedFields = Object.keys(rules),
     requiredFields = [],
     objectError,
     missingAction,
+  }: {
+    rules: Record<string, FieldRule>;
+    allowedFields?: string[];
+    requiredFields?: string[];
+    objectError: ErrorText;
+    missingAction: string;
   },
-) {
+): Record<string, unknown> {
   if (
     !inputValues ||
     typeof inputValues !== "object" ||
@@ -63,7 +91,8 @@ export function validateRecordInput(
     throw new ValidationError(objectError);
   }
 
-  const unknownFields = Object.keys(inputValues).filter(
+  const values = inputValues as Record<string, unknown>;
+  const unknownFields = Object.keys(values).filter(
     (field) => !allowedFields.includes(field),
   );
   if (unknownFields.length) {
@@ -74,7 +103,7 @@ export function validateRecordInput(
   }
 
   const missingFields = requiredFields.filter(
-    (field) => !Object.hasOwn(inputValues, field),
+    (field) => !Object.hasOwn(values, field),
   );
   if (missingFields.length) {
     throw new ValidationError({
@@ -85,15 +114,15 @@ export function validateRecordInput(
 
   return Object.fromEntries(
     allowedFields
-      .filter((field) => Object.hasOwn(inputValues, field))
+      .filter((field) => Object.hasOwn(values, field))
       .map((field) => [
         field,
-        validateField(field, inputValues[field], rules[field]),
+        validateField(field, values[field], rules[field]!),
       ]),
   );
 }
 
-function validateField(field, rawValue, rule) {
+function validateField(field: string, rawValue: unknown, rule: FieldRule) {
   const value = typeof rawValue === "string" ? rawValue.trim() : rawValue;
 
   if (value === null || value === "") {
@@ -161,25 +190,33 @@ function validateField(field, rawValue, rule) {
   return value;
 }
 
-function describeRange({ min, max }) {
+function describeRange({ min, max }: FieldRule) {
   if (min === undefined) {
     return "";
   }
   return max === undefined ? ` a partir de ${min}` : ` entre ${min} e ${max}`;
 }
 
-export async function insertRecord(table, values, client = database) {
+export async function insertRecord<Row extends RecordRow>(
+  table: string,
+  values: Record<string, unknown>,
+  client: DatabaseClient = database,
+) {
   assertTableName(table);
 
   const newRecord = await runInsertQuery(client, table, values);
 
   return newRecord;
 
-  async function runInsertQuery(client, table, values) {
+  async function runInsertQuery(
+    client: DatabaseClient,
+    table: string,
+    values: Record<string, unknown>,
+  ) {
     const columns = Object.keys(values);
     const placeholders = columns.map((column, index) => `$${index + 1}`);
 
-    const results = await client.query({
+    const results = await client.query<Row>({
       text: `
         INSERT INTO
           ${table} (${columns.join(", ")})
@@ -191,11 +228,15 @@ export async function insertRecord(table, values, client = database) {
       values: Object.values(values),
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-export async function findRecordById(table, id, message) {
+export async function findRecordById<Row extends RecordRow>(
+  table: string,
+  id: unknown,
+  message: string,
+) {
   assertTableName(table);
   const notFound = { message, action: "Verifique o ID e tente novamente." };
   assertRecordId(id, notFound);
@@ -204,8 +245,8 @@ export async function findRecordById(table, id, message) {
 
   return recordFound;
 
-  async function runSelectQuery(table, id) {
-    const results = await database.query({
+  async function runSelectQuery(table: string, id: string) {
+    const results = await database.query<Row>({
       text: `
         SELECT
           *
@@ -224,16 +265,16 @@ export async function findRecordById(table, id, message) {
       throw new NotFoundError(notFound);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-export async function updateRecord(
-  table,
-  id,
-  values,
-  message,
-  client = database,
+export async function updateRecord<Row extends RecordRow>(
+  table: string,
+  id: unknown,
+  values: Record<string, unknown>,
+  message: string,
+  client: DatabaseClient = database,
 ) {
   assertTableName(table);
   const columns = Object.keys(values);
@@ -246,7 +287,7 @@ export async function updateRecord(
   const assignments = columns.map(
     (column, index) => `${column} = $${index + 2}`,
   );
-  return changeRecord(
+  return changeRecord<Row>(
     table,
     id,
     assignments,
@@ -256,13 +297,25 @@ export async function updateRecord(
   );
 }
 
-export async function softDeleteRecord(table, id, message, client = database) {
+export async function softDeleteRecord<Row extends RecordRow>(
+  table: string,
+  id: unknown,
+  message: string,
+  client: DatabaseClient = database,
+) {
   assertTableName(table);
   const assignments = ["deleted_at = timezone('utc', now())"];
-  return changeRecord(table, id, assignments, [], message, client);
+  return changeRecord<Row>(table, id, assignments, [], message, client);
 }
 
-async function changeRecord(table, id, assignments, values, message, client) {
+async function changeRecord<Row extends RecordRow>(
+  table: string,
+  id: unknown,
+  assignments: string[],
+  values: unknown[],
+  message: string,
+  client: DatabaseClient,
+) {
   const notFound = {
     message,
     action: "Atualize a lista e tente novamente.",
@@ -279,8 +332,14 @@ async function changeRecord(table, id, assignments, values, message, client) {
 
   return changedRecord;
 
-  async function runUpdateQuery(client, table, id, assignments, values) {
-    const results = await client.query({
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    table: string,
+    id: string,
+    assignments: string[],
+    values: unknown[],
+  ) {
+    const results = await client.query<Row>({
       text: `
         UPDATE
           ${table}
@@ -300,14 +359,22 @@ async function changeRecord(table, id, assignments, values, message, client) {
       throw new NotFoundError(notFound);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-export async function softDeleteMany(
-  table,
-  ids,
-  { selectionLabel, notFoundMessage, notFoundAction },
+export async function softDeleteMany<Row extends RecordRow>(
+  table: string,
+  ids: unknown,
+  {
+    selectionLabel,
+    notFoundMessage,
+    notFoundAction,
+  }: {
+    selectionLabel: string;
+    notFoundMessage: string;
+    notFoundAction: string;
+  },
 ) {
   assertTableName(table);
 
@@ -337,8 +404,12 @@ export async function softDeleteMany(
     return deletedRecords;
   });
 
-  async function runUpdateQuery(client, table, ids) {
-    const results = await client.query({
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    table: string,
+    ids: string[],
+  ) {
+    const results = await client.query<Row>({
       text: `
         UPDATE
           ${table}

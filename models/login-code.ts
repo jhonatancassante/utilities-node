@@ -2,13 +2,22 @@ import { randomInt, randomUUID } from "node:crypto";
 
 import dedent from "dedent";
 
-import email from "@/infra/email.js";
-import database from "@/infra/database.js";
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
-import { LOGIN_CODE_LENGTH } from "@/configs/login-code.js";
-import { assertRecordId } from "@/lib/server/record-helpers.js";
-import password from "@/models/password.js";
-import rateLimit from "@/models/rate-limit.js";
+import email from "@/infra/email.ts";
+import database from "@/infra/database.ts";
+import { NotFoundError, ValidationError } from "@/infra/errors.ts";
+import { LOGIN_CODE_LENGTH } from "@/configs/login-code.ts";
+import { assertRecordId } from "@/lib/server/record-helpers.ts";
+import password from "@/models/password.ts";
+import rateLimit from "@/models/rate-limit.ts";
+import type { UserRow } from "@/models/user.ts";
+
+type LoginCode = {
+  user_id: string;
+  id: string;
+  code_hash: string;
+  attempts: number;
+  expires_at: Date;
+};
 
 const EXPIRATION_IN_MILLISECONDS = 10 * 60 * 1000; // 10 minutos
 const MAX_ATTEMPTS = 5;
@@ -20,13 +29,13 @@ const INVALID_CODE_ERROR = {
 
 // O banco guarda só o resumo com o pepper: sem ele, os 1 milhão de códigos
 // possíveis seriam testados em instantes por quem lesse a tabela.
-function hashCode(id, code) {
+function hashCode(id: string, code: string) {
   return password.injectPepper(`${id}:${code}`);
 }
 
 // Troca o código anterior do usuário por um novo e envia por e-mail. Quem chama
 // já conferiu a senha.
-async function send(user) {
+async function send(user: UserRow) {
   // Por conta, e não por IP: limita os palpites de quem descobriu a senha.
   await rateLimit.consume(`login-code:${user.id}`, {
     limit: 10,
@@ -58,7 +67,7 @@ async function send(user) {
   return loginCode;
 }
 
-async function save(userId, code) {
+async function save(userId: string, code: string) {
   const id = randomUUID();
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
 
@@ -71,8 +80,13 @@ async function save(userId, code) {
 
   return newLoginCode;
 
-  async function runInsertQuery(userId, id, codeHash, expiresAt) {
-    const results = await database.query({
+  async function runInsertQuery(
+    userId: string,
+    id: string,
+    codeHash: string,
+    expiresAt: Date,
+  ) {
+    const results = await database.query<LoginCode>({
       text: `
         INSERT INTO
           login_codes (user_id, id, code_hash, expires_at)
@@ -91,12 +105,12 @@ async function save(userId, code) {
       values: [userId, id, codeHash, expiresAt],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // Confere o código e o consome. Devolve o ID do usuário que pode entrar.
-async function consume(id, code) {
+async function consume(id: unknown, code: string) {
   assertRecordId(id, INVALID_CODE_ERROR);
 
   // A tentativa é contada antes da comparação: pedidos simultâneos não passam
@@ -118,8 +132,10 @@ async function consume(id, code) {
 
   return consumedCode.user_id;
 
-  async function runUpdateQuery(id) {
-    const results = await database.query({
+  async function runUpdateQuery(id: string) {
+    const results = await database.query<
+      Pick<LoginCode, "code_hash" | "attempts">
+    >({
       text: `
         UPDATE
           login_codes
@@ -140,11 +156,11 @@ async function consume(id, code) {
       throw new NotFoundError(INVALID_CODE_ERROR);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  async function runDeleteQuery(id) {
-    const results = await database.query({
+  async function runDeleteQuery(id: string) {
+    const results = await database.query<Pick<LoginCode, "user_id">>({
       text: `
         DELETE FROM
           login_codes
@@ -160,7 +176,7 @@ async function consume(id, code) {
       throw new NotFoundError(INVALID_CODE_ERROR);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 

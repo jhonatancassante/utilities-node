@@ -3,34 +3,57 @@
 // tíquete que o serviço de conversão exige. A cota é global (soma de todos os
 // usuários) e renova sozinha: cada mês tem a sua linha, então no dia 1º (fuso
 // de São Paulo) o consumo volta a zero sem nenhuma rotina agendada.
-import database from "@/infra/database.js";
-import { QuotaExceededError, ValidationError } from "@/infra/errors.js";
+import database from "@/infra/database.ts";
+import { QuotaExceededError, ValidationError } from "@/infra/errors.ts";
 import {
   MAX_FILE_BYTES,
   SUPPORTED_EXTENSIONS,
   TICKET_TTL_IN_SECONDS,
   getMonthlyQuotaBytes,
-} from "@/configs/markitdown.js";
-import { createTicket } from "@/lib/server/markitdown-ticket.js";
+} from "@/configs/markitdown.ts";
+import { createTicket } from "@/lib/server/markitdown-ticket.ts";
 
 const TIME_ZONE = "America/Sao_Paulo";
 const MEGABYTE = 1024 * 1024;
 const MONTH_START = `date_trunc('month', now() AT TIME ZONE '${TIME_ZONE}')::date`;
 
-function formatMegabytes(bytes) {
+export type MarkdownQuota = {
+  month: string;
+  limit_bytes: number;
+  used_bytes: number;
+  remaining_bytes: number;
+  files_count: number;
+  max_file_bytes: number;
+  available_file_bytes: number;
+  is_available: boolean;
+  resets_at: string;
+  extensions: string[];
+};
+
+// `bytes_used` é `bigint`: o `pg` devolve como texto.
+type QuotaRow = {
+  month: string;
+  bytes_used: string;
+  files_count: number;
+  resets_at: Date;
+};
+
+type UploadRequest = { filename?: unknown; size?: unknown };
+
+function formatMegabytes(bytes: number) {
   return `${(bytes / MEGABYTE).toFixed(1).replace(".", ",")} MB`;
 }
 
-function getExtension(filename) {
+function getExtension(filename: string) {
   const match = /(?<=.)\.[^./\\]+$/.exec(filename);
 
   return match ? match[0].toLowerCase() : "";
 }
 
-function validateUploadRequest(inputValues) {
+function validateUploadRequest(inputValues?: UploadRequest) {
   const { filename, size } = inputValues ?? {};
   const baseName =
-    typeof filename === "string" ? filename.split(/[\\/]/).pop().trim() : "";
+    typeof filename === "string" ? filename.split(/[\\/]/).pop()!.trim() : "";
 
   if (!baseName || baseName.length > 255) {
     throw new ValidationError({
@@ -39,7 +62,7 @@ function validateUploadRequest(inputValues) {
     });
   }
 
-  if (!Number.isInteger(size) || size <= 0) {
+  if (typeof size !== "number" || !Number.isInteger(size) || size <= 0) {
     throw new ValidationError({
       message: "O tamanho do arquivo informado não é válido.",
       action: "Envie em `size` o tamanho do arquivo em bytes (maior que zero).",
@@ -65,7 +88,7 @@ function validateUploadRequest(inputValues) {
   return { size, extension };
 }
 
-async function getQuotaStatus() {
+async function getQuotaStatus(): Promise<MarkdownQuota> {
   const row = await runSelectQuery();
   const limitBytes = getMonthlyQuotaBytes();
   const usedBytes = Number(row.bytes_used);
@@ -85,7 +108,7 @@ async function getQuotaStatus() {
   };
 
   async function runSelectQuery() {
-    const results = await database.query({
+    const results = await database.query<QuotaRow>({
       text: `
         SELECT
           to_char(${MONTH_START}, 'YYYY-MM') AS month,
@@ -119,13 +142,13 @@ async function getQuotaStatus() {
       ;`,
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
 // Reserva `size` bytes da cota do mês de forma atômica: o UPDATE só acontece se
 // ainda couber, então duas requisições simultâneas nunca estouram o limite.
-async function reserveQuota(size) {
+async function reserveQuota(size: number) {
   const limitBytes = getMonthlyQuotaBytes();
 
   await runInsertQuery();
@@ -166,7 +189,7 @@ async function reserveQuota(size) {
     });
   }
 
-  async function runUpdateQuery(size, limitBytes) {
+  async function runUpdateQuery(size: number, limitBytes: number) {
     const results = await database.query({
       text: `
         UPDATE
@@ -181,11 +204,14 @@ async function reserveQuota(size) {
       values: [size, limitBytes],
     });
 
-    return results.rowCount > 0;
+    return results.rowCount! > 0;
   }
 }
 
-async function createUploadTicket(user, inputValues) {
+async function createUploadTicket(
+  user: { id: string },
+  inputValues?: UploadRequest,
+) {
   const { size, extension } = validateUploadRequest(inputValues);
 
   // Antes da reserva: sem o segredo configurado, o erro não consome a cota.

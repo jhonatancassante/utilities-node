@@ -1,4 +1,4 @@
-import spawnRunner from "./spawn.js";
+import spawnRunner from "./spawn.ts";
 
 (async function main() {
   spawnRunner.runScript("dev:raw", {

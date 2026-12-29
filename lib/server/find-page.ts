@@ -1,13 +1,19 @@
-import database from "@/infra/database.js";
-import { ValidationError } from "@/infra/errors.js";
-import { normalizeSearchText } from "@/lib/shared/search-text.js";
+import type { QueryResultRow } from "pg";
+
+import database from "@/infra/database.ts";
+import { ValidationError } from "@/infra/errors.ts";
+import { normalizeSearchText } from "@/lib/shared/search-text.ts";
 
 export const MAX_PAGE_SIZE = 500;
 const DEFAULT_PAGE_SIZE = 10;
 const ACCENTED = "áàâãäéèêëíìîïóòôõöúùûüçñ";
 const PLAIN = "aaaaaeeeeiiiiooooouuuucn";
 
-export function parseIntegerParam(name, value, { min = 1, max = 9999 } = {}) {
+export function parseIntegerParam(
+  name: string,
+  value: unknown,
+  { min = 1, max = 9999 } = {},
+) {
   const number = Number(value);
   if (!Number.isInteger(number) || number < min || number > max) {
     throw new ValidationError({
@@ -18,6 +24,19 @@ export function parseIntegerParam(name, value, { min = 1, max = 9999 } = {}) {
   return number;
 }
 
+// Os parâmetros da URL chegam como vieram: `findPage` confere cada um.
+export type PageQuery = Record<string, unknown>;
+
+type FindPageOptions = {
+  from: string;
+  select?: string;
+  conditions?: (string | [string, unknown])[];
+  searchColumns: string[];
+  sortColumns?: Record<string, string>;
+  defaultOrder: string;
+  query?: PageQuery;
+};
+
 // Uma página de uma listagem, com pesquisa e ordenação feitas no banco.
 // Devolve { records, total, page }; `page` volta para a última existente quando
 // a pedida não existe mais (ex.: depois de uma exclusão).
@@ -27,7 +46,7 @@ export function parseIntegerParam(name, value, { min = 1, max = 9999 } = {}) {
 // - `searchColumns`: colunas em que `query.search` procura, sem acentos.
 // - `sortColumns`: { nome aceito em `query.sort`: SQL da coluna }.
 // - `query`: parâmetros recebidos na URL.
-async function findPage({
+async function findPage<Row extends QueryResultRow>({
   from,
   select = "*",
   conditions = [],
@@ -35,7 +54,7 @@ async function findPage({
   sortColumns = {},
   defaultOrder,
   query = {},
-}) {
+}: FindPageOptions) {
   const pageSize = parseIntegerParam(
     "page_size",
     query.page_size ?? DEFAULT_PAGE_SIZE,
@@ -45,14 +64,15 @@ async function findPage({
     max: 1_000_000,
   });
 
-  if (query.sort !== undefined && !Object.hasOwn(sortColumns, query.sort)) {
+  const sort = query.sort === undefined ? undefined : String(query.sort);
+  if (sort !== undefined && !Object.hasOwn(sortColumns, sort)) {
     throw new ValidationError({
       message: "A listagem não pode ser ordenada por esta coluna.",
       action: `Use uma das colunas: ${Object.keys(sortColumns).join(", ")}.`,
     });
   }
 
-  const values = [];
+  const values: unknown[] = [];
   const allConditions = [...conditions];
   const term = normalizeSearchText(query.search).trim();
   if (term) {
@@ -76,15 +96,15 @@ async function findPage({
     Math.max(1, Math.ceil(total / pageSize)),
   );
 
-  const order = query.sort
-    ? `${sortColumns[query.sort]} ${query.direction === "desc" ? "DESC" : "ASC"} NULLS LAST, ${defaultOrder}`
+  const order = sort
+    ? `${sortColumns[sort]} ${query.direction === "desc" ? "DESC" : "ASC"} NULLS LAST, ${defaultOrder}`
     : defaultOrder;
   const records = await runSelectRecordsQuery(order, page);
 
   return { records, total, page };
 
   async function runSelectTotalQuery() {
-    const results = await database.query({
+    const results = await database.query<{ total: number }>({
       text: `
         SELECT
           COUNT(*)::int AS total
@@ -96,11 +116,11 @@ async function findPage({
       values,
     });
 
-    return results.rows[0].total;
+    return results.rows[0]!.total;
   }
 
-  async function runSelectRecordsQuery(order, page) {
-    const results = await database.query({
+  async function runSelectRecordsQuery(order: string, page: number) {
+    const results = await database.query<Row>({
       text: `
         SELECT
           ${select}

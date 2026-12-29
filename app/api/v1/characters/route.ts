@@ -1,6 +1,10 @@
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import character, { MAX_CHARACTERS_PER_USER } from "@/models/character.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import character, { MAX_CHARACTERS_PER_USER } from "@/models/character.ts";
+import type { User } from "@/models/user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -17,8 +21,11 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function getHandler(request, response) {
-  const userTryingToGet = request.context.user;
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToGet = request.context.user as User;
   const records = await character.listByUser(userTryingToGet.id);
 
   const secureOutputValues = authorization.filterOutput(
@@ -30,8 +37,11 @@ async function getHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function postHandler(request, response) {
-  const userTryingToPost = request.context.user;
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToPost = request.context.user as User;
   const record = await character.create(
     userTryingToPost.id,
     request.body.content,

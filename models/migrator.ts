@@ -1,21 +1,24 @@
-import { runner as migrationRunner } from "node-pg-migrate";
 import { resolve } from "node:path";
 
-import { ConflictError } from "@/infra/errors.js";
-import database from "@/infra/database.js";
+import { runner as migrationRunner, type RunnerOption } from "node-pg-migrate";
+import type { Client } from "pg";
 
-const defaultMigrationOptions = {
-  dryRun: true,
-  dir: resolve("infra", "migrations"),
-  direction: "up",
-  log: () => {},
-  migrationsTable: "pgmigrations",
-};
+import { ConflictError } from "@/infra/errors.ts";
+import database from "@/infra/database.ts";
+
+const defaultMigrationOptions: Omit<RunnerOption, "dbClient" | "databaseUrl"> =
+  {
+    dryRun: true,
+    dir: resolve("infra", "migrations"),
+    direction: "up",
+    log: () => {},
+    migrationsTable: "pgmigrations",
+  };
 
 const MIGRATION_LOCK_KEY = 73190421;
 
 async function listPendingMigrations() {
-  let dbClient;
+  let dbClient: Client | undefined;
 
   try {
     dbClient = await database.getNewClient();
@@ -30,7 +33,7 @@ async function listPendingMigrations() {
 }
 
 async function runPendingMigrations() {
-  let dbClient;
+  let dbClient: Client | undefined;
   let lockAcquired = false;
 
   try {
@@ -64,8 +67,8 @@ async function runPendingMigrations() {
     await dbClient?.end();
   }
 
-  async function runSelectLockQuery(client) {
-    const results = await client.query({
+  async function runSelectLockQuery(client: Client) {
+    const results = await client.query<{ locked: boolean }>({
       text: `
         SELECT
           pg_try_advisory_lock($1) AS locked
@@ -73,10 +76,10 @@ async function runPendingMigrations() {
       values: [MIGRATION_LOCK_KEY],
     });
 
-    return results.rows[0].locked;
+    return results.rows[0]!.locked;
   }
 
-  async function runSelectUnlockQuery(client) {
+  async function runSelectUnlockQuery(client: Client) {
     await client.query({
       text: `
         SELECT

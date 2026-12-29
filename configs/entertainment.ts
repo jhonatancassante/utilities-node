@@ -35,13 +35,15 @@ export const entertainmentApps = Object.freeze(
     .map((app) => Object.freeze({ ...app })),
 );
 
-export function getVisibleEntertainmentApps(user) {
+export function getVisibleEntertainmentApps(
+  user?: { features?: string[] } | null,
+) {
   return entertainmentApps.filter(
     (app) =>
       !app.requiredFeature || user?.features?.includes(app.requiredFeature),
   );
 }
 
-export function getEntertainmentAppBySlug(slug) {
+export function getEntertainmentAppBySlug(slug: string) {
   return entertainmentApps.find((app) => app.slug === slug);
 }

@@ -19,7 +19,7 @@ export const DEFAULT_MONTHLY_QUOTA_MB = 800;
 // Validade do tíquete de envio emitido pelo site e conferido pelo serviço.
 export const TICKET_TTL_IN_SECONDS = 10 * 60; // 10 minutos
 
-export const SUPPORTED_EXTENSIONS = Object.freeze([
+export const SUPPORTED_EXTENSIONS: readonly string[] = Object.freeze([
   ".pdf",
   ".docx",
   ".pptx",
@@ -44,7 +44,7 @@ export const SUPPORTED_EXTENSIONS = Object.freeze([
 export function getMonthlyQuotaBytes(
   value = process.env.MARKITDOWN_MONTHLY_QUOTA_MB,
 ) {
-  const megabytes = Number.parseInt(value, 10);
+  const megabytes = Number.parseInt(String(value), 10);
 
   return (
     (Number.isInteger(megabytes) && megabytes > 0

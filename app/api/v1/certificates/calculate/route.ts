@@ -1,6 +1,9 @@
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import calculateVenalValue from "@/features/certificates/services/calculate-venal-value.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import calculateVenalValue from "@/features/certificates/services/calculate-venal-value.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -18,7 +21,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function postHandler(request, response) {
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPost = request.context.user;
   const calculatedValues = await calculateVenalValue(request.body);
   const secureOutputValues = authorization.filterOutput(

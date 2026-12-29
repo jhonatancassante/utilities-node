@@ -1,6 +1,7 @@
-import database from "@/infra/database.js";
-import { NotFoundError, ValidationError } from "@/infra/errors.js";
+import database from "@/infra/database.ts";
+import { NotFoundError, ValidationError } from "@/infra/errors.ts";
 import {
+  type FieldRule,
   findRecordById,
   insertRecord,
   softDeleteMany,
@@ -8,23 +9,39 @@ import {
   translateUniqueViolation,
   updateRecord,
   validateRecordInput,
-} from "@/lib/server/record-helpers.js";
-import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.js";
+} from "@/lib/server/record-helpers.ts";
+import {
+  NUMERIC_FIELDS,
+  type NumericField,
+} from "@/lib/shared/assessed-value-fields.ts";
+
+// Colunas `numeric`: o `pg` devolve como texto, para não perder casas decimais.
+export type AssessedValue = {
+  id: string;
+  year: number;
+  decree: string | null;
+  deleted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+} & Record<NumericField, string | null>;
 
 const NOT_FOUND_MESSAGE =
   "O registro de valores venais informado não foi encontrado.";
-const FIELD_RULES = {
+const FIELD_RULES: Record<string, FieldRule> = {
   year: { type: "integer", min: 1, max: 9999 },
   decree: { type: "string", maxLength: 12, nullable: true },
   ...Object.fromEntries(
     NUMERIC_FIELDS.map((field) => [
       field,
-      { type: "number", min: 0, max: 9999999999.99, nullable: true },
+      { type: "number", min: 0, max: 9999999999.99, nullable: true } as const,
     ]),
   ),
 };
 
-function validateInput(inputValues, { requiredFields = [] } = {}) {
+function validateInput(
+  inputValues: unknown,
+  { requiredFields = [] }: { requiredFields?: string[] } = {},
+) {
   return validateRecordInput(inputValues, {
     rules: FIELD_RULES,
     requiredFields,
@@ -36,10 +53,10 @@ function validateInput(inputValues, { requiredFields = [] } = {}) {
   });
 }
 
-async function create(inputValues) {
+async function create(inputValues: unknown) {
   const values = validateInput(inputValues, { requiredFields: ["year"] });
   return translateUniqueViolation(
-    insertRecord("assessed_values", values),
+    insertRecord<AssessedValue>("assessed_values", values),
     toDuplicatedYearError,
   );
 }
@@ -50,7 +67,7 @@ async function findAll() {
   return assessedValuesFound;
 
   async function runSelectQuery() {
-    const results = await database.query({
+    const results = await database.query<AssessedValue>({
       text: `
         SELECT
           *
@@ -68,13 +85,17 @@ async function findAll() {
   }
 }
 
-async function findOneById(id) {
-  return findRecordById("assessed_values", id, NOT_FOUND_MESSAGE);
+async function findOneById(id: unknown) {
+  return findRecordById<AssessedValue>(
+    "assessed_values",
+    id,
+    NOT_FOUND_MESSAGE,
+  );
 }
 
-async function update(id, inputValues) {
+async function update(id: unknown, inputValues: unknown) {
   return translateUniqueViolation(
-    updateRecord(
+    updateRecord<AssessedValue>(
       "assessed_values",
       id,
       validateInput(inputValues),
@@ -84,11 +105,15 @@ async function update(id, inputValues) {
   );
 }
 
-async function deleteAssessedValue(id) {
-  return softDeleteRecord("assessed_values", id, NOT_FOUND_MESSAGE);
+async function deleteAssessedValue(id: unknown) {
+  return softDeleteRecord<AssessedValue>(
+    "assessed_values",
+    id,
+    NOT_FOUND_MESSAGE,
+  );
 }
 
-async function createMany(inputValues) {
+async function createMany(inputValues: unknown) {
   if (
     !Array.isArray(inputValues) ||
     inputValues.length === 0 ||
@@ -105,10 +130,14 @@ async function createMany(inputValues) {
   );
   return translateUniqueViolation(
     database.transaction(async (client) => {
-      const records = [];
+      const records: AssessedValue[] = [];
       for (const assessedValue of assessedValues) {
         records.push(
-          await insertRecord("assessed_values", assessedValue, client),
+          await insertRecord<AssessedValue>(
+            "assessed_values",
+            assessedValue,
+            client,
+          ),
         );
       }
       return records;
@@ -124,13 +153,13 @@ function toDuplicatedYearError() {
   });
 }
 
-async function findOneByYear(year) {
+async function findOneByYear(year: number) {
   const assessedValueFound = await runSelectQuery(year);
 
   return assessedValueFound;
 
-  async function runSelectQuery(year) {
-    const results = await database.query({
+  async function runSelectQuery(year: number) {
+    const results = await database.query<AssessedValue>({
       text: `
         SELECT
           *
@@ -155,12 +184,12 @@ async function findOneByYear(year) {
       });
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function deleteMany(ids) {
-  return softDeleteMany("assessed_values", ids, {
+async function deleteMany(ids: unknown) {
+  return softDeleteMany<AssessedValue>("assessed_values", ids, {
     selectionLabel: "registros de valores venais",
     notFoundMessage:
       "Um ou mais registros selecionados não foram encontrados ou já foram excluídos.",

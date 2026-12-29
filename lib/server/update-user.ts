@@ -1,13 +1,14 @@
-import { ValidationError } from "@/infra/errors.js";
+import { ValidationError } from "@/infra/errors.ts";
 import {
   uploadProfilePhoto,
   deleteProfilePhoto,
-} from "@/lib/server/cloudinary.js";
-import authorization from "@/models/authorization.js";
-import emailChange from "@/models/email-change.js";
-import password from "@/models/password.js";
-import rateLimit from "@/models/rate-limit.js";
-import user from "@/models/user.js";
+  type ProfilePhoto,
+} from "@/lib/server/cloudinary.ts";
+import authorization from "@/models/authorization.ts";
+import emailChange from "@/models/email-change.ts";
+import password from "@/models/password.ts";
+import rateLimit from "@/models/rate-limit.ts";
+import user, { type User, type UserInput } from "@/models/user.ts";
 
 // Alteração de um usuário pelas rotas PATCH do perfil e da administração, que
 // diferem só nos campos permitidos (`allowFeatures` e `allowPosition`, ver `user.update`).
@@ -17,6 +18,12 @@ export async function updateUser({
   body,
   allowFeatures = false,
   allowPosition = false,
+}: {
+  actor: User;
+  targetUser: User;
+  body: UserInput;
+  allowFeatures?: boolean;
+  allowPosition?: boolean;
 }) {
   const { profile_photo, current_password, ...inputValues } = body;
 
@@ -48,8 +55,8 @@ export async function updateUser({
     await validateCurrentPassword(current_password, targetUser.password);
   }
 
-  let pendingEmail = null;
-  let emailTokenId = null;
+  let pendingEmail: string | null = null;
+  let emailTokenId: string | null = null;
   if (isSelf && changesEmail) {
     const isOnlyCaseChange =
       String(inputValues.email).trim().toLowerCase() ===
@@ -57,13 +64,13 @@ export async function updateUser({
 
     if (!isOnlyCaseChange) {
       await user.validateNewEmail(inputValues.email);
-      pendingEmail = inputValues.email.trim();
+      pendingEmail = String(inputValues.email).trim();
       delete inputValues.email;
       emailTokenId = await emailChange.sendLink(targetUser, pendingEmail);
     }
   }
 
-  let uploadedPhoto = null;
+  let uploadedPhoto: ProfilePhoto | null = null;
 
   try {
     if (profile_photo) {
@@ -104,14 +111,17 @@ export async function updateUser({
   }
 
   // Depois de `user.update`: trocar a senha cancela as trocas de e-mail pendentes.
-  if (pendingEmail) {
+  if (pendingEmail && emailTokenId) {
     await emailChange.save(emailTokenId, targetUser.id, pendingEmail);
   }
 
   return user.findOneById(targetUser.id);
 }
 
-async function validateCurrentPassword(providedPassword, storedPassword) {
+async function validateCurrentPassword(
+  providedPassword: unknown,
+  storedPassword: string,
+) {
   const isCorrect =
     typeof providedPassword === "string" &&
     (await password.compare(providedPassword, storedPassword));

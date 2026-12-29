@@ -1,6 +1,7 @@
-import database from "@/infra/database.js";
-import { ValidationError } from "@/infra/errors.js";
+import database from "@/infra/database.ts";
+import { ValidationError } from "@/infra/errors.ts";
 import {
+  type FieldRule,
   findRecordById,
   insertRecord,
   softDeleteMany,
@@ -8,17 +9,27 @@ import {
   translateUniqueViolation,
   updateRecord,
   validateRecordInput,
-} from "@/lib/server/record-helpers.js";
+} from "@/lib/server/record-helpers.ts";
 
 const NOT_FOUND_MESSAGE = "O cargo informado não foi encontrado.";
 
-const RULES = { name: { type: "string", maxLength: 60 } };
+export type Position = {
+  id: string;
+  name: string;
+  deleted_at: Date | null;
+  created_at: Date;
+  updated_at: Date;
+};
 
-async function create(inputValues) {
+const RULES: Record<string, FieldRule> = {
+  name: { type: "string", maxLength: 60 },
+};
+
+async function create(inputValues: unknown) {
   const position = validateInput(inputValues, ["name"]);
 
   return translateUniqueViolation(
-    insertRecord("positions", position),
+    insertRecord<Position>("positions", position),
     toUniqueViolationError,
   );
 }
@@ -29,7 +40,7 @@ async function findAll() {
   return positionsFound;
 
   async function runSelectQuery() {
-    const results = await database.query({
+    const results = await database.query<Position>({
       text: `
         SELECT
           *
@@ -47,28 +58,28 @@ async function findAll() {
   }
 }
 
-async function findOneById(id) {
-  return findRecordById("positions", id, NOT_FOUND_MESSAGE);
+async function findOneById(id: unknown) {
+  return findRecordById<Position>("positions", id, NOT_FOUND_MESSAGE);
 }
 
-async function update(id, inputValues) {
+async function update(id: unknown, inputValues: unknown) {
   const position = validateInput(inputValues);
   if (position.name) {
     await findOneById(id);
   }
 
   return translateUniqueViolation(
-    updateRecord("positions", id, position, NOT_FOUND_MESSAGE),
+    updateRecord<Position>("positions", id, position, NOT_FOUND_MESSAGE),
     toUniqueViolationError,
   );
 }
 
-async function deletePosition(id) {
-  return softDeleteRecord("positions", id, NOT_FOUND_MESSAGE);
+async function deletePosition(id: unknown) {
+  return softDeleteRecord<Position>("positions", id, NOT_FOUND_MESSAGE);
 }
 
-async function deleteMany(ids) {
-  return softDeleteMany("positions", ids, {
+async function deleteMany(ids: unknown) {
+  return softDeleteMany<Position>("positions", ids, {
     selectionLabel: "cargos",
     notFoundMessage:
       "Um ou mais cargos selecionados não foram encontrados ou já foram excluídos.",
@@ -76,7 +87,7 @@ async function deleteMany(ids) {
   });
 }
 
-function validateInput(inputValues, requiredFields = []) {
+function validateInput(inputValues: unknown, requiredFields: string[] = []) {
   return validateRecordInput(inputValues, {
     rules: RULES,
     requiredFields,

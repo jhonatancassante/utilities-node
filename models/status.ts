@@ -1,4 +1,16 @@
-import database from "@/infra/database.js";
+import database from "@/infra/database.ts";
+
+type DatabaseStatus = {
+  version?: string;
+  max_connections: number;
+  opened_connections: number;
+};
+
+// `version` só sai para quem tem `read:status:all`.
+export type StatusSummary = {
+  updated_at: string;
+  dependencies: { database: DatabaseStatus };
+};
 
 async function getDatabaseStatus() {
   const databaseStatus = await runSelectQuery();
@@ -6,7 +18,7 @@ async function getDatabaseStatus() {
   return databaseStatus;
 
   async function runSelectQuery() {
-    const results = await database.query({
+    const results = await database.query<DatabaseStatus>({
       text: `
         SELECT
           current_setting('server_version') AS version,
@@ -22,7 +34,7 @@ async function getDatabaseStatus() {
       ;`,
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 

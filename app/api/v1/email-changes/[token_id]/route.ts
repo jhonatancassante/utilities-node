@@ -1,6 +1,9 @@
-import controller from "@/infra/controller.js";
-import authorization from "@/models/authorization.js";
-import emailChange from "@/models/email-change.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import authorization from "@/models/authorization.ts";
+import emailChange from "@/models/email-change.ts";
 
 // Sem login: a posse do link enviado ao novo e-mail é a autorização.
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
@@ -9,7 +12,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
   );
 
-async function patchHandler(request, response) {
+async function patchHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPatch = request.context.user;
   await emailChange.confirm(request.query.token_id);
 

@@ -1,13 +1,22 @@
 import dedent from "dedent";
 
-import email from "@/infra/email.js";
-import database from "@/infra/database.js";
-import webserver from "@/infra/webserver.js";
-import { NotFoundError } from "@/infra/errors.js";
-import { assertRecordId } from "@/lib/server/record-helpers.js";
-import authorization from "@/models/authorization.js";
-import session from "@/models/session.js";
-import user from "@/models/user.js";
+import email from "@/infra/email.ts";
+import database, { type DatabaseClient } from "@/infra/database.ts";
+import webserver from "@/infra/webserver.ts";
+import { NotFoundError } from "@/infra/errors.ts";
+import { assertRecordId } from "@/lib/server/record-helpers.ts";
+import authorization from "@/models/authorization.ts";
+import session from "@/models/session.ts";
+import user, { type User } from "@/models/user.ts";
+
+type PasswordResetToken = {
+  id: string;
+  used_at: Date | null;
+  user_id: string;
+  expires_at: Date;
+  created_at: Date;
+  updated_at: Date;
+};
 
 const EXPIRATION_IN_MILLISECONDS = 30 * 60 * 1000; // 30 minutos
 const RESEND_INTERVAL_IN_MILLISECONDS = 60 * 1000; // 1 minuto
@@ -18,7 +27,7 @@ const INVALID_TOKEN_ERROR = {
   action: "Solicite um novo link de recuperação de senha.",
 };
 
-async function create(userId) {
+async function create(userId: string) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
 
   return await database.transaction(async (client) => {
@@ -32,7 +41,7 @@ async function create(userId) {
 
   // A chave estrangeira trava a conta ao gravar o link. Travar antes evita um
   // impasse com quem bane ou troca a senha, que trava a conta e depois os links.
-  async function runSelectQuery(client, userId) {
+  async function runSelectQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         SELECT
@@ -47,7 +56,7 @@ async function create(userId) {
     });
   }
 
-  async function runUpdateQuery(client, userId) {
+  async function runUpdateQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         UPDATE
@@ -63,8 +72,12 @@ async function create(userId) {
     });
   }
 
-  async function runInsertQuery(client, userId, expiresAt) {
-    const results = await client.query({
+  async function runInsertQuery(
+    client: DatabaseClient,
+    userId: string,
+    expiresAt: Date,
+  ) {
+    const results = await client.query<PasswordResetToken>({
       text: `
         INSERT INTO
           user_password_reset_tokens (user_id, expires_at)
@@ -76,19 +89,19 @@ async function create(userId) {
       values: [userId, expiresAt],
     });
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function findOneValidById(id) {
+async function findOneValidById(id: unknown) {
   assertRecordId(id, INVALID_TOKEN_ERROR);
 
   const tokenFound = await runSelectQuery(id);
 
   return tokenFound;
 
-  async function runSelectQuery(id) {
-    const results = await database.query({
+  async function runSelectQuery(id: string) {
+    const results = await database.query<PasswordResetToken>({
       text: `
         SELECT
           *
@@ -108,18 +121,18 @@ async function findOneValidById(id) {
       throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 
-async function hasRecentToken(userId) {
+async function hasRecentToken(userId: string) {
   const createdAfter = new Date(Date.now() - RESEND_INTERVAL_IN_MILLISECONDS);
   const recentTokens = await runSelectQuery(userId, createdAfter);
 
   return recentTokens.length > 0;
 
-  async function runSelectQuery(userId, createdAfter) {
-    const results = await database.query({
+  async function runSelectQuery(userId: string, createdAfter: Date) {
+    const results = await database.query<{ id: string }>({
       text: `
         SELECT
           id
@@ -138,7 +151,10 @@ async function hasRecentToken(userId) {
   }
 }
 
-async function sendEmailToUser(userToNotify, passwordResetToken) {
+async function sendEmailToUser(
+  userToNotify: User,
+  passwordResetToken: PasswordResetToken,
+) {
   await email.send({
     from: "Jhonatan Cassante<contato@jhonatancassante.com.br>",
     to: userToNotify.email,
@@ -159,8 +175,8 @@ async function sendEmailToUser(userToNotify, passwordResetToken) {
 
 // Envia o link somente para contas existentes e ativas. Quem chama não deve
 // revelar se o e-mail existe: a resposta da API é sempre a mesma.
-async function requestByEmail(providedEmail) {
-  let foundUser;
+async function requestByEmail(providedEmail: string) {
+  let foundUser: User;
 
   try {
     foundUser = await user.findOneByEmail(providedEmail.trim());
@@ -192,7 +208,7 @@ async function requestByEmail(providedEmail) {
 
 // Consome o token, grava a senha e encerra as sessões na mesma transação.
 // Se a senha for inválida, tudo é desfeito e o link continua utilizável.
-async function resetPassword(tokenId, newPassword) {
+async function resetPassword(tokenId: unknown, newPassword: string) {
   assertRecordId(tokenId, INVALID_TOKEN_ERROR);
 
   return await database.transaction(async (client) => {
@@ -207,7 +223,7 @@ async function resetPassword(tokenId, newPassword) {
 
   // Trava a conta antes do link, na mesma ordem de quem bane, suspende ou troca a
   // senha: na ordem inversa, um esperaria o outro.
-  async function runSelectQuery(client, tokenId) {
+  async function runSelectQuery(client: DatabaseClient, tokenId: string) {
     await client.query({
       text: `
         SELECT
@@ -224,8 +240,8 @@ async function resetPassword(tokenId, newPassword) {
     });
   }
 
-  async function runUpdateQuery(client, tokenId) {
-    const results = await client.query({
+  async function runUpdateQuery(client: DatabaseClient, tokenId: string) {
+    const results = await client.query<PasswordResetToken>({
       text: `
         UPDATE
           user_password_reset_tokens
@@ -246,7 +262,7 @@ async function resetPassword(tokenId, newPassword) {
       throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 

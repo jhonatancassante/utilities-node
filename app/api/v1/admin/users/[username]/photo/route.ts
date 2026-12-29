@@ -1,7 +1,10 @@
-import controller from "@/infra/controller.js";
-import user from "@/models/user.js";
-import authorization from "@/models/authorization.js";
-import { deleteProfilePhoto } from "@/lib/server/cloudinary.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import user, { type User } from "@/models/user.ts";
+import authorization from "@/models/authorization.ts";
+import { deleteProfilePhoto } from "@/lib/server/cloudinary.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -11,8 +14,11 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectAnonymousOrUser] },
   );
 
-async function deleteHandler(request, response) {
-  const userTryingToDelete = request.context.user;
+async function deleteHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToDelete = request.context.user as User;
   const targetUser = await user.findOneByUsername(request.query.username);
   await user.setProfilePhoto(targetUser.id, null, {
     actorUserId: userTryingToDelete.id,
@@ -26,7 +32,7 @@ async function deleteHandler(request, response) {
         await user.setProfilePhoto(
           targetUser.id,
           {
-            url: targetUser.profile_photo_url,
+            url: targetUser.profile_photo_url!,
             publicId: targetUser.profile_photo_public_id,
           },
           { actorUserId: userTryingToDelete.id },

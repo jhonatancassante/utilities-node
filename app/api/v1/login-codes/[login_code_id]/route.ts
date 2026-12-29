@@ -1,8 +1,11 @@
-import controller from "@/infra/controller.js";
-import { ValidationError } from "@/infra/errors.js";
-import { startSession } from "@/lib/server/start-session.js";
-import loginCode from "@/models/login-code.js";
-import user from "@/models/user.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import { ValidationError } from "@/infra/errors.ts";
+import { startSession } from "@/lib/server/start-session.ts";
+import loginCode from "@/models/login-code.ts";
+import user from "@/models/user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -22,7 +25,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
   );
 
-async function postHandler(request, response) {
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const { code } = request.body;
 
   if (typeof code !== "string" || !code) {

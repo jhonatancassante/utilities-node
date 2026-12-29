@@ -1,13 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import controller from "@/infra/controller.js";
-import activation from "@/models/activation.js";
-import user from "@/models/user.js";
-import authorization from "@/models/authorization.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import activation from "@/models/activation.ts";
+import user, { type UserInput, type UserRow } from "@/models/user.ts";
+import authorization from "@/models/authorization.ts";
 import {
   uploadProfilePhoto,
   deleteProfilePhoto,
-} from "@/lib/server/cloudinary.js";
+  type ProfilePhoto,
+} from "@/lib/server/cloudinary.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -24,14 +28,17 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
     { middlewares: [controller.injectUserOrAnonymousOnInvalidSession] },
   );
 
-async function postHandler(request, response) {
+async function postHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToPost = request.context.user;
   const { profile_photo, ...userInputValues } = request.body ?? {};
   delete userInputValues.id;
   delete userInputValues.profile_photo_url;
   delete userInputValues.profile_photo_public_id;
-  let uploadedPhoto = null;
-  let newUser;
+  let uploadedPhoto: ProfilePhoto | null = null;
+  let newUser: UserRow;
 
   await removeExpiredSignups(userInputValues);
   await user.validateNewUser(userInputValues);
@@ -72,7 +79,7 @@ async function postHandler(request, response) {
   return response.status(201).json(secureOutputValues);
 }
 
-async function removeExpiredSignups({ username, email }) {
+async function removeExpiredSignups({ username, email }: UserInput) {
   if (typeof username !== "string" || typeof email !== "string") {
     return;
   }

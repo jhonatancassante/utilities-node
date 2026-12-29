@@ -1,7 +1,12 @@
-import controller from "@/infra/controller.js";
-import { NotFoundError } from "@/infra/errors.js";
-import authorization from "@/models/authorization.js";
-import character from "@/models/character.js";
+import controller, {
+  type ControllerRequest,
+  type ControllerResponse,
+} from "@/infra/controller.ts";
+import type { Feature } from "@/configs/features.ts";
+import { NotFoundError } from "@/infra/errors.ts";
+import authorization from "@/models/authorization.ts";
+import character from "@/models/character.ts";
+import type { User } from "@/models/user.ts";
 
 export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
   controller.createController(
@@ -21,7 +26,7 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
 
 // Personagem de outra conta responde 404, igual a um que não existe, para não
 // revelar quais identificadores existem.
-async function findOwnCharacter(request, feature) {
+async function findOwnCharacter(request: ControllerRequest, feature: Feature) {
   const record = await character.findOneById(request.query.id);
 
   if (!authorization.can(request.context.user, feature, record)) {
@@ -34,7 +39,10 @@ async function findOwnCharacter(request, feature) {
   return record;
 }
 
-async function getHandler(request, response) {
+async function getHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
   const userTryingToGet = request.context.user;
   const record = await findOwnCharacter(request, "read:character");
 
@@ -47,8 +55,11 @@ async function getHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function patchHandler(request, response) {
-  const userTryingToPatch = request.context.user;
+async function patchHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToPatch = request.context.user as User;
   const existing = await findOwnCharacter(request, "update:character");
   const record = await character.update(
     existing.id,
@@ -65,8 +76,11 @@ async function patchHandler(request, response) {
   return response.status(200).json(secureOutputValues);
 }
 
-async function deleteHandler(request, response) {
-  const userTryingToDelete = request.context.user;
+async function deleteHandler(
+  request: ControllerRequest,
+  response: ControllerResponse,
+) {
+  const userTryingToDelete = request.context.user as User;
   const existing = await findOwnCharacter(request, "delete:character");
   const record = await character.delete(existing.id, userTryingToDelete.id);
 

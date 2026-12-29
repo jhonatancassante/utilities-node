@@ -1,8 +1,34 @@
 import { attachDatabasePool } from "@vercel/functions";
-import { Client, Pool } from "pg";
-import { ConfigurationError, ServiceError, ValidationError } from "./errors.js";
+import {
+  Client,
+  Pool,
+  type ClientConfig,
+  type DatabaseError,
+  type PoolClient,
+  type QueryConfig,
+  type QueryResult,
+  type QueryResultRow,
+} from "pg";
 
-function getConfig() {
+import {
+  ApplicationError,
+  ConfigurationError,
+  ServiceError,
+  ValidationError,
+} from "./errors.ts";
+
+declare global {
+  var databasePool: Pool | undefined;
+}
+
+// Quem executa consultas: o próprio `database` ou o `client` de uma transação.
+export type DatabaseClient = {
+  query<Row extends QueryResultRow>(
+    queryObject: string | QueryConfig,
+  ): Promise<QueryResult<Row>>;
+};
+
+function getConfig(): ClientConfig {
   const isDevelopment =
     process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
 
@@ -10,7 +36,7 @@ function getConfig() {
   if (isDevelopment) {
     return {
       host: process.env.POSTGRES_HOST,
-      port: process.env.POSTGRES_PORT,
+      port: Number(process.env.POSTGRES_PORT),
       user: process.env.POSTGRES_USER,
       database: process.env.POSTGRES_DB,
       password: process.env.POSTGRES_PASSWORD,
@@ -55,8 +81,10 @@ function getPool() {
 
 // O Postgres não guarda o caractere nulo em textos (22021) nem em JSON (22P05): é
 // um dado inválido enviado por quem chamou, e não uma falha do serviço.
-function toDatabaseError(error, message) {
-  return ["22021", "22P05"].includes(error.code)
+function toDatabaseError(error: unknown, message: string) {
+  const { code } = error as DatabaseError;
+
+  return code === "22021" || code === "22P05"
     ? new ValidationError({
         message: "Os dados enviados contêm caracteres inválidos.",
         action: "Remova os caracteres especiais e tente novamente.",
@@ -65,9 +93,11 @@ function toDatabaseError(error, message) {
     : new ServiceError({ message, cause: error });
 }
 
-async function query(queryObject) {
+async function query<Row extends QueryResultRow>(
+  queryObject: string | QueryConfig,
+) {
   try {
-    return await getPool().query(queryObject);
+    return await getPool().query<Row>(queryObject);
   } catch (error) {
     throw toDatabaseError(
       error,
@@ -76,9 +106,11 @@ async function query(queryObject) {
   }
 }
 
-async function transaction(callback) {
-  let client;
-  let rollbackError;
+async function transaction<Result>(
+  callback: (client: PoolClient) => Promise<Result>,
+) {
+  let client: PoolClient | undefined;
+  let rollbackError: Error | undefined;
   try {
     client = await getPool().connect();
     await client.query("BEGIN");
@@ -90,7 +122,7 @@ async function transaction(callback) {
       rollbackError = failure;
     });
 
-    if (error?.statusCode) {
+    if (error instanceof ApplicationError) {
       throw error;
     }
 

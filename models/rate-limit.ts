@@ -1,11 +1,16 @@
 import crypto from "node:crypto";
 
-import database from "@/infra/database.js";
-import { QuotaExceededError } from "@/infra/errors.js";
+import type { DatabaseError } from "pg";
+
+import database from "@/infra/database.ts";
+import { QuotaExceededError } from "@/infra/errors.ts";
 
 // Conta uma tentativa e recusa a partir de `limit` na janela. Fica no Postgres
 // porque cada instância do servidor tem a própria memória.
-async function consume(key, { limit, windowInSeconds }) {
+async function consume(
+  key: string,
+  { limit, windowInSeconds }: { limit: number; windowInSeconds: number },
+) {
   const attempt = await countAttempt(key, windowInSeconds);
 
   if (!attempt) {
@@ -38,7 +43,7 @@ async function consume(key, { limit, windowInSeconds }) {
   }
 }
 
-async function countAttempt(key, windowInSeconds) {
+async function countAttempt(key: string, windowInSeconds: number) {
   const keyHash = crypto.createHash("sha256").update(key).digest("hex");
 
   try {
@@ -46,15 +51,17 @@ async function countAttempt(key, windowInSeconds) {
   } catch (error) {
     // Logo após o deploy a tabela ainda não existe, e o administrador precisa
     // entrar para executar a migration que a cria.
-    if (error.cause?.code === "42P01") {
+    const { cause } = error as { cause?: DatabaseError };
+    if (cause?.code === "42P01") {
       return null;
     }
     throw error;
   }
 
-  async function runInsertQuery(keyHash, windowInSeconds) {
-    const results = await database.query({
-      text: `
+  async function runInsertQuery(keyHash: string, windowInSeconds: number) {
+    const results = await database.query<{ hits: number; retry_after: number }>(
+      {
+        text: `
         INSERT INTO
           rate_limits (key, hits, expires_at)
         VALUES
@@ -79,10 +86,11 @@ async function countAttempt(key, windowInSeconds) {
             )
           )::int AS retry_after
       ;`,
-      values: [keyHash, windowInSeconds],
-    });
+        values: [keyHash, windowInSeconds],
+      },
+    );
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 }
 

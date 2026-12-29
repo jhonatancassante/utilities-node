@@ -2,16 +2,24 @@ import { randomUUID } from "node:crypto";
 
 import dedent from "dedent";
 
-import email from "@/infra/email.js";
-import database from "@/infra/database.js";
-import webserver from "@/infra/webserver.js";
-import { NotFoundError } from "@/infra/errors.js";
+import email from "@/infra/email.ts";
+import database, { type DatabaseClient } from "@/infra/database.ts";
+import webserver from "@/infra/webserver.ts";
+import { NotFoundError } from "@/infra/errors.ts";
 import {
   assertRecordId,
   translateUniqueViolation,
-} from "@/lib/server/record-helpers.js";
-import session from "@/models/session.js";
-import user from "@/models/user.js";
+} from "@/lib/server/record-helpers.ts";
+import session from "@/models/session.ts";
+import user, { type UserRow } from "@/models/user.ts";
+
+type EmailChangeToken = {
+  id: string;
+  user_id: string;
+  new_email: string;
+  expires_at: Date;
+  created_at: Date;
+};
 
 const EXPIRATION_IN_MILLISECONDS = 30 * 60 * 1000; // 30 minutos
 
@@ -26,7 +34,7 @@ const INVALID_TOKEN_ERROR = {
 //
 // O envio vem separado da gravação (`save`), que é o que faz o link valer: assim
 // uma falha no envio acontece antes de qualquer alteração na conta.
-async function sendLink(targetUser, newEmail) {
+async function sendLink(targetUser: UserRow, newEmail: string) {
   const tokenId = randomUUID();
 
   await email.send({
@@ -48,7 +56,7 @@ async function sendLink(targetUser, newEmail) {
   return tokenId;
 }
 
-async function save(tokenId, userId, newEmail) {
+async function save(tokenId: string, userId: string, newEmail: string) {
   const expiresAt = new Date(Date.now() + EXPIRATION_IN_MILLISECONDS);
 
   await database.transaction(async (client) => {
@@ -60,7 +68,7 @@ async function save(tokenId, userId, newEmail) {
 
   // A chave estrangeira trava a conta ao gravar o link. Travar antes evita um
   // impasse com quem bane ou troca a senha, que trava a conta e depois os links.
-  async function runSelectQuery(client, userId) {
+  async function runSelectQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         SELECT
@@ -75,7 +83,7 @@ async function save(tokenId, userId, newEmail) {
     });
   }
 
-  async function runDeleteQuery(client, userId) {
+  async function runDeleteQuery(client: DatabaseClient, userId: string) {
     await client.query({
       text: `
         DELETE FROM
@@ -87,7 +95,13 @@ async function save(tokenId, userId, newEmail) {
     });
   }
 
-  async function runInsertQuery(client, tokenId, userId, newEmail, expiresAt) {
+  async function runInsertQuery(
+    client: DatabaseClient,
+    tokenId: string,
+    userId: string,
+    newEmail: string,
+    expiresAt: Date,
+  ) {
     await client.query({
       text: `
         INSERT INTO
@@ -100,7 +114,7 @@ async function save(tokenId, userId, newEmail) {
   }
 }
 
-async function confirm(tokenId) {
+async function confirm(tokenId: unknown) {
   assertRecordId(tokenId, INVALID_TOKEN_ERROR);
 
   return translateUniqueViolation(
@@ -118,7 +132,7 @@ async function confirm(tokenId) {
 
   // Trava a conta antes do link, na mesma ordem de quem bane, suspende ou troca a
   // senha: na ordem inversa, um esperaria o outro.
-  async function runSelectQuery(client, tokenId) {
+  async function runSelectQuery(client: DatabaseClient, tokenId: string) {
     await client.query({
       text: `
         SELECT
@@ -135,8 +149,8 @@ async function confirm(tokenId) {
     });
   }
 
-  async function runDeleteQuery(client, tokenId) {
-    const results = await client.query({
+  async function runDeleteQuery(client: DatabaseClient, tokenId: string) {
+    const results = await client.query<EmailChangeToken>({
       text: `
         DELETE FROM
           user_email_change_tokens
@@ -153,10 +167,14 @@ async function confirm(tokenId) {
       throw new NotFoundError(INVALID_TOKEN_ERROR);
     }
 
-    return results.rows[0];
+    return results.rows[0]!;
   }
 
-  async function runUpdateQuery(client, userId, newEmail) {
+  async function runUpdateQuery(
+    client: DatabaseClient,
+    userId: string,
+    newEmail: string,
+  ) {
     await client.query({
       text: `
         UPDATE

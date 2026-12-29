@@ -1,20 +1,38 @@
-import { ForbiddenError, InternalServerError } from "@/infra/errors.js";
-import { adminSections } from "@/configs/admin.js";
+import { ForbiddenError, InternalServerError } from "@/infra/errors.ts";
+import { adminSections } from "@/configs/admin.ts";
 import {
   ADMIN_LEVEL,
   DEFAULT_LEVEL,
   DEFAULT_ROLE_ID,
-} from "@/configs/features.js";
-import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.js";
+  type Feature,
+} from "@/configs/features.ts";
+import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.ts";
+import type { MarkdownQuota } from "@/models/markitdown.ts";
+import type { Session } from "@/models/session.ts";
+import type { StatusSummary } from "@/models/status.ts";
+import type { UsageDetail, UsageSummary } from "@/models/usage.ts";
+import type { User, UserRole } from "@/models/user.ts";
 
-const CHARACTER_FEATURES = [
+// O que as regras leem de uma conta: servem a `User` e a conta que a API devolve
+// às telas. `role` é obrigatório para barrar uma linha crua de `users`, em que as
+// features do perfil de acesso não estão somadas.
+export type PermissionUser = Pick<User, "id" | "features"> & {
+  role: Pick<UserRole, "level" | "can_edit_same_level"> | null;
+  privileged_features?: string[];
+};
+
+const CHARACTER_FEATURES: Feature[] = [
   "create:character",
   "read:character",
   "update:character",
   "delete:character",
 ];
 
-function can(user, feature, resource) {
+function can(
+  user: { id?: string; features: string[] },
+  feature: Feature,
+  resource?: { id?: string; user_id?: string | null },
+): boolean {
   validateUser(user);
   validateFeature(feature);
 
@@ -49,36 +67,39 @@ function can(user, feature, resource) {
 
 // Trocar o e-mail ou a senha de outra conta equivale a poder entrar nela. Só
 // pode quem já tem todas as permissões privilegiadas do alvo.
-function canChangeCredentials(user, target) {
+function canChangeCredentials(user: PermissionUser, target: PermissionUser) {
   return (
     user.id === target.id ||
     findMissingFeatures(user, target.privileged_features ?? []).length === 0
   );
 }
 
-function getLevel(user) {
+function getLevel(user: PermissionUser) {
   return user.role?.level ?? DEFAULT_LEVEL;
 }
 
 // O Administrador geral não tem ninguém acima: por isso alcança outro igual.
-export function outranks(user, level) {
+export function outranks(user: PermissionUser, level: number) {
   const userLevel = getLevel(user);
   return userLevel > level || userLevel === ADMIN_LEVEL;
 }
 
 // Ninguém dá o que não tem. O Administrador geral pode dar todas, mesmo que uma
 // migration esqueça de incluir a feature nova no perfil de acesso dele.
-export function findMissingFeatures(user, names) {
+export function findMissingFeatures(user: PermissionUser, names: string[]) {
   return getLevel(user) === ADMIN_LEVEL
     ? []
     : names.filter((name) => !user.features.includes(name));
 }
 
-export function canManageUser(user, target) {
+export function canManageUser(user: PermissionUser, target: PermissionUser) {
   return user.id === target.id || outranks(user, getLevel(target));
 }
 
-export function canEditUserBasics(user, target) {
+export function canEditUserBasics(
+  user: PermissionUser,
+  target: PermissionUser,
+) {
   return (
     canManageUser(user, target) ||
     (Boolean(user.role?.can_edit_same_level) &&
@@ -87,7 +108,10 @@ export function canEditUserBasics(user, target) {
 }
 
 // Toda conta ativada já recebe o perfil de acesso Usuário: dá-lo não aumenta o acesso.
-export function canGrantRole(user, role) {
+export function canGrantRole(
+  user: PermissionUser,
+  role: Pick<UserRole, "id" | "level" | "features">,
+) {
   return (
     outranks(user, role.level) &&
     (role.id === DEFAULT_ROLE_ID ||
@@ -98,7 +122,11 @@ export function canGrantRole(user, role) {
 const BASIC_FIELDS = ["name", "username", "password", "profile_photo"];
 
 // `fields`: o que muda na conta. Vale para toda alteração de uma conta por outra.
-function assertCanUpdateUser(user, target, fields) {
+function assertCanUpdateUser(
+  user: PermissionUser,
+  target: PermissionUser,
+  fields: string[],
+) {
   if (!canEditUserBasics(user, target)) {
     throw new ForbiddenError({
       message:
@@ -132,7 +160,7 @@ function assertCanUpdateUser(user, target, fields) {
   }
 }
 
-function assertCanGrantFeatures(user, names) {
+function assertCanGrantFeatures(user: PermissionUser, names: string[]) {
   const missingFeatures = findMissingFeatures(user, names);
 
   if (missingFeatures.length) {
@@ -143,27 +171,64 @@ function assertCanGrantFeatures(user, names) {
   }
 }
 
-export function hasAdminAccess(user) {
+export function hasAdminAccess(
+  user?: { privileged_features?: string[] } | null,
+) {
   return Boolean(user?.privileged_features?.length);
 }
 
-export function hasAdminSectionAccess(user, sectionId) {
+export function hasAdminSectionAccess(
+  user: { features: string[] } | null | undefined,
+  sectionId: string,
+) {
   const section = adminSections.find((item) => item.id === sectionId);
   return Boolean(
     section?.requiredFeatures.some((name) => user?.features?.includes(name)),
   );
 }
 
-export function getAvailableAdminSections(user) {
+export function getAvailableAdminSections(
+  user: { features: string[] } | null | undefined,
+) {
   return adminSections.filter((section) =>
     hasAdminSectionAccess(user, section.id),
   );
 }
 
+// O que pode sair pela API: uma feature do catálogo ou um nome só de saída.
+type OutputName =
+  | Feature
+  | "create:login_code"
+  | "create:markdown_ticket"
+  | "create:usage_character"
+  | "create:usage_event"
+  | "read:certificate:calculation"
+  | "read:markdown_quota"
+  | "read:mtg_adventure"
+  | "read:password_reset"
+  | "read:position:options"
+  | "read:real_estate_property:import"
+  | "read:role"
+  | "read:usage_summary"
+  | "update:email_change";
+
+type Resource = Record<string, unknown>;
+
+// Um personagem da lista vem com `summary`; o aberto, com `content`.
+type CharacterOutput = {
+  id: string;
+  name: string;
+  schema_version: number;
+  summary?: object | null;
+  content?: { summary?: object | null };
+  created_at: Date;
+  updated_at: Date;
+};
+
 // Campos devolvidos por nome de leitura (que nem sempre é uma feature do
 // catálogo, como `read:role`), quando não há regra de dono nem objeto
 // aninhado (esses casos ficam explícitos em `filterOutput`).
-const OUTPUT_FIELDS = {
+const OUTPUT_FIELDS: Partial<Record<OutputName, string[]>> = {
   "read:real_estate_property": [
     "id",
     "year",
@@ -361,53 +426,62 @@ const MTG_CARD_FIELDS = [
 const MONTH_FIELDS = ["month", "total"];
 const USAGE_ITEM_FIELDS = ["kind", "slug", "total"];
 
-function pick(resource, fields) {
+function pick(resource: object, fields: string[]): object {
   return Array.isArray(resource)
     ? resource.map((item) => pick(item, fields))
-    : Object.fromEntries(fields.map((field) => [field, resource[field]]));
+    : Object.fromEntries(
+        fields.map((field) => [field, (resource as Resource)[field]]),
+      );
 }
 
 // Cargo e foto só aparecem quando preenchidos.
-function optionalUserFields({ position, profile_photo_url }) {
+function optionalUserFields({ position, profile_photo_url }: Partial<User>) {
   return {
     ...(position && position !== "Não informado" ? { position } : {}),
     ...(profile_photo_url ? { profile_photo_url } : {}),
   };
 }
 
-function filterOutput(user, feature, resource) {
+function filterOutput(
+  user: { id?: string; features: string[] },
+  feature: OutputName,
+  resource: object,
+): object | undefined {
   validateUser(user);
   validateFeature(feature);
   validateResource(resource);
 
-  // Página de uma listagem (`lib/server/find-page.js`).
-  if (Array.isArray(resource.records)) {
+  // Página de uma listagem (`lib/server/find-page.ts`).
+  if ("records" in resource && Array.isArray(resource.records)) {
+    const { summary } = resource as { summary?: object };
+
     return {
       ...pick(resource, PAGE_FIELDS),
-      ...(resource.summary
-        ? { summary: pick(resource.summary, BAN_SUMMARY_FIELDS) }
-        : {}),
+      ...(summary ? { summary: pick(summary, BAN_SUMMARY_FIELDS) } : {}),
       records: filterOutput(user, feature, resource.records),
     };
   }
 
-  if (Object.hasOwn(OUTPUT_FIELDS, feature)) {
-    return pick(resource, OUTPUT_FIELDS[feature]);
+  const outputFields = OUTPUT_FIELDS[feature];
+  if (outputFields) {
+    return pick(resource, outputFields);
   }
 
   if (feature === "read:user") {
+    const userFound = resource as User;
+
     return {
       ...pick(resource, ["id", "username", "name", "created_at", "updated_at"]),
-      ...optionalUserFields(resource),
+      ...optionalUserFields(userFound),
       // A resposta é pública: as permissões só aparecem para o próprio usuário.
-      ...(user.id && user.id === resource.id
-        ? { features: resource.features }
+      ...(user.id && user.id === userFound.id
+        ? { features: userFound.features }
         : {}),
     };
   }
 
   if (feature === "read:user:others") {
-    const filterUser = (userObject) => ({
+    const filterUser = (userObject: User) => ({
       ...pick(userObject, [
         "id",
         "username",
@@ -427,10 +501,10 @@ function filterOutput(user, feature, resource) {
 
     return Array.isArray(resource)
       ? resource.map(filterUser)
-      : filterUser(resource);
+      : filterUser(resource as User);
   }
 
-  if (feature === "read:user:self" && user.id === resource.id) {
+  if (feature === "read:user:self" && user.id === (resource as User).id) {
     return {
       ...pick(resource, [
         "id",
@@ -442,12 +516,12 @@ function filterOutput(user, feature, resource) {
         "created_at",
         "updated_at",
       ]),
-      ...optionalUserFields(resource),
-      privileged_features: resource.privileged_features ?? [],
+      ...optionalUserFields(resource as User),
+      privileged_features: (resource as User).privileged_features ?? [],
     };
   }
 
-  if (feature === "read:session" && user.id === resource.user_id) {
+  if (feature === "read:session" && user.id === (resource as Session).user_id) {
     return pick(resource, [
       "id",
       "user_id",
@@ -458,7 +532,7 @@ function filterOutput(user, feature, resource) {
   }
 
   if (feature === "read:audit") {
-    const filterEvent = (event) =>
+    const filterEvent = (event: object) =>
       pick(
         event,
         "name" in event && "run_on" in event
@@ -472,10 +546,12 @@ function filterOutput(user, feature, resource) {
   }
 
   if (feature === "read:pocket_collection") {
-    if (resource.cards) {
+    const { set, cards } = resource as { set: object; cards?: object[] };
+
+    if (cards) {
       return {
-        set: pick(resource.set, POCKET_SET_FIELDS),
-        cards: pick(resource.cards, POCKET_CARD_FIELDS),
+        set: pick(set, POCKET_SET_FIELDS),
+        cards: pick(cards, POCKET_CARD_FIELDS),
       };
     }
 
@@ -483,7 +559,7 @@ function filterOutput(user, feature, resource) {
   }
 
   if (feature === "read:character") {
-    const filterCharacter = (item) => ({
+    const filterCharacter = (item: CharacterOutput) => ({
       id: item.id,
       name: item.name,
       schema_version: item.schema_version,
@@ -493,44 +569,53 @@ function filterOutput(user, feature, resource) {
       updated_at: item.updated_at,
     });
 
-    return resource.characters
-      ? {
-          characters: resource.characters.map(filterCharacter),
-          limit: resource.limit,
-        }
-      : filterCharacter(resource);
+    const { characters, limit } = resource as {
+      characters?: CharacterOutput[];
+      limit?: number;
+    };
+
+    return characters
+      ? { characters: characters.map(filterCharacter), limit }
+      : filterCharacter(resource as CharacterOutput);
   }
 
   if (feature === "read:mtg_adventure") {
-    return { cards: pick(resource.cards, MTG_CARD_FIELDS) };
+    const { cards } = resource as { cards: object[] };
+
+    return { cards: pick(cards, MTG_CARD_FIELDS) };
   }
 
   if (feature === "create:markdown_ticket") {
+    const { quota } = resource as { quota: MarkdownQuota };
+
     return {
       ...pick(resource, ["ticket", "expires_at", "max_bytes"]),
-      quota: filterOutput(user, "read:markdown_quota", resource.quota),
+      quota: filterOutput(user, "read:markdown_quota", quota),
     };
   }
 
   if (feature === "read:usage") {
-    const filterMonthly = (item) => ({
+    const usage = resource as UsageDetail;
+    const filterMonthly = (item: { by_month: object[] }) => ({
       ...pick(item, ["current_month", "period_total"]),
       by_month: pick(item.by_month, MONTH_FIELDS),
     });
 
     return {
       ...pick(resource, ["period_days", "kind", "slug", "total"]),
-      by_item: pick(resource.by_item, USAGE_ITEM_FIELDS),
-      by_day: pick(resource.by_day, ["day", "total"]),
-      usage_by_month: pick(resource.usage_by_month, MONTH_FIELDS),
-      certificates: filterMonthly(resource.certificates),
-      users: pick(resource.users, ["total", "new_in_period"]),
-      pocket: pick(resource.pocket, ["cards_total", "users_total"]),
-      characters: filterMonthly(resource.characters),
+      by_item: pick(usage.by_item, USAGE_ITEM_FIELDS),
+      by_day: pick(usage.by_day, ["day", "total"]),
+      usage_by_month: pick(usage.usage_by_month, MONTH_FIELDS),
+      certificates: filterMonthly(usage.certificates),
+      users: pick(usage.users, ["total", "new_in_period"]),
+      pocket: pick(usage.pocket, ["cards_total", "users_total"]),
+      characters: filterMonthly(usage.characters),
     };
   }
 
   if (feature === "read:usage_summary") {
+    const { certificates, top_usage } = resource as UsageSummary;
+
     return {
       ...pick(resource, [
         "generated_at",
@@ -539,37 +624,34 @@ function filterOutput(user, feature, resource) {
         "characters_total",
       ]),
       certificates: {
-        current_month: resource.certificates.current_month,
-        by_month: pick(resource.certificates.by_month, MONTH_FIELDS),
+        current_month: certificates.current_month,
+        by_month: pick(certificates.by_month, MONTH_FIELDS),
       },
       top_usage: {
-        period_days: resource.top_usage.period_days,
-        items: pick(resource.top_usage.items, USAGE_ITEM_FIELDS),
+        period_days: top_usage.period_days,
+        items: pick(top_usage.items, USAGE_ITEM_FIELDS),
       },
     };
   }
 
   if (feature === "read:status") {
-    const output = {
-      updated_at: resource.updated_at,
-      dependencies: {
-        database: {
-          max_connections: resource.dependencies.database.max_connections,
-          opened_connections: resource.dependencies.database.opened_connections,
-        },
-      },
+    const { updated_at, dependencies } = resource as StatusSummary;
+    const { version, max_connections, opened_connections } =
+      dependencies.database;
+    const output: StatusSummary = {
+      updated_at,
+      dependencies: { database: { max_connections, opened_connections } },
     };
 
     if (can(user, "read:status:all")) {
-      output.dependencies.database.version =
-        resource.dependencies.database.version;
+      output.dependencies.database.version = version;
     }
 
     return output;
   }
 }
 
-function validateUser(user) {
+function validateUser(user: { features: string[] }) {
   if (!user || !user.features) {
     throw new InternalServerError({
       cause: "É necessário fornecer `user` no model `authorization`.",
@@ -577,7 +659,7 @@ function validateUser(user) {
   }
 }
 
-function validateFeature(feature) {
+function validateFeature(feature: string) {
   if (typeof feature !== "string" || !feature.trim()) {
     throw new InternalServerError({
       cause:
@@ -586,7 +668,7 @@ function validateFeature(feature) {
   }
 }
 
-function validateResource(resource) {
+function validateResource(resource: object) {
   if (!resource) {
     throw new InternalServerError({
       cause: "É necessário fornecer `resource` no model `authorization`.",

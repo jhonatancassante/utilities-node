@@ -1,5 +1,8 @@
 function getOrigin() {
-  if (["test", "development"].includes(process.env.NODE_ENV)) {
+  if (
+    process.env.NODE_ENV === "test" ||
+    process.env.NODE_ENV === "development"
+  ) {
     return "http://localhost:3000";
   }
 
