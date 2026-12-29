@@ -195,6 +195,7 @@ Migrations existentes na branch principal:
 | `1798372800005_remove-feature-management.js`                     | Retira as 4 features da tela de features e a coluna `is_protected`                               |
 | `1798385074678_add-foreign-keys.js`                              | Cria as chaves estrangeiras e os índices que faltavam e limpa o que ficou sem dono               |
 | `1798400360000_add-unique-name-to-positions.js`                  | Impede dois cargos ativos com o mesmo nome; dos repetidos, fica o mais antigo                    |
+| `1798542149216_add-level-to-roles.js`                            | Adiciona aos perfis de acesso o nível e a edição de contas do mesmo nível                        |
 
 A migration `add-unique-indexes` falha, sem alterar nada, se já houver valores repetidos. Antes de aplicá-la em produção, confira se estas consultas não devolvem linhas; se devolverem, corrija ou exclua os registros repetidos:
 
@@ -293,6 +294,8 @@ WHERE
 ```
 
 Aplique em um horário de pouco uso: ela trava várias tabelas ao mesmo tempo, e o banco pode cancelar uma operação feita naquele instante. Se a cancelada for a própria migration, nada é alterado; basta rodar de novo.
+
+A migration `add-level-to-roles` deixa no nível 1 os perfis criados pela tela. **Aplique-a antes de publicar o código que usa os níveis:** sem as colunas dela, esse código não consegue ler as contas, e ninguém entra no site.
 
 O histórico das execuções fica em `pgmigrations`. Toda migration termina com `export const down = false;`: para desfazer algo, crie uma migration nova, em vez de um `down`.
 
