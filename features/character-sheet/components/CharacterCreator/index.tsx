@@ -69,9 +69,10 @@ type ImportedProgression = CharacterState["progression"] & { id: number };
 
 function CharacterCreator() {
   const character = useCharacterDraft();
-  const { draft, actions, validation, characterValid, progressionErrors } =
-    character;
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const { draft, actions, validation, pendingErrors } = character;
+  const characterValid = pendingErrors.length === 0;
+  // Etapa em que o passo a passo abre; vazia com ele fechado.
+  const [wizardStep, setWizardStep] = useState("");
   const [completed, setCompleted] = useState(false);
   const [startLevel, setStartLevel] = useState(1);
   const [levelUpRequest, setLevelUpRequest] = useState<LevelUpRequest | null>(
@@ -148,7 +149,7 @@ function CharacterCreator() {
       actions.reset();
     }
 
-    setWizardOpen(false);
+    setWizardStep("");
   }
 
   function handleFinish() {
@@ -156,7 +157,7 @@ function CharacterCreator() {
 
     actions.finish();
     setCompleted(true);
-    setWizardOpen(false);
+    setWizardStep("");
 
     // Nível inicial maior que 1 (ou níveis extras da idade): abre o fluxo de
     // subir de nível.
@@ -244,7 +245,7 @@ function CharacterCreator() {
     setSavedId(id);
     setSaveState({ status: "idle" });
     setCompleted(true);
-    setWizardOpen(false);
+    setWizardStep("");
     setStartLevel(1);
   }
 
@@ -266,9 +267,9 @@ function CharacterCreator() {
 
   function handleStartCreation() {
     if (character.hasStarted) {
-      setWizardOpen(true);
+      setWizardStep("basics");
     } else {
-      replaceSheet(() => setWizardOpen(true));
+      replaceSheet(() => setWizardStep("basics"));
     }
   }
 
@@ -365,7 +366,7 @@ function CharacterCreator() {
     setImported(null);
     setCompleted(false);
     setStartLevel(1);
-    setWizardOpen(true);
+    setWizardStep("basics");
   }
 
   const saveLabel =
@@ -421,7 +422,7 @@ function CharacterCreator() {
       label: "Editar",
       icon: "fa-pen",
       variant: "primary",
-      onClick: () => setWizardOpen(true),
+      onClick: () => setWizardStep("basics"),
     },
     {
       id: "pdf",
@@ -503,7 +504,7 @@ function CharacterCreator() {
         <section className={styles.notice} aria-label="Ficha neste navegador">
           <p>
             Há uma ficha em andamento guardada neste navegador:{" "}
-            <strong>{localDraft.stored.summary?.name || "sem nome"}</strong>.
+            <strong>{localDraft.stored.draft.name || "sem nome"}</strong>.
           </p>
           <div className={styles.actions}>
             <Button onClick={handleRestoreLocalDraft}>Retomar</Button>
@@ -639,7 +640,7 @@ function CharacterCreator() {
               </p>
             ) : (
               <ul>
-                {[...validation.errors, ...progressionErrors].map((error) => (
+                {pendingErrors.map((error) => (
                   <li key={error}>{error}</li>
                 ))}
               </ul>
@@ -656,6 +657,7 @@ function CharacterCreator() {
           initialLevels={importedProgression?.levels}
           initialClassChoices={importedProgression?.classChoices}
           levelUpRequest={levelUpRequest}
+          onEditDeity={() => setWizardStep("deity")}
           draft={draft}
           creationValidation={validation}
           onSpellSelectionChange={actions.setSpellSelection}
@@ -669,9 +671,10 @@ function CharacterCreator() {
         />
       </div>
 
-      {wizardOpen && (
+      {wizardStep && (
         <CreationWizard
           character={character}
+          initialStepId={wizardStep}
           editing={completed}
           startLevel={startLevel}
           onStartLevelChange={setStartLevel}

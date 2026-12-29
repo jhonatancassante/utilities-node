@@ -36,7 +36,6 @@ import {
 } from "@/features/character-sheet/lib/rules/devotion.ts";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
-import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
 import {
   classes,
   type CharacterClass,
@@ -214,9 +213,7 @@ export function buildCreationView({
   );
   const deityPowerCount = getRequiredGrantedPowerCount({
     deity: selectedDeity,
-    hasTwoPowers: hasTwoGrantedPowers([
-      getDevotionClassId(draft.classId, classes),
-    ]),
+    hasTwoPowers: hasTwoGrantedPowers(validation.devotionClassIds),
     fundamentalist: draft.fundamentalist,
   });
   const deityPowers = selectedDeity

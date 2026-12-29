@@ -8,6 +8,7 @@ import {
   buildCreationView,
   type ProgressionSummary,
 } from "@/features/character-sheet/lib/creation-view.ts";
+import { mergeErrors } from "@/features/character-sheet/lib/creation-steps.ts";
 import { rollAttributeSet } from "@/features/character-sheet/lib/rules/attribute-rolling.ts";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
@@ -57,7 +58,16 @@ function useCharacterDraft() {
     [],
   );
 
-  const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
+  // Em texto: a evolução depende da validação e refaz `classLevels` a cada vez.
+  const classIds = Object.keys(progressionSummary?.classLevels ?? {}).join();
+  const validation = useMemo(
+    () =>
+      validateCharacterCreation(
+        draft,
+        classIds ? classIds.split(",") : undefined,
+      ),
+    [draft, classIds],
+  );
 
   const initialSpellcastingProgress = useMemo(() => {
     if (!SPELLCASTING_CLASS_IDS.includes(draft.classId)) {
@@ -121,11 +131,12 @@ function useCharacterDraft() {
   // A evolução também valida as escolhas de nível 1 (Protótipo do Inventor,
   // perícias do Especialista, caminho do Arcanista etc.).
   const progressionErrors = progressionSummary?.errors ?? [];
-  const characterValid =
-    validation.valid &&
-    initialSpellcastingValidation.valid &&
-    originEquipmentErrors.length === 0 &&
-    progressionErrors.length === 0;
+  const pendingErrors = mergeErrors({
+    className: classes[draft.classId]?.name,
+    errors: [...validation.errors, ...originEquipmentErrors],
+    spellErrors: initialSpellcastingValidation.errors,
+    progressionErrors,
+  });
 
   const pointBuy = validation.pointBuy;
   const availablePoints = pointBuy?.availablePoints ?? 10;
@@ -353,7 +364,7 @@ function useCharacterDraft() {
     validation,
     submitted,
     hasStarted,
-    characterValid,
+    pendingErrors,
     getFieldErrors,
     progressionSummary,
     initialMoney,

@@ -112,6 +112,18 @@ describe("features/character-sheet/lib/rules/inventory-catalog.ts", () => {
       );
     });
 
+    test("Com a arma mágica que a ficha salva já tem", () => {
+      const { id } = inventoryOptions.find(
+        ({ name }) => name === "Espada Baronial",
+      )!;
+
+      expect(
+        getWeaponOptions("Uma arma marcial", id)
+          .filter(({ specific }) => specific)
+          .map((weapon) => weapon.id),
+      ).toEqual([id]);
+    });
+
     test("Com proficiência no rótulo", () => {
       const options = getWeaponOptions("Uma arma simples");
 

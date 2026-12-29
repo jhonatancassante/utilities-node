@@ -653,12 +653,6 @@ function useCharacterProgression({
     onSpellSelectionChange(key, classId, index, value);
   }
 
-  function focusDeityField() {
-    const field = document.getElementById("deity-select");
-    field?.scrollIntoView({ behavior: "smooth", block: "center" });
-    field?.focus({ preventScroll: true });
-  }
-
   function updateSelectedSchools(
     classId: string,
     schoolId: string,
@@ -801,7 +795,6 @@ function useCharacterProgression({
     updatePrototypeItem,
     toggleSpecialistSkill,
     updateSpellSelection,
-    focusDeityField,
     updateSelectedSchools,
     spellcastingClasses,
     devotionClasses,

@@ -75,10 +75,15 @@ export function toArmorOption(armor: Armor) {
   };
 }
 
-// Armas mágicas específicas não são equipamento inicial.
-const startingWeapons = weapons.filter(({ specific }) => !specific);
-
-export function getWeaponOptions(label: string): readonly Weapon[] {
+// Armas mágicas específicas não são equipamento inicial. `savedId`: a que uma
+// ficha salva já tem continua na lista, porque antes era oferecida.
+export function getWeaponOptions(
+  label: string,
+  savedId?: string,
+): readonly Weapon[] {
+  const startingWeapons = weapons.filter(
+    ({ id, specific }) => !specific || id === savedId,
+  );
   const normalized = label.toLocaleLowerCase("pt-BR");
   let proficiency: string | undefined;
   let group: string | undefined;

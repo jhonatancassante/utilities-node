@@ -24,10 +24,11 @@ export type LevelUpRequest = { id: number; count: number };
 
 type CharacterProgressionProps = Parameters<
   typeof useCharacterProgression
->[0] & { levelUpRequest: LevelUpRequest | null };
+>[0] & { levelUpRequest: LevelUpRequest | null; onEditDeity: () => void };
 
 function CharacterProgression({
   levelUpRequest,
+  onEditDeity,
   ...props
 }: CharacterProgressionProps) {
   const progress = useCharacterProgression(props);
@@ -134,7 +135,7 @@ function CharacterProgression({
             + Adicionar próximo nível
           </Button>
 
-          <DevotionNotices progress={progress} />
+          <DevotionNotices progress={progress} onEditDeity={onEditDeity} />
           <PartnersSection progress={progress} defaultOpen={false} />
           <SpellPicker progress={progress} />
           <ProgressionOverview progress={progress} />

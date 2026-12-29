@@ -194,6 +194,19 @@ describe("features/character-sheet/lib/character-file.ts", () => {
       );
     });
 
+    test("Com o nome adulterado, recusa o da ficha e ignora o do resumo", () => {
+      const snapshot = buildCharacterSnapshot(makeState());
+      const inSummary = { ...snapshot, summary: { name: { a: 1 } } };
+      const inDraft = { ...snapshot, draft: { ...snapshot.draft, name: {} } };
+
+      expect(
+        parseCharacterFile(JSON.stringify(inSummary)).snapshot!.draft.name,
+      ).toBe("Jhow");
+      expect(parseCharacterFile(JSON.stringify(inDraft)).errors).toEqual([
+        "Tipo inválido no campo name.",
+      ]);
+    });
+
     test("Com encantos conhecidos e com encanto inexistente", () => {
       const state = makeState();
       state.draft = {

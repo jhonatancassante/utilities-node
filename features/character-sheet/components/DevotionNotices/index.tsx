@@ -9,8 +9,10 @@ import styles from "./index.module.css";
 
 function DevotionNotices({
   progress,
+  onEditDeity,
 }: {
   progress: CharacterProgressionState;
+  onEditDeity: () => void;
 }) {
   const {
     draft,
@@ -19,7 +21,6 @@ function DevotionNotices({
     deityPowers,
     deity,
     classLevels,
-    focusDeityField,
     missingDevotionClasses,
     deityEligibility,
     incompatibleDeityClasses,
@@ -41,7 +42,7 @@ function DevotionNotices({
             exige(m) uma escolha de devoção. Faça essa escolha no campo Devoção
             da criação inicial para manter uma única devoção na ficha.
           </ProgressionNote>
-          <Button className={styles.alignStart} onClick={focusDeityField}>
+          <Button className={styles.alignStart} onClick={onEditDeity}>
             Ir para devoção na criação
           </Button>
         </div>
@@ -58,7 +59,7 @@ function DevotionNotices({
                 .join(", ")}.`}{" "}
             Ajuste a devoção no campo da criação inicial.
           </ProgressionNote>
-          <Button className={styles.alignStart} onClick={focusDeityField}>
+          <Button className={styles.alignStart} onClick={onEditDeity}>
             Ajustar devoção na criação
           </Button>
         </div>

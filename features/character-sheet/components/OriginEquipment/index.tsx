@@ -39,11 +39,12 @@ function WeaponChoiceField({
   originChoices,
   updateOriginChoice,
 }: OriginChoiceProps & { label: string; index: number }) {
-  const options = getWeaponOptions(label);
+  const savedId = originChoices[index]?.weaponId;
+  const options = getWeaponOptions(label, savedId);
   if (!options.length) {
     return null;
   }
-  const selectedId = originChoices[index]?.weaponId || options[0]!.id;
+  const selectedId = savedId || options[0]!.id;
 
   return (
     <PowerChoiceList

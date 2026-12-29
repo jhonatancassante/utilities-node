@@ -27,7 +27,6 @@ import type {
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { hasPartners } from "@/features/character-sheet/lib/rules/partners.ts";
 import {
-  CREATION_STEPS,
   getCreationSteps,
   canAdvanceFrom,
   groupErrorsByStep,
@@ -40,10 +39,7 @@ import styles from "./index.module.css";
 const MONEY_ERROR = "Role os 4d6 do dinheiro inicial para continuar.";
 
 type PartnersStepProps = {
-  // A criação não entrega `progression`: hoje `classLevels` chega sempre vazio.
-  character: CharacterCreation & {
-    progression?: { classLevels?: Record<string, number> };
-  };
+  character: CharacterCreation;
   creationLevel: number;
 };
 
@@ -52,7 +48,7 @@ function PartnersStep({ character, creationLevel }: PartnersStepProps) {
   const shared = {
     draft,
     level: creationLevel,
-    classLevels: character.progression?.classLevels || {},
+    classLevels: progressionSummary?.classLevels,
     onChange: (next: PartnerSelection[]) => actions.set("partners", next),
     onOriginChange: (next: CharacterDraft["originPartners"]) =>
       actions.set("originPartners", next),
@@ -172,6 +168,7 @@ function StepContent({
 
 type CreationWizardProps = {
   character: CharacterCreation;
+  initialStepId: string;
   editing?: boolean;
   startLevel?: number;
   onStartLevelChange: (level: number) => void;
@@ -183,6 +180,7 @@ type CreationWizardProps = {
 // tem pendências; é possível voltar e refazer qualquer etapa já liberada.
 function CreationWizard({
   character,
+  initialStepId,
   editing = false,
   startLevel = 1,
   onStartLevelChange,
@@ -192,7 +190,7 @@ function CreationWizard({
   const { progressionErrors } = character;
   // Pelo id, e não pela posição: quando uma etapa surge ou some, a pessoa
   // continua onde estava.
-  const [stepId, setStepId] = useState(CREATION_STEPS[0]!.id);
+  const [stepId, setStepId] = useState(initialStepId);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const stepperRef = useRef<HTMLOListElement>(null);
   const dialogRef = useRef<HTMLElement>(null);

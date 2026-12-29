@@ -2,6 +2,7 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import StatusMessage from "@/components/StatusMessage";
 import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.ts";
 import {
   spellsByName as spells,
   toSpellChoiceOptions,
@@ -67,6 +68,10 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
             let initialSpellProgress: SpellcastingProgress | null = null;
             let spellProgressError = "";
             const selectedSchools = selectedSchoolsByClass[classId] || [];
+            const spellRules = spellcastingRules[classId];
+            // Algumas variantes têm as escolas fixas pela classe.
+            const choosesSchools =
+              !!spellRules?.allowedSchools && !spellRules.fixedSchools;
 
             try {
               spellProgress = getSpellcastingProgress({
@@ -99,14 +104,13 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
                         ? "Escolha três escolas para esta nova classe."
                         : "Defina as escolas e as magias iniciais na criação da ficha."}
                   </ProgressionNote>
-                  {classStartedDuringProgression &&
-                    ["bard", "druid"].includes(classId) && (
-                      <SchoolSelection
-                        classId={classId}
-                        selectedSchools={selectedSchools}
-                        onChange={updateSelectedSchools}
-                      />
-                    )}
+                  {classStartedDuringProgression && choosesSchools && (
+                    <SchoolSelection
+                      classId={classId}
+                      selectedSchools={selectedSchools}
+                      onChange={updateSelectedSchools}
+                    />
+                  )}
                   {spellProgressError && (
                     <StatusMessage type="inline-error">
                       {spellProgressError}
@@ -158,14 +162,13 @@ function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
                 <ProgressionNote>
                   {additionalManualSpellCount} nova(s) magia(s) conhecida(s)
                 </ProgressionNote>
-                {classStartedDuringProgression &&
-                  ["bard", "druid"].includes(classId) && (
-                    <SchoolSelection
-                      classId={classId}
-                      selectedSchools={selectedSchools}
-                      onChange={updateSelectedSchools}
-                    />
-                  )}
+                {classStartedDuringProgression && choosesSchools && (
+                  <SchoolSelection
+                    classId={classId}
+                    selectedSchools={selectedSchools}
+                    onChange={updateSelectedSchools}
+                  />
+                )}
                 {additionalManualSpellCount > 0 && (
                   <div className={styles.spellGrid}>
                     {Array.from(
