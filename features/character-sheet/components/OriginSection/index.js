@@ -1,4 +1,3 @@
-import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -52,6 +51,8 @@ function OriginSection({ character, startLevel = 1 }) {
     originAllowed && (
       <SheetSection
         title="Benefícios da origem"
+        error={getFieldErrors("originBenefits").join(" ")}
+        errorId="origin-benefits-error"
         description={
           maxBenefits === 1
             ? "Escolha um benefício entre as opções concedidas pela origem (adolescente)."
@@ -167,12 +168,6 @@ function OriginSection({ character, startLevel = 1 }) {
                     actions.changeArray("originPowers", id, action)
                   }
                 />
-                <FieldError id="origin-powers-error">
-                  {getFieldErrors(
-                    "poder(es) selecionado(s) mais de uma vez",
-                    "não escolha o mesmo poder",
-                  ).join(" ")}
-                </FieldError>
               </div>
             </SheetFieldGrid>
 
@@ -221,14 +216,6 @@ function OriginSection({ character, startLevel = 1 }) {
             )}
           </>
         )}
-        <FieldError id="origin-benefits-error">
-          {getFieldErrors(
-            "benefícios da origem",
-            "escolha exatamente dois benefícios",
-            "amnésico",
-            "poder(es) selecionado(s) mais de uma vez",
-          ).join(" ")}
-        </FieldError>
       </SheetSection>
     )
   );

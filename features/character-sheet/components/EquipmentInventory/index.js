@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
+import FieldError from "@/components/FieldError";
 import NumberField from "@/components/NumberField";
 import TextField from "@/components/TextField";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
@@ -196,7 +197,7 @@ function EquipmentInventory({
   );
   const originResolution = useMemo(() => {
     if (!originId) {
-      return { valid: true, errors: [] };
+      return { errors: [] };
     }
 
     const choices = {};
@@ -388,7 +389,7 @@ function EquipmentInventory({
     setCustomSpaces("");
   }
 
-  const handsError = getFieldErrors("mãos; o limite").join(" ");
+  const handsError = getFieldErrors("hands").join(" ");
 
   return (
     <div className={styles.inventory}>
@@ -406,7 +407,7 @@ function EquipmentInventory({
         originEntries={originEntries}
         originChoices={originChoices}
         updateOriginChoice={updateOriginChoice}
-        originResolution={originResolution}
+        error={getFieldErrors("originEquipment").join(" ")}
         onOriginMoneyChange={onOriginMoneyChange}
         originMoneyBonus={originMoneyBonus}
         trainedSkillIds={trainedSkillIds}
@@ -457,7 +458,12 @@ function EquipmentInventory({
         </div>
       </div>
       {equipment.items.length ? (
-        <ul className={styles.itemList}>
+        <ul
+          className={styles.itemList}
+          aria-describedby={
+            getFieldErrors("inventory").length ? "inventory-error" : undefined
+          }
+        >
           {equipment.items.map((item, index) => (
             <InventoryRow
               key={item.type + ":" + item.id + ":" + index}
@@ -495,10 +501,17 @@ function EquipmentInventory({
       ) : (
         <InventoryNote>Nenhum item adicional no inventário.</InventoryNote>
       )}
+      <FieldError id="inventory-error">
+        {getFieldErrors("inventory").join(" ")}
+      </FieldError>
       <EquippedGear
         equipment={equipment}
         onChange={updateEquipment}
-        shieldError={equipment.shieldId ? handsError : ""}
+        armorError={getFieldErrors("armor").join(" ")}
+        shieldError={[
+          ...getFieldErrors("shield"),
+          ...(equipment.shieldId ? getFieldErrors("hands") : []),
+        ].join(" ")}
       />
       <NumberField
         label="Moedas carregadas (cada 1.000 ocupam 1 espaço)"
@@ -534,12 +547,9 @@ function EquipmentInventory({
               Sobrecarregado: −5 nas perícias afetadas e −3 m de deslocamento.
             </span>
           )}
-          {summary.cannotCarry && (
-            <span>
-              Carga acima do dobro da capacidade. Remova itens para validar a
-              ficha.
-            </span>
-          )}
+          <FieldError id="equipment-load-error">
+            {getFieldErrors("load").join(" ")}
+          </FieldError>
         </div>
       )}
     </div>

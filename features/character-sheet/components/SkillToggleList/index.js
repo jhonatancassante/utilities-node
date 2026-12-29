@@ -1,6 +1,9 @@
 import CraftPicker from "@/features/character-sheet/components/CraftPicker";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
-import { toCraftList } from "@/features/character-sheet/lib/rules/craft.js";
+import {
+  getCraftErrorIndex,
+  toCraftList,
+} from "@/features/character-sheet/lib/rules/craft.js";
 
 // Lista de perícias com o botão "?" de usos e o Ofício em múltiplas escolhas:
 // ao ativar "Ofício" aparece a lista de especializações e, depois de escolher,
@@ -52,7 +55,11 @@ function SkillToggleList({
           next[index] = id;
           writeValues(next);
         }}
-        error={index === 0 ? getFieldErrors("treinamento em ofício")[0] : ""}
+        error={
+          index === getCraftErrorIndex(values, count)
+            ? getFieldErrors("craft-" + source)[0]
+            : ""
+        }
         errorId={"craft-" + source + "-error"}
       />
     ),

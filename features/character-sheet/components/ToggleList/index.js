@@ -3,6 +3,7 @@
 import { Fragment, useId, useState } from "react";
 
 import CheckboxField from "@/components/CheckboxField";
+import FieldError from "@/components/FieldError";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
 import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.js";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
@@ -36,6 +37,8 @@ function ToggleList({
   skillInfo = false,
   powerInfo = false,
   craft,
+  error,
+  errorId,
 }) {
   const [infoSkillId, setInfoSkillId] = useState(null);
   const { enabledSources } = useSourceFilter();
@@ -70,171 +73,180 @@ function ToggleList({
   );
 
   return (
-    <div className={styles.optionGrid}>
-      {limitReached && (
-        <p className={styles.limit} id={limitId}>
-          Você já fez todas as escolhas. Desmarque uma para trocar.
-        </p>
-      )}
-      {visibleOptions.map((option) => {
-        const selectedCount = selectedCounts.get(option.id) || 0;
-        const isSelected = selectedCount > 0;
-        const unavailable = disabledIds.includes(option.id) && !isSelected;
-        const hasMissingRequirements =
-          (option.missingRequirements || []).length > 0;
-        const blocked = Boolean(option.disabledReason);
-        const cannotAdd =
-          blocked ||
-          option.disabled ||
-          unavailable ||
-          hasMissingRequirements ||
-          limitReached;
-        const disabled =
-          (blocked && !isSelected) ||
-          (option.disabled && !isSelected) ||
-          unavailable ||
-          (!isSelected && (limitReached || hasMissingRequirements));
-        const reason = getUnavailableReason(
-          option,
-          unavailable || (option.disabled && !isSelected),
-        );
-        const describedBy = reason
-          ? `${listId}-${option.id}`
-          : limitReached
-            ? limitId
-            : undefined;
+    <>
+      <div
+        className={styles.optionGrid}
+        role="group"
+        aria-label={name}
+        aria-describedby={error ? errorId : undefined}
+      >
+        {limitReached && (
+          <p className={styles.limit} id={limitId}>
+            Você já fez todas as escolhas. Desmarque uma para trocar.
+          </p>
+        )}
+        {visibleOptions.map((option) => {
+          const selectedCount = selectedCounts.get(option.id) || 0;
+          const isSelected = selectedCount > 0;
+          const unavailable = disabledIds.includes(option.id) && !isSelected;
+          const hasMissingRequirements =
+            (option.missingRequirements || []).length > 0;
+          const blocked = Boolean(option.disabledReason);
+          const cannotAdd =
+            blocked ||
+            option.disabled ||
+            unavailable ||
+            hasMissingRequirements ||
+            limitReached;
+          const disabled =
+            (blocked && !isSelected) ||
+            (option.disabled && !isSelected) ||
+            unavailable ||
+            (!isSelected && (limitReached || hasMissingRequirements));
+          const reason = getUnavailableReason(
+            option,
+            unavailable || (option.disabled && !isSelected),
+          );
+          const describedBy = reason
+            ? `${listId}-${option.id}`
+            : limitReached
+              ? limitId
+              : undefined;
 
-        if (option.repeatable) {
+          if (option.repeatable) {
+            return withReason(
+              option,
+              reason,
+              <div
+                className={
+                  styles.repeatableOption +
+                  (isSelected ? " " + styles.switchSelected : "") +
+                  (disabled ? " " + styles.disabled : "")
+                }
+              >
+                <span>{option.name}</span>
+                <div className={styles.repeatableControls}>
+                  <button
+                    type="button"
+                    className={styles.repeatableButton}
+                    disabled={!isSelected}
+                    onClick={() => onToggle(option.id, "remove")}
+                    aria-label={"Remover uma escolha de " + option.name}
+                  >
+                    −
+                  </button>
+                  <strong aria-live="polite">{selectedCount}</strong>
+                  <button
+                    type="button"
+                    className={styles.repeatableButton}
+                    disabled={cannotAdd}
+                    onClick={() => onToggle(option.id, "add")}
+                    aria-label={"Adicionar uma escolha de " + option.name}
+                    aria-describedby={describedBy}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>,
+            );
+          }
+
+          if (craft && option.id === "craft") {
+            const fieldFor = (checked, onChange, key, blocked = false) => (
+              <div className={styles.withInfo} key={key}>
+                <CheckboxField
+                  checked={checked}
+                  disabled={
+                    !checked && (blocked || limitReached || unavailable)
+                  }
+                  onChange={onChange}
+                  aria-label={option.name}
+                  aria-describedby={describedBy}
+                >
+                  {option.name}
+                </CheckboxField>
+                {skillInfo && (
+                  <SkillInfoButton
+                    label={option.name}
+                    onClick={() => setInfoSkillId(option.id)}
+                  />
+                )}
+              </div>
+            );
+            const allChosen = Array.from(
+              { length: selectedCount },
+              (_, index) => craft.values[index],
+            ).every(Boolean);
+
+            return (
+              <Fragment key={option.id}>
+                {Array.from({ length: selectedCount }, (_, index) => (
+                  <div className={styles.craftEntry} key={index}>
+                    {fieldFor(true, () => craft.onRemove(index), index)}
+                    {craft.renderPicker(index)}
+                  </div>
+                ))}
+                {(selectedCount === 0 || (craft.multiple && allChosen)) &&
+                  withReason(
+                    option,
+                    reason,
+                    fieldFor(false, craft.onAdd, "add", limitReached),
+                  )}
+              </Fragment>
+            );
+          }
+
+          const field = (
+            <CheckboxField
+              checked={isSelected}
+              disabled={disabled}
+              onChange={() => onToggle(option.id)}
+              aria-label={option.name}
+              aria-describedby={describedBy}
+            >
+              {option.name}
+              {powerInfo && <SourceBadge source={option.source} />}
+            </CheckboxField>
+          );
+
+          if (!skillInfo && !powerInfo) {
+            return withReason(option, reason, field);
+          }
+
           return withReason(
             option,
             reason,
-            <div
-              className={
-                styles.repeatableOption +
-                (isSelected ? " " + styles.switchSelected : "") +
-                (disabled ? " " + styles.disabled : "")
-              }
-            >
-              <span>{option.name}</span>
-              <div className={styles.repeatableControls}>
-                <button
-                  type="button"
-                  className={styles.repeatableButton}
-                  disabled={!isSelected}
-                  onClick={() => onToggle(option.id, "remove")}
-                  aria-label={"Remover uma escolha de " + option.name}
-                >
-                  −
-                </button>
-                <strong aria-live="polite">{selectedCount}</strong>
-                <button
-                  type="button"
-                  className={styles.repeatableButton}
-                  disabled={cannotAdd}
-                  onClick={() => onToggle(option.id, "add")}
-                  aria-label={"Adicionar uma escolha de " + option.name}
-                  aria-describedby={describedBy}
-                >
-                  +
-                </button>
-              </div>
+            <div className={styles.withInfo}>
+              {field}
+              <SkillInfoButton
+                label={option.name}
+                verb={powerInfo ? "Ver descrição de" : "Ver usos de"}
+                onClick={() => setInfoSkillId(option.id)}
+              />
             </div>,
           );
-        }
-
-        if (craft && option.id === "craft") {
-          const fieldFor = (checked, onChange, key, blocked = false) => (
-            <div className={styles.withInfo} key={key}>
-              <CheckboxField
-                checked={checked}
-                disabled={!checked && (blocked || limitReached || unavailable)}
-                onChange={onChange}
-                aria-label={option.name}
-                aria-describedby={describedBy}
-              >
-                {option.name}
-              </CheckboxField>
-              {skillInfo && (
-                <SkillInfoButton
-                  label={option.name}
-                  onClick={() => setInfoSkillId(option.id)}
-                />
-              )}
-            </div>
-          );
-          const allChosen = Array.from(
-            { length: selectedCount },
-            (_, index) => craft.values[index],
-          ).every(Boolean);
-
-          return (
-            <Fragment key={option.id}>
-              {Array.from({ length: selectedCount }, (_, index) => (
-                <div className={styles.craftEntry} key={index}>
-                  {fieldFor(true, () => craft.onRemove(index), index)}
-                  {craft.renderPicker(index)}
-                </div>
-              ))}
-              {(selectedCount === 0 || (craft.multiple && allChosen)) &&
-                withReason(
-                  option,
-                  reason,
-                  fieldFor(false, craft.onAdd, "add", limitReached),
-                )}
-            </Fragment>
-          );
-        }
-
-        const field = (
-          <CheckboxField
-            checked={isSelected}
-            disabled={disabled}
-            onChange={() => onToggle(option.id)}
-            aria-label={option.name}
-            aria-describedby={describedBy}
-          >
-            {option.name}
-            {powerInfo && <SourceBadge source={option.source} />}
-          </CheckboxField>
-        );
-
-        if (!skillInfo && !powerInfo) {
-          return withReason(option, reason, field);
-        }
-
-        return withReason(
-          option,
-          reason,
-          <div className={styles.withInfo}>
-            {field}
-            <SkillInfoButton
-              label={option.name}
-              verb={powerInfo ? "Ver descrição de" : "Ver usos de"}
-              onClick={() => setInfoSkillId(option.id)}
-            />
-          </div>,
-        );
-      })}
-      {visibleOptions.length === 0 && (
-        <p className={styles.muted}>Não há opções disponíveis.</p>
-      )}
-      <span className={styles.srOnly}>{name}</span>
-      {infoSkillId && powerInfo && (
-        <PowerInfoModal
-          powerId={infoSkillId}
-          description={
-            options.find((option) => option.id === infoSkillId)?.description
-          }
-          onClose={() => setInfoSkillId(null)}
-        />
-      )}
-      {infoSkillId && !powerInfo && (
-        <SkillUsesModal
-          skillId={infoSkillId}
-          onClose={() => setInfoSkillId(null)}
-        />
-      )}
-    </div>
+        })}
+        {visibleOptions.length === 0 && (
+          <p className={styles.muted}>Não há opções disponíveis.</p>
+        )}
+        {infoSkillId && powerInfo && (
+          <PowerInfoModal
+            powerId={infoSkillId}
+            description={
+              options.find((option) => option.id === infoSkillId)?.description
+            }
+            onClose={() => setInfoSkillId(null)}
+          />
+        )}
+        {infoSkillId && !powerInfo && (
+          <SkillUsesModal
+            skillId={infoSkillId}
+            onClose={() => setInfoSkillId(null)}
+          />
+        )}
+      </div>
+      <FieldError id={errorId}>{error}</FieldError>
+    </>
   );
 }
 

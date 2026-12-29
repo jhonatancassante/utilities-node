@@ -13,6 +13,13 @@ O motor utiliza como referência o livro básico Tormenta20 — Edição Jogo do
 
 Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de arquivos da própria pasta.
 
+## Passo a passo da criação
+
+- `lib/creation-steps.js` lista as etapas e os campos (`fields`) que cada uma mostra. Etapa sem nada a escolher some do passo a passo: origem (raça ou idade sem origem) e escolhas da raça.
+- Toda validação devolve as pendências com o campo que as causou (`{ field, message }`, com `createIssues` em `lib/rules/issues.js`). É o campo, e não o texto, que decide a etapa e onde o erro aparece. O mesmo texto fica no resumo da etapa e junto do campo.
+- **Pendência nova:** use `report("campo", "mensagem")`, inclua o campo em `CREATION_STEPS` e mostre o erro na tela com `getFieldErrors("campo")`. Campo que não está em nenhuma etapa só aparece na revisão; o teste `creation-steps.test.js` falha se sobrar algum.
+- O caminho e a linhagem do arcanista, as escolas de magia, o protótipo e o melhor amigo são escolhidos junto com a classe. `withCreationFeatureChoices` leva essas escolhas ao 1º nível da evolução.
+
 ## Exportar, importar, PDF e personagens salvos
 
 - `lib/character-file.js`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida e id inexistente. É o mesmo conteúdo guardado no banco.

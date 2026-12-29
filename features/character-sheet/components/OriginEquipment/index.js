@@ -3,7 +3,6 @@ import HelpToggle from "@/components/HelpToggle";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
-import WarningList from "@/components/WarningList";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
 import {
   getWeaponOptions,
@@ -47,13 +46,17 @@ function OriginEquipment({
   originEntries,
   originChoices,
   updateOriginChoice,
-  originResolution,
+  error,
   onOriginMoneyChange,
   originMoneyBonus,
   trainedSkillIds,
 }) {
   return (
-    <InventorySection title="Equipamento inicial da origem">
+    <InventorySection
+      title="Equipamento inicial da origem"
+      error={error}
+      errorId="origin-equipment-error"
+    >
       {originEntries.map((entry, index) => {
         const weaponOptions = getWeaponOptions(entry.item || "");
         const choice = originChoices[index] || {};
@@ -237,10 +240,6 @@ function OriginEquipment({
           </div>
         );
       })}
-      <WarningList
-        title="Escolhas de equipamento da origem precisam de ajustes"
-        items={originResolution.errors}
-      />
       <div>
         <HelpToggle>
           <p>

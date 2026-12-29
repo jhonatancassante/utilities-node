@@ -1,4 +1,3 @@
-import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import SheetSection, {
@@ -106,6 +105,8 @@ function RegionalOriginSection({ character, startLevel = 1 }) {
   return (
     <SheetSection
       title="Benefício da origem regional"
+      error={getFieldErrors("originBenefits").join(" ")}
+      errorId="origin-benefits-error"
       description={`${selectedOrigin.regions.length ? `${selectedOrigin.regions.join(", ")} · ` : ""}${getSourceName(selectedOrigin.source)}, p. ${selectedOrigin.sourcePage}`}
     >
       <SheetHelper>{benefit?.description}</SheetHelper>
@@ -367,34 +368,6 @@ function RegionalOriginSection({ character, startLevel = 1 }) {
           </>
         )}
       </SheetFieldGrid>
-
-      <FieldError id="origin-benefits-error">
-        {getFieldErrors(
-          "origem regional",
-          "perícia substituta",
-          "perícia(s) selecionada(s) mais de uma vez",
-          "poder(es) selecionado(s) mais de uma vez",
-          "atributo que recebe",
-          "poder geral do cosmopolita",
-          "poder de combate ou da tormenta",
-          "apenas um poder",
-          "poder da sua classe",
-          "classe diferente da sua",
-          "habilidade de 1º nível",
-          "magia de 1º círculo",
-          "magia arcana",
-          "tatuagem",
-          "perícia (exceto Luta ou Pontaria)",
-          "poder de Música",
-          "atributo-chave",
-          "habilidade ou uma tecnologia",
-          "mágico ou mundano",
-          "pré-requisitos",
-          "só pode ser trocada",
-          "perícia de classe",
-          "exige escolhas extras",
-        ).join(" ")}
-      </FieldError>
     </SheetSection>
   );
 }

@@ -33,9 +33,15 @@ import styles from "./index.module.css";
 const MONEY_ERROR = "Role os 4d6 do dinheiro inicial para continuar.";
 
 function PartnersStep({ character, creationLevel }) {
-  const { draft, actions } = character;
-  const classLevels = character.progression?.classLevels || {};
-  const level = creationLevel;
+  const { draft, actions, getFieldErrors } = character;
+  const shared = {
+    draft,
+    level: creationLevel,
+    classLevels: character.progression?.classLevels || {},
+    onChange: (next) => actions.set("partners", next),
+    onOriginChange: (next) => actions.set("originPartners", next),
+    errors: getFieldErrors("partners"),
+  };
 
   return (
     <>
@@ -43,27 +49,13 @@ function PartnersStep({ character, creationLevel }) {
         title="Parceiros"
         description="Aliados que auxiliam o personagem com bônus (Tormenta20, p. 260). Passo opcional: dá para pular e voltar depois."
       >
-        <PartnerPicker
-          draft={draft}
-          level={level}
-          kind="partner"
-          classLevels={classLevels}
-          onChange={(next) => actions.set("partners", next)}
-          onOriginChange={(next) => actions.set("originPartners", next)}
-        />
+        <PartnerPicker {...shared} kind="partner" />
       </SheetSection>
       <SheetSection
         title="Montaria"
         description="Montarias são parceiros e contam no limite. Os bônus só entram na ficha enquanto estiver montado."
       >
-        <PartnerPicker
-          draft={draft}
-          level={level}
-          kind="mount"
-          classLevels={classLevels}
-          onChange={(next) => actions.set("partners", next)}
-          onOriginChange={(next) => actions.set("originPartners", next)}
-        />
+        <PartnerPicker {...shared} kind="mount" />
       </SheetSection>
     </>
   );
@@ -75,6 +67,7 @@ function StepContent({
   startLevel,
   creationLevel,
   editing,
+  moneyError,
   onStartLevelChange,
 }) {
   switch (stepId) {
@@ -133,6 +126,7 @@ function StepContent({
           character={character}
           level={creationLevel}
           editing={editing}
+          moneyError={moneyError}
         />
       );
     case "partners":
@@ -326,6 +320,9 @@ function CreationWizard({
             character={character}
             startLevel={startLevel}
             creationLevel={creationLevel}
+            moneyError={
+              needsMoneyRoll && character.hasStarted ? MONEY_ERROR : ""
+            }
             editing={editing}
             onStartLevelChange={editing ? undefined : onStartLevelChange}
           />

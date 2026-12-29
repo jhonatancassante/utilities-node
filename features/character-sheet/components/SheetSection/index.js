@@ -1,13 +1,25 @@
+import FieldError from "@/components/FieldError";
+
 import styles from "./index.module.css";
 
 // Primitivos visuais das seções numeradas da ficha. Ficam juntos porque o CSS
 // de uma peça depende da outra (o texto de apoio dentro de uma subseção, por
 // exemplo, tem margem própria).
 
-// Seção numerada ("01 Identidade") com título, descrição e conteúdo.
-function SheetSection({ step, title, description, children }) {
+// Bloco de campos com erro: o leitor de tela anuncia o motivo ao entrar nele.
+export const getErrorProps = (label, error, errorId) =>
+  error
+    ? { role: "group", "aria-label": label, "aria-describedby": errorId }
+    : {};
+
+// Seção numerada ("01 Identidade") com título, descrição e conteúdo. O `error`
+// aparece no fim, para o que não pertence a um campo só.
+function SheetSection({ step, title, description, error, errorId, children }) {
   return (
-    <section className={styles.section}>
+    <section
+      className={styles.section}
+      {...getErrorProps(title, error, errorId)}
+    >
       <div className={styles.sectionTitle}>
         {step && <span className={styles.step}>{step}</span>}
         <div>
@@ -16,14 +28,30 @@ function SheetSection({ step, title, description, children }) {
         </div>
       </div>
       {children}
+      <FieldError id={errorId}>{error}</FieldError>
     </section>
   );
 }
 
 // Bloco separado por uma linha dentro de uma seção. O título (h3) vai como
-// filho, junto com o texto de apoio e os campos.
-export function SheetSubSection({ as: Tag = "div", children }) {
-  return <Tag className={styles.subsection}>{children}</Tag>;
+// filho, junto com o texto de apoio e os campos. Com `error`, passe também o
+// `label`, que dá nome ao bloco no leitor de tela.
+export function SheetSubSection({
+  as: Tag = "div",
+  label,
+  error,
+  errorId,
+  children,
+}) {
+  return (
+    <Tag
+      className={styles.subsection}
+      {...getErrorProps(label, error, errorId)}
+    >
+      {children}
+      <FieldError id={errorId}>{error}</FieldError>
+    </Tag>
+  );
 }
 
 // Texto de apoio em tom secundário.

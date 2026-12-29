@@ -1,4 +1,3 @@
-import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import CraftPicker from "@/features/character-sheet/components/CraftPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -27,7 +26,11 @@ import {
 
 function SubSectionOpenRace({ slots, assignments, onChange, error }) {
   return (
-    <SheetSubSection>
+    <SheetSubSection
+      label="Modificadores raciais abertos"
+      error={error}
+      errorId="open-race-error"
+    >
       <h3>Modificadores raciais abertos</h3>
       <SheetHelper>
         Aplique cada modificador de atributo da raça no atributo que quiser, no
@@ -57,7 +60,6 @@ function SubSectionOpenRace({ slots, assignments, onChange, error }) {
           </SelectField>
         ))}
       </SheetFieldGrid>
-      <FieldError id="open-race-error">{error}</FieldError>
     </SheetSubSection>
   );
 }
@@ -87,6 +89,14 @@ function RaceSection({ character }) {
   const openSlots = draft.openRaces
     ? getRaceModifierSlots(draft.raceId, draft.raceSelections)
     : [];
+  // Sem bônus flexíveis nem vagas abertas, o modificador depende de uma escolha
+  // da raça (a linhagem do suraggel).
+  const raceChoicesError = getFieldErrors(
+    "raceChoices",
+    ...(flexibleRace?.flexibleBonuses || openSlots.length > 0
+      ? []
+      : ["raceAttributes"]),
+  ).join(" ");
   const openAssignments = openSlots.map(
     (_, index) => draft.openRaceAttributes?.[index] || "",
   );
@@ -103,7 +113,7 @@ function RaceSection({ character }) {
             next[index] = attribute;
             actions.set("openRaceAttributes", next);
           }}
-          error={getFieldErrors("modificadores raciais abertos").join(" ")}
+          error={getFieldErrors("raceAttributes").join(" ")}
         />
       )}
 
@@ -117,6 +127,8 @@ function RaceSection({ character }) {
           </SheetHelper>
           <ToggleList
             name="Atributos flexíveis"
+            error={getFieldErrors("raceAttributes").join(" ")}
+            errorId="flexible-attributes-error"
             options={flexibleRace.flexibleBonuses.allowedAttributes.map(
               (id) => ({ id, name: ATTRIBUTE_LABELS[id] }),
             )}
@@ -124,14 +136,15 @@ function RaceSection({ character }) {
             maxSelection={flexibleRace.flexibleBonuses.count}
             onToggle={(id) => actions.changeArray("flexibleAttributes", id)}
           />
-          <FieldError id="flexible-attributes-error">
-            {getFieldErrors("bônus racial", "atributos escolhidos").join(" ")}
-          </FieldError>
         </SheetSubSection>
       )}
 
       {draft.raceId === "human" && (
-        <SheetSubSection>
+        <SheetSubSection
+          label="Versátil"
+          error={getFieldErrors("versatility").join(" ")}
+          errorId="versatility-error"
+        >
           <h3>Versátil</h3>
           <SheetHelper>
             Escolha duas perícias ou uma perícia e um poder geral.
@@ -159,7 +172,11 @@ function RaceSection({ character }) {
       )}
 
       {draft.raceId === "lefou" && (
-        <SheetSubSection>
+        <SheetSubSection
+          label="Deformidade"
+          error={getFieldErrors("deformity").join(" ")}
+          errorId="deformity-error"
+        >
           <h3>Deformidade</h3>
           <SheetHelper>
             Escolha duas perícias ou troque um bônus por um poder da Tormenta.
@@ -195,6 +212,8 @@ function RaceSection({ character }) {
           <CraftPicker
             character={character}
             blockUsed={false}
+            error={getFieldErrors("vanguardCraft").join(" ")}
+            errorId="kliren-craft-specialization-error"
             label="Especialização de Ofício"
             value={draft.raceSelections.vanguardCraftSpecialization || ""}
             onChange={(id) =>
@@ -205,11 +224,6 @@ function RaceSection({ character }) {
               )
             }
           />
-          <FieldError id="kliren-craft-specialization-error">
-            {getFieldErrors("especialização de ofício para vanguardista").join(
-              " ",
-            )}
-          </FieldError>
         </SheetSubSection>
       )}
 
@@ -225,6 +239,8 @@ function RaceSection({ character }) {
             source="racialSkills"
 
             name="Perícias adicionais da raça"
+            error={getFieldErrors("racialSkills").join(" ")}
+            errorId="racial-skills-error"
             options={
               selectedRace.traits.bonusTrainedSkillOptions
                 ? skillOptions.filter(({ id }) =>
@@ -237,17 +253,15 @@ function RaceSection({ character }) {
             maxSelection={racialSkillCount}
             onToggle={(id) => actions.changeArray("racialSkills", id)}
           />
-          <FieldError id="racial-skills-error">
-            {getFieldErrors(
-              "perícia(s) adicional(is) concedida(s)",
-              "perícias raciais",
-            ).join(" ")}
-          </FieldError>
         </SheetSubSection>
       )}
 
-      {raceChoiceFields.length > 0 && (
-        <SheetSubSection>
+      {(raceChoiceFields.length > 0 || raceChoicesError) && (
+        <SheetSubSection
+          label="Escolhas raciais"
+          error={raceChoicesError}
+          errorId="race-choices-error"
+        >
           <h3>Escolhas raciais</h3>
           <SheetFieldGrid>
             {raceChoiceFields.map(([choiceId, values]) => (
@@ -259,22 +273,9 @@ function RaceSection({ character }) {
               />
             ))}
           </SheetFieldGrid>
+          <SuraggelHeritageFields character={character} />
         </SheetSubSection>
       )}
-      <SuraggelHeritageFields character={character} />
-      <FieldError id="race-choices-error">
-        {getFieldErrors(
-          "memória póstuma",
-          "tatuagem mística",
-          "poder geral válido",
-          "habilidade racial",
-          "perícias escolhidas",
-          "magias escolhidas",
-          "ao trocar uma perícia",
-          "poder(es) selecionado(s) mais de uma vez",
-          "herança",
-        ).join(" ")}
-      </FieldError>
     </>
   );
 }

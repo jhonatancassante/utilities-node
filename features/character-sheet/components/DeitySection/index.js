@@ -3,7 +3,6 @@
 import { useState } from "react";
 
 import CheckboxField from "@/components/CheckboxField";
-import FieldError from "@/components/FieldError";
 import SelectField from "@/components/SelectField";
 import MinorGodFields from "@/features/character-sheet/components/MinorGodFields";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -112,9 +111,7 @@ function DeitySection({ character }) {
         label="Divindade"
         name="Divindade"
         errorId="deity-error"
-        error={getFieldErrors("divindade", "devoção", "paladino deve").join(
-          " ",
-        )}
+        error={getFieldErrors("deity").join(" ")}
         options={deityOptions}
         selected={draft.deityId}
         onChange={(deityId) => actions.changeDeity(deityId)}
@@ -197,6 +194,8 @@ function DeitySection({ character }) {
             </SheetHelper>
             <SelectField
               label="Energia canalizada"
+              errorId="pantheon-energy-error"
+              error={getFieldErrors("pantheonEnergy").join(" ")}
               value={draft.pantheonEnergy}
               onChange={(event) =>
                 actions.set("pantheonEnergy", event.target.value)
@@ -216,8 +215,13 @@ function DeitySection({ character }) {
       {(selectedDeity ||
         draft.worshipPantheon ||
         draft.worshipGood ||
-        draft.worshipArton) && (
-        <SheetSubSection>
+        draft.worshipArton ||
+        draft.fundamentalist) && (
+        <SheetSubSection
+          label="Fundamentalista"
+          error={getFieldErrors("fundamentalist").join(" ")}
+          errorId="fundamentalist-error"
+        >
           <FundamentalistFields character={character} />
         </SheetSubSection>
       )}
@@ -256,6 +260,8 @@ function DeitySection({ character }) {
           </h3>
           <ToggleList
             name="Poderes concedidos"
+            error={getFieldErrors("deityPowers").join(" ")}
+            errorId="deity-powers-error"
             powerInfo
             options={getPowerOptions(deityPowers, "deityPowers")}
             selected={draft.deityPowers}
@@ -263,12 +269,6 @@ function DeitySection({ character }) {
             maxSelection={deityPowerCount}
             onToggle={(id) => actions.changeArray("deityPowers", id)}
           />
-          <FieldError id="deity-powers-error">
-            {getFieldErrors(
-              "poder(es) concedido(s) pela divindade",
-              "poderes concedidos",
-            ).join(" ")}
-          </FieldError>
         </SheetSubSection>
       )}
     </SheetSection>

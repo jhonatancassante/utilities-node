@@ -9,7 +9,7 @@ import SheetSection, {
 } from "@/features/character-sheet/components/SheetSection";
 import styles from "./index.module.css";
 
-function EquipmentSection({ character, level, editing = false }) {
+function EquipmentSection({ character, level, editing = false, moneyError }) {
   const {
     draft,
     actions,
@@ -53,7 +53,11 @@ function EquipmentSection({ character, level, editing = false }) {
         trainedSkillIds={validation.trainedSkills}
         getFieldErrors={getFieldErrors}
       />
-      <SheetSubSection>
+      <SheetSubSection
+        label="Dinheiro inicial"
+        error={moneyError}
+        errorId="initial-money-error"
+      >
         <h3>Dinheiro inicial</h3>
         <SheetHelper>
           {characterLevel > 1

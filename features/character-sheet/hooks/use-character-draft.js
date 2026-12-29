@@ -152,18 +152,20 @@ function useCharacterDraft() {
     progressionSummary?.issues,
   ]);
 
-  // Erros de validação que mencionam algum dos termos; só aparecem depois que
-  // a pessoa começou a preencher a ficha.
+  // Erros dos campos indicados; só aparecem depois que a pessoa começou a
+  // preencher a ficha.
   const getFieldErrors = useCallback(
-    (...terms) =>
+    (...fields) =>
       hasStarted
-        ? validation.errors.filter((error) =>
-            terms.some((term) =>
-              error.toLocaleLowerCase("pt-BR").includes(term),
+        ? [
+            ...new Set(
+              issues
+                .filter(({ field }) => fields.includes(field))
+                .map(({ message }) => message),
             ),
-          )
+          ]
         : [],
-    [hasStarted, validation.errors],
+    [hasStarted, issues],
   );
 
   // Altera o rascunho e marca a ficha como iniciada e ainda não validada.
