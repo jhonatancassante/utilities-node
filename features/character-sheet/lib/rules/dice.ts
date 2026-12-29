@@ -2,7 +2,7 @@
 // testes sejam determinísticos. Nenhum outro arquivo da ficha deve chamar
 // Math.random diretamente.
 
-export function rollDie(sides, random = Math.random) {
+export function rollDie(sides: number, random = Math.random) {
   if (!Number.isInteger(sides) || sides < 2) {
     throw new Error("O dado deve ter pelo menos 2 lados.");
   }
@@ -10,7 +10,7 @@ export function rollDie(sides, random = Math.random) {
   return Math.floor(random() * sides) + 1;
 }
 
-export function rollDice(count, sides, random = Math.random) {
+export function rollDice(count: number, sides: number, random = Math.random) {
   if (!Number.isInteger(count) || count < 1) {
     throw new Error("A quantidade de dados deve ser um inteiro positivo.");
   }
@@ -18,11 +18,11 @@ export function rollDice(count, sides, random = Math.random) {
   return Array.from({ length: count }, () => rollDie(sides, random));
 }
 
-export function sumDice(dice) {
+export function sumDice(dice: readonly number[]) {
   return dice.reduce((total, die) => total + die, 0);
 }
 
-export function parseDiceNotation(notation) {
+export function parseDiceNotation(notation: string) {
   const match = /^(\d+)d(\d+)$/.exec(String(notation).trim());
 
   if (!match) {
@@ -33,7 +33,7 @@ export function parseDiceNotation(notation) {
 }
 
 // Rola uma notação como "2d6" e devolve os dados e o total.
-export function rollNotation(notation, random = Math.random) {
+export function rollNotation(notation: string, random = Math.random) {
   const { count, sides } = parseDiceNotation(notation);
   const dice = rollDice(count, sides, random);
 

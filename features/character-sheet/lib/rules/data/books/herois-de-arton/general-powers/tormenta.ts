@@ -1,6 +1,13 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { PowerEntry } from "./helper.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
-const tormentaEntry = (id, name, requirements, description) => [
+const tormentaEntry = (
+  id: string,
+  name: string,
+  requirements: Requirement,
+  description: string,
+): PowerEntry => [
   id,
   {
     id,

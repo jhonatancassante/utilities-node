@@ -1,10 +1,11 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { Enchantment } from "@/features/character-sheet/lib/rules/data/enchantments.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Encantos de itens mágicos (pp. 256–262): armas, armaduras e escudos,
 // esotéricos e acessórios. `appliesTo` indica a categoria do item;
 // `prerequisite` guarda o encanto exigido. Os efeitos ficam em texto, pois
 // dependem de ação, PM ou cena.
-const heroesEnchantments = [
+const heroesEnchantments: Omit<Enchantment, "source">[] = [
   {
     id: "dawn",
     name: "Alvorada",
@@ -620,7 +621,7 @@ const heroesEnchantments = [
   },
 ];
 
-export const heroesOfArtonEnchantments = Object.freeze(
+export const heroesOfArtonEnchantments: readonly Enchantment[] = Object.freeze(
   heroesEnchantments.map((enchantment) => ({
     source: SOURCE_HEROES_OF_ARTON,
     ...enchantment,

@@ -1,5 +1,6 @@
-import { partnerList } from "@/features/character-sheet/lib/rules/data/partners.js";
-import { isPartnerRequirementMet } from "@/features/character-sheet/lib/rules/partners.js";
+import { partnerList } from "@/features/character-sheet/lib/rules/data/partners.ts";
+import type { PartnerSelection } from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import { isPartnerRequirementMet } from "@/features/character-sheet/lib/rules/partners.ts";
 
 // Parceiros ou montarias que ainda podem ser adicionados à ficha.
 export function getAddablePartners({
@@ -9,6 +10,13 @@ export function getAddablePartners({
   deityId = null,
   classLevels = {},
   divineStatus = 0,
+}: {
+  isMount: boolean;
+  enabledSources: readonly string[];
+  entries: readonly { id: string }[];
+  deityId?: string | null;
+  classLevels?: Record<string, number>;
+  divineStatus?: number;
 }) {
   return partnerList.filter(
     (partner) =>
@@ -20,6 +28,6 @@ export function getAddablePartners({
   );
 }
 
-export function newPartnerEntry(partnerId) {
+export function newPartnerEntry(partnerId: string): PartnerSelection {
   return { id: partnerId, skills: [], outsideLimit: false, mounted: false };
 }

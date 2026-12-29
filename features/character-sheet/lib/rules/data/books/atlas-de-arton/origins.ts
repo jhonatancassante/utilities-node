@@ -1,12 +1,17 @@
-import { SOURCE_ATLAS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { atlasOriginCombatEffects } from "./origin-combat.js";
+import type {
+  Origin,
+  OriginItem,
+} from "@/features/character-sheet/lib/rules/data/origins.ts";
+import type { SpecialOrigin } from "@/features/character-sheet/lib/rules/data/special-origins.ts";
+import { SOURCE_ATLAS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { atlasOriginCombatEffects } from "./origin-combat.ts";
 
 // Origens regionais do Atlas de Arton (Apêndice, p. 470–479).
 //
 // Cada origem regional é um benefício único (não há "escolha dois"), mais os
 // itens iniciais. O que o motor aplica fica em `effects`; o que depende de
 // situação ou de itens fica só no texto (`benefit`). Os parceiros que as origens
-// concedem são registrados em `lib/rules/partners.js` (`ORIGIN_PARTNER_GRANTS`):
+// concedem são registrados em `lib/rules/partners.ts` (`ORIGIN_PARTNER_GRANTS`):
 //   attributeBonus      { atributo: n }       +n no atributo
 //   skillBonuses        { perícia: n }        bônus fixo em testes da perícia
 //   trainedSkillBonuses { perícia: n }        bônus se a perícia for treinada
@@ -19,15 +24,31 @@ import { atlasOriginCombatEffects } from "./origin-combat.js";
 //   proficiencies                             categorias ("shields", "firearms")
 //   grantedPowers                             poderes gerais concedidos
 // Efeitos passivos de combate (resistências, RD, armas) ficam em
-// `origin-combat.js` e são somados a `effects`.
-// `choice` indica a escolha extra que a origem exige (ver origin-effects.js).
+// `origin-combat.ts` e são somados a `effects`.
+// `choice` indica a escolha extra que a origem exige (ver origin-effects.ts).
 
-const item = (name, quantity = 1) =>
+const item = (name: string, quantity = 1): OriginItem =>
   quantity > 1 ? { item: name, quantity } : { item: name };
-const money = (label, amount) => ({ item: label, dice: amount });
-const pick = (...options) => ({ chooseOne: options });
+const money = (label: string, amount: string): OriginItem => ({
+  item: label,
+  dice: amount,
+});
+const pick = (
+  ...options: NonNullable<OriginItem["chooseOne"]>
+): OriginItem => ({ chooseOne: options });
 
-const origin = (id, name, regions, sourcePage, definition) => ({
+type OriginDefinition = Omit<
+  Partial<Origin>,
+  "id" | "source" | "name" | "sourcePage" | "regions"
+>;
+
+const origin = (
+  id: string,
+  name: string,
+  regions: string[],
+  sourcePage: number,
+  definition: OriginDefinition,
+): SpecialOrigin => ({
   id,
   source: SOURCE_ATLAS_OF_ARTON,
   name,
@@ -43,7 +64,7 @@ const origin = (id, name, regions, sourcePage, definition) => ({
   },
 });
 
-export const atlasOrigins = Object.freeze(
+export const atlasOrigins: readonly SpecialOrigin[] = Object.freeze(
   [
     origin(
       "agricultor-sambur",

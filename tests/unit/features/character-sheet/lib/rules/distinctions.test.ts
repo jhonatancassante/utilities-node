@@ -5,16 +5,24 @@ import {
   getLevelDistinctionId,
   setLevelDistinction,
   validateDistinctionPowerOptions,
-} from "@/features/character-sheet/lib/rules/distinctions.js";
-import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+} from "@/features/character-sheet/lib/rules/distinctions.ts";
+import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+import type {
+  ProgressionLevel,
+  OwnedPower,
+  PowerChoice,
+} from "@/features/character-sheet/lib/rules/progression.ts";
 
-const buildLevels = (count, extra = {}) =>
-  Array.from({ length: count }, (_, index) => ({
+const buildLevels = (
+  count: number,
+  extra: Record<number, Partial<ProgressionLevel>> = {},
+) =>
+  Array.from({ length: count }, (_, index): ProgressionLevel => ({
     classId: "warrior",
     ...extra[index + 1],
   }));
 
-describe("features/character-sheet/lib/rules/distinctions.js", () => {
+describe("features/character-sheet/lib/rules/distinctions.ts", () => {
   describe(".getDistinctionEffects()", () => {
     test("Com a Marca da Distinção, soma o bônus de perícia uma vez", () => {
       expect(
@@ -70,9 +78,15 @@ describe("features/character-sheet/lib/rules/distinctions.js", () => {
   describe(".validateDistinctionPowerOptions()", () => {
     const outer = distinctionPowers["exegeta-circulo-externo"];
     const inner = distinctionPowers["exegeta-circulo-interno"];
-    const pick = (id, conceptId) => ({ id, options: { conceptId } });
-    const validate = (power, conceptId, previousChoices = []) =>
-      validateDistinctionPowerOptions(power, { conceptId }, previousChoices);
+    const pick = (id: string, conceptId: string) => ({
+      id,
+      options: { conceptId },
+    });
+    const validate = (
+      power: (typeof distinctionPowers)[string] | undefined,
+      conceptId: string | undefined,
+      previousChoices: OwnedPower[] = [],
+    ) => validateDistinctionPowerOptions(power, { conceptId }, previousChoices);
 
     test("Com poder que não pede opções", () => {
       expect(
@@ -87,7 +101,7 @@ describe("features/character-sheet/lib/rules/distinctions.js", () => {
     });
 
     test("Com conceitos externos repetidos ou não adjacentes", () => {
-      const first = [pick(outer.id, "life")];
+      const first = [pick(outer!.id, "life")];
 
       expect(validate(outer, "life", first)).toMatch(/diferentes/);
       expect(validate(outer, "end", first)).toMatch(/adjacente/);
@@ -98,14 +112,14 @@ describe("features/character-sheet/lib/rules/distinctions.js", () => {
 
     test("Com mais de três conceitos externos", () => {
       const three = ["life", "ignorance", "change"].map((conceptId) =>
-        pick(outer.id, conceptId),
+        pick(outer!.id, conceptId),
       );
 
       expect(validate(outer, "end", three)).toMatch(/no máximo 3/);
     });
 
     test("Com conceito interno, exige o externo correspondente", () => {
-      const withLife = [pick(outer.id, "life")];
+      const withLife = [pick(outer!.id, "life")];
 
       expect(validate(inner, "us")).toMatch(/Círculo Externo/);
       expect(validate(inner, "us", withLife)).toBeNull();
@@ -174,7 +188,7 @@ describe("features/character-sheet/lib/rules/distinctions.js", () => {
     });
 
     test("Ao trocar a distinção, limpa só os poderes da anterior", () => {
-      const general = { type: "general", id: "esquiva" };
+      const general: PowerChoice = { type: "general", id: "esquiva" };
       const levels = setLevelDistinction(
         buildLevels(7, {
           6: { power: { type: "distinction", id: "luz-alcunha" } },
@@ -185,9 +199,9 @@ describe("features/character-sheet/lib/rules/distinctions.js", () => {
       );
       const swapped = setLevelDistinction(levels, 4, "jester-of-hyninn");
 
-      expect(levels[5].power?.id).toBe("luz-alcunha");
-      expect(swapped[5].power).toBeUndefined();
-      expect(swapped[6].power).toBe(general);
+      expect(levels[5]!.power?.id).toBe("luz-alcunha");
+      expect(swapped[5]!.power).toBeUndefined();
+      expect(swapped[6]!.power).toBe(general);
     });
   });
 });

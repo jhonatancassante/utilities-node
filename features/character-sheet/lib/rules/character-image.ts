@@ -4,7 +4,7 @@
 
 const IMAGE_EXTENSION = /\.(jpe?g|png|webp)$/i;
 
-export function validateImageUrl(value) {
+export function validateImageUrl(value?: string | null) {
   const text = String(value ?? "").trim();
 
   if (!text) {

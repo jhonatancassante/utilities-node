@@ -1,22 +1,327 @@
-import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import type {
+  AttributeId,
+  Attributes,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   assignKhalmyrValue,
   KHALMYR_DEFAULT_ASSIGNMENT,
-} from "@/features/character-sheet/lib/rules/attributes.js";
-import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
+} from "@/features/character-sheet/lib/rules/attributes.ts";
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.ts";
 import {
   getExpectedOriginPowers,
   getOriginSkills,
   getRegionalOriginDefaults,
-} from "@/features/character-sheet/lib/rules/origin-effects.js";
+} from "@/features/character-sheet/lib/rules/origin-effects.ts";
+
+export type EquipmentType =
+  "item" | "weapon" | "armor" | "shield" | "ammunition" | "custom";
+
+// Linha do inventário gravada na ficha.
+export type EquipmentEntry = {
+  type: EquipmentType;
+  id: string;
+  quantity: number;
+  name?: string;
+  displayName?: string;
+  description?: string;
+  spaces?: number | null;
+  value?: number;
+  apparentValue?: number;
+  actualValue?: number;
+  selectedSkill?: string;
+  source?: string;
+  inUse?: boolean;
+  materialId?: string;
+  enchantmentIds?: string[];
+};
+
+export type StartingEquipmentChoices = {
+  simpleWeaponId?: string;
+  martialWeaponId?: string;
+  armorId?: string;
+  shieldId?: string;
+};
+
+// Escolhas gravadas pela tela: as da classe e as da origem, separadas.
+export type SavedStartingChoices = {
+  class?: StartingEquipmentChoices;
+  origin?: Record<number, unknown>;
+};
+
+export type DraftEquipment = {
+  armorId: string;
+  shieldId: string;
+  armorMaterialId?: string;
+  shieldMaterialId?: string;
+  armorEnchantmentIds?: string[];
+  shieldEnchantmentIds?: string[];
+  items: EquipmentEntry[];
+  coins?: number;
+  startingEquipment?: {
+    classId: string;
+    originId: string;
+    choices?: SavedStartingChoices;
+  };
+};
+
+export type RolledAttribute = {
+  id: string;
+  dice: number[];
+  roll: number;
+  modifier: number;
+  rerolls: number;
+};
+
+export type PartnerSelection = {
+  id: string;
+  level?: string;
+  skills?: string[];
+  mounted?: boolean;
+  // Montaria sagrada do paladino.
+  sacred?: boolean;
+  outsideLimit?: boolean;
+};
+
+// O que o jogador define num parceiro dado pela origem ou por um poder.
+export type PartnerOptions = {
+  // Elemento e tipo do alikunhá ("air:guardiao").
+  choice?: string;
+  partnerId?: string;
+  skills?: string[];
+  mounted?: boolean;
+};
+
+// Escolhas da origem, incluindo as que o mestre define e as das regionais.
+export type OriginSelections = {
+  [choiceId: string]: string | Record<string, string> | undefined;
+  combatPower?: string;
+  tormentaPower?: string;
+  craftSpecialization?: string;
+  gameMasterSkill?: string;
+  gameMasterPower?: string;
+  generalPower?: string;
+  classPower?: string;
+  powerKind?: string;
+  musicPower?: string;
+  attribute?: string;
+  spellId?: string;
+  tattoo?: string;
+  skill?: string;
+  mode?: string;
+  nature?: string;
+  featureId?: string;
+  featureClassId?: string;
+  skillReplacements?: Record<string, string>;
+};
+
+// Escolhas da linhagem do feiticeiro.
+export type BloodlineChoices = {
+  damageType?: string;
+  deityId?: string;
+  spellId?: string;
+  powerId?: string;
+  spellIds?: string[];
+  superiorSpellIds?: Record<string, string>;
+};
+
+export type ClassChoices = {
+  magicPath?: string;
+  // Nome antigo de `magicPath`.
+  path?: string;
+  bloodlineId?: string;
+  bloodlineChoices?: BloodlineChoices;
+};
+
+// Escolhas de habilidades de classe feitas num nível.
+export type FeatureChoices = {
+  [choiceId: string]: unknown;
+  specialistSkillIds?: string[];
+  prototype?: PrototypeChoice;
+  explorer?: { mode?: string; terrainId?: string };
+  knightPath?: string;
+  paladinBlessing?: string;
+  // Do treinador.
+  companion?: TrainerCompanionChoice;
+  secondCompanion?: TrainerCompanionChoice;
+  training?: string;
+  trainerTricks?: {
+    companion?: number | string;
+    id?: string;
+    option?: string;
+  }[];
+};
+
+// Melhor amigo do treinador, como o jogador o define.
+export type TrainerCompanionChoice = {
+  type?: string;
+  size?: string;
+  weaponType?: string;
+  skills?: string[];
+  energy?: string;
+  isMount?: boolean;
+  tricks?: { id?: string; option?: string }[];
+};
+
+export type PrototypeChoice = {
+  type?: string;
+  description?: string;
+  items?: { name?: string; price?: string | number }[];
+};
+
+export type CharacterDraft = {
+  name: string;
+  gender: string;
+  imageUrl: string;
+  equipment: DraftEquipment;
+  attributeMethod: string;
+  attributeRolls: Attributes;
+  rolledAttributeResults: RolledAttribute[];
+  rolledAttributeAssignments: Record<AttributeId, string>;
+  raceId: string;
+  classId: string;
+  originId: string;
+  deityId: string;
+  openDevotions: boolean;
+  openRaces: boolean;
+  openRaceAttributes: string[];
+  ageBracket: string;
+  ageComplications: string[];
+  agePower: string;
+  specialDevoteeGroup: string;
+  lenaClericHasGivenBirth: boolean;
+  worshipGood: boolean;
+  worshipPantheon: boolean;
+  worshipArton: boolean;
+  fundamentalist: boolean;
+  fundamentalistDogmaKind: string;
+  fundamentalistPowerId: string;
+  pantheonEnergy: string;
+  distinctionIds: string[];
+  divineStatus: number;
+  partners: PartnerSelection[];
+  originPartners: Record<string, PartnerOptions>;
+  grantedPartners: Record<string, PartnerOptions>;
+  baseAttributes: Attributes;
+  flexibleAttributes: string[];
+  racialSkills: string[];
+  raceSelections: RaceSelections;
+  classChoices: ClassChoices;
+  classFeatureChoices: FeatureChoices;
+  selectedSchoolsByClass: Record<string, string[]>;
+  knownSpellsByClass: Record<string, string[]>;
+  classSkills: string[];
+  classSkillGroupSelections: Record<string, string>;
+  intelligenceSkills: string[];
+  originSkills: string[];
+  originPowers: string[];
+  originSpecialSelections: OriginSelections;
+  deityPowers: string[];
+  versatilitySkills: string[];
+  versatilityPower: string;
+  deformitySkills: string[];
+  deformityPower: string;
+  skillSpecializations: Record<string, string | string[]>;
+};
+
+type ListKey = {
+  [Key in keyof CharacterDraft]: CharacterDraft[Key] extends string[]
+    ? Key
+    : never;
+}[keyof CharacterDraft];
+
+type NestedKey =
+  | "equipment"
+  | "attributeRolls"
+  | "baseAttributes"
+  | "rolledAttributeAssignments"
+  | "raceSelections"
+  | "classChoices"
+  | "classFeatureChoices"
+  | "classSkillGroupSelections"
+  | "originSpecialSelections"
+  | "originPartners"
+  | "grantedPartners"
+  | "skillSpecializations";
+
+export type DraftAction =
+  | {
+      type: "set";
+      key: keyof CharacterDraft;
+      value: CharacterDraft[keyof CharacterDraft];
+    }
+  | {
+      type: "setNested";
+      key: NestedKey;
+      field: string | number;
+      value: unknown;
+    }
+  | { type: "setClassFeatureChoice"; key: string; value: unknown }
+  | { type: "toggleClassFeatureValue"; key: string; value: string }
+  | {
+      type: "setPrototypeItem";
+      itemIndex: number;
+      field: "name" | "price";
+      value: string | number;
+    }
+  | {
+      type: "setSpellSelection";
+      key: "knownSpellsByClass" | "selectedSchoolsByClass";
+      classId: string;
+      index: number;
+      value: string;
+    }
+  | { type: "setSchool"; classId: string; schoolId: string; checked: boolean }
+  | { type: "toggleSchool"; schoolId: string }
+  | { type: "setAttributeMethod"; attributeMethod: string }
+  | { type: "setAgeBracket"; ageBracket: string }
+  | { type: "assignKhalmyr"; attribute: AttributeId; value: number }
+  | { type: "resetKhalmyr" }
+  | { type: "setRolledResults"; results: RolledAttribute[] }
+  | { type: "assignRolledAttribute"; attribute: AttributeId; resultId: string }
+  // Sem `mode`, alterna o valor na lista.
+  | {
+      type: "changeArray";
+      key: ListKey;
+      value: string;
+      mode?: "add" | "remove" | "toggle";
+    }
+  | { type: "changeRace"; raceId: string }
+  | { type: "changeClass"; classId: string }
+  | { type: "changeOrigin"; originId: string }
+  // Valor vazio apaga a escolha.
+  | {
+      type: "setRegionalOriginSelection";
+      values: Record<
+        string,
+        string | Record<string, string> | null | undefined
+      >;
+    }
+  | { type: "changeDeity"; deityId: string }
+  | {
+      type: "applyStartingEquipment";
+      armorId: string;
+      shieldId: string;
+      items: EquipmentEntry[];
+      classId: string;
+      originId: string;
+      choices?: SavedStartingChoices;
+    }
+  | { type: "load"; draft: Partial<CharacterDraft> }
+  | { type: "reset" };
 
 const emptyAttributes = () =>
-  Object.fromEntries(ATTRIBUTE_IDS.map((attribute) => [attribute, 0]));
+  Object.fromEntries(
+    ATTRIBUTE_IDS.map((attribute) => [attribute, 0]),
+  ) as Attributes;
 
 const emptyAssignments = () =>
-  Object.fromEntries(ATTRIBUTE_IDS.map((attribute) => [attribute, ""]));
+  Object.fromEntries(
+    ATTRIBUTE_IDS.map((attribute) => [attribute, ""]),
+  ) as Record<AttributeId, string>;
 
-export const initialDraft = {
+export const initialDraft: CharacterDraft = {
   name: "",
   gender: "",
   imageUrl: "",
@@ -88,13 +393,13 @@ const resetRolls = () => ({
   rolledAttributeAssignments: emptyAssignments(),
 });
 
-function toggleInList(selected, value) {
+function toggleInList(selected: string[], value: string) {
   return selected.includes(value)
     ? selected.filter((entry) => entry !== value)
     : [...selected, value];
 }
 
-const ATTRIBUTE_DEPENDENT_KEYS = [
+const ATTRIBUTE_DEPENDENT_KEYS: (keyof CharacterDraft)[] = [
   "attributeMethod",
   "attributeRolls",
   "baseAttributes",
@@ -108,7 +413,10 @@ const ATTRIBUTE_DEPENDENT_KEYS = [
 // Perícias extras de Inteligência dependem do modificador do atributo. Se
 // qualquer entrada do cálculo mudar, a escolha antiga pode passar do limite e
 // ficar escondida na tela, bloqueando a finalização; por isso é refeita.
-function clearStaleAttributeChoices(previous, next) {
+function clearStaleAttributeChoices(
+  previous: CharacterDraft,
+  next: CharacterDraft,
+): CharacterDraft {
   if (next === previous || !next.intelligenceSkills?.length) {
     return next;
   }
@@ -122,11 +430,17 @@ function clearStaleAttributeChoices(previous, next) {
 
 // Reducer puro do rascunho da ficha. Cada ação tem um nome e devolve um novo
 // rascunho; ações desconhecidas devolvem o rascunho sem alterações.
-export function draftReducer(draft, action) {
+export function draftReducer(
+  draft: CharacterDraft,
+  action: DraftAction,
+): CharacterDraft {
   return clearStaleAttributeChoices(draft, reduceDraft(draft, action));
 }
 
-function reduceDraft(draft, action) {
+function reduceDraft(
+  draft: CharacterDraft,
+  action: DraftAction,
+): CharacterDraft {
   switch (action.type) {
     case "set":
       return { ...draft, [action.key]: action.value };
@@ -147,7 +461,9 @@ function reduceDraft(draft, action) {
       };
 
     case "toggleClassFeatureValue": {
-      const selected = draft.classFeatureChoices?.[action.key] || [];
+      // As habilidades alternadas aqui guardam listas de ids.
+      const selected = (draft.classFeatureChoices?.[action.key] ||
+        []) as string[];
 
       return {
         ...draft,
@@ -193,7 +509,7 @@ function reduceDraft(draft, action) {
 
     case "setSchool": {
       const selected = draft.selectedSchoolsByClass?.[action.classId] || [];
-      let next;
+      let next: string[];
 
       if (!action.checked) {
         next = selected.filter((id) => id !== action.schoolId);
@@ -297,7 +613,7 @@ function reduceDraft(draft, action) {
 
     case "changeArray": {
       const selected = draft[action.key] || [];
-      let next;
+      let next: string[];
 
       if (action.mode === "add") {
         next = [...selected, action.value];

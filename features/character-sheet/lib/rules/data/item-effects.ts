@@ -1,4 +1,5 @@
-import { threatsOfArtonItemEffects } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/item-effects.js";
+import type { ItemEffects } from "./items.ts";
+import { threatsOfArtonItemEffects } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/item-effects.ts";
 
 // Efeitos de itens gerais (Tabela 3-6 e descrições, pp. 157–161 do livro).
 //
@@ -13,7 +14,7 @@ import { threatsOfArtonItemEffects } from "@/features/character-sheet/lib/rules/
 //   de magia ficam só no texto, pois dependem da situação de jogo.
 const SAVES = { fortitude: 1, reflexes: 1, will: 1 };
 
-const baseItemEffects = {
+const baseItemEffects: Record<string, ItemEffects> = {
   // Equipamento de aventura
   "holy-symbol": {
     slot: "worn",
@@ -230,7 +231,9 @@ const baseItemEffects = {
   },
 };
 
-export const itemEffects = Object.freeze({
-  ...baseItemEffects,
-  ...threatsOfArtonItemEffects,
-});
+export const itemEffects: Readonly<Record<string, ItemEffects>> = Object.freeze(
+  {
+    ...baseItemEffects,
+    ...threatsOfArtonItemEffects,
+  },
+);

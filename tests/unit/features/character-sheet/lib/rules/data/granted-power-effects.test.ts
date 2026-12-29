@@ -1,7 +1,7 @@
-import { grantedPowerEffects } from "@/features/character-sheet/lib/rules/data/granted-power-effects.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { grantedPowerEffects } from "@/features/character-sheet/lib/rules/data/granted-power-effects.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
 
-describe("features/character-sheet/lib/rules/data/granted-power-effects.js", () => {
+describe("features/character-sheet/lib/rules/data/granted-power-effects.ts", () => {
   describe("grantedPowerEffects", () => {
     test("Todo efeito pertence a um poder concedido existente", () => {
       expect(

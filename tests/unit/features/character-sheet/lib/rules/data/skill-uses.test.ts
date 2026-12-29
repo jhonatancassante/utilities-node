@@ -1,10 +1,10 @@
 import {
   getSkillUses,
   skillUses,
-} from "@/features/character-sheet/lib/rules/data/skill-uses.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+} from "@/features/character-sheet/lib/rules/data/skill-uses.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
-describe("features/character-sheet/lib/rules/data/skill-uses.js", () => {
+describe("features/character-sheet/lib/rules/data/skill-uses.ts", () => {
   describe("skillUses", () => {
     test("Perícias com usos e catálogo de perícias coincidem", () => {
       expect(Object.keys(skillUses).sort()).toEqual(Object.keys(skills).sort());

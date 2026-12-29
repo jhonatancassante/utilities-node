@@ -1,8 +1,10 @@
+import type { GrantedPowerEntry } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+
 // Novos poderes concedidos de Deuses de Arton (Tabela 1-2, pp. 42–47), com o
 // texto parafraseado. Cada entrada: [id, nome, deuses, descrição, extras].
 // `extras.grantedSpells` lista magias que o poder ensina (a ficha as exibe em
 // "Magias concedidas") e `extras.requirement` acrescenta pré-requisitos.
-export const godsOfArtonGrantedPowerEntries = [
+export const godsOfArtonGrantedPowerEntries: GrantedPowerEntry[] = [
   [
     "a-ferramenta-certa",
     "A Ferramenta Certa",

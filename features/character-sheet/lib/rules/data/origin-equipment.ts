@@ -1,6 +1,7 @@
-import { specialOrigins } from "./special-origins.js";
+import type { OriginItem } from "./origins.ts";
+import { specialOrigins } from "./special-origins.ts";
 
-const baseStartingEquipment = {
+const baseStartingEquipment: Record<string, OriginItem[]> = {
   acolyte: [{ item: "Símbolo sagrado" }, { item: "Traje de sacerdote" }],
   "animal-friend": [{ chooseOne: ["Cão de caça", "Cavalo", "Pônei", "Trobo"] }],
   amnesiac: [
@@ -166,7 +167,8 @@ const baseStartingEquipment = {
   ],
 };
 
-export const originStartingEquipment = Object.freeze({
-  ...baseStartingEquipment,
-  ...Object.fromEntries(specialOrigins.map(({ id, items }) => [id, items])),
-});
+export const originStartingEquipment: Readonly<Record<string, OriginItem[]>> =
+  Object.freeze({
+    ...baseStartingEquipment,
+    ...Object.fromEntries(specialOrigins.map(({ id, items }) => [id, items])),
+  });

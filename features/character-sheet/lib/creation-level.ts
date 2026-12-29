@@ -1,5 +1,5 @@
-import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.js";
-import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
+import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.ts";
+import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.ts";
 
 // Nível que o personagem terá ao concluir a ficha. Durante a criação os níveis
 // ainda não foram registrados (a evolução só recebe os níveis extras depois de
@@ -11,6 +11,11 @@ export function getCreationLevel({
   ageBracket,
   progressionLevel = null,
   editing = false,
+}: {
+  startLevel?: number | string;
+  ageBracket?: string;
+  progressionLevel?: number | null;
+  editing?: boolean;
 } = {}) {
   if (editing && progressionLevel) {
     return progressionLevel;

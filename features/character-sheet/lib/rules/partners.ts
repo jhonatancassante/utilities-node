@@ -1,10 +1,67 @@
-import { deityAllowsClass } from "./choices.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { deityAllowsClass } from "./choices.ts";
+import type {
+  FeatureChoices,
+  PartnerOptions,
+  PartnerSelection,
+} from "./creation-draft.ts";
+import type { PowerChoice } from "./progression.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
 import {
   PARTNER_LEVELS,
   partners as partnerCatalog,
-} from "@/features/character-sheet/lib/rules/data/partners.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+  type Partner,
+  type PartnerEffects,
+  type PartnerLevel,
+} from "@/features/character-sheet/lib/rules/data/partners.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+
+type SkillChoice = {
+  count: number;
+  bonus: number;
+  excludedSkills?: string[];
+};
+
+// Parceiro do rascunho mais o que as origens e os poderes acrescentam.
+export type PartnerEntry = PartnerSelection & {
+  // De qual origem ou poder ele vem.
+  fromOrigin?: string;
+  fromGrant?: string;
+  alternatives?: string[];
+  extraEffects?: PartnerEffects;
+  skillChoice?: SkillChoice;
+};
+
+export type ResolvedPartner = PartnerEntry & { level: string };
+
+export type OriginPartnerGrant = {
+  slot: string;
+  partnerId?: string;
+  alikunha?: boolean;
+  outsideLimit?: boolean;
+  requiresPower?: string;
+};
+
+type PowerPartnerGrant = {
+  key: string;
+  match: { type: string; classId?: string; id: string };
+  typeOption?: string;
+  typeMap?: Readonly<Record<string, string>>;
+  levelClassId?: string;
+  partnerId?: string;
+  fixedLevel?: PartnerLevel;
+};
+
+type PartnerDefinition = { partnerId: string; alternatives?: string[] };
+
+type GiftPartner = PartnerDefinition & {
+  veteran: number;
+  master: number;
+  extraEffects?: PartnerEffects;
+  skillChoice?: SkillChoice;
+};
+
+type PowerChoiceEntry = PowerChoice & { classId?: string };
+type ClassFeatureChoices = FeatureChoices & { classId?: string };
 
 // Limite de parceiros (Tormenta20, p. 261): iniciantes (até o 4º nível) têm
 // um, veteranos e campeões (5º ao 16º) até dois e lendas (17º em diante) até
@@ -45,7 +102,9 @@ export function getSacredMountLevel(paladinLevel = 0) {
 
 // Elementos do alikunhá (Atlas de Arton, p. 471): o tipo de parceiro é
 // escolhido entre os associados ao elemento.
-export const ALIKUNHA_ELEMENTS = Object.freeze({
+export const ALIKUNHA_ELEMENTS: Readonly<
+  Record<string, { label: string; types: string[] }>
+> = Object.freeze({
   air: {
     label: "Ar",
     types: ["assassino", "perseguidor", "vigilante"],
@@ -66,7 +125,9 @@ export const ALIKUNHA_ELEMENTS = Object.freeze({
 // Parceiros concedidos por origens regionais do Atlas. São sempre iniciantes
 // (`fixedLevel`): a origem não os faz evoluir. Só o alikunhá, o kami e as
 // pessoas convocadas pelo Rebelde Agitador ficam fora do limite de parceiros.
-export const ORIGIN_PARTNER_GRANTS = Object.freeze({
+export const ORIGIN_PARTNER_GRANTS: Readonly<
+  Record<string, OriginPartnerGrant>
+> = Object.freeze({
   "andarilho-ubaneri": { slot: "alikunha", alikunha: true },
   "encontrando-se-consigo-mesmo": { slot: "alikunha", alikunha: true },
   "emissario-ubaneri": { slot: "alikunha", alikunha: true },
@@ -82,12 +143,15 @@ export const ORIGIN_PARTNER_GRANTS = Object.freeze({
   },
 });
 
-export function getOriginPartnerGrant(originId) {
-  return ORIGIN_PARTNER_GRANTS[originId] || null;
+export function getOriginPartnerGrant(originId?: string | null) {
+  return ORIGIN_PARTNER_GRANTS[originId!] || null;
 }
 
 // O Amigo dos Animais só recebe o parceiro com o poder Amigo Especial.
-function isOriginGrantActive(grant, originPowers = []) {
+function isOriginGrantActive(
+  grant: OriginPartnerGrant | null,
+  originPowers: string[] = [],
+): grant is OriginPartnerGrant {
   return Boolean(
     grant &&
     (!grant.requiresPower || originPowers.includes(grant.requiresPower)),
@@ -102,6 +166,12 @@ export function hasPartners({
   originPowers,
   partners,
   partnerEntries,
+}: {
+  classId?: string;
+  originId?: string;
+  originPowers?: string[];
+  partners?: PartnerSelection[];
+  partnerEntries?: PartnerEntry[];
 } = {}) {
   return (
     Boolean(partners?.length) ||
@@ -112,11 +182,13 @@ export function hasPartners({
 }
 
 // "air:guardiao" -> { element, typeId } (ou null se inválido).
-export function parseAlikunhaChoice(choice) {
+export function parseAlikunhaChoice(choice?: string) {
   const [element, typeId] = String(choice || "").split(":");
-  const options = ALIKUNHA_ELEMENTS[element];
+  const options = ALIKUNHA_ELEMENTS[element!];
 
-  return options?.types.includes(typeId) ? { element, typeId } : null;
+  return options?.types.includes(typeId!)
+    ? { element: element!, typeId: typeId! }
+    : null;
 }
 
 // Parceiros dados por poderes e habilidades de classe. O tipo vem da opção do
@@ -124,7 +196,7 @@ export function parseAlikunhaChoice(choice) {
 // 7º e no 15º nível da classe que o concede (regra do companheiro animal do
 // druida), a menos que o texto diga outra coisa (`fixedLevel`, `startLevel`).
 // Tipos "montaria" usam o cavalo, a montaria comum do Livro Base.
-const COMPANION_TYPES = Object.freeze({
+const COMPANION_TYPES: Readonly<Record<string, string>> = Object.freeze({
   helper: "ajudante",
   assassin: "assassino",
   shooter: "atirador",
@@ -135,7 +207,7 @@ const COMPANION_TYPES = Object.freeze({
   mount: "cavalo",
 });
 
-export const AUTOMATON_TYPES = Object.freeze({
+export const AUTOMATON_TYPES: Readonly<Record<string, string>> = Object.freeze({
   helper: "ajudante",
   assassin: "assassino",
   shooter: "atirador",
@@ -145,56 +217,59 @@ export const AUTOMATON_TYPES = Object.freeze({
   watcher: "vigilante",
 });
 
-export const GENERAL_PARTNER_TYPES = Object.freeze({
-  helper: "ajudante",
-  adept: "adepto",
-  assassin: "assassino",
-  shooter: "atirador",
-  combatant: "combatente",
-  destroyer: "destruidor",
-  strong: "fortao",
-  guardian: "guardiao",
-  summoner: "magivocador",
-  medic: "medico",
-  tracker: "perseguidor",
-  watcher: "vigilante",
-});
+export const GENERAL_PARTNER_TYPES: Readonly<Record<string, string>> =
+  Object.freeze({
+    helper: "ajudante",
+    adept: "adepto",
+    assassin: "assassino",
+    shooter: "atirador",
+    combatant: "combatente",
+    destroyer: "destruidor",
+    strong: "fortao",
+    guardian: "guardiao",
+    summoner: "magivocador",
+    medic: "medico",
+    tracker: "perseguidor",
+    watcher: "vigilante",
+  });
 
-export const POWER_PARTNER_GRANTS = Object.freeze([
-  {
-    key: "druid-companion",
-    match: { type: "class", classId: "druid", id: "animal-companion" },
-    typeOption: "companionType",
-    typeMap: COMPANION_TYPES,
-    levelClassId: "druid",
-  },
-  {
-    key: "hunter-companion",
-    match: { type: "class", classId: "hunter", id: "animal-companion" },
-    typeOption: "companionType",
-    typeMap: COMPANION_TYPES,
-    levelClassId: "hunter",
-  },
-  {
-    key: "automaton",
-    match: { type: "class", classId: "inventor", id: "automaton" },
-    typeOption: "automatonType",
-    typeMap: AUTOMATON_TYPES,
-    levelClassId: "inventor",
-  },
-  {
-    key: "homunculus",
-    match: { type: "class", classId: "inventor", id: "homunculus" },
-    partnerId: "ajudante",
-    fixedLevel: "beginner",
-  },
-  {
-    key: "partner-power",
-    match: { type: "general", id: "parceiro" },
-    typeOption: "partnerType",
-    typeMap: GENERAL_PARTNER_TYPES,
-  },
-]);
+export const POWER_PARTNER_GRANTS: readonly PowerPartnerGrant[] = Object.freeze(
+  [
+    {
+      key: "druid-companion",
+      match: { type: "class", classId: "druid", id: "animal-companion" },
+      typeOption: "companionType",
+      typeMap: COMPANION_TYPES,
+      levelClassId: "druid",
+    },
+    {
+      key: "hunter-companion",
+      match: { type: "class", classId: "hunter", id: "animal-companion" },
+      typeOption: "companionType",
+      typeMap: COMPANION_TYPES,
+      levelClassId: "hunter",
+    },
+    {
+      key: "automaton",
+      match: { type: "class", classId: "inventor", id: "automaton" },
+      typeOption: "automatonType",
+      typeMap: AUTOMATON_TYPES,
+      levelClassId: "inventor",
+    },
+    {
+      key: "homunculus",
+      match: { type: "class", classId: "inventor", id: "homunculus" },
+      partnerId: "ajudante",
+      fixedLevel: "beginner",
+    },
+    {
+      key: "partner-power",
+      match: { type: "general", id: "parceiro" },
+      typeOption: "partnerType",
+      typeMap: GENERAL_PARTNER_TYPES,
+    },
+  ],
+);
 
 // Montarias dadas por escolhas da classe: cavaleiro (Caminho da Montaria, 5º
 // nível) e paladino (Montaria Sagrada, 5º nível). Ambos recebem um cavalo de
@@ -223,40 +298,42 @@ export function getClassPartnerLevel(classLevel = 1) {
 
 // Poderes concedidos de Deuses de Arton que dão um parceiro iniciante. Com
 // Ameaças de Arton há uma alternativa (`alternatives`), escolhida pelo jogador.
-export const DEITY_POWER_PARTNERS = Object.freeze({
-  "companheiro-celeste": { partnerId: "luminar" },
-  "companheiro-silvestre": {
-    partnerId: "perseguidor",
-    alternatives: ["perseguidor", "bogum"],
-  },
-  "egide-dos-mares": {
-    partnerId: "guardiao",
-    alternatives: ["guardiao", "escudeiro"],
-  },
-});
+export const DEITY_POWER_PARTNERS: Readonly<Record<string, PartnerDefinition>> =
+  Object.freeze({
+    "companheiro-celeste": { partnerId: "luminar" },
+    "companheiro-silvestre": {
+      partnerId: "perseguidor",
+      alternatives: ["perseguidor", "bogum"],
+    },
+    "egide-dos-mares": {
+      partnerId: "guardiao",
+      alternatives: ["guardiao", "escudeiro"],
+    },
+  });
 
 // Dádivas de deus menor que dão parceiros. O poder do parceiro segue o status
 // divino: `veteran` e `master` trazem o status mínimo de cada patamar.
-export const GIFT_PARTNERS = Object.freeze({
-  "dadiva-clero": {
-    partnerId: "adepto",
-    alternatives: ["adepto", "magivocador", "medico"],
-    veteran: 3,
-    master: 5,
-    extraEffects: { skills: { religion: 2 } },
-    skillChoice: { count: 1, bonus: 2, excludedSkills: ["fight", "aim"] },
-  },
-  "dadiva-paladino-unico": {
-    partnerId: "paladino-unico",
-    veteran: 4,
-    master: 5,
-  },
-  "dadiva-paroquia": {
-    partnerId: "devotos-fervorosos",
-    veteran: 2,
-    master: 3,
-  },
-});
+export const GIFT_PARTNERS: Readonly<Record<string, GiftPartner>> =
+  Object.freeze({
+    "dadiva-clero": {
+      partnerId: "adepto",
+      alternatives: ["adepto", "magivocador", "medico"],
+      veteran: 3,
+      master: 5,
+      extraEffects: { skills: { religion: 2 } },
+      skillChoice: { count: 1, bonus: 2, excludedSkills: ["fight", "aim"] },
+    },
+    "dadiva-paladino-unico": {
+      partnerId: "paladino-unico",
+      veteran: 4,
+      master: 5,
+    },
+    "dadiva-paroquia": {
+      partnerId: "devotos-fervorosos",
+      veteran: 2,
+      master: 3,
+    },
+  });
 
 // Monta as entradas de parceiros dados por poderes. `granted` guarda o que o
 // jogador definiu para cada uma: { skills, mounted }.
@@ -269,9 +346,18 @@ export function getGrantedPartnerEntries({
   deityPowers = [],
   giftIds = [],
   divineStatus = 0,
-} = {}) {
-  const entries = [];
-  const counters = {};
+}: {
+  powerChoices?: PowerChoiceEntry[];
+  classFeatureChoices?: ClassFeatureChoices[];
+  classLevels?: Record<string, number>;
+  characterLevel?: number;
+  granted?: Record<string, PartnerOptions>;
+  deityPowers?: string[];
+  giftIds?: string[];
+  divineStatus?: number;
+} = {}): ResolvedPartner[] {
+  const entries: ResolvedPartner[] = [];
+  const counters: Record<string, number> = {};
 
   for (const choice of powerChoices) {
     const grant = POWER_PARTNER_GRANTS.find(
@@ -286,7 +372,8 @@ export function getGrantedPartnerEntries({
     }
 
     const partnerId =
-      grant.partnerId || grant.typeMap?.[choice.options?.[grant.typeOption]];
+      grant.partnerId ||
+      grant.typeMap?.[choice.options?.[grant.typeOption!] as string];
 
     if (!partnerId) {
       continue;
@@ -334,11 +421,11 @@ export function getGrantedPartnerEntries({
     });
   }
 
-  const pick = (key, definition) => {
+  const pick = (key: string, definition: PartnerDefinition) => {
     const chosen = granted[key]?.partnerId;
 
-    return definition.alternatives?.includes(chosen)
-      ? chosen
+    return definition.alternatives?.includes(chosen!)
+      ? chosen!
       : definition.partnerId;
   };
 
@@ -392,9 +479,16 @@ export function getPowerPartnerBonuses({
   powerChoices = [],
   classFeatureChoices = [],
   wearingArmor = false,
+}: {
+  powerChoices?: PowerChoiceEntry[];
+  classFeatureChoices?: ClassFeatureChoices[];
+  wearingArmor?: boolean;
 } = {}) {
-  const bonuses = { defense: 0, skillBonuses: {} };
-  const has = (classId, id) =>
+  const bonuses = {
+    defense: 0,
+    skillBonuses: {} as Record<string, number>,
+  };
+  const has = (classId: string, id: string) =>
     powerChoices.some(
       (choice) =>
         choice.type === "class" &&
@@ -431,9 +525,19 @@ export function resolvePartnerEntries({
   characterLevel = 1,
   classLevels = {},
   grantedEntries = [],
-} = {}) {
+}: {
+  partners?: PartnerSelection[];
+  originId?: string | null;
+  originPartners?: Record<string, PartnerOptions>;
+  originPowers?: string[];
+  characterLevel?: number;
+  classLevels?: Record<string, number>;
+  grantedEntries?: ResolvedPartner[];
+} = {}): ResolvedPartner[] {
   const automatic = getAutomaticPartnerLevel(characterLevel);
-  const resolved = (Array.isArray(entries) ? entries : []).map((entry) => ({
+  const resolved: ResolvedPartner[] = (
+    Array.isArray(entries) ? entries : []
+  ).map((entry) => ({
     ...entry,
     level:
       entry?.sacred && partnerCatalog[entry.id]?.kind === "mount"
@@ -464,7 +568,7 @@ export function resolvePartnerEntries({
 
 // Ao voltar a um nível menor (remover o nível ou desfazer a subida), o parceiro
 // volta a exigir menos perícias: as escolhas além do limite são descartadas.
-function trimExcessSkills(entry) {
+function trimExcessSkills(entry: ResolvedPartner): ResolvedPartner {
   const choice = getEntrySkillChoice(entry);
 
   return choice &&
@@ -475,17 +579,22 @@ function trimExcessSkills(entry) {
 }
 
 // Perícias que o parceiro escolhe (Ajudante): quantas e quanto cada uma dá.
-export function getPartnerSkillChoice(partnerId, level) {
-  const choice = partnerCatalog[partnerId]?.skillChoices;
+export function getPartnerSkillChoice(partnerId?: string, level?: string) {
+  const choice = partnerCatalog[partnerId!]?.skillChoices;
 
-  return choice?.[level]
-    ? { ...choice[level], excludedSkills: choice.excludedSkills || [] }
+  return choice?.[level as PartnerLevel]
+    ? {
+        ...choice[level as PartnerLevel],
+        excludedSkills: choice.excludedSkills || [],
+      }
     : null;
 }
 
 // Escolha de perícias da entrada: a do parceiro no catálogo ou uma própria da
 // habilidade que o concede (`entry.skillChoice`).
-export function getEntrySkillChoice(entry) {
+export function getEntrySkillChoice(
+  entry?: Partial<PartnerEntry> | null,
+): Required<SkillChoice> | null {
   return entry?.skillChoice
     ? {
         excludedSkills: [],
@@ -494,20 +603,20 @@ export function getEntrySkillChoice(entry) {
     : getPartnerSkillChoice(entry?.id, entry?.level);
 }
 
-function getSinglePartnerEffects(entry) {
+function getSinglePartnerEffects(entry: PartnerEntry) {
   const partner = partnerCatalog[entry?.id];
 
   if (
     !partner ||
-    !PARTNER_LEVELS.includes(entry.level) ||
+    !PARTNER_LEVELS.includes(entry.level!) ||
     (partner.kind === "mount" && !entry.mounted)
   ) {
     return null;
   }
 
-  const effect = partner.effects?.[entry.level];
+  const effect = partner.effects?.[entry.level!];
   const choice = getEntrySkillChoice(entry);
-  const skillBonuses = { ...(effect?.skills || {}) };
+  const skillBonuses: Record<string, number> = { ...(effect?.skills || {}) };
 
   for (const [skillId, bonus] of Object.entries(
     entry.extraEffects?.skills || {},
@@ -516,7 +625,7 @@ function getSinglePartnerEffects(entry) {
   }
 
   for (const skillId of choice ? entry.skills || [] : []) {
-    skillBonuses[skillId] = (skillBonuses[skillId] || 0) + choice.bonus;
+    skillBonuses[skillId] = (skillBonuses[skillId] || 0) + choice!.bonus;
   }
 
   return {
@@ -531,8 +640,12 @@ function getSinglePartnerEffects(entry) {
 // estatística (Defesa, testes de resistência, cada perícia) vale o maior
 // bônus entre os parceiros. Com habilidades, itens e magias eles acumulam.
 // Montarias só valem enquanto montado.
-export function getPartnerEffects(entries = []) {
-  const total = { defense: 0, savingThrows: 0, skillBonuses: {} };
+export function getPartnerEffects(entries: PartnerEntry[] = []) {
+  const total = {
+    defense: 0,
+    savingThrows: 0,
+    skillBonuses: {} as Record<string, number>,
+  };
 
   for (const entry of Array.isArray(entries) ? entries : []) {
     const effects = getSinglePartnerEffects(entry);
@@ -557,8 +670,16 @@ export function getPartnerEffects(entries = []) {
 // Exigências do parceiro: divindade, classe, status divino ou devoção a um deus
 // que tem paladinos.
 export function isPartnerRequirementMet(
-  partner,
-  { deityId, classLevels, divineStatus },
+  partner: Partner,
+  {
+    deityId,
+    classLevels,
+    divineStatus,
+  }: {
+    deityId?: string | null;
+    classLevels: Record<string, number>;
+    divineStatus: number;
+  },
 ) {
   const requirement = partner.requirement || {};
 
@@ -568,7 +689,7 @@ export function isPartnerRequirementMet(
     (!requirement.divineStatus || divineStatus > 0) &&
     (!requirement.paladinDeity ||
       Boolean(
-        deities[deityId] && deityAllowsClass(deities[deityId], "paladin"),
+        deities[deityId!] && deityAllowsClass(deities[deityId!]!, "paladin"),
       ))
   );
 }
@@ -583,8 +704,16 @@ export function validatePartners({
   classLevels = {},
   originId = null,
   originPartners = {},
+}: {
+  entries?: PartnerEntry[];
+  characterLevel?: number;
+  divineStatus?: number;
+  deityId?: string | null;
+  classLevels?: Record<string, number>;
+  originId?: string | null;
+  originPartners?: Record<string, PartnerOptions>;
 } = {}) {
-  const errors = [];
+  const errors: string[] = [];
 
   if (!Array.isArray(entries)) {
     return ["A lista de parceiros é inválida."];
@@ -608,7 +737,7 @@ export function validatePartners({
     errors.push(ALIKUNHA_ERROR);
   }
 
-  const seen = new Set();
+  const seen = new Set<string>();
 
   entries.forEach((entry, index) => {
     const partner = partnerCatalog[entry?.id];

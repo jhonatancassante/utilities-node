@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos poderes de bucaneiro (Heróis de Arton, pp. 59–61).
 export const heroesBuccaneerPowers = [

@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mestre de Armearia (pp. 108–111). Texto parafraseado.
-export const armoryMasterInnovations = [
+export const armoryMasterInnovations: [name: string, text: string][] = [
   [
     "Câmara de Bala (arma)",
     "Qualquer arma ganha uma câmara que guarda uma bala: ao atacar corpo a corpo você pode dispará-la, causando +2d6 se acertar. Conta como arma de fogo para os poderes da distinção; recarregar é ação padrão.",
@@ -42,7 +44,7 @@ export const armoryMasterInnovations = [
   ],
 ];
 
-export const armoryMaster = {
+export const armoryMaster: DistinctionSource = {
   id: "armory-master",
   name: "Mestre de Armearia",
   sourcePage: 108,

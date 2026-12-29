@@ -1,11 +1,12 @@
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
 
-describe("features/character-sheet/lib/rules/data/general-powers.js", () => {
+describe("features/character-sheet/lib/rules/data/general-powers.ts", () => {
   describe("generalPowers", () => {
     test("Raças citadas em pré-requisitos existem", () => {
-      const raceIds = (requirement) => [
+      const raceIds = (requirement?: Requirement): string[] => [
         ...(requirement?.races || []),
         ...(requirement?.notRaces || []),
         ...[...(requirement?.all || []), ...(requirement?.any || [])].flatMap(

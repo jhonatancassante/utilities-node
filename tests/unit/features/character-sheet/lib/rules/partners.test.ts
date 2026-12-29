@@ -1,4 +1,6 @@
+import type { PartnerOptions } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import {
+  type PartnerEntry,
   getAutomaticPartnerLevel,
   getGrantedPartnerEntries,
   getPartnerEffects,
@@ -10,10 +12,15 @@ import {
   parseAlikunhaChoice,
   resolvePartnerEntries,
   validatePartners,
-} from "@/features/character-sheet/lib/rules/partners.js";
-import { partners } from "@/features/character-sheet/lib/rules/data/partners.js";
+} from "@/features/character-sheet/lib/rules/partners.ts";
+import {
+  type Partner,
+  partners,
+} from "@/features/character-sheet/lib/rules/data/partners.ts";
 
-describe("features/character-sheet/lib/rules/partners.js", () => {
+type RequirementContext = Parameters<typeof isPartnerRequirementMet>[1];
+
+describe("features/character-sheet/lib/rules/partners.ts", () => {
   describe(".getPartnerLimit()", () => {
     test("Com os níveis de cada patamar", () => {
       expect([1, 4, 5, 16, 17, 20].map(getPartnerLimit)).toEqual([
@@ -86,15 +93,17 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
   });
 
   describe(".resolvePartnerEntries()", () => {
-    const resolve = (originId, originPartners = {}) =>
-      resolvePartnerEntries({ partners: [], originId, originPartners });
+    const resolve = (
+      originId: string,
+      originPartners: Record<string, PartnerOptions> = {},
+    ) => resolvePartnerEntries({ partners: [], originId, originPartners });
 
     test("Com o nível do personagem aplicado aos escolhidos", () => {
-      const level = (characterLevel) =>
+      const level = (characterLevel: number) =>
         resolvePartnerEntries({
           partners: [{ id: "guardiao" }],
           characterLevel,
-        })[0].level;
+        })[0]!.level;
 
       expect([level(3), level(9), level(16)]).toEqual([
         "beginner",
@@ -104,12 +113,12 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
     });
 
     test("Com montaria sagrada seguindo o nível de paladino", () => {
-      const level = (id) =>
+      const level = (id: string) =>
         resolvePartnerEntries({
           partners: [{ id, sacred: true }],
           characterLevel: 5,
           classLevels: { paladin: 5 },
-        })[0].level;
+        })[0]!.level;
       expect(level("cavalo")).toBe("veteran");
       expect(level("guardiao")).toBe("beginner");
     });
@@ -135,7 +144,7 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
     });
 
     test("Com parceiro de origem que depende de um poder", () => {
-      const entries = (originPowers) =>
+      const entries = (originPowers: string[]) =>
         resolvePartnerEntries({ originId: "animal-friend", originPowers });
       expect(entries([])).toEqual([]);
       expect(entries(["special-friend"])).toMatchObject([
@@ -148,7 +157,7 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
         resolvePartnerEntries({
           originId: "irmao-sem-esporas",
           characterLevel: 20,
-        })[0].level,
+        })[0]!.level,
       ).toBe("beginner");
     });
 
@@ -158,14 +167,15 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
         resolvePartnerEntries({
           partners: [{ id: "ajudante", skills }],
           characterLevel: 1,
-        })[0].skills,
+        })[0]!.skills,
       ).toEqual(["medicine", "deception"]);
     });
   });
 
   describe(".getPartnerEffects()", () => {
     test("Com efeitos diferentes em cada nível", () => {
-      const at = (level) => getPartnerEffects([{ id: "guardiao", level }]);
+      const at = (level: string) =>
+        getPartnerEffects([{ id: "guardiao", level }]);
 
       expect(at("beginner")).toMatchObject({ defense: 2, savingThrows: 0 });
       expect(at("veteran")).toMatchObject({ defense: 3, savingThrows: 0 });
@@ -184,6 +194,7 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
       const effects = getPartnerEffects([
         { id: "guardiao", level: "veteran" },
         { id: "guardiao", level: "beginner" },
+        // @ts-expect-error: só arquivos inválidos trazem `false` aqui.
         { id: "paladino-unico", level: "master", fromOrigin: false },
         { id: "perseguidor", level: "beginner" },
         { id: "vigilante", level: "beginner" },
@@ -212,9 +223,13 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
 
   describe(".isPartnerRequirementMet()", () => {
     test("Sem requisito, com divindade, classe e status divino", () => {
-      const isMet = (requirement, context = {}) =>
+      const isMet = (
+        requirement: Partner["requirement"] | null,
+        context: Partial<RequirementContext> = {},
+      ) =>
         isPartnerRequirementMet(
-          { requirement },
+          // Só a exigência é lida.
+          { requirement } as Partner,
           { deityId: null, classLevels: {}, divineStatus: 0, ...context },
         );
 
@@ -231,8 +246,12 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
     });
 
     test("Com montaria só para devotos de deuses que têm paladinos", () => {
-      const isMet = (deityId) =>
-        isPartnerRequirementMet(partners.pegaso, { deityId, classLevels: {} });
+      const isMet = (deityId: string | null) =>
+        // Sem `divineStatus`, que o pégaso não exige.
+        isPartnerRequirementMet(partners.pegaso!, {
+          deityId,
+          classLevels: {},
+        } as RequirementContext);
 
       expect(isMet(null)).toBe(false);
       expect(isMet("megalokk")).toBe(false);
@@ -243,7 +262,10 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
 
   describe(".validatePartners()", () => {
     const base = { characterLevel: 1, divineStatus: 0, classLevels: {} };
-    const entry = (id, extra = {}) => ({
+    const entry = (
+      id: string,
+      extra: Partial<PartnerEntry> = {},
+    ): PartnerEntry => ({
       id,
       level: "beginner",
       skills: [],
@@ -269,7 +291,7 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
       expect(
         validatePartners({
           ...base,
-          entries: [list[0], { ...list[1], outsideLimit: true }],
+          entries: [list[0]!, { ...list[1]!, outsideLimit: true }],
         }),
       ).toEqual([]);
       expect(
@@ -288,7 +310,7 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
     });
 
     test("Com perícias do ajudante ausentes, proibidas e válidas", () => {
-      const run = (skillIds) =>
+      const run = (skillIds: string[]) =>
         validatePartners({
           ...base,
           entries: [entry("ajudante", { skills: skillIds })],
@@ -338,6 +360,7 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
       expect(validatePartners({ ...base, entries: [entry("x")] })).toEqual([
         "Escolha um parceiro válido (parceiro 1).",
       ]);
+      // @ts-expect-error: valor inválido de propósito.
       expect(validatePartners({ entries: null })).toEqual([
         "A lista de parceiros é inválida.",
       ]);
@@ -345,15 +368,15 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
   });
 
   describe(".getGrantedPartnerEntries()", () => {
-    const druidChoice = (type) => ({
-      type: "class",
+    const druidChoice = (type: string) => ({
+      type: "class" as const,
       classId: "druid",
       id: "animal-companion",
       options: { companionType: type },
     });
 
     test("Com companheiro animal no tipo da opção e nível da classe", () => {
-      const at = (druidLevel) =>
+      const at = (druidLevel: number) =>
         getGrantedPartnerEntries({
           powerChoices: [druidChoice("guardian"), druidChoice("tracker")],
           classLevels: { druid: druidLevel },
@@ -364,10 +387,10 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
         ["guardiao", "beginner"],
         ["perseguidor", "beginner"],
       ]);
-      expect(at(7)[0].level).toBe("veteran");
-      expect(at(15)[0].level).toBe("master");
-      expect(at(3)[0].fromGrant).toBe("druid-companion:1");
-      expect(at(3)[1].fromGrant).toBe("druid-companion:2");
+      expect(at(7)[0]!.level).toBe("veteran");
+      expect(at(15)[0]!.level).toBe("master");
+      expect(at(3)[0]!.fromGrant).toBe("druid-companion:1");
+      expect(at(3)[1]!.fromGrant).toBe("druid-companion:2");
     });
 
     test("Com autômato que evolui e homúnculo sempre iniciante", () => {
@@ -408,7 +431,12 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
     });
 
     test("Com montaria do cavaleiro e do paladino", () => {
-      const run = (classId, choiceKey, choiceValue, level) =>
+      const run = (
+        classId: string,
+        choiceKey: "knightPath" | "paladinBlessing",
+        choiceValue: string,
+        level: number,
+      ) =>
         getGrantedPartnerEntries({
           classFeatureChoices: [{ classId, [choiceKey]: choiceValue }],
           classLevels: { [classId]: level },
@@ -420,7 +448,7 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
         level: "veteran",
       });
       expect(
-        run("paladin", "paladinBlessing", "sacred-mount", 11)[0].level,
+        run("paladin", "paladinBlessing", "sacred-mount", 11)[0]!.level,
       ).toBe("master");
       expect(run("knight", "knightPath", "bastion", 5)).toEqual([]);
     });
@@ -433,7 +461,7 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
       });
 
       expect(entries.map(({ id }) => id)).toEqual(["luminar", "bogum"]);
-      expect(entries[0].level).toBe("beginner");
+      expect(entries[0]!.level).toBe("beginner");
     });
 
     test("Com alternativa inválida trocada pelo parceiro padrão", () => {
@@ -442,15 +470,15 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
         granted: { "egide-dos-mares": { partnerId: "cavalo" } },
       });
 
-      expect(entry.id).toBe("guardiao");
+      expect(entry!.id).toBe("guardiao");
     });
 
     test("Com nível da dádiva conforme o status divino", () => {
-      const level = (divineStatus) =>
+      const level = (divineStatus: number) =>
         getGrantedPartnerEntries({
           giftIds: ["dadiva-paladino-unico"],
           divineStatus,
-        })[0].level;
+        })[0]!.level;
       expect([3, 4, 5].map(level)).toEqual(["beginner", "veteran", "master"]);
     });
 
@@ -464,20 +492,20 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
       });
 
       expect(entry).toMatchObject({ id: "medico", level: "beginner" });
-      expect(getPartnerEffects([entry]).skillBonuses).toEqual({
+      expect(getPartnerEffects([entry!]).skillBonuses).toEqual({
         religion: 2,
         medicine: 2,
       });
       expect(
         validatePartners({
-          entries: [entry],
+          entries: [entry!],
           characterLevel: 1,
           divineStatus: 1,
         }),
       ).toEqual([]);
       expect(
         validatePartners({
-          entries: [{ ...entry, skills: [] }],
+          entries: [{ ...entry!, skills: [] }],
           characterLevel: 1,
           divineStatus: 1,
         }).join(" "),
@@ -487,7 +515,11 @@ describe("features/character-sheet/lib/rules/partners.js", () => {
 
   describe(".getPowerPartnerBonuses()", () => {
     test("Com escudeiro, pajem e montaria do cavaleiro", () => {
-      const knight = (id) => ({ type: "class", classId: "knight", id });
+      const knight = (id: string) => ({
+        type: "class" as const,
+        classId: "knight",
+        id,
+      });
 
       expect(
         getPowerPartnerBonuses({

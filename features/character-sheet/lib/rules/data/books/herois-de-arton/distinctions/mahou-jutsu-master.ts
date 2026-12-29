@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mestre Mahou-Jutsu (Heróis de Arton, pp. 193–195). Texto parafraseado.
-export const mahouJutsuMaster = {
+export const mahouJutsuMaster: DistinctionSource = {
   id: "mahou-jutsu-master",
   name: "Mestre Mahou-Jutsu",
   sourcePage: 193,

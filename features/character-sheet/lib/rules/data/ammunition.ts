@@ -2,9 +2,19 @@ import {
   SOURCE_BASE_BOOK,
   SOURCE_HEROES_OF_ARTON,
   SOURCE_THREATS_OF_ARTON,
-} from "./sources.js";
+  type SourceId,
+} from "./sources.ts";
 
-const baseAmmunition = [
+export type Ammunition = {
+  id: string;
+  source: SourceId;
+  sourcePage?: number;
+  name: string;
+  price: number;
+  spaces: number;
+};
+
+const baseAmmunition: Ammunition[] = [
   {
     id: "bullets",
     source: SOURCE_BASE_BOOK,
@@ -35,7 +45,7 @@ const baseAmmunition = [
   },
 ];
 
-export const ammunition = Object.freeze([
+export const ammunition: readonly Ammunition[] = Object.freeze([
   ...baseAmmunition,
   {
     id: "darts",
@@ -53,12 +63,14 @@ export const ammunition = Object.freeze([
     price: 5,
     spaces: 0.5,
   },
-  ...[
-    ["whistling-arrows", "Flechas assobiadoras (20)", 20],
-    ["hunting-arrows", "Flechas de caça (20)", 10],
-    ["heavy-arrows", "Flechas pesadas (20)", 10],
-    ["heavy-bolts", "Virotes pesados (20)", 20],
-  ].map(([id, name, price]) => ({
+  ...(
+    [
+      ["whistling-arrows", "Flechas assobiadoras (20)", 20],
+      ["hunting-arrows", "Flechas de caça (20)", 10],
+      ["heavy-arrows", "Flechas pesadas (20)", 10],
+      ["heavy-bolts", "Virotes pesados (20)", 20],
+    ] satisfies [id: string, name: string, price: number][]
+  ).map(([id, name, price]) => ({
     id,
     source: SOURCE_HEROES_OF_ARTON,
     sourcePage: 224,

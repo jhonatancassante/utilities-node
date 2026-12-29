@@ -2,10 +2,10 @@ import {
   createClassVariants,
   getBaseClassId,
   getDevotionClassId,
-} from "@/features/character-sheet/lib/rules/data/class-variants.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+} from "@/features/character-sheet/lib/rules/data/class-variants.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
-describe("features/character-sheet/lib/rules/data/class-variants.js", () => {
+describe("features/character-sheet/lib/rules/data/class-variants.ts", () => {
   describe(".createClassVariants()", () => {
     test("Com dados herdados e próprios da variante", () => {
       const variants = createClassVariants(classes);
@@ -18,7 +18,7 @@ describe("features/character-sheet/lib/rules/data/class-variants.js", () => {
       });
       const inherited = Object.values(variants).filter(
         ({ proficiencies, baseClassId }) =>
-          proficiencies === classes[baseClassId].proficiencies,
+          proficiencies === classes[baseClassId!]!.proficiencies,
       );
       expect(inherited.length).toBeGreaterThan(0);
       expect(inherited.length).toBeLessThan(Object.keys(variants).length);

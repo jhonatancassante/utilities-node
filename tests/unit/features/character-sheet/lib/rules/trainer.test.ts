@@ -6,10 +6,23 @@ import {
   validateTrainerBuild,
   validateTrainerMascots,
   validateTrainerTrickOption,
-} from "@/features/character-sheet/lib/rules/trainer.js";
-import { trainerCompanionTricks } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
+} from "@/features/character-sheet/lib/rules/trainer.ts";
+import type {
+  FeatureChoices,
+  TrainerCompanionChoice,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type {
+  PowerChoice,
+  ProgressionLevel,
+} from "@/features/character-sheet/lib/rules/progression.ts";
+import { trainerCompanionTricks } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.ts";
 
-const companion = (overrides = {}) => ({
+// Truque, opção e nível em que foi escolhido.
+type TrickRow = [trickId?: string, option?: string, level?: number];
+
+const companion = (
+  overrides: TrainerCompanionChoice = {},
+): TrainerCompanionChoice => ({
   type: "animal",
   size: "medium",
   weaponType: "slashing",
@@ -18,12 +31,16 @@ const companion = (overrides = {}) => ({
   ...overrides,
 });
 
-const firstLevel = (definition = companion()) => ({
+const firstLevel = (definition = companion()): ProgressionLevel => ({
   classId: "trainer",
   featureChoices: { companion: definition },
 });
 
-const nextLevel = (powerId, options, featureChoices) => ({
+const nextLevel = (
+  powerId: string,
+  options?: PowerChoice["options"],
+  featureChoices?: FeatureChoices,
+): ProgressionLevel => ({
   classId: "trainer",
   power: { type: "class", id: powerId, options },
   featureChoices,
@@ -38,7 +55,7 @@ const toFourthLevel = () => [
   }),
 ];
 
-describe("features/character-sheet/lib/rules/trainer.js", () => {
+describe("features/character-sheet/lib/rules/trainer.ts", () => {
   describe(".getTrainerTrickSlots()", () => {
     test("Antes, no nível e depois do nível que concede truque", () => {
       expect([1, 3, 4, 18, 19].map(getTrainerTrickSlots)).toEqual([
@@ -48,8 +65,8 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
   });
 
   describe(".validateTrainerTrickOption()", () => {
-    const validate = (trickId, option) =>
-      validateTrainerTrickOption(trainerCompanionTricks[trickId], option);
+    const validate = (trickId: string, option?: string) =>
+      validateTrainerTrickOption(trainerCompanionTricks[trickId]!, option);
 
     test("Com truque sem opção", () => {
       expect(validate("fierce", undefined)).toBe(true);
@@ -70,13 +87,17 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
   });
 
   describe(".validateTrainerBuild()", () => {
-    const validate = (definition, grants) =>
+    const validate = (
+      definition: TrainerCompanionChoice,
+      grants?: TrickRow[],
+    ) =>
       validateTrainerBuild([
         {
           definition,
           createdAtLevel: 1,
           grants: (
-            grants || definition.tricks.map(({ id, option }) => [id, option])
+            grants ||
+            definition.tricks!.map(({ id, option }): TrickRow => [id, option])
           ).map(([trickId, option, level = 1]) => ({ trickId, option, level })),
         },
       ]);
@@ -94,7 +115,8 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
     });
 
     test("Com truque que exige tipo, nível, tamanho ou opção", () => {
-      const isValid = (overrides) => validate(companion(overrides)).valid;
+      const isValid = (overrides: TrainerCompanionChoice) =>
+        validate(companion(overrides)).valid;
 
       // Reanimação Sombria só para mortos-vivos.
       expect(isValid({ tricks: [{ id: "dark-reanimation" }] })).toBe(false);
@@ -122,7 +144,7 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
     });
 
     test("Com Bote, exige duas armas naturais", () => {
-      const isValid = (type, grants) =>
+      const isValid = (type: string, grants: TrickRow[]) =>
         validate(companion({ type }), grants).valid;
 
       expect(isValid("animal", [["pounce"]])).toBe(false);
@@ -169,7 +191,7 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
     });
 
     test("Com Condicionamento repetido no mesmo patamar e no seguinte", () => {
-      const withSecondAt = (level) =>
+      const withSecondAt = (level: number) =>
         validate(companion(), [
           ["conditioning", "strength|dexterity", 1],
           ["conditioning", "wisdom|charisma", level],
@@ -245,17 +267,14 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
       expect(build.errors).toEqual([]);
       expect(build.training).toBe("intensive");
       expect(build.companions).toHaveLength(1);
-      expect(build.companions[0].grants.map(({ trickId }) => trickId)).toEqual([
-        "fierce",
-        "pack-tactics",
-        "swift",
-        "wings",
-      ]);
+      expect(build.companions[0]!.grants.map(({ trickId }) => trickId)).toEqual(
+        ["fierce", "pack-tactics", "swift", "wings"],
+      );
       expect(build.mascots).toEqual(["eagle"]);
     });
 
     test("No 5º nível, Conquistar pelos Números cria o segundo melhor amigo", () => {
-      const withSecond = (secondCompanion) =>
+      const withSecond = (secondCompanion: TrainerCompanionChoice) =>
         collectTrainerBuild([
           ...toFourthLevel(),
           nextLevel("pack-leader", undefined, {
@@ -278,14 +297,16 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
     });
 
     test("Com Ensinar Truque, soma o truque ao amigo escolhido", () => {
-      const withTrick = (teachedTrick) =>
+      const withTrick = (teachedTrick: string) =>
         collectTrainerBuild([
           firstLevel(),
           nextLevel("teach-trick", { teachedTrick }),
         ]);
 
       expect(
-        withTrick("0:swift").companions[0].grants.map(({ trickId }) => trickId),
+        withTrick("0:swift").companions[0]!.grants.map(
+          ({ trickId }) => trickId,
+        ),
       ).toEqual(["fierce", "pack-tactics", "swift"]);
       expect(withTrick("1:swift").errors).toEqual([
         "Nível 2: escolha o melhor amigo e o truque de Ensinar Truque.",
@@ -313,7 +334,7 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
     const [animal] = collectTrainerBuild([firstLevel()]).companions;
 
     test("No 1º nível, calcula PV, Defesa, perícias e arma natural", () => {
-      const sheet = getTrainerCompanionSheet(animal, {
+      const sheet = getTrainerCompanionSheet(animal!, {
         trainerLevel: 1,
         trainerCharisma: 3,
       });
@@ -329,8 +350,8 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
       expect(sheet.hitPoints).toBe(16 + 1);
       expect(sheet.defense).toBe(10 + 2 + 3 + 0);
       // Percepção é treinada pelo tipo animal.
-      expect(sheet.skills.perception.trained).toBe(true);
-      expect(sheet.skills.athletics.bonus).toBe(0 + 2 + 2);
+      expect(sheet.skills.perception!.trained).toBe(true);
+      expect(sheet.skills.athletics!.bonus).toBe(0 + 2 + 2);
       expect(sheet.naturalWeapons).toMatchObject({
         count: 1,
         damageSteps: 1,
@@ -341,7 +362,7 @@ describe("features/character-sheet/lib/rules/trainer.js", () => {
 
     test("Com Treino Intensivo, Treinador Eclético e Sincronia Perfeita", () => {
       const sheet = getTrainerCompanionSheet(
-        { ...animal, useCharacterLevel: true },
+        { ...animal!, useCharacterLevel: true },
         {
           trainerLevel: 6,
           characterLevel: 10,

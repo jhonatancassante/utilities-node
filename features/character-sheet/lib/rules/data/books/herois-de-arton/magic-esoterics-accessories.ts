@@ -1,8 +1,13 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type {
+  EquipmentItem,
+  ItemEffects,
+  ItemRow,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Esotéricos e acessórios mágicos específicos (Tabelas 3-11 e 3-12, pp. 262–268).
 // [id, nome, categoria, preço, espaços, página]. `grade` é a classe do item.
-const heroesMagicEsotericsAccessoriesRows = [
+const heroesMagicEsotericsAccessoriesRows: ItemRow[] = [
   ["cajado-das-mares", "Cajado das Marés", "magic-esoteric", 27000, null, 262],
   ["calice-sagrado", "Cálice Sagrado", "magic-esoteric", 150000, null, 262],
   [
@@ -472,7 +477,7 @@ const heroesMagicEsotericsAccessoriesRows = [
   ],
 ];
 
-const heroesMagicEsotericsAccessoriesEffects = {
+const heroesMagicEsotericsAccessoriesEffects: Record<string, ItemEffects> = {
   "cajado-das-mares": {
     grade: "medium",
     effect:
@@ -821,18 +826,19 @@ const heroesMagicEsotericsAccessoriesEffects = {
   },
 };
 
-export const heroesMagicEsotericsAccessories = Object.freeze(
-  heroesMagicEsotericsAccessoriesRows.map(
-    ([id, name, category, price, spaces, sourcePage]) => ({
-      id,
-      name,
-      source: SOURCE_HEROES_OF_ARTON,
-      sourcePage,
-      category,
-      price,
-      // O livro não indica espaços; acessórios e esotéricos ocupam 1 (p. 334).
-      spaces: spaces ?? 1,
-      ...heroesMagicEsotericsAccessoriesEffects[id],
-    }),
-  ),
-);
+export const heroesMagicEsotericsAccessories: readonly EquipmentItem[] =
+  Object.freeze(
+    heroesMagicEsotericsAccessoriesRows.map(
+      ([id, name, category, price, spaces, sourcePage]) => ({
+        id,
+        name,
+        source: SOURCE_HEROES_OF_ARTON,
+        sourcePage,
+        category,
+        price,
+        // O livro não indica espaços; acessórios e esotéricos ocupam 1 (p. 334).
+        spaces: spaces ?? 1,
+        ...heroesMagicEsotericsAccessoriesEffects[id],
+      }),
+    ),
+  );

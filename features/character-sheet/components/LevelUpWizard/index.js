@@ -12,7 +12,7 @@ import PartnersSection from "@/features/character-sheet/components/PartnersSecti
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
-import { buildLevelModel } from "@/features/character-sheet/lib/level-model.js";
+import { buildLevelModel } from "@/features/character-sheet/lib/level-model.ts";
 import {
   LEVEL_UP_STEPS,
   canAdvanceLevelUp,
@@ -20,9 +20,9 @@ import {
   featuresGainedAt,
   partnersChangeAtLevel,
   previousClassIds,
-} from "@/features/character-sheet/lib/level-up.js";
-import { classOptions } from "@/features/character-sheet/lib/progression-options.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+} from "@/features/character-sheet/lib/level-up.ts";
+import { classOptions } from "@/features/character-sheet/lib/progression-options.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
 import styles from "./index.module.css";
 

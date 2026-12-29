@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Sombra de Tenebra (pp. 121–123). Texto parafraseado.
-export const shadowOfTenebra = {
+export const shadowOfTenebra: DistinctionSource = {
   id: "shadow-of-tenebra",
   name: "Sombra de Tenebra",
   sourcePage: 121,

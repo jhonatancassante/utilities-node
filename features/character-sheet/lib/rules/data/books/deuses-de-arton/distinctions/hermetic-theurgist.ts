@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Teurgista Hermético (pp. 133–135). Texto parafraseado.
-export const hermeticTheurgist = {
+export const hermeticTheurgist: DistinctionSource = {
   id: "hermetic-theurgist",
   name: "Teurgista Hermético",
   sourcePage: 133,

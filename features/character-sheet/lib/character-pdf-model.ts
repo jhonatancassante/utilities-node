@@ -1,30 +1,36 @@
-import { buildSheetView } from "@/features/character-sheet/lib/sheet-view.js";
-import { collectEnchantmentEffects } from "@/features/character-sheet/lib/rules/enchantments.js";
+import {
+  buildSheetView,
+  type SheetCharacter,
+} from "@/features/character-sheet/lib/sheet-view.ts";
+import type { CreationView } from "@/features/character-sheet/lib/creation-view.ts";
+import type { EquipmentEntry } from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { AttributeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import { collectEnchantmentEffects } from "@/features/character-sheet/lib/rules/enchantments.ts";
 import {
   getProficiencyLabel,
   getSkillName,
-} from "@/features/character-sheet/lib/labels.js";
+} from "@/features/character-sheet/lib/labels.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
-} from "@/features/character-sheet/lib/rules/constants.js";
-import { WEAPON_PROFICIENCY_PENALTY } from "@/features/character-sheet/lib/rules/proficiency.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { spellManaCosts } from "@/features/character-sheet/lib/rules/data/spellcasting.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
+import { WEAPON_PROFICIENCY_PENALTY } from "@/features/character-sheet/lib/rules/proficiency.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import { spellManaCosts } from "@/features/character-sheet/lib/rules/data/spellcasting.ts";
 
 // Dados da ficha em PDF: só texto e números já calculados, sem React nem
 // pdf-lib. Assim a ficha impressa e a da tela saem do mesmo cálculo e este
 // módulo é testável sem navegador.
 
-const RANGE_LABELS = Object.freeze({
+const RANGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   short: "Curto",
   medium: "Médio",
   long: "Longo",
   special: "Especial",
 });
 
-const DAMAGE_TYPE_LABELS = Object.freeze({
+const DAMAGE_TYPE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   slashing: "Corte",
   piercing: "Perfuração",
   bludgeoning: "Impacto",
@@ -35,15 +41,23 @@ const DAMAGE_TYPE_LABELS = Object.freeze({
 
 const WEAPONS_BY_ID = new Map(weapons.map((weapon) => [weapon.id, weapon]));
 
-export function getTrainingBonus(level) {
+export function getTrainingBonus(level: number) {
   return level <= 6 ? 2 : level <= 14 ? 4 : 6;
 }
 
-function buildSkillRows({ rows, attributes, level }) {
+function buildSkillRows({
+  rows,
+  attributes,
+  level,
+}: {
+  rows: CreationView["summarySkillRows"];
+  attributes: AttributeModifiers;
+  level: number;
+}) {
   return rows.map((row) => {
     const catalogId = row.id.startsWith("craft-") ? "craft" : row.id;
     const { attribute } = row;
-    const total = Number.isFinite(row.score) ? row.score : null;
+    const total = Number.isFinite(row.score) ? row.score! : null;
     const halfLevel = Math.floor(level / 2);
     const attributeBonus = Number(attributes?.[attribute]) || 0;
     const training = row.trained ? getTrainingBonus(level) : 0;
@@ -65,8 +79,17 @@ function buildSkillRows({ rows, attributes, level }) {
   });
 }
 
-function buildAttacks({ equipmentItems, skillRows, unproficientWeaponIds }) {
-  const score = (id) => skillRows.find((row) => row.id === id)?.total ?? null;
+function buildAttacks({
+  equipmentItems,
+  skillRows,
+  unproficientWeaponIds,
+}: {
+  equipmentItems: EquipmentEntry[] | undefined;
+  skillRows: ReturnType<typeof buildSkillRows>;
+  unproficientWeaponIds: string[] | undefined;
+}) {
+  const score = (id: string) =>
+    skillRows.find((row) => row.id === id)?.total ?? null;
 
   return (equipmentItems || [])
     .filter((entry) => entry.type === "weapon")
@@ -103,19 +126,18 @@ function buildAttacks({ equipmentItems, skillRows, unproficientWeaponIds }) {
               .join("/")
           : "—",
         critical: weapon.critical || "—",
-        type: DAMAGE_TYPE_LABELS[weapon.damageType] || "—",
-        range: RANGE_LABELS[weapon.range] || "—",
+        type: DAMAGE_TYPE_LABELS[weapon.damageType!] || "—",
+        range: RANGE_LABELS[weapon.range!] || "—",
       };
     })
     .filter(Boolean);
 }
 
-/**
- * Monta o modelo da ficha em PDF a partir do estado da criação.
- *
- * @param {object} character Retorno de `useCharacterDraft`.
- */
-export function buildCharacterPdfModel(character) {
+export type CharacterPdfModel = ReturnType<typeof buildCharacterPdfModel>;
+
+// Monta o modelo da ficha em PDF a partir do estado da criação (o retorno de
+// `useCharacterDraft`).
+export function buildCharacterPdfModel(character: SheetCharacter) {
   const { view, draft, selectedOrigin, selectedDeity } = character;
   const sheet = buildSheetView(character);
   const attributes = view.summaryAttributes || {};

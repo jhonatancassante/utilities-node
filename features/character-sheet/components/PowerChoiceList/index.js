@@ -7,8 +7,8 @@ import ChoiceGuideModal from "@/features/character-sheet/components/ChoiceGuideM
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
-import { chooseOnEnter } from "@/features/character-sheet/lib/option-search.js";
-import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.js";
+import { chooseOnEnter } from "@/features/character-sheet/lib/option-search.ts";
+import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 import styles from "./index.module.css";
 

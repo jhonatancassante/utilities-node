@@ -1,15 +1,15 @@
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
-import { powerOptions } from "@/features/character-sheet/lib/creation-view.js";
+import { powerOptions } from "@/features/character-sheet/lib/creation-view.ts";
 import {
   canChooseAgePower,
   getAgeBracket,
   getAgeComplication,
   getAgeRanges,
   getRequiredAgeComplications,
-} from "@/features/character-sheet/lib/rules/age.js";
-import { AGE_COMPLICATIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.js";
+} from "@/features/character-sheet/lib/rules/age.ts";
+import { AGE_COMPLICATIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.ts";
 
 import SheetSection, {
   SheetHelper,

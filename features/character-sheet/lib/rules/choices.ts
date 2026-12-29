@@ -1,25 +1,111 @@
-import { classes as classesById } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { createIssues } from "./issues.js";
-import { validateSuraggelHeritage } from "./suraggel-heritage.js";
-import { deities as deitiesById } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { generalPowers as generalPowersById } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { getExpectedOriginPowers, getOriginSkills } from "./origin-effects.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+import type {
+  AttributeId,
+  AttributeModifiers,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import { classes as classesById } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { createIssues, type Issue } from "./issues.ts";
+import { validateSuraggelHeritage } from "./suraggel-heritage.ts";
+import {
+  deities as deitiesById,
+  type Deity,
+} from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { generalPowers as generalPowersById } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import {
+  origins,
+  type Origin,
+} from "@/features/character-sheet/lib/rules/data/origins.ts";
+import type { OriginSelections } from "./creation-draft.ts";
+import { getExpectedOriginPowers, getOriginSkills } from "./origin-effects.ts";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
 import {
   races as racesById,
   resolveRaceVariant,
-} from "@/features/character-sheet/lib/rules/data/races.js";
+  type PosthumousMemory,
+  type Race,
+  type RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
 import {
   getRacePowerMissingRequirements,
   validateRacePowerOptions,
-} from "./race-powers.js";
-import { skills as skillsById } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { spells as spellsCatalog } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import { tormentaPowers as tormentaPowersById } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
-import { distinctionPowers as distinctionPowersById } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+} from "./race-powers.ts";
+import { skills as skillsById } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { spells as spellsCatalog } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import { tormentaPowers as tormentaPowersById } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
+import { distinctionPowers as distinctionPowersById } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 
-function describeMissingRequirement(requirement) {
+// Pré-requisito de um poder ou distinção. Cada um usa só alguns campos; `all`
+// e `any` juntam outros requisitos.
+export type Requirement = {
+  all?: Requirement[];
+  any?: Requirement[];
+  attribute?: AttributeId;
+  minimum?: number;
+  attributeMaximum?: AttributeId;
+  maximum?: number;
+  power?: string;
+  powerCategory?: string;
+  minPowers?: number;
+  minGrantedPowers?: number;
+  trainedSkill?: string;
+  proficiency?: string;
+  minLevel?: number;
+  classId?: string;
+  minClassLevel?: number;
+  classFeature?: string;
+  classPath?: { classId: string; paths: string[] };
+  spell?: string;
+  spellCircle?: number;
+  races?: string[];
+  notRaces?: string[];
+  raceChoice?: { key: string; values: string[] };
+  deity?: string;
+  hasDeity?: boolean;
+  divineStatus?: number;
+  divineNature?: string[];
+  specialGroup?: string;
+  distinction?: string;
+  distinctionId?: string;
+  distinctionPowers?: number;
+};
+
+// O que os pré-requisitos consultam do personagem.
+export type RequirementCharacter = {
+  raceId?: string | null;
+  raceChoices?: RaceSelections;
+  level?: number;
+  classIds?: string[];
+  classLevels?: Record<string, number>;
+  classPaths?: Record<string, string | undefined>;
+  classFeatures?: string[];
+  attributes?: AttributeModifiers | null;
+  trainedSkills?: string[];
+  proficiencies?: string[];
+  maximumSpellCircle?: number;
+  knownSpellIds?: string[];
+  powers?: string[];
+  tormentaPowers?: string[];
+  grantedPowers?: string[];
+  deity?: string | null;
+  divineStatus?: number;
+  divineNature?: string | null;
+  distinctionIds?: string[];
+  specialDevoteeGroup?: string;
+};
+
+// Opção com pré-requisitos (poder, magia...).
+type SelectableOption = {
+  id: string;
+  repeatable?: boolean;
+  mutuallyExclusiveWith?: string[];
+  requirements?: Requirement;
+};
+
+// Regra da magia que a fonte de energia sagrada do golem pede.
+type SacredSpellRule = { circle: number; type: string };
+
+type OptionCharacter = RequirementCharacter & { selections?: string[] };
+
+function describeMissingRequirement(requirement: Requirement) {
   if (requirement.specialGroup) {
     return `povo ${requirement.specialGroup}`;
   }
@@ -127,7 +213,12 @@ function describeMissingRequirement(requirement) {
   return "outro requisito";
 }
 
-function evaluateSingleRequirement(requirement, character) {
+// Os campos do personagem podem faltar: `includes` recebe o vazio, não o acha na
+// lista, e o requisito fica pendente (daí os `as string`).
+function evaluateSingleRequirement(
+  requirement: Requirement,
+  character: RequirementCharacter,
+): string[] {
   if (requirement.all) {
     return requirement.all.flatMap((item) =>
       evaluateSingleRequirement(item, character),
@@ -155,24 +246,30 @@ function evaluateSingleRequirement(requirement, character) {
   if (
     requirement.classPath &&
     !requirement.classPath.paths.includes(
-      character.classPaths?.[requirement.classPath.classId],
+      character.classPaths?.[requirement.classPath.classId] as string,
     )
   ) {
     return [describeMissingRequirement(requirement)];
   }
 
-  if (requirement.races && !requirement.races.includes(character.raceId)) {
+  if (
+    requirement.races &&
+    !requirement.races.includes(character.raceId as string)
+  ) {
     return [describeMissingRequirement(requirement)];
   }
 
-  if (requirement.notRaces && requirement.notRaces.includes(character.raceId)) {
+  if (
+    requirement.notRaces &&
+    requirement.notRaces.includes(character.raceId as string)
+  ) {
     return [describeMissingRequirement(requirement)];
   }
 
   if (
     requirement.raceChoice &&
     !requirement.raceChoice.values.includes(
-      character.raceChoices?.[requirement.raceChoice.key],
+      character.raceChoices?.[requirement.raceChoice.key] as string,
     )
   ) {
     return [describeMissingRequirement(requirement)];
@@ -181,7 +278,8 @@ function evaluateSingleRequirement(requirement, character) {
   if (
     requirement.attributeMaximum &&
     (character.attributes?.[requirement.attributeMaximum] ?? 0) >
-      requirement.maximum
+      // Vem sempre junto de `attributeMaximum`.
+      requirement.maximum!
   ) {
     return [describeMissingRequirement(requirement)];
   }
@@ -192,7 +290,7 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (
     requirement.minClassLevel &&
-    (character.classLevels?.[requirement.classId] || 0) <
+    (character.classLevels?.[requirement.classId!] || 0) <
       requirement.minClassLevel
   ) {
     return [describeMissingRequirement(requirement)];
@@ -200,7 +298,7 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (
     requirement.attribute &&
-    (character.attributes?.[requirement.attribute] || 0) < requirement.minimum
+    (character.attributes?.[requirement.attribute] || 0) < requirement.minimum!
   ) {
     return [describeMissingRequirement(requirement)];
   }
@@ -218,7 +316,7 @@ function evaluateSingleRequirement(requirement, character) {
 
   if (
     requirement.divineNature &&
-    !requirement.divineNature.includes(character.divineNature)
+    !requirement.divineNature.includes(character.divineNature as string)
   ) {
     return [describeMissingRequirement(requirement)];
   }
@@ -345,7 +443,10 @@ function evaluateSingleRequirement(requirement, character) {
   return [];
 }
 
-export function evaluateRequirements(requirements = {}, character = {}) {
+export function evaluateRequirements(
+  requirements: Requirement = {},
+  character: RequirementCharacter = {},
+) {
   const missing = evaluateSingleRequirement(requirements, character);
 
   return {
@@ -354,7 +455,10 @@ export function evaluateRequirements(requirements = {}, character = {}) {
   };
 }
 
-export function getAvailableOptions(options, character) {
+export function getAvailableOptions<Option extends SelectableOption>(
+  options: readonly Option[],
+  character: OptionCharacter,
+) {
   const selectedPowerIds = new Set([
     ...(character.powers || []),
     ...(character.grantedPowers || []),
@@ -378,7 +482,10 @@ export function getAvailableOptions(options, character) {
   });
 }
 
-export function hasMutuallyExclusiveSelections(selectedIds, options) {
+export function hasMutuallyExclusiveSelections(
+  selectedIds: readonly string[],
+  options: readonly SelectableOption[],
+) {
   const selectedIdSet = new Set(selectedIds);
   const optionById = new Map(options.map((option) => [option.id, option]));
 
@@ -389,13 +496,21 @@ export function hasMutuallyExclusiveSelections(selectedIds, options) {
   );
 }
 
+type ChoiceInput = {
+  options: readonly SelectableOption[];
+  selectedIds: string[];
+  character: OptionCharacter;
+  minimum?: number;
+  maximum?: number;
+};
+
 export function resolveChoice({
   options,
   selectedIds,
   character,
   minimum = 1,
   maximum = 1,
-}) {
+}: ChoiceInput) {
   if (!Array.isArray(selectedIds)) {
     return { valid: false, errors: ["Selecione opções válidas."] };
   }
@@ -404,7 +519,7 @@ export function resolveChoice({
   const optionById = new Map(
     availableOptions.map((option) => [option.id, option]),
   );
-  const errors = [];
+  const errors: string[] = [];
 
   if (selectedIds.length < minimum || selectedIds.length > maximum) {
     errors.push(`Escolha entre ${minimum} e ${maximum} opção(ões).`);
@@ -438,17 +553,22 @@ export function resolveChoice({
 
 // Ofício pode ser treinado várias vezes (cada uma com outra especialização,
 // validada à parte); as demais perícias não se repetem.
-function hasRepeatedSkills(skillIds) {
+function hasRepeatedSkills(skillIds: string[]) {
   const others = skillIds.filter((id) => id !== "craft");
 
   return new Set(others).size !== others.length;
 }
 
+type HumanVersatilityInput = {
+  selectedSkills?: string[];
+  selectedGeneralPower?: string | null;
+};
+
 export function resolveHumanVersatility({
   selectedSkills = [],
   selectedGeneralPower = null,
-}) {
-  const errors = [];
+}: HumanVersatilityInput) {
+  const errors: string[] = [];
 
   if (hasRepeatedSkills(selectedSkills)) {
     errors.push("Não é permitido escolher a mesma perícia duas vezes.");
@@ -482,6 +602,13 @@ export function resolveHumanVersatility({
   };
 }
 
+type RegionalOriginBenefitsInput = {
+  origin: Origin;
+  selectedSkills: string[];
+  selectedPowers: string[];
+  specialSelections: OriginSelections;
+};
+
 // Origem regional: o benefício é fixo; o jogador só escolhe as opções extras
 // (validadas em `validateOriginChoices`) e as trocas de perícia.
 function resolveRegionalOriginBenefits({
@@ -489,16 +616,16 @@ function resolveRegionalOriginBenefits({
   selectedSkills,
   selectedPowers,
   specialSelections,
-}) {
-  const errors = [];
+}: RegionalOriginBenefitsInput) {
+  const errors: string[] = [];
   const expectedSkills = getOriginSkills(origin.id, specialSelections);
   const expectedPowers = [
     ...getExpectedOriginPowers(origin.id, specialSelections),
-    ...[specialSelections.combatPower, specialSelections.tormentaPower].filter(
+    ...([specialSelections.combatPower, specialSelections.tormentaPower].filter(
       Boolean,
-    ),
+    ) as string[]),
   ];
-  const sameItems = (left, right) =>
+  const sameItems = (left: string[], right: string[]) =>
     left.length === right.length &&
     [...left].sort().join("|") === [...right].sort().join("|");
 
@@ -515,7 +642,9 @@ function resolveRegionalOriginBenefits({
   if (
     origin.skills.includes("craft") &&
     origin.specializations?.length &&
-    !origin.specializations.includes(specialSelections.craftSpecialization)
+    !origin.specializations.includes(
+      specialSelections.craftSpecialization as string,
+    )
   ) {
     errors.push("A especialização de Ofício da origem está incorreta.");
   }
@@ -534,20 +663,38 @@ function resolveRegionalOriginBenefits({
   };
 }
 
+type OriginBenefits = {
+  valid: boolean;
+  errors: string[];
+  selected?: {
+    skills: string[];
+    powers: string[];
+    specialSelections: OriginSelections;
+  } | null;
+};
+
+type OriginBenefitsInput = {
+  originId: string;
+  selectedSkills?: string[];
+  selectedPowers?: string[];
+  specialSelections?: OriginSelections;
+  benefitCount?: number;
+};
+
 export function resolveOriginBenefits({
   originId,
   selectedSkills = [],
   selectedPowers = [],
   specialSelections = {},
   benefitCount = 2,
-}) {
+}: OriginBenefitsInput): OriginBenefits {
   const origin = origins.find(({ id }) => id === originId);
 
   if (!origin) {
     return { valid: false, errors: ["Origem não encontrada."] };
   }
 
-  const errors = [];
+  const errors: string[] = [];
   const specialChoices = origin.specialChoices || [];
 
   if (origin.regional) {
@@ -560,13 +707,15 @@ export function resolveOriginBenefits({
   }
 
   if (originId === "amnesiac") {
-    if (!Object.hasOwn(skillsById, specialSelections.gameMasterSkill)) {
+    if (
+      !Object.hasOwn(skillsById, specialSelections.gameMasterSkill as string)
+    ) {
       errors.push(
         "O mestre deve definir uma perícia válida para o personagem amnésico.",
       );
     }
 
-    if (!generalPowersById[specialSelections.gameMasterPower]) {
+    if (!generalPowersById[specialSelections.gameMasterPower as string]) {
       errors.push(
         "O mestre deve definir um poder geral válido para o personagem amnésico.",
       );
@@ -616,7 +765,9 @@ export function resolveOriginBenefits({
     if (
       selectedSkills.includes("craft") &&
       origin.specializations?.length &&
-      !origin.specializations.includes(specialSelections.craftSpecialization)
+      !origin.specializations.includes(
+        specialSelections.craftSpecialization as string,
+      )
     ) {
       errors.push(
         "Escolha uma especialização de Ofício válida para esta origem.",
@@ -627,7 +778,7 @@ export function resolveOriginBenefits({
       specialSelections.combatPower,
       specialSelections.tormentaPower,
     ].filter(Boolean);
-    const allowedPowers = new Set([
+    const allowedPowers = new Set<string | undefined>([
       ...(origin.powers || []),
       ...specialPowerIds,
     ]);
@@ -689,11 +840,12 @@ export function resolveOriginBenefits({
         ? {
             skills:
               originId === "amnesiac"
-                ? [specialSelections.gameMasterSkill]
+                ? // Sem erros, as duas escolhas do mestre foram conferidas acima.
+                  [specialSelections.gameMasterSkill!]
                 : selectedSkills,
             powers:
               originId === "amnesiac"
-                ? [specialSelections.gameMasterPower, "gradual-memories"]
+                ? [specialSelections.gameMasterPower!, "gradual-memories"]
                 : [...selectedPowers],
             specialSelections,
           }
@@ -702,19 +854,21 @@ export function resolveOriginBenefits({
 }
 
 // Escolhas raciais em que se escolhem exatamente duas opções.
-export const SPELL_PAIR_RACE_CHOICES = Object.freeze([
+export const SPELL_PAIR_RACE_CHOICES: readonly string[] = Object.freeze([
   "songOfTheSeas",
   "faerieMagic",
 ]);
-export const PAIR_RACE_CHOICES = Object.freeze([
+export const PAIR_RACE_CHOICES: readonly string[] = Object.freeze([
   ...SPELL_PAIR_RACE_CHOICES,
   "dragonBlessings",
   "flockTalents",
 ]);
 // Escolhas de três opções diferentes (presentes de magia e de caos do duende).
-export const TRIPLE_RACE_CHOICES = Object.freeze(["fairyGifts"]);
+export const TRIPLE_RACE_CHOICES: readonly string[] = Object.freeze([
+  "fairyGifts",
+]);
 
-export const getRaceChoiceCount = (choiceId) =>
+export const getRaceChoiceCount = (choiceId: string) =>
   TRIPLE_RACE_CHOICES.includes(choiceId)
     ? 3
     : PAIR_RACE_CHOICES.includes(choiceId)
@@ -722,32 +876,35 @@ export const getRaceChoiceCount = (choiceId) =>
       : 1;
 
 // Nome da escolha nas mensagens de erro (o padrão é o próprio id).
-const RACE_CHOICE_ERROR_NAMES = Object.freeze({
-  lineage: "a linhagem",
-  attributeSet: "o gênero",
-  dragonHeritage: "a herança dracônica",
-  elementalResistance: "a resistência elemental",
-  elementalSource: "a fonte elemental",
-  chassis: "o chassi",
-  golemSize: "o tamanho do golem",
-  energySource: "a fonte de energia",
-  heritage: "a herança planar",
-  duendeNature: "a natureza do duende",
-  duendeSize: "o tamanho do duende",
-  animalAttribute: "o atributo da natureza animal",
-});
+const RACE_CHOICE_ERROR_NAMES: Readonly<Record<string, string>> = Object.freeze(
+  {
+    lineage: "a linhagem",
+    attributeSet: "o gênero",
+    dragonHeritage: "a herança dracônica",
+    elementalResistance: "a resistência elemental",
+    elementalSource: "a fonte elemental",
+    chassis: "o chassi",
+    golemSize: "o tamanho do golem",
+    energySource: "a fonte de energia",
+    heritage: "a herança planar",
+    duendeNature: "a natureza do duende",
+    duendeSize: "o tamanho do duende",
+    animalAttribute: "o atributo da natureza animal",
+  },
+);
 
-const ENERGY_SOURCE_ERROR_NAMES = Object.freeze({
-  alchemical: "alquímica",
-  elemental: "elemental",
-  sacred: "sagrada",
-  steam: "vapor",
-});
+const ENERGY_SOURCE_ERROR_NAMES: Readonly<Record<string, string>> =
+  Object.freeze({
+    alchemical: "alquímica",
+    elemental: "elemental",
+    sacred: "sagrada",
+    steam: "vapor",
+  });
 
 // Alguns chassis de golem desperto não aceitam certas fontes de energia
 // (Ameaças de Arton, p. 134).
-function validateChassisEnergySource(race, selections) {
-  const chassis = race.variants?.chassis?.[selections.chassis];
+function validateChassisEnergySource(race: Race, selections: RaceSelections) {
+  const chassis = race.variants?.chassis?.[selections.chassis as string];
 
   if (!chassis?.forbidden) {
     return null;
@@ -762,7 +919,7 @@ function validateChassisEnergySource(race, selections) {
 
   if (
     source === "elemental" &&
-    forbidden.elementalSources?.includes(selections.elementalSource)
+    forbidden.elementalSources?.includes(selections.elementalSource as string)
   ) {
     return `O chassi de ${chassis.name} não permite a fonte elemental escolhida.`;
   }
@@ -771,14 +928,14 @@ function validateChassisEnergySource(race, selections) {
 }
 
 // Raças como o golem não escolhem origem (`choices.origin.allowed: false`).
-export function raceAllowsOrigin(raceId) {
+export function raceAllowsOrigin(raceId: string) {
   return racesById[raceId]?.choices?.origin?.allowed !== false;
 }
 
 // Indica se a etapa "Escolhas da raça" tem algo para decidir. Raças sem
 // bônus flexíveis, perícias livres nem escolhas próprias (como o anão) não
 // precisam dela.
-export function raceHasCreationChoices(raceId) {
+export function raceHasCreationChoices(raceId: string) {
   const race = racesById[raceId];
 
   if (!race) {
@@ -800,7 +957,10 @@ export function raceHasCreationChoices(raceId) {
 // Perícias treinadas livres da raça. Em raças com
 // `traits.bonusTrainedSkillCountReducedBy`, a escolha indicada (por exemplo,
 // uma maravilha mecânica do mashin) ocupa o lugar de uma delas.
-export function getRaceBonusSkillCount(raceId, selections = {}) {
+export function getRaceBonusSkillCount(
+  raceId: string,
+  selections: RaceSelections = {},
+) {
   const traits = racesById[raceId]?.traits;
   const count = traits?.bonusTrainedSkillCount || 0;
   const replacedBy = traits?.bonusTrainedSkillCountReducedBy;
@@ -810,7 +970,12 @@ export function getRaceBonusSkillCount(raceId, selections = {}) {
 
 // Poderes de raça escolhidos na criação (maravilha mecânica, bênção, talento):
 // pré-requisitos e informações extras de cada um.
-function validateTierPowers(race, choiceId, value, selections) {
+function validateTierPowers(
+  race: Race,
+  choiceId: string,
+  value: string | string[],
+  selections: RaceSelections,
+) {
   if (race.tierPowerChoice !== choiceId) {
     return null;
   }
@@ -818,7 +983,8 @@ function validateTierPowers(race, choiceId, value, selections) {
   const ownedIds = Array.isArray(value) ? value : [value];
 
   for (const powerId of ownedIds) {
-    const power = racePowers[powerId];
+    // Quem chama já conferiu os ids na lista da raça.
+    const power = racePowers[powerId]!;
     const missing = getRacePowerMissingRequirements(power, {
       ownedIds,
       energySource: selections.energySource,
@@ -840,15 +1006,21 @@ function validateTierPowers(race, choiceId, value, selections) {
   return null;
 }
 
-export function resolveRaceChoices({ raceId, selections = {} }) {
+export function resolveRaceChoices({
+  raceId,
+  selections = {},
+}: {
+  raceId: string;
+  selections?: RaceSelections;
+}) {
   const race = racesById[raceId];
 
   if (!race) {
     return { valid: false, errors: ["Raça não encontrada."] };
   }
 
-  const errors = [];
-  const selected = {};
+  const errors: string[] = [];
+  const selected: RaceSelections = {};
 
   for (const [choiceId, allowedValues] of Object.entries(race.choices || {})) {
     // Escolhas que dependem de outra (a fonte elemental só vale se a fonte
@@ -863,31 +1035,37 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     }
 
     if (choiceId === "posthumousMemory") {
-      const value = selections[choiceId];
+      // Vazio cai já no primeiro erro.
+      const value = selections[choiceId] as PosthumousMemory;
 
-      if (!allowedValues.includes(value?.type)) {
+      if (
+        !(allowedValues as readonly string[]).includes(value?.type as string)
+      ) {
         errors.push("Escolha uma opção válida para Memória Póstuma.");
         continue;
       }
 
       if (
         value.type === "trained-skill" &&
-        !Object.hasOwn(skillsById, value.id)
+        !Object.hasOwn(skillsById, value.id as string)
       ) {
         errors.push("Escolha uma perícia válida para Memória Póstuma.");
         continue;
       }
 
-      if (value.type === "general-power" && !generalPowersById[value.id]) {
+      if (
+        value.type === "general-power" &&
+        !generalPowersById[value.id as string]
+      ) {
         errors.push("Escolha um poder geral válido para Memória Póstuma.");
         continue;
       }
 
       if (
         value.type === "humanoid-race-feature" &&
-        (!racesById[value.raceId] ||
+        (!racesById[value.raceId as string] ||
           ["human", "golem", "mashin", "osteon", "soterrado"].includes(
-            value.raceId,
+            value.raceId as string,
           ))
       ) {
         errors.push("Escolha uma raça humanoide válida para Memória Póstuma.");
@@ -896,7 +1074,9 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
 
       if (
         value.type === "humanoid-race-feature" &&
-        !racesById[value.raceId].features?.includes(value.featureId)
+        !racesById[value.raceId as string]!.features?.includes(
+          value.featureId as string,
+        )
       ) {
         errors.push(
           "Escolha uma habilidade racial válida para Memória Póstuma.",
@@ -991,7 +1171,7 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
         continue;
       }
 
-      if (!allowedValues.includes(value)) {
+      if (!allowedValues.includes(value as string)) {
         errors.push(
           `Escolha uma opção válida para ${
             RACE_CHOICE_ERROR_NAMES[choiceId] || choiceId
@@ -1000,7 +1180,12 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
         continue;
       }
 
-      const powerError = validateTierPowers(race, choiceId, value, selections);
+      const powerError = validateTierPowers(
+        race,
+        choiceId,
+        value as string,
+        selections,
+      );
       if (powerError) {
         errors.push(powerError);
         continue;
@@ -1014,8 +1199,8 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
       const sacredSpell = spellsCatalog.find(
         (spell) =>
           spell.id === selections.sacredSpell &&
-          spell.circle === allowedValues.circle &&
-          spell.type === allowedValues.type,
+          spell.circle === (allowedValues as SacredSpellRule).circle &&
+          spell.type === (allowedValues as SacredSpellRule).type,
       );
 
       if (!sacredSpell) {
@@ -1046,10 +1231,10 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
     }
 
     if (choiceId === "generalPower") {
-      if (!generalPowersById[selections.generalPower]) {
+      if (!generalPowersById[selections.generalPower as string]) {
         errors.push(
           `Escolha um poder geral válido para ${
-            race.choices.generalPower?.label || "o Propósito de Criação"
+            race.choices!.generalPower?.label || "o Propósito de Criação"
           }.`,
         );
         continue;
@@ -1096,11 +1281,16 @@ export function resolveRaceChoices({ raceId, selections = {} }) {
   };
 }
 
+type LefouDeformityInput = {
+  selectedSkills?: string[];
+  selectedTormentaPower?: string | null;
+};
+
 export function resolveLefouDeformity({
   selectedSkills = [],
   selectedTormentaPower = null,
-}) {
-  const errors = [];
+}: LefouDeformityInput) {
+  const errors: string[] = [];
 
   if (hasRepeatedSkills(selectedSkills)) {
     errors.push("As perícias escolhidas devem ser diferentes.");
@@ -1134,13 +1324,21 @@ export function resolveLefouDeformity({
   };
 }
 
+type ClassSkillSelectionInput = {
+  classId: string;
+  selectedSkills?: string[];
+  groupSelections?: Record<string, string>;
+  intelligenceSkills?: string[];
+  intelligence?: number;
+};
+
 export function resolveClassSkillSelection({
   classId,
   selectedSkills = [],
   groupSelections = {},
   intelligenceSkills = [],
   intelligence = 0,
-}) {
+}: ClassSkillSelectionInput) {
   const characterClass = classesById[classId];
 
   if (!characterClass) {
@@ -1149,7 +1347,7 @@ export function resolveClassSkillSelection({
     return {
       valid: false,
       errors,
-      issues: [{ field: "class", message: errors[0] }],
+      issues: [{ field: "class", message: errors[0]! }] as Issue[],
     };
   }
 
@@ -1173,7 +1371,7 @@ export function resolveClassSkillSelection({
 
       return selected;
     })
-    .filter(Boolean);
+    .filter(Boolean) as string[];
 
   if (selectedSkills.length !== expectedClassChoices) {
     report(
@@ -1258,7 +1456,7 @@ export function resolveClassSkillSelection({
   };
 }
 
-export function deityAllowsClass(deity, classId) {
+export function deityAllowsClass(deity: Deity, classId: string) {
   return (
     !deity.excludedClasses?.includes(classId) &&
     (deity.allowedClasses === "any" || deity.allowedClasses.includes(classId))
@@ -1268,7 +1466,7 @@ export function deityAllowsClass(deity, classId) {
 // Raças de suplementos trazem a própria lista de deuses maiores (`devotees`:
 // "any" ou ids) ou herdam a de outra raça (`devoteesLikeRace`). Quem lista as
 // raças de um deus menor é o próprio deus.
-export function deityAllowsRace(deity, race) {
+export function deityAllowsRace(deity: Deity, race: Race | undefined) {
   if (race?.devotees === "any") {
     return true;
   }
@@ -1279,9 +1477,24 @@ export function deityAllowsRace(deity, race) {
 
   return (
     deity.allowedRaces === "any" ||
-    deity.allowedRaces.includes(race?.devoteesLikeRace || race?.id)
+    deity.allowedRaces.includes((race?.devoteesLikeRace || race?.id) as string)
   );
 }
+
+export type DeityEligibility =
+  | { eligible: true; reason: null; restrictiveClassIds?: string[] }
+  | { eligible: false; reason: string; restrictiveClassIds?: string[] };
+
+type DeityChoiceInput = {
+  deityId: string;
+  raceId?: string | null;
+  lineage?: string;
+  classIds?: string[];
+  gender?: string;
+  specialDevoteeGroup?: string;
+  lenaClericHasGivenBirth?: boolean;
+  openDevotions?: boolean;
+};
 
 export function canChooseDeity({
   deityId,
@@ -1292,7 +1505,7 @@ export function canChooseDeity({
   specialDevoteeGroup,
   lenaClericHasGivenBirth = false,
   openDevotions = false,
-}) {
+}: DeityChoiceInput): DeityEligibility {
   const deity = deitiesById[deityId];
 
   if (!deity) {
@@ -1310,7 +1523,7 @@ export function canChooseDeity({
   }
 
   if (deity.restrictions?.gender) {
-    if (!["female", "male"].includes(gender)) {
+    if (!["female", "male"].includes(gender as string)) {
       return {
         eligible: false,
         reason: "Informe um gênero permitido para validar esta devoção.",
@@ -1368,7 +1581,7 @@ export function canChooseDeity({
 
   if (
     raceId === "human" ||
-    (classIds.length === 1 && ["cleric", "friar"].includes(classIds[0]))
+    (classIds.length === 1 && ["cleric", "friar"].includes(classIds[0]!))
   ) {
     return { eligible: true, reason: null };
   }
@@ -1376,9 +1589,9 @@ export function canChooseDeity({
   const lineageAllowed =
     raceId !== "suraggel" ||
     !deity.allowedRaceLineages ||
-    deity.allowedRaceLineages.includes(lineage);
+    deity.allowedRaceLineages.includes(lineage as string);
 
-  if (deityAllowsRace(deity, racesById[raceId]) && lineageAllowed) {
+  if (deityAllowsRace(deity, racesById[raceId as string]) && lineageAllowed) {
     return { eligible: true, reason: null };
   }
 
@@ -1393,7 +1606,7 @@ export function canChooseDeity({
     };
   }
 
-  const getDeityOptionCount = (classId) =>
+  const getDeityOptionCount = (classId: string) =>
     classId === "cleric" || classId === "friar"
       ? Object.keys(deitiesById).length
       : Object.values(deitiesById).filter(
@@ -1425,6 +1638,15 @@ export function canChooseDeity({
       };
 }
 
+type SpellSelectionInput = {
+  selectedSpellIds?: string[];
+  type: string;
+  maximumCircle: number;
+  schools?: string[];
+  minimum?: number;
+  maximum?: number;
+};
+
 export function resolveSpellSelection({
   selectedSpellIds = [],
   type,
@@ -1432,7 +1654,7 @@ export function resolveSpellSelection({
   schools = [],
   minimum = 0,
   maximum = Number.POSITIVE_INFINITY,
-}) {
+}: SpellSelectionInput) {
   if (!["arcane", "divine"].includes(type)) {
     return { valid: false, errors: ["Tipo de magia inválido."], selected: [] };
   }
@@ -1456,7 +1678,7 @@ export function resolveSpellSelection({
       (schools.length === 0 || schools.includes(spell.school)),
   );
   const availableIds = new Set(availableSpells.map(({ id }) => id));
-  const errors = [];
+  const errors: string[] = [];
 
   if (selectedSpellIds.length < minimum || selectedSpellIds.length > maximum) {
     errors.push(`Escolha entre ${minimum} e ${maximum} magia(s).`);

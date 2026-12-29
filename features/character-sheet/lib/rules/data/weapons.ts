@@ -1,11 +1,65 @@
-import { heroesOfArtonWeapons } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/weapons.js";
-import { threatsOfArtonWeapons } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/weapons.js";
-import { buildThreatsOfArtonMagicWeapons } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/magic-items.js";
-import { buildHeroesMagicWeapons } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/magic-weapons-armors.js";
-import { buildBaseMagicWeapons } from "./base-magic-weapons-armors.js";
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import { heroesOfArtonWeapons } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/weapons.ts";
+import { threatsOfArtonWeapons } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/weapons.ts";
+import { buildThreatsOfArtonMagicWeapons } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/magic-items.ts";
+import { buildHeroesMagicWeapons } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/magic-weapons-armors.ts";
+import { buildBaseMagicWeapons } from "./base-magic-weapons-armors.ts";
+import type { AttributeId } from "./attributes.ts";
+import type { SkillBonuses } from "./skills.ts";
+import { SOURCE_BASE_BOOK, type SourceId } from "./sources.ts";
 
-const baseWeapons = [
+export type WeaponProficiency = "simple" | "martial" | "exotic" | "firearms";
+
+export type Weapon = {
+  id: string;
+  source: SourceId;
+  sourcePage?: number;
+  name: string;
+  proficiency: WeaponProficiency;
+  group: "melee" | "ranged";
+  size: "light" | "one-handed" | "two-handed";
+  hands: number;
+  price: number;
+  spaces: number;
+  damage?: string | null;
+  critical?: string | null;
+  damageType?: string | null;
+  range?: string;
+  reach?: boolean;
+  reachMeters?: number;
+  thrown?: boolean;
+  ammunition?: string;
+  reloadAction?: string;
+  improperAmmunitionDamageSteps?: number;
+  usesStrengthForDamage?: boolean;
+  alternateAttackAttribute?: AttributeId;
+  alternateUse?: {
+    proficiency: WeaponProficiency;
+    hands: number;
+    size: string;
+  };
+  meleeAttackPenalty?: number;
+  concealmentBonus?: number;
+  abilities?: string[];
+  mounted?: boolean;
+  mountedChargeBonusDamage?: string;
+  maneuverBonuses?: { disarm?: number; trip?: number };
+  specialRules?: Record<string, unknown>;
+  description?: string;
+  effect?: string;
+  // Arma mágica específica, feita sobre uma comum (`baseId`).
+  baseId?: string;
+  magic?: boolean;
+  specific?: boolean;
+  grade?: string;
+  attackBonus?: number;
+  damageBonus?: number;
+  defenseBonus?: number;
+  skillBonuses?: SkillBonuses;
+  damageReductionByType?: Record<string, number>;
+  cannotHaveSpecialMaterial?: boolean;
+};
+
+const baseWeapons: Weapon[] = [
   {
     id: "dagger",
     source: SOURCE_BASE_BOOK,
@@ -661,7 +715,7 @@ const baseWeapons = [
 
 // Únicas armas que o Machado de Pedra aprende no 1º nível (Heróis de Arton,
 // p. 32).
-export const stoneAxeWeaponIds = Object.freeze([
+export const stoneAxeWeaponIds: readonly string[] = Object.freeze([
   "dagger",
   "javelin",
   "club",
@@ -671,7 +725,7 @@ export const stoneAxeWeaponIds = Object.freeze([
   "greatclub",
 ]);
 
-export const weapons = Object.freeze([
+export const weapons: readonly Weapon[] = Object.freeze([
   ...baseWeapons,
   ...buildBaseMagicWeapons(baseWeapons),
   ...threatsOfArtonWeapons,

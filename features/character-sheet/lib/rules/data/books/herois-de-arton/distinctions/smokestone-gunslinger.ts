@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Pistoleiro de Smokestone (Heróis de Arton, pp. 202–204). Texto parafraseado.
-export const smokestoneGunslinger = {
+export const smokestoneGunslinger: DistinctionSource = {
   id: "smokestone-gunslinger",
   name: "Pistoleiro de Smokestone",
   sourcePage: 202,

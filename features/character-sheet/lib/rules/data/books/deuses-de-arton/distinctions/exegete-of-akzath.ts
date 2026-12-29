@@ -1,8 +1,14 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Exegeta do Akzath (pp. 88–91). Texto parafraseado.
 // Os conceitos formam um círculo (veja a ilustração da p. 91): a roda externa
 // segue a ordem abaixo, em sentido horário a partir de Vida; cada conceito da
 // roda interna depende de um da externa.
-export const akzathOuterConcepts = [
+export const akzathOuterConcepts: [
+  id: string,
+  name: string,
+  description: string,
+][] = [
   [
     "life",
     "Vida",
@@ -45,7 +51,12 @@ export const akzathOuterConcepts = [
   ],
 ];
 
-export const akzathInnerConcepts = [
+export const akzathInnerConcepts: [
+  id: string,
+  name: string,
+  outerId: string,
+  description: string,
+][] = [
   [
     "us",
     "Nós",
@@ -96,7 +107,7 @@ export const akzathInnerConcepts = [
   ],
 ];
 
-export const exegeteOfAkzath = {
+export const exegeteOfAkzath: DistinctionSource = {
   id: "exegete-of-akzath",
   name: "Exegeta do Akzath",
   sourcePage: 88,
@@ -137,7 +148,7 @@ export const exegeteOfAkzath = {
       `Escolha um conceito da roda interna do Akzath e receba a habilidade relacionada. Pode escolher este poder até duas vezes, para conceitos diferentes, e cada conceito exige um conceito específico do Círculo Externo (indicado entre parênteses). Ao trocar os poderes do Círculo Externo, pode trocar também os do Interno. ${akzathInnerConcepts
         .map(
           ([, name, outer, text]) =>
-            `${name} (exige ${akzathOuterConcepts.find(([id]) => id === outer)[1]}): ${text}`,
+            `${name} (exige ${akzathOuterConcepts.find(([id]) => id === outer)![1]}): ${text}`,
         )
         .join(" ")}`,
       {

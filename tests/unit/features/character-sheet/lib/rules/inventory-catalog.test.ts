@@ -5,11 +5,12 @@ import {
   inventoryOptions,
   toArmorOption,
   toWeaponOption,
-} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+} from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import type { EquipmentEntry } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 
-describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
+describe("features/character-sheet/lib/rules/inventory-catalog.ts", () => {
   describe("inventoryOptions", () => {
     test("Reúne armas, armaduras, itens e munições em ordem alfabética", () => {
       const types = new Set(inventoryOptions.map(({ type }) => type));
@@ -57,14 +58,14 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
     test("Com arma que não causa dano (rede)", () => {
       const net = weapons.find(({ id }) => id === "net");
 
-      expect(toWeaponOption(net).description).toMatch(/^sem dano, /);
+      expect(toWeaponOption(net!).description).toMatch(/^sem dano, /);
     });
   });
 
   describe(".toArmorOption()", () => {
-    const describeById = (armorId) => {
+    const describeById = (armorId: string) => {
       const { name, description } = toArmorOption(
-        armors.find(({ id }) => id === armorId),
+        armors.find(({ id }) => id === armorId)!,
       );
 
       return { name, description };
@@ -172,9 +173,12 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
 
   describe(".getInventoryItemName()", () => {
     test("Com item sem espaços definidos", () => {
-      expect(getInventoryItemName({ type: "item", id: "backpack" })).toBe(
-        "Mochila",
-      );
+      expect(
+        getInventoryItemName({
+          type: "item",
+          id: "backpack",
+        } as EquipmentEntry),
+      ).toBe("Mochila");
     });
 
     test("Com nome de exibição e com item personalizado", () => {
@@ -183,15 +187,21 @@ describe("features/character-sheet/lib/rules/inventory-catalog.js", () => {
           type: "weapon",
           id: "dagger",
           displayName: "X",
-        }),
+        } as EquipmentEntry),
       ).toBe("X");
       expect(
-        getInventoryItemName({ type: "custom", id: "c", name: "Mapa" }),
+        getInventoryItemName({
+          type: "custom",
+          id: "c",
+          name: "Mapa",
+        } as EquipmentEntry),
       ).toBe("Mapa");
     });
 
     test("Com id desconhecido", () => {
-      expect(getInventoryItemName({ type: "item", id: "nada" })).toBe("nada");
+      expect(
+        getInventoryItemName({ type: "item", id: "nada" } as EquipmentEntry),
+      ).toBe("nada");
     });
   });
 });

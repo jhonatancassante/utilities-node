@@ -6,7 +6,7 @@ import {
   divineChallenges,
   divineStatusDescriptions,
   maxDivineGifts,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
 
 // Jogar como um deus menor (Deuses de Arton, pp. 233–237): o personagem perde
 // a devoção, vira devoto de si mesmo e passa a escolher dádivas nos níveis.

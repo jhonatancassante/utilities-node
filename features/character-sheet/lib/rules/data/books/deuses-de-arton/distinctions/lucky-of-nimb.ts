@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Sortudo de Nimb (pp. 124–126). Texto parafraseado.
-export const luckyOfNimb = {
+export const luckyOfNimb: DistinctionSource = {
   id: "lucky-of-nimb",
   name: "Sortudo de Nimb",
   sourcePage: 124,

@@ -4,15 +4,15 @@ import {
   rollDie,
   rollNotation,
   sumDice,
-} from "@/features/character-sheet/lib/rules/dice.js";
+} from "@/features/character-sheet/lib/rules/dice.ts";
 
-function sequence(...values) {
+function sequence(...values: number[]) {
   let index = 0;
 
-  return () => values[index++];
+  return () => values[index++]!;
 }
 
-describe("features/character-sheet/lib/rules/dice.js", () => {
+describe("features/character-sheet/lib/rules/dice.ts", () => {
   describe(".rollDie()", () => {
     test("Com o menor, o maior e um sorteio intermediário", () => {
       expect(rollDie(6, () => 0)).toBe(1);

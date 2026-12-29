@@ -1,21 +1,22 @@
-import { heroesArcanistPowers } from "./arcanist.js";
-import { heroesBarbarianPowers } from "./barbarian.js";
-import { heroesBardPowers } from "./bard.js";
-import { heroesBuccaneerPowers } from "./buccaneer.js";
-import { heroesClericPowers } from "./cleric.js";
-import { heroesDruidPowers } from "./druid.js";
-import { heroesFighterPowers } from "./fighter.js";
-import { heroesHunterPowers } from "./hunter.js";
-import { heroesInventorPowers } from "./inventor.js";
-import { heroesKnightPowers } from "./knight.js";
-import { heroesNoblePowers } from "./noble.js";
-import { heroesPaladinPowers } from "./paladin.js";
-import { heroesRoguePowers } from "./rogue.js";
-import { heroesWarriorPowers } from "./warrior.js";
+import type { ClassPowerEntry } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { heroesArcanistPowers } from "./arcanist.ts";
+import { heroesBarbarianPowers } from "./barbarian.ts";
+import { heroesBardPowers } from "./bard.ts";
+import { heroesBuccaneerPowers } from "./buccaneer.ts";
+import { heroesClericPowers } from "./cleric.ts";
+import { heroesDruidPowers } from "./druid.ts";
+import { heroesFighterPowers } from "./fighter.ts";
+import { heroesHunterPowers } from "./hunter.ts";
+import { heroesInventorPowers } from "./inventor.ts";
+import { heroesKnightPowers } from "./knight.ts";
+import { heroesNoblePowers } from "./noble.ts";
+import { heroesPaladinPowers } from "./paladin.ts";
+import { heroesRoguePowers } from "./rogue.ts";
+import { heroesWarriorPowers } from "./warrior.ts";
 
 // Novos poderes das classes do Livro Base (Heróis de Arton, pp. 54–77),
 // acrescentados à lista de cada classe.
-export const heroesClassPowers = {
+export const heroesClassPowers: Record<string, ClassPowerEntry[]> = {
   arcanist: heroesArcanistPowers,
   barbarian: heroesBarbarianPowers,
   bard: heroesBardPowers,

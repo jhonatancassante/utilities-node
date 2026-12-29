@@ -1,16 +1,19 @@
-import { ATTRIBUTE_IDS, CHARACTER_TIERS } from "./constants.js";
-import { skills as skillsCatalog } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { ATTRIBUTE_IDS, CHARACTER_TIERS } from "./constants.ts";
+import { skills as skillsCatalog } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   SURAGGEL_ELF_ABILITIES,
   SURAGGEL_HERITAGE_ELEMENT_TYPES,
   SURAGGEL_HERITAGE_FORMS,
   suraggelHeritagesById,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { getOriginEffects } from "./origin-effects.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import { getOriginEffects } from "./origin-effects.ts";
+import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
+import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
 
-const unique = (values) => new Set(values).size === values.length;
+const unique = (values: readonly string[]) =>
+  new Set(values).size === values.length;
 
 export const SURAGGEL_ARCANE_FIRST_CIRCLE_SPELLS = Object.freeze(
   spells.filter(({ type, circle }) => type === "arcane" && circle === 1),
@@ -21,16 +24,21 @@ export const SURAGGEL_EXOTIC_WEAPONS = Object.freeze(
 );
 
 /** A raça escolheu uma herança planar? (só vale para o suraggel) */
-export function getSuraggelHeritage(raceId, raceSelections = {}) {
+export function getSuraggelHeritage(
+  raceId: string | null | undefined,
+  raceSelections: RaceSelections = {},
+) {
   return raceId === "suraggel"
-    ? suraggelHeritagesById[raceSelections?.heritage] || null
+    ? suraggelHeritagesById[raceSelections?.heritage as string] || null
     : null;
 }
 
 /**
  * Valida a herança escolhida e suas opções. Devolve mensagens de erro.
  */
-export function validateSuraggelHeritage(raceSelections = {}) {
+export function validateSuraggelHeritage(
+  raceSelections: RaceSelections = {},
+): string[] {
   const heritageId = raceSelections.heritage;
 
   if (!heritageId) {
@@ -49,22 +57,22 @@ export function validateSuraggelHeritage(raceSelections = {}) {
 
   switch (type) {
     case "attribute":
-      return ATTRIBUTE_IDS.includes(options.attribute)
+      return ATTRIBUTE_IDS.includes(options.attribute as AttributeId)
         ? []
         : [`Informe o atributo sorteado para a ${name}.`];
 
     case "form":
-      return heritage.options.forms.includes(options.form)
+      return heritage.options!.forms!.includes(options.form as string)
         ? []
         : [`Escolha a forma selvagem da ${name}.`];
 
     case "skills": {
       const chosen = options.skills;
-      const allowed = heritage.options.skillIds;
+      const allowed = heritage.options!.skillIds;
 
       if (
         !Array.isArray(chosen) ||
-        chosen.length !== heritage.options.count ||
+        chosen.length !== heritage.options!.count ||
         !unique(chosen) ||
         chosen.some(
           (skillId) =>
@@ -73,7 +81,7 @@ export function validateSuraggelHeritage(raceSelections = {}) {
         )
       ) {
         return [
-          `Escolha ${heritage.options.count} perícias diferentes para a ${name}.`,
+          `Escolha ${heritage.options!.count} perícias diferentes para a ${name}.`,
         ];
       }
 
@@ -89,13 +97,13 @@ export function validateSuraggelHeritage(raceSelections = {}) {
         return [`Escolha uma magia arcana de 1º círculo para a ${name}.`];
       }
 
-      return ["intelligence", "charisma"].includes(options.attribute)
+      return ["intelligence", "charisma"].includes(options.attribute as string)
         ? []
         : [`Escolha Inteligência ou Carisma como atributo-chave da ${name}.`];
     }
 
     case "elfAbility":
-      return SURAGGEL_ELF_ABILITIES.includes(options.ability)
+      return SURAGGEL_ELF_ABILITIES.includes(options.ability as string)
         ? []
         : [`Escolha a habilidade élfica da ${name}.`];
 
@@ -125,15 +133,11 @@ export function validateSuraggelHeritage(raceSelections = {}) {
 /**
  * Efeitos numéricos da herança planar, no formato de `getOriginEffects`
  * (somam-se aos demais com `combineOriginEffects`).
- *
- * @param {string} raceId
- * @param {object} raceSelections escolhas de raça (`heritage`, `heritageOptions`)
- * @param {{level?: number}} context
  */
 export function getSuraggelHeritageEffects(
-  raceId,
-  raceSelections = {},
-  { level = 1 } = {},
+  raceId: string | null | undefined,
+  raceSelections: RaceSelections = {},
+  { level = 1 }: { level?: number } = {},
 ) {
   const result = getOriginEffects(null);
   const heritage = getSuraggelHeritage(raceId, raceSelections);
@@ -144,7 +148,7 @@ export function getSuraggelHeritageEffects(
 
   const options = raceSelections.heritageOptions || {};
   const effects = heritage.effects || {};
-  const add = (skillId, bonus) => {
+  const add = (skillId: string, bonus: number) => {
     result.skillBonuses[skillId] = (result.skillBonuses[skillId] || 0) + bonus;
   };
 

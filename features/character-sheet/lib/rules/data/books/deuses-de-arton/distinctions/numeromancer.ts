@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Numeromante (pp. 112–114). Texto parafraseado.
-export const numeromancer = {
+export const numeromancer: DistinctionSource = {
   id: "numeromancer",
   name: "Numeromante",
   sourcePage: 112,

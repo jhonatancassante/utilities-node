@@ -1,7 +1,88 @@
-import { specialOrigins } from "./special-origins.js";
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import { specialOrigins } from "./special-origins.ts";
+import type { AttributeId, AttributeModifiers } from "./attributes.ts";
+import type { SkillBonuses } from "./skills.ts";
+import { SOURCE_BASE_BOOK, type SourceId } from "./sources.ts";
 
-const baseOrigins = [
+export type OriginItem = {
+  item?: string;
+  dice?: string;
+  quantity?: number;
+  value?: number;
+  spaces?: number;
+  chooseOne?: (string | OriginItem)[];
+  chooseItem?: boolean;
+  chooseItems?: boolean;
+  chooseSkill?: string | string[];
+  maximumValue?: number;
+  maximumTotalValue?: number;
+  approval?: string;
+  description?: string;
+  effect?: string;
+  examples?: string[];
+  apparentValue?: number;
+  actualValue?: number;
+};
+
+// Benefício fixo das origens regionais (Atlas de Arton).
+export type OriginEffects = {
+  manaFromCharisma?: boolean;
+  additionalMana?: number;
+  hitPoints?: number;
+  hitPointsPerLevel?: number;
+  attributeBonus?: AttributeModifiers;
+  defenseBonus?: number;
+  shieldDefenseIfProficient?: number;
+  movement?: number;
+  loadCapacityBonus?: number;
+  proficiencies?: string[];
+  weaponProficiencies?: string[];
+  weaponDamageBonuses?: {
+    bonus: number;
+    weapons?: string[];
+    label: string;
+    onlyIfProficient?: boolean;
+    damageTypes?: string[];
+  }[];
+  weaponConditionals?: {
+    weapon: string;
+    withShield: string;
+    attack?: number;
+    threat?: number;
+    defense?: number;
+    label: string;
+  }[];
+  unarmedDamage?: number;
+  skillBonuses?: SkillBonuses;
+  trainedSkillBonuses?: SkillBonuses;
+  skillAttributes?: Record<string, AttributeId>;
+  untrainedSkills?: string[];
+  resistances?: Record<string, number>;
+  damageReductionByType?: Record<string, number>;
+  whenNoHeavyArmor?: { damageReduction: number; weaponDamage: number };
+  darkvisionOrPerception?: number;
+  grantedPowers?: string[];
+};
+
+export type Origin = {
+  id: string;
+  source: SourceId;
+  sourcePage: number;
+  name: string;
+  skills: string[];
+  powers: string[];
+  specializations?: string[];
+  specialChoices?: string[];
+  special?: boolean;
+  regional?: boolean;
+  regions?: string[];
+  items?: OriginItem[];
+  benefit?: string;
+  effects?: OriginEffects;
+  choice?: string;
+  grantedSpells?: string[];
+};
+
+const baseOrigins: Origin[] = [
   {
     id: "acolyte",
     source: SOURCE_BASE_BOOK,
@@ -301,4 +382,7 @@ const regionalOrigins = specialOrigins.map((origin) => ({
   powers: [origin.id, ...(origin.effects.grantedPowers || [])],
 }));
 
-export const origins = Object.freeze([...baseOrigins, ...regionalOrigins]);
+export const origins: readonly Origin[] = Object.freeze([
+  ...baseOrigins,
+  ...regionalOrigins,
+]);

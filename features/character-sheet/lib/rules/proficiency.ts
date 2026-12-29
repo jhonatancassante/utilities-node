@@ -1,8 +1,18 @@
-import { BROAD_DEVOTION_FAVORED_WEAPONS } from "./devotion.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
-import { stoneAxeWeaponIds } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import { BROAD_DEVOTION_FAVORED_WEAPONS } from "./devotion.ts";
+import type { Armor } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import {
+  classPowers,
+  type ClassPower,
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import {
+  resolveRaceVariant,
+  type RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import {
+  stoneAxeWeaponIds,
+  type Weapon,
+} from "@/features/character-sheet/lib/rules/data/weapons.ts";
 
 // Proficiências do personagem e o que acontece sem elas (Tormenta20, p. 142 e
 // 152): atacar com arma sem proficiência impõe –5 nos testes de ataque; vestir
@@ -14,7 +24,7 @@ export const WEAPON_PROFICIENCY_PENALTY = -5;
 // Opções do poder Proficiência (p. 129): armas marciais, armas de fogo,
 // armaduras pesadas ou escudos; armas exóticas só para quem já tem armas
 // marciais.
-export const CHOOSABLE_PROFICIENCIES = Object.freeze([
+export const CHOOSABLE_PROFICIENCIES: readonly string[] = Object.freeze([
   "martial-weapons",
   "firearms",
   "heavy-armor",
@@ -22,11 +32,15 @@ export const CHOOSABLE_PROFICIENCIES = Object.freeze([
   "exotic-weapons",
 ]);
 
+// Proficiências do personagem: categorias (`martial-weapons`, `firearms`,
+// `heavy-armor`, ...) e armas específicas.
+export type Proficiencies = { categories: Set<string>; weapons: Set<string> };
+
 /**
  * Soma às proficiências da classe as comuns a todas (armas simples e armaduras
  * leves), que o Machado de Pedra não recebe.
  */
-export function withCommonProficiencies(base = []) {
+export function withCommonProficiencies(base: string[] = []) {
   return [
     ...new Set(
       base.includes("stone-axe-weapons")
@@ -36,7 +50,7 @@ export function withCommonProficiencies(base = []) {
   ];
 }
 
-export function getChoosableProficiencies(owned = []) {
+export function getChoosableProficiencies(owned: string[] = []) {
   return CHOOSABLE_PROFICIENCIES.filter(
     (proficiency) =>
       !owned.includes(proficiency) &&
@@ -45,35 +59,39 @@ export function getChoosableProficiencies(owned = []) {
 }
 
 // Armas tradicionais anãs que a Tradição de Heredrimm trata como simples.
-const DWARVEN_TRADITION_WEAPONS = Object.freeze({
-  axes: ["handaxe", "battleaxe", "greataxe", "dwarven-axe"],
-  hammers: ["warhammer"],
-  mauls: ["maul"],
-  picks: ["pick"],
-});
+const DWARVEN_TRADITION_WEAPONS: Readonly<Record<string, string[]>> =
+  Object.freeze({
+    axes: ["handaxe", "battleaxe", "greataxe", "dwarven-axe"],
+    hammers: ["warhammer"],
+    mauls: ["maul"],
+    picks: ["pick"],
+  });
 
-const hasEffect = (powers, predicate) =>
+const hasEffect = (
+  powers: Record<string, string[]>,
+  predicate: (effect: NonNullable<ClassPower["effect"]>) => unknown,
+) =>
   Object.entries(powers).some(([classId, ids]) =>
     (classPowers[classId] || []).some(
       (power) => ids.includes(power.id) && predicate(power.effect || {}),
     ),
   );
 
-/**
- * Reúne as proficiências do personagem.
- *
- * @param {object} sources
- * @param {string[]} sources.base categorias já conhecidas (classe, origem e o
- * poder Proficiência), como `simple-weapons` e `shields`, ou o id de uma arma
- * @param {string} [sources.raceId]
- * @param {object} [sources.raceChoices]
- * @param {object} [sources.originEffects] de `getOriginEffects`
- * @param {Object<string, string[]>} [sources.selectedClassPowersByClass]
- * @param {string} [sources.deityId]
- * @param {string} [sources.broadDevotion] `pantheon`, `good` ou `arton`
- * @returns {{ categories: Set<string>, weapons: Set<string> }} categorias
- * (`martial-weapons`, `firearms`, `heavy-armor`, ...) e armas específicas
- */
+type ProficiencySources = {
+  // Categorias já conhecidas (classe, origem e o poder Proficiência), como
+  // `simple-weapons` e `shields`, ou o id de uma arma.
+  base?: string[];
+  raceId?: string | null;
+  raceChoices?: RaceSelections;
+  // De `getOriginEffects`.
+  originEffects?: { weaponProficiencies?: string[] } | null;
+  selectedClassPowersByClass?: Record<string, string[]>;
+  deityId?: string | null;
+  // `pantheon`, `good` ou `arton`.
+  broadDevotion?: string | null;
+};
+
+// Reúne as proficiências do personagem.
 export function collectProficiencies({
   base = [],
   raceId = null,
@@ -82,7 +100,7 @@ export function collectProficiencies({
   selectedClassPowersByClass = {},
   deityId = null,
   broadDevotion = null,
-} = {}) {
+}: ProficiencySources = {}): Proficiencies {
   const categories = new Set(withCommonProficiencies(base));
   const weapons = new Set([
     ...(categories.has("stone-axe-weapons") ? stoneAxeWeaponIds : []),
@@ -109,7 +127,7 @@ export function collectProficiencies({
   )) {
     const effect = power.effect || {};
 
-    for (const category of effect.proficiencies || []) {
+    for (const category of (effect.proficiencies || []) as string[]) {
       categories.add(category);
     }
     if (effect.firearmProficiency) {
@@ -119,7 +137,9 @@ export function collectProficiencies({
 
   const favoredWeaponId = deityId
     ? deities[deityId]?.favoredWeapon
-    : BROAD_DEVOTION_FAVORED_WEAPONS[broadDevotion];
+    : (BROAD_DEVOTION_FAVORED_WEAPONS as Record<string, string | undefined>)[
+        broadDevotion!
+      ];
 
   if (
     favoredWeaponId &&
@@ -134,11 +154,15 @@ export function collectProficiencies({
   return { categories, weapons };
 }
 
-function isWeaponProficientAs(weapon, proficiency, { categories, weapons }) {
+function isWeaponProficientAs(
+  weapon: Weapon,
+  proficiency: string,
+  { categories, weapons }: Proficiencies,
+) {
   // Uma arma mágica específica é usada como a arma de que ela parte.
   if (
     [weapon.id, weapon.baseId].some(
-      (id) => weapons.has(id) || categories.has(id),
+      (id) => weapons.has(id!) || categories.has(id!),
     )
   ) {
     return true;
@@ -167,7 +191,10 @@ function isWeaponProficientAs(weapon, proficiency, { categories, weapons }) {
  * empunhadas de outra forma (espada bastarda, katana) contam como proficientes
  * se o personagem sabe usá-las em qualquer uma das duas formas.
  */
-export function isWeaponProficient(weapon, proficiencies) {
+export function isWeaponProficient(
+  weapon?: Weapon | null,
+  proficiencies?: Proficiencies | null,
+) {
   if (!weapon || !proficiencies) {
     return true;
   }
@@ -184,7 +211,10 @@ export function isWeaponProficient(weapon, proficiencies) {
   );
 }
 
-export function isArmorProficient(armor, proficiencies) {
+export function isArmorProficient(
+  armor?: Armor | null,
+  proficiencies?: Proficiencies | null,
+) {
   if (!armor || !proficiencies) {
     return true;
   }

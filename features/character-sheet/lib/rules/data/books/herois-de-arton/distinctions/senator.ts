@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Senador (Heróis de Arton, pp. 208–210). Texto parafraseado.
-export const senator = {
+export const senator: DistinctionSource = {
   id: "senator",
   name: "Senador",
   sourcePage: 208,

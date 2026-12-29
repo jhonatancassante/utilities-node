@@ -7,7 +7,21 @@
 // - `trainedOnly`: o uso exige treinamento ("Apenas Treinado" no livro). Nas
 //   perícias "Somente treinada" o uso já vale por isso, então fica `false`.
 
-const uses = (...items) =>
+export type SkillUse = {
+  name: string;
+  cd: string;
+  trainedOnly: boolean;
+  summary: string;
+};
+
+type SkillUseRow = [
+  name: string,
+  cd: string,
+  trainedOnly: boolean,
+  summary: string,
+];
+
+const uses = (...items: SkillUseRow[]): SkillUse[] =>
   items.map(([name, cd, trainedOnly, summary]) => ({
     name,
     cd,
@@ -15,7 +29,7 @@ const uses = (...items) =>
     summary,
   }));
 
-export const skillUses = Object.freeze({
+export const skillUses: Readonly<Record<string, SkillUse[]>> = Object.freeze({
   acrobatics: uses(
     [
       "Amortecer Queda",
@@ -516,6 +530,6 @@ export const skillUses = Object.freeze({
   ]),
 });
 
-export function getSkillUses(skillId) {
+export function getSkillUses(skillId: string) {
   return skillUses[skillId] || [];
 }

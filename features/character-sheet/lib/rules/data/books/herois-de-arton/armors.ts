@@ -1,7 +1,8 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { Armor } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Novas armaduras e escudos (Tabela 3-3, p. 224 do livro; textos nas pp. 223–226).
-export const heroesOfArtonArmors = Object.freeze([
+export const heroesOfArtonArmors: readonly Armor[] = Object.freeze<Armor[]>([
   {
     id: "sensual-armor",
     source: SOURCE_HEROES_OF_ARTON,

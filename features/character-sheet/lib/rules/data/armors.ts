@@ -1,11 +1,44 @@
-import { heroesOfArtonArmors } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/armors.js";
-import { threatsOfArtonArmors } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/armors.js";
-import { buildThreatsOfArtonMagicArmors } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/magic-items.js";
-import { buildHeroesMagicArmors } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/magic-weapons-armors.js";
-import { buildBaseMagicArmors } from "./base-magic-weapons-armors.js";
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import { heroesOfArtonArmors } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/armors.ts";
+import { threatsOfArtonArmors } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/armors.ts";
+import { buildThreatsOfArtonMagicArmors } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/magic-items.ts";
+import { buildHeroesMagicArmors } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/magic-weapons-armors.ts";
+import { buildBaseMagicArmors } from "./base-magic-weapons-armors.ts";
+import type { SkillBonuses } from "./skills.ts";
+import { SOURCE_BASE_BOOK, type SourceId } from "./sources.ts";
+import type { AttributeModifiers } from "./attributes.ts";
 
-const baseArmors = [
+export type Armor = {
+  id: string;
+  source: SourceId;
+  sourcePage?: number;
+  name: string;
+  category: "light" | "heavy" | "shield";
+  price: number;
+  spaces: number;
+  defenseBonus: number;
+  armorPenalty: number;
+  maxDexterityInDefense?: number;
+  ignoresMovementPenalty?: boolean;
+  shieldHands?: number;
+  shieldAttack?: { damage: string; damageType: string; critical: string };
+  savingThrowBonuses?: SkillBonuses;
+  skillBonuses?: SkillBonuses;
+  attributeBonuses?: AttributeModifiers;
+  damageReduction?: number;
+  damageReductionByType?: Record<string, number>;
+  magicResistance?: number;
+  effect?: string;
+  // Armadura mágica específica, feita sobre uma comum (`baseId`).
+  baseId?: string;
+  magic?: boolean;
+  specific?: boolean;
+  grade?: string;
+  cannotHaveSpecialMaterial?: boolean;
+  // Perícias em que a penalidade da própria peça não vale.
+  ignoreArmorPenalty?: string[];
+};
+
+const baseArmors: Armor[] = [
   {
     id: "padded-armor",
     source: SOURCE_BASE_BOOK,
@@ -132,7 +165,7 @@ const baseArmors = [
   },
 ];
 
-export const armors = Object.freeze([
+export const armors: readonly Armor[] = Object.freeze([
   ...baseArmors,
   ...buildBaseMagicArmors(baseArmors),
   ...threatsOfArtonArmors,

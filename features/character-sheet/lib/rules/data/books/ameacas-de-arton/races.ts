@@ -1,6 +1,13 @@
-import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type {
+  BaseRaces,
+  Race,
+  RaceTraits,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import type { SkillBonuses } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
-const ALL_ATTRIBUTES = Object.freeze([
+const ALL_ATTRIBUTES: readonly AttributeId[] = Object.freeze([
   "strength",
   "dexterity",
   "constitution",
@@ -10,7 +17,11 @@ const ALL_ATTRIBUTES = Object.freeze([
 ]);
 const NO_CHARISMA = ALL_ATTRIBUTES.filter((a) => a !== "charisma");
 
-const naturalWeapon = (id, damage, damageType) => ({
+const naturalWeapon = (
+  id: string,
+  damage: string,
+  damageType: string,
+): NonNullable<RaceTraits["naturalWeapon"]> => ({
   id,
   damage,
   critical: "x2",
@@ -21,8 +32,16 @@ const naturalWeapon = (id, damage, damageType) => ({
 });
 const FLIGHT = Object.freeze({ movement: 12, costPerRound: 1 });
 
+// O que muda de uma raça para outra; `race` completa o resto.
+type RaceDefinition = Omit<Race, "id" | "source" | "name" | "sourcePage">;
+
 // `devotees`: "any" ou ids de divindades (Apêndice A, Tabela A-1).
-const race = (id, name, sourcePage, definition) => [
+const race = (
+  id: string,
+  name: string,
+  sourcePage: number,
+  definition: RaceDefinition,
+): [id: string, race: Race] => [
   id,
   {
     id,
@@ -35,11 +54,16 @@ const race = (id, name, sourcePage, definition) => [
 
 // As raças que reaproveitam dados do Livro Base (soterrado e trog anão)
 // recebem o catálogo base para copiar o que não muda.
-export function createThreatsOfArtonRaces(baseRaces) {
+export function createThreatsOfArtonRaces(
+  baseRaces: BaseRaces,
+): Readonly<Record<string, Race>> {
   const osteon = baseRaces.osteon;
   const trog = baseRaces.trog;
   const golem = baseRaces.golem;
-  const moreauHeritages = {
+  const moreauHeritages: Record<
+    string,
+    { attribute: AttributeId; features: string[]; skills?: SkillBonuses }
+  > = {
     owl: {
       attribute: "wisdom",
       features: ["moreau-owl-watcher", "moreau-claws", "moreau-owl-wisdom"],
@@ -382,7 +406,7 @@ export function createThreatsOfArtonRaces(baseRaces) {
         },
         choices: {
           energySource: ["alchemical", "elemental", "sacred", "steam"],
-          elementalSource: golem.choices.elementalSource,
+          elementalSource: golem.choices!.elementalSource,
           sacredSpell: { circle: 1, type: "divine", attribute: "wisdom" },
           mechanicalWonder: [
             "elemental-adaptation",
@@ -407,7 +431,7 @@ export function createThreatsOfArtonRaces(baseRaces) {
           doesNotNeed: ["breathing", "food", "sleep"],
           noBenefitFromMundaneHealing: true,
           noBenefitFromFoodItems: true,
-          restRequirement: golem.traits.restRequirement,
+          restRequirement: golem.traits!.restRequirement,
           craftCanReplaceMedicine: true,
           bonusTrainedSkillCount: 2,
           bonusTrainedSkillCountReducedBy: "mechanicalWonder",
@@ -620,10 +644,10 @@ export function createThreatsOfArtonRaces(baseRaces) {
         ],
         traits: {
           foulOdor: {
-            ...trog.traits.foulOdor,
+            ...trog.traits!.foulOdor!,
             excludedRaces: ["trog", "dwarf-trog"],
           },
-          naturalWeapon: trog.traits.naturalWeapon,
+          naturalWeapon: trog.traits!.naturalWeapon,
           creatureType: "monster",
           darkvision: true,
           extraColdDamagePerDie: 1,

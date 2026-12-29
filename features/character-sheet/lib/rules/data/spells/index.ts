@@ -1,14 +1,72 @@
-import { godsOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/spells.js";
-import { heroesOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/spells.js";
-import { threatsOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/spells.js";
-import { SOURCE_BASE_BOOK } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { circle1Spells } from "./circle-1.js";
-import { circle2Spells } from "./circle-2.js";
-import { circle3Spells } from "./circle-3.js";
-import { circle4Spells } from "./circle-4.js";
-import { circle5Spells } from "./circle-5.js";
+import { godsOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/spells.ts";
+import { heroesOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/spells.ts";
+import { threatsOfArtonSpells } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/spells.ts";
+import {
+  SOURCE_BASE_BOOK,
+  type SourceId,
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
+import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { SpellSchool } from "@/features/character-sheet/lib/rules/constants.ts";
+import { circle1Spells } from "./circle-1.ts";
+import { circle2Spells } from "./circle-2.ts";
+import { circle3Spells } from "./circle-3.ts";
+import { circle4Spells } from "./circle-4.ts";
+import { circle5Spells } from "./circle-5.ts";
 
-const circles = [
+export type SpellType = "arcane" | "divine";
+
+export type Spell = {
+  id: string;
+  name: string;
+  source: SourceId;
+  sourcePage?: number;
+  type: SpellType;
+  circle: number;
+  school: SpellSchool;
+  execution: string;
+  range: string;
+  summary: string;
+  area?: string | null;
+  target?: string | null;
+  effect?: string;
+  duration: string;
+  resistance: string | null;
+  description: string;
+  enhancements: SpellEnhancement[];
+  specialCosts?: string;
+};
+
+export type SpellEnhancement = {
+  cost: string;
+  description: string;
+  specialCosts?: string;
+};
+
+// Magia que uma raça, classe, origem ou poder concede.
+export type GrantedSpell = {
+  id: string;
+  attribute: AttributeId | null;
+  type?: SpellType;
+};
+
+// Texto da magia, igual nas listas arcana e divina.
+export type SpellDetails = Omit<
+  Spell,
+  "id" | "name" | "source" | "type" | "circle" | "school" | "enhancements"
+> & { enhancements?: SpellEnhancement[] };
+
+// Arquivo de um círculo: nomes por escola e detalhes por id.
+export type SpellCircle = Record<
+  SpellType,
+  [school: SpellSchool, names: string[]][]
+> & { details: Record<string, SpellDetails> };
+
+// Magia de suplemento: `types` diz em que listas ela entra.
+export type SpellDefinition = Omit<Spell, "source" | "type"> & {
+  types: SpellType[];
+};
+
+const circles: [circle: number, spells: SpellCircle][] = [
   [1, circle1Spells],
   [2, circle2Spells],
   [3, circle3Spells],
@@ -16,7 +74,7 @@ const circles = [
   [5, circle5Spells],
 ];
 
-export function getSpellId(name) {
+export function getSpellId(name: string) {
   return name
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -26,17 +84,18 @@ export function getSpellId(name) {
 }
 
 // Os detalhes são compartilhados por id: a mesma magia pode ser arcana e divina.
-const spellDetailsById = Object.assign(
+const spellDetailsById: Record<string, SpellDetails> = Object.assign(
   {},
   ...circles.map(([, circle]) => circle.details),
 );
 
-function createSpellEntries(type) {
+function createSpellEntries(type: SpellType): Spell[] {
   return circles.flatMap(([circle, spellsOfCircle]) =>
     spellsOfCircle[type].flatMap(([school, names]) =>
       names.map((name) => {
         const id = getSpellId(name);
-        const details = spellDetailsById[id];
+        // A conferência do catálogo, logo abaixo, garante os detalhes.
+        const details = spellDetailsById[id]!;
 
         return {
           id,
@@ -73,7 +132,7 @@ if (missingSpellDetailIds.length > 0 || orphanSpellDetailIds.length > 0) {
   );
 }
 
-export const spells = Object.freeze([
+export const spells: readonly Spell[] = Object.freeze([
   ...createSpellEntries("arcane"),
   ...createSpellEntries("divine"),
   ...threatsOfArtonSpells,
@@ -81,7 +140,17 @@ export const spells = Object.freeze([
   ...heroesOfArtonSpells,
 ]);
 
-export function getAvailableSpells({ type, maximumCircle, schools = [] }) {
+type AvailableSpellsInput = {
+  type: string;
+  maximumCircle: number;
+  schools?: readonly string[];
+};
+
+export function getAvailableSpells({
+  type,
+  maximumCircle,
+  schools = [],
+}: AvailableSpellsInput) {
   if (!["arcane", "divine"].includes(type)) {
     throw new Error("Tipo de magia inválido.");
   }

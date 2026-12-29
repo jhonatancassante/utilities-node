@@ -1,9 +1,9 @@
 import {
   getOriginStartingEquipment,
   resolveOriginStartingEquipment,
-} from "@/features/character-sheet/lib/rules/origin-equipment.js";
+} from "@/features/character-sheet/lib/rules/origin-equipment.ts";
 
-describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
+describe("features/character-sheet/lib/rules/origin-equipment.ts", () => {
   describe(".getOriginStartingEquipment()", () => {
     test("Com origem inexistente", () => {
       expect(() => getOriginStartingEquipment("unknown")).toThrow(
@@ -22,7 +22,7 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
     });
 
     test("Com alternativa válida, inválida e ausente", () => {
-      const resolve = (choices) =>
+      const resolve = (choices: Record<number, string | undefined>) =>
         resolveOriginStartingEquipment({ originId: "animal-friend", choices });
       expect(resolve({ 0: "Cavalo" })).toEqual({
         valid: true,
@@ -96,7 +96,7 @@ describe("features/character-sheet/lib/rules/origin-equipment.js", () => {
     });
 
     test("Com perícia do Forasteiro de Carisma, de outro atributo e inexistente", () => {
-      const isValid = (skillId) =>
+      const isValid = (skillId: string) =>
         resolveOriginStartingEquipment({
           originId: "outsider",
           choices: { 1: skillId },

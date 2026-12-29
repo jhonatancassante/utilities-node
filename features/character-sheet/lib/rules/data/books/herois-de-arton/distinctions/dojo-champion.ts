@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Campeão de Dojo (Heróis de Arton, pp. 130–132). Texto parafraseado.
-export const dojoChampion = {
+export const dojoChampion: DistinctionSource = {
   id: "dojo-champion",
   name: "Campeão de Dojo",
   sourcePage: 130,

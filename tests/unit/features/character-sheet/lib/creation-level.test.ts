@@ -1,6 +1,6 @@
-import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.js";
+import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.ts";
 
-describe("features/character-sheet/lib/creation-level.js", () => {
+describe("features/character-sheet/lib/creation-level.ts", () => {
   describe(".getCreationLevel()", () => {
     test("Sem nível inicial nem idade, é o 1º nível", () => {
       expect(getCreationLevel()).toBe(1);

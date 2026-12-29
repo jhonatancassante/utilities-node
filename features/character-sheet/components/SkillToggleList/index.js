@@ -3,7 +3,7 @@ import ToggleList from "@/features/character-sheet/components/ToggleList";
 import {
   getCraftErrorIndex,
   toCraftList,
-} from "@/features/character-sheet/lib/rules/craft.js";
+} from "@/features/character-sheet/lib/rules/craft.ts";
 
 // Lista de perícias com o botão "?" de usos e o Ofício em múltiplas escolhas:
 // ao ativar "Ofício" aparece a lista de especializações e, depois de escolher,

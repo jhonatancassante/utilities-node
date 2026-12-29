@@ -1,9 +1,10 @@
 import {
   getAvailableSpells,
   getSpellId,
-} from "@/features/character-sheet/lib/rules/data/spells/index.js";
+  type SpellType,
+} from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
-describe("features/character-sheet/lib/rules/data/spells/index.js", () => {
+describe("features/character-sheet/lib/rules/data/spells/index.ts", () => {
   describe(".getSpellId()", () => {
     test("Com acentos, maiúsculas e pontuação", () => {
       expect(getSpellId("Proteção Divina: Área!")).toBe("protecao-divina-area");
@@ -29,7 +30,7 @@ describe("features/character-sheet/lib/rules/data/spells/index.js", () => {
     });
 
     test("Com magias acima do círculo máximo", () => {
-      const circles = (maximumCircle) =>
+      const circles = (maximumCircle: number) =>
         new Set(
           getAvailableSpells({ type: "divine", maximumCircle }).map(
             ({ circle }) => circle,
@@ -39,7 +40,7 @@ describe("features/character-sheet/lib/rules/data/spells/index.js", () => {
     });
 
     test("Com magia universal e magia só divina", () => {
-      const names = (type) =>
+      const names = (type: SpellType) =>
         getAvailableSpells({ type, maximumCircle: 2 }).map((s) => s.name);
       expect(names("arcane")).toContain("Flecha de Luz");
       expect(names("divine")).toContain("Flecha de Luz");

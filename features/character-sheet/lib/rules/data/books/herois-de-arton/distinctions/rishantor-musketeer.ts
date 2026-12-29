@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mosqueteiro de Rishantor (Heróis de Arton, pp. 196–198). Texto parafraseado.
-export const rishantorMusketeer = {
+export const rishantorMusketeer: DistinctionSource = {
   id: "rishantor-musketeer",
   name: "Mosqueteiro de Rishantor",
   sourcePage: 196,

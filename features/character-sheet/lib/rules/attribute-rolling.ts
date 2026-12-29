@@ -1,5 +1,6 @@
-import { convertRollToAttribute } from "./attributes.js";
-import { rollDie as rollRandomDie } from "./dice.js";
+import { convertRollToAttribute } from "./attributes.ts";
+import type { RolledAttribute } from "./creation-draft.ts";
+import { rollDie as rollRandomDie } from "./dice.ts";
 
 function rollD6() {
   return rollRandomDie(6);
@@ -24,7 +25,7 @@ export function rollFourD6DropLowest(rollDie = rollD6) {
 }
 
 export function rollAttributeSet(rollDie = rollD6) {
-  const results = Array.from({ length: 6 }, (_, index) => {
+  const results: RolledAttribute[] = Array.from({ length: 6 }, (_, index) => {
     const { dice, total } = rollFourD6DropLowest(rollDie);
 
     return {
@@ -42,17 +43,17 @@ export function rollAttributeSet(rollDie = rollD6) {
   while (modifierTotal < 6) {
     const lowestIndex = results.reduce(
       (lowest, result, index, current) =>
-        result.roll < current[lowest].roll ? index : lowest,
+        result.roll < current[lowest]!.roll ? index : lowest,
       0,
     );
     const { dice, total } = rollFourD6DropLowest(rollDie);
 
     results[lowestIndex] = {
-      ...results[lowestIndex],
+      ...results[lowestIndex]!,
       dice,
       roll: total,
       modifier: convertRollToAttribute(total),
-      rerolls: results[lowestIndex].rerolls + 1,
+      rerolls: results[lowestIndex]!.rerolls + 1,
     };
 
     totalRerolls += 1;

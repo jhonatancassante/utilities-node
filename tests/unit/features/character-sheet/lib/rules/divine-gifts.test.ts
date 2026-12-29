@@ -2,10 +2,11 @@ import {
   getDivineGiftEffects,
   getMiracleCircle,
   validateDivineGiftChoice,
-} from "@/features/character-sheet/lib/rules/divine-gifts.js";
-import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+} from "@/features/character-sheet/lib/rules/divine-gifts.ts";
+import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
+import type { PowerChoiceOptions } from "@/features/character-sheet/lib/rules/progression.ts";
 
-describe("features/character-sheet/lib/rules/divine-gifts.js", () => {
+describe("features/character-sheet/lib/rules/divine-gifts.ts", () => {
   describe(".getDivineGiftEffects()", () => {
     test("Com status divino, soma Defesa, PM, PV, resistência e perícias", () => {
       expect(
@@ -40,8 +41,11 @@ describe("features/character-sheet/lib/rules/divine-gifts.js", () => {
   });
 
   describe(".validateDivineGiftChoice()", () => {
-    const validate = (giftId, options, context) =>
-      validateDivineGiftChoice(divineGifts[giftId], options, context);
+    const validate = (
+      giftId: string,
+      options: PowerChoiceOptions,
+      context: Parameters<typeof validateDivineGiftChoice>[2],
+    ) => validateDivineGiftChoice(divineGifts[giftId]!, options, context);
 
     test("Sem status divino ou acima do limite de dádivas", () => {
       const giftId = "dadiva-defesa-divina";

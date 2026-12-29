@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Ginete de Namalkah (Heróis de Arton, pp. 166–168). Texto parafraseado.
-export const namalkahRider = {
+export const namalkahRider: DistinctionSource = {
   id: "namalkah-rider",
   name: "Ginete de Namalkah",
   sourcePage: 166,

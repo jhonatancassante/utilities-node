@@ -1,6 +1,8 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Algoz da Tormenta (Heróis de Arton, pp. 109–111). Texto parafraseado.
 // Vilão: o livro avisa que não é uma distinção para heróis comuns.
-export const tormentor = {
+export const tormentor: DistinctionSource = {
   id: "tormentor",
   name: "Algoz da Tormenta",
   sourcePage: 109,

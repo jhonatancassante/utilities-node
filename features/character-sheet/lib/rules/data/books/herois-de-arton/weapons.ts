@@ -1,13 +1,14 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { Weapon } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Novas armas (Tabela 3-1, pp. 218–219 do livro; textos nas pp. 216–222).
-const heroesWeapon = (weapon) => ({
+const heroesWeapon = (weapon: Omit<Weapon, "source">): Weapon => ({
   source: SOURCE_HEROES_OF_ARTON,
   sourcePage: 218,
   ...weapon,
 });
 
-export const heroesOfArtonWeapons = Object.freeze([
+export const heroesOfArtonWeapons: readonly Weapon[] = Object.freeze([
   heroesWeapon({
     id: "playful-staff",
     name: "Bastão lúdico",

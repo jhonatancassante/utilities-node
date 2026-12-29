@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Capitão do Conclave Pirata (Heróis de Arton, pp. 133–135). Texto parafraseado.
-export const pirateCaptain = {
+export const pirateCaptain: DistinctionSource = {
   id: "pirate-captain",
   name: "Capitão do Conclave Pirata",
   sourcePage: 133,

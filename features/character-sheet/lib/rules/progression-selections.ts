@@ -1,16 +1,30 @@
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
 import {
   barbarianTotems,
   classPowers,
-} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { getBloodlineSpellAccess, getBloodlineTier } from "./bloodlines.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { getBloodlineSpellAccess, getBloodlineTier } from "./bloodlines.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import type {
+  FeatureChoices,
+  OriginSelections,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
+import type {
+  ClassChoicesById,
+  ClassLevels,
+  PowerChoiceType,
+  ProgressionLevel,
+} from "./progression.ts";
+
+// Poderes já escolhidos, por tipo.
+export type SelectedPowers = Record<PowerChoiceType, string[]>;
 
 // Funções puras que derivam seleções (níveis, poderes e magias) da lista de
 // níveis do personagem.
 
-export function getClassLevels(levels) {
-  return levels.reduce((result, entry) => {
+export function getClassLevels(levels: readonly (ProgressionLevel | null)[]) {
+  return levels.reduce<ClassLevels>((result, entry) => {
     if (entry?.classId && classes[entry.classId]) {
       result[entry.classId] = (result[entry.classId] || 0) + 1;
     }
@@ -18,7 +32,10 @@ export function getClassLevels(levels) {
   }, {});
 }
 
-export function getBloodlineAllowedSpellIds(levels, classChoices = {}) {
+export function getBloodlineAllowedSpellIds(
+  levels: readonly ProgressionLevel[],
+  classChoices: ClassChoicesById = {},
+) {
   return getBloodlineSpellAccess(
     classChoices,
     getBloodlineTier(
@@ -27,17 +44,22 @@ export function getBloodlineAllowedSpellIds(levels, classChoices = {}) {
           (entry) =>
             entry.classId === "arcanist" && entry.power?.type === "class",
         )
-        .map((entry) => entry.power.id),
+        .map((entry) => entry.power!.id),
     ),
   ).allowedSpellIds;
 }
 
-export function getSpellChoicesForClass(classId, levels, classChoices = {}) {
+export function getSpellChoicesForClass(
+  classId: string,
+  levels: readonly ProgressionLevel[],
+  classChoices: ClassChoicesById = {},
+) {
+  // Só entram níveis com poder de classe: `power` existe em todos eles.
   const choices = levels.filter(
     (entry) => entry.classId === classId && entry.power?.type === "class",
   );
   const powers = choices.map((entry) =>
-    (classPowers[classId] || []).find(({ id }) => id === entry.power.id),
+    (classPowers[classId] || []).find(({ id }) => id === entry.power!.id),
   );
   const bloodlineSpellIds =
     classId === "arcanist"
@@ -46,7 +68,7 @@ export function getSpellChoicesForClass(classId, levels, classChoices = {}) {
           getBloodlineTier(
             choices
               .filter((entry) => entry.power?.type === "class")
-              .map((entry) => entry.power.id),
+              .map((entry) => entry.power!.id),
           ),
         ).fixedSpellIds
       : [];
@@ -67,9 +89,10 @@ export function getSpellChoicesForClass(classId, levels, classChoices = {}) {
           if (typeof power?.effect?.learnSpell === "string") {
             return power.effect.learnSpell;
           }
-          if (choices[index]?.power.id === "spirit-totem") {
-            return barbarianTotems[choices[index].power.options?.totemId]
-              ?.spell;
+          if (choices[index]?.power!.id === "spirit-totem") {
+            return barbarianTotems[
+              choices[index].power!.options?.totemId as string
+            ]?.spell;
           }
           return null;
         })
@@ -77,15 +100,15 @@ export function getSpellChoicesForClass(classId, levels, classChoices = {}) {
       ...bloodlineSpellIds,
     ],
     selectedSpellIds: choices
-      .map((entry) => entry.power.options?.spellId)
-      .filter(Boolean),
+      .map((entry) => entry.power!.options?.spellId)
+      .filter(Boolean) as string[],
   };
 }
 
 export function getSelectedKnownSpellIds(
-  knownSpellsByClass,
-  levels,
-  classChoices = {},
+  knownSpellsByClass: Record<string, string[]>,
+  levels: readonly ProgressionLevel[],
+  classChoices: ClassChoicesById = {},
 ) {
   const classIds = [
     ...new Set([
@@ -102,6 +125,12 @@ export function getSelectedKnownSpellIds(
   ];
 }
 
+type StartingGeneralPowersInput = {
+  originSelections?: OriginSelections;
+  raceChoices?: RaceSelections;
+  startingPowerIds?: (string | null)[];
+};
+
 // Poderes gerais que o personagem já tem desde a criação (poder de combate ou
 // geral da origem, poder geral da raça, Versátil, deformidade, idade). Contam
 // como já escolhidos e valem de pré-requisito nos níveis.
@@ -109,7 +138,7 @@ export function getStartingGeneralPowers({
   originSelections = {},
   raceChoices = {},
   startingPowerIds = [],
-} = {}) {
+}: StartingGeneralPowersInput = {}) {
   const memory = raceChoices.posthumousMemory;
   const ids = [
     originSelections.combatPower,
@@ -120,12 +149,17 @@ export function getStartingGeneralPowers({
   ];
 
   return [
-    ...new Set(ids.filter((id) => id && Object.hasOwn(generalPowers, id))),
+    ...new Set(
+      ids.filter((id) => id && Object.hasOwn(generalPowers, id)) as string[],
+    ),
   ];
 }
 
-export function getSelectedPowers(levels, startingGeneralPowers = []) {
-  return levels.reduce(
+export function getSelectedPowers(
+  levels: readonly (ProgressionLevel | null)[],
+  startingGeneralPowers: readonly string[] = [],
+) {
+  return levels.reduce<SelectedPowers>(
     (result, entry) => {
       if (entry?.power?.type && entry.power.id) {
         result[entry.power.type].push(entry.power.id);
@@ -144,7 +178,11 @@ export function getSelectedPowers(levels, startingGeneralPowers = []) {
 }
 
 // Leva ao 1º nível da evolução as escolhas de classe feitas na criação.
-export function withCreationFeatureChoices(levels, classId, featureChoices) {
+export function withCreationFeatureChoices(
+  levels: ProgressionLevel[],
+  classId: string,
+  featureChoices: FeatureChoices | undefined,
+) {
   const [first, ...rest] = levels;
 
   return first?.classId === classId

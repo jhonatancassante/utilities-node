@@ -1,7 +1,9 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
-import { heroesTormentaPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/general-powers/index.js";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { Power } from "./general-powers.ts";
+import { SOURCE_BASE_BOOK } from "./sources.ts";
+import { heroesTormentaPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/general-powers/index.ts";
 
-const tormentaPowerDescriptions = {
+const tormentaPowerDescriptions: Record<string, string> = {
   "anatomia-insana":
     "Concede 25% de chance de ignorar o dano adicional de acertos críticos ou ataques furtivos. A chance aumenta em mais 25% para cada dois outros poderes da Tormenta.",
   "legiao-aberrante":
@@ -48,7 +50,12 @@ const tormentaPowerDescriptions = {
     "Ao gastar 1 PM, expele uma substância corrosiva e recebe +1 nas rolagens de dano corpo a corpo até o fim da cena. O bônus aumenta em +1 para cada dois outros poderes da Tormenta.",
 };
 
-const entries = [
+const entries: [
+  id: string,
+  name: string,
+  minimumPowers: number,
+  additionalRequirement?: Requirement,
+][] = [
   ["anatomia-insana", "Anatomia Insana", 0],
   ["legiao-aberrante", "Legião Aberrante", 4, { power: "anatomia-insana" }],
   ["antenas", "Antenas", 0],
@@ -73,7 +80,7 @@ const entries = [
   ["visco-rubro", "Visco Rubro", 0],
 ];
 
-export const tormentaPowers = Object.freeze({
+export const tormentaPowers: Readonly<Record<string, Power>> = Object.freeze({
   ...Object.fromEntries(
     entries.map(([id, name, minimumPowers, additionalRequirement]) => [
       id,
@@ -82,7 +89,8 @@ export const tormentaPowers = Object.freeze({
         name,
         source: SOURCE_BASE_BOOK,
         category: "tormenta",
-        description: tormentaPowerDescriptions[id],
+        // Todo poder da lista tem descrição.
+        description: tormentaPowerDescriptions[id]!,
         requirements: additionalRequirement
           ? {
               all: [

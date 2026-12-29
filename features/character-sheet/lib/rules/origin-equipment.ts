@@ -1,7 +1,13 @@
-import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import type { OriginItem } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
-export function getOriginStartingEquipment(originId) {
+type PricedItem = { item: string; value: number };
+
+// Escolha de um item inicial: opção ou perícia (texto), item ou lista de itens.
+export type StartingItemChoice = string | PricedItem | PricedItem[];
+
+export function getOriginStartingEquipment(originId: string) {
   const equipment = originStartingEquipment[originId];
 
   if (!equipment) {
@@ -17,14 +23,18 @@ export function resolveOriginStartingEquipment({
   originId,
   choices = {},
   trainedSkillIds,
+}: {
+  originId: string;
+  choices?: Record<number, StartingItemChoice | undefined>;
+  trainedSkillIds?: string[];
 }) {
   const equipment = getOriginStartingEquipment(originId);
-  const errors = [];
-  const selected = [];
+  const errors: string[] = [];
+  const selected: (OriginItem & { selectedSkill?: string })[] = [];
 
   equipment.forEach((entry, index) => {
     if (entry.chooseOne) {
-      const choice = choices[index];
+      const choice = choices[index] as string;
 
       if (!entry.chooseOne.includes(choice)) {
         errors.push(
@@ -58,7 +68,7 @@ export function resolveOriginStartingEquipment({
 
       const totalValue = items.reduce((total, item) => total + item.value, 0);
 
-      if (totalValue > entry.maximumTotalValue) {
+      if (totalValue > entry.maximumTotalValue!) {
         errors.push(
           `Os itens iniciais não podem ultrapassar T$ ${entry.maximumTotalValue}.`,
         );
@@ -70,7 +80,7 @@ export function resolveOriginStartingEquipment({
     }
 
     if (entry.chooseItem) {
-      const item = choices[index];
+      const item = choices[index] as PricedItem | undefined;
 
       if (
         !item ||
@@ -78,7 +88,7 @@ export function resolveOriginStartingEquipment({
         !item.item.trim() ||
         !Number.isFinite(item.value) ||
         item.value < 0 ||
-        item.value > entry.maximumValue
+        item.value > entry.maximumValue!
       ) {
         errors.push(`Escolha um item válido de até T$ ${entry.maximumValue}.`);
         return;
@@ -89,13 +99,13 @@ export function resolveOriginStartingEquipment({
     }
 
     if (entry.chooseSkill) {
-      const skillId = choices[index];
+      const skillId = choices[index] as string;
       const skill = typeof skillId === "string" ? skills[skillId] : null;
       const validSkill =
         Boolean(skill) &&
         (Array.isArray(entry.chooseSkill)
           ? entry.chooseSkill.includes(skillId)
-          : skill.attribute === entry.chooseSkill);
+          : skill!.attribute === entry.chooseSkill);
 
       if (!validSkill) {
         errors.push("Escolha uma perícia válida para o benefício da origem.");
@@ -104,11 +114,11 @@ export function resolveOriginStartingEquipment({
 
       if (
         Array.isArray(trainedSkillIds) &&
-        skill.trainedOnly &&
+        skill!.trainedOnly &&
         !trainedSkillIds.includes(skillId)
       ) {
         errors.push(
-          `A perícia ${skill.name} exige treinamento para receber o benefício do item.`,
+          `A perícia ${skill!.name} exige treinamento para receber o benefício do item.`,
         );
         return;
       }

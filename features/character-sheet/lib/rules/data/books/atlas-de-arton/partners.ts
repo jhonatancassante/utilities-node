@@ -1,9 +1,10 @@
 // Parceiros que só existem como parte de uma origem regional do Atlas de Arton
 // (Apêndice, pp. 470–479). Não aparecem na lista de escolha: a origem os
-// concede (veja `ORIGIN_PARTNER_GRANTS` em `lib/rules/partners.js`).
-import { SOURCE_ATLAS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+// concede (veja `ORIGIN_PARTNER_GRANTS` em `lib/rules/partners.ts`).
+import type { Partner } from "@/features/character-sheet/lib/rules/data/partners.ts";
+import { SOURCE_ATLAS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
-export const atlasPartners = [
+export const atlasPartners: Partner[] = [
   {
     id: "alikunha-montaria",
     name: "Alikunhá (montaria)",

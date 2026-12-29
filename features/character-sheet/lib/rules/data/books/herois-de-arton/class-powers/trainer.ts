@@ -1,6 +1,13 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { ClassPowerEntry } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
-const power = (id, name, requirements, effectDescription, extra = {}) => ({
+const power = (
+  id: string,
+  name: string,
+  requirements: string[],
+  effectDescription: string,
+  extra: Partial<ClassPowerEntry> = {},
+): ClassPowerEntry => ({
   id,
   name,
   source: SOURCE_HEROES_OF_ARTON,
@@ -10,7 +17,7 @@ const power = (id, name, requirements, effectDescription, extra = {}) => ({
 });
 
 // Poderes de treinador (Heróis de Arton, pp. 18–19).
-export const trainerPowers = [
+export const trainerPowers: ClassPowerEntry[] = [
   power(
     "divine-friend",
     "Amigo Divino",

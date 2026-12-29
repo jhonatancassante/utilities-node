@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Cavaleiro do Corvo (Heróis de Arton, pp. 139–141). Texto parafraseado.
-export const ravenKnight = {
+export const ravenKnight: DistinctionSource = {
   id: "raven-knight",
   name: "Cavaleiro do Corvo",
   sourcePage: 139,

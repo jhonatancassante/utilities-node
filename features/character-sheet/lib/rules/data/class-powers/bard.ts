@@ -1,4 +1,6 @@
-export const bardPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const bardPowers: ClassPowerEntry[] = [
   {
     id: "magical-art",
     name: "Arte Mágica",

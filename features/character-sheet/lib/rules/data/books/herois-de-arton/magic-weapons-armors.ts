@@ -1,8 +1,15 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { Armor } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import type { Weapon } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import type {
+  EquipmentItem,
+  ItemEffects,
+  ItemRow,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Armas, armaduras e escudos mágicos específicos (Tabelas 3-9 e 3-10, pp. 257–260).
 // [id, nome, categoria, preço, espaços, página]. `grade` é a classe do item.
-const heroesMagicWeaponsArmorsRows = [
+const heroesMagicWeaponsArmorsRows: ItemRow[] = [
   ["adaga-da-bruma", "Adaga da Bruma", "magic-weapon", 27000, null, 257],
   ["arco-das-sombras", "Arco das Sombras", "magic-weapon", 27000, null, 257],
   [
@@ -130,7 +137,7 @@ const heroesMagicWeaponsArmorsRows = [
   ["escudo-do-trovao", "Escudo do Trovão", "magic-shield", 54000, null, 260],
 ];
 
-const heroesMagicWeaponsArmorsEffects = {
+const heroesMagicWeaponsArmorsEffects: Record<string, ItemEffects> = {
   "adaga-da-bruma": {
     grade: "medium",
     effect:
@@ -268,7 +275,7 @@ const heroesMagicWeaponsArmorsEffects = {
   },
 };
 
-export const heroesMagicWeaponsArmors = Object.freeze(
+export const heroesMagicWeaponsArmors: readonly EquipmentItem[] = Object.freeze(
   heroesMagicWeaponsArmorsRows.map(
     ([id, name, category, price, spaces, sourcePage]) => ({
       id,
@@ -286,7 +293,26 @@ export const heroesMagicWeaponsArmors = Object.freeze(
 // Base de cada peça no catálogo e números que o nome do item já embute
 // (encantos e melhorias): [id, item base, ataque, dano, Defesa total, penalidade
 // total, extras]. Só entra o que vale sempre; o restante fica no texto.
-const heroesMagicGearStats = {
+const heroesMagicGearStats: Record<
+  string,
+  [
+    baseId: string,
+    // Ataque e dano da arma, ou Defesa e penalidade da armadura.
+    first: number,
+    second: number,
+    extra?: Partial<
+      Pick<
+        Armor,
+        | "defenseBonus"
+        | "skillBonuses"
+        | "attributeBonuses"
+        | "damageReduction"
+        | "damageReductionByType"
+        | "spaces"
+      >
+    >,
+  ]
+> = {
   "adaga-da-bruma": ["dagger", 2, 2],
   "arco-das-sombras": ["shortbow", 0, 0],
   "arco-do-crepusculo": ["longbow", 2, 2],
@@ -363,7 +389,7 @@ const heroesMagicGearStats = {
 };
 
 // Campos do item geral que não valem para armas e armaduras do catálogo.
-function gearFields(row) {
+function gearFields(row: EquipmentItem) {
   return Object.fromEntries(
     Object.entries(row).filter(
       ([key]) => !["category", "spaces"].includes(key),
@@ -371,13 +397,17 @@ function gearFields(row) {
   );
 }
 
-export function buildHeroesMagicWeapons(baseWeapons) {
+export function buildHeroesMagicWeapons(
+  baseWeapons: readonly Weapon[],
+): Weapon[] {
   const byId = new Map(baseWeapons.map((weapon) => [weapon.id, weapon]));
 
   return heroesMagicWeaponsArmors
     .filter(({ category }) => category === "magic-weapon")
     .map((row) => {
-      const [baseId, attack, damage, extra = {}] = heroesMagicGearStats[row.id];
+      // Toda peça da tabela tem a sua linha de valores.
+      const [baseId, attack, damage, extra = {}] =
+        heroesMagicGearStats[row.id]!;
       const base = byId.get(baseId);
 
       if (!base) {
@@ -399,14 +429,14 @@ export function buildHeroesMagicWeapons(baseWeapons) {
     });
 }
 
-export function buildHeroesMagicArmors(baseArmors) {
+export function buildHeroesMagicArmors(baseArmors: readonly Armor[]): Armor[] {
   const byId = new Map(baseArmors.map((armor) => [armor.id, armor]));
 
   return heroesMagicWeaponsArmors
     .filter(({ category }) => category !== "magic-weapon")
     .map((row) => {
       const [baseId, defense, penalty, extra = {}] =
-        heroesMagicGearStats[row.id];
+        heroesMagicGearStats[row.id]!;
       const base = byId.get(baseId);
 
       if (!base) {

@@ -7,23 +7,23 @@ import SelectField from "@/components/SelectField";
 import MinorGodFields from "@/features/character-sheet/components/MinorGodFields";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
-import { getDeityGuide } from "@/features/character-sheet/lib/choice-guide.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { canChooseDeity } from "@/features/character-sheet/lib/rules/choices.js";
-import { ancientGods } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/ancient-gods.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { getDeityGuide } from "@/features/character-sheet/lib/choice-guide.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { canChooseDeity } from "@/features/character-sheet/lib/rules/choices.ts";
+import { ancientGods } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/ancient-gods.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
 import {
   DOGMA_KINDS,
   getFundamentalistDogma,
   getFundamentalistDogmaKinds,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.ts";
 import {
   BROAD_DEVOTION_NAMES,
   getBroadDevotion,
   getFundamentalistReward,
-} from "@/features/character-sheet/lib/rules/devotion.js";
+} from "@/features/character-sheet/lib/rules/devotion.ts";
 
 import SheetSection, {
   SheetHelper,

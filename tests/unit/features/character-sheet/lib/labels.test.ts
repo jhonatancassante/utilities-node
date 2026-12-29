@@ -1,6 +1,6 @@
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
 import {
   CRAFT_SPECIALIZATION_LABELS,
   FEATURE_LABELS,
@@ -9,16 +9,16 @@ import {
   getRaceChoiceValueLabel,
   PROFICIENCY_LABELS,
   RACE_CHOICE_LABELS,
-} from "@/features/character-sheet/lib/labels.js";
-import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { classProgressions } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+} from "@/features/character-sheet/lib/labels.ts";
+import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.ts";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { classProgressions } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
 
-function collectRequirementIds(pattern) {
+function collectRequirementIds(pattern: RegExp) {
   const catalogs = [
     classPowers,
     generalPowers,
@@ -31,7 +31,7 @@ function collectRequirementIds(pattern) {
   return [...new Set([...text.matchAll(pattern)].map((match) => match[1]))];
 }
 
-describe("features/character-sheet/lib/labels.js", () => {
+describe("features/character-sheet/lib/labels.ts", () => {
   describe("FEATURE_LABELS", () => {
     test("Toda habilidade racial tem rótulo", () => {
       const ids = Object.values(races).flatMap((race) => [
@@ -51,12 +51,12 @@ describe("features/character-sheet/lib/labels.js", () => {
     });
 
     test("Uma habilidade com entradas por classe tem o mesmo nome em todas", () => {
-      const namesByFeature = {};
+      const namesByFeature: Record<string, Set<string>> = {};
 
       for (const [key, { name }] of Object.entries(classFeatureDescriptions)) {
         const id = key.split(":").pop();
 
-        (namesByFeature[id] ??= new Set()).add(name);
+        (namesByFeature[id!] ??= new Set()).add(name);
       }
 
       const conflicting = Object.entries(namesByFeature)
@@ -69,7 +69,7 @@ describe("features/character-sheet/lib/labels.js", () => {
     test("Toda habilidade citada em pré-requisitos tem rótulo", () => {
       const ids = collectRequirementIds(/habilidade de classe ([a-z0-9-]+)/g);
 
-      expect(ids.filter((id) => !FEATURE_LABELS[id])).toEqual([]);
+      expect(ids.filter((id) => !FEATURE_LABELS[id!])).toEqual([]);
     });
   });
 
@@ -80,7 +80,7 @@ describe("features/character-sheet/lib/labels.js", () => {
         ...collectRequirementIds(/proficiência: ([a-z-]+)/g),
       ];
 
-      expect(ids.filter((id) => !PROFICIENCY_LABELS[id])).toEqual([]);
+      expect(ids.filter((id) => !PROFICIENCY_LABELS[id!])).toEqual([]);
     });
   });
 

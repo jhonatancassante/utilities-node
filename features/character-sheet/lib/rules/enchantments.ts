@@ -1,4 +1,11 @@
-import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
+import {
+  itemEnchantments,
+  type Enchantment,
+  type EnchantmentEffects,
+} from "@/features/character-sheet/lib/rules/data/enchantments.ts";
+
+export type EnchantableKind =
+  "weapon" | "armor" | "shield" | "esoteric" | "accessory";
 
 // Encantos de itens mágicos (Livro Base pp. 333–334 e Heróis de Arton). Um
 // item encantado funciona como um item superior, mas com encantos em vez de
@@ -6,23 +13,28 @@ import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/ench
 // dois. Bônus de encantos não se acumulam.
 export const MAX_ENCHANTMENT_SLOTS = 3;
 
-const priceIncrease = { 1: 18000, 2: 36000, 3: 72000 };
-const craftIncrease = { 1: 10, 2: 15, 3: 20 };
-const tierBySlots = { 1: "menor", 2: "médio", 3: "maior" };
+const priceIncrease: Record<number, number> = { 1: 18000, 2: 36000, 3: 72000 };
+const craftIncrease: Record<number, number> = { 1: 10, 2: 15, 3: 20 };
+const tierBySlots: Record<number, string> = {
+  1: "menor",
+  2: "médio",
+  3: "maior",
+};
 
 // Itens gerais que aceitam encantos (Heróis: acessórios e esotéricos).
 const ENCHANTABLE_ITEM_CATEGORIES = new Set(["esoteric", "tool", "clothing"]);
 
-const targetsByAppliesTo = {
-  weapon: ["weapon"],
-  "armor-shield": ["armor", "shield"],
-  armor: ["armor", "shield"],
-  shield: ["shield"],
-  esoteric: ["esoteric"],
-  accessory: ["accessory"],
-};
+const targetsByAppliesTo: Record<Enchantment["appliesTo"], EnchantableKind[]> =
+  {
+    weapon: ["weapon"],
+    "armor-shield": ["armor", "shield"],
+    armor: ["armor", "shield"],
+    shield: ["shield"],
+    esoteric: ["esoteric"],
+    accessory: ["accessory"],
+  };
 
-const kindLabels = {
+const kindLabels: Record<EnchantableKind, string> = {
   weapon: "armas",
   armor: "armaduras",
   shield: "escudos",
@@ -31,7 +43,7 @@ const kindLabels = {
 };
 
 // Efeitos de ficha de encantos de Heróis de Arton (só os numéricos e fixos).
-const heroesEnchantmentEffects = {
+const heroesEnchantmentEffects: Record<string, EnchantmentEffects> = {
   singing: { skillBonuses: { performance: 2 } },
   horrid: { skillBonuses: { intimidation: 2 } },
   shadowy: { skillBonuses: { stealth: 2 } },
@@ -52,11 +64,11 @@ const enchantmentById = new Map(
   ]),
 );
 
-export function getEnchantment(id) {
+export function getEnchantment(id: string) {
   return enchantmentById.get(id) || null;
 }
 
-function normalize(text) {
+function normalize(text: string) {
   return String(text || "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -65,31 +77,38 @@ function normalize(text) {
 
 // O pré-requisito dos encantos de Heróis é o nome do encanto; os do Livro
 // Base já usam o id.
-function prerequisiteMatches(prerequisite, enchantment) {
+function prerequisiteMatches(prerequisite: string, enchantment: Enchantment) {
   return (
     prerequisite === enchantment.id ||
     normalize(prerequisite) === normalize(enchantment.name)
   );
 }
 
-export function getEnchantmentSlots(enchantment) {
+export function getEnchantmentSlots(enchantment?: Enchantment | null) {
   return enchantment?.counts || 1;
 }
 
-export function countEnchantmentSlots(ids = []) {
+export function countEnchantmentSlots(ids: string[] = []) {
   return ids.reduce(
     (total, id) => total + getEnchantmentSlots(getEnchantment(id)),
     0,
   );
 }
 
-export function getEnchantmentTier(slots) {
+export function getEnchantmentTier(slots: number) {
   return tierBySlots[slots] || null;
 }
 
 // Tipo de item que o encanto aceita: weapon, armor, shield, esoteric ou
 // accessory (itens gerais). Devolve null quando a entrada não aceita encantos.
-export function getEnchantableKind(type, catalogItem) {
+export function getEnchantableKind(
+  type: string,
+  catalogItem?: {
+    magic?: boolean;
+    specific?: boolean;
+    category?: string;
+  } | null,
+): EnchantableKind | null {
   if (!catalogItem || catalogItem.magic || catalogItem.specific) {
     return null;
   }
@@ -103,7 +122,7 @@ export function getEnchantableKind(type, catalogItem) {
     if (catalogItem.category === "esoteric") {
       return "esoteric";
     }
-    return ENCHANTABLE_ITEM_CATEGORIES.has(catalogItem.category)
+    return ENCHANTABLE_ITEM_CATEGORIES.has(catalogItem.category!)
       ? "accessory"
       : null;
   }
@@ -111,15 +130,25 @@ export function getEnchantableKind(type, catalogItem) {
   return null;
 }
 
-export function getEnchantmentOptions(kind) {
+export function getEnchantmentOptions(kind: EnchantableKind) {
   return [...enchantmentById.values()].filter((enchantment) =>
     (targetsByAppliesTo[enchantment.appliesTo] || []).includes(kind),
   );
 }
 
 // Valida a lista de encantos de uma peça. Devolve a lista de erros.
-export function validateEnchantments({ ids = [], kind, label, specific }) {
-  const errors = [];
+export function validateEnchantments({
+  ids = [],
+  kind,
+  label,
+  specific,
+}: {
+  ids?: string[];
+  kind?: EnchantableKind | null;
+  label: string;
+  specific?: boolean;
+}): string[] {
+  const errors: string[] = [];
 
   if (!ids.length) {
     return errors;
@@ -142,8 +171,9 @@ export function validateEnchantments({ ids = [], kind, label, specific }) {
     if (!(targetsByAppliesTo[enchantment.appliesTo] || []).includes(kind)) {
       errors.push(
         `${enchantment.name} só pode ser aplicado a ${
-          kindLabels[targetsByAppliesTo[enchantment.appliesTo]?.[0]] ||
-          "outro tipo de item"
+          kindLabels[
+            targetsByAppliesTo[enchantment.appliesTo]?.[0] as EnchantableKind
+          ] || "outro tipo de item"
         }, não a ${label}.`,
       );
     }
@@ -155,7 +185,7 @@ export function validateEnchantments({ ids = [], kind, label, specific }) {
           other &&
           other.id !== enchantment.id &&
           (enchantment.prerequisite === "outro encanto" ||
-            prerequisiteMatches(enchantment.prerequisite, other))
+            prerequisiteMatches(enchantment.prerequisite!, other))
         );
       });
 
@@ -181,7 +211,7 @@ export function validateEnchantments({ ids = [], kind, label, specific }) {
 }
 
 // Preço e CD de fabricação adicionais pelos encantos (Tabela 8-7).
-export function getEnchantmentCost(ids = []) {
+export function getEnchantmentCost(ids: string[] = []) {
   const slots = Math.min(MAX_ENCHANTMENT_SLOTS, countEnchantmentSlots(ids));
 
   return {
@@ -195,18 +225,29 @@ export function getEnchantmentCost(ids = []) {
 // Efeitos de ficha dos encantos de uma peça. `kind` escolhe a versão da peça
 // quando o valor difere entre armaduras e escudos. Bônus de encantos não se
 // acumulam: vale o maior de cada estatística.
-export function collectEnchantmentEffects(ids = [], kind) {
+export function collectEnchantmentEffects(
+  ids: string[] = [],
+  kind?: string | null,
+) {
   const result = {
     defenseBonus: 0,
     magicResistance: 0,
     damageReduction: 0,
     ignoreExtraDamageChance: 0,
-    skillBonuses: {},
-    damageReductionByType: {},
+    skillBonuses: {} as Record<string, number>,
+    damageReductionByType: {} as Record<string, number>,
     attackBonus: 0,
     damageBonus: 0,
   };
-  const keepMax = (target, key, value) => {
+  type SummedKey = Exclude<
+    keyof typeof result,
+    "skillBonuses" | "damageReductionByType"
+  >;
+  const keepMax = <Key extends string>(
+    target: { [K in NoInfer<Key>]?: number },
+    key: Key,
+    value: number,
+  ) => {
     target[key] = Math.max(target[key] || 0, value);
   };
 
@@ -218,15 +259,17 @@ export function collectEnchantmentEffects(ids = [], kind) {
     }
     for (const effects of [
       enchantment.effects,
-      enchantment.pieceEffects?.[kind],
+      enchantment.pieceEffects?.[kind as "armor" | "shield"],
     ]) {
       for (const [key, value] of Object.entries(effects || {})) {
         if (key === "skillBonuses" || key === "damageReductionByType") {
-          for (const [innerKey, amount] of Object.entries(value)) {
+          for (const [innerKey, amount] of Object.entries(
+            value as Record<string, number>,
+          )) {
             keepMax(result[key], innerKey, amount);
           }
         } else if (typeof value === "number") {
-          keepMax(result, key, value);
+          keepMax(result, key as SummedKey, value);
         }
       }
     }

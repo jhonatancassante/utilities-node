@@ -1,11 +1,11 @@
-export { calculateSkillBonus, getSkillAttribute } from "./calculations.js";
+export { calculateSkillBonus, getSkillAttribute } from "./calculations.ts";
 export {
   calculateMulticlassStats,
   getCharacterClassProgression,
   getCharacterLevel,
   getSkillLevelBonus,
   getSkillTrainingBonus,
-} from "./progression.js";
+} from "./progression.ts";
 export {
   applyRaceModifiers,
   getRaceModifierSlots,
@@ -13,7 +13,7 @@ export {
   validatePointBuy,
   validateRolledAttributes,
   convertRollToAttribute,
-} from "./attributes.js";
+} from "./attributes.ts";
 export {
   evaluateRequirements,
   getAvailableOptions,
@@ -25,7 +25,7 @@ export {
   resolveClassSkillSelection,
   canChooseDeity,
   resolveSpellSelection,
-} from "./choices.js";
+} from "./choices.ts";
 export {
   getSpellcastingProgress,
   getSpellManaCost,
@@ -35,7 +35,7 @@ export {
   getMagicPowerRules,
   validateSpellCasting,
   resolveSpellcastingLoadout,
-} from "./spellcasting.js";
+} from "./spellcasting.ts";
 export {
   getClassPowers,
   getAvailableClassPowers,
@@ -46,7 +46,7 @@ export {
   getDruidWildShapeForm,
   getHunterTrapRules,
   validateClassPowerSelection,
-} from "./class-powers.js";
+} from "./class-powers.ts";
 export {
   calculateSuperiorItemCrafting,
   calculateSuperiorItemPrice,
@@ -54,9 +54,9 @@ export {
   getSuperiorItemPriceIncrease,
   validateItemImprovements,
   calculateEquipmentLoad,
-} from "./equipment.js";
+} from "./equipment.ts";
 export {
   getOriginStartingEquipment,
   resolveOriginStartingEquipment,
-} from "./origin-equipment.js";
-export { resolveSorcererBloodline } from "./bloodlines.js";
+} from "./origin-equipment.ts";
+export { resolveSorcererBloodline } from "./bloodlines.ts";

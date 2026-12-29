@@ -5,7 +5,7 @@ import { Fragment, useId, useState } from "react";
 import CheckboxField from "@/components/CheckboxField";
 import FieldError from "@/components/FieldError";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
-import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.js";
+import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.ts";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import PowerInfoModal from "@/features/character-sheet/components/PowerInfoModal";

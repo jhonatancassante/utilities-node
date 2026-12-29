@@ -1,11 +1,20 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { heroesRaceDevotees } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/heroes-devotees.js";
+import type {
+  AttributeId,
+  AttributeModifiers,
+  CreatureSize,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type {
+  Race,
+  RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { heroesRaceDevotees } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/heroes-devotees.ts";
 
 // Novas raças de Heróis de Arton (pp. 8–15): duende, eiradaan, galokk,
 // meio-elfo e sátiro. Os ids `duende`, `eiradaan`, `galokk` e `satyr` já
 // estavam reservados nas listas de devotos de Deuses de Arton.
-const ALL_ATTRIBUTES = Object.freeze([
+const ALL_ATTRIBUTES: readonly AttributeId[] = Object.freeze([
   "strength",
   "dexterity",
   "constitution",
@@ -22,28 +31,37 @@ export const DUENDE_NATURES = Object.freeze(["animal", "vegetable", "mineral"]);
 export const DUENDE_SIZES = Object.freeze(["tiny", "small", "medium", "large"]);
 
 // Passo 1 (natureza) e passo 2 (tamanho) do duende, pp. 9–10.
-export const duendeNatures = Object.freeze({
-  animal: {
-    id: "animal",
-    name: "Animal",
-    description:
-      "Você é feito de carne e osso. Recebe +1 em um atributo a sua escolha.",
-  },
-  vegetable: {
-    id: "vegetable",
-    name: "Vegetal",
-    description:
-      "Você é feito de folhas, vinhas, cortiça ou madeira. Natureza Vegetal: é imune a atordoamento e metamorfose, mas é afetado por efeitos que afetam plantas monstruosas (se o efeito não tiver teste de resistência, você tem direito a um teste de Fortitude). Florescer Feérico: uma vez por rodada, pode gastar PM (limitado pela sua Constituição) para curar 2d8 PV por PM gasto no início do seu próximo turno.",
-  },
-  mineral: {
-    id: "mineral",
-    name: "Mineral",
-    description:
-      "Você é feito de material inorgânico, como argila, rocha, cristal ou vidro. Recebe imunidade a efeitos de metabolismo e redução de corte, fogo e perfuração 5, mas não se beneficia de itens da categoria alimentação.",
-  },
-});
+type DuendeNature = { id: string; name: string; description: string };
 
-export const duendeSizes = Object.freeze({
+type DuendeSize = DuendeNature & {
+  id: CreatureSize;
+  movement: number;
+  attributeModifiers: AttributeModifiers;
+};
+
+export const duendeNatures: Readonly<Record<string, DuendeNature>> =
+  Object.freeze({
+    animal: {
+      id: "animal",
+      name: "Animal",
+      description:
+        "Você é feito de carne e osso. Recebe +1 em um atributo a sua escolha.",
+    },
+    vegetable: {
+      id: "vegetable",
+      name: "Vegetal",
+      description:
+        "Você é feito de folhas, vinhas, cortiça ou madeira. Natureza Vegetal: é imune a atordoamento e metamorfose, mas é afetado por efeitos que afetam plantas monstruosas (se o efeito não tiver teste de resistência, você tem direito a um teste de Fortitude). Florescer Feérico: uma vez por rodada, pode gastar PM (limitado pela sua Constituição) para curar 2d8 PV por PM gasto no início do seu próximo turno.",
+    },
+    mineral: {
+      id: "mineral",
+      name: "Mineral",
+      description:
+        "Você é feito de material inorgânico, como argila, rocha, cristal ou vidro. Recebe imunidade a efeitos de metabolismo e redução de corte, fogo e perfuração 5, mas não se beneficia de itens da categoria alimentação.",
+    },
+  });
+
+export const duendeSizes: Readonly<Record<string, DuendeSize>> = Object.freeze({
   tiny: {
     id: "tiny",
     name: "Minúsculo",
@@ -76,7 +94,7 @@ export const duendeSizes = Object.freeze({
   },
 });
 
-export const DUENDE_GIFT_IDS = Object.freeze([
+export const DUENDE_GIFT_IDS: readonly string[] = Object.freeze([
   "elemental-affinity",
   "enchant-objects",
   "enchant",
@@ -93,8 +111,12 @@ export const DUENDE_GIFT_IDS = Object.freeze([
 
 // Aplica natureza e tamanho ao duende: tamanho e deslocamento da raça e o
 // -1 em Força (Minúsculo) ou Destreza (Grande).
-export function resolveDuende(race, choices = {}) {
-  const size = duendeSizes[choices?.duendeSize];
+export function resolveDuende(
+  race: Race,
+  choices: RaceSelections | null = {},
+): Race {
+  // Tamanho ainda não escolhido não acha nada no catálogo.
+  const size = duendeSizes[choices?.duendeSize as string];
 
   if (!size) {
     return race;
@@ -111,7 +133,15 @@ export function resolveDuende(race, choices = {}) {
   };
 }
 
-const race = (id, name, sourcePage, definition) => [
+// O que muda de uma raça para outra; `race` completa o resto.
+type RaceDefinition = Omit<Race, "id" | "source" | "name" | "sourcePage">;
+
+const race = (
+  id: string,
+  name: string,
+  sourcePage: number,
+  definition: RaceDefinition,
+): [id: string, race: Race] => [
   id,
   {
     id,
@@ -122,7 +152,7 @@ const race = (id, name, sourcePage, definition) => [
   },
 ];
 
-export function createHeroesOfArtonRaces() {
+export function createHeroesOfArtonRaces(): Readonly<Record<string, Race>> {
   return Object.freeze(
     Object.fromEntries([
       race("duende", "Duende", 8, {

@@ -1,24 +1,66 @@
+import type {
+  AttributeModifiers,
+  Attributes,
+  CreatureSize,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+
 // Treinador (Heróis de Arton, pp. 16–21): o melhor amigo e os mascotes.
 
 export const TRAINER_CLASS_ID = "trainer";
 
 // Truques concedidos pelo nível de treinador: 2 no 1º nível e mais um nos
 // níveis 4, 7, 10, 13, 16 e 19 (Tabela 1-1).
-export const TRAINER_TRICK_LEVELS = Object.freeze([4, 7, 10, 13, 16, 19]);
+export const TRAINER_TRICK_LEVELS: readonly number[] = Object.freeze([
+  4, 7, 10, 13, 16, 19,
+]);
 
-export const trainerCompanionSizes = Object.freeze({
+type TrainerCompanionSize = { id: CreatureSize; name: string };
+
+export type TrainerCompanionType = {
+  id: string;
+  name: string;
+  attributes: AttributeModifiers;
+  trainedSkills?: string[];
+  threatMarginBonus?: number;
+  secondNaturalWeapon?: boolean;
+  description: string;
+};
+
+export type TrainerCompanionTrick = {
+  id: string;
+  name: string;
+  requires: {
+    types?: string[];
+    minLevel?: number;
+    size?: CreatureSize;
+    tricks?: string[];
+    naturalWeapons?: number;
+  };
+  option?: "movementMode" | "spell" | "maneuver" | "energy" | "attributes";
+  repeatable?: boolean;
+  creationOnly?: boolean;
+  oncePerTier?: boolean;
+  description: string;
+};
+
+type TrainerOption = { id: string; name: string; description: string };
+
+export const trainerCompanionSizes: Readonly<
+  Record<string, TrainerCompanionSize>
+> = Object.freeze({
   small: { id: "small", name: "Pequeno" },
   medium: { id: "medium", name: "Médio" },
   large: { id: "large", name: "Grande" },
 });
 
-export const trainerNaturalWeaponTypes = Object.freeze({
-  slashing: "Corte",
-  impact: "Impacto",
-  piercing: "Perfuração",
-});
+export const trainerNaturalWeaponTypes: Readonly<Record<string, string>> =
+  Object.freeze({
+    slashing: "Corte",
+    impact: "Impacto",
+    piercing: "Perfuração",
+  });
 
-export const trainerCompanionSkillIds = Object.freeze([
+export const trainerCompanionSkillIds: readonly string[] = Object.freeze([
   "acrobatics",
   "athletics",
   "fortitude",
@@ -31,21 +73,25 @@ export const trainerCompanionSkillIds = Object.freeze([
   "will",
 ]);
 
-export const trainerSpiritEnergies = Object.freeze({
-  positive: "Positiva (+2 em perícias de Sabedoria)",
-  negative: "Negativa (+2 em perícias de Carisma)",
-});
+export const trainerSpiritEnergies: Readonly<Record<string, string>> =
+  Object.freeze({
+    positive: "Positiva (+2 em perícias de Sabedoria)",
+    negative: "Negativa (+2 em perícias de Carisma)",
+  });
 
-export const trainerCompanionBaseAttributes = Object.freeze({
-  strength: 1,
-  dexterity: 1,
-  constitution: 1,
-  intelligence: -4,
-  wisdom: 1,
-  charisma: 0,
-});
+export const trainerCompanionBaseAttributes: Readonly<Attributes> =
+  Object.freeze({
+    strength: 1,
+    dexterity: 1,
+    constitution: 1,
+    intelligence: -4,
+    wisdom: 1,
+    charisma: 0,
+  });
 
-export const trainerCompanionTypes = Object.freeze({
+export const trainerCompanionTypes: Readonly<
+  Record<string, TrainerCompanionType>
+> = Object.freeze({
   animal: {
     id: "animal",
     name: "Animal",
@@ -86,27 +132,31 @@ export const trainerCompanionTypes = Object.freeze({
   },
 });
 
-export const trainerBreathEnergies = Object.freeze({
-  acid: "Ácido",
-  fire: "Fogo",
-  cold: "Frio",
-  electricity: "Eletricidade",
-});
+export const trainerBreathEnergies: Readonly<Record<string, string>> =
+  Object.freeze({
+    acid: "Ácido",
+    fire: "Fogo",
+    cold: "Frio",
+    electricity: "Eletricidade",
+  });
 
-export const trainerManeuvers = Object.freeze({
-  grapple: "Agarrar",
-  trip: "Derrubar",
-  disarm: "Desarmar",
-  push: "Empurrar",
-  sunder: "Quebrar",
-});
+export const trainerManeuvers: Readonly<Record<string, string>> = Object.freeze(
+  {
+    grapple: "Agarrar",
+    trip: "Derrubar",
+    disarm: "Desarmar",
+    push: "Empurrar",
+    sunder: "Quebrar",
+  },
+);
 
-export const trainerMovementModes = Object.freeze({
-  climb: "Escalada",
-  swim: "Natação",
-});
+export const trainerMovementModes: Readonly<Record<string, string>> =
+  Object.freeze({
+    climb: "Escalada",
+    swim: "Natação",
+  });
 
-export const trainerAttributeIds = Object.freeze([
+export const trainerAttributeIds: readonly string[] = Object.freeze([
   "strength",
   "dexterity",
   "constitution",
@@ -118,7 +168,9 @@ export const trainerAttributeIds = Object.freeze([
 // tricks (todos), anyTricks (algum), naturalWeapons (mínimo de armas naturais).
 // `option`: tipo de escolha adicional; `repeatable`: pode ser tomado de novo
 // com outra opção; `creationOnly`: só na criação do melhor amigo.
-export const trainerCompanionTricks = Object.freeze({
+export const trainerCompanionTricks: Readonly<
+  Record<string, TrainerCompanionTrick>
+> = Object.freeze({
   winged: {
     id: "winged",
     name: "Alado",
@@ -281,64 +333,66 @@ export const trainerCompanionTricks = Object.freeze({
   },
 });
 
-export const trainerMascots = Object.freeze({
-  eagle: {
-    id: "eagle",
-    name: "Águia Real",
-    description:
-      "Uma vez por rodada, fornece +1d6 em uma rolagem de dano com arma.",
-  },
-  sloth: {
-    id: "sloth",
-    name: "Bicho Preguiça",
-    description:
-      "Agarrado às costas (suas ou de seu melhor amigo), este animal ocupa o espaço de um item vestido, mas fornece um ataque natural de garra (dano 1d6, crítico x2, corte). Uma vez por rodada, quando usa a ação agredir para atacar com outra arma, você pode gastar 1 PM para fazer um ataque corpo a corpo extra com essa garra.",
-  },
-  "spirit-mouse": {
-    id: "spirit-mouse",
-    name: "Camundongo Espiritual",
-    description: "Aumenta a CD para resistir a habilidades mágicas em +1.",
-  },
-  "fairy-butterfly": {
-    id: "fairy-butterfly",
-    name: "Fada-Borboleta",
-    description: "Diminui o custo de habilidades mágicas em –1.",
-  },
-  gecko: {
-    id: "gecko",
-    name: "Gekko Malhado",
-    description: "Fornece +2 na Defesa e em Reflexos.",
-  },
-  tamarin: {
-    id: "tamarin",
-    name: "Mico-Leão Dourado",
-    description: "Permite usar Ladinagem para punga em alcance curto.",
-  },
-  minicow: {
-    id: "minicow",
-    name: "Minivaca",
-    description:
-      "Fornece +1 em testes de ataque. Esse bônus dobra em investidas.",
-  },
-  bones: {
-    id: "bones",
-    name: "Ossinhos",
-    description:
-      "O esqueleto de um animal reanimado. Fornece redução de corte, frio e perfuração 2.",
-  },
-});
+export const trainerMascots: Readonly<Record<string, TrainerOption>> =
+  Object.freeze({
+    eagle: {
+      id: "eagle",
+      name: "Águia Real",
+      description:
+        "Uma vez por rodada, fornece +1d6 em uma rolagem de dano com arma.",
+    },
+    sloth: {
+      id: "sloth",
+      name: "Bicho Preguiça",
+      description:
+        "Agarrado às costas (suas ou de seu melhor amigo), este animal ocupa o espaço de um item vestido, mas fornece um ataque natural de garra (dano 1d6, crítico x2, corte). Uma vez por rodada, quando usa a ação agredir para atacar com outra arma, você pode gastar 1 PM para fazer um ataque corpo a corpo extra com essa garra.",
+    },
+    "spirit-mouse": {
+      id: "spirit-mouse",
+      name: "Camundongo Espiritual",
+      description: "Aumenta a CD para resistir a habilidades mágicas em +1.",
+    },
+    "fairy-butterfly": {
+      id: "fairy-butterfly",
+      name: "Fada-Borboleta",
+      description: "Diminui o custo de habilidades mágicas em –1.",
+    },
+    gecko: {
+      id: "gecko",
+      name: "Gekko Malhado",
+      description: "Fornece +2 na Defesa e em Reflexos.",
+    },
+    tamarin: {
+      id: "tamarin",
+      name: "Mico-Leão Dourado",
+      description: "Permite usar Ladinagem para punga em alcance curto.",
+    },
+    minicow: {
+      id: "minicow",
+      name: "Minivaca",
+      description:
+        "Fornece +1 em testes de ataque. Esse bônus dobra em investidas.",
+    },
+    bones: {
+      id: "bones",
+      name: "Ossinhos",
+      description:
+        "O esqueleto de um animal reanimado. Fornece redução de corte, frio e perfuração 2.",
+    },
+  });
 
-export const trainerTrainingOptions = Object.freeze({
-  numbers: {
-    id: "numbers",
-    name: "Conquistar pelos Números",
-    description:
-      "Você recebe um segundo melhor amigo. Uma vez por rodada, quando faz uma ação padrão com um de seus melhores amigos, você pode gastar 3 PM para fazer uma ação padrão com o outro.",
-  },
-  intensive: {
-    id: "intensive",
-    name: "Treino Intensivo",
-    description:
-      "Seu melhor amigo recebe +4 PV por nível, redução de dano 5 e um truque. No 11º nível, a RD aumenta para 10 e ele recebe outro truque. No 17º nível, a RD aumenta para 15.",
-  },
-});
+export const trainerTrainingOptions: Readonly<Record<string, TrainerOption>> =
+  Object.freeze({
+    numbers: {
+      id: "numbers",
+      name: "Conquistar pelos Números",
+      description:
+        "Você recebe um segundo melhor amigo. Uma vez por rodada, quando faz uma ação padrão com um de seus melhores amigos, você pode gastar 3 PM para fazer uma ação padrão com o outro.",
+    },
+    intensive: {
+      id: "intensive",
+      name: "Treino Intensivo",
+      description:
+        "Seu melhor amigo recebe +4 PV por nível, redução de dano 5 e um truque. No 11º nível, a RD aumenta para 10 e ele recebe outro truque. No 17º nível, a RD aumenta para 15.",
+    },
+  });

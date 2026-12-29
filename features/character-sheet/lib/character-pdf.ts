@@ -1,5 +1,65 @@
 import { toSupportedText } from "@/lib/client/pdf-text.ts";
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import {
+  PDFDocument,
+  StandardFonts,
+  rgb,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+  type RGB,
+} from "pdf-lib";
+
+import type { CharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.ts";
+
+type Align = "left" | "center" | "right";
+type Fonts = { regular: PDFFont; bold: PDFFont; title: PDFFont };
+type Writer = ReturnType<typeof createWriter> & { fonts: Fonts };
+type PageSet = ReturnType<typeof createPageSet>;
+
+type TextOptions = {
+  x: number;
+  top: number;
+  size?: number;
+  font?: PDFFont;
+  color?: RGB;
+  maxWidth?: number;
+  align?: Align;
+};
+
+type RectOptions = {
+  x: number;
+  top: number;
+  w: number;
+  h: number;
+  fill?: RGB;
+  border?: RGB;
+  borderWidth?: number;
+};
+
+type LineOptions = {
+  x1: number;
+  x2: number;
+  top: number;
+  color?: RGB;
+  thickness?: number;
+};
+
+// Onde um bloco começa e a largura que ele ocupa.
+type BlockPosition = { x: number; top: number; width: number };
+
+// Coluna de tabela: rótulo, fração da largura e alinhamento.
+type TableColumn = [label: string, share: number, align: Align];
+
+type EquipmentRow = {
+  name: string;
+  quantity: number;
+  spaces: number | null;
+};
+
+type PartnerRow = CharacterPdfModel["partners"][number];
+
+// O que não coube na primeira página.
+type PageOverflow = { equipmentRows: EquipmentRow[]; partners: PartnerRow[] };
 
 // Gera a ficha em PDF no navegador (texto vetorial, A4), sem servidor. A
 // primeira página é a ficha de jogo; as seguintes listam poderes, magias e
@@ -18,23 +78,23 @@ const COLORS = {
   white: rgb(1, 1, 1),
 };
 
-const signed = (value) =>
+const signed = (value: number | null | undefined) =>
   value === null || value === undefined
     ? "—"
     : value > 0
       ? `+${value}`
       : String(value);
 
-const plain = (value) =>
+const plain = (value: number | null | undefined) =>
   value === null || value === undefined ? "—" : String(value);
 
-function createWriter(pdf, fonts) {
-  function width(font, size, text) {
+function createWriter(pdf: PDFDocument, fonts: Fonts) {
+  function width(font: PDFFont, size: number, text: string) {
     return font.widthOfTextAtSize(toSupportedText(font, text), size);
   }
 
-  function wrap(font, size, text, maxWidth) {
-    const lines = [];
+  function wrap(font: PDFFont, size: number, text: string, maxWidth: number) {
+    const lines: string[] = [];
 
     for (const paragraph of String(text ?? "").split(/\r?\n/)) {
       let line = "";
@@ -56,7 +116,7 @@ function createWriter(pdf, fonts) {
     return lines;
   }
 
-  function fit(font, size, text, maxWidth) {
+  function fit(font: PDFFont, size: number, text: string, maxWidth: number) {
     let result = toSupportedText(font, text);
 
     if (font.widthOfTextAtSize(result, size) <= maxWidth) {
@@ -75,9 +135,9 @@ function createWriter(pdf, fonts) {
 
   // Desenha texto com o topo em `top` (distância do topo da página).
   function text(
-    page,
-    value,
-    { x, top, size = 9, font, color, maxWidth, align },
+    page: PDFPage,
+    value: string,
+    { x, top, size = 9, font, color, maxWidth, align }: TextOptions,
   ) {
     const chosen = font || fonts.regular;
     const content = maxWidth
@@ -100,7 +160,10 @@ function createWriter(pdf, fonts) {
     });
   }
 
-  function rect(page, { x, top, w, h, fill, border, borderWidth = 0.8 }) {
+  function rect(
+    page: PDFPage,
+    { x, top, w, h, fill, border, borderWidth = 0.8 }: RectOptions,
+  ) {
     page.drawRectangle({
       x,
       y: PAGE.height - top - h,
@@ -112,7 +175,10 @@ function createWriter(pdf, fonts) {
     });
   }
 
-  function line(page, { x1, x2, top, color, thickness = 0.5 }) {
+  function line(
+    page: PDFPage,
+    { x1, x2, top, color, thickness = 0.5 }: LineOptions,
+  ) {
     page.drawLine({
       start: { x: x1, y: PAGE.height - top },
       end: { x: x2, y: PAGE.height - top },
@@ -121,7 +187,7 @@ function createWriter(pdf, fonts) {
     });
   }
 
-  function shield(page, { x, top, w, h }) {
+  function shield(page: PDFPage, { x, top, w, h }: RectOptions) {
     page.drawSvgPath(
       `M 0 0 L ${w} 0 L ${w} ${h * 0.66} L ${w / 2} ${h} L 0 ${h * 0.66} Z`,
       {
@@ -137,7 +203,7 @@ function createWriter(pdf, fonts) {
   return { width, wrap, fit, text, rect, line, shield };
 }
 
-async function embedPortrait(pdf, url) {
+async function embedPortrait(pdf: PDFDocument, url: string) {
   if (!url) {
     return null;
   }
@@ -159,7 +225,11 @@ async function embedPortrait(pdf, url) {
   }
 }
 
-function sectionTitle(w, page, { x, top, width, label }) {
+function sectionTitle(
+  w: Writer,
+  page: PDFPage,
+  { x, top, width, label }: BlockPosition & { label: string },
+) {
   w.rect(page, { x, top, w: width, h: 14, fill: COLORS.accent });
   w.text(page, label.toUpperCase(), {
     x: x + 6,
@@ -171,7 +241,18 @@ function sectionTitle(w, page, { x, top, width, label }) {
   });
 }
 
-function labeledBox(w, page, { x, top, width, height = 30, label, value }) {
+function labeledBox(
+  w: Writer,
+  page: PDFPage,
+  {
+    x,
+    top,
+    width,
+    height = 30,
+    label,
+    value,
+  }: BlockPosition & { height?: number; label: string; value: string },
+) {
   w.rect(page, {
     x,
     top,
@@ -196,7 +277,12 @@ function labeledBox(w, page, { x, top, width, height = 30, label, value }) {
   });
 }
 
-function drawHeader(w, page, model, portrait) {
+function drawHeader(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  portrait: PDFImage | null,
+) {
   const { margin } = PAGE;
 
   w.rect(page, {
@@ -261,9 +347,14 @@ function drawHeader(w, page, model, portrait) {
   }
 }
 
-function drawIdentity(w, page, model, top) {
+function drawIdentity(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  top: number,
+) {
   const gap = 6;
-  const boxes = [
+  const boxes: [label: string, value: string][] = [
     ["Raça", model.race],
     ["Origem", model.origin],
     ["Classe e nível", model.classLabel],
@@ -285,7 +376,12 @@ function drawIdentity(w, page, model, top) {
   return top + 30;
 }
 
-function drawAttributes(w, page, model, top) {
+function drawAttributes(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  top: number,
+) {
   const gap = 8;
   const width = (CONTENT_WIDTH - gap * 5) / 6;
   const height = 58;
@@ -315,13 +411,18 @@ function drawAttributes(w, page, model, top) {
   return top + height;
 }
 
-function drawVitals(w, page, model, top) {
+function drawVitals(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  top: number,
+) {
   const gap = 6;
   const defenseWidth = 120;
   const sideWidth = 150;
   const vitalWidth = (CONTENT_WIDTH - defenseWidth - sideWidth - gap * 3) / 2;
   const height = 54;
-  const blocks = [
+  const blocks: [label: string, value: string, width: number][] = [
     ["Pontos de vida", plain(model.hitPoints), vitalWidth],
     ["Pontos de mana", plain(model.mana), vitalWidth],
     ["Defesa", plain(model.defense?.total), defenseWidth],
@@ -366,16 +467,18 @@ function drawVitals(w, page, model, top) {
     fill: COLORS.white,
     border: COLORS.accent,
   });
-  const rows = [
+  const rows = (
     [
-      "Experiência",
-      model.experience === null || model.experience === undefined
-        ? "—"
-        : `${model.experience.toLocaleString("pt-BR")} XP`,
-    ],
-    ["Tamanho", model.size],
-    ...model.movement.map((row) => [row.label, `${row.meters} m`]),
-  ].slice(0, 5);
+      [
+        "Experiência",
+        model.experience === null || model.experience === undefined
+          ? "—"
+          : `${model.experience.toLocaleString("pt-BR")} XP`,
+      ],
+      ["Tamanho", model.size],
+      ...model.movement.map((row) => [row.label, `${row.meters} m`]),
+    ] as [label: string, value: string][]
+  ).slice(0, 5);
   rows.forEach(([label, value], index) => {
     const rowTop = top + 4.5 + index * 9.6;
     w.text(page, label, {
@@ -397,9 +500,14 @@ function drawVitals(w, page, model, top) {
   return top + height;
 }
 
-function drawAttacks(w, page, model, { x, top, width }) {
+function drawAttacks(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  { x, top, width }: BlockPosition,
+) {
   sectionTitle(w, page, { x, top, width, label: "Ataques" });
-  const columns = [
+  const columns: TableColumn[] = [
     ["Arma", 0.34, "left"],
     ["Ataque", 0.13, "center"],
     ["Dano", 0.14, "center"],
@@ -493,10 +601,15 @@ function drawAttacks(w, page, model, { x, top, width }) {
   return cursor + 12;
 }
 
-function drawDefense(w, page, model, { x, top, width }) {
+function drawDefense(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  { x, top, width }: BlockPosition,
+) {
   sectionTitle(w, page, { x, top, width, label: "Defesa" });
   const defense = model.defense;
-  const parts = defense
+  const parts: [label: string, value: string][] = defense
     ? [
         ["Base", plain(defense.base)],
         ["Armadura", signed(defense.armor)],
@@ -539,7 +652,18 @@ function drawDefense(w, page, model, { x, top, width }) {
   return top + 42;
 }
 
-function drawParagraphBox(w, page, { x, top, width, label, lines, size = 8 }) {
+function drawParagraphBox(
+  w: Writer,
+  page: PDFPage,
+  {
+    x,
+    top,
+    width,
+    label,
+    lines,
+    size = 8,
+  }: BlockPosition & { label: string; lines: string[]; size?: number },
+) {
   sectionTitle(w, page, { x, top, width, label });
   const text = lines.length > 0 ? lines : ["—"];
   const wrapped = w.wrap(w.fonts.regular, size, text.join(" · "), width - 12);
@@ -565,11 +689,11 @@ function drawParagraphBox(w, page, { x, top, width, label, lines, size = 8 }) {
   return top + 14 + height;
 }
 
-const formatSpaces = (spaces) =>
+const formatSpaces = (spaces: number | null) =>
   Number.isFinite(spaces) ? String(spaces).replace(".", ",") : "—";
 
 // Linhas do equipamento para tabelas: nome, quantidade e espaços (por unidade).
-function equipmentRows(model) {
+function equipmentRows(model: CharacterPdfModel): EquipmentRow[] {
   return model.equipment.groups.flatMap((group) =>
     group.entries.map((entry) => ({
       name: `${entry.name}${entry.worn ? " (em uso)" : ""}`,
@@ -579,13 +703,17 @@ function equipmentRows(model) {
   );
 }
 
-const EQUIPMENT_COLUMNS = [
+const EQUIPMENT_COLUMNS: TableColumn[] = [
   ["Item", 0.7, "left"],
   ["Qtd.", 0.14, "center"],
   ["Esp.", 0.16, "center"],
 ];
 
-function drawEquipmentHeader(w, page, { x, top, width }) {
+function drawEquipmentHeader(
+  w: Writer,
+  page: PDFPage,
+  { x, top, width }: BlockPosition,
+) {
   let left = x;
   w.rect(page, { x, top, w: width, h: 12, fill: COLORS.accentSoft });
   EQUIPMENT_COLUMNS.forEach(([label, share, align]) => {
@@ -603,7 +731,18 @@ function drawEquipmentHeader(w, page, { x, top, width }) {
   });
 }
 
-function drawEquipmentRow(w, page, row, { x, top, width, rowHeight, zebra }) {
+function drawEquipmentRow(
+  w: Writer,
+  page: PDFPage,
+  row: EquipmentRow,
+  {
+    x,
+    top,
+    width,
+    rowHeight,
+    zebra,
+  }: BlockPosition & { rowHeight: number; zebra: boolean },
+) {
   if (zebra) {
     w.rect(page, { x, top, w: width, h: rowHeight, fill: COLORS.zebra });
   }
@@ -611,7 +750,7 @@ function drawEquipmentRow(w, page, row, { x, top, width, rowHeight, zebra }) {
   let left = x;
   EQUIPMENT_COLUMNS.forEach(([, share, align], column) => {
     const columnWidth = width * share;
-    w.text(page, values[column], {
+    w.text(page, values[column]!, {
       x: left + 3,
       top: top + 2,
       size: 7.6,
@@ -622,7 +761,12 @@ function drawEquipmentRow(w, page, row, { x, top, width, rowHeight, zebra }) {
   });
 }
 
-function drawEquipmentTable(w, page, rows, { x, top, width, rowHeight = 11 }) {
+function drawEquipmentTable(
+  w: Writer,
+  page: PDFPage,
+  rows: EquipmentRow[],
+  { x, top, width, rowHeight = 11 }: BlockPosition & { rowHeight?: number },
+) {
   drawEquipmentHeader(w, page, { x, top, width });
   rows.forEach((row, index) =>
     drawEquipmentRow(w, page, row, {
@@ -640,12 +784,17 @@ function drawEquipmentTable(w, page, rows, { x, top, width, rowHeight = 11 }) {
 const PARTNER_ROW_HEIGHT = 10;
 const MAX_PARTNER_ROWS = 6;
 
-function partnerKindLabel(entry) {
+function partnerKindLabel(entry: PartnerRow) {
   return `${entry.kind === "mount" ? "Montaria" : "Parceiro"} · ${entry.badge}`;
 }
 
 // Parceiros e montarias logo abaixo do equipamento: nome e nível.
-function drawPartnerRows(w, page, entries, { x, top, width }) {
+function drawPartnerRows(
+  w: Writer,
+  page: PDFPage,
+  entries: PartnerRow[],
+  { x, top, width }: BlockPosition,
+) {
   w.text(page, "PARCEIROS E MONTARIAS", {
     x: x + 4,
     top: top + 1,
@@ -684,7 +833,12 @@ function drawPartnerRows(w, page, entries, { x, top, width }) {
 }
 
 // Devolve o que não coube na página 1: linhas de equipamento e parceiros.
-function drawEquipmentSummary(w, page, model, { x, top, width, bottom }) {
+function drawEquipmentSummary(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  { x, top, width, bottom }: BlockPosition & { bottom: number },
+): PageOverflow {
   sectionTitle(w, page, { x, top, width, label: "Equipamento" });
   const rows = equipmentRows(model);
   const partners = model.partners || [];
@@ -783,9 +937,14 @@ function drawEquipmentSummary(w, page, model, { x, top, width, bottom }) {
   };
 }
 
-function drawSkills(w, page, model, { x, top, width }) {
+function drawSkills(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  { x, top, width }: BlockPosition,
+) {
   sectionTitle(w, page, { x, top, width, label: "Perícias" });
-  const columns = [
+  const columns: TableColumn[] = [
     ["", 0.07, "center"],
     ["Perícia", 0.38, "left"],
     ["Total", 0.11, "center"],
@@ -851,7 +1010,7 @@ function drawSkills(w, page, model, { x, top, width }) {
     columns.forEach(([, share, align], column) => {
       const columnWidth = width * share;
       if (values[column] !== null) {
-        w.text(page, values[column], {
+        w.text(page, values[column]!, {
           x: left + 2,
           top: cursor + 3.6,
           size: column === 1 ? 7.8 : 8,
@@ -880,7 +1039,12 @@ function drawSkills(w, page, model, { x, top, width }) {
   return cursor + 12;
 }
 
-function drawGamePage(w, page, model, portrait) {
+function drawGamePage(
+  w: Writer,
+  page: PDFPage,
+  model: CharacterPdfModel,
+  portrait: PDFImage | null,
+) {
   drawHeader(w, page, model, portrait);
   let top = 78;
   top = drawIdentity(w, page, model, top) + 8;
@@ -920,8 +1084,8 @@ function drawGamePage(w, page, model, portrait) {
 // Fluxo de texto em duas colunas para as páginas de detalhes.
 // Páginas de continuação, criadas sob demanda e compartilhadas pelos fluxos
 // (na ficha resumida, poderes à esquerda e magias à direita na mesma página).
-function createPageSet(pdf, w, model) {
-  const pages = [];
+function createPageSet(pdf: PDFDocument, w: Writer, model: CharacterPdfModel) {
+  const pages: PDFPage[] = [];
 
   function create() {
     const page = pdf.addPage([PAGE.width, PAGE.height]);
@@ -953,32 +1117,42 @@ function createPageSet(pdf, w, model) {
 
   return {
     pages,
-    get(index) {
+    get(index: number) {
       while (pages.length <= index) {
         create();
       }
-      return pages[index];
+      return pages[index]!;
     },
   };
 }
 
 // Fluxo de texto em colunas dentro de uma faixa da página (`x0`, `width`).
 function createFlow(
-  pageSet,
-  w,
-  { columns = 2, x0 = PAGE.margin, width = CONTENT_WIDTH } = {},
+  pageSet: PageSet,
+  w: Writer,
+  {
+    columns = 2,
+    x0 = PAGE.margin,
+    width = CONTENT_WIDTH,
+  }: { columns?: number; x0?: number; width?: number } = {},
 ) {
   const columnGap = 14;
   const columnWidth = (width - columnGap * (columns - 1)) / columns;
   const topStart = 50;
   const bottom = PAGE.height - 40;
-  const state = { page: null, pageIndex: 0, column: 0, top: topStart };
+  const state: {
+    page: PDFPage | null;
+    pageIndex: number;
+    column: number;
+    top: number;
+  } = { page: null, pageIndex: 0, column: 0, top: topStart };
 
   function x() {
     return x0 + state.column * (columnWidth + columnGap);
   }
 
-  function ensure(height) {
+  // Depois de `ensure`, `state.page` sempre existe.
+  function ensure(height: number) {
     if (state.top + height > bottom) {
       if (state.column < columns - 1) {
         state.column += 1;
@@ -992,9 +1166,9 @@ function createFlow(
   }
 
   return {
-    heading(label) {
+    heading(label: string) {
       ensure(14 + 30);
-      sectionTitle(w, state.page, {
+      sectionTitle(w, state.page!, {
         x: x(),
         top: state.top,
         width: columnWidth,
@@ -1002,7 +1176,15 @@ function createFlow(
       });
       state.top += 19;
     },
-    entry({ name, badge, description }) {
+    entry({
+      name,
+      badge,
+      description,
+    }: {
+      name: string;
+      badge?: string;
+      description?: string;
+    }) {
       const nameSize = 8.8;
       const bodySize = 7.9;
       const lineHeight = bodySize + 2.2;
@@ -1013,7 +1195,7 @@ function createFlow(
       // O título nunca fica sozinho no fim da coluna: leva ao menos 2 linhas.
       ensure(12 + Math.min(lines.length, 2) * lineHeight);
 
-      w.text(state.page, name, {
+      w.text(state.page!, name, {
         x: x() + 2,
         top: state.top,
         size: nameSize,
@@ -1022,7 +1204,7 @@ function createFlow(
         maxWidth: badge ? columnWidth - 70 : columnWidth - 4,
       });
       if (badge) {
-        w.text(state.page, badge, {
+        w.text(state.page!, badge, {
           x: x(),
           top: state.top + 0.8,
           size: 7.2,
@@ -1035,23 +1217,27 @@ function createFlow(
 
       for (const row of lines) {
         ensure(lineHeight);
-        w.text(state.page, row, { x: x() + 2, top: state.top, size: bodySize });
+        w.text(state.page!, row, {
+          x: x() + 2,
+          top: state.top,
+          size: bodySize,
+        });
         state.top += lineHeight;
       }
 
       state.top += 5;
     },
     // Uma linha só: nome à esquerda e, opcionalmente, um valor à direita.
-    line({ name, value }) {
+    line({ name, value }: { name: string; value?: string }) {
       ensure(11);
-      w.text(state.page, name, {
+      w.text(state.page!, name, {
         x: x() + 2,
         top: state.top + 1,
         size: 7.8,
         maxWidth: value ? columnWidth - 40 : columnWidth - 4,
       });
       if (value) {
-        w.text(state.page, value, {
+        w.text(state.page!, value, {
           x: x(),
           top: state.top + 1,
           size: 7.4,
@@ -1062,7 +1248,7 @@ function createFlow(
         });
       }
       state.top += 11;
-      w.line(state.page, {
+      w.line(state.page!, {
         x1: x(),
         x2: x() + columnWidth,
         top: state.top - 0.5,
@@ -1070,9 +1256,9 @@ function createFlow(
       });
     },
     // Tabela de equipamento (item, quantidade e espaços) dentro do fluxo.
-    table(rows) {
+    table(rows: EquipmentRow[]) {
       ensure(12 + 11);
-      drawEquipmentHeader(w, state.page, {
+      drawEquipmentHeader(w, state.page!, {
         x: x(),
         top: state.top,
         width: columnWidth,
@@ -1080,7 +1266,7 @@ function createFlow(
       state.top += 12;
       rows.forEach((row, index) => {
         ensure(11);
-        drawEquipmentRow(w, state.page, row, {
+        drawEquipmentRow(w, state.page!, row, {
           x: x(),
           top: state.top,
           width: columnWidth,
@@ -1097,7 +1283,11 @@ function createFlow(
 }
 
 // Ficha completa: descrições de poderes, magias e itens em duas colunas.
-function drawFullDetailPages(pdf, w, model) {
+function drawFullDetailPages(
+  pdf: PDFDocument,
+  w: Writer,
+  model: CharacterPdfModel,
+) {
   const pageSet = createPageSet(pdf, w, model);
   const flow = createFlow(pageSet, w, { columns: 2 });
 
@@ -1152,7 +1342,12 @@ function drawFullDetailPages(pdf, w, model) {
 
 // Ficha resumida: só nomes, uma linha por item, em três colunas. Magias com o
 // custo básico em PM; equipamento com quantidade e espaços.
-function drawCompactDetailPages(pdf, w, model, overflow) {
+function drawCompactDetailPages(
+  pdf: PDFDocument,
+  w: Writer,
+  model: CharacterPdfModel,
+  overflow: PageOverflow,
+) {
   const overflowRows = overflow.equipmentRows;
   const pageSet = createPageSet(pdf, w, model);
   const gap = 14;
@@ -1202,7 +1397,7 @@ function drawCompactDetailPages(pdf, w, model, overflow) {
   return pageSet.pages;
 }
 
-function drawFooters(w, pages, model) {
+function drawFooters(w: Writer, pages: PDFPage[], model: CharacterPdfModel) {
   pages.forEach((page, index) => {
     w.line(page, {
       x1: PAGE.margin,
@@ -1233,20 +1428,19 @@ function drawFooters(w, pages, model) {
   });
 }
 
-/**
- * Gera o PDF da ficha.
- *
- * @param {object} model Retorno de `buildCharacterPdfModel`.
- * @param {{mode?: "full"|"compact"}} [options] `compact` traz só nomes.
- * @returns {Promise<Uint8Array>}
- */
-export async function generateCharacterPdf(model, { mode = "full" } = {}) {
+export type CharacterPdfMode = "full" | "compact";
+
+// Gera o PDF da ficha. O modo `compact` traz só nomes.
+export async function generateCharacterPdf(
+  model: CharacterPdfModel,
+  { mode = "full" }: { mode?: CharacterPdfMode } = {},
+) {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Ficha de ${model.name}`);
   pdf.setSubject("Ficha de personagem de Tormenta20");
   pdf.setCreator("utilities-node");
 
-  const fonts = {
+  const fonts: Fonts = {
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
     title: await pdf.embedFont(StandardFonts.TimesRomanBold),
@@ -1266,7 +1460,10 @@ export async function generateCharacterPdf(model, { mode = "full" } = {}) {
   return pdf.save();
 }
 
-export function getCharacterPdfFileName(name, mode = "full") {
+export function getCharacterPdfFileName(
+  name: string,
+  mode: CharacterPdfMode = "full",
+) {
   const slug = String(name || "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

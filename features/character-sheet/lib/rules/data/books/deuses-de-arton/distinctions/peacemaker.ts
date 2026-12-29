@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Pacificador (pp. 115–117). Texto parafraseado.
-export const peacemaker = {
+export const peacemaker: DistinctionSource = {
   id: "peacemaker",
   name: "Pacificador",
   sourcePage: 115,

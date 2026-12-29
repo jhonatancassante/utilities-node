@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Carteador (Heróis de Arton, pp. 136–138). Texto parafraseado.
-export const cardSharp = {
+export const cardSharp: DistinctionSource = {
   id: "card-sharp",
   name: "Carteador",
   sourcePage: 136,

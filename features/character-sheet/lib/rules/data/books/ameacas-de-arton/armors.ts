@@ -1,7 +1,8 @@
-import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { Armor } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Novas armaduras e escudos (Tabela 3-2, p. 395 do livro).
-export const threatsOfArtonArmors = Object.freeze([
+export const threatsOfArtonArmors: readonly Armor[] = Object.freeze<Armor[]>([
   {
     id: "bone-armor",
     source: SOURCE_THREATS_OF_ARTON,

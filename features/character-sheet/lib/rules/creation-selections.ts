@@ -1,8 +1,13 @@
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+import type { CharacterDraft } from "./creation-draft.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
 
-export function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
+export function getSelectedSkillIds(
+  draft: Partial<CharacterDraft>,
+  excludedSource?: string | null,
+  fixedSkills: string[] = [],
+) {
   const selections = {
     fixedClassSkills: fixedSkills,
     classSkillGroupSelections: Object.values(
@@ -23,16 +28,17 @@ export function getSelectedSkillIds(draft, excludedSource, fixedSkills = []) {
   };
 
   return [
+    // `filter` tirou os vazios.
     ...new Set(
       Object.entries(selections)
         .filter(([source]) => source !== excludedSource)
         .flatMap(([, ids]) => ids)
-        .filter((id) => id && id !== "craft"),
+        .filter((id) => id && id !== "craft") as string[],
     ),
   ];
 }
 
-export function isPowerRepeatable(powerId) {
+export function isPowerRepeatable(powerId: string) {
   return Boolean(
     generalPowers[powerId]?.repeatable ||
     tormentaPowers[powerId]?.repeatable ||

@@ -7,77 +7,105 @@ import {
   trainerMascots,
   trainerMovementModes,
   trainerNaturalWeaponTypes,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   PARTNER_LEVEL_LABELS,
   PARTNER_LEVELS,
   partners as partnerCatalog,
-} from "@/features/character-sheet/lib/rules/data/partners.js";
+} from "@/features/character-sheet/lib/rules/data/partners.ts";
 import {
   collectTrainerBuild,
   getTrainerCompanionSheet,
-} from "@/features/character-sheet/lib/rules/trainer.js";
-import { ecclesiasticalAuthorityByDeity } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/ecclesiastical-authority.js";
-import { getFundamentalistDogma } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
+} from "@/features/character-sheet/lib/rules/trainer.ts";
+import { ecclesiasticalAuthorityByDeity } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/ecclesiastical-authority.ts";
+import { getFundamentalistDogma } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.ts";
 import {
   BROAD_DEVOTION_NAMES,
   getBroadDevotion,
-} from "@/features/character-sheet/lib/rules/devotion.js";
-import { spellsByName } from "@/features/character-sheet/lib/spell-options.js";
+  type BroadDevotion,
+} from "@/features/character-sheet/lib/rules/devotion.ts";
+import type {
+  CreationCharacter,
+  CreationView,
+} from "@/features/character-sheet/lib/creation-view.ts";
+import type {
+  DraftEquipment,
+  EquipmentEntry,
+  OriginSelections,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type {
+  AttributeId,
+  AttributeModifiers,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { EquipmentItem } from "@/features/character-sheet/lib/rules/data/items.ts";
+import type { Spell } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import { spellsByName } from "@/features/character-sheet/lib/spell-options.ts";
 import {
   getInventoryItemName,
   inventoryOptions,
-} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+} from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import {
   getFeatureLabel,
   getPowerName,
   getRaceChoiceValueLabel,
   getSkillName,
-} from "@/features/character-sheet/lib/labels.js";
-import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+} from "@/features/character-sheet/lib/labels.ts";
+import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.ts";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.ts";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
 import {
   describeFamiliarEffect,
   getCreationRacePowerIds,
   parseClassPowerRef,
-} from "@/features/character-sheet/lib/rules/race-powers.js";
-import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
+} from "@/features/character-sheet/lib/rules/race-powers.ts";
+import {
+  getRaceFeatureDetails,
+  type RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
 import {
   ageAllowsOrigin,
   getAgeEffects,
   getAgeFeatureEntries,
-} from "@/features/character-sheet/lib/rules/age.js";
-import { getSuraggelHeritageEffects } from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+} from "@/features/character-sheet/lib/rules/age.ts";
+import type { Movement } from "@/features/character-sheet/lib/rules/calculations.ts";
+import { getSuraggelHeritageEffects } from "@/features/character-sheet/lib/rules/suraggel-heritage.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
 import {
   divineGifts,
   divineStatusDescriptions,
   maxDivineGifts,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
 import {
   distinctionPowers,
   distinctions,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
-import { getEffectiveDistinctionIds } from "@/features/character-sheet/lib/rules/distinctions.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+import { getEffectiveDistinctionIds } from "@/features/character-sheet/lib/rules/distinctions.ts";
 import {
   akzathInnerConcepts,
   akzathOuterConcepts,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/exegete-of-akzath.js";
-import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { getEnchantment } from "@/features/character-sheet/lib/rules/enchantments.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { stoneAxeWeaponIds } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/exegete-of-akzath.ts";
+import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
+import {
+  armors,
+  type Armor,
+} from "@/features/character-sheet/lib/rules/data/armors.ts";
+import type { EquipmentLoad } from "@/features/character-sheet/lib/rules/equipment.ts";
+import type { PartnerEntry } from "@/features/character-sheet/lib/rules/partners.ts";
+import { getEnchantment } from "@/features/character-sheet/lib/rules/enchantments.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import {
+  stoneAxeWeaponIds,
+  type Weapon,
+} from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   getGrantedSpellDifficulty,
   getGrantedSpells,
-} from "@/features/character-sheet/lib/rules/granted-spells.js";
+} from "@/features/character-sheet/lib/rules/granted-spells.ts";
 import {
   describeOriginChoices,
   getOriginDefenseTraits,
@@ -85,18 +113,97 @@ import {
   getGrantedPowerEffects,
   getOriginEffects,
   getOriginWeaponBonuses,
-} from "@/features/character-sheet/lib/rules/origin-effects.js";
+  type EffectTotals,
+} from "@/features/character-sheet/lib/rules/origin-effects.ts";
 import {
   WEAPON_PROFICIENCY_PENALTY,
   collectProficiencies,
   withCommonProficiencies,
-} from "@/features/character-sheet/lib/rules/proficiency.js";
-import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
+  type Proficiencies,
+} from "@/features/character-sheet/lib/rules/proficiency.ts";
+import {
+  characterLevels,
+  type PowerChoice,
+  type PowerChoiceOptions,
+} from "@/features/character-sheet/lib/rules/progression.ts";
+
+// O personagem como `useCharacterDraft` o entrega à ficha e ao PDF.
+export type SheetCharacter = CreationCharacter & {
+  view: CreationView;
+  initialMoney?: number | null;
+  originMoneyBonus?: number;
+};
+
+// Poder, habilidade ou benefício, com nome e texto prontos.
+export type SheetEntry = { id: string; name: string; description: string };
+
+type SheetPowerChoice = Pick<PowerChoice, "id" | "options"> & {
+  type?: string;
+  classId?: string;
+};
+
+type Devotion = {
+  deityId: string;
+  broadDevotion?: BroadDevotion | null;
+  classId?: string;
+  fundamentalist?: boolean;
+  fundamentalistDogmaKind?: string;
+};
+
+type PartnerCard = SheetEntry & {
+  level: string;
+  badge: string;
+  details: string[];
+};
+
+type SpellGroup = {
+  classId: string;
+  className: string;
+  label?: string;
+  spells: { id: string; name: string; circle: number; description: string }[];
+};
+
+type GrantedSpellContext = {
+  granted?: ReturnType<typeof getGrantedSpells>;
+  attributes?: AttributeModifiers;
+  level?: number;
+};
+
+// O que a ficha mostra do cálculo de carga e equipamento.
+type SheetEquipmentLoad = Partial<Omit<EquipmentLoad, "combatEffects">> & {
+  combatEffects?: Partial<EquipmentLoad["combatEffects"]>;
+};
+
+type EntryDescription = {
+  details: string[];
+  description: string;
+  spaces: number | null;
+};
+
+type SheetEquipmentEntry = EntryDescription & {
+  id: string;
+  name: string;
+  quantity: number;
+  worn: boolean;
+};
+
+type EquipmentListOptions = {
+  originEffects?: EffectTotals | null;
+  classProficiencies?: string[];
+  alreadyProficient?: Proficiencies | null;
+  stoneAxeWeapons?: string[];
+};
+
+type WeaponContext = Required<EquipmentListOptions> & {
+  equipment?: Partial<DraftEquipment>;
+  unproficientWeaponIds: string[];
+  wearingHeavyArmor: boolean;
+};
 
 // Dados prontos para a ficha final (abas Defesa, Poderes, Magias e
 // Equipamento). Só monta e formata o que o motor de regras já calculou.
 
-export const SIZE_LABELS = Object.freeze({
+export const SIZE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   tiny: "Minúsculo",
   small: "Pequeno",
   medium: "Médio",
@@ -107,7 +214,7 @@ export const SIZE_LABELS = Object.freeze({
 
 // Descrição de um poder, seja ele geral, da Tormenta, concedido, de origem ou
 // de classe. Devolve texto vazio quando o catálogo não traz descrição.
-export function getPowerDescription(id, classId) {
+export function getPowerDescription(id: string, classId?: string) {
   return (
     generalPowers[id]?.description ||
     tormentaPowers[id]?.description ||
@@ -124,7 +231,7 @@ export function getPowerDescription(id, classId) {
   );
 }
 
-export function getClassFeatureDescription(classId, featureId) {
+export function getClassFeatureDescription(classId: string, featureId: string) {
   return (
     classFeatureDescriptions[`${classId}:${featureId}`]?.description ||
     classFeatureDescriptions[featureId]?.description ||
@@ -133,11 +240,12 @@ export function getClassFeatureDescription(classId, featureId) {
 }
 
 // Nome de um poder de raça com as escolhas extras (perícia, magia, opção).
-function formatRacePowerName(id, options = {}) {
+function formatRacePowerName(id: string, options: PowerChoiceOptions = {}) {
   const power = racePowers[id];
   const details = (power?.options || [])
     .map(({ key, kind, labels }) => {
-      const value = options?.[key];
+      // Cada opção de um poder de raça guarda um id só.
+      const value = options?.[key] as string | undefined;
 
       if (!value) {
         return "";
@@ -146,7 +254,7 @@ function formatRacePowerName(id, options = {}) {
       if (kind === "classPower") {
         const ref = parseClassPowerRef(value);
 
-        return ref ? `${classes[ref.classId].name}: ${ref.power.name}` : "";
+        return ref ? `${classes[ref.classId]!.name}: ${ref.power.name}` : "";
       }
 
       if (kind === "skill") {
@@ -164,9 +272,9 @@ function formatRacePowerName(id, options = {}) {
 
 // Descrição de um poder de raça, com o poder emprestado (Diferentão) ou o
 // que o motor aplica do familiar (Ex-Familiar).
-function describeRacePower(id, options = {}) {
+function describeRacePower(id: string, options: PowerChoiceOptions = {}) {
   const power = racePowers[id];
-  const extra = [];
+  const extra: string[] = [];
 
   if (id === "diferentao") {
     const ref = parseClassPowerRef(options?.powerRef);
@@ -194,8 +302,8 @@ function describeDevotion({
   classId,
   fundamentalist,
   fundamentalistDogmaKind,
-}) {
-  const entries = [];
+}: Devotion) {
+  const entries: SheetEntry[] = [];
 
   if (broadDevotion) {
     entries.push({
@@ -208,9 +316,14 @@ function describeDevotion({
 
   if (fundamentalist) {
     const kind =
-      { paladin: "paladin", druid: "druid", cleric: "priest", friar: "priest" }[
-        classId
-      ] || fundamentalistDogmaKind;
+      (
+        {
+          paladin: "paladin",
+          druid: "druid",
+          cleric: "priest",
+          friar: "priest",
+        } as Record<string, string>
+      )[classId!] || fundamentalistDogmaKind;
     const dogma = getFundamentalistDogma({
       deityId,
       kind,
@@ -236,19 +349,22 @@ function describeDevotion({
 // poder escolhido (os de nível inferior valem de forma cumulativa).
 // Parceiros e montarias para a ficha: nome, nível do parceiro, detalhes de uso
 // e o resumo dos benefícios de cada nível já alcançado.
-export function buildPartnerGroups(partners) {
-  const groups = { partners: [], mounts: [] };
+export function buildPartnerGroups(partners: PartnerEntry[] | undefined) {
+  const groups: { partners: PartnerCard[]; mounts: PartnerCard[] } = {
+    partners: [],
+    mounts: [],
+  };
 
   (Array.isArray(partners) ? partners : []).forEach((entry, position) => {
     const partner = partnerCatalog[entry?.id];
 
-    if (!partner || !PARTNER_LEVELS.includes(entry.level)) {
+    if (!partner || !PARTNER_LEVELS.includes(entry.level!)) {
       return;
     }
 
     const upTo = PARTNER_LEVELS.slice(
       0,
-      PARTNER_LEVELS.indexOf(entry.level) + 1,
+      PARTNER_LEVELS.indexOf(entry.level!) + 1,
     );
     const details = [
       partner.kind === "mount"
@@ -267,8 +383,8 @@ export function buildPartnerGroups(partners) {
     groups[partner.kind === "mount" ? "mounts" : "partners"].push({
       id: `partner-${entry.fromGrant || entry.fromOrigin || "escolha"}-${partner.id}-${position}`,
       name: partner.name,
-      level: entry.level,
-      badge: PARTNER_LEVEL_LABELS[entry.level],
+      level: entry.level!,
+      badge: PARTNER_LEVEL_LABELS[entry.level!]!,
       details,
       description: [
         partner.description,
@@ -297,6 +413,19 @@ export function buildPowerGroups({
   distinctionIds = [],
   divineStatus = 0,
   ageEntries = [],
+}: {
+  raceId?: string;
+  raceSelections?: RaceSelections;
+  classId: string;
+  classFeaturesByLevel?: readonly { classId: string; features: string[] }[];
+  selectedPowerIds?: string[];
+  powerChoices?: readonly SheetPowerChoice[];
+  originId?: string | null;
+  originSelections?: OriginSelections;
+  devotion?: Devotion | null;
+  distinctionIds?: string[];
+  divineStatus?: number;
+  ageEntries?: SheetEntry[];
 }) {
   const racial = raceId
     ? getRaceFeatureDetails(raceId, raceSelections || {}).map(
@@ -310,7 +439,7 @@ export function buildPowerGroups({
 
   // Poderes de raça (criação e níveis), com as informações extras escolhidas.
   const racePowerEntries = [
-    ...getCreationRacePowerIds(raceId, raceSelections || {}).map((id) => ({
+    ...getCreationRacePowerIds(raceId!, raceSelections || {}).map((id) => ({
       id,
       options: raceSelections?.powerOptions?.[id],
     })),
@@ -321,8 +450,8 @@ export function buildPowerGroups({
     description: describeRacePower(id, options),
   }));
 
-  const seenFeatures = new Set();
-  const classEntries = [];
+  const seenFeatures = new Set<string>();
+  const classEntries: SheetEntry[] = [];
 
   for (const { classId: levelClassId, features } of classFeaturesByLevel ||
     []) {
@@ -340,8 +469,8 @@ export function buildPowerGroups({
     }
   }
 
-  const counts = new Map();
-  const choices = new Map();
+  const counts = new Map<string, number>();
+  const choices = new Map<string, SheetPowerChoice>();
 
   for (const id of selectedPowerIds) {
     counts.set(id, (counts.get(id) || 0) + 1);
@@ -354,8 +483,8 @@ export function buildPowerGroups({
       .filter((id) => distinctions[id])
       .map((id) => ({
         id: `distinction-mark-${id}`,
-        name: `${distinctions[id].mark.name} (${distinctions[id].name})`,
-        description: distinctions[id].mark.description,
+        name: `${distinctions[id]!.mark.name} (${distinctions[id]!.name})`,
+        description: distinctions[id]!.mark.description,
       })),
     ...powerChoices
       .filter(({ type }) => type === "distinction")
@@ -363,12 +492,15 @@ export function buildPowerGroups({
         const concept = [...akzathOuterConcepts, ...akzathInnerConcepts].find(
           ([conceptId]) => conceptId === choice.options?.conceptId,
         );
-        const base = distinctionPowers[choice.id];
+        // A evolução só aceita poderes do catálogo.
+        const base = distinctionPowers[choice.id]!;
 
         return {
           id: `distinction-power-${choice.id}-${index}`,
           name: concept ? `${base.name} (${concept[1]})` : base.name,
-          description: concept ? concept[concept.length - 1] : base.description,
+          description: concept
+            ? concept[concept.length - 1]!
+            : base.description,
         };
       }),
   ];
@@ -386,7 +518,7 @@ export function buildPowerGroups({
     choices.set(key, choice);
   }
 
-  const powers = [];
+  const powers: SheetEntry[] = [];
 
   for (const [key, count] of counts.entries()) {
     const choice = choices.get(key);
@@ -459,7 +591,7 @@ export function buildPowerGroups({
 }
 
 // Magias arcanas e divinas compartilham o id: vale a primeira da lista.
-const SPELLS_BY_ID = new Map();
+const SPELLS_BY_ID = new Map<string, Spell>();
 for (const spell of spellsByName) {
   if (!SPELLS_BY_ID.has(spell.id)) {
     SPELLS_BY_ID.set(spell.id, spell);
@@ -468,15 +600,15 @@ for (const spell of spellsByName) {
 const ARMORS_BY_ID = new Map(armors.map((armor) => [armor.id, armor]));
 
 // 1 quadrado equivale a 1,5 m.
-export function metersToSquares(meters) {
+export function metersToSquares(meters: number) {
   return Math.round((meters / 1.5) * 10) / 10;
 }
 
-function movementRow(label, meters) {
+function movementRow(label: string, meters: number) {
   return { label, meters, squares: metersToSquares(meters) };
 }
 
-export function buildMovementRows(movement) {
+export function buildMovementRows(movement: Movement | null | undefined) {
   if (!movement) {
     return [];
   }
@@ -498,7 +630,13 @@ export function buildMovementRows(movement) {
   return rows;
 }
 
-export function buildDefenseBreakdown({ defense, equipmentLoad }) {
+export function buildDefenseBreakdown({
+  defense,
+  equipmentLoad,
+}: {
+  defense?: number | null;
+  equipmentLoad?: SheetEquipmentLoad | null;
+}) {
   if (defense === undefined || defense === null) {
     return null;
   }
@@ -519,8 +657,11 @@ export function buildDefenseBreakdown({ defense, equipmentLoad }) {
 
 // Magias concedidas pela raça e pela origem, em grupos próprios (não contam no
 // limite de magias da classe). Mostram o atributo-chave e a CD quando definidos.
-function buildGrantedSpellGroups(granted = [], { attributes, level } = {}) {
-  const groups = new Map();
+function buildGrantedSpellGroups(
+  granted: GrantedSpellContext["granted"] = [],
+  { attributes, level }: Omit<GrantedSpellContext, "granted"> = {},
+) {
+  const groups = new Map<string, SpellGroup>();
 
   for (const entry of granted) {
     const key = `granted-${entry.source}-${entry.sourceName}`;
@@ -532,7 +673,7 @@ function buildGrantedSpellGroups(granted = [], { attributes, level } = {}) {
         : "Atributo-chave não definido pelo livro; use o da sua conjuração.",
       ...entry.notes,
     ].join(" ");
-    const group = groups.get(key) || {
+    const group: SpellGroup = groups.get(key) || {
       classId: key,
       className: entry.sourceName,
       label: `Magias concedidas (${entry.sourceName})`,
@@ -551,7 +692,10 @@ function buildGrantedSpellGroups(granted = [], { attributes, level } = {}) {
   return [...groups.values()];
 }
 
-export function buildKnownSpells(knownSpellsByClass = {}, grantedContext) {
+export function buildKnownSpells(
+  knownSpellsByClass: Record<string, string[]> = {},
+  grantedContext?: GrantedSpellContext,
+): SpellGroup[] {
   const classGroups = buildClassSpellGroups(knownSpellsByClass);
 
   return grantedContext
@@ -562,10 +706,12 @@ export function buildKnownSpells(knownSpellsByClass = {}, grantedContext) {
     : classGroups;
 }
 
-function buildClassSpellGroups(knownSpellsByClass = {}) {
+function buildClassSpellGroups(
+  knownSpellsByClass: Record<string, string[]> = {},
+): SpellGroup[] {
   return Object.entries(knownSpellsByClass).flatMap(([classId, ids]) => {
     const spells = (ids || [])
-      .map((id) => SPELLS_BY_ID.get(id))
+      .map((id) => SPELLS_BY_ID.get(id)!)
       .filter(Boolean)
       .map((spell) => ({
         id: spell.id,
@@ -583,14 +729,14 @@ function buildClassSpellGroups(knownSpellsByClass = {}) {
   });
 }
 
-const RANGE_LABELS = Object.freeze({
+const RANGE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   short: "curto",
   medium: "médio",
   long: "longo",
   special: "especial",
 });
 
-const DAMAGE_TYPE_LABELS = Object.freeze({
+const DAMAGE_TYPE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   slashing: "corte",
   piercing: "perfuração",
   bludgeoning: "impacto",
@@ -599,39 +745,40 @@ const DAMAGE_TYPE_LABELS = Object.freeze({
   acid: "ácido",
 });
 
-const plural = (count, one, many) => (count === 1 ? one : many);
+const plural = (count: number, one: string, many: string) =>
+  count === 1 ? one : many;
 
-const spacesLabel = (spaces) =>
+const spacesLabel = (spaces?: number | null) =>
   Number.isFinite(spaces)
-    ? `${String(spaces).replace(".", ",")} ${plural(spaces, "espaço", "espaços")}`
+    ? `${String(spaces).replace(".", ",")} ${plural(spaces!, "espaço", "espaços")}`
     : "";
 
-function weaponDetails(weapon) {
+function weaponDetails(weapon: Weapon) {
   return [
     weapon.attackBonus && `Ataque +${weapon.attackBonus}`,
     weapon.damage && `Dano ${weapon.damage}`,
     weapon.damageBonus && `Dano +${weapon.damageBonus}`,
     weapon.critical && `Crítico ${weapon.critical}`,
     weapon.range && `Alcance ${RANGE_LABELS[weapon.range] || weapon.range}`,
-    DAMAGE_TYPE_LABELS[weapon.damageType],
+    DAMAGE_TYPE_LABELS[weapon.damageType!],
     spacesLabel(weapon.spaces),
-  ].filter(Boolean);
+  ].filter(Boolean) as string[];
 }
 
-function armorDetails(armor) {
+function armorDetails(armor: Armor) {
   return [
     Number.isFinite(armor.defenseBonus) && `Defesa +${armor.defenseBonus}`,
     armor.armorPenalty > 0 && `Penalidade de armadura ${armor.armorPenalty}`,
     spacesLabel(armor.spaces),
-  ].filter(Boolean);
+  ].filter(Boolean) as string[];
 }
 
-function entryDescription(entry) {
+function entryDescription(entry: EquipmentEntry): EntryDescription {
   if (entry.type === "custom") {
     return {
       details: Number.isFinite(entry.value) ? [`Valor T$ ${entry.value}`] : [],
       description: entry.description || "",
-      spaces: Number.isFinite(entry.spaces) ? entry.spaces : null,
+      spaces: Number.isFinite(entry.spaces) ? entry.spaces! : null,
     };
   }
 
@@ -644,33 +791,37 @@ function entryDescription(entry) {
   }
 
   const spaces = Number.isFinite(catalogItem.spaces)
-    ? catalogItem.spaces
+    ? catalogItem.spaces!
     : null;
 
+  // O `type`, igual ao da linha, diz de que catálogo o item veio.
   if (entry.type === "weapon") {
     return {
-      details: weaponDetails(catalogItem),
-      description: catalogItem.effect || catalogItem.description || "",
+      details: weaponDetails(catalogItem as Weapon),
+      description:
+        (catalogItem as Weapon).effect ||
+        (catalogItem as Weapon).description ||
+        "",
       spaces,
     };
   }
 
   if (entry.type === "armor") {
     return {
-      details: armorDetails(catalogItem),
-      description: catalogItem.effect || "",
+      details: armorDetails(catalogItem as Armor),
+      description: (catalogItem as Armor).effect || "",
       spaces,
     };
   }
 
   return {
     details: [spacesLabel(catalogItem.spaces)].filter(Boolean),
-    description: catalogItem.effect || "",
+    description: (catalogItem as EquipmentItem).effect || "",
     spaces,
   };
 }
 
-const GROUP_LABELS = Object.freeze({
+const GROUP_LABELS: Readonly<Record<string, string>> = Object.freeze({
   weapon: "Armas",
   armor: "Armaduras e escudos",
   item: "Itens",
@@ -680,16 +831,16 @@ const GROUP_LABELS = Object.freeze({
 
 // Encantos da peça: nome e texto de cada um (os efeitos de ficha já entram
 // nos cálculos; o restante é só consulta).
-function describeEnchantments(ids) {
+function describeEnchantments(ids: string[] | undefined) {
   const lines = (ids || [])
-    .map((id) => getEnchantment(id))
+    .map((id) => getEnchantment(id)!)
     .filter(Boolean)
     .map(({ name, description }) => `${name}: ${description}`);
 
   return lines.length ? `Encantos — ${lines.join(" ")}` : "";
 }
 
-function withEnchantments(description, ids) {
+function withEnchantments(description: EntryDescription, ids: string[]) {
   const text = describeEnchantments(ids);
 
   return text
@@ -701,14 +852,18 @@ function withEnchantments(description, ids) {
 }
 
 // Bônus de arma vindos da origem (proficiência, dano, ataque, ameaça).
-function annotateWeaponWithOrigin(description, entry, context) {
+function annotateWeaponWithOrigin(
+  description: EntryDescription,
+  entry: EquipmentEntry,
+  context: WeaponContext,
+) {
   if (entry.type !== "weapon") {
     return description;
   }
 
   const weapon = inventoryOptions.find(
     (item) => item.type === "weapon" && item.id === entry.id,
-  );
+  ) as Weapon | undefined;
   const lines = [
     ...(context.unproficientWeaponIds?.includes(entry.id)
       ? [
@@ -734,23 +889,23 @@ function annotateWeaponWithOrigin(description, entry, context) {
 }
 
 export function buildEquipmentList(
-  equipment,
-  equipmentLoad,
+  equipment: Partial<DraftEquipment> | undefined,
+  equipmentLoad: SheetEquipmentLoad | null | undefined,
   {
     originEffects = null,
     classProficiencies = [],
     alreadyProficient = null,
     stoneAxeWeapons = [],
-  } = {},
+  }: EquipmentListOptions = {},
 ) {
-  const armor = ARMORS_BY_ID.get(equipment?.armorId);
-  const shield = ARMORS_BY_ID.get(equipment?.shieldId);
-  const groups = new Map();
-  const add = (type, entry) => {
+  const armor = ARMORS_BY_ID.get(equipment?.armorId as string);
+  const shield = ARMORS_BY_ID.get(equipment?.shieldId as string);
+  const groups = new Map<string, SheetEquipmentEntry[]>();
+  const add = (type: string, entry: SheetEquipmentEntry) => {
     if (!groups.has(type)) {
       groups.set(type, []);
     }
-    groups.get(type).push(entry);
+    groups.get(type)!.push(entry);
   };
 
   const wornIds = [equipment?.armorId, equipment?.shieldId].filter(Boolean);
@@ -758,7 +913,7 @@ export function buildEquipmentList(
 
   // Armadura e escudo em uso também costumam estar no inventário: só entram
   // à parte quando não estiverem lá.
-  for (const worn of [armor, shield].filter(Boolean)) {
+  for (const worn of [armor, shield].filter(Boolean) as Armor[]) {
     if (
       !inventory.some((entry) => entry.type === "armor" && entry.id === worn.id)
     ) {
@@ -783,10 +938,11 @@ export function buildEquipmentList(
     }
   }
 
+  // Item personalizado sem nome não passa da importação nem da tela.
   inventory.forEach((entry, index) => {
     add(entry.type in GROUP_LABELS ? entry.type : "item", {
       id: `item-${index}`,
-      name: getInventoryItemName(entry),
+      name: getInventoryItemName(entry)!,
       quantity: entry.quantity ?? 1,
       worn: entry.type === "armor" && wornIds.includes(entry.id),
       ...withEnchantments(
@@ -816,15 +972,15 @@ export function buildEquipmentList(
     armorName: armor?.name || "",
     shieldName: shield?.name || "",
     items: (equipment?.items || []).map((entry) => ({
-      name: getInventoryItemName(entry),
+      name: getInventoryItemName(entry)!,
       quantity: entry.quantity ?? 1,
     })),
     groups: Object.keys(GROUP_LABELS)
       .filter((type) => groups.has(type))
       .map((type) => ({
         id: type,
-        label: GROUP_LABELS[type],
-        entries: groups.get(type),
+        label: GROUP_LABELS[type]!,
+        entries: groups.get(type)!,
       })),
     carriedSpaces: equipmentLoad?.carriedSpaces ?? null,
     carryingCapacity: equipmentLoad?.carryingCapacity ?? null,
@@ -832,7 +988,7 @@ export function buildEquipmentList(
   };
 }
 
-const RESISTANCE_LABELS = Object.freeze({
+const RESISTANCE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   all: "todos os testes de resistência",
   mental: "efeitos mentais",
   fear: "medo",
@@ -845,7 +1001,7 @@ const RESISTANCE_LABELS = Object.freeze({
   movement: "efeitos de movimento",
 });
 
-const REDUCTION_LABELS = Object.freeze({
+const REDUCTION_LABELS: Readonly<Record<string, string>> = Object.freeze({
   cold: "frio",
   darkness: "trevas",
   fire: "fogo",
@@ -855,13 +1011,19 @@ const REDUCTION_LABELS = Object.freeze({
 });
 
 // Resistências e reduções de dano (equipamento e origem) para a aba Defesa.
-export function buildDefenseTraits({ equipmentLoad, originEffects }) {
+export function buildDefenseTraits({
+  equipmentLoad,
+  originEffects,
+}: {
+  equipmentLoad?: SheetEquipmentLoad | null;
+  originEffects: EffectTotals | null;
+}) {
   const combat = equipmentLoad?.combatEffects || {};
   const origin = getOriginDefenseTraits(originEffects, {
     wearingHeavyArmor: Boolean(equipmentLoad?.wearingHeavyArmor),
   });
-  const lines = [];
-  const resistances = { ...origin.resistances };
+  const lines: string[] = [];
+  const resistances: Record<string, number> = { ...origin.resistances };
 
   if (combat.magicResistance) {
     resistances.magic = (resistances.magic || 0) + combat.magicResistance;
@@ -879,7 +1041,7 @@ export function buildDefenseTraits({ equipmentLoad, originEffects }) {
     lines.push(`Redução de dano ${reduction}.`);
   }
 
-  const byType = { ...origin.damageReductionByType };
+  const byType: Record<string, number> = { ...origin.damageReductionByType };
 
   for (const [type, amount] of Object.entries(
     combat.damageReductionByType || {},
@@ -929,13 +1091,16 @@ export function buildDefenseTraits({ equipmentLoad, originEffects }) {
 }
 
 // Experiência necessária para alcançar o nível (tabela do livro, p. 35).
-export function getLevelExperience(level) {
+export function getLevelExperience(level: number) {
   return characterLevels.find((entry) => entry.level === level)?.experience;
 }
 
 // Dinheiro do personagem: o saldo inicial somado ao que a origem concedeu.
 // Devolve `null` quando nada foi definido ainda.
-export function getCharacterMoney({ initialMoney, originMoneyBonus } = {}) {
+export function getCharacterMoney({
+  initialMoney,
+  originMoneyBonus,
+}: Pick<SheetCharacter, "initialMoney" | "originMoneyBonus"> = {}) {
   const hasInitial = typeof initialMoney === "number";
   const bonus = Number(originMoneyBonus) || 0;
 
@@ -949,6 +1114,9 @@ export function getCharacterMoney({ initialMoney, originMoneyBonus } = {}) {
 export function needsInitialMoneyRoll({
   progressionSummary,
   initialMoneyState,
+}: {
+  progressionSummary?: { characterLevel?: number } | null;
+  initialMoneyState?: { value: number | null } | null;
 } = {}) {
   return (
     (progressionSummary?.characterLevel ?? 1) === 1 &&
@@ -956,14 +1124,17 @@ export function needsInitialMoneyRoll({
   );
 }
 
-const COMPANION_SIZE_LABELS = {
+const COMPANION_SIZE_LABELS: Record<string, string> = {
   ...Object.fromEntries(
     Object.values(trainerCompanionSizes).map(({ id, name }) => [id, name]),
   ),
   huge: "Enorme",
 };
 
-function describeTrickOption(trick, option) {
+function describeTrickOption(
+  trick: { option?: string | null },
+  option: string | undefined,
+) {
   if (!option) {
     return "";
   }
@@ -980,14 +1151,18 @@ function describeTrickOption(trick, option) {
     return spellsByName.find(({ id }) => id === option)?.name || option;
   }
   if (trick.option === "attributes") {
-    const [major, minor] = option.split("|");
+    const [major, minor] = option.split("|") as [AttributeId, AttributeId];
     return `+2 ${ATTRIBUTE_LABELS[major]}, +1 ${ATTRIBUTE_LABELS[minor]}`;
   }
   return option;
 }
 
 // Melhores amigos e mascotes do Treinador (Heróis de Arton, pp. 16–21).
-function buildTrainerCompanions({ draft, progressionSummary, validation }) {
+function buildTrainerCompanions({
+  draft,
+  progressionSummary,
+  validation,
+}: Pick<CreationCharacter, "draft" | "progressionSummary" | "validation">) {
   const trainerLevel =
     progressionSummary?.classLevels?.trainer ??
     (draft.classId === "trainer" ? 1 : 0);
@@ -1020,27 +1195,29 @@ function buildTrainerCompanions({ draft, progressionSummary, validation }) {
         trainerCharisma: attributes.charisma || 0,
         training: build.training,
       });
-      const signedValue = (value) => (value >= 0 ? `+${value}` : `${value}`);
+      const signedValue = (value: number) =>
+        value >= 0 ? `+${value}` : `${value}`;
       const weapon = sheet.naturalWeapons;
 
       return {
         id: `companion-${index}`,
         title: `Melhor amigo${build.companions.length > 1 ? ` ${index + 1}` : ""}: ${
-          trainerCompanionTypes[sheet.type].name
-        } ${COMPANION_SIZE_LABELS[sheet.size]}`,
+          trainerCompanionTypes[sheet.type!]!.name
+        } ${COMPANION_SIZE_LABELS[sheet.size!]}`,
         lines: [
           `PV ${sheet.hitPoints} · Defesa ${sheet.defense}${
             sheet.damageReduction ? ` · RD ${sheet.damageReduction}` : ""
           } · Deslocamento ${sheet.movement.walk} m`,
           `Atributos: ${Object.entries(sheet.attributes)
             .map(
-              ([id, value]) => `${ATTRIBUTE_LABELS[id]} ${signedValue(value)}`,
+              ([id, value]) =>
+                `${ATTRIBUTE_LABELS[id as AttributeId]} ${signedValue(value)}`,
             )
             .join(", ")}`,
           weapon.count > 0
             ? `Ataque: ${weapon.count} arma(s) natural(is), 1d8${
                 weapon.damageSteps ? ` (+${weapon.damageSteps} passo)` : ""
-              }, ${trainerNaturalWeaponTypes[companion.definition.weaponType]?.toLowerCase() || "—"}, ataque ${signedValue(weapon.attackBonus)}, margem de ameaça ${20 - weapon.threatMargin}`
+              }, ${trainerNaturalWeaponTypes[companion.definition.weaponType!]?.toLowerCase() || "—"}, ataque ${signedValue(weapon.attackBonus)}, margem de ameaça ${20 - weapon.threatMargin}`
             : "Sem arma natural (Anatomia Humanoide)",
           `Perícias: ${Object.entries(sheet.skills)
             .filter(([, skill]) => skill.trained)
@@ -1051,7 +1228,7 @@ function buildTrainerCompanions({ draft, progressionSummary, validation }) {
             .join(", ")}`,
         ],
         tricks: companion.grants.map(({ trickId, option }, trickIndex) => {
-          const trick = trainerCompanionTricks[trickId];
+          const trick = trainerCompanionTricks[trickId!]!;
           const detail = describeTrickOption(trick, option);
 
           return {
@@ -1066,16 +1243,16 @@ function buildTrainerCompanions({ draft, progressionSummary, validation }) {
   return {
     companions,
     mascots: build.mascots
-      .filter((id) => trainerMascots[id])
+      .filter((id) => trainerMascots[id!])
       .map((id) => ({
         id,
-        name: trainerMascots[id].name,
-        description: trainerMascots[id].description,
+        name: trainerMascots[id!]!.name,
+        description: trainerMascots[id!]!.description,
       })),
   };
 }
 
-export function buildSheetView(character) {
+export function buildSheetView(character: SheetCharacter) {
   const { draft, validation, progressionSummary, view, selectedRace } =
     character;
   const stats = progressionSummary?.stats ?? validation.derivedStats;
@@ -1103,8 +1280,9 @@ export function buildSheetView(character) {
           ],
           {
             level: characterLevel,
+            // Nulo com atributos inválidos, até a evolução mandar o resumo.
             attributes:
-              progressionSummary?.effectiveAttributes ?? validation.attributes,
+              progressionSummary?.effectiveAttributes ?? validation.attributes!,
           },
         ),
       ),
@@ -1137,7 +1315,7 @@ export function buildSheetView(character) {
     level: view.summaryLevel,
     experience: getLevelExperience(view.summaryLevel) ?? null,
     money: getCharacterMoney(character),
-    size: SIZE_LABELS[stats?.size] || "—",
+    size: SIZE_LABELS[stats?.size as string] || "—",
     movement: buildMovementRows(stats?.movement),
     defense: buildDefenseBreakdown({
       defense: view.summaryDefense,
@@ -1148,8 +1326,9 @@ export function buildSheetView(character) {
       raceSelections: draft.raceSelections,
       classId: draft.classId,
       classFeaturesByLevel:
-        progressionSummary?.classFeaturesByLevel?.length > 0
-          ? progressionSummary.classFeaturesByLevel
+        // Sem a evolução, `undefined > 0` é falso.
+        (progressionSummary?.classFeaturesByLevel?.length as number) > 0
+          ? progressionSummary!.classFeaturesByLevel
           : [
               {
                 classId: draft.classId,
@@ -1204,7 +1383,7 @@ export function buildSheetView(character) {
         ],
       }),
       attributes:
-        progressionSummary?.effectiveAttributes ?? validation.attributes,
+        progressionSummary?.effectiveAttributes ?? validation.attributes!,
       level: view.summaryLevel,
     }),
     defenseTraits: buildDefenseTraits({ equipmentLoad, originEffects }),

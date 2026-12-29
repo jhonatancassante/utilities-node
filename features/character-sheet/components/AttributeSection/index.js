@@ -1,13 +1,13 @@
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
-import { attributeValues } from "@/features/character-sheet/lib/creation-view.js";
+import { attributeValues } from "@/features/character-sheet/lib/creation-view.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
   ATTRIBUTE_POINT_BUY_COSTS,
   FREE_ATTRIBUTE_MAX,
   FREE_ATTRIBUTE_MIN,
-} from "@/features/character-sheet/lib/rules/constants.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
 
 import SheetSection, {
   SheetHelper,
@@ -15,7 +15,7 @@ import SheetSection, {
 import {
   getKhalmyrAvailableValues,
   getKhalmyrRemainingValues,
-} from "@/features/character-sheet/lib/rules/attributes.js";
+} from "@/features/character-sheet/lib/rules/attributes.ts";
 import styles from "./index.module.css";
 
 const METHOD_TABS = [

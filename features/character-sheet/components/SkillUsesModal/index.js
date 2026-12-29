@@ -1,6 +1,6 @@
 import Modal from "@/components/Modal";
-import { getSkillUses } from "@/features/character-sheet/lib/rules/data/skill-uses.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { getSkillUses } from "@/features/character-sheet/lib/rules/data/skill-uses.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import styles from "./index.module.css";
 

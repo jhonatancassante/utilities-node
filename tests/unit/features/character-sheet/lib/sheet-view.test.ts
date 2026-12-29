@@ -1,5 +1,5 @@
-import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
-import { getGrantedSpells } from "@/features/character-sheet/lib/rules/granted-spells.js";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.ts";
+import { getGrantedSpells } from "@/features/character-sheet/lib/rules/granted-spells.ts";
 import {
   buildPartnerGroups,
   buildDefenseBreakdown,
@@ -14,10 +14,16 @@ import {
   metersToSquares,
   needsInitialMoneyRoll,
   buildDefenseTraits,
-} from "@/features/character-sheet/lib/sheet-view.js";
+} from "@/features/character-sheet/lib/sheet-view.ts";
 import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
+import type {
+  DraftEquipment,
+  EquipmentEntry,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { Movement } from "@/features/character-sheet/lib/rules/calculations.ts";
+import type { InitialMoneyState } from "@/features/character-sheet/lib/character-file.ts";
 
-describe("features/character-sheet/lib/sheet-view.js", () => {
+describe("features/character-sheet/lib/sheet-view.ts", () => {
   describe(".metersToSquares()", () => {
     test("Com metros inteiros e fracionados", () => {
       expect(metersToSquares(9)).toBe(6);
@@ -33,7 +39,7 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
           climbing: 9,
           swimming: 6,
           flight: { movement: 12 },
-        }).map(({ label, meters }) => [label, meters]),
+        } as Movement).map(({ label, meters }) => [label, meters]),
       ).toEqual([
         ["Terrestre", 9],
         ["Escalada", 9],
@@ -69,7 +75,9 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
         {
           armorId: "leather-armor",
           shieldId: "light-shield",
-          items: [{ type: "custom", name: "Corda", quantity: 2 }],
+          items: [
+            { type: "custom", name: "Corda", quantity: 2 } as EquipmentEntry,
+          ],
         },
         { carriedSpaces: 4, carryingCapacity: 10, overloaded: false },
       );
@@ -86,7 +94,7 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
           armorId: "leather-armor",
           items: [
             { type: "weapon", id: "dagger", quantity: 1 },
-            { type: "custom", name: "Corda", quantity: 2 },
+            { type: "custom", name: "Corda", quantity: 2 } as EquipmentEntry,
           ],
         },
         {},
@@ -98,18 +106,18 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
         "Armaduras e escudos",
         "Outros itens",
       ]);
-      expect(byId.weapon.entries[0].details).toEqual(
+      expect(byId.weapon!.entries[0]!.details).toEqual(
         expect.arrayContaining(["Dano 1d4", "Crítico 19"]),
       );
-      expect(byId.armor.entries[0]).toMatchObject({ worn: true });
-      expect(byId.custom.entries[0]).toMatchObject({
+      expect(byId.armor!.entries[0]).toMatchObject({ worn: true });
+      expect(byId.custom!.entries[0]).toMatchObject({
         name: "Corda",
         quantity: 2,
       });
     });
 
     test("Com arma sem proficiência, avisa a penalidade só nela", () => {
-      const equipment = {
+      const equipment: Partial<DraftEquipment> = {
         armorId: "",
         shieldId: "",
         items: [
@@ -120,16 +128,16 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       const list = buildEquipmentList(equipment, {
         unproficientWeaponIds: ["longsword"],
       });
-      const [longsword, dagger] = list.groups[0].entries;
+      const [longsword, dagger] = list.groups[0]!.entries;
 
-      expect(longsword.description).toContain(
+      expect(longsword!.description).toContain(
         "Sem proficiência: -5 nos testes de ataque.",
       );
-      expect(dagger.description).not.toContain("Sem proficiência");
+      expect(dagger!.description).not.toContain("Sem proficiência");
     });
 
     test("Com bônus de origem anotados na arma", () => {
-      const equipment = {
+      const equipment: Partial<DraftEquipment> = {
         armorId: "",
         shieldId: "",
         items: [{ type: "weapon", id: "warhammer", quantity: 1 }],
@@ -143,7 +151,7 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
         },
       );
 
-      expect(list.groups[0].entries[0].description).toContain(
+      expect(list.groups[0]!.entries[0]!.description).toContain(
         "Dano +2 (origem).",
       );
     });
@@ -164,7 +172,7 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
           },
         }),
       );
-      const [club, mace] = sheet.equipment.groups[0].entries.map(
+      const [club, mace] = sheet.equipment.groups[0]!.entries.map(
         ({ description }) => description,
       );
 
@@ -203,7 +211,7 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       });
 
       expect(groups.racial.length).toBeGreaterThan(0);
-      expect(groups.racial[0].description).toBeTruthy();
+      expect(groups.racial[0]!.description).toBeTruthy();
       expect(groups.classFeatures).toHaveLength(1);
       expect(groups.powers).toEqual([
         expect.objectContaining({
@@ -232,8 +240,8 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
           description: getPowerDescription("magic-trick"),
         }),
       ]);
-      expect(groups.classFeatures[0].description).not.toBe(
-        groups.powers[0].description,
+      expect(groups.classFeatures[0]!.description).not.toBe(
+        groups.powers[0]!.description,
       );
     });
   });
@@ -248,8 +256,8 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
         arcanist: ["bola-de-fogo", "luz", "alarme"],
       });
 
-      expect(group.className).toBe("Arcanista");
-      expect(group.spells.map(({ id }) => id)).toEqual([
+      expect(group!.className).toBe("Arcanista");
+      expect(group!.spells.map(({ id }) => id)).toEqual([
         "alarme",
         "luz",
         "bola-de-fogo",
@@ -267,8 +275,8 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       );
 
       expect(groups).toHaveLength(1);
-      expect(groups[0].label).toBe("Magias concedidas (Dahllan)");
-      expect(groups[0].spells[0].description).toMatch(/Sabedoria \(CD 13\)/);
+      expect(groups[0]!.label).toBe("Magias concedidas (Dahllan)");
+      expect(groups[0]!.spells[0]!.description).toMatch(/Sabedoria \(CD 13\)/);
     });
   });
 
@@ -276,6 +284,7 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
     test("Com nível dentro e fora da tabela", () => {
       expect(getLevelExperience(2)).toBe(1000);
       expect(getLevelExperience(21)).toBeUndefined();
+      // @ts-expect-error a tela pode chamar antes de haver nível
       expect(getLevelExperience(undefined)).toBeUndefined();
     });
   });
@@ -318,7 +327,7 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
       expect(
         needsInitialMoneyRoll({
           progressionSummary: { characterLevel: 1 },
-          initialMoneyState: { level: 1, value: 12 },
+          initialMoneyState: { level: 1, value: 12 } as InitialMoneyState,
         }),
       ).toBe(false);
     });
@@ -344,10 +353,10 @@ describe("features/character-sheet/lib/sheet-view.js", () => {
 
       expect(groups.partners).toHaveLength(1);
       expect(groups.mounts).toHaveLength(1);
-      expect(groups.partners[0].badge).toBe("Veterano");
-      expect(groups.partners[0].description).toMatch(/Veterano:/);
-      expect(groups.partners[0].description).not.toMatch(/Mestre:/);
-      expect(groups.mounts[0].details.join(" ")).toMatch(/Desmontado/);
+      expect(groups.partners[0]!.badge).toBe("Veterano");
+      expect(groups.partners[0]!.description).toMatch(/Veterano:/);
+      expect(groups.partners[0]!.description).not.toMatch(/Mestre:/);
+      expect(groups.mounts[0]!.details.join(" ")).toMatch(/Desmontado/);
       expect(buildPartnerGroups(undefined)).toEqual({
         partners: [],
         mounts: [],

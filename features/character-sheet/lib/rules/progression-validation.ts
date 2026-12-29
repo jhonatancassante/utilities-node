@@ -3,10 +3,10 @@ import {
   getBloodlineSpellAccess,
   getBloodlineTier,
   resolveSorcererBloodline,
-} from "./bloodlines.js";
-import { createIssues } from "./issues.js";
-import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.js";
-import { calculateSkillBonus, getSkillAttribute } from "./calculations.js";
+} from "./bloodlines.ts";
+import { createIssues } from "./issues.ts";
+import { normalizeCraftSpecialization, toCraftSkillIds } from "./craft.ts";
+import { calculateSkillBonus, getSkillAttribute } from "./calculations.ts";
 import {
   AUTOMATON_TYPES,
   GENERAL_PARTNER_TYPES,
@@ -15,36 +15,43 @@ import {
   getPowerPartnerBonuses,
   resolvePartnerEntries,
   validatePartners,
-} from "./partners.js";
+} from "./partners.ts";
 import {
   canChooseDeity,
   evaluateRequirements,
   hasMutuallyExclusiveSelections,
-} from "./choices.js";
+  type Requirement,
+} from "./choices.ts";
 import {
   evaluateClassPowerRequirements,
   getAvailableClassPowers,
-} from "./class-powers.js";
+  type ClassPowerCharacter,
+} from "./class-powers.ts";
 import {
   ATTRIBUTE_IDS,
   CHARACTER_TIERS,
   SPELL_SCHOOL_IDS,
   SPELLCASTING_CLASS_IDS,
-} from "./constants.js";
+} from "./constants.ts";
 import {
   arcanistFamiliarOptions,
   barbarianTotems,
   classPowers,
   druidAnimalCompanionTypes,
   druidWildShapeForms,
-} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { getStartingGeneralPowers } from "./progression-selections.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+  type ClassPower,
+  type ClassPowerEffect,
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import {
+  getStartingGeneralPowers,
+  type SelectedPowers,
+} from "./progression-selections.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
 import {
   BROAD_DEVOTION_CLASS_IDS,
   getBroadDevotion,
@@ -52,17 +59,17 @@ import {
   getMinorDeityMana,
   getRequiredGrantedPowerCount,
   validateDevotionExtras,
-} from "./devotion.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+} from "./devotion.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
 import {
   collectTrainerBuild,
   getTrainerFeatureChoices,
   trainerMascots,
-} from "./trainer.js";
-import { calculateEquipmentLoad } from "./equipment.js";
+} from "./trainer.ts";
+import { calculateEquipmentLoad } from "./equipment.ts";
 import {
   collectOwnedRacePowers,
   getArmorWornItemAdjustment,
@@ -71,7 +78,9 @@ import {
   getRacePowerTier,
   parseClassPowerRef,
   validateLevelRacePower,
-} from "./race-powers.js";
+  type LevelRacePowerInput,
+  type RacePowerChoice,
+} from "./race-powers.ts";
 import {
   getOriginDynamicBonuses,
   getOriginConditionalDefense,
@@ -79,54 +88,140 @@ import {
   getGrantedPowerEffects,
   getOriginEffects,
   mergeOriginEffects,
-} from "./origin-effects.js";
-import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
-import { getAgeEffects, getBlockedAttributeIncreases } from "./age.js";
+} from "./origin-effects.ts";
+import { getSuraggelHeritageEffects } from "./suraggel-heritage.ts";
+import { getAgeEffects, getBlockedAttributeIncreases } from "./age.ts";
 import {
   getDivineGiftEffects,
   getMiracleCircle,
   validateDivineGiftChoice,
-} from "./divine-gifts.js";
+} from "./divine-gifts.ts";
 import {
   DIVINE_STATUS_RANGE,
   PLAYER_DIVINE_NATURE,
   divineGifts,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+  type DivineGift,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
 import {
   getDistinctionEffects,
   getEffectiveDistinctionIds,
   validateDistinctionPowerOptions,
-} from "./distinctions.js";
+} from "./distinctions.ts";
 import {
   DISTINCTION_MINIMUM_LEVEL,
   distinctionPowers,
   distinctions,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+  type DistinctionPower,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 import {
   collectProficiencies,
   getChoosableProficiencies,
-} from "./proficiency.js";
+} from "./proficiency.ts";
 import {
   calculateMulticlassStats,
   getCharacterClassProgression,
   getPaladinVirtueManaBonus,
-} from "./progression.js";
+  type ClassChoicesById,
+  type ClassLevels,
+  type OwnedPower,
+  type PowerChoice,
+  type PowerChoiceType,
+  type ProgressionLevel,
+} from "./progression.ts";
 import {
   getHighestArcaneCircle,
   getSpellcastingProgress,
   resolveSpellcastingLoadout,
-} from "./spellcasting.js";
+} from "./spellcasting.ts";
+import type {
+  AttributeId,
+  AttributeModifiers,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
+import type {
+  DraftEquipment,
+  FeatureChoices,
+  OriginSelections,
+  PartnerOptions,
+  PartnerSelection,
+} from "./creation-draft.ts";
+
+// Poder escolhido num nível, com a classe em que foi escolhido.
+export type LevelPowerChoice = PowerChoice & {
+  characterLevel: number;
+  classId: string;
+  classLevel: number;
+};
+
+// Escolhas de habilidade de classe de um nível.
+export type LevelFeatureChoice = Pick<
+  FeatureChoices,
+  | "specialistSkillIds"
+  | "prototype"
+  | "explorer"
+  | "knightPath"
+  | "paladinBlessing"
+> & {
+  characterLevel: number;
+  classId: string;
+  classLevel: number;
+  variantChoice?: { id: string; value: unknown };
+};
+
+// Usos especiais de perícia que os poderes dão.
+type SkillTestOptions = {
+  rerollWithAdvantage: { skillId: string; manaCost: number; roll: string }[];
+  chooseTen: {
+    skillId: string;
+    manaCost: number;
+    excludesAttackTests: boolean;
+  }[];
+};
+
+type LevelFeatures = {
+  characterLevel: number;
+  classId: string;
+  classLevel: number;
+  features: string[];
+};
+
+type ChosenPowers = SelectedPowers & { options: OwnedPower[] };
+
+// O que a validação lê de um poder que não é de classe.
+type CatalogPower = {
+  id: string;
+  name: string;
+  repeatable?: boolean;
+  requirements?: Requirement;
+  effect?: ClassPowerEffect;
+};
+
+type LevelCharacter = ClassPowerCharacter & {
+  level: number;
+  classIds: string[];
+  trainedSkills: string[];
+  proficiencies: string[];
+};
 
 const classPowersById = classPowers;
 
-export function getCharacterTier(characterLevel) {
+export function getCharacterTier(characterLevel: number) {
   return (
     CHARACTER_TIERS.find(
       ({ minLevel, maxLevel }) =>
         characterLevel >= minLevel && characterLevel <= maxLevel,
-    ) || CHARACTER_TIERS[0]
+    ) || CHARACTER_TIERS[0]!
   );
 }
+
+type KnownSpellIdsInput = {
+  classLevels: ClassLevels;
+  classChoices: ClassChoicesById;
+  knownSpellsByClass: Record<string, string[]>;
+  selectedSchoolsByClass: Record<string, string[]>;
+  powerChoices: LevelPowerChoice[];
+  knownSpellIds: string[];
+};
 
 function getKnownSpellIdsAtProgression({
   classLevels,
@@ -135,10 +230,10 @@ function getKnownSpellIdsAtProgression({
   selectedSchoolsByClass,
   powerChoices,
   knownSpellIds,
-}) {
+}: KnownSpellIdsInput) {
   const result = [...knownSpellIds];
 
-  if (classLevels.arcanist > 0) {
+  if (classLevels.arcanist! > 0) {
     result.push(
       ...getBloodlineSpellAccess(
         classChoices,
@@ -187,7 +282,7 @@ function getKnownSpellIdsAtProgression({
     }
     const optionSpellIds = selectedClassPowerChoices
       .map((choice) => choice.options?.spellId)
-      .filter(Boolean);
+      .filter(Boolean) as string[];
 
     try {
       const spellProgress = getSpellcastingProgress({
@@ -218,7 +313,8 @@ function getKnownSpellIdsAtProgression({
       result.push(choice.options.spellId);
     }
     if (choice.id === "spirit-totem") {
-      const totemSpell = barbarianTotems[choice.options?.totemId]?.spell;
+      const totemSpell =
+        barbarianTotems[choice.options?.totemId as string]?.spell;
       if (totemSpell) {
         result.push(totemSpell);
       }
@@ -234,7 +330,7 @@ function getKnownSpellIdsAtProgression({
   return [...new Set(result)];
 }
 
-const requiredPowerOptions = {
+const requiredPowerOptions: Record<string, string[]> = {
   "school-specialist": ["schoolId"],
   familiar: ["familiarId"],
   "spirit-totem": ["totemId"],
@@ -253,7 +349,9 @@ const requiredPowerOptions = {
   "teach-trick": ["teachedTrick"],
 };
 
-function getPowerCatalog(type) {
+function getPowerCatalog(
+  type: PowerChoiceType,
+): Readonly<Record<string, CatalogPower>> | null {
   if (type === "race") {
     return racePowers;
   }
@@ -273,10 +371,10 @@ function getPowerCatalog(type) {
 }
 
 function powerChoicesAlreadySelected(
-  selectedPowers,
-  powerId,
-  optionKey,
-  value,
+  selectedPowers: ChosenPowers,
+  powerId: string,
+  optionKey: string,
+  value: unknown,
 ) {
   return Boolean(
     selectedPowers.options?.some(
@@ -285,6 +383,20 @@ function powerChoicesAlreadySelected(
     ),
   );
 }
+
+type PowerChoiceInput = {
+  choice: PowerChoice;
+  classId: string;
+  character: LevelCharacter;
+  selectedPowers: ChosenPowers;
+  selectedClassPowers?: string[];
+  attributeIncreaseSelections?: Record<string, Record<string, boolean>>;
+  blockedAttributeIncreases?: readonly string[];
+  racePowerContext?: Pick<
+    LevelRacePowerInput,
+    "raceId" | "raceChoices" | "previousChoices" | "characterLevel"
+  > | null;
+};
 
 function validatePowerChoice({
   choice,
@@ -295,7 +407,7 @@ function validatePowerChoice({
   attributeIncreaseSelections = {},
   blockedAttributeIncreases = [],
   racePowerContext = null,
-}) {
+}: PowerChoiceInput) {
   if (
     !choice ||
     !["class", "general", "tormenta", "race", "distinction", "gift"].includes(
@@ -312,7 +424,8 @@ function validatePowerChoice({
   // Poder de raça: pré-requisitos, patamar e informações extras próprios.
   if (choice.type === "race") {
     const raceError = validateLevelRacePower({
-      ...racePowerContext,
+      // Quem chama sempre o informa.
+      ...racePowerContext!,
       choice,
       classIds: character.classIds,
       character,
@@ -330,7 +443,7 @@ function validatePowerChoice({
     return null;
   }
 
-  let power;
+  let power: ClassPower | CatalogPower | undefined;
 
   if (choice.type === "class") {
     power = (classPowers[classId] || []).find(({ id }) => id === choice.id);
@@ -341,7 +454,7 @@ function validatePowerChoice({
     });
 
     if (!power || !available.some(({ id }) => id === choice.id)) {
-      return `O poder de classe "${choice.id}" não está disponível para ${classes[classId].name} neste nível.`;
+      return `O poder de classe "${choice.id}" não está disponível para ${classes[classId]!.name} neste nível.`;
     }
   } else {
     const catalog = getPowerCatalog(choice.type);
@@ -371,13 +484,17 @@ function validatePowerChoice({
     }
 
     if (choice.type === "gift") {
-      const giftError = validateDivineGiftChoice(power, choice.options, {
-        status: character.divineStatus,
-        previousChoices: selectedPowers.options.filter(({ id }) =>
-          Boolean(divineGifts[id]),
-        ),
-        trainedSkills: character.trainedSkills,
-      });
+      const giftError = validateDivineGiftChoice(
+        power as DivineGift,
+        choice.options,
+        {
+          status: character.divineStatus,
+          previousChoices: selectedPowers.options.filter(({ id }) =>
+            Boolean(divineGifts[id]),
+          ),
+          trainedSkills: character.trainedSkills,
+        },
+      );
       if (giftError) {
         return giftError;
       }
@@ -385,7 +502,7 @@ function validatePowerChoice({
 
     if (choice.type === "distinction") {
       const optionError = validateDistinctionPowerOptions(
-        power,
+        power as DistinctionPower,
         choice.options,
         selectedPowers.options,
       );
@@ -408,7 +525,7 @@ function validatePowerChoice({
     }
   }
 
-  const validOptionValues = {
+  const validOptionValues: Record<string, readonly string[]> = {
     skillId: Object.keys(skills),
     schoolId: SPELL_SCHOOL_IDS,
     familiarId: Object.keys(arcanistFamiliarOptions),
@@ -423,15 +540,16 @@ function validatePowerChoice({
   for (const [optionKey, validValues] of Object.entries(validOptionValues)) {
     if (
       choice.options?.[optionKey] &&
-      !validValues.includes(choice.options[optionKey])
+      !validValues.includes(choice.options[optionKey] as string)
     ) {
       return "Escolha uma opção válida para o poder selecionado.";
     }
   }
 
   if (requiredPowerOptions[choice.id]) {
-    const optionKey = requiredPowerOptions[choice.id][0];
-    const selectedOption = choice.options[optionKey];
+    const optionKey = requiredPowerOptions[choice.id]![0]!;
+    // A opção obrigatória foi conferida acima.
+    const selectedOption = choice.options![optionKey];
     const repeatedOption = powerChoicesAlreadySelected(
       selectedPowers,
       choice.id,
@@ -456,13 +574,13 @@ function validatePowerChoice({
     if (choice.id === "magic-trick") {
       isValidSpell =
         isValidSpell &&
-        selectedSpell.type === "arcane" &&
-        selectedSpell.circle === 1;
+        selectedSpell!.type === "arcane" &&
+        selectedSpell!.circle === 1;
     } else if (choice.id === "prayer") {
       isValidSpell =
         isValidSpell &&
-        selectedSpell.type === "divine" &&
-        selectedSpell.circle === 1;
+        selectedSpell!.type === "divine" &&
+        selectedSpell!.circle === 1;
     } else if (
       power.effect?.learnSpell &&
       typeof power.effect.learnSpell === "object"
@@ -476,8 +594,9 @@ function validatePowerChoice({
         : [spellRule.type];
       isValidSpell =
         isValidSpell &&
-        (!allowedSchools[0] || allowedSchools.includes(selectedSpell.school)) &&
-        (!allowedTypes[0] || allowedTypes.includes(selectedSpell.type));
+        (!allowedSchools[0] ||
+          allowedSchools.includes(selectedSpell!.school)) &&
+        (!allowedTypes[0] || allowedTypes.includes(selectedSpell!.type));
     }
 
     if (!isValidSpell) {
@@ -488,9 +607,9 @@ function validatePowerChoice({
   if (choice.id === "foco-em-pericia") {
     const skillId = choice.options?.skillId;
     if (
-      !skills[skillId] ||
-      ["fight", "aim"].includes(skillId) ||
-      !character.trainedSkills.includes(skillId)
+      !skills[skillId as string] ||
+      ["fight", "aim"].includes(skillId as string) ||
+      !character.trainedSkills.includes(skillId as string)
     ) {
       return "Foco em Perícia exige uma perícia treinada, exceto Luta e Pontaria.";
     }
@@ -513,7 +632,7 @@ function validatePowerChoice({
   }
 
   if (power.effect?.attributeBonus) {
-    const attributeId = choice.options?.attributeId;
+    const attributeId = choice.options?.attributeId as AttributeId;
     if (!ATTRIBUTE_IDS.includes(attributeId)) {
       return "Escolha um atributo válido para o poder Aumento de Atributo.";
     }
@@ -530,6 +649,46 @@ function validatePowerChoice({
 
   return null;
 }
+
+type CharacterProgressionInput = {
+  levels?: ProgressionLevel[];
+  attributes?: AttributeModifiers;
+  raceId?: string | null;
+  raceChoices?: RaceSelections;
+  gender?: string;
+  specialDevoteeGroup?: string;
+  lenaClericHasGivenBirth?: boolean;
+  openDevotions?: boolean;
+  ageBracket?: string;
+  ageComplications?: string[];
+  classChoices?: ClassChoicesById;
+  primaryClassId?: string;
+  trainedSkills?: string[];
+  craftSkillIds?: string[];
+  proficiencies?: string[];
+  deity?: string | null;
+  deityPowers?: string[];
+  worshipGood?: boolean;
+  worshipPantheon?: boolean;
+  worshipArton?: boolean;
+  fundamentalist?: boolean;
+  fundamentalistDogmaKind?: string;
+  fundamentalistPowerId?: string;
+  pantheonEnergy?: string;
+  knownSpellIds?: string[];
+  knownSpellsByClass?: Record<string, string[]>;
+  selectedSchoolsByClass?: Record<string, string[]>;
+  equipment?: Partial<DraftEquipment>;
+  originId?: string | null;
+  originSelections?: OriginSelections;
+  distinctionIds?: string[];
+  divineStatus?: number;
+  partners?: PartnerSelection[];
+  originPartners?: Record<string, PartnerOptions>;
+  originPowers?: string[];
+  grantedPartners?: Record<string, PartnerOptions>;
+  startingPowerIds?: string[];
+};
 
 /**
  * Valida o histórico de níveis do personagem, em ordem, inclusive com mais de
@@ -575,11 +734,11 @@ export function validateCharacterProgression({
   originPowers = [],
   grantedPartners = {},
   startingPowerIds = [],
-} = {}) {
-  const errors = [];
+}: CharacterProgressionInput = {}) {
+  const errors: string[] = [];
   // Pendências que só a evolução confere e que pertencem a uma etapa da criação.
   const { issues, report } = createIssues();
-  const reportStep = (field, ...messages) => {
+  const reportStep = (field: string | null, ...messages: string[]) => {
     errors.push(...messages);
     report(field, ...messages);
   };
@@ -598,7 +757,7 @@ export function validateCharacterProgression({
       "Um deus menor perde qualquer devoção e é devoto de si mesmo: remova a divindade escolhida.",
     );
   }
-  const classLevels = {};
+  const classLevels: ClassLevels = {};
 
   if (
     !Array.isArray(distinctionIds) ||
@@ -631,7 +790,7 @@ export function validateCharacterProgression({
       distinctionIds = [];
     }
   }
-  const getDistinctionIdsAt = (position) =>
+  const getDistinctionIdsAt = (position: number) =>
     usesLevelDistinctions
       ? getEffectiveDistinctionIds(levels.slice(0, position + 1))
       : distinctionIds;
@@ -645,7 +804,7 @@ export function validateCharacterProgression({
   // Ofícios específicos (criação e Treinamento em Perícia), para pré-requisitos.
   const effectiveCraftSkillIds = [...craftSkillIds];
   const effectiveProficiencies = [...proficiencies];
-  const selectedPowers = {
+  const selectedPowers: ChosenPowers = {
     class: [],
     general: [],
     tormenta: [],
@@ -654,8 +813,8 @@ export function validateCharacterProgression({
     gift: [],
     options: [],
   };
-  const racePowerChoices = [];
-  const selectedClassPowersByClass = {};
+  const racePowerChoices: RacePowerChoice[] = [];
+  const selectedClassPowersByClass: Record<string, string[]> = {};
 
   // Poderes gerais recebidos na criação entram como já escolhidos.
   selectedPowers.general.push(
@@ -678,12 +837,18 @@ export function validateCharacterProgression({
     ];
   }
   let effectiveKnownSpellIds = [...knownSpellIds];
-  const attributeIncreaseSelections = {};
-  const powerChoices = [];
-  const classFeaturesByLevel = [];
-  const classFeatureChoicesByLevel = [];
-  const explorerTerrainImprovements = {};
-  const spellcastingResults = {};
+  const attributeIncreaseSelections: Record<
+    string,
+    Record<string, boolean>
+  > = {};
+  const powerChoices: LevelPowerChoice[] = [];
+  const classFeaturesByLevel: LevelFeatures[] = [];
+  const classFeatureChoicesByLevel: LevelFeatureChoice[] = [];
+  const explorerTerrainImprovements: Record<string, number> = {};
+  const spellcastingResults: Record<
+    string,
+    ReturnType<typeof resolveSpellcastingLoadout>
+  > = {};
 
   if (!Array.isArray(levels) || levels.length === 0) {
     return {
@@ -713,7 +878,7 @@ export function validateCharacterProgression({
     }
 
     classLevels[entry.classId] = (classLevels[entry.classId] || 0) + 1;
-    const classLevel = classLevels[entry.classId];
+    const classLevel = classLevels[entry.classId]!;
     effectiveProficiencies.push(
       ...(
         classes[entry.classId]?.proficienciesByLevel?.[classLevel] || []
@@ -739,7 +904,7 @@ export function validateCharacterProgression({
       features: classFeatures,
     });
 
-    const featureChoices = entry.featureChoices || {};
+    const featureChoices: FeatureChoices = entry.featureChoices || {};
 
     if (entry.classId === "rogue" && classLevel === 1) {
       const specialistSkillIds = Array.isArray(
@@ -778,7 +943,11 @@ export function validateCharacterProgression({
 
     if (entry.classId === "inventor" && classLevel === 1) {
       const prototype = featureChoices.prototype || {};
-      if (!["superior-item", "alchemical-items"].includes(prototype.type)) {
+      if (
+        !["superior-item", "alchemical-items"].includes(
+          prototype.type as string,
+        )
+      ) {
         errors.push(
           `Nível ${characterLevel}: escolha o tipo de Protótipo do Inventor.`,
         );
@@ -824,7 +993,7 @@ export function validateCharacterProgression({
 
     if (entry.classId === "hunter" && [3, 7, 11, 15, 19].includes(classLevel)) {
       const explorer = featureChoices.explorer || {};
-      const selectedTerrain = explorer.terrainId;
+      const selectedTerrain = explorer.terrainId as string;
       const previousImprovementCount =
         explorerTerrainImprovements[selectedTerrain];
       const validTerrains = [
@@ -841,7 +1010,7 @@ export function validateCharacterProgression({
         "tormenta",
       ];
       if (
-        !["new", "improve"].includes(explorer.mode) ||
+        !["new", "improve"].includes(explorer.mode as string) ||
         !validTerrains.includes(selectedTerrain)
       ) {
         errors.push(
@@ -864,7 +1033,7 @@ export function validateCharacterProgression({
           "Só é possível aprimorar um terreno já escolhido por Explorador.",
         );
       } else {
-        explorerTerrainImprovements[selectedTerrain] += 1;
+        explorerTerrainImprovements[selectedTerrain]! += 1;
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
@@ -881,10 +1050,10 @@ export function validateCharacterProgression({
 
       if (!variantChoice.options.some(({ id }) => id === selected)) {
         errors.push(
-          `Nível ${characterLevel}: escolha ${variantChoice.label} (${classes[entry.classId].name}).`,
+          `Nível ${characterLevel}: escolha ${variantChoice.label} (${classes[entry.classId]!.name}).`,
         );
       } else if (variantChoice.id === "learnedWeaponId") {
-        effectiveProficiencies.push(selected);
+        effectiveProficiencies.push(selected as string);
       }
       classFeatureChoicesByLevel.push({
         characterLevel,
@@ -895,7 +1064,7 @@ export function validateCharacterProgression({
     }
 
     if (entry.classId === "knight" && classLevel === 5) {
-      if (!["bastion", "mount"].includes(featureChoices.knightPath)) {
+      if (!["bastion", "mount"].includes(featureChoices.knightPath as string)) {
         errors.push(
           `Nível ${characterLevel}: escolha o Caminho do Cavaleiro (Bastião ou Montaria).`,
         );
@@ -911,7 +1080,7 @@ export function validateCharacterProgression({
     if (entry.classId === "paladin" && classLevel === 5) {
       if (
         !["sacred-aegis", "sacred-mount"].includes(
-          featureChoices.paladinBlessing,
+          featureChoices.paladinBlessing as string,
         )
       ) {
         errors.push(
@@ -930,7 +1099,7 @@ export function validateCharacterProgression({
       const devotionClassId = getDevotionClassId(entry.classId, classes);
       if (entry.power) {
         errors.push(
-          `O primeiro nível em ${classes[entry.classId].name} não concede escolha de poder de classe.`,
+          `O primeiro nível em ${classes[entry.classId]!.name} não concede escolha de poder de classe.`,
         );
       }
       if (entry.powerOptions && Object.keys(entry.powerOptions).length > 0) {
@@ -979,7 +1148,7 @@ export function validateCharacterProgression({
     if (!levelBenefits.classPowerChoice) {
       if (entry.power) {
         errors.push(
-          `O ${classes[entry.classId].name} não concede escolha de poder neste nível de classe.`,
+          `O ${classes[entry.classId]!.name} não concede escolha de poder neste nível de classe.`,
         );
       }
       continue;
@@ -990,24 +1159,23 @@ export function validateCharacterProgression({
       continue;
     }
 
-    const classFeatureChoices = classFeatureChoicesByLevel.reduce(
-      (choices, choice) => {
-        if (choice.knightPath) {
-          choices[choice.classId] = {
-            ...(choices[choice.classId] || {}),
-            knightPath: choice.knightPath,
-          };
-        }
-        if (choice.paladinBlessing) {
-          choices[choice.classId] = {
-            ...(choices[choice.classId] || {}),
-            paladinBlessing: choice.paladinBlessing,
-          };
-        }
-        return choices;
-      },
-      {},
-    );
+    const classFeatureChoices = classFeatureChoicesByLevel.reduce<
+      Record<string, Record<string, string | undefined>>
+    >((choices, choice) => {
+      if (choice.knightPath) {
+        choices[choice.classId] = {
+          ...(choices[choice.classId] || {}),
+          knightPath: choice.knightPath,
+        };
+      }
+      if (choice.paladinBlessing) {
+        choices[choice.classId] = {
+          ...(choices[choice.classId] || {}),
+          paladinBlessing: choice.paladinBlessing,
+        };
+      }
+      return choices;
+    }, {});
     if (classLevels.trainer) {
       classFeatureChoices.trainer = {
         ...(classFeatureChoices.trainer || {}),
@@ -1112,13 +1280,13 @@ export function validateCharacterProgression({
 
     if (entry.power.type === "class") {
       selectedClassPowersByClass[entry.classId] ||= [];
-      selectedClassPowersByClass[entry.classId].push(entry.power.id);
+      selectedClassPowersByClass[entry.classId]!.push(entry.power.id);
     }
 
     const selectedPower =
       entry.power.type === "class"
         ? (classPowers[entry.classId] || []).find(
-            ({ id }) => id === entry.power.id,
+            ({ id }) => id === entry.power!.id,
           )
         : getPowerCatalog(entry.power.type)?.[entry.power.id];
 
@@ -1157,12 +1325,15 @@ export function validateCharacterProgression({
             ...toCraftSkillIds([craftSpecialization]),
           );
         }
-      } else if (!skills[skillId] || effectiveTrainedSkills.includes(skillId)) {
+      } else if (
+        !skills[skillId as string] ||
+        effectiveTrainedSkills.includes(skillId as string)
+      ) {
         errors.push(
           `Nível ${characterLevel}: escolha uma perícia válida ainda não treinada para Treinamento em Perícia.`,
         );
       } else {
-        effectiveTrainedSkills.push(skillId);
+        effectiveTrainedSkills.push(skillId as string);
       }
     }
 
@@ -1175,7 +1346,10 @@ export function validateCharacterProgression({
             choice.id === "foco-em-pericia" &&
             choice.options?.skillId === skillId,
         );
-      if (!effectiveTrainedSkills.includes(skillId) || alreadyFocused) {
+      if (
+        !effectiveTrainedSkills.includes(skillId as string) ||
+        alreadyFocused
+      ) {
         errors.push(
           `Nível ${characterLevel}: Foco em Perícia exige uma perícia treinada ainda não escolhida para este poder.`,
         );
@@ -1217,12 +1391,12 @@ export function validateCharacterProgression({
     // Dádivas de deus menor: +1 de atributo (Aprimoramento Divino) e perícias
     // treinadas (Ampliar Conhecimento).
     if (entry.power.id === "dadiva-aprimoramento-divino") {
-      const attributeId = entry.power.options.attributeId;
+      const attributeId = entry.power.options!.attributeId as AttributeId;
       effectiveAttributes[attributeId] =
         (effectiveAttributes[attributeId] || 0) + 1;
     }
     if (entry.power.id === "dadiva-ampliar-conhecimento") {
-      for (const skillId of entry.power.options.skillIds || []) {
+      for (const skillId of entry.power.options!.skillIds || []) {
         if (!effectiveTrainedSkills.includes(skillId)) {
           effectiveTrainedSkills.push(skillId);
         }
@@ -1230,13 +1404,14 @@ export function validateCharacterProgression({
     }
 
     if (selectedPower?.effect?.attributeBonus) {
-      const attributeId = entry.power.options.attributeId;
+      const attributeId = entry.power.options!.attributeId as AttributeId;
       const tier = getCharacterTier(characterLevel);
       attributeIncreaseSelections[tier.id] ||= {};
-      attributeIncreaseSelections[tier.id][attributeId] = true;
+      attributeIncreaseSelections[tier.id]![attributeId] = true;
       effectiveAttributes[attributeId] =
         (effectiveAttributes[attributeId] || 0) +
-        selectedPower.effect.attributeBonus;
+        // Apoteose Celestial traz um objeto aqui, que a soma não trata.
+        (selectedPower.effect.attributeBonus as number);
     }
   }
 
@@ -1294,7 +1469,7 @@ export function validateCharacterProgression({
 
   // Variantes seguem a devoção da classe básica (Ermitão como Druida, Santo
   // como Paladino); o Usurpador não admite devoção.
-  const devotionLevels = {};
+  const devotionLevels: ClassLevels = {};
   for (const [classId, level] of Object.entries(classLevels)) {
     const devotionClassId = getDevotionClassId(classId, classes);
 
@@ -1308,7 +1483,7 @@ export function validateCharacterProgression({
 
     if (baseClassId && classLevels[baseClassId]) {
       errors.push(
-        `${classes[classId].name} é uma variante de ${classes[baseClassId].name}: não é possível combinar as duas classes.`,
+        `${classes[classId]!.name} é uma variante de ${classes[baseClassId]!.name}: não é possível combinar as duas classes.`,
       );
     }
   }
@@ -1332,7 +1507,10 @@ export function validateCharacterProgression({
       "Cultuar o Panteão é uma opção exclusiva do Clérigo e do Frade.",
     );
   }
-  if (worshipPantheon && !["positive", "negative"].includes(pantheonEnergy)) {
+  if (
+    worshipPantheon &&
+    !["positive", "negative"].includes(pantheonEnergy as string)
+  ) {
     errors.push(
       `Escolha a energia que o ${!devotionLevels.cleric && devotionLevels.friar ? "Frade" : "Clérigo"} do Panteão irá canalizar.`,
     );
@@ -1439,7 +1617,7 @@ export function validateCharacterProgression({
       if (
         hasMutuallyExclusiveSelections(
           deityPowers,
-          selectedDeity.grantedPowers.map((powerId) => grantedPowers[powerId]),
+          selectedDeity.grantedPowers.map((powerId) => grantedPowers[powerId]!),
         )
       ) {
         reportStep(
@@ -1467,12 +1645,16 @@ export function validateCharacterProgression({
     }
   }
 
-  let progression = null;
-  let stats = null;
-  let equipmentLoad = null;
-  let skillScores = {};
-  let skillAttributes = {};
-  let skillTestOptions = { rerollWithAdvantage: [], chooseTen: [] };
+  let progression: ReturnType<typeof getCharacterClassProgression> | null =
+    null;
+  let stats: ReturnType<typeof calculateMulticlassStats> | null = null;
+  let equipmentLoad: ReturnType<typeof calculateEquipmentLoad> | null = null;
+  let skillScores: Record<string, number | null> = {};
+  let skillAttributes: Record<string, AttributeId> = {};
+  let skillTestOptions: SkillTestOptions = {
+    rerollWithAdvantage: [],
+    chooseTen: [],
+  };
   const explorerTerrainBonuses = Object.fromEntries(
     Object.entries(explorerTerrainImprovements).map(
       ([terrain, improvements]) => [
@@ -1482,9 +1664,10 @@ export function validateCharacterProgression({
     ),
   );
   // Deformidade do Lefou: +2 em cada perícia escolhida (não é treinamento).
-  const skillBonuses = {};
+  const skillBonuses: Record<string, number> = {};
   if (raceId === "lefou") {
-    for (const skillId of raceChoices.deformitySkills || []) {
+    for (const skillId of (raceChoices.deformitySkills as
+      string[] | undefined) || []) {
       skillBonuses[skillId] = (skillBonuses[skillId] || 0) + 2;
     }
   }
@@ -1493,7 +1676,7 @@ export function validateCharacterProgression({
     try {
       progression = getCharacterClassProgression(classLevels);
     } catch (error) {
-      errors.push(error.message);
+      errors.push((error as Error).message);
     }
 
     effectiveKnownSpellIds = getKnownSpellIdsAtProgression({
@@ -1506,7 +1689,7 @@ export function validateCharacterProgression({
     });
 
     if (
-      classLevels.arcanist > 0 &&
+      classLevels.arcanist! > 0 &&
       classChoices.arcanist?.magicPath === "sorcerer"
     ) {
       const arcanistPowers = selectedClassPowersByClass.arcanist || [];
@@ -1556,7 +1739,7 @@ export function validateCharacterProgression({
       const fixedKnownSpellIds = selectedClassPowerData
         .map((power) => power?.effect?.learnSpell)
         .filter((spellId) => typeof spellId === "string");
-      const additionalAllowedSpellIds = [];
+      const additionalAllowedSpellIds: string[] = [];
       if (classId === "arcanist") {
         const bloodlineAccess = getBloodlineSpellAccess(
           classChoices,
@@ -1569,7 +1752,7 @@ export function validateCharacterProgression({
       }
       const optionKnownSpellIds = selectedClassPowerChoices
         .map((choice) => choice.options?.spellId)
-        .filter(Boolean);
+        .filter(Boolean) as string[];
       const allKnownSpellIds = [
         ...(knownSpellsByClass[classId] || []),
         ...fixedKnownSpellIds,
@@ -1590,11 +1773,11 @@ export function validateCharacterProgression({
         spellcastingResults[classId] = spellcasting;
         errors.push(
           ...spellcasting.errors.map(
-            (error) => `${classes[classId].name}: ${error}`,
+            (error) => `${classes[classId]!.name}: ${error}`,
           ),
         );
       } catch (error) {
-        errors.push(`${classes[classId].name}: ${error.message}`);
+        errors.push(`${classes[classId]!.name}: ${(error as Error).message}`);
       }
     }
 
@@ -1608,7 +1791,9 @@ export function validateCharacterProgression({
                 ({ id }) => id === choice.id,
               )?.effect?.manaBonus,
           )
-          .filter((attributeId) => ATTRIBUTE_IDS.includes(attributeId)),
+          .filter((attributeId) =>
+            ATTRIBUTE_IDS.includes(attributeId as AttributeId),
+          ) as AttributeId[],
       );
 
       const originEffects = combineOriginEffects(
@@ -1646,8 +1831,8 @@ export function validateCharacterProgression({
         classChoices,
       );
       for (const { power } of raceEffects.borrowedClassPowers) {
-        if (ATTRIBUTE_IDS.includes(power.effect?.manaBonus)) {
-          manaBonusAttributes.add(power.effect.manaBonus);
+        if (ATTRIBUTE_IDS.includes(power.effect?.manaBonus as AttributeId)) {
+          manaBonusAttributes.add(power.effect!.manaBonus as AttributeId);
         }
       }
 
@@ -1682,7 +1867,7 @@ export function validateCharacterProgression({
       // Bônus de atributo de itens litúrgicos (só para devotos do deus do item).
       for (const [attributeId, amount] of Object.entries(
         equipmentLoad.itemAttributeBonuses,
-      )) {
+      ) as [AttributeId, number][]) {
         effectiveAttributes[attributeId] =
           (effectiveAttributes[attributeId] || 0) + amount;
       }
@@ -1789,7 +1974,7 @@ export function validateCharacterProgression({
               choice.id === "foco-em-pericia" && choice.options?.skillId,
           )
           .map((choice) => ({
-            skillId: choice.options.skillId,
+            skillId: choice.options!.skillId!,
             manaCost: 1,
             roll: "two-dice-keep-highest",
           })),
@@ -1800,7 +1985,7 @@ export function validateCharacterProgression({
               Array.isArray(choice.options?.skillIds),
           )
           .flatMap((choice) =>
-            choice.options.skillIds.map((skillId) => ({
+            choice.options!.skillIds!.map((skillId) => ({
               skillId,
               manaCost: 1,
               excludesAttackTests: true,
@@ -1808,7 +1993,7 @@ export function validateCharacterProgression({
           ),
       };
 
-      const powerSkillBonuses = {
+      const powerSkillBonuses: Record<string, number> = {
         fortitude: selectedPowers.general.includes("vitalidade") ? 2 : 0,
         reflexes: selectedPowers.general.includes("esquiva") ? 2 : 0,
         will: selectedPowers.general.includes("vontade-de-ferro") ? 2 : 0,
@@ -1817,7 +2002,7 @@ export function validateCharacterProgression({
           : 0,
       };
 
-      const skillAttributeOverrides = {
+      const skillAttributeOverrides: Record<string, AttributeId> = {
         ...raceEffects.originSkillAttributes,
         ...(selectedPowers.general.includes("acrobatico")
           ? { athletics: "dexterity" }
@@ -1837,11 +2022,12 @@ export function validateCharacterProgression({
           }),
         ]),
       );
+      // `equipmentLoad` foi calculado acima, neste mesmo bloco.
       skillScores = Object.fromEntries(
         Object.keys(skills).map((skillId) => {
           const trained = effectiveTrainedSkills.includes(skillId);
           const baseScore =
-            skills[skillId].trainedOnly &&
+            skills[skillId]!.trainedOnly &&
             !trained &&
             !raceEffects.untrainedSkills.includes(skillId)
               ? null
@@ -1852,15 +2038,15 @@ export function validateCharacterProgression({
                   trained,
                   canUseUntrained:
                     raceEffects.untrainedSkills.includes(skillId),
-                  armorPenalty: equipmentLoad.armorPenalty,
+                  armorPenalty: equipmentLoad!.armorPenalty,
                   nonProficiencyPenalty:
-                    equipmentLoad.nonProficientArmorPenalty,
-                  wearingArmor: equipmentLoad.wearingArmor,
+                    equipmentLoad!.nonProficientArmorPenalty,
+                  wearingArmor: equipmentLoad!.wearingArmor,
                   otherBonus:
                     (powerSkillBonuses[skillId] || 0) +
                     (raceEffects.skillBonuses[skillId] || 0) +
-                    (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
-                    (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
+                    (equipmentLoad!.armorSavingThrowBonuses?.[skillId] || 0) +
+                    (equipmentLoad!.itemSkillBonuses?.[skillId] || 0) +
                     (distinctionEffects.skillBonuses[skillId] || 0) +
                     (giftEffects.skillBonuses[skillId] || 0) +
                     (partnerEffects.skillBonuses[skillId] || 0) +
@@ -1869,7 +2055,7 @@ export function validateCharacterProgression({
                       ? giftEffects.savingThrows + partnerEffects.savingThrows
                       : 0) +
                     (distinctionEffects.skillAttributeBonuses[skillId] || 0) +
-                    (equipmentLoad.skillPenalties?.[skillId] || 0),
+                    (equipmentLoad!.skillPenalties?.[skillId] || 0),
                   raceId,
                   raceChoices,
                   skillAttributeOverrides,
@@ -1883,7 +2069,7 @@ export function validateCharacterProgression({
         }),
       );
     } catch (error) {
-      errors.push(error.message);
+      errors.push((error as Error).message);
     }
   }
 
@@ -1971,9 +2157,9 @@ export function validateCharacterProgression({
     knownSpellIds: [
       ...new Set([
         ...effectiveKnownSpellIds,
-        ...powerChoices
+        ...(powerChoices
           .map((choice) => choice.options?.spellId)
-          .filter(Boolean),
+          .filter(Boolean) as string[]),
       ]),
     ],
   };

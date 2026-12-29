@@ -1,11 +1,22 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type {
+  EquipmentItem,
+  ItemEffects,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Artefatos Divinos (Deuses de Arton, pp. 246–249). São itens únicos, sem
 // preço. Só o que vale sempre para quem os usa é calculado (bônus em testes de
 // resistência da Holy Avenger). O restante depende de condição (ser digno, ter
 // perícias treinadas, ser o Rei das Tribos), de ação ou de cena, e fica no
 // texto, como nos itens litúrgicos.
-const rows = [
+const rows: [
+  id: string,
+  name: string,
+  kind: string,
+  sourcePage: number,
+  effect: string,
+  mechanics?: ItemEffects,
+][] = [
   [
     "laughing-armor",
     "Armadura Risonha",
@@ -60,7 +71,7 @@ const rows = [
   ],
 ];
 
-export const divineArtifacts = Object.freeze(
+export const divineArtifacts: readonly EquipmentItem[] = Object.freeze(
   rows.map(([id, name, kind, sourcePage, effect, mechanics]) => ({
     id,
     name,

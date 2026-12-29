@@ -1,4 +1,32 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { SkillBonuses } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import {
+  SOURCE_GODS_OF_ARTON,
+  type SourceId,
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
+
+export type SuraggelHeritage = {
+  id: string;
+  name: string;
+  source: SourceId;
+  sourcePage: number;
+  description: string;
+  options?: {
+    type: "attribute" | "form" | "skills" | "spell" | "elfAbility" | "weapons";
+    forms?: string[];
+    count?: number;
+    skillIds?: readonly string[];
+  };
+  effects?: {
+    skillBonuses?: SkillBonuses;
+    skillBonusChosen?: number;
+    additionalMana?: number;
+    elementalReduction?: number;
+    defenseBonus?: number;
+    loadCapacityBonus?: number;
+    hitPointsPerTier?: number;
+    attackBonus?: number;
+  };
+};
 
 // Heranças planares do suraggel (Deuses de Arton, pp. 36–37). Cada uma pode
 // substituir a Luz Sagrada (aggelus) ou a Sombra Profana (sulfure).
@@ -17,12 +45,12 @@ export const SURAGGEL_HERITAGE_FORMS = Object.freeze({
   chacina: ["ferocious", "resistant"],
 });
 
-export const SURAGGEL_ELF_ABILITIES = Object.freeze([
+export const SURAGGEL_ELF_ABILITIES: readonly string[] = Object.freeze([
   "grace-of-glorienn",
   "magical-blood",
 ]);
 
-export const SURAGGEL_RAMKNAL_SKILLS = Object.freeze([
+export const SURAGGEL_RAMKNAL_SKILLS: readonly string[] = Object.freeze([
   "acrobatics",
   "deception",
   "stealth",
@@ -30,16 +58,17 @@ export const SURAGGEL_RAMKNAL_SKILLS = Object.freeze([
   "thievery",
 ]);
 
-export const SURAGGEL_HERITAGE_ELEMENT_TYPES = Object.freeze([
-  "acid",
-  "electricity",
-  "fire",
-  "cold",
-  "light",
-  "darkness",
-]);
+export const SURAGGEL_HERITAGE_ELEMENT_TYPES: readonly string[] = Object.freeze(
+  ["acid", "electricity", "fire", "cold", "light", "darkness"],
+);
 
-const heritage = (id, name, sourcePage, description, extra = {}) => ({
+const heritage = (
+  id: string,
+  name: string,
+  sourcePage: number,
+  description: string,
+  extra: Pick<SuraggelHeritage, "options" | "effects"> = {},
+): SuraggelHeritage => ({
   id,
   name: `Herança de ${name}`,
   source: SOURCE_GODS_OF_ARTON,
@@ -217,10 +246,11 @@ export const suraggelHeritages = Object.freeze([
   ),
 ]);
 
-export const suraggelHeritagesById = Object.freeze(
-  Object.fromEntries(suraggelHeritages.map((entry) => [entry.id, entry])),
-);
+export const suraggelHeritagesById: Readonly<Record<string, SuraggelHeritage>> =
+  Object.freeze(
+    Object.fromEntries(suraggelHeritages.map((entry) => [entry.id, entry])),
+  );
 
-export const SURAGGEL_HERITAGE_IDS = Object.freeze(
+export const SURAGGEL_HERITAGE_IDS: readonly string[] = Object.freeze(
   suraggelHeritages.map(({ id }) => id),
 );

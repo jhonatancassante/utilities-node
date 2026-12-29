@@ -5,22 +5,26 @@ import {
   getProficiencyLabel,
   getRaceChoiceValueLabel,
   getSkillName,
-} from "@/features/character-sheet/lib/labels.js";
+} from "@/features/character-sheet/lib/labels.ts";
 import {
   getPowerDescription,
   SIZE_LABELS,
-} from "@/features/character-sheet/lib/sheet-view.js";
+} from "@/features/character-sheet/lib/sheet-view.ts";
+import type {
+  AttributeId,
+  AttributeModifiers,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
 import {
   deityAllowsClass,
   deityAllowsRace,
-} from "@/features/character-sheet/lib/rules/choices.js";
+} from "@/features/character-sheet/lib/rules/choices.ts";
 import {
   ARCANIST_PATH_LABELS,
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
-} from "@/features/character-sheet/lib/rules/constants.js";
-import { deityProfiles } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/deity-profiles.js";
-import { DIVINE_NATURES } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
+import { deityProfiles } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/deity-profiles.ts";
+import { DIVINE_NATURES } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.ts";
 import {
   arcanistPathDescriptions,
   classDescriptions,
@@ -28,37 +32,63 @@ import {
   originDescriptions,
   raceDescriptions,
   raceDrawbacks,
-} from "@/features/character-sheet/lib/rules/data/choice-descriptions.js";
-import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { racesWithFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
-import { characterLevels } from "@/features/character-sheet/lib/rules/progression.js";
+} from "@/features/character-sheet/lib/rules/data/choice-descriptions.ts";
+import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import {
+  deities,
+  type Deity,
+} from "@/features/character-sheet/lib/rules/data/deities.ts";
+import {
+  origins,
+  type OriginItem,
+} from "@/features/character-sheet/lib/rules/data/origins.ts";
+import {
+  racesWithFeatureDetails,
+  type FlexibleBonuses,
+  type Race,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.ts";
+import { characterLevels } from "@/features/character-sheet/lib/rules/progression.ts";
 
 // Guia mostrado enquanto a pessoa escolhe raça, classe, origem e divindade.
-// Todos têm o mesmo formato: `summary` (uma linha, para a lista),
+// O id vem sempre das listas do catálogo. Todos têm o mesmo formato: `summary` (uma linha, para a lista),
 // `description`, `facts` ([rótulo, valor]) e `groups` de { name, description }.
+
+type GuideFact = [label: string, value: string];
+type GuideEntry = { name?: string; description?: string; badge?: string };
+
+export type ChoiceGuide = {
+  summary: string | undefined;
+  description: string | undefined;
+  facts: GuideFact[];
+  groups: {
+    label: string;
+    empty?: string;
+    collapsed?: boolean;
+    entries: readonly GuideEntry[];
+  }[];
+};
 
 const DEFAULT_MOVEMENT = 9;
 
 const listFormat = new Intl.ListFormat("pt-BR", { type: "conjunction" });
 const orFormat = new Intl.ListFormat("pt-BR", { type: "disjunction" });
-const skillNames = (ids) => ids.map(getSkillName);
-const withValue = (facts) => facts.filter(([, value]) => value);
+const skillNames = (ids: readonly string[]) => ids.map(getSkillName);
+const withValue = (facts: [label: string, value: unknown][]) =>
+  facts.filter(([, value]) => value) as GuideFact[];
 
-const describePower = (id) => ({
+const describePower = (id: string) => ({
   name: getPowerName(id),
   description: getPowerDescription(id),
 });
 
-function formatModifiers(modifiers) {
+function formatModifiers(modifiers: AttributeModifiers) {
   return Object.entries(modifiers)
     .map(
       ([id, value]) =>
-        `${ATTRIBUTE_LABELS[id]} ${value > 0 ? "+" : "–"}${Math.abs(value)}`,
+        `${ATTRIBUTE_LABELS[id as AttributeId]} ${value > 0 ? "+" : "–"}${Math.abs(value)}`,
     )
     .join(", ");
 }
@@ -67,7 +97,7 @@ function formatFlexibleBonuses({
   count,
   allowSingleDouble,
   allowedAttributes,
-}) {
+}: FlexibleBonuses) {
   const excluded = ATTRIBUTE_IDS.filter(
     (id) => !allowedAttributes.includes(id),
   ).map((id) => ATTRIBUTE_LABELS[id]);
@@ -86,7 +116,7 @@ function describeRaceAttributes({
   alternativeAttributeSets = {},
   variants,
   choices,
-}) {
+}: Race) {
   return [
     formatModifiers(attributeModifiers),
     flexibleBonuses && formatFlexibleBonuses(flexibleBonuses),
@@ -103,10 +133,11 @@ function describeRaceAttributes({
     .join("; ");
 }
 
-export function getRaceGuide(raceId) {
-  const race = racesWithFeatureDetails[raceId];
+export function getRaceGuide(raceId: string): ChoiceGuide {
+  const race = racesWithFeatureDetails[raceId]!;
   const { size = "medium", movement = DEFAULT_MOVEMENT } = race.traits || {};
-  const sizeChoice = race.choices?.golemSize || race.choices?.duendeSize;
+  const sizeChoice = (race.choices?.golemSize || race.choices?.duendeSize) as
+    readonly string[] | undefined;
   const attributes = describeRaceAttributes(race);
   const penalties = Object.entries(race.attributeModifiers).filter(
     ([, value]) => value < 0,
@@ -120,8 +151,8 @@ export function getRaceGuide(raceId) {
       [
         "Tamanho",
         sizeChoice
-          ? `${orFormat.format(sizeChoice.map((id) => SIZE_LABELS[id]))}, à sua escolha`
-          : SIZE_LABELS[size],
+          ? `${orFormat.format(sizeChoice.map((id) => SIZE_LABELS[id]!))}, à sua escolha`
+          : SIZE_LABELS[size]!,
       ],
       [
         "Deslocamento",
@@ -150,7 +181,9 @@ export function getRaceGuide(raceId) {
             .map(({ id, name, description }) => ({
               name,
               description:
-                raceDrawbacks[id] === true ? description : raceDrawbacks[id],
+                raceDrawbacks[id] === true
+                  ? description
+                  : (raceDrawbacks[id] as string),
             })),
         ],
       },
@@ -158,7 +191,7 @@ export function getRaceGuide(raceId) {
   };
 }
 
-export function getClassGuide(classId) {
+export function getClassGuide(classId: string): ChoiceGuide {
   const {
     baseClassId,
     hitPoints,
@@ -166,12 +199,12 @@ export function getClassGuide(classId) {
     firstLevelManaBonus,
     trainedSkills,
     proficiencies,
-  } = classes[classId];
+  } = classes[classId]!;
   const manaAttributes = (
     mana.attributeChoice || [mana.attribute || firstLevelManaBonus?.attribute]
   )
     .filter(Boolean)
-    .map((id) => ATTRIBUTE_LABELS[id]);
+    .map((id) => ATTRIBUTE_LABELS[id!]);
   const laterFeatures = characterLevels.slice(1).flatMap(({ level }) =>
     getClassLevelFeatures(classId, level).featureDetails.map((feature) => ({
       ...feature,
@@ -236,12 +269,12 @@ export function getClassGuide(classId) {
   };
 }
 
-const ORIGIN_SPECIAL_BENEFITS = {
+const ORIGIN_SPECIAL_BENEFITS: Record<string, string> = {
   "one-combat-power": "Um poder de combate à sua escolha",
   "one-tormenta-power": "Um poder da Tormenta à sua escolha",
 };
 
-function formatOriginItem(entry) {
+function formatOriginItem(entry: string | OriginItem): string {
   if (typeof entry === "string") {
     return entry;
   }
@@ -250,20 +283,20 @@ function formatOriginItem(entry) {
 
   return [
     quantity && `${quantity}×`,
-    item || orFormat.format(chooseOne.map(formatOriginItem)),
+    item || orFormat.format(chooseOne!.map(formatOriginItem)),
     dice && `(${dice})`,
   ]
     .filter(Boolean)
     .join(" ");
 }
 
-export function getOriginGuide(originId) {
-  const origin = origins.find(({ id }) => id === originId);
+export function getOriginGuide(originId: string): ChoiceGuide {
+  const origin = origins.find(({ id }) => id === originId)!;
   const { specializations = [] } = origin;
   const skillList = listFormat.format(
     origin.skills.map((id) =>
       id === "craft" && specializations.length === 1
-        ? `${getSkillName(id)} (${CRAFT_SPECIALIZATION_LABELS[specializations[0]]})`
+        ? `${getSkillName(id)} (${CRAFT_SPECIALIZATION_LABELS[specializations[0]!]})`
         : getSkillName(id),
     ),
   );
@@ -274,9 +307,9 @@ export function getOriginGuide(originId) {
       summary: skillList,
       description,
       facts: withValue([
-        ["Região", listFormat.format(origin.regions)],
+        ["Região", listFormat.format(origin.regions!)],
         ["Perícias treinadas", skillList],
-        ["Itens", origin.items.map(formatOriginItem).join("; ")],
+        ["Itens", origin.items!.map(formatOriginItem).join("; ")],
       ]),
       groups: [
         { label: "Benefício", entries: [{ description: origin.benefit }] },
@@ -312,13 +345,13 @@ export function getOriginGuide(originId) {
   };
 }
 
-const ENERGY_LABELS = {
+const ENERGY_LABELS: Record<string, string> = {
   positive: "Positiva",
   negative: "Negativa",
   any: "Positiva ou negativa",
 };
 
-function describeDevoteeRaces(deity) {
+function describeDevoteeRaces(deity: Deity) {
   const names = Object.values(racesWithFeatureDetails)
     .filter((race) => race.id === "human" || deityAllowsRace(deity, race))
     .map(({ id, name }) =>
@@ -331,7 +364,7 @@ function describeDevoteeRaces(deity) {
   return listFormat.format(names);
 }
 
-function describeDevoteeClasses(deity) {
+function describeDevoteeClasses(deity: Deity) {
   if (deity.allowedClasses === "any") {
     return deity.excludedClasses
       ? `Todas, exceto ${listFormat.format(deity.excludedClasses.map(getClassName))}`
@@ -351,8 +384,8 @@ function describeDevoteeClasses(deity) {
   );
 }
 
-export function getDeityGuide(deityId) {
-  const deity = deities[deityId];
+export function getDeityGuide(deityId: string): ChoiceGuide {
+  const deity = deities[deityId]!;
   const profile = deityProfiles[deityId];
   const title = profile?.title || deity.title;
 
@@ -364,7 +397,7 @@ export function getDeityGuide(deityId) {
       [
         "Deus menor",
         deity.minor &&
-          `${DIVINE_NATURES[deity.nature]}, status divino ${deity.divineStatus}`,
+          `${DIVINE_NATURES[deity.nature!]}, status divino ${deity.divineStatus}`,
       ],
       [
         "Quantos poderes",

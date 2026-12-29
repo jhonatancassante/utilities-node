@@ -3,11 +3,11 @@ import ProgressionNote from "@/features/character-sheet/components/ProgressionNo
 import {
   DISTINCTION_MINIMUM_LEVEL,
   distinctionList,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 import {
   getDistinctionChoiceIndex,
   getLevelDistinctionId,
-} from "@/features/character-sheet/lib/rules/distinctions.js";
+} from "@/features/character-sheet/lib/rules/distinctions.ts";
 
 import styles from "./index.module.css";
 

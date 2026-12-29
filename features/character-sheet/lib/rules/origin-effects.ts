@@ -1,17 +1,33 @@
-import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
-import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.js";
-import { classProgressions } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
-import { isWeaponProficient } from "./proficiency.js";
-import { grantedPowerEffects } from "@/features/character-sheet/lib/rules/data/granted-power-effects.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-import { ATTRIBUTE_IDS } from "./constants.js";
-import { MUSIC_POWER_OPTIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/origins.js";
-import { canBorrowClassPower, parseClassPowerRef } from "./race-powers.js";
-import { evaluateClassPowerRequirements } from "./class-powers.js";
+import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.ts";
+import { classFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.ts";
+import { classProgressions } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import {
+  generalPowers,
+  type Power,
+} from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import type {
+  AttributeId,
+  AttributeModifiers,
+  Attributes,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { OriginEffects } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
+import type { Weapon } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import type { RequirementCharacter } from "./choices.ts";
+import type { DraftEquipment, OriginSelections } from "./creation-draft.ts";
+import { isWeaponProficient, type Proficiencies } from "./proficiency.ts";
+import { grantedPowerEffects } from "@/features/character-sheet/lib/rules/data/granted-power-effects.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import { ATTRIBUTE_IDS } from "./constants.ts";
+import { MUSIC_POWER_OPTIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/origins.ts";
+import {
+  canBorrowClassPower,
+  parseClassPowerRef,
+  type getRacePowerEffects,
+} from "./race-powers.ts";
+import { evaluateClassPowerRequirements } from "./class-powers.ts";
 
 // Origens regionais (Atlas de Arton): o motor aplica os efeitos numéricos de
 // cada origem e valida as escolhas extras que ela exige. O restante do
@@ -20,6 +36,47 @@ import { evaluateClassPowerRequirements } from "./class-powers.js";
 const regionalOriginsById = Object.freeze(
   Object.fromEntries(specialOrigins.map((entry) => [entry.id, entry])),
 );
+
+type BorrowedClassPower = NonNullable<ReturnType<typeof parseClassPowerRef>>;
+
+export type WeaponAttackBonus = {
+  attack?: number;
+  threat?: number;
+  weapons?: string[];
+  onlyIfProficient?: boolean;
+  label: string;
+};
+
+// Efeitos somados de origem, poderes concedidos, herança e idade.
+export type EffectTotals = {
+  attributeBonus: Record<string, number>;
+  defenseBonus: number;
+  additionalMana: number;
+  movement: number;
+  hitPoints: number;
+  hitPointsPerLevel: number;
+  manaFromCharisma: boolean;
+  skillBonuses: Record<string, number>;
+  skillAttributes: Record<string, AttributeId>;
+  untrainedSkills: string[];
+  proficiencies: string[];
+  borrowedClassPowers: BorrowedClassPower[];
+  resistances: Record<string, number>;
+  damageReductionByType: Record<string, number>;
+  weaponProficiencies: string[];
+  weaponDamageBonuses: NonNullable<OriginEffects["weaponDamageBonuses"]>;
+  weaponConditionals: NonNullable<OriginEffects["weaponConditionals"]>;
+  whenNoHeavyArmor: { damageReduction: number; weaponDamage: number };
+  unarmedDamage: number;
+  shieldDefenseIfProficient: number;
+  hasDarkvisionFromRace: boolean;
+  grantsDarkvision: boolean;
+  immunities: string[];
+  weaponAttackBonuses: WeaponAttackBonus[];
+  loadAttribute: AttributeId | null;
+  darkvisionFromPower: boolean;
+  loadCapacityBonus: number;
+};
 
 export const TATTOO_OPTIONS = Object.freeze([
   { id: "defense", name: "+1 na Defesa" },
@@ -38,14 +95,17 @@ export const OUTSIDER_NATURES = Object.freeze([
 ]);
 
 // Magias de 1º círculo que as origens permitem escolher.
-export function getOriginSpellOptions(choice) {
+export function getOriginSpellOptions(choice?: string) {
   return spells.filter(
     ({ circle, type }) =>
       circle === 1 && (choice === "arcaneSpell" ? type === "arcane" : true),
   );
 }
 
-function circleOneSpell(spellId, { arcaneOnly = false } = {}) {
+function circleOneSpell(
+  spellId: string | undefined,
+  { arcaneOnly = false } = {},
+) {
   return spells.find(
     ({ id, circle, type }) =>
       id === spellId && circle === 1 && (!arcaneOnly || type === "arcane"),
@@ -54,7 +114,10 @@ function circleOneSpell(spellId, { arcaneOnly = false } = {}) {
 
 // Perícias que a origem treina, já com as trocas permitidas quando o
 // personagem já é treinado na perícia por outra fonte.
-export function getOriginSkills(originId, selections = {}) {
+export function getOriginSkills(
+  originId: string,
+  selections: OriginSelections = {},
+) {
   const origin = regionalOriginsById[originId];
 
   if (!origin) {
@@ -68,7 +131,10 @@ export function getOriginSkills(originId, selections = {}) {
 
 // Poderes que a origem registra no personagem: o benefício, os poderes
 // concedidos e o poder geral escolhido (Cosmopolita).
-export function getExpectedOriginPowers(originId, selections = {}) {
+export function getExpectedOriginPowers(
+  originId: string,
+  selections: OriginSelections = {},
+) {
   const origin = regionalOriginsById[originId];
 
   if (!origin) {
@@ -77,7 +143,8 @@ export function getExpectedOriginPowers(originId, selections = {}) {
 
   return [
     origin.id,
-    ...(origin.effects.grantedPowers || []),
+    // Toda origem deste catálogo tem `effects`.
+    ...(origin.effects!.grantedPowers || []),
     ...(origin.choice === "generalPower" && selections.generalPower
       ? [selections.generalPower]
       : []),
@@ -85,7 +152,7 @@ export function getExpectedOriginPowers(originId, selections = {}) {
 }
 
 // Estado inicial ao escolher a origem (perícias, poderes e Ofício fixos).
-export function getRegionalOriginDefaults(originId) {
+export function getRegionalOriginDefaults(originId: string) {
   const origin = regionalOriginsById[originId];
 
   if (!origin) {
@@ -101,25 +168,26 @@ export function getRegionalOriginDefaults(originId) {
   };
 }
 
-const sumInto = (target, source = {}) => {
+const sumInto = (
+  target: Record<string, number>,
+  source: Partial<Record<string, number>> = {},
+) => {
   for (const [key, value] of Object.entries(source)) {
-    target[key] = (target[key] || 0) + value;
+    target[key] = (target[key] || 0) + value!;
   }
 };
 
-/**
- * Efeitos numéricos da origem regional, no mesmo formato dos efeitos de raça.
- *
- * @param {string} originId
- * @param {object} selections escolhas extras (`originSpecialSelections`)
- * @param {{trainedSkills?: string[]}} context
- */
+// Efeitos numéricos da origem regional, no mesmo formato dos efeitos de raça.
+// `selections` são as escolhas extras (`originSpecialSelections`).
 export function getOriginEffects(
-  originId,
-  selections = {},
-  { trainedSkills = [], raceId = null } = {},
-) {
-  const result = {
+  originId?: string | null,
+  selections: OriginSelections = {},
+  {
+    trainedSkills = [],
+    raceId = null,
+  }: { trainedSkills?: string[]; raceId?: string | null } = {},
+): EffectTotals {
+  const result: EffectTotals = {
     attributeBonus: {},
     defenseBonus: 0,
     additionalMana: 0,
@@ -148,13 +216,13 @@ export function getOriginEffects(
     darkvisionFromPower: false,
     loadCapacityBonus: 0,
   };
-  const origin = regionalOriginsById[originId];
+  const origin = regionalOriginsById[originId!];
 
   if (!origin) {
     return result;
   }
 
-  const effects = origin.effects;
+  const effects = origin.effects!;
 
   sumInto(result.attributeBonus, effects.attributeBonus);
   sumInto(result.skillBonuses, effects.skillBonuses);
@@ -192,7 +260,7 @@ export function getOriginEffects(
 
   // Visão no escuro, ou +2 em Percepção para quem já a possui pela raça.
   if (effects.darkvisionOrPerception) {
-    result.hasDarkvisionFromRace = Boolean(races[raceId]?.traits?.darkvision);
+    result.hasDarkvisionFromRace = Boolean(races[raceId!]?.traits?.darkvision);
 
     result.grantsDarkvision = !result.hasDarkvisionFromRace;
 
@@ -244,26 +312,41 @@ export function getOriginEffects(
 }
 
 // Bônus de atributo da origem (+1 em um atributo).
-export function applyOriginAttributeBonus(attributes, originId, selections) {
+export function applyOriginAttributeBonus(
+  attributes: Attributes,
+  originId: string,
+  selections?: OriginSelections,
+): Attributes {
   const bonus = getOriginEffects(originId, selections).attributeBonus;
 
   if (Object.keys(bonus).length === 0) {
     return attributes;
   }
 
-  const result = { ...attributes };
+  const result: Record<string, number> = { ...attributes };
 
   for (const [attribute, value] of Object.entries(bonus)) {
     result[attribute] = (result[attribute] || 0) + value;
   }
 
-  return result;
+  return result as Attributes;
 }
 
 // Bônus que dependem de nível, atributo ou armadura.
 export function getOriginDynamicBonuses(
-  effects,
-  { attributes = {}, level = 1, wearingHeavyArmor = false } = {},
+  effects: Pick<
+    EffectTotals,
+    "manaFromCharisma" | "hitPoints" | "hitPointsPerLevel"
+  >,
+  {
+    attributes = {},
+    level = 1,
+    wearingHeavyArmor = false,
+  }: {
+    attributes?: AttributeModifiers;
+    level?: number;
+    wearingHeavyArmor?: boolean;
+  } = {},
 ) {
   return {
     additionalMana:
@@ -279,7 +362,12 @@ export function getOriginDynamicBonuses(
  * Soma os efeitos da origem aos efeitos de raça (mesmo formato de
  * `getRacePowerEffects`), para que todo o motor use um só objeto.
  */
-export function mergeOriginEffects(raceEffects, originEffects) {
+export function mergeOriginEffects(
+  raceEffects: ReturnType<typeof getRacePowerEffects> & {
+    loadCapacityBonus?: number;
+  },
+  originEffects: EffectTotals,
+) {
   const skillBonuses = { ...raceEffects.skillBonuses };
 
   sumInto(skillBonuses, originEffects.skillBonuses);
@@ -307,14 +395,14 @@ export function mergeOriginEffects(raceEffects, originEffects) {
 
 /**
  * Efeitos numéricos dos poderes concedidos escolhidos, no formato de
- * `getOriginEffects` (ver `granted-power-effects.js`).
- *
- * @param {string[]} powerIds poderes concedidos do personagem
- * @param {{level?: number, attributes?: object}} context
+ * `getOriginEffects` (ver `granted-power-effects.ts`).
  */
 export function getGrantedPowerEffects(
-  powerIds = [],
-  { level = 1, attributes = {} } = {},
+  powerIds: string[] = [],
+  {
+    level = 1,
+    attributes = {},
+  }: { level?: number; attributes?: AttributeModifiers } = {},
 ) {
   const result = getOriginEffects(null);
 
@@ -354,7 +442,7 @@ export function getGrantedPowerEffects(
 
       if (
         ATTRIBUTE_IDS.includes(attributeId) &&
-        (attributes[attributeId] || 0) > (attributes[current] || 0)
+        (attributes[attributeId] || 0) > (attributes[current!] || 0)
       ) {
         result.skillAttributes[skillId] = attributeId;
       }
@@ -372,8 +460,11 @@ export function getGrantedPowerEffects(
 }
 
 /** Soma dois conjuntos de efeitos no formato de `getOriginEffects`. */
-export function combineOriginEffects(base, extra) {
-  const sum = (a = {}, b = {}) => {
+export function combineOriginEffects(
+  base: EffectTotals,
+  extra: EffectTotals,
+): EffectTotals {
+  const sum = (a: Record<string, number> = {}, b = {}) => {
     const merged = { ...a };
 
     sumInto(merged, b);
@@ -417,7 +508,7 @@ export function combineOriginEffects(base, extra) {
   };
 }
 
-export function getClassFeatureName(classId, featureId) {
+export function getClassFeatureName(classId: string, featureId: string) {
   return (
     classFeatureDescriptions[`${classId}:${featureId}`]?.name ||
     classFeatureDescriptions[featureId]?.name ||
@@ -426,45 +517,49 @@ export function getClassFeatureName(classId, featureId) {
 }
 
 // Habilidades de 1º nível que o Duplo Feérico pode copiar de outra classe.
-export function getFirstLevelFeatures(classId) {
+export function getFirstLevelFeatures(classId: string) {
   return (classProgressions[classId]?.featuresByLevel?.[1] || []).map((id) => ({
     id,
     name: getClassFeatureName(classId, id),
   }));
 }
 
-/**
- * Valida as escolhas extras de uma origem regional.
- *
- * @param {object} context `classId`, `character` (atributos, perícias,
- * poderes), `trainedElsewhere` (perícias treinadas por outras fontes) e
- * `isGeneralPowerEligible` (confere os requisitos de um poder geral).
- * @returns {string[]} mensagens de erro
- */
+type OriginChoiceContext = {
+  classId?: string;
+  // Atributos, perícias e poderes para conferir pré-requisitos.
+  character?: RequirementCharacter;
+  // Perícias treinadas por outras fontes.
+  trainedElsewhere?: string[];
+  // Confere os requisitos de um poder geral.
+  isGeneralPowerEligible?: (power: Power) => boolean;
+};
+
+// Valida as escolhas extras de uma origem regional e devolve as mensagens de
+// erro.
 export function validateOriginChoices(
-  originId,
-  selections = {},
+  originId: string,
+  selections: OriginSelections = {},
   {
     classId,
     character = {},
     trainedElsewhere = [],
     isGeneralPowerEligible = () => true,
-  } = {},
-) {
+  }: OriginChoiceContext = {},
+): string[] {
   const origin = regionalOriginsById[originId];
 
   if (!origin) {
     return ["Origem regional não encontrada."];
   }
 
-  const errors = [];
+  const errors: string[] = [];
 
   // Trocas de perícia: só quando a perícia da origem já é treinada por outra
   // fonte, e por outra perícia de classe.
   const replacements = selections.skillReplacements || {};
   const classSkillPool = new Set([
-    ...(classes[classId]?.trainedSkills?.fixed || []),
-    ...(classes[classId]?.trainedSkills?.chooseFrom || []),
+    ...(classes[classId!]?.trainedSkills?.fixed || []),
+    ...(classes[classId!]?.trainedSkills?.chooseFrom || []),
   ]);
 
   for (const [fixed, replacement] of Object.entries(replacements)) {
@@ -482,7 +577,7 @@ export function validateOriginChoices(
   }
 
   const validateBorrowedClassPower = (
-    value,
+    value: string | undefined,
     missingMessage = "Escolha um poder da sua classe.",
   ) => {
     const ref = parseClassPowerRef(value);
@@ -509,7 +604,9 @@ export function validateOriginChoices(
 
   switch (origin.choice) {
     case "attribute":
-      if (!ATTRIBUTE_IDS.includes(selections.attribute)) {
+      if (
+        !(ATTRIBUTE_IDS as readonly string[]).includes(selections.attribute!)
+      ) {
         errors.push("Escolha o atributo que recebe +1.");
       }
       break;
@@ -531,7 +628,7 @@ export function validateOriginChoices(
         break;
       }
 
-      const power = generalPowers[selections.generalPower];
+      const power = generalPowers[selections.generalPower!];
 
       if (!power) {
         errors.push("Escolha o poder geral do Cosmopolita.");
@@ -559,10 +656,10 @@ export function validateOriginChoices(
       break;
 
     case "classFeature": {
-      const features = getFirstLevelFeatures(selections.featureClassId);
+      const features = getFirstLevelFeatures(selections.featureClassId!);
 
       if (
-        !classes[selections.featureClassId] ||
+        !classes[selections.featureClassId!] ||
         selections.featureClassId === classId
       ) {
         errors.push(
@@ -571,7 +668,8 @@ export function validateOriginChoices(
       } else if (!features.some(({ id }) => id === selections.featureId)) {
         errors.push("Escolha uma habilidade de 1º nível dessa classe.");
       } else if (
-        selections.featureId.endsWith("spellcasting") &&
+        // `featureId` está na lista conferida na condição anterior.
+        selections.featureId!.endsWith("spellcasting") &&
         !circleOneSpell(selections.spellId)
       ) {
         errors.push(
@@ -591,7 +689,9 @@ export function validateOriginChoices(
       if (!circleOneSpell(selections.spellId)) {
         errors.push("Escolha uma magia de 1º círculo.");
       }
-      if (!ATTRIBUTE_IDS.includes(selections.attribute)) {
+      if (
+        !(ATTRIBUTE_IDS as readonly string[]).includes(selections.attribute!)
+      ) {
         errors.push("Escolha o atributo-chave da magia.");
       }
       if (!OUTSIDER_MODES.some(({ id }) => id === selections.mode)) {
@@ -604,8 +704,8 @@ export function validateOriginChoices(
 
     case "skillAttribute":
       if (
-        !skills[selections.skill] ||
-        ["fight", "aim"].includes(selections.skill)
+        !skills[selections.skill!] ||
+        ["fight", "aim"].includes(selections.skill!)
       ) {
         errors.push(
           "Escolha a perícia (exceto Luta ou Pontaria) que usará Carisma.",
@@ -638,20 +738,25 @@ export function validateOriginChoices(
 }
 
 // Linhas de texto com o que o jogador escolheu (ficha e resumo).
-export function describeOriginChoices(originId, selections = {}, labels = {}) {
+export function describeOriginChoices(
+  originId: string,
+  selections: OriginSelections = {},
+  labels: { attributes?: Readonly<Record<string, string>> } = {},
+) {
   const origin = regionalOriginsById[originId];
 
   if (!origin) {
     return [];
   }
 
-  const spellName = (id) => spells.find((spell) => spell.id === id)?.name || id;
-  const lines = [];
+  const spellName = (id?: string) =>
+    spells.find((spell) => spell.id === id)?.name || id;
+  const lines: string[] = [];
 
   switch (origin.choice) {
     case "attribute":
       lines.push(
-        `+1 em ${labels.attributes?.[selections.attribute] || selections.attribute}`,
+        `+1 em ${labels.attributes?.[selections.attribute!] || selections.attribute}`,
       );
       break;
     case "generalPower": {
@@ -662,7 +767,7 @@ export function describeOriginChoices(originId, selections = {}, labels = {}) {
       lines.push(
         ref
           ? `Poder de classe: ${ref.power.name}`
-          : `Poder: ${generalPowers[selections.generalPower]?.name || selections.generalPower}`,
+          : `Poder: ${generalPowers[selections.generalPower!]?.name || selections.generalPower}`,
       );
       break;
     }
@@ -673,7 +778,7 @@ export function describeOriginChoices(originId, selections = {}, labels = {}) {
     }
     case "classFeature":
       lines.push(
-        `Habilidade de ${classes[selections.featureClassId]?.name || "—"}: ${getClassFeatureName(selections.featureClassId, selections.featureId)}${selections.spellId ? ` (${spellName(selections.spellId)})` : ""}`,
+        `Habilidade de ${classes[selections.featureClassId!]?.name || "—"}: ${getClassFeatureName(selections.featureClassId!, selections.featureId!)}${selections.spellId ? ` (${spellName(selections.spellId)})` : ""}`,
       );
       break;
     case "arcaneSpell":
@@ -681,13 +786,13 @@ export function describeOriginChoices(originId, selections = {}, labels = {}) {
       break;
     case "outsider":
       lines.push(
-        `Magia: ${spellName(selections.spellId)} (${labels.attributes?.[selections.attribute] || selections.attribute})`,
+        `Magia: ${spellName(selections.spellId)} (${labels.attributes?.[selections.attribute!] || selections.attribute})`,
         `${OUTSIDER_MODES.find(({ id }) => id === selections.mode)?.name || ""}; ${OUTSIDER_NATURES.find(({ id }) => id === selections.nature)?.name || ""}`,
       );
       break;
     case "skillAttribute":
       lines.push(
-        `Carisma como atributo-chave de ${skills[selections.skill]?.name || "—"}`,
+        `Carisma como atributo-chave de ${skills[selections.skill!]?.name || "—"}`,
       );
       break;
     case "musicPower":
@@ -711,24 +816,32 @@ export function describeOriginChoices(originId, selections = {}, labels = {}) {
   return lines;
 }
 
-const WEAPON_PROFICIENCY_CATEGORY = Object.freeze({
-  simple: "simple-weapons",
-  martial: "martial-weapons",
-  firearms: "firearms",
-});
+const WEAPON_PROFICIENCY_CATEGORY: Readonly<Record<string, string>> =
+  Object.freeze({
+    simple: "simple-weapons",
+    martial: "martial-weapons",
+    firearms: "firearms",
+  });
 
 // Proficiência por categoria (a da classe); armas exóticas só entram por
 // proficiência específica.
-function hasClassWeaponProficiency(weapon, classProficiencies = []) {
+function hasClassWeaponProficiency(
+  weapon: Weapon,
+  classProficiencies: string[] = [],
+) {
   const category = WEAPON_PROFICIENCY_CATEGORY[weapon.proficiency];
 
   return (
     Boolean(category) &&
-    (category === "simple-weapons" || classProficiencies.includes(category))
+    (category === "simple-weapons" || classProficiencies.includes(category!))
   );
 }
 
-const hasEquipped = (equipment = {}, weaponId, shieldId) =>
+const hasEquipped = (
+  equipment: Partial<DraftEquipment> = {},
+  weaponId: string,
+  shieldId?: string,
+) =>
   (equipment.items || []).some(
     ({ type, id }) => type === "weapon" && id === weaponId,
   ) &&
@@ -739,8 +852,17 @@ const hasEquipped = (equipment = {}, weaponId, shieldId) =>
  * pesado) e Andarilho Ubaneri (escudo, se a classe já tinha a proficiência).
  */
 export function getOriginConditionalDefense(
-  originEffects,
-  { equipment = {}, classProficiencies = [] } = {},
+  originEffects: Pick<
+    EffectTotals,
+    "weaponConditionals" | "shieldDefenseIfProficient"
+  > | null,
+  {
+    equipment = {},
+    classProficiencies = [],
+  }: {
+    equipment?: Partial<DraftEquipment>;
+    classProficiencies?: string[];
+  } = {},
 ) {
   if (!originEffects) {
     return 0;
@@ -770,7 +892,7 @@ export function getOriginConditionalDefense(
  * `resistances`: bônus em testes de resistência por alvo.
  */
 export function getOriginDefenseTraits(
-  originEffects,
+  originEffects: EffectTotals | null,
   { wearingHeavyArmor = false } = {},
 ) {
   if (!originEffects) {
@@ -791,8 +913,8 @@ export function getOriginDefenseTraits(
  * (`damage`, `attack`, `threat`) e frases curtas para a ficha.
  */
 export function getOriginWeaponBonuses(
-  originEffects,
-  weapon,
+  originEffects: EffectTotals | null,
+  weapon: Weapon | null | undefined,
   {
     equipment = {},
     classProficiencies = [],
@@ -800,9 +922,19 @@ export function getOriginWeaponBonuses(
     // `collectProficiencies`); quando ausentes, vale só a categoria da classe.
     alreadyProficient = null,
     wearingHeavyArmor = false,
+  }: {
+    equipment?: Partial<DraftEquipment>;
+    classProficiencies?: string[];
+    alreadyProficient?: Proficiencies | null;
+    wearingHeavyArmor?: boolean;
   } = {},
 ) {
-  const result = { damage: 0, attack: 0, threat: 0, lines: [] };
+  const result = {
+    damage: 0,
+    attack: 0,
+    threat: 0,
+    lines: [] as string[],
+  };
 
   if (!originEffects || !weapon) {
     return result;
@@ -816,7 +948,7 @@ export function getOriginWeaponBonuses(
     if (rule.weapons && !rule.weapons.includes(weapon.id)) {
       continue;
     }
-    if (rule.damageTypes && !rule.damageTypes.includes(weapon.damageType)) {
+    if (rule.damageTypes && !rule.damageTypes.includes(weapon.damageType!)) {
       continue;
     }
     if (

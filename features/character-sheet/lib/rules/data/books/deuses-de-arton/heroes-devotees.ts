@@ -5,14 +5,16 @@
 //
 // Ids reservados: raças `duende`, `eiradaan`, `galokk`, `naidora`, `satyr`
 // (sátiro); classe `trainer` (treinador).
-export const heroesRaceDevotees = Object.freeze({
-  duende: ["allihanna", "hyninn", "nimb", "wynna"],
-  eiradaan: ["allihanna", "lena", "thyatis", "wynna"],
-  galokk: ["allihanna", "arsenal", "megalokk"],
-  naidora: ["hyninn", "kallyadranoch", "nimb"],
-  satyr: ["allihanna", "hyninn", "marah", "nimb", "wynna"],
-});
+export const heroesRaceDevotees: Readonly<Record<string, string[]>> =
+  Object.freeze({
+    duende: ["allihanna", "hyninn", "nimb", "wynna"],
+    eiradaan: ["allihanna", "lena", "thyatis", "wynna"],
+    galokk: ["allihanna", "arsenal", "megalokk"],
+    naidora: ["hyninn", "kallyadranoch", "nimb"],
+    satyr: ["allihanna", "hyninn", "marah", "nimb", "wynna"],
+  });
 
-export const heroesClassDevotees = Object.freeze({
-  trainer: ["allihanna", "megalokk", "nimb", "oceano", "tenebra", "wynna"],
-});
+export const heroesClassDevotees: Readonly<Record<string, string[]>> =
+  Object.freeze({
+    trainer: ["allihanna", "megalokk", "nimb", "oceano", "tenebra", "wynna"],
+  });

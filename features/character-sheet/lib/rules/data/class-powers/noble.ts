@@ -1,4 +1,6 @@
-export const noblePowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const noblePowers: ClassPowerEntry[] = [
   {
     id: "privileged-education",
     name: "Educação Privilegiada",

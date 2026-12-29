@@ -1,16 +1,18 @@
-import { entry } from "./helper.js";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { Power } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { entry } from "./helper.ts";
 
 // Poderes de raça (Heróis de Arton, pp. 84–91): poderes gerais que exigem
 // pertencer a uma raça. `races` são ids de raça; `raceChoice` confere uma
 // escolha de raça (elemento, linhagem, sexo).
 const racePower = (
-  id,
-  name,
-  races,
-  extraRequirements,
-  description,
-  sourcePage,
-  extra = {},
+  id: string,
+  name: string,
+  races: string[] | null,
+  extraRequirements: Requirement | Requirement[] | null,
+  description: string,
+  sourcePage: number,
+  extra: Partial<Power> = {},
 ) =>
   entry(
     id,

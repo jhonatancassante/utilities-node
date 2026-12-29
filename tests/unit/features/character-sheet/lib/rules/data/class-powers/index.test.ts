@@ -1,14 +1,14 @@
 import {
   classPowers,
   getClassPowers,
-} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
-const idsOf = (classId) => getClassPowers(classId).map(({ id }) => id);
+const idsOf = (classId: string) => getClassPowers(classId).map(({ id }) => id);
 
-describe("features/character-sheet/lib/rules/data/class-powers/index.js", () => {
+describe("features/character-sheet/lib/rules/data/class-powers/index.ts", () => {
   describe(".getClassPowers()", () => {
     test("Com todas as classes do catálogo", () => {
       for (const classId of Object.keys(classes)) {
@@ -33,8 +33,8 @@ describe("features/character-sheet/lib/rules/data/class-powers/index.js", () => 
     });
 
     test("Com poderes do Livro Base e de Heróis de Arton juntos", () => {
-      expect(classPowers.rogue.some((p) => p.id === "crime-king")).toBe(true);
-      expect(classPowers.rogue.some((p) => p.id === "assassinate")).toBe(true);
+      expect(classPowers.rogue!.some((p) => p.id === "crime-king")).toBe(true);
+      expect(classPowers.rogue!.some((p) => p.id === "assassinate")).toBe(true);
     });
   });
 

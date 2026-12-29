@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Médico de Salistick (Heróis de Arton, pp. 181–183). Texto parafraseado.
-export const salistickPhysician = {
+export const salistickPhysician: DistinctionSource = {
   id: "salistick-physician",
   name: "Médico de Salistick",
   sourcePage: 181,

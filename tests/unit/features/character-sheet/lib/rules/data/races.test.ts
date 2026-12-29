@@ -2,32 +2,34 @@ import {
   getRaceFeatureDetails,
   races,
   resolveRaceVariant,
-} from "@/features/character-sheet/lib/rules/data/races.js";
+  type RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
 
-const featureIds = (raceId, choices) =>
+const featureIds = (raceId: string, choices: RaceSelections) =>
   getRaceFeatureDetails(raceId, choices).map(({ id }) => id);
 
-describe("features/character-sheet/lib/rules/data/races.js", () => {
+describe("features/character-sheet/lib/rules/data/races.ts", () => {
   describe(".resolveRaceVariant()", () => {
-    const golem = (choices) => resolveRaceVariant("golem", choices);
+    const golem = (choices: RaceSelections) =>
+      resolveRaceVariant("golem", choices);
 
     test("Golem sem escolhas é o golem de ferro médio do Livro Base", () => {
       const iron = golem({ chassis: "ferro" });
 
       expect(golem({})).toBe(races.golem);
-      expect(iron.attributeModifiers).toEqual(races.golem.attributeModifiers);
-      expect(iron.traits).toEqual(races.golem.traits);
+      expect(iron!.attributeModifiers).toEqual(races.golem!.attributeModifiers);
+      expect(iron!.traits).toEqual(races.golem!.traits);
     });
 
     test("Golem soma os modificadores do chassi e do tamanho aos da base", () => {
       // Golem base: Força +1 e Carisma –1.
-      expect(golem({ chassis: "carne" }).attributeModifiers).toEqual({
+      expect(golem({ chassis: "carne" })!.attributeModifiers).toEqual({
         strength: 2,
         constitution: 2,
         charisma: -2,
       });
       expect(
-        golem({ chassis: "espelhos", golemSize: "large" }).attributeModifiers,
+        golem({ chassis: "espelhos", golemSize: "large" })!.attributeModifiers,
       ).toEqual({
         strength: 1,
         constitution: -1,
@@ -36,7 +38,7 @@ describe("features/character-sheet/lib/rules/data/races.js", () => {
         dexterity: -1,
       });
       // Só com o tamanho, o chassi continua sendo o de ferro.
-      expect(golem({ golemSize: "small" }).attributeModifiers).toEqual({
+      expect(golem({ golemSize: "small" })!.attributeModifiers).toEqual({
         strength: 2,
         constitution: 1,
         charisma: -1,
@@ -45,28 +47,28 @@ describe("features/character-sheet/lib/rules/data/races.js", () => {
     });
 
     test("Golem troca os traços do chassi e mantém os da raça", () => {
-      const clay = golem({ chassis: "barro", golemSize: "small" }).traits;
-      const bronze = golem({ chassis: "bronze" }).traits;
+      const clay = golem({ chassis: "barro", golemSize: "small" })!.traits;
+      const bronze = golem({ chassis: "bronze" })!.traits;
 
       // Defesa, penalidade e deslocamento reduzido são só do ferro.
-      expect(clay.defenseBonus).toBeUndefined();
-      expect(clay.armorPenalty).toBeUndefined();
-      expect(clay.movement).toBeUndefined();
-      expect(clay.creatureType).toBe(races.golem.traits.creatureType);
-      expect(clay.size).toBe("small");
+      expect(clay!.defenseBonus).toBeUndefined();
+      expect(clay!.armorPenalty).toBeUndefined();
+      expect(clay!.movement).toBeUndefined();
+      expect(clay!.creatureType).toBe(races.golem!.traits!.creatureType);
+      expect(clay!.size).toBe("small");
       // Só o bronze veste a armadura no tempo normal.
-      expect(clay.armorDonningTimeHours).toBe(24);
-      expect(bronze.armorDonningTimeHours).toBeUndefined();
+      expect(clay!.armorDonningTimeHours).toBe(24);
+      expect(bronze!.armorDonningTimeHours).toBeUndefined();
     });
 
     test("Golem só ganha atributos flexíveis com o chassi de bronze", () => {
-      expect(golem({ chassis: "bronze" }).flexibleBonuses.count).toBe(2);
-      expect(golem({ chassis: "pedra" }).flexibleBonuses).toBeUndefined();
+      expect(golem({ chassis: "bronze" })!.flexibleBonuses!.count).toBe(2);
+      expect(golem({ chassis: "pedra" })!.flexibleBonuses).toBeUndefined();
     });
 
     test("Criança fica uma categoria de tamanho menor, até Minúsculo", () => {
-      const childSize = (raceId, choices) =>
-        resolveRaceVariant(raceId, { ...choices, ageSmaller: true }).traits
+      const childSize = (raceId: string, choices?: RaceSelections) =>
+        resolveRaceVariant(raceId, { ...choices, ageSmaller: true })!.traits!
           .size;
 
       expect(childSize("human")).toBe("small");
@@ -84,7 +86,7 @@ describe("features/character-sheet/lib/rules/data/races.js", () => {
     });
 
     test("Raça sem habilidades condicionais devolve todas", () => {
-      expect(featureIds("dwarf", {})).toEqual(races.dwarf.features);
+      expect(featureIds("dwarf", {})).toEqual(races.dwarf!.features);
     });
 
     test("Suraggel sem linhagem, com linhagem e com herança planar", () => {
@@ -109,7 +111,7 @@ describe("features/character-sheet/lib/rules/data/races.js", () => {
     });
 
     test("Golem com chassi e fonte de energia escolhidos", () => {
-      const names = (choices) =>
+      const names = (choices: RaceSelections) =>
         getRaceFeatureDetails("golem", choices).map(({ name }) => name);
 
       expect(names({ chassis: "barro" })).toContain("Chassi de Barro");

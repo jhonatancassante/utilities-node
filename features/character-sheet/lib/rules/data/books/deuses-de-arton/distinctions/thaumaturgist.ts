@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Taumaturgista (pp. 130–132). Texto parafraseado.
-export const thaumaturgist = {
+export const thaumaturgist: DistinctionSource = {
   id: "thaumaturgist",
   name: "Taumaturgista",
   sourcePage: 130,

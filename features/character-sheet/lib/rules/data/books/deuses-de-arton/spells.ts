@@ -1,10 +1,14 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type {
+  Spell,
+  SpellDefinition,
+} from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Magias divinas de Deuses de Arton (pp. 60–65 do livro), com o texto
 // parafraseado. `types` indica as listas em que a magia aparece: "universal"
 // vira uma entrada arcana e uma divina. Os aprimoramentos exclusivos de
 // devotos, raças ou classes trazem a restrição no custo, como no Livro Base.
-const godsOfArtonSpellDefinitions = [
+const godsOfArtonSpellDefinitions: SpellDefinition[] = [
   {
     id: "arma-de-jade",
     name: "Arma de Jade",
@@ -955,7 +959,7 @@ const godsOfArtonSpellDefinitions = [
   },
 ];
 
-export const godsOfArtonSpells = Object.freeze(
+export const godsOfArtonSpells: readonly Spell[] = Object.freeze(
   godsOfArtonSpellDefinitions.flatMap(({ types, ...spell }) =>
     types.map((type) => ({
       source: SOURCE_GODS_OF_ARTON,

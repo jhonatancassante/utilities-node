@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Cavaleiro de Khalmyr (pp. 76–78). Texto parafraseado.
-export const knightOfKhalmyr = {
+export const knightOfKhalmyr: DistinctionSource = {
   id: "knight-of-khalmyr",
   name: "Cavaleiro de Khalmyr",
   sourcePage: 76,

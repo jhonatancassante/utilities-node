@@ -1,4 +1,4 @@
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
 import {
   calculateEquipmentLoad,
   calculateSuperiorItemCrafting,
@@ -6,18 +6,33 @@ import {
   getCompatibleMaterials,
   getSuperiorItemPriceIncrease,
   validateItemImprovements,
-} from "@/features/character-sheet/lib/rules/equipment.js";
-import { collectProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
+} from "@/features/character-sheet/lib/rules/equipment.ts";
+import {
+  collectProficiencies,
+  type Proficiencies,
+} from "@/features/character-sheet/lib/rules/proficiency.ts";
+import type {
+  DraftEquipment,
+  EquipmentEntry,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
 
-const load = (equipment, extra = {}) =>
+const load = (
+  equipment: Partial<DraftEquipment>,
+  extra: Parameters<typeof calculateEquipmentLoad>[0] = {},
+) =>
   calculateEquipmentLoad({
     attributes: { strength: 0, intelligence: 0 },
     equipment: { items: [], ...equipment },
     ...extra,
   });
-const worn = (id) => ({ type: "item", id, quantity: 1, inUse: true });
+const worn = (id: string): EquipmentEntry => ({
+  type: "item",
+  id,
+  quantity: 1,
+  inUse: true,
+});
 
-describe("features/character-sheet/lib/rules/equipment.js", () => {
+describe("features/character-sheet/lib/rules/equipment.ts", () => {
   describe(".getSuperiorItemPriceIncrease()", () => {
     test("Com o número de melhorias", () => {
       expect([0, 1, 4].map(getSuperiorItemPriceIncrease)).toEqual([
@@ -36,7 +51,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
 
   describe(".validateItemImprovements()", () => {
     test("Com melhoria exigida ausente e melhorias incompatíveis", () => {
-      const errors = (improvementIds) =>
+      const errors = (improvementIds: string[]) =>
         validateItemImprovements({ itemCategory: "weapon", improvementIds })
           .errors;
       expect(errors(["pungent"])).toEqual([
@@ -48,7 +63,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com uma entre várias melhorias exigidas", () => {
-      const withImprovements = (...improvementIds) =>
+      const withImprovements = (...improvementIds: string[]) =>
         validateItemImprovements({
           itemCategory: "clothing",
           itemId: "plumed-hat",
@@ -63,7 +78,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com outra melhoria exigida ou categoria de item errada", () => {
-      const errors = (itemCategory, improvementId) =>
+      const errors = (itemCategory: string, improvementId: string) =>
         validateItemImprovements({
           itemCategory,
           improvementIds: [improvementId],
@@ -78,7 +93,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com melhoria repetida, inexistente ou acima do limite", () => {
-      const errors = (improvementIds) =>
+      const errors = (improvementIds: string[]) =>
         validateItemImprovements({ itemCategory: "weapon", improvementIds })
           .errors;
       expect(errors(["cruel", "cruel"])).toEqual([
@@ -109,7 +124,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com Mira Telescópica em arma de disparo, de arremesso e funda", () => {
-      const isValid = (itemId) =>
+      const isValid = (itemId: string) =>
         validateItemImprovements({
           itemCategory: "weapon",
           itemId,
@@ -123,7 +138,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com material sem a melhoria Material Especial e vice-versa", () => {
-      const errors = (improvementIds, materialId) =>
+      const errors = (improvementIds: string[], materialId?: string) =>
         validateItemImprovements({
           itemCategory: "weapon",
           itemId: "longsword",
@@ -140,7 +155,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com material restrito a certas armas e escudos", () => {
-      const isValid = (itemCategory, itemId) =>
+      const isValid = (itemCategory: string, itemId: string) =>
         validateItemImprovements({
           itemCategory,
           itemId,
@@ -159,13 +174,14 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     test("Com preço-base inválido", () => {
       for (const basePrice of [Number.NaN, -1]) {
         expect(() =>
+          // @ts-expect-error a categoria não importa aqui
           calculateSuperiorItemPrice({ basePrice, improvementCount: 1 }),
         ).toThrow("O preço-base do item deve ser um número não negativo.");
       }
     });
 
     test("Com material inexistente ou de outra categoria", () => {
-      const price = (materialId, itemCategory) => () =>
+      const price = (materialId: string, itemCategory: string) => () =>
         calculateSuperiorItemPrice({
           basePrice: 10,
           improvementCount: 1,
@@ -184,6 +200,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
   describe(".calculateSuperiorItemCrafting()", () => {
     test("Com preço, custo de fabricação e CD", () => {
       expect(
+        // @ts-expect-error sem material, a categoria não importa
         calculateSuperiorItemCrafting({
           basePrice: 500,
           improvementCount: 2,
@@ -198,6 +215,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
           calculateSuperiorItemCrafting({
             basePrice: 500,
             improvementCount: 2,
+            // @ts-expect-error CD ausente de propósito
             baseDifficultyClass,
           }),
         ).toThrow("A CD-base de fabricação deve ser 15 ou 20.");
@@ -219,7 +237,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
 
   describe(".getCompatibleMaterials()", () => {
     test("Com arma compatível e incompatível", () => {
-      const ids = (itemId) =>
+      const ids = (itemId: string) =>
         getCompatibleMaterials({ itemCategory: "weapon", itemId }).map(
           ({ id }) => id,
         );
@@ -231,7 +249,9 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
 
   describe(".calculateEquipmentLoad()", () => {
     test("Com capacidade extra e com Destreza no lugar da Força", () => {
-      const capacity = (options) =>
+      const capacity = (
+        options: Parameters<typeof calculateEquipmentLoad>[0],
+      ) =>
         calculateEquipmentLoad({
           attributes: { strength: 1, dexterity: 3 },
           ...options,
@@ -241,7 +261,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
       expect(capacity({ loadAttribute: "dexterity" })).toBe(capacity({}) + 4);
     });
 
-    const equipped = {
+    const equipped: Partial<DraftEquipment> = {
       armorId: "scale-mail",
       shieldId: "light-shield",
       items: [
@@ -249,7 +269,8 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
         { type: "weapon", id: "dagger", quantity: 1 },
       ],
     };
-    const loadWith = (proficiencies) => load(equipped, { proficiencies });
+    const loadWith = (proficiencies: Proficiencies | null) =>
+      load(equipped, { proficiencies });
 
     test("Sem proficiência com a armadura, o escudo e a arma", () => {
       const result = loadWith(collectProficiencies({ base: [] }));
@@ -333,7 +354,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com sobrecarga e acima do limite máximo", () => {
-      const items = Array.from({ length: 8 }, () => ({
+      const items = Array.from({ length: 8 }, (): EquipmentEntry => ({
         type: "weapon",
         id: "greatsword",
         quantity: 1,
@@ -367,7 +388,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com item ou quantidade inválidos", () => {
-      const errors = (id, quantity) =>
+      const errors = (id: string, quantity: number) =>
         load({ items: [{ type: "weapon", id, quantity }] }).errors;
       const message = "O inventário contém um item ou quantidade inválida.";
       expect(errors("missing-item", 1)).toEqual([message]);
@@ -488,7 +509,9 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com itens de meio espaço e Inventário Organizado", () => {
-      const items = [{ type: "item", id: "acid", quantity: 4 }];
+      const items: EquipmentEntry[] = [
+        { type: "item", id: "acid", quantity: 4 },
+      ];
       expect(load({ items }).carriedSpaces).toBe(2);
       expect(
         load({ items }, { generalPowerIds: ["inventario-organizado"] })
@@ -497,7 +520,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com armas de mitral e mínimo de 1 espaço", () => {
-      const spaces = (id) =>
+      const spaces = (id: string) =>
         load({
           items: [{ type: "weapon", id, quantity: 1, materialId: "mithral" }],
         }).carriedSpaces;
@@ -652,7 +675,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com arma defensora empunhada e guardada", () => {
-      const defense = (inUse) =>
+      const defense = (inUse: boolean) =>
         load({
           items: [
             {
@@ -705,7 +728,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
       });
       const shield = armors.find(({ id }) => id === "heavy-shield");
 
-      expect(result.skillPenalties.stealth).toBe(-shield.armorPenalty);
+      expect(result.skillPenalties.stealth).toBe(-shield!.armorPenalty);
     });
 
     test("Com itens de Defesa que não se acumulam", () => {
@@ -758,7 +781,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com Robe do Arquimago conforme o círculo arcano", () => {
-      const robe = (arcaneCircle) =>
+      const robe = (arcaneCircle: number) =>
         load({ items: [worn("robe-do-arquimago")] }, { arcaneCircle });
       expect(robe(3).itemDefenseBonus).toBe(8);
       expect(robe(3).armorSavingThrowBonuses.fortitude).toBe(4);
@@ -775,7 +798,7 @@ describe("features/character-sheet/lib/rules/equipment.js", () => {
     });
 
     test("Com arma mágica que dá Defesa, resistência e redução de dano", () => {
-      const wield = (id) =>
+      const wield = (id: string) =>
         load({ items: [{ type: "weapon", id, quantity: 1, inUse: true }] });
       expect(wield("cajado-do-poder").itemDefenseBonus).toBe(2);
       expect(wield("espada-sortuda").armorSavingThrowBonuses.will).toBe(2);

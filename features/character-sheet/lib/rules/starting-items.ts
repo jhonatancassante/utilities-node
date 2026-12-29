@@ -1,12 +1,32 @@
-import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import type { EquipmentEntry } from "./creation-draft.ts";
+import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   findCatalogItem,
   getWeaponOptions,
-} from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+} from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 
 export const startingCommonItems = ["backpack", "bedroll", "traveler-clothes"];
+
+// O que o jogador preenche para cada item inicial da origem, pelo índice.
+export type OriginItemChoice = {
+  selection?: string;
+  weaponId?: string;
+  item?: string;
+  value?: string | number;
+  items?: { item?: string; value?: string | number }[];
+  skillId?: string;
+};
+
+type InventoryEntryInput = {
+  label: string;
+  quantity?: number;
+  originId?: string;
+  entryIndex?: number | string;
+  weaponId?: string;
+  metadata?: Partial<EquipmentEntry>;
+};
 
 export function createInventoryEntry({
   label,
@@ -15,7 +35,7 @@ export function createInventoryEntry({
   entryIndex,
   weaponId,
   metadata = {},
-}) {
+}: InventoryEntryInput): EquipmentEntry {
   const weaponOptions = getWeaponOptions(label);
   const selectedWeapon =
     weaponOptions.find(({ id }) => id === weaponId) || weaponOptions[0];
@@ -60,7 +80,10 @@ export function createInventoryEntry({
   };
 }
 
-export function getOriginStartingItems(originId, choices) {
+export function getOriginStartingItems(
+  originId: string,
+  choices: Record<number, OriginItemChoice | undefined>,
+): EquipmentEntry[] {
   const entries = originStartingEquipment[originId] || [];
 
   return entries.flatMap((entry, index) => {
@@ -82,7 +105,7 @@ export function getOriginStartingItems(originId, choices) {
       const selection = choices[index]?.selection || entry.chooseOne[0];
       return [
         createInventoryEntry({
-          label: selection,
+          label: selection as string,
           originId,
           entryIndex: index,
           weaponId: choices[index]?.weaponId,
@@ -99,7 +122,7 @@ export function getOriginStartingItems(originId, choices) {
         value === "" ||
         !Number.isFinite(Number(value)) ||
         Number(value) < 0 ||
-        Number(value) > entry.maximumValue
+        Number(value) > entry.maximumValue!
       ) {
         return [];
       }
@@ -132,13 +155,13 @@ export function getOriginStartingItems(originId, choices) {
       if (
         selectedItems.length === 0 ||
         hasInvalidItem ||
-        totalValue > entry.maximumTotalValue
+        totalValue > entry.maximumTotalValue!
       ) {
         return [];
       }
       return selectedItems.map((selected, selectedIndex) =>
         createInventoryEntry({
-          label: selected.item.trim(),
+          label: selected.item!.trim(),
           quantity: 1,
           originId,
           entryIndex: index + "-" + selectedIndex,
@@ -182,7 +205,7 @@ export function getOriginStartingItems(originId, choices) {
             weaponOptions.length
               ? "Estatísticas de " +
                 (weapons.find(({ id }) => id === choices[index]?.weaponId)
-                  ?.name || weaponOptions[0].name) +
+                  ?.name || weaponOptions[0]!.name) +
                 "."
               : "",
           ]

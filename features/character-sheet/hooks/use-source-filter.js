@@ -3,7 +3,7 @@ import { useCallback, useMemo } from "react";
 import {
   SOURCE_BASE_BOOK,
   allSourceIds,
-} from "@/features/character-sheet/lib/rules/data/sources.js";
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
 import useStoredValue from "@/hooks/use-stored-value.ts";
 
 // Livros que o usuário desligou nas listas de escolha deste navegador. Guarda

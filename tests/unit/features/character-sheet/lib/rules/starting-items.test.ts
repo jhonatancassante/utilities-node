@@ -1,9 +1,9 @@
 import {
   createInventoryEntry,
   getOriginStartingItems,
-} from "@/features/character-sheet/lib/rules/starting-items.js";
+} from "@/features/character-sheet/lib/rules/starting-items.ts";
 
-describe("features/character-sheet/lib/rules/starting-items.js", () => {
+describe("features/character-sheet/lib/rules/starting-items.ts", () => {
   describe(".createInventoryEntry()", () => {
     test("Com arma, usando a primeira opção por padrão", () => {
       const entry = createInventoryEntry({ label: "Uma arma simples" });
@@ -91,9 +91,9 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
       const [chosen] = getOriginStartingItems("criminal", {
         0: { selection: "Gazua" },
       });
-      expect(first.id).toBe("disguise-kit");
+      expect(first!.id).toBe("disguise-kit");
       expect(chosen).toMatchObject({ type: "item" });
-      expect(chosen.id).not.toBe(first.id);
+      expect(chosen!.id).not.toBe(first!.id);
     });
 
     test("Com item que depende de uma perícia escolhida", () => {
@@ -103,8 +103,8 @@ describe("features/character-sheet/lib/rules/starting-items.js", () => {
         0: { skillId: "mysticism" },
       });
 
-      expect(item.selectedSkill).toBe("mysticism");
-      expect(item.description).toContain("Benefício aplicado a Misticismo.");
+      expect(item!.selectedSkill).toBe("mysticism");
+      expect(item!.description).toContain("Benefício aplicado a Misticismo.");
     });
 
     test("Com item livre dentro e acima do valor máximo", () => {

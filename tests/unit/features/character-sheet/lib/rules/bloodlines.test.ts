@@ -3,14 +3,16 @@ import {
   getBloodlineSpellAccess,
   getBloodlineTier,
   resolveSorcererBloodline,
-} from "@/features/character-sheet/lib/rules/bloodlines.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+  type BloodlineTier,
+} from "@/features/character-sheet/lib/rules/bloodlines.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
 const deityId = "khalmyr";
-const [powerId] = deities[deityId].grantedPowers;
-const divineSpell = (circle) =>
-  spells.find((spell) => spell.type === "divine" && spell.circle === circle).id;
+const [powerId] = deities[deityId]!.grantedPowers;
+const divineSpell = (circle: number) =>
+  spells.find((spell) => spell.type === "divine" && spell.circle === circle)!
+    .id;
 const classChoices = {
   arcanist: {
     magicPath: "sorcerer",
@@ -19,7 +21,7 @@ const classChoices = {
   },
 };
 
-describe("features/character-sheet/lib/rules/bloodlines.js", () => {
+describe("features/character-sheet/lib/rules/bloodlines.ts", () => {
   describe(".getBloodlineTier()", () => {
     test("Com os poderes de herança escolhidos", () => {
       expect(getBloodlineTier([])).toBe("basic");
@@ -32,7 +34,7 @@ describe("features/character-sheet/lib/rules/bloodlines.js", () => {
 
   describe(".getBloodlineSpellAccess()", () => {
     test("Com linhagem abençoada em cada patamar", () => {
-      const access = (tier) =>
+      const access = (tier: BloodlineTier) =>
         getBloodlineSpellAccess(classChoices, tier).allowedSpellIds;
       expect(access("basic")).toContain(divineSpell(1));
       expect(access("basic")).not.toContain(divineSpell(3));
@@ -42,7 +44,7 @@ describe("features/character-sheet/lib/rules/bloodlines.js", () => {
     });
 
     test("Com linhagem feérica e sem linhagem que ensina magia", () => {
-      const access = (bloodlineId) =>
+      const access = (bloodlineId: string) =>
         getBloodlineSpellAccess({
           arcanist: { bloodlineId, bloodlineChoices: { spellId: "alarme" } },
         });
@@ -71,12 +73,16 @@ describe("features/character-sheet/lib/rules/bloodlines.js", () => {
         errors: ["Escolha uma linhagem sobrenatural válida."],
       });
       expect(
-        resolveSorcererBloodline({ bloodlineId: "draconic", tier: "nada" }),
+        resolveSorcererBloodline({
+          bloodlineId: "draconic",
+          // @ts-expect-error patamar que não existe
+          tier: "nada",
+        }),
       ).toEqual({ valid: false, errors: ["Patamar de linhagem inválido."] });
     });
 
     test("Com herança aprimorada ou superior sem nível suficiente", () => {
-      const errors = (tier, classLevel) =>
+      const errors = (tier: BloodlineTier, classLevel: number) =>
         resolveSorcererBloodline({
           bloodlineId: "draconic",
           tier,
@@ -125,7 +131,7 @@ describe("features/character-sheet/lib/rules/bloodlines.js", () => {
       expect(
         resolveSorcererBloodline({
           bloodlineId: "fey",
-          characterChoices: { spellId: spell.id },
+          characterChoices: { spellId: spell!.id },
         }).valid,
       ).toBe(true);
     });
@@ -150,7 +156,7 @@ describe("features/character-sheet/lib/rules/bloodlines.js", () => {
     });
 
     test("Com menos magias que poderes da Tormenta na herança rubra", () => {
-      const resolve = (spellIds) =>
+      const resolve = (spellIds: string[]) =>
         resolveSorcererBloodline({
           bloodlineId: "red",
           tier: "improved",
@@ -199,7 +205,10 @@ describe("features/character-sheet/lib/rules/bloodlines.js", () => {
     });
 
     test("Com magias da herança superior limitadas pela Sabedoria", () => {
-      const isValid = (superiorSpellIds, wisdom) =>
+      const isValid = (
+        superiorSpellIds: Record<string, string>,
+        wisdom: number,
+      ) =>
         resolveSorcererBloodline({
           bloodlineId: "blessed",
           tier: "superior",

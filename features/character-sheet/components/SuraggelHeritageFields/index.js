@@ -1,12 +1,12 @@
 import SelectField from "@/components/SelectField";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
-import { skillOptions } from "@/features/character-sheet/lib/creation-view.js";
-import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
-import { suraggelHeritagesById } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.js";
+import { skillOptions } from "@/features/character-sheet/lib/creation-view.ts";
+import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.ts";
+import { suraggelHeritagesById } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.ts";
 import {
   SURAGGEL_ARCANE_FIRST_CIRCLE_SPELLS,
   SURAGGEL_EXOTIC_WEAPONS,
-} from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
+} from "@/features/character-sheet/lib/rules/suraggel-heritage.ts";
 
 import {
   SheetFieldGrid,

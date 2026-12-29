@@ -1,10 +1,10 @@
 import {
   PARTNER_LEVELS,
   partnerList,
-} from "@/features/character-sheet/lib/rules/data/partners.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+} from "@/features/character-sheet/lib/rules/data/partners.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
-describe("features/character-sheet/lib/rules/data/partners.js", () => {
+describe("features/character-sheet/lib/rules/data/partners.ts", () => {
   describe("partnerList", () => {
     test("Ids são únicos e os três níveis de poder existem", () => {
       expect(new Set(partnerList.map((p) => p.id)).size).toBe(

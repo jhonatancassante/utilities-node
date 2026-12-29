@@ -1,9 +1,13 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { godsOfArtonItemEffects } from "./item-effects.js";
+import type {
+  EquipmentItem,
+  ItemRow,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { godsOfArtonItemEffects } from "./item-effects.ts";
 
 // Equipamentos religiosos (Tabela 1-3, pp. 48–54 do livro).
 // [id, nome, categoria, preço, espaços, página]
-const godsOfArtonItemRows = [
+const godsOfArtonItemRows: ItemRow[] = [
   // Equipamento de aventura
   [
     "concentrated-holy-water",
@@ -139,7 +143,7 @@ const godsOfArtonItemRows = [
   ["sacrament", "Sacramento", "service", 50, null, 54],
 ];
 
-export const godsOfArtonItems = Object.freeze(
+export const godsOfArtonItems: readonly EquipmentItem[] = Object.freeze(
   godsOfArtonItemRows.map(
     ([id, name, category, price, spaces, sourcePage]) => ({
       id,

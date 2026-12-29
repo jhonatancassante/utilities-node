@@ -1,6 +1,8 @@
+import type { SpellCircle } from "./index.ts";
+
 // Magias do 4º círculo: nomes por escola (arcanas e divinas) e detalhes por id.
 
-export const circle4Spells = {
+export const circle4Spells: SpellCircle = {
   arcane: [
     ["abjuration", ["Campo Antimagia", "Libertação"]],
     ["divination", ["Sonho", "Visão da Verdade"]],

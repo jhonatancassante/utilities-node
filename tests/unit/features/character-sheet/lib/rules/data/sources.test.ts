@@ -1,4 +1,4 @@
-import * as catalogs from "@/features/character-sheet/lib/rules/data/index.js";
+import * as catalogs from "@/features/character-sheet/lib/rules/data/index.ts";
 import {
   SOURCE_BASE_BOOK,
   SOURCE_THREATS_OF_ARTON,
@@ -6,7 +6,8 @@ import {
   filterBySource,
   getSourceName,
   isSourceEnabled,
-} from "@/features/character-sheet/lib/rules/data/sources.js";
+  type SourceId,
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 const entries = [
   { id: "a", source: SOURCE_BASE_BOOK },
@@ -14,7 +15,7 @@ const entries = [
   { id: "c" },
 ];
 
-describe("features/character-sheet/lib/rules/data/sources.js", () => {
+describe("features/character-sheet/lib/rules/data/sources.ts", () => {
   describe("bookSources", () => {
     test("Todas as entradas dos catálogos têm uma fonte conhecida", () => {
       const {
@@ -49,7 +50,9 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
         tormentaPowers,
         weapons,
       ]
-        .flatMap((catalog) => Object.values(catalog))
+        .flatMap((catalog): { id: string; source: SourceId }[] =>
+          Object.values(catalog),
+        )
         .filter(({ source }) => !bookSources[source]);
       expect(broken.map(({ id }) => id)).toEqual([]);
     });
@@ -58,6 +61,7 @@ describe("features/character-sheet/lib/rules/data/sources.js", () => {
   describe(".getSourceName()", () => {
     test("Com fonte desconhecida", () => {
       expect(getSourceName("outra")).toBe("");
+      // @ts-expect-error item sem fonte
       expect(getSourceName(undefined)).toBe("");
     });
   });

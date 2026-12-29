@@ -1,13 +1,13 @@
 import SelectField from "@/components/SelectField";
-import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
-import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.ts";
+import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import {
   spellsByName as spells,
   toSpellChoiceOptions,
-} from "@/features/character-sheet/lib/spell-options.js";
+} from "@/features/character-sheet/lib/spell-options.ts";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import { ClassChoiceFields } from "@/features/character-sheet/components/ProgressionNote";

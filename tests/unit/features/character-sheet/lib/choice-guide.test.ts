@@ -3,23 +3,24 @@ import {
   getDeityGuide,
   getOriginGuide,
   getRaceGuide,
-} from "@/features/character-sheet/lib/choice-guide.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { racesWithFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
+  type ChoiceGuide,
+} from "@/features/character-sheet/lib/choice-guide.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { racesWithFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.ts";
 
 const raceIds = Object.keys(racesWithFeatureDetails);
 const classIds = Object.keys(classes);
 const originIds = origins.map(({ id }) => id);
 const deityIds = Object.keys(deities);
 
-const factsOf = (guide) => Object.fromEntries(guide.facts);
-const groupOf = (guide, label) =>
-  guide.groups.find((group) => group.label === label).entries;
+const factsOf = (guide: ChoiceGuide) => Object.fromEntries(guide.facts);
+const groupOf = (guide: ChoiceGuide, label: string) =>
+  guide.groups.find((group) => group.label === label)!.entries;
 
 // Todo o texto da opção existe: nenhum id cru, `undefined` ou campo vazio.
-function expectComplete(guide) {
+function expectComplete(guide: ChoiceGuide) {
   expect(guide.facts.length).toBeGreaterThan(0);
   expect(JSON.stringify(guide)).not.toMatch(/undefined|null|NaN/);
 
@@ -31,7 +32,7 @@ function expectComplete(guide) {
   }
 }
 
-describe("features/character-sheet/lib/choice-guide.js", () => {
+describe("features/character-sheet/lib/choice-guide.ts", () => {
   describe(".getRaceGuide()", () => {
     test.each(raceIds)("Com a raça %s", (id) => {
       const guide = getRaceGuide(id);
@@ -59,7 +60,8 @@ describe("features/character-sheet/lib/choice-guide.js", () => {
 
     test("Com habilidade que é só desvantagem", () => {
       const guide = getRaceGuide("minotaur");
-      const names = (label) => groupOf(guide, label).map(({ name }) => name);
+      const names = (label: string) =>
+        groupOf(guide, label).map(({ name }) => name);
 
       expect(names("Desvantagens")).toContain("Medo de Altura");
       expect(names("Habilidades e vantagens")).not.toContain("Medo de Altura");
@@ -105,7 +107,7 @@ describe("features/character-sheet/lib/choice-guide.js", () => {
     });
 
     test("Com classe variante que não usa as proficiências da básica", () => {
-      const proficienciesOf = (id) =>
+      const proficienciesOf = (id: string) =>
         factsOf(getClassGuide(id))["Proficiências"];
 
       expect(proficienciesOf("stone-axe")).toBe(
@@ -151,7 +153,7 @@ describe("features/character-sheet/lib/choice-guide.js", () => {
         Itens:
           "Ferramenta agrícola (mesmas estatísticas de uma lança); Presente de despedida da sua família (T$ 100)",
       });
-      expect(groupOf(guide, "Benefício")[0].description).toMatch(/1d6/);
+      expect(groupOf(guide, "Benefício")[0]!.description).toMatch(/1d6/);
     });
   });
 
@@ -167,7 +169,7 @@ describe("features/character-sheet/lib/choice-guide.js", () => {
     });
 
     test("Com devotos de suplementos e linhagem", () => {
-      const devoteesOf = (id) =>
+      const devoteesOf = (id: string) =>
         Object.fromEntries(
           groupOf(getDeityGuide(id), "Devotos, símbolo e outros nomes").map(
             ({ name, description }) => [name, description],

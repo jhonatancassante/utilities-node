@@ -1,10 +1,11 @@
-import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
+import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.ts";
 import {
   getGrantedSpellDifficulty,
   getGrantedSpells,
-} from "@/features/character-sheet/lib/rules/granted-spells.js";
+} from "@/features/character-sheet/lib/rules/granted-spells.ts";
+import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
 
-describe("features/character-sheet/lib/rules/granted-spells.js", () => {
+describe("features/character-sheet/lib/rules/granted-spells.ts", () => {
   describe(".getGrantedSpells()", () => {
     test("Com magias fixas de cada origem", () => {
       for (const origin of specialOrigins.filter((o) => o.grantedSpells)) {
@@ -38,7 +39,7 @@ describe("features/character-sheet/lib/rules/granted-spells.js", () => {
         getGrantedSpells({
           originId: "tamalu",
           originSelections: { tattoo: "spell", spellId: "escudo-da-fe" },
-        })[0].attribute,
+        })[0]!.attribute,
       ).toBe("wisdom");
       expect(
         getGrantedSpells({
@@ -49,7 +50,7 @@ describe("features/character-sheet/lib/rules/granted-spells.js", () => {
     });
 
     test("Com habilidade Magias copiada pelo Duplo Feérico", () => {
-      const copy = (featureClassId, featureId) =>
+      const copy = (featureClassId: string, featureId: string) =>
         getGrantedSpells({
           originId: "duplo-faerico",
           originSelections: { featureClassId, featureId, spellId: "alarme" },
@@ -69,7 +70,7 @@ describe("features/character-sheet/lib/rules/granted-spells.js", () => {
     });
 
     test("Com nível mínimo na classe variante", () => {
-      const ids = (athlete) =>
+      const ids = (athlete: number) =>
         getGrantedSpells({ classLevels: { athlete } }).map(
           ({ spellId }) => spellId,
         );
@@ -131,7 +132,7 @@ describe("features/character-sheet/lib/rules/granted-spells.js", () => {
     });
 
     test("Suraggel troca a magia da linhagem pela da herança planar", () => {
-      const granted = (raceChoices) =>
+      const granted = (raceChoices: RaceSelections) =>
         getGrantedSpells({
           raceId: "suraggel",
           raceChoices: { lineage: "aggelus", ...raceChoices },

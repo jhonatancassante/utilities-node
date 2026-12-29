@@ -8,15 +8,33 @@ import {
   snapshotToState,
   validateSnapshot,
   MAX_FILE_BYTES,
-} from "@/features/character-sheet/lib/character-file.js";
+  type CharacterState,
+  type CharacterSnapshot,
+  type ImportedSnapshot,
+} from "@/features/character-sheet/lib/character-file.ts";
 import {
   draftReducer,
   initialDraft,
-} from "@/features/character-sheet/lib/rules/creation-draft.js";
-import { distinctions } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
-import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
+  type CharacterDraft,
+  type EquipmentEntry,
+  type OriginSelections,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import { distinctions } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
+import type { ClassChoicesById } from "@/features/character-sheet/lib/rules/progression.ts";
+import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
 
-function makeState() {
+// Snapshot frouxo: os casos abaixo o estragam de propósito.
+type LooseSnapshot = {
+  draft: Record<string, unknown> & { equipment: { items: { id: string }[] } };
+  progression: { levels: { power?: { type: string; id: string } }[] };
+};
+
+type OldSnapshot = Pick<ImportedSnapshot, "money" | "progression"> & {
+  draft: Partial<CharacterDraft>;
+};
+
+function makeState(): CharacterState {
   let draft = draftReducer(initialDraft, {
     type: "set",
     key: "name",
@@ -49,14 +67,18 @@ function makeState() {
           power: { type: "general", id: "acuidade-com-arma" },
         },
       ],
-      classChoices: { magicPath: "mage" },
+      // Fora do formato (o caminho fica por classe): o arquivo só o repassa.
+      classChoices: { magicPath: "mage" } as unknown as ClassChoicesById,
     },
     initialMoneyState: { level: 2, value: 500 },
     originMoneyBonus: 10,
   };
 }
 
-function makeRegionalState(originId, selections = {}) {
+function makeRegionalState(
+  originId: string,
+  selections: OriginSelections = {},
+) {
   let draft = draftReducer(initialDraft, { type: "changeOrigin", originId });
   draft = draftReducer(draft, {
     type: "setRegionalOriginSelection",
@@ -72,7 +94,7 @@ function makeRegionalState(originId, selections = {}) {
   };
 }
 
-describe("features/character-sheet/lib/character-file.js", () => {
+describe("features/character-sheet/lib/character-file.ts", () => {
   describe(".buildCharacterSnapshot()", () => {
     test("Com uma ficha de 2º nível, traz formato, versão, fontes e resumo", () => {
       const snapshot = buildCharacterSnapshot(makeState());
@@ -124,13 +146,13 @@ describe("features/character-sheet/lib/character-file.js", () => {
       });
 
       expect(sources.map(({ id }) => id)).toContain(
-        distinctions["black-hat"].source,
+        distinctions["black-hat"]!.source,
       );
     });
 
     test("Com chassi de Ameaças de Arton em um golem", () => {
       const base = { ...initialDraft, raceId: "golem" };
-      const sources = (raceSelections) =>
+      const sources = (raceSelections: RaceSelections) =>
         buildCharacterSnapshot({
           draft: { ...base, raceSelections },
         }).sources.map(({ id }) => id);
@@ -160,7 +182,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       expect(result.errors).toEqual([]);
       expect(result.ok).toBe(true);
 
-      const restored = snapshotToState(result.snapshot);
+      const restored = snapshotToState(result.snapshot!);
       expect(restored.draft).toEqual({ ...initialDraft, ...state.draft });
       expect(restored.progression).toEqual(state.progression);
       expect(restored.initialMoneyState).toEqual(state.initialMoneyState);
@@ -193,7 +215,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       const result = parseCharacterFile(serializeCharacter(state));
 
       expect(result.errors).toEqual([]);
-      expect(result.snapshot.draft.equipment.armorEnchantmentIds).toEqual([
+      expect(result.snapshot!.draft.equipment.armorEnchantmentIds).toEqual([
         "defensor",
         "protetor",
       ]);
@@ -222,7 +244,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       state.progression = {
         ...state.progression,
         levels: [
-          state.progression.levels[0],
+          state.progression.levels[0]!,
           {
             classId: "arcanist",
             power: { type: "gift", id: "dadiva-defesa-divina" },
@@ -232,12 +254,12 @@ describe("features/character-sheet/lib/character-file.js", () => {
       const result = parseCharacterFile(serializeCharacter(state));
 
       expect(result.errors).toEqual([]);
-      expect(result.snapshot.sources.map(({ id }) => id)).toContain(
-        "deuses-de-arton",
-      );
-      expect(snapshotToState(result.snapshot).draft.divineStatus).toBe(2);
       expect(
-        snapshotToState(result.snapshot).progression.levels[1].power,
+        (result.snapshot as CharacterSnapshot).sources.map(({ id }) => id),
+      ).toContain("deuses-de-arton");
+      expect(snapshotToState(result.snapshot!).draft.divineStatus).toBe(2);
+      expect(
+        snapshotToState(result.snapshot!).progression.levels[1]!.power,
       ).toEqual({ type: "gift", id: "dadiva-defesa-divina" });
     });
 
@@ -253,10 +275,10 @@ describe("features/character-sheet/lib/character-file.js", () => {
       const result = parseCharacterFile(serializeCharacter(state));
 
       expect(result.errors).toEqual([]);
-      expect(snapshotToState(result.snapshot).draft.partners).toHaveLength(2);
-      expect(result.snapshot.sources.map(({ id }) => id)).toContain(
-        "ameacas-de-arton",
-      );
+      expect(snapshotToState(result.snapshot!).draft.partners).toHaveLength(2);
+      expect(
+        (result.snapshot as CharacterSnapshot).sources.map(({ id }) => id),
+      ).toContain("ameacas-de-arton");
     });
 
     test("Com origem regional e suas escolhas extras", () => {
@@ -265,7 +287,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       });
       const text = serializeCharacter(state);
       const result = parseCharacterFile(text);
-      const restored = snapshotToState(result.snapshot);
+      const restored = snapshotToState(result.snapshot!);
 
       expect(result.errors).toEqual([]);
       expect(restored.draft.originId).toBe("cosmopolita");
@@ -325,7 +347,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
     });
 
     test("Com regras opcionais de idade e raça aberta, recusa ids desconhecidos", () => {
-      const parse = (overrides) =>
+      const parse = (overrides: Partial<CharacterDraft>) =>
         parseCharacterFile(
           serializeCharacter({
             draft: {
@@ -353,7 +375,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
 
   describe(".validateSnapshot()", () => {
     test("Com origem vazia, aceita só raça ou idade sem origem", () => {
-      const isValid = (overrides) => {
+      const isValid = (overrides: Partial<CharacterDraft>) => {
         const state = makeState();
         return validateSnapshot(
           buildCharacterSnapshot({
@@ -389,7 +411,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
 
     test("Com versão mais nova, ausente e inválida", () => {
       const base = buildCharacterSnapshot(makeState());
-      const errorsOf = (schemaVersion) =>
+      const errorsOf = (schemaVersion: number | undefined) =>
         validateSnapshot({ ...base, schemaVersion }).errors;
 
       expect(errorsOf(SCHEMA_VERSION + 1)).toEqual([
@@ -401,7 +423,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       expect(errorsOf(0)).toEqual(["Versão de formato desconhecida: 0."]);
     });
 
-    test.each([
+    test.each<[string, (s: LooseSnapshot) => unknown, string]>([
       [
         "raça inexistente",
         (s) => (s.draft.raceId = "xxx"),
@@ -419,17 +441,17 @@ describe("features/character-sheet/lib/character-file.js", () => {
       ],
       [
         "poder de nível inexistente",
-        (s) => (s.progression.levels[1].power.id = "xxx"),
+        (s) => (s.progression.levels[1]!.power!.id = "xxx"),
         'Nível 2: poder desconhecido: "xxx".',
       ],
       [
         "poder de outra categoria no nível",
-        (s) => (s.progression.levels[1].power.type = "tormenta"),
+        (s) => (s.progression.levels[1]!.power!.type = "tormenta"),
         'Nível 2: poder desconhecido: "acuidade-com-arma".',
       ],
       [
         "item inexistente",
-        (s) => (s.draft.equipment.items[0].id = "xxx"),
+        (s) => (s.draft.equipment.items[0]!.id = "xxx"),
         'Item desconhecido: "xxx".',
       ],
       [
@@ -464,7 +486,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       ],
     ])("Com %s", (_, mutate, error) => {
       const snapshot = buildCharacterSnapshot(makeState());
-      mutate(snapshot);
+      mutate(snapshot as unknown as LooseSnapshot);
 
       expect(validateSnapshot(snapshot)).toEqual({
         ok: false,
@@ -477,7 +499,7 @@ describe("features/character-sheet/lib/character-file.js", () => {
       base.draft.equipment.items = [
         { type: "xxx", id: "a", quantity: 1 },
         { type: "xxx", id: "b", quantity: 1 },
-      ];
+      ] as unknown as EquipmentEntry[];
       const { errors } = validateSnapshot(base);
       expect(errors).toEqual(['Tipo de item desconhecido: "xxx".']);
     });
@@ -485,12 +507,13 @@ describe("features/character-sheet/lib/character-file.js", () => {
 
   describe(".snapshotToState()", () => {
     test("Com um arquivo antigo, sem dinheiro nem campos novos", () => {
-      const snapshot = buildCharacterSnapshot(makeState());
+      // Arquivo antigo: campos hoje obrigatórios podem faltar.
+      const snapshot: OldSnapshot = buildCharacterSnapshot(makeState());
       delete snapshot.money;
       delete snapshot.progression.classChoices;
       delete snapshot.draft.ageBracket;
 
-      expect(snapshotToState(snapshot)).toMatchObject({
+      expect(snapshotToState(snapshot as ImportedSnapshot)).toMatchObject({
         draft: { name: "Jhow", ageBracket: "young" },
         progression: { classChoices: {} },
         initialMoneyState: null,

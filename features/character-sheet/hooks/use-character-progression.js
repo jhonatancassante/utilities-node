@@ -3,37 +3,37 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   canChooseDeity,
   evaluateRequirements,
-} from "@/features/character-sheet/lib/rules/choices.js";
-import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+} from "@/features/character-sheet/lib/rules/choices.ts";
+import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   toCraftList,
   toCraftSkillIds,
-} from "@/features/character-sheet/lib/rules/craft.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { PLAYER_DIVINE_NATURE } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+} from "@/features/character-sheet/lib/rules/craft.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+import { PLAYER_DIVINE_NATURE } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
 import {
   DISTINCTION_MINIMUM_LEVEL,
   getEffectiveDistinctionIds,
   setLevelDistinction,
-} from "@/features/character-sheet/lib/rules/distinctions.js";
-import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.js";
+} from "@/features/character-sheet/lib/rules/distinctions.ts";
+import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.ts";
 import {
   getClassLevels,
   getSelectedKnownSpellIds,
   getSelectedPowers,
   getStartingGeneralPowers,
   withCreationFeatureChoices,
-} from "@/features/character-sheet/lib/rules/progression-selections.js";
-import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
-import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
-import { isAgeSmaller } from "@/features/character-sheet/lib/rules/age.js";
-import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.js";
-import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
-import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.js";
-import { getTrainerFeatureChoices } from "@/features/character-sheet/lib/rules/trainer.js";
+} from "@/features/character-sheet/lib/rules/progression-selections.ts";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.ts";
+import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.ts";
+import { isAgeSmaller } from "@/features/character-sheet/lib/rules/age.ts";
+import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.ts";
+import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.ts";
+import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.ts";
+import { getTrainerFeatureChoices } from "@/features/character-sheet/lib/rules/trainer.ts";
 
 // Fichas antigas guardavam as distinções no rascunho, sem nível: a primeira
 // passa a valer a partir do 5º nível, que atende a qualquer poder já escolhido.

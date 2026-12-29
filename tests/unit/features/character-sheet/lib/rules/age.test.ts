@@ -9,7 +9,7 @@ import {
   getBlockedAttributeIncreases,
   getRequiredAgeComplications,
   validateAge,
-} from "@/features/character-sheet/lib/rules/age.js";
+} from "@/features/character-sheet/lib/rules/age.ts";
 
 const ZERO = {
   strength: 0,
@@ -20,10 +20,10 @@ const ZERO = {
   charisma: 0,
 };
 
-describe("features/character-sheet/lib/rules/age.js", () => {
+describe("features/character-sheet/lib/rules/age.ts", () => {
   describe(".getAgeRanges()", () => {
     test("Com raça comum, longeva e de vida curta (p. 289)", () => {
-      const labels = (raceId) =>
+      const labels = (raceId: string) =>
         Object.fromEntries(getAgeRanges(raceId).map((r) => [r.id, r.label]));
 
       expect(labels("human").adult).toBe("25 a 39 anos");
@@ -109,7 +109,7 @@ describe("features/character-sheet/lib/rules/age.js", () => {
     });
 
     test("Com complicações na quantidade certa, a mais, a menos, repetidas ou inexistentes", () => {
-      const validate = (ageBracket, ...ageComplications) =>
+      const validate = (ageBracket: string, ...ageComplications: string[]) =>
         validateAge({ ageBracket, ageComplications });
 
       expect(validate("mature", "worn-out", "gout")).toEqual([]);
@@ -128,7 +128,10 @@ describe("features/character-sheet/lib/rules/age.js", () => {
     });
 
     test("Com o poder de Já Vi Coisas", () => {
-      const validate = (overrides, context) =>
+      const validate = (
+        overrides: Parameters<typeof validateAge>[0],
+        context?: Parameters<typeof validateAge>[1],
+      ) =>
         validateAge(
           {
             ageBracket: "adult",
@@ -207,7 +210,7 @@ describe("features/character-sheet/lib/rules/age.js", () => {
         "age-complication-gout",
         "age-complication-cough",
       ]);
-      expect(entries[0].description).toContain("200 a 299 anos");
+      expect(entries[0]!.description).toContain("200 a 299 anos");
     });
   });
 });

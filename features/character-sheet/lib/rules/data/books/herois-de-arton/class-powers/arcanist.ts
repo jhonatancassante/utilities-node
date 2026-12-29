@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos poderes de arcanista (Heróis de Arton, pp. 54–56).
 export const heroesArcanistPowers = [

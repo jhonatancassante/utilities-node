@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mestre dos Desejos (Heróis de Arton, pp. 190–192). Texto parafraseado.
-export const wishMaster = {
+export const wishMaster: DistinctionSource = {
   id: "wish-master",
   name: "Mestre dos Desejos",
   sourcePage: 190,

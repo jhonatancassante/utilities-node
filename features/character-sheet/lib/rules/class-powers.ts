@@ -6,9 +6,33 @@ import {
   hunterTrapRules,
   classPowers,
   getClassPowers,
-} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+  type ClassPower,
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { RequirementCharacter } from "./choices.ts";
+import type {
+  WildShapeForm,
+  WildShapeTier,
+} from "@/features/character-sheet/lib/rules/data/class-powers/druid.ts";
 
-function getClassLevel(classId, character) {
+// O que os pré-requisitos de poder de classe consultam do personagem.
+export type ClassPowerCharacter = RequirementCharacter & {
+  classLevel?: number;
+  classPath?: string;
+  classPowerIds?: string[];
+  // Caminho do cavaleiro, bênção do paladino e treino do treinador.
+  classFeatureChoices?: Record<
+    string,
+    Record<string, string | undefined> | undefined
+  >;
+  bloodlineId?: string;
+  worshipArton?: boolean;
+  hasMusicalInstrument?: boolean;
+  equipment?: { category?: string; armorCategory?: string }[];
+  armorCategory?: string;
+};
+
+function getClassLevel(classId: string, character: ClassPowerCharacter) {
   if (character.classLevels != null) {
     return character.classLevels[classId] ?? 0;
   }
@@ -16,12 +40,16 @@ function getClassLevel(classId, character) {
   return character.classLevel ?? 0;
 }
 
-function hasRequirement(requirement, classId, character) {
+function hasRequirement(
+  requirement: string,
+  classId: string,
+  character: ClassPowerCharacter,
+) {
   if (requirement.startsWith("class-feature:")) {
     const [, requiredClassId, featureId, expectedValue] =
       requirement.split(":");
     return (
-      character.classFeatureChoices?.[requiredClassId]?.[featureId] ===
+      character.classFeatureChoices?.[requiredClassId!]?.[featureId!] ===
       expectedValue
     );
   }
@@ -31,7 +59,8 @@ function hasRequirement(requirement, classId, character) {
       .slice("devotee-except:".length)
       .split(",");
     return (
-      Boolean(character.deity) && !excludedDeities.includes(character.deity)
+      Boolean(character.deity) &&
+      !excludedDeities.includes(character.deity as string)
     );
   }
 
@@ -46,7 +75,7 @@ function hasRequirement(requirement, classId, character) {
       ...(character.classPowerIds || []),
     ];
     const count = selectedPowerIds.filter((powerId) =>
-      powerId.startsWith(prefix),
+      powerId.startsWith(prefix!),
     ).length;
     return count >= Number(minimum);
   }
@@ -78,7 +107,7 @@ function hasRequirement(requirement, classId, character) {
   if (requirement.startsWith("path:")) {
     const paths = requirement.slice(5).split("-or-");
     const selectedPath = character.classPaths?.[classId] || character.classPath;
-    return paths.includes(selectedPath);
+    return paths.includes(selectedPath as string);
   }
 
   if (requirement.startsWith("spell:")) {
@@ -92,7 +121,9 @@ function hasRequirement(requirement, classId, character) {
 
   if (requirement.startsWith("attribute:")) {
     const [, attribute, minimum] = requirement.split(":");
-    return (character.attributes?.[attribute] || 0) >= Number(minimum);
+    return (
+      (character.attributes?.[attribute as AttributeId] || 0) >= Number(minimum)
+    );
   }
 
   if (requirement.startsWith("power:")) {
@@ -149,7 +180,11 @@ function hasRequirement(requirement, classId, character) {
   return false;
 }
 
-export function evaluateClassPowerRequirements(classId, power, character = {}) {
+export function evaluateClassPowerRequirements(
+  classId: string,
+  power: Pick<ClassPower, "requirements">,
+  character: ClassPowerCharacter = {},
+) {
   const missing = (power.requirements || []).filter(
     (requirement) => !hasRequirement(requirement, classId, character),
   );
@@ -157,7 +192,10 @@ export function evaluateClassPowerRequirements(classId, power, character = {}) {
   return { eligible: missing.length === 0, missing };
 }
 
-export function getAvailableClassPowers(classId, character = {}) {
+export function getAvailableClassPowers(
+  classId: string,
+  character: ClassPowerCharacter = {},
+) {
   const classLevel = getClassLevel(classId, character);
 
   if (classLevel < 2) {
@@ -179,7 +217,7 @@ export function getAvailableClassPowers(classId, character = {}) {
   });
 }
 
-export function getClassPowerById(classId, powerId) {
+export function getClassPowerById(classId: string, powerId: string) {
   const power = (classPowers[classId] || []).find(
     (entry) => entry.id === powerId,
   );
@@ -193,12 +231,18 @@ export function getClassPowerById(classId, powerId) {
   return power;
 }
 
+type ClassPowerSelectionInput = {
+  classId: string;
+  powerIds?: string[];
+  character?: ClassPowerCharacter;
+};
+
 export function validateClassPowerSelection({
   classId,
   powerIds = [],
   character = {},
-}) {
-  const errors = [];
+}: ClassPowerSelectionInput) {
+  const errors: string[] = [];
   const powers = powerIds.map((powerId) => getClassPowerById(classId, powerId));
 
   for (const [index, power] of powers.entries()) {
@@ -228,9 +272,9 @@ export function validateClassPowerSelection({
   };
 }
 
-export { getClassPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+export { getClassPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 
-export function getArcanistFamiliarOption(optionId) {
+export function getArcanistFamiliarOption(optionId: string) {
   const option = arcanistFamiliarOptions[optionId];
 
   if (!option) {
@@ -239,7 +283,7 @@ export function getArcanistFamiliarOption(optionId) {
   return option;
 }
 
-export function getBarbarianTotem(totemId) {
+export function getBarbarianTotem(totemId: string) {
   const totem = barbarianTotems[totemId];
 
   if (!totem) {
@@ -248,7 +292,7 @@ export function getBarbarianTotem(totemId) {
   return totem;
 }
 
-export function getDruidAnimalCompanionType(typeId) {
+export function getDruidAnimalCompanionType(typeId: string) {
   const type = druidAnimalCompanionTypes[typeId];
 
   if (!type) {
@@ -261,12 +305,19 @@ export function getHunterTrapRules() {
   return hunterTrapRules;
 }
 
+type DruidWildShapeFormInput = {
+  formId: string;
+  tier?: WildShapeTier;
+  classLevel: number;
+  movementType?: string;
+};
+
 export function getDruidWildShapeForm({
   formId,
   tier = "basic",
   classLevel,
   movementType,
-}) {
+}: DruidWildShapeFormInput) {
   const form = druidWildShapeForms[formId];
 
   if (!form) {
@@ -285,7 +336,9 @@ export function getDruidWildShapeForm({
     throw new Error("A forma superior exige pelo menos 12 níveis de druida.");
   }
 
-  const rules = { ...form[tier] };
+  const rules: WildShapeForm["basic"] & {
+    selectedMovement?: { type: string; value: number };
+  } = { ...form[tier] };
 
   if (rules.movementOptions) {
     if (!movementType || !Object.hasOwn(rules.movementOptions, movementType)) {
@@ -295,7 +348,7 @@ export function getDruidWildShapeForm({
     }
     rules.selectedMovement = {
       type: movementType,
-      value: rules.movementOptions[movementType],
+      value: rules.movementOptions[movementType]!,
     };
   }
 

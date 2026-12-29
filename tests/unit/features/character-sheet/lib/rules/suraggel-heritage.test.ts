@@ -2,12 +2,13 @@ import {
   getSuraggelHeritage,
   getSuraggelHeritageEffects,
   validateSuraggelHeritage,
-} from "@/features/character-sheet/lib/rules/suraggel-heritage.js";
+} from "@/features/character-sheet/lib/rules/suraggel-heritage.ts";
+import type { HeritageOptions } from "@/features/character-sheet/lib/rules/data/races.ts";
 
-describe("features/character-sheet/lib/rules/suraggel-heritage.js", () => {
+describe("features/character-sheet/lib/rules/suraggel-heritage.ts", () => {
   describe(".getSuraggelHeritage()", () => {
     test("Só vale para o suraggel com herança escolhida", () => {
-      expect(getSuraggelHeritage("suraggel", { heritage: "pyra" }).id).toBe(
+      expect(getSuraggelHeritage("suraggel", { heritage: "pyra" })!.id).toBe(
         "pyra",
       );
       expect(getSuraggelHeritage("elf", { heritage: "pyra" })).toBeNull();
@@ -84,7 +85,11 @@ describe("features/character-sheet/lib/rules/suraggel-heritage.js", () => {
   });
 
   describe(".getSuraggelHeritageEffects()", () => {
-    const effects = (heritage, heritageOptions = {}, level = 1) =>
+    const effects = (
+      heritage: string,
+      heritageOptions: HeritageOptions = {},
+      level = 1,
+    ) =>
       getSuraggelHeritageEffects(
         "suraggel",
         { lineage: "aggelus", heritage, heritageOptions },
@@ -136,7 +141,7 @@ describe("features/character-sheet/lib/rules/suraggel-heritage.js", () => {
       });
 
       expect(martial.proficiencies).toEqual(["martial-weapons"]);
-      expect(martial.weaponAttackBonuses[0].attack).toBe(1);
+      expect(martial.weaponAttackBonuses[0]!.attack).toBe(1);
       expect(exotic.proficiencies).toEqual([]);
       expect(exotic.weaponProficiencies).toEqual(["katana", "spiked-chain"]);
     });

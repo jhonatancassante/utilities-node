@@ -1,10 +1,13 @@
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import {
+  spells,
+  type Spell,
+} from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 import {
   spellsByName,
   toSpellChoiceOptions,
-} from "@/features/character-sheet/lib/spell-options.js";
+} from "@/features/character-sheet/lib/spell-options.ts";
 
-describe("features/character-sheet/lib/spell-options.js", () => {
+describe("features/character-sheet/lib/spell-options.ts", () => {
   describe("spellsByName", () => {
     test("Em ordem alfabética (pt-BR), sem alterar o catálogo", () => {
       const names = spellsByName.map(({ name }) => name);
@@ -21,7 +24,7 @@ describe("features/character-sheet/lib/spell-options.js", () => {
       { id: "a", name: "Alarme", circle: 1, source: "livro-base" },
       { id: "a", name: "Alarme", circle: 1, source: "livro-base" },
       { id: "b", name: "Névoa", circle: 2, source: "livro-base" },
-    ];
+    ] as Spell[];
 
     test("Monta o nome com o círculo, mantém a fonte e remove repetidas", () => {
       expect(toSpellChoiceOptions(list)).toEqual([

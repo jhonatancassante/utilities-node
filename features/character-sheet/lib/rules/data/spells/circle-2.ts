@@ -1,6 +1,8 @@
+import type { SpellCircle } from "./index.ts";
+
 // Magias do 2º círculo: nomes por escola (arcanas e divinas) e detalhes por id.
 
-export const circle2Spells = {
+export const circle2Spells: SpellCircle = {
   arcane: [
     [
       "abjuration",

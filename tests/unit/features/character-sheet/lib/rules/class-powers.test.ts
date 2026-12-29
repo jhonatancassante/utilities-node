@@ -5,17 +5,24 @@ import {
   getClassPowerById,
   getDruidWildShapeForm,
   validateClassPowerSelection,
-} from "@/features/character-sheet/lib/rules/class-powers.js";
-import { toCraftSkillIds } from "@/features/character-sheet/lib/rules/craft.js";
+  type ClassPowerCharacter,
+} from "@/features/character-sheet/lib/rules/class-powers.ts";
+import { toCraftSkillIds } from "@/features/character-sheet/lib/rules/craft.ts";
+import type { AttributeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { WildShapeTier } from "@/features/character-sheet/lib/rules/data/class-powers/druid.ts";
 
-const evaluate = (classId, powerId, character) =>
+const evaluate = (
+  classId: string,
+  powerId: string,
+  character: ClassPowerCharacter,
+) =>
   evaluateClassPowerRequirements(
     classId,
-    getClassPowerById(classId, powerId),
+    getClassPowerById(classId, powerId)!,
     character,
   );
 
-describe("features/character-sheet/lib/rules/class-powers.js", () => {
+describe("features/character-sheet/lib/rules/class-powers.ts", () => {
   describe(".evaluateClassPowerRequirements()", () => {
     test("Com pré-requisito não atendido", () => {
       const result = evaluateClassPowerRequirements(
@@ -59,7 +66,7 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
     });
 
     test("Com quantidade mínima de poderes do mesmo prefixo", () => {
-      const isEligible = (classPowerIds) =>
+      const isEligible = (classPowerIds: string[]) =>
         evaluate("fighter", "combination-master", {
           classLevel: 5,
           classPowerIds,
@@ -79,7 +86,7 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
     });
 
     test("Com druida da divindade exigida ou de Arton", () => {
-      const missing = (requirement, character) =>
+      const missing = (requirement: string, character: ClassPowerCharacter) =>
         evaluateClassPowerRequirements(
           "druid",
           { requirements: [requirement] },
@@ -133,7 +140,7 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
 
     test("Com atributo e poder exigidos", () => {
       const base = { classLevel: 10, classPowerIds: ["alchemist-initiate"] };
-      const ids = (attributes) =>
+      const ids = (attributes: AttributeModifiers) =>
         getAvailableClassPowers("inventor", { ...base, attributes }).map(
           ({ id }) => id,
         );
@@ -145,14 +152,14 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
     });
 
     test("Com nível de classe exigido", () => {
-      const ids = (classLevel) =>
+      const ids = (classLevel: number) =>
         getAvailableClassPowers("druid", { classLevel }).map(({ id }) => id);
       expect(ids(18)).toContain("primal-form");
       expect(ids(17)).not.toContain("primal-form");
     });
 
     test("Com caminho do cavaleiro exigido", () => {
-      const ids = (knightPath) =>
+      const ids = (knightPath: string) =>
         getAvailableClassPowers("knight", {
           classLevel: 5,
           classFeatureChoices: { knight: { knightPath } },
@@ -163,7 +170,7 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
     });
 
     test("Com divindade excluída do poder", () => {
-      const ids = (deity) =>
+      const ids = (deity: string | undefined) =>
         getAvailableClassPowers("paladin", { classLevel: 2, deity }).map(
           ({ id }) => id,
         );
@@ -226,7 +233,7 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
     });
 
     test("Com poder já escolhido, repetível e não repetível", () => {
-      const ids = (classId, powerId) =>
+      const ids = (classId: string, powerId: string) =>
         getAvailableClassPowers(classId, {
           classLevel: 6,
           classPowerIds: [powerId],
@@ -337,7 +344,7 @@ describe("features/character-sheet/lib/rules/class-powers.js", () => {
     });
 
     test("Com nível insuficiente para o patamar", () => {
-      const resolve = (tier, classLevel) => () =>
+      const resolve = (tier: WildShapeTier, classLevel: number) => () =>
         getDruidWildShapeForm({ formId: "ferocious", tier, classLevel });
       expect(resolve("basic", 1)).toThrow(
         "A Forma Selvagem exige pelo menos 2 níveis de druida.",

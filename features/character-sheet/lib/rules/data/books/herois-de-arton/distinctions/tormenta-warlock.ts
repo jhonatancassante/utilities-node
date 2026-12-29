@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Bruxo da Tormenta (Heróis de Arton, pp. 121–123). Texto parafraseado.
-export const tormentaWarlock = {
+export const tormentaWarlock: DistinctionSource = {
   id: "tormenta-warlock",
   name: "Bruxo da Tormenta",
   sourcePage: 121,

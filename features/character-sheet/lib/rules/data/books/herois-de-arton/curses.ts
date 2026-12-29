@@ -1,11 +1,18 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { ItemCurse } from "@/features/character-sheet/lib/rules/data/enchantments.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Maldições de itens amaldiçoados (pp. 271–273). Funcionam como encantos
 // negativos: o mestre acrescenta até 3 a um item. `appliesTo` é "weapon" ou
 // "equipment" (armaduras, escudos e acessórios). Os efeitos ficam em texto,
 // pois dependem de ação, teste ou cena.
 
-const rows = [
+const rows: [
+  id: string,
+  name: string,
+  appliesTo: ItemCurse["appliesTo"],
+  sourcePage: number,
+  description: string,
+][] = [
   [
     "calming",
     "Acalentadora",
@@ -219,7 +226,7 @@ const rows = [
   ],
 ];
 
-export const heroesCurses = Object.freeze(
+export const heroesCurses: readonly ItemCurse[] = Object.freeze(
   rows.map(([id, name, appliesTo, sourcePage, description]) => ({
     id,
     name,

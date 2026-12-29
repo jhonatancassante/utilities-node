@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mago da Ordem do Vazio (Heróis de Arton, pp. 175–177). Texto parafraseado.
-export const voidOrderMage = {
+export const voidOrderMage: DistinctionSource = {
   id: "void-order-mage",
   name: "Mago da Ordem do Vazio",
   sourcePage: 175,

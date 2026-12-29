@@ -1,4 +1,6 @@
-export const buccaneerPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const buccaneerPowers: ClassPowerEntry[] = [
   {
     id: "gambler",
     name: "Apostador",

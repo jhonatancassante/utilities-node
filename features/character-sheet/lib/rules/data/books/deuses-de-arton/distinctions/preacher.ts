@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Pregador (pp. 118–120). Texto parafraseado.
-export const preacher = {
+export const preacher: DistinctionSource = {
   id: "preacher",
   name: "Pregador",
   sourcePage: 118,

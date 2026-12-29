@@ -1,3 +1,5 @@
+import type { ClassChoices } from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
 import {
   calculateMulticlassStats,
   getCharacterLevel,
@@ -5,7 +7,14 @@ import {
   getPaladinVirtueManaBonus,
   getSkillLevelBonus,
   getSkillTrainingBonus,
-} from "@/features/character-sheet/lib/rules/progression.js";
+} from "@/features/character-sheet/lib/rules/progression.ts";
+
+type StatsInput = Parameters<typeof calculateMulticlassStats>[0];
+type SingleClassInput = Omit<StatsInput, "classLevels" | "classChoices"> & {
+  classId: string;
+  level?: number;
+  classChoices?: ClassChoices;
+};
 
 const ZERO = {
   strength: 0,
@@ -16,7 +25,7 @@ const ZERO = {
   charisma: 0,
 };
 
-describe("features/character-sheet/lib/rules/progression.js", () => {
+describe("features/character-sheet/lib/rules/progression.ts", () => {
   describe(".getCharacterLevel()", () => {
     test("Determina o nível a partir da experiência acumulada", () => {
       expect(getCharacterLevel(0)).toBe(1);
@@ -60,7 +69,12 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
   });
 
   describe(".calculateMulticlassStats()", () => {
-    const statsOf = ({ classId, level = 1, classChoices, ...options }) =>
+    const statsOf = ({
+      classId,
+      level = 1,
+      classChoices,
+      ...options
+    }: SingleClassInput) =>
       calculateMulticlassStats({
         classLevels: { [classId]: level },
         classChoices: { [classId]: classChoices },
@@ -258,7 +272,7 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
     });
 
     test("Orc soma a Força aos pontos de vida", () => {
-      const hitPoints = (raceId, strength) =>
+      const hitPoints = (raceId: string, strength: number) =>
         statsOf({
           attributes: { ...ZERO, strength, constitution: 1 },
           classId: "warrior",
@@ -270,16 +284,19 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
     });
 
     test("Com raça de tamanho e deslocamento próprios", () => {
-      const derived = (raceId) =>
+      const derived = (raceId: string) =>
         statsOf({ attributes: ZERO, classId: "warrior", raceId });
 
       expect(derived("centaur").size).toBe("large");
       expect(derived("centaur").movement.land).toBe(12);
-      expect(derived("pteros").movement.flight.movement).toBe(12);
+      expect(derived("pteros").movement.flight!.movement).toBe(12);
     });
 
     test("Golem usa Defesa, tamanho e deslocamento do chassi escolhido", () => {
-      const derived = (raceChoices, extra) =>
+      const derived = (
+        raceChoices: RaceSelections,
+        extra?: Partial<StatsInput>,
+      ) =>
         statsOf({
           attributes: ZERO,
           classId: "warrior",
@@ -405,7 +422,7 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
     });
 
     test("Soma PV, PM e Defesa adicionais e os bônus dos poderes gerais", () => {
-      const statsWith = (extra) =>
+      const statsWith = (extra: Partial<StatsInput>) =>
         calculateMulticlassStats({
           attributes: { constitution: 1, dexterity: 1 },
           classLevels: { warrior: 3, rogue: 2 },
@@ -435,8 +452,8 @@ describe("features/character-sheet/lib/rules/progression.js", () => {
 
       expect(result.characterLevel).toBe(5);
       expect(result.classPowerChoices).toBe(3);
-      expect(result.classes[0].levels[0].features).toContain("arcanist-path");
-      expect(result.classes[1].levels[0].features).toContain(
+      expect(result.classes[0]!.levels[0]!.features).toContain("arcanist-path");
+      expect(result.classes[1]!.levels[0]!.features).toContain(
         "special-attack-4",
       );
     });

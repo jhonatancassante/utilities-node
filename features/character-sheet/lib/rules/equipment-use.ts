@@ -1,14 +1,45 @@
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
-import { materialEffects } from "@/features/character-sheet/lib/rules/data/material-effects.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import type { DraftEquipment, EquipmentEntry } from "./creation-draft.ts";
+import type { EquipmentLoad } from "./equipment.ts";
+import {
+  armors,
+  type Armor,
+} from "@/features/character-sheet/lib/rules/data/armors.ts";
+import {
+  equipmentItems,
+  type EquipmentItem,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { materialEffects } from "@/features/character-sheet/lib/rules/data/material-effects.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   collectEnchantmentEffects,
   getEnchantableKind,
   validateEnchantments,
-} from "./enchantments.js";
-import { createIssues } from "./issues.js";
+} from "./enchantments.ts";
+import { createIssues } from "./issues.ts";
+
+// O que o motor lê de uma arma, armadura ou item geral: cada catálogo tem só
+// parte destes campos.
+type CatalogEntry = {
+  id: string;
+  name: string;
+  category?: string;
+  magic?: boolean;
+  specific?: boolean;
+  damageReductionByType?: Record<string, number>;
+} & Partial<Omit<EquipmentItem, "id" | "name" | "category">>;
+
+type SummedCombatKey =
+  | "damageReduction"
+  | "ignoreExtraDamageChance"
+  | "attackFailureChance"
+  | "armorPenaltyReduction"
+  | "magicResistance";
+
+export type CombatEffects = Record<SummedCombatKey, number> & {
+  damageReductionByType: Record<string, number>;
+  maxDexterityInDefense: number | null;
+};
 
 export const WORN_ITEM_LIMIT = 4;
 export const HELD_ITEM_LIMIT = 2;
@@ -21,14 +52,14 @@ const damageSteps = ["1", "1d2", "1d3", "1d4", "1d6", "1d8", "1d10", "1d12"];
 
 // Reduz o dado de dano em um passo (ex.: 1d4 → 1d3). Devolve null quando o
 // valor não está na escada simples de dados.
-export function reduceDamageStep(damage, steps = 1) {
+export function reduceDamageStep(damage: string, steps = 1) {
   const index = damageSteps.indexOf(damage);
 
-  return index < 0 ? null : damageSteps[Math.max(0, index - steps)];
+  return index < 0 ? null : damageSteps[Math.max(0, index - steps)]!;
 }
 
 // Item de catálogo de uma entrada do inventário (arma, item geral ou outro).
-function getCatalogEntry(entry) {
+function getCatalogEntry(entry?: EquipmentEntry | null): CatalogEntry | null {
   if (entry?.type === "weapon") {
     return weapons.find(({ id }) => id === entry.id) || null;
   }
@@ -44,7 +75,9 @@ function getCatalogEntry(entry) {
 
 // Como o item ocupa o corpo: vestido, empunhado (com a quantidade de mãos) ou
 // nenhum dos dois (itens sem benefício mecânico não entram nos limites).
-export function getItemUseSlot(entry) {
+export function getItemUseSlot(
+  entry: EquipmentEntry,
+): { slot: "worn" | "held"; hands: number } | null {
   const item = getCatalogEntry(entry);
 
   if (!item) {
@@ -67,22 +100,30 @@ export function getItemUseSlot(entry) {
   return null;
 }
 
-function addTo(target, key, amount) {
+function addTo(target: Record<string, number>, key: string, amount: number) {
   target[key] = (target[key] || 0) + amount;
 }
 
 // Bônus de itens mágicos diferentes na mesma estatística não se acumulam
 // (p. 226): vale o maior. Penalidades continuam somando.
-function keepMax(target, key, amount) {
+function keepMax<Key extends string>(
+  target: { [K in NoInfer<Key>]?: number },
+  key: Key,
+  amount: number,
+) {
   target[key] = Math.max(target[key] || 0, amount);
 }
 
-function isMagicPiece(item) {
+function isMagicPiece(item?: { magic?: boolean; category?: string } | null) {
   return Boolean(item?.magic || item?.category?.startsWith("magic-"));
 }
 
 // Soma os efeitos do material de uma peça. `kind` é light, heavy ou shield.
-function collectMaterialEffects(materialId, kind, totals) {
+function collectMaterialEffects(
+  materialId: string,
+  kind: "light" | "heavy" | "shield",
+  totals: CombatEffects,
+) {
   const effects = materialEffects[materialId];
 
   if (!effects) {
@@ -91,17 +132,32 @@ function collectMaterialEffects(materialId, kind, totals) {
 
   for (const [key, value] of Object.entries(effects[kind] || {})) {
     if (key === "damageReductionByType") {
-      for (const [type, amount] of Object.entries(value)) {
+      for (const [type, amount] of Object.entries(
+        value as Record<string, number>,
+      )) {
         totals.damageReductionByType[type] =
           (totals.damageReductionByType[type] || 0) + amount;
       }
     } else if (key === "maxDexterityInDefense") {
-      totals.maxDexterityInDefense = value;
+      totals.maxDexterityInDefense = value as number;
     } else {
-      totals[key] = (totals[key] || 0) + value;
+      totals[key as SummedCombatKey] =
+        (totals[key as SummedCombatKey] || 0) + (value as number);
     }
   }
 }
+
+type EquipmentEffectsInput = {
+  equipment?: Partial<DraftEquipment>;
+  armor?: Armor | null;
+  shield?: Armor | null;
+  classIds?: string[];
+  hasDeity?: boolean;
+  deityId?: string | null;
+  generalPowerIds?: string[];
+  extraWornItems?: number;
+  arcaneCircle?: number;
+};
 
 // Calcula o que o equipamento em uso concede ou limita: bônus de perícia,
 // penalidades, PM, efeitos de combate dos materiais e avisos de uso.
@@ -115,14 +171,14 @@ export function calculateEquipmentEffects({
   generalPowerIds = [],
   extraWornItems = 0,
   arcaneCircle = 0,
-} = {}) {
+}: EquipmentEffectsInput = {}) {
   const items = Array.isArray(equipment.items) ? equipment.items : [];
   const { issues, report, getErrors } = createIssues();
-  const warnings = [];
-  const notes = [];
-  const skillBonuses = {};
-  const skillPenalties = {};
-  const combat = {
+  const warnings: string[] = [];
+  const notes: string[] = [];
+  const skillBonuses: Record<string, number> = {};
+  const skillPenalties: Record<string, number> = {};
+  const combat: CombatEffects = {
     damageReduction: 0,
     damageReductionByType: {},
     ignoreExtraDamageChance: 0,
@@ -131,25 +187,25 @@ export function calculateEquipmentEffects({
     magicResistance: 0,
     maxDexterityInDefense: null,
   };
-  const attributeBonuses = {};
+  const attributeBonuses: Record<string, number> = {};
   // Defesa de itens (anéis, colares, armas defensoras): vale o maior; os
   // braceletes ocupam o lugar da armadura (cumulativos com outros itens, mas
   // não com a armadura).
-  const itemDefenseValues = [];
-  const magicSkillBonuses = {};
-  const magicAttributeBonuses = {};
+  const itemDefenseValues: number[] = [];
+  const magicSkillBonuses: Record<string, number> = {};
+  const magicAttributeBonuses: Record<string, number> = {};
   let braceletDefense = 0;
   let hitPoints = 0;
   let flatMana = 0;
   let capacityBonus = 0;
   // Bônus de encantos não se acumulam entre si: ficam em um balde à parte e
   // entram na soma final pelo maior valor de cada estatística.
-  const enchantSkillBonuses = {};
+  const enchantSkillBonuses: Record<string, number> = {};
   const enchantCombat = {
     magicResistance: 0,
     damageReduction: 0,
     ignoreExtraDamageChance: 0,
-    damageReductionByType: {},
+    damageReductionByType: {} as Record<string, number>,
   };
   let armorEnchantDefense = 0;
   let shieldEnchantDefense = 0;
@@ -157,7 +213,7 @@ export function calculateEquipmentEffects({
   let manaBonus = 0;
   let wornCount = 0;
   // O que ocupa as mãos, para o aviso dizer quais itens passaram do limite.
-  const held = [];
+  const held: { name: string; hands: number }[] = [];
   const wornLimit =
     WORN_ITEM_LIMIT +
     (generalPowerIds.includes("costas-largas") ? 1 : 0) +
@@ -194,13 +250,13 @@ export function calculateEquipmentEffects({
       Number.isFinite(piece?.maxDexterityInDefense) ||
       piece?.maxDexterityInDefense === Infinity
     ) {
-      combat.maxDexterityInDefense = piece.maxDexterityInDefense;
+      combat.maxDexterityInDefense = piece!.maxDexterityInDefense!;
     }
     combat.damageReduction += piece?.damageReduction || 0;
     combat.magicResistance += piece?.magicResistance || 0;
   }
 
-  function addEnchantEffects(ids, kind) {
+  function addEnchantEffects(ids: string[], kind: string | null) {
     const effects = collectEnchantmentEffects(ids, kind);
 
     for (const [skillId, amount] of Object.entries(effects.skillBonuses)) {
@@ -226,7 +282,7 @@ export function calculateEquipmentEffects({
   for (const [piece, ids, kind] of [
     [armor, equipment.armorEnchantmentIds, "armor"],
     [shield, equipment.shieldEnchantmentIds, "shield"],
-  ]) {
+  ] as const) {
     if (!piece || !ids?.length) {
       continue;
     }
@@ -249,7 +305,7 @@ export function calculateEquipmentEffects({
   }
 
   // Efeitos de itens litúrgicos que só valem para devotos do deus do item.
-  function applyDevoteeEffects(item) {
+  function applyDevoteeEffects(item: CatalogEntry) {
     const effects = item.devoteeEffects;
 
     if (!effects || !deityId || item.deityId !== deityId) {
@@ -271,7 +327,7 @@ export function calculateEquipmentEffects({
     combat.damageReduction += effects.damageReduction || 0;
   }
 
-  function applyItemBenefits(item) {
+  function applyItemBenefits(item: CatalogEntry) {
     if (
       item.requiresClassIds &&
       !item.requiresClassIds.some((id) => classIds.includes(id))
@@ -332,7 +388,7 @@ export function calculateEquipmentEffects({
   }
 
   // Encantos de armas e itens gerais: valem enquanto o item está em uso.
-  function applyEntryEnchantments(entry) {
+  function applyEntryEnchantments(entry: EquipmentEntry) {
     if (!entry?.enchantmentIds?.length) {
       return;
     }
@@ -374,7 +430,8 @@ export function calculateEquipmentEffects({
       continue;
     }
 
-    const item = getCatalogEntry(entry);
+    // Só item de catálogo tem `slot`.
+    const item = getCatalogEntry(entry)!;
 
     if (slot.slot === "held") {
       held.push({
@@ -421,7 +478,10 @@ export function calculateEquipmentEffects({
       materialId: equipment.armorMaterialId,
     },
     shield && { kind: "shield", materialId: equipment.shieldMaterialId },
-  ].filter(Boolean);
+  ].filter(Boolean) as {
+    kind: "light" | "heavy" | "shield";
+    materialId?: string;
+  }[];
   let spaceReduction = 0;
 
   for (const { kind, materialId } of pieces) {
@@ -493,7 +553,7 @@ export function calculateEquipmentEffects({
   };
 }
 
-const damageTypeLabels = {
+const damageTypeLabels: Record<string, string> = {
   fire: "fogo",
   cold: "frio",
   acid: "ácido",
@@ -508,12 +568,16 @@ export function describeEquipmentUse({
   load,
   equipment = {},
   proficiencies = [],
+}: {
+  load?: Partial<EquipmentLoad> | null;
+  equipment?: Partial<DraftEquipment>;
+  proficiencies?: string[];
 } = {}) {
-  const lines = [];
+  const lines: string[] = [];
   if (!load) {
     return lines;
   }
-  const combat = load.combatEffects || {};
+  const combat: Partial<CombatEffects> = load.combatEffects || {};
   const items = Array.isArray(equipment.items) ? equipment.items : [];
 
   lines.push(
@@ -565,14 +629,15 @@ export function describeEquipmentUse({
   }
 
   if (items.some(({ type, id }) => type === "weapon" && id === "sling")) {
-    const sling = weapons.find(({ id }) => id === "sling");
+    // A funda é do Livro Base e tem dano.
+    const sling = weapons.find(({ id }) => id === "sling")!;
     const hasStones = items.some(
       ({ type, id }) => type === "ammunition" && id === "stones",
     );
     lines.push(
       hasStones
         ? `Funda com pedras: dano ${sling.damage}.`
-        : `Funda sem pedras adequadas: dano ${reduceDamageStep(sling.damage, sling.improperAmmunitionDamageSteps)} (um passo abaixo de ${sling.damage}).`,
+        : `Funda sem pedras adequadas: dano ${reduceDamageStep(sling.damage!, sling.improperAmmunitionDamageSteps)} (um passo abaixo de ${sling.damage}).`,
     );
   }
 

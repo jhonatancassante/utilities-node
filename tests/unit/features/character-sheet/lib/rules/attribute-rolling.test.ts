@@ -1,12 +1,13 @@
 import {
   rollAttributeSet,
   rollFourD6DropLowest,
-} from "@/features/character-sheet/lib/rules/attribute-rolling.js";
+} from "@/features/character-sheet/lib/rules/attribute-rolling.ts";
 
-describe("features/character-sheet/lib/rules/attribute-rolling.js", () => {
+describe("features/character-sheet/lib/rules/attribute-rolling.ts", () => {
   describe(".rollFourD6DropLowest()", () => {
     test("Com 4d6, descarta só o menor dado e soma os outros três", () => {
-      const roll = (...dice) => rollFourD6DropLowest(() => dice.shift());
+      const roll = (...dice: number[]) =>
+        rollFourD6DropLowest(() => dice.shift()!);
 
       expect(roll(6, 5, 4, 1)).toEqual({ dice: [6, 5, 4, 1], total: 15 });
       expect(roll(2, 5, 2, 3)).toEqual({ dice: [2, 5, 2, 3], total: 10 });

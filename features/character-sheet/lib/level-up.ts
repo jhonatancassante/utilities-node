@@ -1,13 +1,14 @@
-import { getFeatureLabel } from "@/features/character-sheet/lib/labels.js";
-import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
+import { getFeatureLabel } from "@/features/character-sheet/lib/labels.ts";
+import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   PARTNER_MASTER_LEVEL,
   PARTNER_VETERAN_LEVEL,
   SACRED_MOUNT_MASTER_LEVEL,
   SACRED_MOUNT_MINIMUM_LEVEL,
   getPartnerLimit,
-} from "@/features/character-sheet/lib/rules/partners.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+} from "@/features/character-sheet/lib/rules/partners.ts";
+import type { ProgressionLevel } from "@/features/character-sheet/lib/rules/progression.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
 // Etapas do modal "Subir de nível".
 export const LEVEL_UP_STEPS = Object.freeze([
@@ -16,18 +17,21 @@ export const LEVEL_UP_STEPS = Object.freeze([
   { id: "choices", label: "Escolhas do nível" },
 ]);
 
-export function canLevelUp(currentLevel) {
+export function canLevelUp(currentLevel: number) {
   return Number.isInteger(currentLevel) && currentLevel < MAX_CHARACTER_LEVEL;
 }
 
 // Classes já presentes antes do nível `index`, sem repetir, na ordem de entrada.
-export function previousClassIds(levels, index) {
+export function previousClassIds(
+  levels: readonly ProgressionLevel[],
+  index: number,
+) {
   return [...new Set(levels.slice(0, index).map(({ classId }) => classId))];
 }
 
 // Ganho fixo por nível de uma classe (o modificador de Constituição soma à
 // parte).
-export function describeClassGains(classId) {
+export function describeClassGains(classId: string) {
   const characterClass = classes[classId];
 
   if (!characterClass) {
@@ -41,7 +45,13 @@ export function describeClassGains(classId) {
 }
 
 // Habilidades que o nível `characterLevel` concede, já com o rótulo.
-export function featuresGainedAt(classFeaturesByLevel = [], characterLevel) {
+export function featuresGainedAt(
+  classFeaturesByLevel: readonly {
+    characterLevel: number;
+    features: string[];
+  }[] = [],
+  characterLevel: number,
+) {
   const entry = classFeaturesByLevel.find(
     (item) => item.characterLevel === characterLevel,
   );
@@ -50,7 +60,7 @@ export function featuresGainedAt(classFeaturesByLevel = [], characterLevel) {
 }
 
 // O modal só avança quando a progressão inteira está sem pendências.
-export function canAdvanceLevelUp(progressionErrors = []) {
+export function canAdvanceLevelUp(progressionErrors: readonly string[] = []) {
   return progressionErrors.length === 0;
 }
 
@@ -63,6 +73,11 @@ export function partnersChangeAtLevel({
   classId,
   classLevel,
   errors = [],
+}: {
+  characterLevel: number;
+  classId: string;
+  classLevel: number;
+  errors?: readonly string[];
 }) {
   return (
     getPartnerLimit(characterLevel) > getPartnerLimit(characterLevel - 1) ||

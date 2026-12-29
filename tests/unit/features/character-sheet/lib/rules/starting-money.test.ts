@@ -2,15 +2,15 @@ import {
   resolveMoneyForLevel,
   rollInitialMoney,
   rollInitialMoneyDetailed,
-} from "@/features/character-sheet/lib/rules/starting-money.js";
+} from "@/features/character-sheet/lib/rules/starting-money.ts";
 
-describe("features/character-sheet/lib/rules/starting-money.js", () => {
+describe("features/character-sheet/lib/rules/starting-money.ts", () => {
   describe(".rollInitialMoney()", () => {
     test("Com 4d6 no 1º nível", () => {
       const rolls = [0, 0.2, 0.6, 0.999];
       let index = 0;
 
-      expect(rollInitialMoney(() => rolls[index++])).toBe(13);
+      expect(rollInitialMoney(() => rolls[index++]!)).toBe(13);
       expect(index).toBe(4);
     });
   });
@@ -20,7 +20,7 @@ describe("features/character-sheet/lib/rules/starting-money.js", () => {
       const rolls = [0.999, 0.6, 0.6, 0];
       let index = 0;
 
-      expect(rollInitialMoneyDetailed(() => rolls[index++])).toEqual({
+      expect(rollInitialMoneyDetailed(() => rolls[index++]!)).toEqual({
         dice: [6, 4, 4, 1],
         total: 15,
       });

@@ -1,4 +1,4 @@
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   collectEnchantmentEffects,
   countEnchantmentSlots,
@@ -6,9 +6,10 @@ import {
   getEnchantmentCost,
   getEnchantmentOptions,
   validateEnchantments,
-} from "@/features/character-sheet/lib/rules/enchantments.js";
+  type EnchantableKind,
+} from "@/features/character-sheet/lib/rules/enchantments.ts";
 
-describe("features/character-sheet/lib/rules/enchantments.js", () => {
+describe("features/character-sheet/lib/rules/enchantments.ts", () => {
   describe(".countEnchantmentSlots()", () => {
     test("Com encantos que contam como dois", () => {
       expect(countEnchantmentSlots(["formidavel", "magnifica"])).toBe(3);
@@ -18,13 +19,15 @@ describe("features/character-sheet/lib/rules/enchantments.js", () => {
 
   describe(".getEnchantableKind()", () => {
     test("Com arma comum, arma mágica e item sem encantos", () => {
-      const weaponById = (id) => weapons.find((weapon) => weapon.id === id);
+      const weaponById = (id: string) =>
+        weapons.find((weapon) => weapon.id === id);
       expect(getEnchantableKind("weapon", weaponById("longsword"))).toBe(
         "weapon",
       );
       expect(
         getEnchantableKind("weapon", weaponById("lamina-da-luz")),
       ).toBeNull();
+      // @ts-expect-error a munição não tem nenhum dos campos lidos
       expect(getEnchantableKind("ammunition", { id: "arrows" })).toBeNull();
     });
 
@@ -44,7 +47,8 @@ describe("features/character-sheet/lib/rules/enchantments.js", () => {
 
   describe(".getEnchantmentOptions()", () => {
     test("Com encantos filtrados pelo tipo de item", () => {
-      const ids = (kind) => getEnchantmentOptions(kind).map(({ id }) => id);
+      const ids = (kind: EnchantableKind) =>
+        getEnchantmentOptions(kind).map(({ id }) => id);
       expect(ids("shield")).toEqual(
         expect.arrayContaining(["animado", "defensor"]),
       );
@@ -93,7 +97,7 @@ describe("features/character-sheet/lib/rules/enchantments.js", () => {
     });
 
     test("Com encanto repetido, inexistente ou em item que não aceita", () => {
-      const errors = (ids, kind = "weapon") =>
+      const errors = (ids: string[], kind: EnchantableKind | null = "weapon") =>
         validateEnchantments({ ids, kind, label: "Espada" });
       expect(errors(["flamejante", "flamejante"])).toEqual([
         "Espada repete um encanto.",

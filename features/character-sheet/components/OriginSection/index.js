@@ -8,19 +8,19 @@ import {
   powerOptions,
   skillOptions,
   tormentaPowerOptions,
-} from "@/features/character-sheet/lib/creation-view.js";
+} from "@/features/character-sheet/lib/creation-view.ts";
 import {
   getPowerName,
   getSkillName,
-} from "@/features/character-sheet/lib/labels.js";
-import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
+} from "@/features/character-sheet/lib/labels.ts";
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.ts";
 import {
   ageAllowsOrigin,
   getAgeOriginBenefitCount,
-} from "@/features/character-sheet/lib/rules/age.js";
-import { isPowerRepeatable } from "@/features/character-sheet/lib/rules/creation-selections.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+} from "@/features/character-sheet/lib/rules/age.ts";
+import { isPowerRepeatable } from "@/features/character-sheet/lib/rules/creation-selections.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
 
 import SheetSection, {
   SheetFieldGrid,

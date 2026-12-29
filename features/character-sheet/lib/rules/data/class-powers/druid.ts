@@ -1,4 +1,7 @@
-export const druidPowers = [
+import type { CreatureSize } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { ClassPowerEntry } from "./index.ts";
+
+export const druidPowers: ClassPowerEntry[] = [
   {
     id: "spring-aspect",
     name: "Aspecto da Primavera",
@@ -233,7 +236,15 @@ export const druidPowers = [
   },
 ];
 
-export const druidAnimalCompanionTypes = Object.freeze({
+export type AnimalCompanionType = {
+  name: string;
+  examples: string[];
+  role: string;
+};
+
+export const druidAnimalCompanionTypes: Readonly<
+  Record<string, AnimalCompanionType>
+> = Object.freeze({
   helper: {
     name: "Ajudante",
     examples: ["Corvo", "Macaco", "Raposa"],
@@ -276,124 +287,157 @@ export const druidAnimalCompanionTypes = Object.freeze({
   },
 });
 
-export const druidWildShapeForms = Object.freeze({
-  agile: {
-    name: "Ágil",
-    basic: {
-      dexterity: 2,
-      naturalWeapons: 2,
-      damage: "1d6",
-      threatRange: 19,
-      dualAttackPenalty: -2,
+type WildShapeEffects = {
+  strength?: number;
+  dexterity?: number;
+  defense?: number;
+  damageReduction?: number;
+  naturalWeapons?: number;
+  damage?: string;
+  threatRange?: number;
+  dualAttackPenalty?: number;
+  size?: CreatureSize;
+  stealthBonus?: number;
+  stealthPenalty?: number;
+  maneuverBonus?: number;
+  maneuverPenalty?: number;
+  movementBonus?: number;
+  flight?: number;
+  // Deslocamentos à escolha da forma veloz.
+  movementOptions?: Record<string, number>;
+};
+
+export type WildShapeTier = "basic" | "improved" | "superior";
+
+export type WildShapeForm = { name: string } & Record<
+  WildShapeTier,
+  WildShapeEffects
+>;
+
+export const druidWildShapeForms: Readonly<Record<string, WildShapeForm>> =
+  Object.freeze({
+    agile: {
+      name: "Ágil",
+      basic: {
+        dexterity: 2,
+        naturalWeapons: 2,
+        damage: "1d6",
+        threatRange: 19,
+        dualAttackPenalty: -2,
+      },
+      improved: {
+        dexterity: 4,
+        movementBonus: 3,
+        naturalWeapons: 2,
+        damage: "1d8",
+        size: "large",
+        stealthPenalty: -2,
+        maneuverBonus: 2,
+      },
+      superior: {
+        dexterity: 6,
+        movementBonus: 6,
+        naturalWeapons: 2,
+        damage: "1d10",
+        size: "large",
+        stealthPenalty: -2,
+        maneuverBonus: 2,
+      },
     },
-    improved: {
-      dexterity: 4,
-      movementBonus: 3,
-      naturalWeapons: 2,
-      damage: "1d8",
-      size: "large",
-      stealthPenalty: -2,
-      maneuverBonus: 2,
+    ferocious: {
+      name: "Feroz",
+      basic: { strength: 3, defense: 2, naturalWeapons: 1, damage: "1d8" },
+      improved: {
+        strength: 5,
+        defense: 4,
+        naturalWeapons: 1,
+        damage: "2d6",
+        size: "large",
+        stealthPenalty: -2,
+        maneuverBonus: 2,
+      },
+      superior: {
+        strength: 10,
+        defense: 6,
+        naturalWeapons: 1,
+        damage: "4d6",
+        size: "huge",
+        stealthPenalty: -5,
+        maneuverBonus: 5,
+      },
     },
-    superior: {
-      dexterity: 6,
-      movementBonus: 6,
-      naturalWeapons: 2,
-      damage: "1d10",
-      size: "large",
-      stealthPenalty: -2,
-      maneuverBonus: 2,
+    resistant: {
+      name: "Resistente",
+      basic: {
+        defense: 5,
+        damageReduction: 5,
+        naturalWeapons: 1,
+        damage: "1d6",
+      },
+      improved: {
+        strength: 3,
+        defense: 8,
+        damageReduction: 8,
+        naturalWeapons: 1,
+        damage: "1d8",
+        size: "large",
+        stealthPenalty: -2,
+        maneuverBonus: 2,
+      },
+      superior: {
+        strength: 5,
+        defense: 10,
+        damageReduction: 10,
+        naturalWeapons: 1,
+        damage: "2d6",
+        size: "huge",
+        stealthPenalty: -5,
+        maneuverBonus: 5,
+      },
     },
-  },
-  ferocious: {
-    name: "Feroz",
-    basic: { strength: 3, defense: 2, naturalWeapons: 1, damage: "1d8" },
-    improved: {
-      strength: 5,
-      defense: 4,
-      naturalWeapons: 1,
-      damage: "2d6",
-      size: "large",
-      stealthPenalty: -2,
-      maneuverBonus: 2,
+    sneaky: {
+      name: "Sorrateira",
+      basic: {
+        dexterity: 2,
+        naturalWeapons: 1,
+        damage: "1d4",
+        size: "small",
+        stealthBonus: 2,
+        maneuverPenalty: -2,
+      },
+      improved: {
+        dexterity: 4,
+        size: "tiny",
+        stealthBonus: 5,
+        maneuverPenalty: -5,
+      },
+      superior: {
+        dexterity: 6,
+        flight: 18,
+        size: "tiny",
+        stealthBonus: 5,
+        maneuverPenalty: -5,
+      },
     },
-    superior: {
-      strength: 10,
-      defense: 6,
-      naturalWeapons: 1,
-      damage: "4d6",
-      size: "huge",
-      stealthPenalty: -5,
-      maneuverBonus: 5,
+    swift: {
+      name: "Veloz",
+      basic: {
+        dexterity: 2,
+        naturalWeapons: 1,
+        damage: "1d6",
+        movementOptions: { land: 15, climb: 9, swim: 9 },
+      },
+      improved: {
+        dexterity: 4,
+        naturalWeapons: 1,
+        damage: "1d6",
+        movementOptions: { land: 18, climb: 12, swim: 12 },
+      },
+      superior: {
+        dexterity: 6,
+        naturalWeapons: 1,
+        damage: "1d6",
+        movementOptions: { swim: 18, flight: 24 },
+      },
     },
-  },
-  resistant: {
-    name: "Resistente",
-    basic: { defense: 5, damageReduction: 5, naturalWeapons: 1, damage: "1d6" },
-    improved: {
-      strength: 3,
-      defense: 8,
-      damageReduction: 8,
-      naturalWeapons: 1,
-      damage: "1d8",
-      size: "large",
-      stealthPenalty: -2,
-      maneuverBonus: 2,
-    },
-    superior: {
-      strength: 5,
-      defense: 10,
-      damageReduction: 10,
-      naturalWeapons: 1,
-      damage: "2d6",
-      size: "huge",
-      stealthPenalty: -5,
-      maneuverBonus: 5,
-    },
-  },
-  sneaky: {
-    name: "Sorrateira",
-    basic: {
-      dexterity: 2,
-      naturalWeapons: 1,
-      damage: "1d4",
-      size: "small",
-      stealthBonus: 2,
-      maneuverPenalty: -2,
-    },
-    improved: {
-      dexterity: 4,
-      size: "tiny",
-      stealthBonus: 5,
-      maneuverPenalty: -5,
-    },
-    superior: {
-      dexterity: 6,
-      flight: 18,
-      size: "tiny",
-      stealthBonus: 5,
-      maneuverPenalty: -5,
-    },
-  },
-  swift: {
-    name: "Veloz",
-    basic: {
-      dexterity: 2,
-      naturalWeapons: 1,
-      damage: "1d6",
-      movementOptions: { land: 15, climb: 9, swim: 9 },
-    },
-    improved: {
-      dexterity: 4,
-      naturalWeapons: 1,
-      damage: "1d6",
-      movementOptions: { land: 18, climb: 12, swim: 12 },
-    },
-    superior: {
-      dexterity: 6,
-      naturalWeapons: 1,
-      damage: "1d6",
-      movementOptions: { swim: 18, flight: 24 },
-    },
-  },
-});
+  });

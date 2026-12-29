@@ -1,8 +1,8 @@
-export { attributes } from "./attributes.js";
-export { armors } from "./armors.js";
-export { ammunition } from "./ammunition.js";
-export { classes } from "./classes.js";
-export { classProgressions } from "./class-progressions.js";
+export { attributes } from "./attributes.ts";
+export { armors } from "./armors.ts";
+export { ammunition } from "./ammunition.ts";
+export { classes } from "./classes.ts";
+export { classProgressions } from "./class-progressions.ts";
 export {
   classPowers,
   sorcererBloodlines,
@@ -12,24 +12,24 @@ export {
   druidAnimalCompanionTypes,
   druidWildShapeForms,
   hunterTrapRules,
-} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-export { magicPowers, bardMusicRules } from "./magic-powers.js";
-export { deities } from "./deities.js";
-export { generalPowers } from "./general-powers.js";
-export { grantedPowers } from "./granted-powers.js";
-export { tormentaPowers } from "./tormenta-powers.js";
-export { origins } from "./origins.js";
-export { originPowers } from "./origin-powers.js";
-export { originStartingEquipment } from "./origin-equipment.js";
-export { equipmentItems } from "./items.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+export { magicPowers, bardMusicRules } from "./magic-powers.ts";
+export { deities } from "./deities.ts";
+export { generalPowers } from "./general-powers.ts";
+export { grantedPowers } from "./granted-powers.ts";
+export { tormentaPowers } from "./tormenta-powers.ts";
+export { origins } from "./origins.ts";
+export { originPowers } from "./origin-powers.ts";
+export { originStartingEquipment } from "./origin-equipment.ts";
+export { equipmentItems } from "./items.ts";
 export {
   itemImprovements,
   superiorItemPriceIncreases,
-} from "./item-improvements.js";
-export { specialMaterials } from "./special-materials.js";
-export { races } from "./races.js";
-export { racePowers } from "./race-powers.js";
-export { skills } from "./skills.js";
+} from "./item-improvements.ts";
+export { specialMaterials } from "./special-materials.ts";
+export { races } from "./races.ts";
+export { racePowers } from "./race-powers.ts";
+export { skills } from "./skills.ts";
 export {
   allSourceIds,
   bookSources,
@@ -38,7 +38,7 @@ export {
   isSourceEnabled,
   SOURCE_BASE_BOOK,
   SOURCE_THREATS_OF_ARTON,
-} from "./sources.js";
-export { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
-export { spellManaCosts, spellcastingRules } from "./spellcasting.js";
-export { weapons } from "./weapons.js";
+} from "./sources.ts";
+export { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+export { spellManaCosts, spellcastingRules } from "./spellcasting.ts";
+export { weapons } from "./weapons.ts";

@@ -1,4 +1,4 @@
-import { entry } from "./helper.js";
+import { entry } from "./helper.ts";
 
 // Poderes de combate (Heróis de Arton, pp. 78–79).
 export const heroesCombatPowers = [

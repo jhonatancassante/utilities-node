@@ -19,16 +19,16 @@ import SheetSection from "@/features/character-sheet/components/SheetSection";
 import RaceSection from "@/features/character-sheet/components/RaceSection";
 import SourceFilter from "@/features/character-sheet/components/SourceFilter";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
-import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.js";
-import { hasPartners } from "@/features/character-sheet/lib/rules/partners.js";
+import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.ts";
+import { hasPartners } from "@/features/character-sheet/lib/rules/partners.ts";
 import {
   CREATION_STEPS,
   getCreationSteps,
   canAdvanceFrom,
   groupErrorsByStep,
-} from "@/features/character-sheet/lib/creation-steps.js";
+} from "@/features/character-sheet/lib/creation-steps.ts";
 
-import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.js";
+import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.ts";
 
 import styles from "./index.module.css";
 

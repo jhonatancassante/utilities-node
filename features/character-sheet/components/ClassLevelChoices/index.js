@@ -1,11 +1,11 @@
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
 import {
   hunterTerrainOptions,
   skillOptions,
-} from "@/features/character-sheet/lib/progression-options.js";
+} from "@/features/character-sheet/lib/progression-options.ts";
 import TrainerCompanionFields, {
   TrainerTrickSelect,
 } from "@/features/character-sheet/components/TrainerCompanionFields";
@@ -13,8 +13,8 @@ import {
   collectTrainerBuild,
   getTrainerTrickSlots,
   isTrainerTrickLevel,
-} from "@/features/character-sheet/lib/rules/trainer.js";
-import { trainerTrainingOptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
+} from "@/features/character-sheet/lib/rules/trainer.ts";
+import { trainerTrainingOptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.ts";
 import ProgressionNote, {
   ClassChoiceFields,
 } from "@/features/character-sheet/components/ProgressionNote";

@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Vigarista (Heróis de Arton, pp. 211–213). Texto parafraseado.
-export const swindler = {
+export const swindler: DistinctionSource = {
   id: "swindler",
   name: "Vigarista",
   sourcePage: 211,

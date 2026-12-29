@@ -1,12 +1,17 @@
+import type { Armor } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import type { Weapon } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import type { EquipmentItem } from "@/features/character-sheet/lib/rules/data/items.ts";
 import {
   SOURCE_GODS_OF_ARTON,
   SOURCE_THREATS_OF_ARTON,
-} from "@/features/character-sheet/lib/rules/data/sources.js";
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Novos itens mágicos e artefatos de Ameaças de Arton (pp. 402–403). Só o que
 // vale sempre entra na ficha; o resto fica no texto. Também inclui a Armadura
 // dos Neladriel Muhir (Deuses de Arton, p. 281).
-const accessoryRows = [
+const accessoryRows: (Omit<EquipmentItem, "source" | "category" | "spaces"> & {
+  artifact?: boolean;
+})[] = [
   {
     id: "chifre-de-unicornio",
     name: "Chifre de Unicórnio",
@@ -47,7 +52,7 @@ const accessoryRows = [
   },
 ];
 
-export const threatsOfArtonMagicItems = Object.freeze(
+export const threatsOfArtonMagicItems: readonly EquipmentItem[] = Object.freeze(
   accessoryRows.map(({ artifact, ...row }) => ({
     ...row,
     source: SOURCE_THREATS_OF_ARTON,
@@ -57,7 +62,16 @@ export const threatsOfArtonMagicItems = Object.freeze(
 );
 
 // [id, nome, base, preço, página, ataque, dano, efeito, extras]
-const weaponRows = [
+const weaponRows: [
+  id: string,
+  name: string,
+  baseId: string,
+  price: number,
+  sourcePage: number,
+  attack: number,
+  damage: number,
+  effect: string,
+][] = [
   [
     "pistola-demoniaca",
     "Pistola Demoníaca",
@@ -90,7 +104,9 @@ const weaponRows = [
   ],
 ];
 
-export function buildThreatsOfArtonMagicWeapons(baseWeapons) {
+export function buildThreatsOfArtonMagicWeapons(
+  baseWeapons: readonly Weapon[],
+): Weapon[] {
   const byId = new Map(baseWeapons.map((weapon) => [weapon.id, weapon]));
 
   return weaponRows.map(
@@ -119,7 +135,7 @@ export function buildThreatsOfArtonMagicWeapons(baseWeapons) {
   );
 }
 
-const armorRows = [
+const armorRows: (Partial<Armor> & { id: string; base: string })[] = [
   {
     id: "grilhao-de-descrenca",
     name: "Grilhão de Descrença",
@@ -149,7 +165,9 @@ const armorRows = [
   },
 ];
 
-export function buildThreatsOfArtonMagicArmors(baseArmors) {
+export function buildThreatsOfArtonMagicArmors(
+  baseArmors: readonly Armor[],
+): Armor[] {
   const byId = new Map(baseArmors.map((armor) => [armor.id, armor]));
 
   return armorRows.map(({ base: baseId, ...row }) => {

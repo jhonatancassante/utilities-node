@@ -2,7 +2,9 @@ import {
   calculateDefenseAttributeBonus,
   calculateMovement,
   calculateSkillBonus,
-} from "@/features/character-sheet/lib/rules/calculations.js";
+} from "@/features/character-sheet/lib/rules/calculations.ts";
+import type { ClassLevels } from "@/features/character-sheet/lib/rules/progression.ts";
+import type { AttributeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.ts";
 
 const ZERO = {
   strength: 0,
@@ -13,7 +15,7 @@ const ZERO = {
   charisma: 0,
 };
 
-describe("features/character-sheet/lib/rules/calculations.js", () => {
+describe("features/character-sheet/lib/rules/calculations.ts", () => {
   describe(".calculateMovement()", () => {
     test("Usa 9 m de deslocamento base e acrescenta o deslocamento adicional", () => {
       expect(calculateMovement()).toEqual({ land: 9 });
@@ -69,7 +71,11 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
   });
 
   describe(".calculateDefenseAttributeBonus()", () => {
-    const bonusOf = (attributes, classLevels, options) =>
+    const bonusOf = (
+      attributes: AttributeModifiers,
+      classLevels: ClassLevels,
+      options?: Parameters<typeof calculateDefenseAttributeBonus>[0],
+    ) =>
       calculateDefenseAttributeBonus({ attributes, classLevels, ...options });
 
     test("Nobre usa o maior entre Destreza e Carisma", () => {
@@ -315,7 +321,7 @@ describe("features/character-sheet/lib/rules/calculations.js", () => {
     });
 
     test("Eiradaan usa Sabedoria em Misticismo", () => {
-      const bonus = (raceId) =>
+      const bonus = (raceId: string) =>
         calculateSkillBonus({
           skillId: "mysticism",
           attributes: { ...ZERO, wisdom: 3 },

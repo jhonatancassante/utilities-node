@@ -1,13 +1,52 @@
-import { godsOfArtonGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/granted-powers.js";
-import { minorGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.js";
-import { minorGodsGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-menores/minor-deities.js";
+import type { AttributeId } from "./attributes.ts";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { Power } from "./general-powers.ts";
+import { godsOfArtonGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/granted-powers.ts";
+import { minorGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.ts";
+import { minorGodsGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-menores/minor-deities.ts";
 import {
   SOURCE_BASE_BOOK,
   SOURCE_GODS_OF_ARTON,
   SOURCE_MINOR_GODS,
-} from "./sources.js";
+} from "./sources.ts";
 
-const entries = [
+export type GrantedPower = Power & {
+  requirements: Requirement;
+  keyAttribute: AttributeId;
+  grantedSpells?: string[];
+  spellAttribute?: AttributeId;
+  mutuallyExclusiveWith?: string[];
+  minorDeity?: boolean;
+};
+
+// Poder concedido como os livros o listam.
+export type GrantedPowerEntry = [
+  id: string,
+  name: string,
+  deities: string[],
+  description: string,
+  extras?: GrantedPowerExtras,
+  sourcePage?: number,
+];
+
+type GrantedPowerExtras = {
+  grantedSpells?: string[];
+  spellAttribute?: AttributeId;
+  minor?: boolean;
+};
+
+// Poder já montado, antes de os deuses virarem pré-requisito.
+type GrantedPowerDraft = Omit<GrantedPower, "requirements"> & {
+  deities: string[];
+  additionalRequirement?: Requirement | null;
+};
+
+const entries: [
+  id: string,
+  name: string,
+  deities: string[],
+  additionalRequirement?: Requirement,
+][] = [
   ["afinidade-com-a-tormenta", "Afinidade com a Tormenta", ["aharadak"]],
   ["almejar-o-impossivel", "Almejar o Impossível", ["valkaria", "thwor"]],
   ["anfibio", "Anfíbio", ["oceano"]],
@@ -101,7 +140,7 @@ const entries = [
   ["zumbificar", "Zumbificar", ["tenebra"]],
 ];
 
-const grantedPowerDescriptions = {
+const grantedPowerDescriptions: Record<string, string> = {
   "afinidade-com-a-tormenta":
     "Concede +10 nos testes de resistência contra efeitos da Tormenta, criaturas da Tormenta e devotos de Aharadak. O primeiro poder da Tormenta escolhido não provoca perda de Carisma.",
   "almejar-o-impossivel":
@@ -241,30 +280,32 @@ const grantedPowerDescriptions = {
     "Como ação completa e gastando 3 PM, reanima por um dia o cadáver adjacente de uma criatura Pequena ou Média como parceiro iniciante combatente, fortão ou guardião. Ao sofrer dano, pode sacrificar o parceiro para receber apenas metade do dano, destruindo o cadáver.",
 };
 
-const mutuallyExclusivePowerIds = {
+const mutuallyExclusivePowerIds: Record<string, string[]> = {
   "dom-da-imortalidade": ["dom-da-ressurreicao"],
   "dom-da-ressurreicao": ["dom-da-imortalidade"],
 };
 
 // Pré-requisitos adicionais dos poderes de Deuses de Arton.
-const godsOfArtonRequirements = {
+const godsOfArtonRequirements: Record<string, Requirement> = {
   "exaltar-honra": {
     any: [{ classFeature: "blessed" }, { classFeature: "faithful-devotee" }],
   },
 };
 
 // Magias que poderes do Livro Base ensinam (o texto do poder as cita).
-const baseGrantedSpellIds = {
+const baseGrantedSpellIds: Record<string, string[]> = {
   "dedo-verde": ["controlar-plantas"],
   "voz-da-natureza": ["acalmar-animal"],
   "transmissao-da-loucura": ["sussurros-insanos"],
   "caricia-sombria": ["toque-vampirico"],
 };
 
-const baseGrantedSpellAttributes = { "transmissao-da-loucura": "charisma" };
+const baseGrantedSpellAttributes: Record<string, AttributeId> = {
+  "transmissao-da-loucura": "charisma",
+};
 
 const baseGrantedPowers = entries.map(
-  ([id, name, deities, additionalRequirement]) => [
+  ([id, name, deities, additionalRequirement]): [string, GrantedPowerDraft] => [
     id,
     {
       id,
@@ -272,7 +313,8 @@ const baseGrantedPowers = entries.map(
       source: SOURCE_BASE_BOOK,
       category: "granted",
       keyAttribute: "wisdom",
-      description: grantedPowerDescriptions[id],
+      // Todo poder da lista tem descrição.
+      description: grantedPowerDescriptions[id]!,
       deities,
       additionalRequirement,
       ...(baseGrantedSpellIds[id]
@@ -289,32 +331,43 @@ const baseGrantedPowers = entries.map(
 
 const godsOfArtonGrantedPowers = [
   ...godsOfArtonGrantedPowerEntries,
-  ...minorGrantedPowerEntries.map((entry) => [...entry, { minor: true }]),
-].map(([id, name, deities, description, extras = {}]) => [
-  id,
-  {
+  ...minorGrantedPowerEntries.map((entry): GrantedPowerEntry => [
+    ...entry,
+    { minor: true },
+  ]),
+].map(
+  ([id, name, deities, description, extras = {}]): [
+    string,
+    GrantedPowerDraft,
+  ] => [
     id,
-    name,
-    source: SOURCE_GODS_OF_ARTON,
-    category: "granted",
-    ...(extras.minor ? { minorDeity: true } : {}),
-    keyAttribute: "wisdom",
-    description,
-    deities,
-    additionalRequirement: godsOfArtonRequirements[id] || null,
-    ...(extras.grantedSpells
-      ? {
-          grantedSpells: extras.grantedSpells,
-          ...(extras.spellAttribute
-            ? { spellAttribute: extras.spellAttribute }
-            : {}),
-        }
-      : {}),
-  },
-]);
+    {
+      id,
+      name,
+      source: SOURCE_GODS_OF_ARTON,
+      category: "granted",
+      ...(extras.minor ? { minorDeity: true } : {}),
+      keyAttribute: "wisdom",
+      description,
+      deities,
+      additionalRequirement: godsOfArtonRequirements[id] || null,
+      ...(extras.grantedSpells
+        ? {
+            grantedSpells: extras.grantedSpells,
+            ...(extras.spellAttribute
+              ? { spellAttribute: extras.spellAttribute }
+              : {}),
+          }
+        : {}),
+    },
+  ],
+);
 
 const minorGodsGrantedPowers = minorGodsGrantedPowerEntries.map(
-  ([id, name, deities, description, extras, sourcePage]) => [
+  ([id, name, deities, description, extras, sourcePage]): [
+    string,
+    GrantedPowerDraft,
+  ] => [
     id,
     {
       id,
@@ -339,7 +392,10 @@ const minorGodsGrantedPowers = minorGodsGrantedPowerEntries.map(
   ],
 );
 
-function buildRequirements({ deities, additionalRequirement }) {
+function buildRequirements({
+  deities,
+  additionalRequirement,
+}: Pick<GrantedPowerDraft, "deities" | "additionalRequirement">): Requirement {
   const deityRequirement = { any: deities.map((deity) => ({ deity })) };
 
   return additionalRequirement
@@ -347,21 +403,22 @@ function buildRequirements({ deities, additionalRequirement }) {
     : deityRequirement;
 }
 
-export const grantedPowers = Object.freeze(
-  Object.fromEntries(
-    [
-      ...baseGrantedPowers,
-      ...godsOfArtonGrantedPowers,
-      ...minorGodsGrantedPowers,
-    ].map(([id, { deities, additionalRequirement, ...power }]) => [
-      id,
-      {
-        ...power,
-        requirements: buildRequirements({ deities, additionalRequirement }),
-        ...(mutuallyExclusivePowerIds[id]
-          ? { mutuallyExclusiveWith: mutuallyExclusivePowerIds[id] }
-          : {}),
-      },
-    ]),
-  ),
-);
+export const grantedPowers: Readonly<Record<string, GrantedPower>> =
+  Object.freeze(
+    Object.fromEntries(
+      [
+        ...baseGrantedPowers,
+        ...godsOfArtonGrantedPowers,
+        ...minorGodsGrantedPowers,
+      ].map(([id, { deities, additionalRequirement, ...power }]) => [
+        id,
+        {
+          ...power,
+          requirements: buildRequirements({ deities, additionalRequirement }),
+          ...(mutuallyExclusivePowerIds[id]
+            ? { mutuallyExclusiveWith: mutuallyExclusivePowerIds[id] }
+            : {}),
+        },
+      ]),
+    ),
+  );

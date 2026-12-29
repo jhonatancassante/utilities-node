@@ -1,9 +1,13 @@
-import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { threatsOfArtonItemEffects } from "./item-effects.js";
+import type {
+  EquipmentItem,
+  ItemRow,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { threatsOfArtonItemEffects } from "./item-effects.ts";
 
 // Novos itens gerais (Tabela 3-3, pp. 396–398 do livro).
 // [id, nome, categoria, preço, espaços, página]
-const threatsOfArtonItemRows = [
+const threatsOfArtonItemRows: ItemRow[] = [
   // Alimentação
   ["algravia", "Algravia", "food", 3, null, 397],
   ["canceronte-banquet", "Banquete de canceronte", "food", 36, null, 397],
@@ -86,7 +90,7 @@ const threatsOfArtonItemRows = [
   ["selako-garb", "Traje selako", "clothing", 90, 1, 396],
 ];
 
-export const threatsOfArtonItems = Object.freeze(
+export const threatsOfArtonItems: readonly EquipmentItem[] = Object.freeze(
   threatsOfArtonItemRows.map(
     ([id, name, category, price, spaces, sourcePage]) => ({
       id,

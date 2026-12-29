@@ -1,17 +1,21 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { Power } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
+
+export type PowerEntry = [id: string, power: Power];
 
 // Poder geral de Heróis de Arton (cap. 1, pp. 78–95). `requirements` usa a
-// gramática de `lib/rules/choices.js`; o que o motor não confere fica no texto
+// gramática de `lib/rules/choices.ts`; o que o motor não confere fica no texto
 // como "Pré-requisito (conferir): …".
 export const entry = (
-  id,
-  name,
-  category,
-  requirements,
-  description,
-  sourcePage,
-  extra = {},
-) => [
+  id: string,
+  name: string,
+  category: string,
+  requirements: Requirement,
+  description: string,
+  sourcePage: number,
+  extra: Partial<Power> = {},
+): PowerEntry => [
   id,
   {
     id,
@@ -26,4 +30,4 @@ export const entry = (
   },
 ];
 
-export const toCatalog = (entries) => Object.fromEntries(entries);
+export const toCatalog = (entries: PowerEntry[]) => Object.fromEntries(entries);

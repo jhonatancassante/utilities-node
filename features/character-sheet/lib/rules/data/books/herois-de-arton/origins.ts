@@ -1,10 +1,15 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
+import type {
+  Origin,
+  OriginItem,
+} from "@/features/character-sheet/lib/rules/data/origins.ts";
+import type { SpecialOrigin } from "@/features/character-sheet/lib/rules/data/special-origins.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.ts";
 
 // Novas origens de Heróis de Arton (cap. 1, pp. 46–53). Como as origens
 // regionais do Atlas de Arton, cada uma dá um benefício único (não há "escolha
 // dois"), mais os itens iniciais; o formato é o mesmo (ver
-// `atlas-de-arton/origins.js`). O que o motor aplica fica em `effects`; o resto
+// `atlas-de-arton/origins.ts`). O que o motor aplica fica em `effects`; o resto
 // fica só no texto (`benefit`).
 //
 // Chaves de `effects` além das do Atlas:
@@ -19,10 +24,20 @@ export const MUSIC_POWER_OPTIONS = Object.freeze([
   { id: "music-healing-melody", name: "Melodia Curativa" },
 ]);
 
-const item = (name, quantity = 1) =>
+const item = (name: string, quantity = 1): OriginItem =>
   quantity > 1 ? { item: name, quantity } : { item: name };
 
-const origin = (id, name, sourcePage, definition) => ({
+type OriginDefinition = Omit<
+  Partial<Origin>,
+  "id" | "source" | "name" | "sourcePage" | "regions"
+>;
+
+const origin = (
+  id: string,
+  name: string,
+  sourcePage: number,
+  definition: OriginDefinition,
+): SpecialOrigin => ({
   id,
   source: SOURCE_HEROES_OF_ARTON,
   name,
@@ -36,7 +51,7 @@ const origin = (id, name, sourcePage, definition) => ({
   effects: { ...definition.effects },
 });
 
-export const heroesOrigins = Object.freeze([
+export const heroesOrigins: readonly SpecialOrigin[] = Object.freeze([
   origin("bacharel", "Bacharel", 46, {
     skills: ["knowledge", "diplomacy", "nobility"],
     benefit:

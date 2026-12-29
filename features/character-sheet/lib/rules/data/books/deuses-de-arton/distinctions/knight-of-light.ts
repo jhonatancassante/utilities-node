@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Cavaleiro da Luz (pp. 73–75). Texto parafraseado.
-export const knightOfLight = {
+export const knightOfLight: DistinctionSource = {
   id: "knight-of-light",
   name: "Cavaleiro da Luz",
   sourcePage: 73,

@@ -1,39 +1,55 @@
-import { CHARACTER_TIERS } from "./constants.js";
-import { getFundamentalistDogmaKinds } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import { CHARACTER_TIERS } from "./constants.ts";
+import { getFundamentalistDogmaKinds } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import type { Deity } from "@/features/character-sheet/lib/rules/data/deities.ts";
+
+export type BroadDevotion = "pantheon" | "good" | "arton";
 
 // Formas de devoção ampla (Deuses de Arton, p. 11): o clérigo e o frade do
 // Panteão, o druida de Arton e o paladino do bem não têm poderes concedidos e,
 // em compensação, recebem +2 PM por patamar.
-export const BROAD_DEVOTION_CLASS_IDS = Object.freeze({
+export const BROAD_DEVOTION_CLASS_IDS: Readonly<
+  Record<BroadDevotion, string[]>
+> = Object.freeze({
   pantheon: ["cleric", "friar"],
   good: ["paladin"],
   arton: ["druid"],
 });
 
-export const BROAD_DEVOTION_NAMES = Object.freeze({
-  pantheon: "Panteão",
-  good: "bem",
-  arton: "Arton",
-});
+export const BROAD_DEVOTION_NAMES: Readonly<Record<BroadDevotion, string>> =
+  Object.freeze({
+    pantheon: "Panteão",
+    good: "bem",
+    arton: "Arton",
+  });
 
 // Arma preferida das formas de devoção ampla (o paladino do bem não tem).
-export const BROAD_DEVOTION_FAVORED_WEAPONS = Object.freeze({
+export const BROAD_DEVOTION_FAVORED_WEAPONS: Readonly<
+  Partial<Record<BroadDevotion, string>>
+> = Object.freeze({
   pantheon: "mace",
   arton: "sickle",
 });
 
-const FUNDAMENTALIST_POWER_CATEGORIES = Object.freeze({
+const FUNDAMENTALIST_POWER_CATEGORIES: Readonly<
+  Record<BroadDevotion, string[] | null>
+> = Object.freeze({
   pantheon: ["combat", "destiny"],
   good: ["combat", "destiny"],
   arton: null,
 });
 
+type BroadDevotionInput = {
+  worshipPantheon?: boolean;
+  worshipGood?: boolean;
+  worshipArton?: boolean;
+};
+
 export function getBroadDevotion({
   worshipPantheon = false,
   worshipGood = false,
   worshipArton = false,
-} = {}) {
+}: BroadDevotionInput = {}): BroadDevotion | null {
   if (worshipPantheon) {
     return "pantheon";
   }
@@ -48,7 +64,10 @@ export function getBroadDevotion({
 }
 
 // +2 PM por patamar de jogo (Iniciante conta como o primeiro).
-export function getBroadDevotionMana(broadDevotion, characterLevel = 1) {
+export function getBroadDevotionMana(
+  broadDevotion: BroadDevotion | null,
+  characterLevel = 1,
+) {
   if (!broadDevotion) {
     return 0;
   }
@@ -61,10 +80,19 @@ export function getBroadDevotionMana(broadDevotion, characterLevel = 1) {
   return 2 * (Math.max(tierIndex, 0) + 1);
 }
 
+type FundamentalistReward =
+  { type: "granted" } | { type: "power"; categories: string[] | null };
+
 // O fundamentalista recebe um poder concedido a mais; na devoção ampla, que
 // não tem poderes concedidos, recebe um poder de combate ou de destino (Panteão
 // e bem) ou um poder geral (Arton).
-export function getFundamentalistReward({ deityId, broadDevotion }) {
+export function getFundamentalistReward({
+  deityId,
+  broadDevotion,
+}: {
+  deityId: string;
+  broadDevotion: BroadDevotion | null;
+}): FundamentalistReward | null {
   if (deityId) {
     return { type: "granted" };
   }
@@ -79,6 +107,17 @@ export function getFundamentalistReward({ deityId, broadDevotion }) {
   return null;
 }
 
+type DevotionExtrasInput = {
+  classIds?: string[];
+  deityId?: string;
+  worshipPantheon?: boolean;
+  worshipGood?: boolean;
+  worshipArton?: boolean;
+  fundamentalist?: boolean;
+  fundamentalistDogmaKind?: string;
+  fundamentalistPowerId?: string;
+};
+
 export function validateDevotionExtras({
   classIds = [],
   deityId = "",
@@ -88,8 +127,8 @@ export function validateDevotionExtras({
   fundamentalist = false,
   fundamentalistDogmaKind = "",
   fundamentalistPowerId = "",
-} = {}) {
-  const errors = [];
+}: DevotionExtrasInput = {}) {
+  const errors: string[] = [];
   const forms = [worshipPantheon, worshipGood, worshipArton].filter(Boolean);
 
   if (forms.length > 1) {
@@ -178,7 +217,11 @@ export function validateDevotionExtras({
  * segundo, PM adicionais iguais a 1 + o status divino do deus, limitados ao
  * nível de personagem.
  */
-export function getMinorDeityMana(deity, characterLevel = 1, hasTwoPowers) {
+export function getMinorDeityMana(
+  deity: Deity | null | undefined,
+  characterLevel = 1,
+  hasTwoPowers?: boolean,
+) {
   if (!deity?.minor || !hasTwoPowers) {
     return 0;
   }
@@ -186,12 +229,18 @@ export function getMinorDeityMana(deity, characterLevel = 1, hasTwoPowers) {
   return Math.max(0, Math.min(characterLevel, 1 + (deity.divineStatus || 0)));
 }
 
+type RequiredGrantedPowerCountInput = {
+  deity?: Deity | null;
+  hasTwoPowers?: boolean;
+  fundamentalist?: boolean;
+};
+
 // Quantidade de poderes concedidos exigida pela divindade e pelas classes.
 export function getRequiredGrantedPowerCount({
   deity,
   hasTwoPowers,
   fundamentalist = false,
-}) {
+}: RequiredGrantedPowerCountInput) {
   if (deity?.minor) {
     return 1;
   }

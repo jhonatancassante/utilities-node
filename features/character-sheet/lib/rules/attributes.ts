@@ -1,10 +1,23 @@
-import { attributes } from "@/features/character-sheet/lib/rules/data/attributes.js";
+import {
+  attributes,
+  type AttributeId,
+  type AttributeModifiers,
+  type Attributes,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
 import {
   races,
   resolveRaceVariant,
-} from "@/features/character-sheet/lib/rules/data/races.js";
+  type RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
 
-export function convertRollToAttribute(roll) {
+// Escolhas da raça mais as que ficam fora de `raceSelections` no rascunho.
+export type RaceModifierChoices = RaceSelections & {
+  flexibleAttributes?: string[];
+  openRaces?: boolean;
+  openAttributes?: string[];
+};
+
+export function convertRollToAttribute(roll: number) {
   if (!Number.isInteger(roll) || roll < 3 || roll > 18) {
     throw new Error("A rolagem deve ser um número inteiro entre 3 e 18.");
   }
@@ -13,11 +26,12 @@ export function convertRollToAttribute(roll) {
     ({ minimum, maximum }) => roll >= minimum && roll <= maximum,
   );
 
-  return entry.value;
+  // A tabela cobre todos os valores de 3 a 18.
+  return entry!.value;
 }
 
-export function validatePointBuy(values) {
-  const errors = [];
+export function validatePointBuy(values?: AttributeModifiers | null) {
+  const errors: string[] = [];
   const costs = attributes.pointBuyCosts;
   const attributeValues = attributes.names.map((name) => values?.[name]);
 
@@ -31,7 +45,7 @@ export function validatePointBuy(values) {
   for (const name of attributes.names) {
     const value = values?.[name];
 
-    if (!Number.isInteger(value) || !Object.hasOwn(costs, value)) {
+    if (!Number.isInteger(value) || !Object.hasOwn(costs, value!)) {
       errors.push(`${name}: valor inválido para compra por pontos.`);
     }
   }
@@ -46,8 +60,9 @@ export function validatePointBuy(values) {
     errors.push("Apenas um atributo pode ser reduzido para –1.");
   }
 
-  const pointsSpent = attributeValues.reduce(
-    (total, value) => total + costs[value],
+  // Sem erros até aqui, todo valor existe na tabela de custos.
+  const pointsSpent = attributeValues.reduce<number>(
+    (total, value) => total + costs[value!]!,
     0,
   );
   const availablePoints = attributes.pointBuyStartingPoints;
@@ -68,7 +83,10 @@ export function validatePointBuy(values) {
 // Valores dos modificadores fixos da raça (e do conjunto escolhido, quando há),
 // na ordem em que o catálogo os lista. Servem de "vagas" na regra de raças
 // abertas (Heróis de Arton, p. 281).
-export function getRaceModifierSlots(raceId, choices = {}) {
+export function getRaceModifierSlots(
+  raceId: string,
+  choices: RaceModifierChoices = {},
+) {
   const race = races[raceId] ? resolveRaceVariant(raceId, choices) : undefined;
 
   if (!race) {
@@ -77,14 +95,18 @@ export function getRaceModifierSlots(raceId, choices = {}) {
 
   const slots = Object.values(race.attributeModifiers || {});
   const selectedSet =
-    race.alternativeAttributeSets?.[choices.lineage || choices.attributeSet];
+    race.alternativeAttributeSets?.[(choices.lineage || choices.attributeSet)!];
 
   return [...slots, ...Object.values(selectedSet || {})];
 }
 
 // Raças abertas: cada modificador racial vai para o atributo que o jogador
 // escolher, no máximo um por atributo.
-function applyOpenRaceModifiers(result, slots, assignedAttributes = []) {
+function applyOpenRaceModifiers(
+  result: Record<string, number>,
+  slots: number[],
+  assignedAttributes: string[] = [],
+) {
   if (assignedAttributes.length !== slots.length) {
     throw new Error(
       "Distribua os modificadores raciais abertos: um atributo para cada modificador.",
@@ -93,7 +115,8 @@ function applyOpenRaceModifiers(result, slots, assignedAttributes = []) {
 
   if (
     assignedAttributes.some(
-      (attribute) => !attributes.names.includes(attribute),
+      (attribute) =>
+        !(attributes.names as readonly string[]).includes(attribute),
     )
   ) {
     throw new Error(
@@ -108,20 +131,26 @@ function applyOpenRaceModifiers(result, slots, assignedAttributes = []) {
   }
 
   slots.forEach((modifier, index) => {
-    const attribute = assignedAttributes[index];
+    // As duas listas têm o mesmo tamanho (conferido acima).
+    const attribute = assignedAttributes[index]!;
 
     result[attribute] = (result[attribute] || 0) + modifier;
   });
 }
 
-export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
+export function applyRaceModifiers(
+  baseAttributes: Attributes,
+  raceId: string,
+  choices: RaceModifierChoices = {},
+): Attributes {
   const race = races[raceId] ? resolveRaceVariant(raceId, choices) : undefined;
 
   if (!race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
   }
 
-  const result = { ...baseAttributes };
+  // Os ids de atributo vêm das escolhas do jogador, conferidas a cada passo.
+  const result: Record<string, number> = { ...baseAttributes };
   const openSlots = choices.openRaces
     ? getRaceModifierSlots(raceId, choices)
     : null;
@@ -129,7 +158,7 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   if (openSlots) {
     if (
       race.alternativeAttributeSets &&
-      !race.alternativeAttributeSets[choices.lineage || choices.attributeSet]
+      !race.alternativeAttributeSets[(choices.lineage || choices.attributeSet)!]
     ) {
       throw new Error("Escolha uma opção válida de modificadores raciais.");
     }
@@ -145,20 +174,22 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
     }
   }
 
-  if (race.flexibleBonuses) {
+  const { flexibleBonuses } = race;
+
+  if (flexibleBonuses) {
     const selected = choices.flexibleAttributes || [];
 
     // Algumas raças permitem +2 em um único atributo no lugar de +1 em vários.
-    const { allowSingleDouble = false } = race.flexibleBonuses;
+    const { allowSingleDouble = false } = flexibleBonuses;
     const validCounts = allowSingleDouble
-      ? [1, race.flexibleBonuses.count]
-      : [race.flexibleBonuses.count];
+      ? [1, flexibleBonuses.count]
+      : [flexibleBonuses.count];
 
     if (!validCounts.includes(selected.length)) {
       throw new Error(
         allowSingleDouble
-          ? `Escolha ${race.flexibleBonuses.count} atributos (+1 em cada) ou 1 atributo (+2) para o bônus racial.`
-          : `Escolha ${race.flexibleBonuses.count} atributos para o bônus racial.`,
+          ? `Escolha ${flexibleBonuses.count} atributos (+1 em cada) ou 1 atributo (+2) para o bônus racial.`
+          : `Escolha ${flexibleBonuses.count} atributos para o bônus racial.`,
       );
     }
 
@@ -169,7 +200,7 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
     if (
       selected.some(
         (attribute) =>
-          !race.flexibleBonuses.allowedAttributes.includes(attribute),
+          !(flexibleBonuses.allowedAttributes as string[]).includes(attribute),
       )
     ) {
       throw new Error("A raça não permite um dos atributos escolhidos.");
@@ -184,7 +215,7 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
 
   if (race.alternativeAttributeSets && !openSlots) {
     const selectedSet =
-      race.alternativeAttributeSets[choices.lineage || choices.attributeSet];
+      race.alternativeAttributeSets[(choices.lineage || choices.attributeSet)!];
 
     if (!selectedSet) {
       throw new Error("Escolha uma opção válida de modificadores raciais.");
@@ -199,10 +230,10 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   if (
     raceId === "duende" &&
     choices.duendeNature === "animal" &&
-    attributes.names.includes(choices.animalAttribute)
+    (attributes.names as readonly string[]).includes(choices.animalAttribute!)
   ) {
-    result[choices.animalAttribute] =
-      (result[choices.animalAttribute] || 0) + 1;
+    result[choices.animalAttribute!] =
+      (result[choices.animalAttribute!] || 0) + 1;
   }
 
   // Herança de Al-Gazara (suraggel): +1 no atributo sorteado.
@@ -211,16 +242,16 @@ export function applyRaceModifiers(baseAttributes, raceId, choices = {}) {
   if (
     raceId === "suraggel" &&
     choices.heritage === "al-gazara" &&
-    attributes.names.includes(randomAttribute)
+    (attributes.names as readonly string[]).includes(randomAttribute!)
   ) {
-    result[randomAttribute] = (result[randomAttribute] || 0) + 1;
+    result[randomAttribute!] = (result[randomAttribute!] || 0) + 1;
   }
 
-  return result;
+  return result as Attributes;
 }
 
-export function validateRolledAttributes(values) {
-  const errors = [];
+export function validateRolledAttributes(values?: AttributeModifiers | null) {
+  const errors: string[] = [];
   const attributeValues = attributes.names.map((name) => values?.[name]);
   const allowedValues = new Set(attributes.rollTable.map(({ value }) => value));
 
@@ -231,14 +262,14 @@ export function validateRolledAttributes(values) {
     errors.push("Informe os seis atributos.");
   }
 
-  if (attributeValues.some((value) => !allowedValues.has(value))) {
+  if (attributeValues.some((value) => !allowedValues.has(value!))) {
     errors.push(
       "Os atributos devem corresponder aos resultados da tabela de rolagem.",
     );
   }
 
-  const total = attributeValues.reduce(
-    (sum, value) => sum + (Number.isInteger(value) ? value : 0),
+  const total = attributeValues.reduce<number>(
+    (sum, value) => sum + (Number.isInteger(value) ? value! : 0),
     0,
   );
 
@@ -257,11 +288,11 @@ export function validateRolledAttributes(values) {
 
 // Método Khalmyr (Heróis de Arton, p. 281): os seis valores fixos 3, 3, 2, 1, 0
 // e –1 são distribuídos entre os atributos, cada um usado uma única vez.
-export function validateKhalmyrAttributes(values) {
-  const errors = [];
+export function validateKhalmyrAttributes(values?: AttributeModifiers | null) {
+  const errors: string[] = [];
   const received = attributes.names
     .map((name) => values?.[name])
-    .sort((first, second) => second - first);
+    .sort((first, second) => second! - first!);
   const expected = [...attributes.khalmyrValues].sort(
     (first, second) => second - first,
   );
@@ -284,7 +315,7 @@ export function validateKhalmyrAttributes(values) {
 // jogador distribuir os valores onde quiser. O 0 não se esgota; os demais
 // valores só podem ser usados na quantidade que o método dá.
 export const KHALMYR_DEFAULT_ASSIGNMENT = Object.freeze(
-  Object.fromEntries(attributes.names.map((name) => [name, 0])),
+  Object.fromEntries(attributes.names.map((name) => [name, 0])) as Attributes,
 );
 
 // Uma distribuição válida de exemplo (3, 3, 2, 1, 0 e –1 na ordem dos
@@ -295,12 +326,16 @@ export const KHALMYR_EXAMPLE_ASSIGNMENT = Object.freeze(
       name,
       attributes.khalmyrValues[index],
     ]),
-  ),
+  ) as Attributes,
 );
 
 // Quantas vezes `value` ainda pode ser usado, sem contar o atributo
 // `ignoredAttribute` (que está sendo editado). O 0 nunca se esgota.
-function countAvailableKhalmyrValue(baseAttributes, value, ignoredAttribute) {
+function countAvailableKhalmyrValue(
+  baseAttributes: AttributeModifiers,
+  value: number,
+  ignoredAttribute: string,
+) {
   if (value === 0) {
     return Infinity;
   }
@@ -317,7 +352,10 @@ function countAvailableKhalmyrValue(baseAttributes, value, ignoredAttribute) {
 
 // Valores que o atributo pode receber agora: o 0, o valor que já tem e os que
 // ainda sobram na distribuição, do maior para o menor.
-export function getKhalmyrAvailableValues(baseAttributes, attribute) {
+export function getKhalmyrAvailableValues(
+  baseAttributes: AttributeModifiers,
+  attribute: string,
+) {
   return [...new Set(attributes.khalmyrValues)]
     .filter(
       (value) =>
@@ -328,13 +366,15 @@ export function getKhalmyrAvailableValues(baseAttributes, attribute) {
 
 // Valores ainda não distribuídos (ex.: [3, 1]), exceto o 0, que o jogador
 // pode deixar em qualquer atributo restante.
-export function getKhalmyrRemainingValues(baseAttributes) {
+export function getKhalmyrRemainingValues(
+  baseAttributes?: AttributeModifiers | null,
+) {
   const remaining = [...attributes.khalmyrValues].filter(
     (value) => value !== 0,
   );
 
   for (const name of attributes.names) {
-    const index = remaining.indexOf(baseAttributes?.[name]);
+    const index = remaining.indexOf(baseAttributes?.[name] as number);
 
     if (baseAttributes?.[name] !== 0 && index !== -1) {
       remaining.splice(index, 1);
@@ -346,7 +386,11 @@ export function getKhalmyrRemainingValues(baseAttributes) {
 
 // Atribui `value` a `attribute` no método Khalmyr. Só aceita valores do método
 // e que ainda estejam disponíveis; o 0 pode ser repetido para redistribuir.
-export function assignKhalmyrValue(baseAttributes, attribute, value) {
+export function assignKhalmyrValue(
+  baseAttributes: Attributes,
+  attribute: AttributeId,
+  value: number,
+): Attributes {
   if (
     !attributes.khalmyrValues.includes(value) ||
     baseAttributes[attribute] === value ||

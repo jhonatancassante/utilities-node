@@ -1,14 +1,16 @@
-const tame = (dice) => ({
+import type { FeatureDescriptions } from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.ts";
+
+const tame = (dice: string) => ({
   name: `Domar Criatura (${dice})`,
   description: `Com uma ação de movimento e 1 PM, faça um teste de Adestramento oposto ao teste de Vontade de uma criatura não inteligente em alcance curto. Se vencer, causa ${dice} de dano psíquico não letal; se perder, causa metade. Se a criatura for reduzida a 0 PV ou menos, ela se rende em vez de cair inconsciente. A cada quatro níveis, você pode gastar +1 PM para aumentar o dano em +2d8.`,
 });
 
-const bestFriend = (tricks) => ({
+const bestFriend = (tricks: number) => ({
   name: `Melhor Amigo (${tricks} truques)`,
   description: `Seu melhor amigo é um parceiro iniciante com ficha completa (Heróis de Arton, p. 20). Ele tem ${tricks} truques; você recebe um novo truque a cada três níveis. Se ele morrer, você fica atordoado por 1d4 rodadas e pode treinar um novo com um mês de trabalho.`,
 });
 
-export const heroesOfArtonClassFeatureDescriptions = {
+export const heroesOfArtonClassFeatureDescriptions: FeatureDescriptions = {
   "trainer-direct": {
     name: "Direcionar",
     description:

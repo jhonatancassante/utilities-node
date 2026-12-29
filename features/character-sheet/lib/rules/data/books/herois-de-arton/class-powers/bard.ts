@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos poderes de bardo (Heróis de Arton, pp. 57–59).
 export const heroesBardPowers = [

@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos poderes de ladino (Heróis de Arton, pp. 71–72).
 export const heroesRoguePowers = [

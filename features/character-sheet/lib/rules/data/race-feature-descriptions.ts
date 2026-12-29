@@ -1,7 +1,8 @@
-import { threatsOfArtonRaceFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/race-feature-descriptions.js";
-import { heroesOfArtonRaceFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/race-feature-descriptions.js";
+import type { FeatureDescriptions } from "./class-feature-descriptions.ts";
+import { threatsOfArtonRaceFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/race-feature-descriptions.ts";
+import { heroesOfArtonRaceFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/race-feature-descriptions.ts";
 
-const baseRaceFeatureDescriptions = Object.freeze({
+const baseRaceFeatureDescriptions: FeatureDescriptions = Object.freeze({
   versatile: {
     name: "Versátil",
     description:
@@ -275,7 +276,7 @@ const baseRaceFeatureDescriptions = Object.freeze({
   },
 });
 
-export const raceFeatureDescriptions = Object.freeze({
+export const raceFeatureDescriptions: FeatureDescriptions = Object.freeze({
   ...baseRaceFeatureDescriptions,
   ...threatsOfArtonRaceFeatureDescriptions,
   ...heroesOfArtonRaceFeatureDescriptions,

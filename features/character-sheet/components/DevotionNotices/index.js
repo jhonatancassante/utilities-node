@@ -1,7 +1,7 @@
 import Button from "@/components/Button";
-import { hasMutuallyExclusiveSelections } from "@/features/character-sheet/lib/rules/choices.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+import { hasMutuallyExclusiveSelections } from "@/features/character-sheet/lib/rules/choices.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
 
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";

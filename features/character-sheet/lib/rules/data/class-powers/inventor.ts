@@ -1,4 +1,6 @@
-export const inventorPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const inventorPowers: ClassPowerEntry[] = [
   {
     id: "shake-before-use",
     name: "Agite Antes de Usar",

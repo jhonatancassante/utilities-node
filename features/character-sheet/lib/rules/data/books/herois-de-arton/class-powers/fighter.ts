@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Poderes de Combinação (Heróis de Arton, p. 74): só valem para ataques
 // desarmados; cada Combinação só pode ser usada uma vez por rodada e apenas

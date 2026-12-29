@@ -1,7 +1,31 @@
-import { threatsOfArtonSpecialMaterials } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/special-materials.js";
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import { threatsOfArtonSpecialMaterials } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/special-materials.ts";
+import { SOURCE_BASE_BOOK, type SourceId } from "./sources.ts";
 
-const baseSpecialMaterials = [
+export type SpecialMaterial = {
+  id: string;
+  source: SourceId;
+  sourcePage?: number;
+  name: string;
+  // `null`: o material não serve para esse tipo de item.
+  additionalPrice: Readonly<
+    Record<
+      "weapon" | "lightArmor" | "heavyArmor" | "shield" | "esoteric",
+      number | null
+    >
+  >;
+  effect: {
+    weapon?: string;
+    armor?: string;
+    shield?: string;
+    esoteric: string;
+    any?: string;
+  };
+  compatibleWeaponIds?: string[];
+  compatibleShieldIds?: string[];
+  rare?: boolean;
+};
+
+const baseSpecialMaterials: SpecialMaterial[] = [
   {
     id: "ruby-steel",
     source: SOURCE_BASE_BOOK,
@@ -130,7 +154,7 @@ const baseSpecialMaterials = [
   },
 ];
 
-export const specialMaterials = Object.freeze([
+export const specialMaterials: readonly SpecialMaterial[] = Object.freeze([
   ...baseSpecialMaterials,
   ...threatsOfArtonSpecialMaterials,
 ]);

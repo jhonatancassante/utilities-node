@@ -3,10 +3,82 @@ import {
   calculateMovement,
   getBuccaneerDefenseBonus,
   getLoinclothDefenseBonus,
-} from "./calculations.js";
-import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
+  type Flight,
+} from "./calculations.ts";
+import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import {
+  resolveRaceVariant,
+  type RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import type {
+  AttributeId,
+  AttributeModifiers,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type {
+  ClassChoices,
+  FeatureChoices,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { ArcanistPath } from "@/features/character-sheet/lib/rules/constants.ts";
+import type { SkillBonuses } from "@/features/character-sheet/lib/rules/data/skills.ts";
+
+export type PowerChoiceType =
+  "class" | "general" | "tormenta" | "race" | "distinction" | "gift";
+
+// Informações extras do poder escolhido (perícia, magia, arma...).
+export type PowerChoiceOptions = {
+  [option: string]: string | string[] | undefined;
+  skillId?: string;
+  skillIds?: string[];
+  craftSpecialization?: string;
+  attributeId?: string;
+  spellId?: string;
+  schoolId?: string;
+  weaponId?: string;
+  proficiencyId?: string;
+  totemId?: string;
+  familiarId?: string;
+  mascotId?: string;
+  teachedTrick?: string;
+  conceptId?: string;
+  element?: string;
+  powerRef?: string;
+};
+
+// Poder escolhido num nível. Vazio (`id: ""`) enquanto só o tipo foi marcado.
+export type PowerChoice = {
+  type: PowerChoiceType;
+  id: string;
+  options?: PowerChoiceOptions;
+};
+
+// Um poder já escolhido, com as informações extras.
+export type OwnedPower = {
+  id: string;
+  options?: PowerChoiceOptions;
+};
+
+// Um nível do personagem, como fica gravado em `progression.levels`.
+export type ProgressionLevel = {
+  classId: string;
+  power?: PowerChoice;
+  featureChoices?: FeatureChoices;
+  distinctionId?: string;
+  // Só em arquivos antigos.
+  powerOptions?: Record<string, unknown>;
+};
+
+// Escolhas de cada classe (caminho e linhagem do arcanista), pelo id dela.
+export type ClassChoicesById = Record<string, ClassChoices | undefined>;
+
+// Evolução gravada na ficha.
+export type Progression = {
+  levels: ProgressionLevel[];
+  classChoices: ClassChoicesById;
+};
+
+// Nível em cada classe, pelo id dela.
+export type ClassLevels = Record<string, number>;
 
 export const characterLevels = Object.freeze([
   { level: 1, experience: 0 },
@@ -31,7 +103,7 @@ export const characterLevels = Object.freeze([
   { level: 20, experience: 190000 },
 ]);
 
-export function getCharacterLevel(experience) {
+export function getCharacterLevel(experience: number) {
   if (!Number.isInteger(experience) || experience < 0) {
     throw new Error("A experiência deve ser um número inteiro não negativo.");
   }
@@ -42,7 +114,7 @@ export function getCharacterLevel(experience) {
   );
 }
 
-export function getSkillTrainingBonus(level) {
+export function getSkillTrainingBonus(level: number) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
   }
@@ -56,7 +128,7 @@ export function getSkillTrainingBonus(level) {
   return 2;
 }
 
-export function getSkillLevelBonus(level) {
+export function getSkillLevelBonus(level: number) {
   if (!Number.isInteger(level) || level < 1 || level > 20) {
     throw new Error("O nível do personagem deve estar entre 1 e 20.");
   }
@@ -67,11 +139,37 @@ export function getSkillLevelBonus(level) {
 // Bônus de PM pela quantidade de Virtudes Paladinescas (Jogo do Ano v1.3).
 const PALADIN_VIRTUE_MANA_BONUS = Object.freeze([0, 1, 3, 6, 10, 15]);
 
-export function getPaladinVirtueManaBonus(virtueCount) {
+export function getPaladinVirtueManaBonus(virtueCount?: number) {
   const count = Math.min(Math.max(0, virtueCount || 0), 5);
 
-  return PALADIN_VIRTUE_MANA_BONUS[count];
+  return PALADIN_VIRTUE_MANA_BONUS[count]!;
 }
+
+type MulticlassStatsInput = {
+  attributes?: AttributeModifiers;
+  classLevels: ClassLevels;
+  primaryClassId?: string | null;
+  classChoices?: ClassChoicesById;
+  raceId?: string | null;
+  raceChoices?: RaceSelections;
+  additionalManaBonusAttributes?: AttributeId[];
+  additionalMana?: number;
+  armorDefense?: number;
+  shieldDefense?: number;
+  otherDefense?: number;
+  wearingArmor?: boolean;
+  wearingHeavyArmor?: boolean;
+  armorIgnoresMovementPenalty?: boolean;
+  immobile?: boolean;
+  maxDexterityInHeavyArmor?: number | null;
+  overloaded?: boolean;
+  fanatic?: boolean;
+  additionalMovement?: number;
+  generalPowerIds?: string[];
+  armorSavingThrowBonuses?: SkillBonuses;
+  additionalFlight?: Flight | null;
+  additionalHitPoints?: number;
+};
 
 export function calculateMulticlassStats({
   attributes,
@@ -97,7 +195,7 @@ export function calculateMulticlassStats({
   armorSavingThrowBonuses = {},
   additionalFlight = null,
   additionalHitPoints = 0,
-}) {
+}: MulticlassStatsInput) {
   const classEntries = Object.entries(classLevels || {});
 
   if (
@@ -121,7 +219,7 @@ export function calculateMulticlassStats({
     throw new Error(`Raça não encontrada: ${raceId}.`);
   }
   const effectivePrimaryClassId =
-    primaryClassId || (entries.length === 1 ? entries[0][0] : null);
+    primaryClassId || (entries.length === 1 ? entries[0]![0] : null);
 
   if (
     !effectivePrimaryClassId ||
@@ -149,7 +247,8 @@ export function calculateMulticlassStats({
     }
 
     const constitution = attributes?.constitution || 0;
-    const racialHitPoints = race?.traits?.hitPoints || {};
+    const racialHitPoints: { initial?: number; perLevel?: number } =
+      race?.traits?.hitPoints || {};
     const isPrimaryClass = classId === effectivePrimaryClassId;
     const firstLevelHitPoints = isPrimaryClass
       ? characterClass.hitPoints.initial +
@@ -175,13 +274,18 @@ export function calculateMulticlassStats({
     const manaAttributeId = characterClass.mana.attribute
       ? characterClass.mana.attribute
       : characterClass.mana.attributeChoice
-        ? characterClass.magicPaths?.[classChoices[classId]?.magicPath]
+        ? characterClass.magicPaths?.[
+            classChoices[classId]?.magicPath as ArcanistPath
+          ]
         : null;
 
     if (
       characterClass.mana.attributeChoice &&
+      // Sem caminho, `includes` recebe o vazio e a escolha é recusada.
       !characterClass.mana.attributeChoice.includes(
-        characterClass.magicPaths?.[classChoices[classId]?.magicPath],
+        characterClass.magicPaths?.[
+          classChoices[classId]?.magicPath as ArcanistPath
+        ] as AttributeId,
       )
     ) {
       throw new Error(
@@ -280,8 +384,14 @@ export function calculateMulticlassStats({
   };
 }
 
-export function getCharacterClassProgression(classLevels = {}) {
-  const progression = [];
+type ClassProgressionEntry = {
+  classId: string;
+  classLevel: number;
+  levels: { level: number; features: string[]; classPowerChoice: boolean }[];
+};
+
+export function getCharacterClassProgression(classLevels: ClassLevels = {}) {
+  const progression: ClassProgressionEntry[] = [];
 
   for (const [classId, classLevel] of Object.entries(classLevels)) {
     if (!Number.isInteger(classLevel) || classLevel < 0 || classLevel > 20) {
@@ -292,7 +402,7 @@ export function getCharacterClassProgression(classLevels = {}) {
       continue;
     }
 
-    const classFeatures = [];
+    const classFeatures: ClassProgressionEntry["levels"] = [];
 
     for (let level = 1; level <= classLevel; level++) {
       const benefits = getClassLevelFeatures(classId, level);
@@ -319,10 +429,11 @@ export function getCharacterClassProgression(classLevels = {}) {
   const classFeatures = progression.flatMap((entry) =>
     entry.levels.flatMap(({ features }) => features),
   );
-  const spellCircles = classFeatures
-    .map((feature) => feature.match(/^spells-circle-(\d+)$/))
-    .filter(Boolean)
-    .map(([, circle]) => Number(circle));
+  const spellCircles = (
+    classFeatures
+      .map((feature) => feature.match(/^spells-circle-(\d+)$/))
+      .filter(Boolean) as RegExpMatchArray[]
+  ).map(([, circle]) => Number(circle));
 
   return {
     characterLevel,

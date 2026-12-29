@@ -1,6 +1,6 @@
-import { validateImageUrl } from "@/features/character-sheet/lib/rules/character-image.js";
+import { validateImageUrl } from "@/features/character-sheet/lib/rules/character-image.ts";
 
-describe("features/character-sheet/lib/rules/character-image.js", () => {
+describe("features/character-sheet/lib/rules/character-image.ts", () => {
   describe(".validateImageUrl()", () => {
     test("Com o campo vazio", () => {
       expect(validateImageUrl("")).toMatchObject({ valid: true, url: "" });

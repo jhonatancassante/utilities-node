@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Forjador Litúrgico (pp. 92–94). Texto parafraseado.
-export const liturgicalForger = {
+export const liturgicalForger: DistinctionSource = {
   id: "liturgical-forger",
   name: "Forjador Litúrgico",
   sourcePage: 92,

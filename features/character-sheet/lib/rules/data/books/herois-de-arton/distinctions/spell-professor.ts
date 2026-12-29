@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Professor de Magia (Heróis de Arton, pp. 205–207). Texto parafraseado.
-export const spellProfessor = {
+export const spellProfessor: DistinctionSource = {
   id: "spell-professor",
   name: "Professor de Magia",
   sourcePage: 205,

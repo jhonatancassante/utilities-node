@@ -2,13 +2,13 @@
 // fundamentalista segue as Obrigações & Restrições da divindade e também o
 // dogma da sua classe: sacerdote (clérigo e frade), druida ou paladino.
 // Quem não é de uma dessas classes escolhe o dogma entre os que a divindade tem.
-export const DOGMA_KINDS = Object.freeze({
+export const DOGMA_KINDS: Readonly<Record<string, string>> = Object.freeze({
   priest: "Sacerdote (clérigo ou frade)",
   druid: "Druida",
   paladin: "Paladino",
 });
 
-const priestDogmas = {
+const priestDogmas: Record<string, string> = {
   aharadak:
     "Nenhum dogma extra: seus poderes não se perdem, pois a alma já pertence ao Devorador. Vive para espalhar a corrupção da Tormenta, custe o que custar.",
   allihanna:
@@ -49,7 +49,7 @@ const priestDogmas = {
     "Nunca impede nem cancela a execução de uma magia, de aliados ou inimigos; não pode usar Dissipar Magia, Campo Antimagia e similares (pode interromper as próprias magias sustentadas).",
 };
 
-const druidDogmas = {
+const druidDogmas: Record<string, string> = {
   aharadak: "Jamais ataca lefou e criaturas da Tormenta.",
   allihanna:
     "Jamais ataca animais ou monstros de Natureza Vegetal, nem permite que aliados o façam. Não se associa a devotos de Megalokk e deve atacá-los e destruí-los.",
@@ -59,41 +59,42 @@ const druidDogmas = {
   tenebra: "Jamais ataca mortos-vivos, mesmo que seja atacado por eles.",
 };
 
-const paladinDogmas = {
-  azgher: {
-    likePriest: true,
-    extra:
-      "Também não se associa a necromantes e mortos-vivos (osteon inclusive) e deve atacá-los e destruí-los.",
-  },
-  khalmyr: { likePriest: true },
-  lena: {
-    extra: "Não pode causar nenhum tipo de dano, nem mesmo não letal.",
-  },
-  linwu: {
-    likePriest: true,
-    extra:
-      "Também não se associa a devotos de Aharadak e deve atacá-los e destruí-los.",
-  },
-  marah: {
-    extra:
-      "Nunca permite que aliados causem perda de vida ou dano, nem mesmo não letal.",
-  },
-  tannaToh: {
-    likePriest: true,
-    extra:
-      "Sempre informa sua verdadeira identidade e ocupação antes de iniciar uma conversa.",
-  },
-  thyatis: {
-    extra: "Não pode matar nenhum ser vivo, e não apenas seres inteligentes.",
-  },
-  valkaria: {
-    extra:
-      "Sempre busca novas missões e nunca recusa uma; em tempo entre aventuras (Tormenta20, p. 276) realiza uma busca ligada a uma aventura. Não pode usar habilidades que causam condições de movimento. Só humanos são paladinos fundamentalistas de Valkaria.",
-  },
-};
+const paladinDogmas: Record<string, { likePriest?: boolean; extra?: string }> =
+  {
+    azgher: {
+      likePriest: true,
+      extra:
+        "Também não se associa a necromantes e mortos-vivos (osteon inclusive) e deve atacá-los e destruí-los.",
+    },
+    khalmyr: { likePriest: true },
+    lena: {
+      extra: "Não pode causar nenhum tipo de dano, nem mesmo não letal.",
+    },
+    linwu: {
+      likePriest: true,
+      extra:
+        "Também não se associa a devotos de Aharadak e deve atacá-los e destruí-los.",
+    },
+    marah: {
+      extra:
+        "Nunca permite que aliados causem perda de vida ou dano, nem mesmo não letal.",
+    },
+    tannaToh: {
+      likePriest: true,
+      extra:
+        "Sempre informa sua verdadeira identidade e ocupação antes de iniciar uma conversa.",
+    },
+    thyatis: {
+      extra: "Não pode matar nenhum ser vivo, e não apenas seres inteligentes.",
+    },
+    valkaria: {
+      extra:
+        "Sempre busca novas missões e nunca recusa uma; em tempo entre aventuras (Tormenta20, p. 276) realiza uma busca ligada a uma aventura. Não pode usar habilidades que causam condições de movimento. Só humanos são paladinos fundamentalistas de Valkaria.",
+    },
+  };
 
 // Dogmas das formas de culto amplo.
-const broadDogmas = {
+const broadDogmas: Record<string, string> = {
   pantheon:
     "Cultua todo o Panteão com fervor: favorecer um deus atrai o desfavor dos outros dezenove. Não se associa a devotos de deuses específicos.",
   good: "Segue o dogma do sacerdote do Panteão.",
@@ -101,8 +102,8 @@ const broadDogmas = {
     "Jamais mata, nem para subsistência: deve recorrer a meios mágicos para se sustentar.",
 };
 
-export function getFundamentalistDogmaKinds(deityId) {
-  const kinds = [];
+export function getFundamentalistDogmaKinds(deityId: string) {
+  const kinds: string[] = [];
 
   if (priestDogmas[deityId]) {
     kinds.push("priest");
@@ -117,26 +118,38 @@ export function getFundamentalistDogmaKinds(deityId) {
   return kinds;
 }
 
-export function getFundamentalistDogma({ deityId, kind, broad }) {
+type FundamentalistDogmaInput = {
+  // Só o culto amplo (`broad`) dispensa a divindade: daí o `!` abaixo.
+  deityId?: string;
+  kind?: string | null;
+  // Culto amplo: Panteão, deuses do bem ou Arton.
+  broad?: string | null;
+};
+
+export function getFundamentalistDogma({
+  deityId,
+  kind,
+  broad,
+}: FundamentalistDogmaInput) {
   if (broad) {
     return broadDogmas[broad] || "";
   }
 
   if (kind === "druid") {
-    return druidDogmas[deityId] || "";
+    return druidDogmas[deityId!] || "";
   }
 
   if (kind === "paladin") {
-    const dogma = paladinDogmas[deityId];
+    const dogma = paladinDogmas[deityId!];
 
     if (!dogma) {
       return "";
     }
 
-    return [dogma.likePriest ? priestDogmas[deityId] : "", dogma.extra]
+    return [dogma.likePriest ? priestDogmas[deityId!] : "", dogma.extra]
       .filter(Boolean)
       .join(" ");
   }
 
-  return priestDogmas[deityId] || "";
+  return priestDogmas[deityId!] || "";
 }

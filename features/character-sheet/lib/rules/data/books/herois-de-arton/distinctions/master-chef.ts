@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mestre Cozinheiro (Heróis de Arton, pp. 187–189). Texto parafraseado.
-export const masterChef = {
+export const masterChef: DistinctionSource = {
   id: "master-chef",
   name: "Mestre Cozinheiro",
   sourcePage: 187,

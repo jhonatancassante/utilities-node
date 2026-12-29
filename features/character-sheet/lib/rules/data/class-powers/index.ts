@@ -1,36 +1,41 @@
 import {
   SOURCE_BASE_BOOK,
   SOURCE_HEROES_OF_ARTON,
-} from "@/features/character-sheet/lib/rules/data/sources.js";
-import { classVariantDefinitions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.js";
-import { arcanistPowers } from "./arcanist.js";
-import { barbarianPowers } from "./barbarian.js";
-import { bardPowers } from "./bard.js";
-import { buccaneerPowers } from "./buccaneer.js";
-import { clericPowers } from "./cleric.js";
-import { druidPowers } from "./druid.js";
-import { fighterPowers } from "./fighter.js";
-import { friarPowers } from "./friar.js";
-import { hunterPowers } from "./hunter.js";
-import { inventorPowers } from "./inventor.js";
-import { knightPowers } from "./knight.js";
-import { noblePowers } from "./noble.js";
-import { paladinPowers } from "./paladin.js";
-import { roguePowers } from "./rogue.js";
-import { warriorPowers } from "./warrior.js";
-import { PERSONAL_BLOW_NEW_EFFECTS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/warrior.js";
-import { heroesClassPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/index.js";
-import { trainerPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/trainer.js";
+  type SourceId,
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
+import {
+  classVariantDefinitions,
+  type ClassVariantDefinition,
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.ts";
+import type { AttributeModifiers } from "../attributes.ts";
+import { arcanistPowers } from "./arcanist.ts";
+import { barbarianPowers } from "./barbarian.ts";
+import { bardPowers } from "./bard.ts";
+import { buccaneerPowers } from "./buccaneer.ts";
+import { clericPowers } from "./cleric.ts";
+import { druidPowers } from "./druid.ts";
+import { fighterPowers } from "./fighter.ts";
+import { friarPowers } from "./friar.ts";
+import { hunterPowers } from "./hunter.ts";
+import { inventorPowers } from "./inventor.ts";
+import { knightPowers } from "./knight.ts";
+import { noblePowers } from "./noble.ts";
+import { paladinPowers } from "./paladin.ts";
+import { roguePowers } from "./rogue.ts";
+import { warriorPowers } from "./warrior.ts";
+import { PERSONAL_BLOW_NEW_EFFECTS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/warrior.ts";
+import { heroesClassPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/index.ts";
+import { trainerPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-powers/trainer.ts";
 
 // Tabelas auxiliares de cada classe ficam no arquivo da própria classe.
-export { arcanistFamiliarOptions, sorcererBloodlines } from "./arcanist.js";
-export { barbarianTotems } from "./barbarian.js";
-export { clericMassRules } from "./cleric.js";
-export { druidAnimalCompanionTypes, druidWildShapeForms } from "./druid.js";
-export { friarSanctuaryRules } from "./friar.js";
-export { hunterTrapRules } from "./hunter.js";
+export { arcanistFamiliarOptions, sorcererBloodlines } from "./arcanist.ts";
+export { barbarianTotems } from "./barbarian.ts";
+export { clericMassRules } from "./cleric.ts";
+export { druidAnimalCompanionTypes, druidWildShapeForms } from "./druid.ts";
+export { friarSanctuaryRules } from "./friar.ts";
+export { hunterTrapRules } from "./hunter.ts";
 
-const classPowerCatalog = {
+const classPowerCatalog: Record<string, ClassPowerEntry[]> = {
   arcanist: arcanistPowers,
   bard: bardPowers,
   cleric: clericPowers,
@@ -50,7 +55,7 @@ const classPowerCatalog = {
 };
 
 // Heróis de Arton (p. 68) acrescenta efeitos ao Golpe Pessoal do Livro Base.
-function withNewPersonalBlowEffects(power) {
+function withNewPersonalBlowEffects(power: ClassPowerEntry) {
   const list = PERSONAL_BLOW_NEW_EFFECTS.map(
     ({ name, cost, description }) =>
       `${name} (${cost > 0 ? "+" : ""}${cost} PM): ${description}`,
@@ -58,7 +63,7 @@ function withNewPersonalBlowEffects(power) {
   return `${power.effectDescription} Efeitos adicionais de Heróis de Arton — ${list}`;
 }
 
-const baseClassPowers = Object.fromEntries(
+const baseClassPowers: Record<string, ClassPower[]> = Object.fromEntries(
   Object.entries(classPowerCatalog).map(([classId, powers]) => [
     classId,
     [...powers, ...(heroesClassPowers[classId] || [])].map((power) => {
@@ -93,9 +98,9 @@ const lichRitual = {
 
 // Uma variante usa a lista de poderes da classe básica, menos os que ela
 // não pode escolher e os que dependem deles.
-function variantPowers(definition) {
+function variantPowers(definition: ClassVariantDefinition): ClassPower[] {
   const excluded = new Set(definition.excludedPowerIds || []);
-  const isUnavailable = ({ id, requirements = [] }) =>
+  const isUnavailable = ({ id, requirements = [] }: ClassPower) =>
     excluded.has(id) ||
     requirements.some(
       (requirement) =>
@@ -106,7 +111,8 @@ function variantPowers(definition) {
           .every((powerId) => excluded.has(powerId)),
     );
 
-  let powers = baseClassPowers[definition.baseClassId];
+  // Toda variante aponta para uma classe básica do catálogo.
+  let powers = baseClassPowers[definition.baseClassId]!;
   // Em cadeia: quem depende de um poder excluído também sai.
   while (powers.some(isUnavailable)) {
     powers.filter(isUnavailable).forEach(({ id }) => excluded.add(id));
@@ -119,17 +125,49 @@ function variantPowers(definition) {
     : powers;
 }
 
-export const classPowers = Object.freeze({
-  ...baseClassPowers,
-  ...Object.fromEntries(
-    classVariantDefinitions.map((definition) => [
-      definition.id,
-      variantPowers(definition),
-    ]),
-  ),
-});
+// Só os campos que o motor lê têm tipo; o resto do resumo é livre.
+export type ClassPowerEffect = {
+  [field: string]: unknown;
+  attributeBonus?: number | AttributeModifiers;
+  additionalKnownSpells?: number;
+  learnOneDivineSpell?: number;
+  learnOneSpell?: { circles: number[]; type: string };
+  learnSpell?:
+    string | { school?: string | string[]; type?: string | string[] };
+  manaBonus?: string;
+};
 
-export function getClassPowers(classId) {
+export type ClassPower = {
+  id: string;
+  name: string;
+  source: SourceId;
+  sourcePage?: number;
+  requirements: string[];
+  // Resumo do efeito em dados; a ficha mostra `effectDescription`.
+  effect?: ClassPowerEffect;
+  effectDescription: string;
+  description: string;
+  repeatable?: boolean;
+};
+
+// Poder como cada arquivo de classe o escreve: a fonte padrão é o Livro Base e
+// a descrição repete o texto do efeito.
+export type ClassPowerEntry = Omit<ClassPower, "source" | "description"> & {
+  source?: SourceId;
+};
+
+export const classPowers: Readonly<Record<string, ClassPower[]>> =
+  Object.freeze({
+    ...baseClassPowers,
+    ...Object.fromEntries(
+      classVariantDefinitions.map((definition) => [
+        definition.id,
+        variantPowers(definition),
+      ]),
+    ),
+  });
+
+export function getClassPowers(classId: string) {
   const powers = classPowers[classId];
 
   if (!powers) {

@@ -1,5 +1,5 @@
-import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.js";
-import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
+import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
+import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.ts";
 import {
   classPowers,
   generalPowers,
@@ -10,11 +10,11 @@ import {
   spells,
   tormentaPowers,
   weapons,
-} from "@/features/character-sheet/lib/rules/data/index.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
+} from "@/features/character-sheet/lib/rules/data/index.ts";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.ts";
 
-describe("features/character-sheet/lib/rules/data/origins.js", () => {
+describe("features/character-sheet/lib/rules/data/origins.ts", () => {
   describe("origins", () => {
     test("Toda origem tem equipamento inicial e vice-versa", () => {
       expect(Object.keys(originStartingEquipment).sort()).toEqual(
@@ -44,7 +44,7 @@ describe("features/character-sheet/lib/rules/data/origins.js", () => {
     });
 
     test("Efeitos das origens especiais citam ids existentes", () => {
-      const known = {
+      const known: Record<string, Set<string>> = {
         skill: new Set(Object.keys(skills)),
         attribute: new Set(ATTRIBUTE_IDS),
         power: new Set(Object.keys(generalPowers)),
@@ -52,7 +52,7 @@ describe("features/character-sheet/lib/rules/data/origins.js", () => {
         craft: new Set(CRAFT_OPTIONS.map(({ id }) => id)),
         spell: new Set(spells.map(({ id }) => id)),
       };
-      const keys = (value) => Object.keys(value || {});
+      const keys = (value: object | undefined) => Object.keys(value || {});
       const broken = specialOrigins.flatMap(
         ({ id, effects, specializations = [], grantedSpells = [] }) =>
           Object.entries({
@@ -78,7 +78,7 @@ describe("features/character-sheet/lib/rules/data/origins.js", () => {
             spell: grantedSpells,
           }).flatMap(([kind, ids]) =>
             ids
-              .filter((entry) => !known[kind].has(entry))
+              .filter((entry) => !known[kind]!.has(entry))
               .map((entry) => `${id}: ${kind} ${entry}`),
           ),
       );

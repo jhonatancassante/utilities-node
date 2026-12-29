@@ -3,12 +3,12 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
-} from "@/features/character-sheet/lib/rules/constants.js";
-import { skillOptions } from "@/features/character-sheet/lib/progression-options.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
+import { skillOptions } from "@/features/character-sheet/lib/progression-options.ts";
 import {
   spellsByName as spells,
   toSpellChoiceOptions,
-} from "@/features/character-sheet/lib/spell-options.js";
+} from "@/features/character-sheet/lib/spell-options.ts";
 
 // Informações extras de uma dádiva de deus menor (Deuses de Arton, pp. 235–236).
 function GiftOptionFields({

@@ -11,18 +11,18 @@ import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.
 import {
   getAddablePartners,
   newPartnerEntry,
-} from "@/features/character-sheet/lib/partner-options.js";
-import { getProficiencyLabel } from "@/features/character-sheet/lib/labels.js";
-import { canLevelUp } from "@/features/character-sheet/lib/level-up.js";
+} from "@/features/character-sheet/lib/partner-options.ts";
+import { getProficiencyLabel } from "@/features/character-sheet/lib/labels.ts";
+import { canLevelUp } from "@/features/character-sheet/lib/level-up.ts";
 import {
   buildSheetView,
   needsInitialMoneyRoll,
-} from "@/features/character-sheet/lib/sheet-view.js";
+} from "@/features/character-sheet/lib/sheet-view.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
-} from "@/features/character-sheet/lib/rules/constants.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import styles from "./index.module.css";
 

@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Bufão de Hyninn (pp. 70–72). Texto parafraseado.
-export const jesterOfHyninn = {
+export const jesterOfHyninn: DistinctionSource = {
   id: "jester-of-hyninn",
   name: "Bufão de Hyninn",
   sourcePage: 70,

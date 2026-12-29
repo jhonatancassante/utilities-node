@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Herói Henshin (pp. 98–101). Texto parafraseado.
-export const henshinHero = {
+export const henshinHero: DistinctionSource = {
   id: "henshin-hero",
   name: "Herói Henshin",
   sourcePage: 98,

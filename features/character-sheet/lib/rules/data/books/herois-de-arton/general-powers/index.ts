@@ -1,11 +1,11 @@
-import { heroesCombatPowers } from "./combat.js";
-import { heroesDestinyPowers } from "./destiny.js";
-import { heroesGroupPowers } from "./group.js";
-import { heroesMagicPowers } from "./magic.js";
-import { heroesRacePowers } from "./race.js";
-import { toCatalog } from "./helper.js";
+import { heroesCombatPowers } from "./combat.ts";
+import { heroesDestinyPowers } from "./destiny.ts";
+import { heroesGroupPowers } from "./group.ts";
+import { heroesMagicPowers } from "./magic.ts";
+import { heroesRacePowers } from "./race.ts";
+import { toCatalog } from "./helper.ts";
 
-export { heroesTormentaPowers } from "./tormenta.js";
+export { heroesTormentaPowers } from "./tormenta.ts";
 
 // Poderes gerais de Heróis de Arton (pp. 78–95), por id, para entrar no
 // catálogo `generalPowers`.

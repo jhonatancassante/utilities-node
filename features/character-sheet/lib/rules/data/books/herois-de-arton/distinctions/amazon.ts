@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Amazona (Heróis de Arton, pp. 112–114). Texto parafraseado.
-export const amazon = {
+export const amazon: DistinctionSource = {
   id: "amazon",
   name: "Amazona",
   sourcePage: 112,

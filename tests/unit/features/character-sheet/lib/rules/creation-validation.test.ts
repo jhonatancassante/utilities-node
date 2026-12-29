@@ -1,9 +1,22 @@
-import { draftReducer } from "@/features/character-sheet/lib/rules/creation-draft.js";
-import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
-import { KHALMYR_EXAMPLE_ASSIGNMENT } from "@/features/character-sheet/lib/rules/attributes.js";
-import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
+import {
+  type CharacterDraft,
+  draftReducer,
+  type EquipmentEntry,
+  type FeatureChoices,
+  type OriginSelections,
+  type PrototypeChoice,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.ts";
+import { KHALMYR_EXAMPLE_ASSIGNMENT } from "@/features/character-sheet/lib/rules/attributes.ts";
+import {
+  type CreationDraftInput,
+  validateCharacterCreation,
+} from "@/features/character-sheet/lib/rules/creation-validation.ts";
 
-const validHumanDraft = {
+type DraftOverrides = Partial<CreationDraftInput>;
+
+const validHumanDraft: Partial<CharacterDraft> &
+  Pick<CharacterDraft, "raceId" | "classId"> = {
   name: "Aventureiro",
   gender: "female",
   raceId: "human",
@@ -45,7 +58,7 @@ const heroAttributes = {
 };
 
 // Clérigo completo de 1º nível (Panteão), base dos testes de raça e devoção.
-const createHero = (overrides = {}) =>
+const createHero = (overrides: DraftOverrides = {}) =>
   validateCharacterCreation({
     name: "Herói",
     gender: "female",
@@ -67,7 +80,7 @@ const createHero = (overrides = {}) =>
     ...overrides,
   });
 
-const createOfRace = (raceId, overrides = {}) =>
+const createOfRace = (raceId: string, overrides: DraftOverrides = {}) =>
   createHero({
     raceId,
     flexibleAttributes: [],
@@ -75,7 +88,11 @@ const createOfRace = (raceId, overrides = {}) =>
     ...overrides,
   });
 
-const devoteeOf = (deityId, deityPowers, overrides = {}) =>
+const devoteeOf = (
+  deityId: string,
+  deityPowers: string[],
+  overrides: DraftOverrides = {},
+) =>
   createHero({
     worshipPantheon: false,
     pantheonEnergy: "",
@@ -85,23 +102,35 @@ const devoteeOf = (deityId, deityPowers, overrides = {}) =>
   });
 
 // Monta a ficha com a origem especial já preenchida, como a interface faz.
-function originDraft(originId, selections = {}, overrides = {}) {
+function originDraft(
+  originId: string,
+  selections: OriginSelections = {},
+  overrides: Partial<CharacterDraft> = {},
+) {
   return draftReducer(
     draftReducer(
-      { ...validHumanDraft, ...overrides, originSpecialSelections: {} },
+      // O redutor só lê os campos presentes aqui.
+      {
+        ...validHumanDraft,
+        ...overrides,
+        originSpecialSelections: {},
+      } as CharacterDraft,
       { type: "changeOrigin", originId },
     ),
     { type: "setRegionalOriginSelection", values: selections },
   );
 }
 
-const validateOrigin = (originId, selections, overrides) =>
-  validateCharacterCreation(originDraft(originId, selections, overrides));
+const validateOrigin = (
+  originId: string,
+  selections?: OriginSelections,
+  overrides?: Partial<CharacterDraft>,
+) => validateCharacterCreation(originDraft(originId, selections, overrides));
 
 // Origem sem efeitos numéricos nem perícias, usada como base de comparação.
 const baseline = () => validateOrigin("iniciado-dos-caca-monstros");
 
-const devoteeDraft = (deityId, deityPowers) =>
+const devoteeDraft = (deityId: string, deityPowers: string[]) =>
   validateCharacterCreation({
     ...draftReducer(
       {
@@ -121,14 +150,14 @@ const devoteeDraft = (deityId, deityPowers) =>
         classSkillGroupSelections: {},
         classSkills: ["diplomacy", "insight"],
         originSpecialSelections: {},
-      },
+      } as CharacterDraft,
       { type: "changeOrigin", originId: "acolyte" },
     ),
     originSkills: ["medicine"],
     originPowers: ["church-member"],
   });
 
-describe("features/character-sheet/lib/rules/creation-validation.js", () => {
+describe("features/character-sheet/lib/rules/creation-validation.ts", () => {
   describe(".validateCharacterCreation()", () => {
     const freeDraft = {
       ...validHumanDraft,
@@ -176,12 +205,12 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       });
 
       expect(result.valid).toBe(true);
-      expect(result.derivedStats.maximumHitPoints).toBe(23);
+      expect(result.derivedStats!.maximumHitPoints).toBe(23);
       expect(result.skillScores.fortitude).toBe(6);
     });
 
     test("Valida Especialista do Ladino durante a criação inicial", () => {
-      const errorsFor = (specialistSkillIds) =>
+      const errorsFor = (specialistSkillIds: string[]) =>
         validateCharacterCreation({
           ...validHumanDraft,
           classId: "rogue",
@@ -210,7 +239,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
     });
 
     test("Valida o Protótipo inicial do Inventor durante a criação", () => {
-      const errorsFor = (prototype) =>
+      const errorsFor = (prototype?: PrototypeChoice) =>
         validateCharacterCreation({
           ...validHumanDraft,
           classId: "inventor",
@@ -219,7 +248,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
           skillSpecializations: { fixedClassSkills: "armeiro" },
           classFeatureChoices: { prototype },
         }).errors;
-      const items = (count, price) =>
+      const items = (count: number, price: number) =>
         Array.from({ length: count }, () => ({ name: "Ácido", price }));
 
       expect(
@@ -416,7 +445,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       });
 
       expect(result.valid).toBe(true);
-      expect(result.derivedStats.maximumMana).toBe(7);
+      expect(result.derivedStats!.maximumMana).toBe(7);
     });
 
     test("Aplica os benefícios especiais da origem Amnésico", () => {
@@ -620,7 +649,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       });
 
       expect(result.valid).toBe(true);
-      expect(result.derivedStats.defense).toBe(18);
+      expect(result.derivedStats!.defense).toBe(18);
       expect(result.equipmentLoad).toMatchObject({
         armorPenalty: -4,
         carriedSpaces: 7,
@@ -651,7 +680,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       const result = validateCharacterCreation({
         ...freeDraft,
         baseAttributes: {
-          ...freeDraft.baseAttributes,
+          ...freeDraft.baseAttributes!,
           strength: 11,
           wisdom: 1.5,
         },
@@ -718,7 +747,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
     test("Com devoções abertas, aceita divindade fora da lista da raça", () => {
       const message =
         "A raça ou a classe do personagem não permite esta devoção.";
-      const create = (openDevotions) =>
+      const create = (openDevotions: boolean) =>
         validateCharacterCreation({
           name: "Aventureiro",
           raceId: "duende",
@@ -733,7 +762,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
     });
 
     test("Com o método Khalmyr, valida a distribuição dos valores", () => {
-      const create = (baseAttributes) =>
+      const create = (baseAttributes: CharacterDraft["baseAttributes"]) =>
         createHero({ attributeMethod: "khalmyr", baseAttributes }).errors.join(
           " ",
         );
@@ -745,7 +774,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
     });
 
     test("Com raças abertas, exige e aplica a distribuição dos modificadores", () => {
-      const create = (openRaceAttributes) =>
+      const create = (openRaceAttributes?: string[]) =>
         createOfRace("dwarf", { openRaces: true, openRaceAttributes });
 
       expect(create(undefined).errors.join(" ")).toMatch(
@@ -772,13 +801,13 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
 
       expect(young.errors.join(" ")).toMatch(/origem/i);
       expect(child.errors.join(" ")).not.toMatch(/origem/i);
-      expect(child.derivedStats.defense - young.derivedStats.defense).toBe(2);
-      expect(child.attributes.strength).toBe(young.attributes.strength - 2);
-      expect(child.derivedStats.size).toBe("small");
+      expect(child.derivedStats!.defense - young.derivedStats!.defense).toBe(2);
+      expect(child.attributes!.strength).toBe(young.attributes!.strength - 2);
+      expect(child.derivedStats!.size).toBe("small");
     });
 
     test("Com adolescente, exige um único benefício de origem", () => {
-      const create = (originPowers) =>
+      const create = (originPowers: string[]) =>
         createHero({
           ageBracket: "adolescent",
           originSkills: ["medicine"],
@@ -800,13 +829,13 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
 
       expect(pantheon.errors).toEqual([]);
       expect(devotee.errors).toEqual([]);
-      expect(pantheon.derivedStats.maximumMana).toBe(
-        devotee.derivedStats.maximumMana + 2,
+      expect(pantheon.derivedStats!.maximumMana).toBe(
+        devotee.derivedStats!.maximumMana + 2,
       );
     });
 
     test("Com fundamentalista, exige um terceiro poder concedido", () => {
-      const create = (...deityPowers) =>
+      const create = (...deityPowers: string[]) =>
         devoteeOf("khalmyr", deityPowers, { fundamentalist: true }).errors;
 
       expect(create("dom-da-verdade", "reparar-injustica")).toContain(
@@ -818,25 +847,25 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
     });
 
     test("Com Véu Diáfano, só o devoto de Marah recebe Carisma e Defesa", () => {
-      const equipment = {
+      const equipment: DraftOverrides["equipment"] = {
         items: [
           { type: "item", id: "diaphanous-veil", quantity: 1, inUse: true },
         ],
       };
-      const marah = (extra) =>
+      const marah = (extra: DraftOverrides) =>
         devoteeOf("marah", ["aura-de-paz", "dom-da-esperanca"], extra);
       const without = marah({});
       const withVeil = marah({ equipment });
 
       expect(withVeil.errors).toEqual([]);
-      expect(withVeil.attributes.charisma).toBe(
-        without.attributes.charisma + 1,
+      expect(withVeil.attributes!.charisma).toBe(
+        without.attributes!.charisma + 1,
       );
-      expect(withVeil.derivedStats.defense).toBeGreaterThan(
-        without.derivedStats.defense,
+      expect(withVeil.derivedStats!.defense).toBeGreaterThan(
+        without.derivedStats!.defense,
       );
-      expect(createHero({ equipment }).attributes.charisma).toBe(
-        createHero().attributes.charisma,
+      expect(createHero({ equipment }).attributes!.charisma).toBe(
+        createHero().attributes!.charisma,
       );
     });
 
@@ -860,8 +889,8 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
         wisdom: heroAttributes.wisdom + 2,
         dexterity: 1,
       });
-      expect(result.derivedStats.size).toBe("small");
-      expect(result.derivedStats.movement.flight).toEqual({
+      expect(result.derivedStats!.size).toBe("small");
+      expect(result.derivedStats!.movement.flight).toEqual({
         movement: 12,
         costPerRound: 1,
       });
@@ -874,14 +903,14 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       });
 
       expect(result.errors).toEqual([]);
-      expect(result.derivedStats.size).toBe("large");
-      expect(result.attributes.strength).toBe(2);
+      expect(result.derivedStats!.size).toBe("large");
+      expect(result.attributes!.strength).toBe(2);
       // Grande não penaliza Intimidação: só a Força entra na conta.
       expect(result.skillScores.intimidation).toBe(2);
     });
 
     test("Com meio-elfo, soma +1 PM e +1 em perícias de Carisma", () => {
-      const create = (flexibleAttributes) =>
+      const create = (flexibleAttributes: string[]) =>
         createOfRace("half-elf", {
           flexibleAttributes,
           intelligenceSkills: ["acrobatics"],
@@ -893,17 +922,17 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       });
 
       expect(halfElf.errors).toEqual([]);
-      expect(halfElf.derivedStats.maximumMana).toBe(
-        human.derivedStats.maximumMana + 1,
+      expect(halfElf.derivedStats!.maximumMana).toBe(
+        human.derivedStats!.maximumMana + 1,
       );
       expect(halfElf.skillScores.deception).toBe(
-        halfElf.attributes.charisma + 1,
+        halfElf.attributes!.charisma + 1,
       );
       expect(create(["constitution", "wisdom"]).valid).toBe(false);
     });
 
     test("Com treinador, exige o melhor amigo completo", () => {
-      const create = (classFeatureChoices) =>
+      const create = (classFeatureChoices: FeatureChoices) =>
         createHero({
           classId: "trainer",
           worshipPantheon: false,
@@ -927,7 +956,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
     });
 
     test("Com Deformidade do Lefou em perícia que exige treinamento", () => {
-      const withDeformity = (originSkills) =>
+      const withDeformity = (originSkills: string[]) =>
         createOfRace("lefou", {
           flexibleAttributes: ["strength", "dexterity", "constitution"],
           originId: "criminal",
@@ -949,7 +978,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
     });
 
     test("Com cada origem especial e suas escolhas extras", () => {
-      const extras = {
+      const extras: Record<string, OriginSelections> = {
         "aspirante-a-heroi": { attribute: "dexterity" },
         cosmopolita: { generalPower: "esquiva" },
         "estandarte-vivo": { combatPower: "ataque-poderoso" },
@@ -983,7 +1012,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
           "athletics",
         ].filter((skillId) => !originSkills.includes(skillId));
         const swap = originSkills.includes("fortitude")
-          ? { skillReplacements: { fortitude: free[0] } }
+          ? { skillReplacements: { fortitude: free[0]! } }
           : {};
         const result = validateOrigin(
           id,
@@ -1012,20 +1041,20 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
         attribute: "wisdom",
       });
       expect(chosen.valid).toBe(true);
-      expect(chosen.attributes.wisdom).toBe(baseline().attributes.wisdom + 1);
+      expect(chosen.attributes!.wisdom).toBe(baseline().attributes!.wisdom + 1);
     });
 
     test("Com origem que soma Defesa, PM, PV e deslocamento", () => {
       const base = baseline().derivedStats;
       const squire = validateOrigin("escudeiro-da-luz").derivedStats;
-      expect(squire.defense).toBe(base.defense + 2);
-      expect(squire.maximumMana).toBe(base.maximumMana + 3);
+      expect(squire!.defense).toBe(base!.defense + 2);
+      expect(squire!.maximumMana).toBe(base!.maximumMana + 3);
       expect(
-        validateOrigin("insurgente-tapistano").derivedStats.maximumHitPoints,
-      ).toBe(base.maximumHitPoints + 3);
+        validateOrigin("insurgente-tapistano").derivedStats!.maximumHitPoints,
+      ).toBe(base!.maximumHitPoints + 3);
       expect(
-        validateOrigin("explorador-de-ruinas").derivedStats.movement.land,
-      ).toBe(base.movement.land + 3);
+        validateOrigin("explorador-de-ruinas").derivedStats!.movement.land,
+      ).toBe(base!.movement.land + 3);
     });
 
     test("Com origem que soma bônus de perícia", () => {
@@ -1040,8 +1069,8 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
         {},
         trained,
       ).skillScores;
-      expect(explorer.perception).toBe(base.perception + 2);
-      expect(explorer.thievery).toBe(base.thievery + 2);
+      expect(explorer.perception).toBe(base.perception! + 2);
+      expect(explorer.thievery).toBe(base.thievery! + 2);
     });
 
     test("Com origem que soma bônus só em perícia treinada na Versatilidade", () => {
@@ -1055,7 +1084,7 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
 
       expect(student.valid).toBe(true);
       expect(student.skillScores.mysticism).toBe(
-        base.skillScores.mysticism + 2,
+        base.skillScores.mysticism! + 2,
       );
     });
 
@@ -1070,11 +1099,11 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       expect(
         validateOrigin("trapaceiro-ahleniense", {}, trained).skillScores
           .thievery,
-      ).toBe(base.thievery - 2);
+      ).toBe(base.thievery! - 2);
       // Misticismo com Sabedoria 3 em vez de Inteligência 0.
       expect(
         validateOrigin("um-com-os-kami", {}, trained).skillScores.mysticism,
-      ).toBe(base.mysticism + 3);
+      ).toBe(base.mysticism! + 3);
     });
 
     test("Com origem que libera perícias sem treinamento", () => {
@@ -1086,8 +1115,8 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
       // Sabedoria 3, sem treinamento.
       expect(result.skillScores.knowledge).toBe(3);
       expect(result.skillScores.nobility).toBe(3);
-      expect(result.skillScores.fortitude).toBe(base.fortitude + 1);
-      expect(result.skillScores.will).toBe(base.will + 1);
+      expect(result.skillScores.fortitude).toBe(base.fortitude! + 1);
+      expect(result.skillScores.will).toBe(base.will! + 1);
     });
 
     test("Com Carisma da origem somado aos PM no 1º nível", () => {
@@ -1111,18 +1140,18 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
 
       expect(amazon.valid).toBe(true);
       // Nível 1: o limite do nível é 1, mesmo com Carisma 3 ou mais.
-      expect(amazon.derivedStats.maximumMana).toBe(
-        base.derivedStats.maximumMana + 1,
+      expect(amazon.derivedStats!.maximumMana).toBe(
+        base.derivedStats!.maximumMana + 1,
       );
     });
 
     test("Com Defesa condicional a gládio e escudo pesado", () => {
-      const defense = (items) =>
+      const defense = (items: EquipmentEntry[]) =>
         validateOrigin(
           "legionario",
           {},
           { equipment: { armorId: "", shieldId: "heavy-shield", items } },
-        ).derivedStats.defense;
+        ).derivedStats!.defense;
       expect(defense([{ type: "weapon", id: "gladius", quantity: 1 }])).toBe(
         defense([]) + 1,
       );
@@ -1176,8 +1205,10 @@ describe("features/character-sheet/lib/rules/creation-validation.js", () => {
     test("Com poderes concedidos que somam perícias e Defesa", () => {
       const scaled = devoteeDraft("kallyadranoch", ["escamas-draconicas"]);
       const plain = devoteeDraft("kallyadranoch", []);
-      expect(scaled.derivedStats.defense - plain.derivedStats.defense).toBe(2);
-      expect(scaled.skillScores.fortitude - plain.skillScores.fortitude).toBe(
+      expect(scaled.derivedStats!.defense - plain.derivedStats!.defense).toBe(
+        2,
+      );
+      expect(scaled.skillScores.fortitude! - plain.skillScores.fortitude!).toBe(
         2,
       );
     });

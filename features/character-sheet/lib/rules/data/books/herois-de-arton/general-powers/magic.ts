@@ -1,4 +1,4 @@
-import { entry } from "./helper.js";
+import { entry } from "./helper.ts";
 
 // Poderes de magia (Heróis de Arton, pp. 82–83). Os que são aprimoramentos
 // têm o custo no texto; o motor não aplica o aprimoramento a magias.

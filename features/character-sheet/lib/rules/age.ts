@@ -3,15 +3,22 @@ import {
   AGE_COMPLICATIONS,
   AGE_PHYSICAL_ATTRIBUTES,
   AGE_RACE_SCALES,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { getOriginEffects } from "./origin-effects.js";
+  type AgeComplication,
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.ts";
+import type { Attributes } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import {
+  generalPowers,
+  type Power,
+} from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { getOriginEffects } from "./origin-effects.ts";
 
 // Idades variadas (Heróis de Arton, pp. 288–291). Todas as funções recebem a
 // faixa etária por id; a padrão é "jovem", que não altera a ficha.
 
 export const DEFAULT_AGE_BRACKET = "young";
+
+type AgeSelections = { ageBracket?: string; ageComplications?: string[] };
 
 const bracketsById = Object.fromEntries(
   AGE_BRACKETS.map((bracket) => [bracket.id, bracket]),
@@ -20,15 +27,15 @@ const complicationsById = Object.fromEntries(
   AGE_COMPLICATIONS.map((complication) => [complication.id, complication]),
 );
 
-export const getAgeBracket = (id) =>
+export const getAgeBracket = (id?: string) =>
   bracketsById[id || DEFAULT_AGE_BRACKET] || null;
 
-export const getAgeComplication = (id) => complicationsById[id] || null;
+export const getAgeComplication = (id: string) => complicationsById[id] || null;
 
 // Intervalos de idade da raça. As raças longevas multiplicam os intervalos a
 // partir de adulto; goblins e trogs multiplicam todos por 0,7.
-export function getAgeRanges(raceId) {
-  const scale = AGE_RACE_SCALES[raceId];
+export function getAgeRanges(raceId?: string) {
+  const scale = AGE_RACE_SCALES[raceId!];
   const adultIndex = AGE_BRACKETS.findIndex(({ id }) => id === "adult");
   const minimums = AGE_BRACKETS.map(({ minAge }, index) =>
     scale && (!scale.fromAdult || index >= adultIndex)
@@ -37,8 +44,8 @@ export function getAgeRanges(raceId) {
   );
 
   return AGE_BRACKETS.map((bracket, index) => {
-    const min = minimums[index];
-    const max = index < minimums.length - 1 ? minimums[index + 1] - 1 : null;
+    const min = minimums[index]!;
+    const max = index < minimums.length - 1 ? minimums[index + 1]! - 1 : null;
 
     return {
       id: bracket.id,
@@ -50,43 +57,49 @@ export function getAgeRanges(raceId) {
   });
 }
 
-export function getAgeExtraLevels(ageBracket) {
+export function getAgeExtraLevels(ageBracket?: string) {
   return getAgeBracket(ageBracket)?.extraLevels || 0;
 }
 
-export function ageAllowsOrigin(ageBracket) {
+export function ageAllowsOrigin(ageBracket?: string) {
   return !getAgeBracket(ageBracket)?.noOrigin;
 }
 
 // Quantos benefícios de origem a faixa etária concede (padrão: dois).
-export function getAgeOriginBenefitCount(ageBracket) {
+export function getAgeOriginBenefitCount(ageBracket?: string) {
   return getAgeBracket(ageBracket)?.originBenefits || 2;
 }
 
-export function isAgeSmaller(ageBracket) {
+export function isAgeSmaller(ageBracket?: string) {
   return Boolean(getAgeBracket(ageBracket)?.smallerSize);
 }
 
-export function getBlockedAttributeIncreases(ageBracket) {
+export function getBlockedAttributeIncreases(ageBracket?: string): string[] {
   return getAgeBracket(ageBracket)?.blockPhysicalIncrease
     ? [...AGE_PHYSICAL_ATTRIBUTES]
     : [];
 }
 
-export function applyAgeAttributeModifiers(attributes, ageBracket) {
+export function applyAgeAttributeModifiers(
+  attributes: Attributes,
+  ageBracket?: string,
+): Attributes {
   const modifiers = getAgeBracket(ageBracket)?.attributeModifiers || {};
-  const result = { ...attributes };
+  const result: Record<string, number> = { ...attributes };
 
   for (const [attribute, modifier] of Object.entries(modifiers)) {
     result[attribute] = (result[attribute] || 0) + modifier;
   }
 
-  return result;
+  return result as Attributes;
 }
 
 // Complicações de idade exigidas. O adulto só recebe uma se escolher o poder
 // de Já Vi Coisas.
-export function getRequiredAgeComplications(ageBracket, agePower = "") {
+export function getRequiredAgeComplications(
+  ageBracket?: string,
+  agePower = "",
+) {
   const bracket = getAgeBracket(ageBracket);
 
   if (!bracket) {
@@ -96,7 +109,7 @@ export function getRequiredAgeComplications(ageBracket, agePower = "") {
   return bracket.seenThings ? (agePower ? 1 : 0) : bracket.complications;
 }
 
-export function canChooseAgePower(ageBracket) {
+export function canChooseAgePower(ageBracket?: string) {
   return Boolean(getAgeBracket(ageBracket)?.seenThings);
 }
 
@@ -105,10 +118,14 @@ export function canChooseAgePower(ageBracket) {
  * `isPowerEligible` (opcional) confere os pré-requisitos do poder geral.
  */
 export function validateAge(
-  { ageBracket, ageComplications = [], agePower = "" } = {},
-  { isPowerEligible } = {},
+  {
+    ageBracket,
+    ageComplications = [],
+    agePower = "",
+  }: AgeSelections & { agePower?: string } = {},
+  { isPowerEligible }: { isPowerEligible?: (power: Power) => boolean } = {},
 ) {
-  const errors = [];
+  const errors: string[] = [];
   const bracket = getAgeBracket(ageBracket);
 
   if (!bracket) {
@@ -149,7 +166,7 @@ export function validateAge(
  * `getOriginEffects` (somam-se aos demais com `combineOriginEffects`).
  */
 export function getAgeEffects(
-  { ageBracket, ageComplications = [] } = {},
+  { ageBracket, ageComplications = [] }: AgeSelections = {},
   { level = 1 } = {},
 ) {
   const result = getOriginEffects(null);
@@ -159,7 +176,7 @@ export function getAgeEffects(
     return result;
   }
 
-  const add = (skillId, bonus) => {
+  const add = (skillId: string, bonus: number) => {
     result.skillBonuses[skillId] = (result.skillBonuses[skillId] || 0) + bonus;
   };
 
@@ -206,7 +223,7 @@ export function getAgeFeatureEntries({
   ageBracket,
   ageComplications = [],
   raceId,
-} = {}) {
+}: AgeSelections & { raceId?: string } = {}) {
   const bracket = getAgeBracket(ageBracket);
 
   if (!bracket || bracket.id === DEFAULT_AGE_BRACKET) {
@@ -223,13 +240,14 @@ export function getAgeFeatureEntries({
         .map(({ name, description }) => `${name}. ${description}`)
         .join(" ")}`.trim(),
     },
-    ...ageComplications
-      .map((id) => complicationsById[id])
-      .filter(Boolean)
-      .map(({ id, name, description }) => ({
-        id: `age-complication-${id}`,
-        name: `Complicação de idade: ${name}`,
-        description,
-      })),
+    ...(
+      ageComplications
+        .map((id) => complicationsById[id])
+        .filter(Boolean) as AgeComplication[]
+    ).map(({ id, name, description }) => ({
+      id: `age-complication-${id}`,
+      name: `Complicação de idade: ${name}`,
+      description,
+    })),
   ];
 }

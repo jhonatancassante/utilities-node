@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos poderes de inventor (Heróis de Arton, pp. 70–71).
 export const heroesInventorPowers = [

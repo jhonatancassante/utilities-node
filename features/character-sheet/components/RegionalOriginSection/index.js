@@ -8,22 +8,22 @@ import {
   powerOptions,
   skillOptions,
   tormentaPowerOptions,
-} from "@/features/character-sheet/lib/creation-view.js";
-import { getSkillName } from "@/features/character-sheet/lib/labels.js";
-import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { getSourceName } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
+} from "@/features/character-sheet/lib/creation-view.ts";
+import { getSkillName } from "@/features/character-sheet/lib/labels.ts";
+import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.ts";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { getSourceName } from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.ts";
 import {
   OUTSIDER_MODES,
   OUTSIDER_NATURES,
   TATTOO_OPTIONS,
   getFirstLevelFeatures,
   getOriginSpellOptions,
-} from "@/features/character-sheet/lib/rules/origin-effects.js";
-import { MUSIC_POWER_OPTIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/origins.js";
-import { canBorrowClassPower } from "@/features/character-sheet/lib/rules/race-powers.js";
+} from "@/features/character-sheet/lib/rules/origin-effects.ts";
+import { MUSIC_POWER_OPTIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/origins.ts";
+import { canBorrowClassPower } from "@/features/character-sheet/lib/rules/race-powers.ts";
 
 const attributeOptions = Object.entries(ATTRIBUTE_LABELS).map(([id, name]) => ({
   id,

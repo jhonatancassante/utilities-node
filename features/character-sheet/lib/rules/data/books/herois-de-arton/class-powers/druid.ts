@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos poderes de druida (Heróis de Arton, pp. 66–67). Poderes que exigem um
 // "druida de <divindade>" usam o requisito `druid-of:<id>`.

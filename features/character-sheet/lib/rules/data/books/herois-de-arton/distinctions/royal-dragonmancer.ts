@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Dracomante Real (Heróis de Arton, pp. 151–153). Texto parafraseado.
-export const royalDragonmancer = {
+export const royalDragonmancer: DistinctionSource = {
   id: "royal-dragonmancer",
   name: "Dracomante Real",
   sourcePage: 151,

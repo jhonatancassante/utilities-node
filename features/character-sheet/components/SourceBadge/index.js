@@ -1,4 +1,4 @@
-import { getSourceName } from "@/features/character-sheet/lib/rules/data/sources.js";
+import { getSourceName } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 import styles from "./index.module.css";
 

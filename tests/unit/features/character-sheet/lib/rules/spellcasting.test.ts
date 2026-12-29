@@ -8,9 +8,11 @@ import {
   validateSpellCasting,
   validateSpellEnhancements,
   getHighestArcaneCircle,
-} from "@/features/character-sheet/lib/rules/spellcasting.js";
+} from "@/features/character-sheet/lib/rules/spellcasting.ts";
 
-describe("features/character-sheet/lib/rules/spellcasting.js", () => {
+type ProgressInput = Parameters<typeof getSpellcastingProgress>[0];
+
+describe("features/character-sheet/lib/rules/spellcasting.ts", () => {
   describe(".getSpellcastingProgress()", () => {
     test("Calcula o caminho Bruxo com Inteligência e foco", () => {
       expect(
@@ -77,8 +79,10 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
     });
 
     test("Com nível, caminho ou escolas inválidos", () => {
-      const progressOf = (options) => () =>
-        getSpellcastingProgress({ classLevel: 1, ...options });
+      const progressOf =
+        (options: Partial<ProgressInput> & Pick<ProgressInput, "classId">) =>
+        () =>
+          getSpellcastingProgress({ classLevel: 1, ...options });
 
       expect(progressOf({ classId: "warrior" })).toThrow(
         "A classe warrior não possui progressão de magias.",
@@ -149,7 +153,7 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
           enhancements: [
             { id: "area", changes: ["area"] },
             { id: "area-larger", changes: ["area"] },
-          ],
+          ] as { id: string; changes: string[] }[],
         }).valid,
       ).toBe(false);
     });
@@ -305,7 +309,7 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
     });
 
     test("Soma o gasto de PM à CD de concentração em situação difícil e terrível", () => {
-      const difficultyOf = (type) =>
+      const difficultyOf = (type: string) =>
         validateSpellCasting({
           circle: 2,
           characterLevel: 5,
@@ -398,7 +402,7 @@ describe("features/character-sheet/lib/rules/spellcasting.js", () => {
     });
 
     test("Recusa magia repetida, de outro tipo ou de círculo indisponível", () => {
-      const errorsFor = (lastSpellId) =>
+      const errorsFor = (lastSpellId: string) =>
         resolveSpellcastingLoadout({
           classId: "arcanist",
           classLevel: 1,

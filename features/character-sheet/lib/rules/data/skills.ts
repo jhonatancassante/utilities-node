@@ -1,4 +1,21 @@
-export const skills = Object.freeze({
+import type { AttributeId } from "./attributes.ts";
+
+export type Skill = {
+  id: string;
+  name: string;
+  attribute: AttributeId;
+  armorPenalty?: boolean;
+  armorPenaltyUses?: string[];
+  trainedOnly?: boolean;
+  trainedOnlyUses?: string[];
+  resistance?: boolean;
+  specialization?: boolean;
+};
+
+// Bônus por perícia (id da perícia para o valor).
+export type SkillBonuses = Record<string, number>;
+
+export const skills: Readonly<Record<string, Skill>> = Object.freeze({
   acrobatics: {
     id: "acrobatics",
     name: "Acrobacia",

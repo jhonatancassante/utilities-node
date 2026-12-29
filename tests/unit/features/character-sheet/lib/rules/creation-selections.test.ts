@@ -1,9 +1,9 @@
 import {
   getSelectedSkillIds,
   isPowerRepeatable,
-} from "@/features/character-sheet/lib/rules/creation-selections.js";
+} from "@/features/character-sheet/lib/rules/creation-selections.ts";
 
-describe("features/character-sheet/lib/rules/creation-selections.js", () => {
+describe("features/character-sheet/lib/rules/creation-selections.ts", () => {
   describe(".getSelectedSkillIds()", () => {
     const draft = {
       racialSkills: ["stealth"],

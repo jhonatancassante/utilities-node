@@ -5,15 +5,15 @@ import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
 import TrainerCompanionFields from "@/features/character-sheet/components/TrainerCompanionFields";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
-import { spellSchoolOptions } from "@/features/character-sheet/lib/creation-view.js";
-import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.js";
-import { getSelectedKnownSpellIds } from "@/features/character-sheet/lib/rules/progression-selections.js";
-import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.js";
+import { spellSchoolOptions } from "@/features/character-sheet/lib/creation-view.ts";
+import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.ts";
+import { getSelectedKnownSpellIds } from "@/features/character-sheet/lib/rules/progression-selections.ts";
+import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   spellsByName as spells,
   toSpellChoiceOptions,
-} from "@/features/character-sheet/lib/spell-options.js";
-import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
+} from "@/features/character-sheet/lib/spell-options.ts";
+import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.ts";
 
 import {
   SheetFieldGrid,

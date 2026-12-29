@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Guardião da Realidade (pp. 95–97). Texto parafraseado.
-export const realityGuardian = {
+export const realityGuardian: DistinctionSource = {
   id: "reality-guardian",
   name: "Guardião da Realidade",
   sourcePage: 95,

@@ -5,9 +5,9 @@ import {
   normalizeCraftSpecialization,
   toCraftList,
   toCraftSkillIds,
-} from "@/features/character-sheet/lib/rules/craft.js";
+} from "@/features/character-sheet/lib/rules/craft.ts";
 
-describe("features/character-sheet/lib/rules/craft.js", () => {
+describe("features/character-sheet/lib/rules/craft.ts", () => {
   describe(".normalizeCraftSpecialization()", () => {
     test("Com nomes, apelidos antigos e acentos", () => {
       expect(normalizeCraftSpecialization(" Alquimista ")).toBe("alchemist");

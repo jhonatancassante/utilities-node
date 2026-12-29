@@ -5,9 +5,10 @@ import {
   getStartingGeneralPowers,
   getSpellChoicesForClass,
   withCreationFeatureChoices,
-} from "@/features/character-sheet/lib/rules/progression-selections.js";
+} from "@/features/character-sheet/lib/rules/progression-selections.ts";
+import type { ProgressionLevel } from "@/features/character-sheet/lib/rules/progression.ts";
 
-describe("features/character-sheet/lib/rules/progression-selections.js", () => {
+describe("features/character-sheet/lib/rules/progression-selections.ts", () => {
   describe(".getClassLevels()", () => {
     test("Conta quantos níveis há em cada classe", () => {
       expect(
@@ -38,6 +39,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
           { classId: "arcanist", power: { type: "class", id: "mana-flow" } },
           { classId: "arcanist", power: { type: "general", id: "dodge" } },
           { classId: "arcanist", power: { type: "tormenta", id: "x" } },
+          // @ts-expect-error poder ainda não escolhido
           { classId: "arcanist", power: { type: "", id: "" } },
           { classId: "arcanist" },
         ]),
@@ -81,7 +83,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
 
   describe(".getSpellChoicesForClass()", () => {
     test("Soma as magias extras dos poderes de classe", () => {
-      const levels = [
+      const levels: ProgressionLevel[] = [
         {
           classId: "arcanist",
           power: { type: "class", id: "magical-knowledge", options: {} },
@@ -97,7 +99,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
     });
 
     test("Registra a magia escolhida em poderes que ensinam uma magia", () => {
-      const levels = [
+      const levels: ProgressionLevel[] = [
         {
           classId: "rogue",
           power: {
@@ -116,7 +118,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
     });
 
     test("Usa a magia fixa do poder que ensina uma magia específica", () => {
-      const levels = [
+      const levels: ProgressionLevel[] = [
         { classId: "hunter", power: { type: "class", id: "nature-bond" } },
       ];
 
@@ -127,7 +129,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
     });
 
     test("Usa a magia do animal totêmico escolhido", () => {
-      const levels = [
+      const levels: ProgressionLevel[] = [
         {
           classId: "barbarian",
           power: {
@@ -161,7 +163,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
 
   describe(".getSelectedKnownSpellIds()", () => {
     test("Reúne magias conhecidas, fixas e escolhidas de todas as classes", () => {
-      const levels = [
+      const levels: ProgressionLevel[] = [
         {
           classId: "rogue",
           power: {
@@ -180,7 +182,7 @@ describe("features/character-sheet/lib/rules/progression-selections.js", () => {
   });
 
   describe(".withCreationFeatureChoices()", () => {
-    const levels = [
+    const levels: ProgressionLevel[] = [
       { classId: "trainer", featureChoices: { companion: { type: "beast" } } },
       { classId: "warrior" },
     ];

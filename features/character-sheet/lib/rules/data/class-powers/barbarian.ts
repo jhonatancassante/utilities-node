@@ -1,4 +1,6 @@
-export const barbarianPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const barbarianPowers: ClassPowerEntry[] = [
   {
     id: "bronze-soul",
     name: "Alma de Bronze",
@@ -189,17 +191,25 @@ export const barbarianPowers = [
   },
 ];
 
-export const barbarianTotems = Object.freeze({
-  owl: { name: "Coruja", spell: "orientacao" },
-  raven: { name: "Corvo", spell: "visao-mistica" },
-  falcon: { name: "Falcão", spell: "detectar-ameacas" },
-  griffin: { name: "Grifo", spell: "primor-atletico" },
-  wolf: { name: "Lobo", spell: "concentracao-de-combate" },
-  fox: { name: "Raposa", spell: "imagem-espelhada" },
-  turtle: { name: "Tartaruga", spell: "armadura-arcana" },
-  bear: {
-    name: "Urso",
-    spell: "vitalidade-fantasma",
-    spellEnhancementsUseDruidLevel: true,
-  },
-});
+export type BarbarianTotem = {
+  name: string;
+  // Id da magia que o totem concede.
+  spell: string;
+  spellEnhancementsUseDruidLevel?: boolean;
+};
+
+export const barbarianTotems: Readonly<Record<string, BarbarianTotem>> =
+  Object.freeze({
+    owl: { name: "Coruja", spell: "orientacao" },
+    raven: { name: "Corvo", spell: "visao-mistica" },
+    falcon: { name: "Falcão", spell: "detectar-ameacas" },
+    griffin: { name: "Grifo", spell: "primor-atletico" },
+    wolf: { name: "Lobo", spell: "concentracao-de-combate" },
+    fox: { name: "Raposa", spell: "imagem-espelhada" },
+    turtle: { name: "Tartaruga", spell: "armadura-arcana" },
+    bear: {
+      name: "Urso",
+      spell: "vitalidade-fantasma",
+      spellEnhancementsUseDruidLevel: true,
+    },
+  });

@@ -1,4 +1,4 @@
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
 import {
   collectOwnedRacePowers,
   describeFamiliarEffect,
@@ -8,9 +8,11 @@ import {
   getSpellcastingKeyAttribute,
   validateLevelRacePower,
   validateRacePowerOptions,
-} from "@/features/character-sheet/lib/rules/race-powers.js";
+} from "@/features/character-sheet/lib/rules/race-powers.ts";
+import type { DraftEquipment } from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { OwnedPower } from "@/features/character-sheet/lib/rules/progression.ts";
 
-describe("features/character-sheet/lib/rules/race-powers.js", () => {
+describe("features/character-sheet/lib/rules/race-powers.ts", () => {
   describe(".getRacePowerTier()", () => {
     test("Com os níveis nos limites de cada patamar", () => {
       expect([1, 4, 5, 10, 11, 16, 17, 20].map(getRacePowerTier)).toEqual([
@@ -27,11 +29,14 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
   });
 
   describe(".validateRacePowerOptions()", () => {
-    const borrow = (powerRef, context) =>
-      validateRacePowerOptions(racePowers.diferentao, { powerRef }, context);
+    const borrow = (
+      powerRef: string,
+      context?: Parameters<typeof validateRacePowerOptions>[2],
+    ) =>
+      validateRacePowerOptions(racePowers.diferentao!, { powerRef }, context);
 
     test("Com perícia ausente, inexistente e válida", () => {
-      const power = racePowers["path-of-perfection"];
+      const power = racePowers["path-of-perfection"]!;
 
       expect(validateRacePowerOptions(power, {})).toMatch(/Complete/);
       expect(
@@ -64,7 +69,11 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
     });
 
     test("Diferentão usa o nível de personagem –4 como nível na classe", () => {
-      const check = (powerRef, characterLevel, trainedSkills = []) =>
+      const check = (
+        powerRef: string,
+        characterLevel: number,
+        trainedSkills: string[] = [],
+      ) =>
         borrow(powerRef, {
           classIds: ["warrior"],
           characterLevel,
@@ -118,7 +127,7 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
     });
 
     test("Com outro poder no mesmo patamar e no patamar anterior", () => {
-      const validate = (characterLevel) =>
+      const validate = (characterLevel: number) =>
         validateLevelRacePower({
           ...mashin,
           characterLevel,
@@ -185,7 +194,7 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
     });
 
     test("Com Ex-Familiar, aplica só o benefício numérico do familiar", () => {
-      const effects = (familiarId) =>
+      const effects = (familiarId: string) =>
         getRacePowerEffects([{ id: "ex-familiar", options: { familiarId } }]);
 
       expect(effects("cat").skillBonuses).toEqual({ stealth: 2 });
@@ -201,7 +210,7 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
     });
 
     test("Com Diferentão, devolve o poder emprestado da outra classe", () => {
-      const borrowed = (powerRef) =>
+      const borrowed = (powerRef: string) =>
         getRacePowerEffects([{ id: "diferentao", options: { powerRef } }])
           .borrowedClassPowers;
 
@@ -221,7 +230,7 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
             flockTalents: ["amontoados", "ex-familiar"],
             powerOptions: { "ex-familiar": { familiarId: "cat" } },
           },
-          [{ id: "organizadinhos", tier: "beginner" }],
+          [{ id: "organizadinhos", tier: "beginner" } as OwnedPower],
         ),
       ).toEqual([
         { id: "amontoados", options: {} },
@@ -235,8 +244,10 @@ describe("features/character-sheet/lib/rules/race-powers.js", () => {
   describe(".getArmorWornItemAdjustment()", () => {
     test("Só o golem de bronze conta a armadura como item vestido", () => {
       const equipment = { armorId: "brunea" };
-      const adjust = (chassis, items) =>
-        getArmorWornItemAdjustment("golem", { chassis }, items);
+      const adjust = (
+        chassis: string | undefined,
+        items: Partial<DraftEquipment>,
+      ) => getArmorWornItemAdjustment("golem", { chassis }, items);
 
       expect(adjust("bronze", equipment)).toBe(-1);
       expect(adjust("bronze", {})).toBe(0);

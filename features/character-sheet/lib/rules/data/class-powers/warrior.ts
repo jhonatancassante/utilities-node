@@ -1,4 +1,6 @@
-export const warriorPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const warriorPowers: ClassPowerEntry[] = [
   {
     id: "ambidexterity",
     name: "Ambidestria",

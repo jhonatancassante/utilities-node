@@ -1,7 +1,24 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
-import { heroesGeneralPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/general-powers/index.js";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import { SOURCE_BASE_BOOK, type SourceId } from "./sources.ts";
+import { heroesGeneralPowers } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/general-powers/index.ts";
 
-const entries = [
+export type Power = {
+  id: string;
+  name: string;
+  source: SourceId;
+  sourcePage?: number;
+  category: string;
+  description: string;
+  requirements?: Requirement;
+  repeatable?: boolean;
+};
+
+const entries: [
+  id: string,
+  name: string,
+  category: string,
+  requirements?: Requirement,
+][] = [
   [
     "acuidade-com-arma",
     "Acuidade com Arma",
@@ -360,7 +377,7 @@ const repeatablePowerIds = new Set([
   "treinamento-em-pericia",
 ]);
 
-const powerDescriptions = {
+const powerDescriptions: Record<string, string> = {
   "acuidade-com-arma":
     "Ao atacar com arma corpo a corpo leve ou arma de arremesso, permite usar Destreza no lugar de Força tanto no teste de ataque quanto no dano.",
   "arma-secundaria-grande":
@@ -495,7 +512,7 @@ const powerDescriptions = {
     "Permite usar Ofício (alquimista) para fabricar poções de magias conhecidas de 1º ou 2º círculo.",
 };
 
-export const generalPowers = Object.freeze({
+export const generalPowers: Readonly<Record<string, Power>> = Object.freeze({
   ...Object.fromEntries(
     entries.map(([id, name, category, requirements]) => [
       id,
@@ -506,7 +523,8 @@ export const generalPowers = Object.freeze({
         category,
         requirements,
         repeatable: repeatablePowerIds.has(id),
-        description: powerDescriptions[id],
+        // Todo poder da lista tem descrição.
+        description: powerDescriptions[id]!,
       },
     ]),
   ),

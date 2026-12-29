@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Dançarina de Marah (pp. 82–84). Texto parafraseado.
-export const dancerOfMarah = {
+export const dancerOfMarah: DistinctionSource = {
   id: "dancer-of-marah",
   name: "Dançarina de Marah",
   sourcePage: 82,

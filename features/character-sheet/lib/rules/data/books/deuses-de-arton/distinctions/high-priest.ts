@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Sumo-Sacerdote (pp. 127–129). Texto parafraseado.
-export const highPriest = {
+export const highPriest: DistinctionSource = {
   id: "high-priest",
   name: "Sumo-Sacerdote",
   sourcePage: 127,

@@ -1,8 +1,10 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Cobaia dos Médicos Monstros (Heróis de Arton, pp. 148–150). Texto parafraseado.
 const IMPLANTS_RULES =
   "Implantes são enxertos de partes de criaturas e contam como poderes. Exigem visitar a clínica do Grêmio, pagar o preço (metade se você levar a parte) e uma cirurgia de 1 dia, seguida de recuperação em teste estendido de Fortitude (CD 25, 3 sucessos, um teste por dia; falha total = rejeição). Cada implante impõe –2 em Adestramento, Diplomacia e Fortitude, e o máximo de implantes é igual à sua Constituição (mínimo 1). Implantes: Asas (T$ 20.000; voo com deslocamento base, vulnerável enquanto voa); Braço de Ogro (T$ 36.000; +2 Força, alcance +1,5m); Cauda com Ferrão (T$ 27.000; ferrão 1d6, x2, perfuração, ataque extra por 1 PM e veneno 1d12 PV por 1 PM); Escamas (T$ 12.000; +2 Defesa, ou +5 com um segundo enxerto); Garras (T$ 27.000; 1d6 cada, x2, corte, ataque extra por 1 PM); Olho Anulador (T$ 30.000; Dissipar Magia em cone de 9m, usando Vontade); Olho Desintegrador (T$ 50.000; Desintegrar, Constituição); Olho Petrificante (T$ 18.000; Olhar Atordoante, +2 na CD se já tiver); Patas de Aranha (T$ 12.000; escalada igual ao deslocamento, +6m se já tiver); Tentáculo com Garras (T$ 27.000; 1d4, x2, impacto, alcance +1,5m, ataque extra por 1 PM). O sistema não contabiliza implantes; eles ficam registrados à parte pelo jogador.";
 
-export const monsterDoctorsSubject = {
+export const monsterDoctorsSubject: DistinctionSource = {
   id: "monster-doctors-subject",
   name: "Cobaia dos Médicos Monstros",
   sourcePage: 148,

@@ -1,9 +1,10 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import type { EquipmentItem } from "./items.ts";
+import { SOURCE_BASE_BOOK } from "./sources.ts";
 
 // Poções, pergaminhos e artefatos do Livro Base (Capítulo 8, pp. 341 e 346–349).
-// As armas e armaduras específicas ficam em `base-magic-weapons-armors.js`.
+// As armas e armaduras específicas ficam em `base-magic-weapons-armors.ts`.
 
-const potionRows = [
+const potionRows: [id: string, name: string, price: number][] = [
   ["abencoar-alimentos", "Poção de Abençoar Alimentos (óleo)", 30],
   ["area-escorregadia", "Poção de Área Escorregadia (granada)", 30],
   ["arma-magica", "Poção de Arma Mágica (óleo)", 30],
@@ -48,41 +49,49 @@ const potionRows = [
   ["curar-ferimentos-4", "Poção de Curar Ferimentos (11d8+11 PV)", 3000],
 ];
 
-const scrollRows = [
-  ["pergaminho-1", "Pergaminho de 1º círculo", 30, "1º"],
-  ["pergaminho-2", "Pergaminho de 2º círculo", 270, "2º"],
-  ["pergaminho-3", "Pergaminho de 3º círculo", 1080, "3º"],
-  ["pergaminho-4", "Pergaminho de 4º círculo", 3000, "4º"],
-  ["pergaminho-5", "Pergaminho de 5º círculo", 6750, "5º"],
-];
+const scrollRows: [id: string, name: string, price: number, circle: string][] =
+  [
+    ["pergaminho-1", "Pergaminho de 1º círculo", 30, "1º"],
+    ["pergaminho-2", "Pergaminho de 2º círculo", 270, "2º"],
+    ["pergaminho-3", "Pergaminho de 3º círculo", 1080, "3º"],
+    ["pergaminho-4", "Pergaminho de 4º círculo", 3000, "4º"],
+    ["pergaminho-5", "Pergaminho de 5º círculo", 6750, "5º"],
+  ];
 
 // Poções e pergaminhos são de uso único (ocupam meio espaço) e contêm o
 // efeito de uma magia. Os preços seguem a Tabela 8-12 e T$ 30 × (PM)².
-export const baseConsumableMagicItems = Object.freeze([
-  ...potionRows.map(([id, name, price]) => ({
-    id: `pocao-${id}`,
-    name,
-    source: SOURCE_BASE_BOOK,
-    sourcePage: 341,
-    category: "magic-potion",
-    price,
-    spaces: 0.5,
-    effect:
-      "Item mágico de uso único: bebê-la (ação padrão) gera o efeito da magia e a poção se esgota. Óleos afetam objetos e granadas afetam área em alcance curto.",
-  })),
-  ...scrollRows.map(([id, name, price, circle]) => ({
-    id,
-    name,
-    source: SOURCE_BASE_BOOK,
-    sourcePage: 341,
-    category: "magic-scroll",
-    price,
-    spaces: 0.5,
-    effect: `Item mágico de uso único com uma magia de ${circle} círculo à escolha. Ler em voz alta exige ação padrão (ou a ação da magia, a maior); é preciso conhecer a magia ou passar em Misticismo (CD 20 + custo em PM).`,
-  })),
-]);
+export const baseConsumableMagicItems: readonly EquipmentItem[] = Object.freeze(
+  [
+    ...potionRows.map(([id, name, price]) => ({
+      id: `pocao-${id}`,
+      name,
+      source: SOURCE_BASE_BOOK,
+      sourcePage: 341,
+      category: "magic-potion",
+      price,
+      spaces: 0.5,
+      effect:
+        "Item mágico de uso único: bebê-la (ação padrão) gera o efeito da magia e a poção se esgota. Óleos afetam objetos e granadas afetam área em alcance curto.",
+    })),
+    ...scrollRows.map(([id, name, price, circle]) => ({
+      id,
+      name,
+      source: SOURCE_BASE_BOOK,
+      sourcePage: 341,
+      category: "magic-scroll",
+      price,
+      spaces: 0.5,
+      effect: `Item mágico de uso único com uma magia de ${circle} círculo à escolha. Ler em voz alta exige ação padrão (ou a ação da magia, a maior); é preciso conhecer a magia ou passar em Misticismo (CD 20 + custo em PM).`,
+    })),
+  ],
+);
 
-const artifactRows = [
+const artifactRows: [
+  id: string,
+  name: string,
+  sourcePage: number,
+  effect: string,
+][] = [
   [
     "joia-da-alma",
     "Joia da Alma",
@@ -109,7 +118,7 @@ const artifactRows = [
   ],
 ];
 
-export const baseMagicArtifacts = Object.freeze(
+export const baseMagicArtifacts: readonly EquipmentItem[] = Object.freeze(
   artifactRows.map(([id, name, sourcePage, effect]) => ({
     id,
     name,

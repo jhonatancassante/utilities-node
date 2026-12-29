@@ -1,7 +1,7 @@
 import SelectField from "@/components/SelectField";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   trainerCompanionSizes,
   trainerCompanionSkillIds,
@@ -9,11 +9,11 @@ import {
   trainerCompanionTypes,
   trainerNaturalWeaponTypes,
   trainerSpiritEnergies,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.ts";
 import {
   getTrainerTrickOptionChoices,
   getTrainerTrickSlots,
-} from "@/features/character-sheet/lib/rules/trainer.js";
+} from "@/features/character-sheet/lib/rules/trainer.ts";
 
 const attributeLabels = {
   strength: "Força",

@@ -1,6 +1,38 @@
-import { sizeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.js";
-import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+import {
+  sizeModifiers,
+  type AttributeId,
+  type AttributeModifiers,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import {
+  resolveRaceVariant,
+  type LineageId,
+  type RaceSelections,
+  type RaceTraits,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+
+type SkillAttributeOverrides = Record<string, AttributeId>;
+
+// Voo de um poder: o deslocamento é fixo ou soma ao deslocamento em terra.
+export type Flight = {
+  movement?: number;
+  costPerRound: number;
+  movementBonus?: number;
+};
+
+export type Movement = {
+  land: number;
+  swimming?: number;
+  climbing?: number;
+  flight?: { movement: number; costPerRound: number };
+};
+
+type SkillAttributeInput = {
+  skillId: string;
+  raceId?: string | null;
+  raceChoices?: RaceSelections;
+  skillAttributeOverrides?: SkillAttributeOverrides;
+};
 
 // Atributo-chave da perícia, já com as trocas da raça, da origem e dos poderes.
 export function getSkillAttribute({
@@ -8,7 +40,7 @@ export function getSkillAttribute({
   raceId,
   raceChoices = {},
   skillAttributeOverrides = {},
-}) {
+}: SkillAttributeInput) {
   const traits = raceId
     ? resolveRaceVariant(raceId, raceChoices)?.traits
     : null;
@@ -18,9 +50,27 @@ export function getSkillAttribute({
     traits?.skillAttributes?.[skillId] ||
     (skillId === "athletics" && traits?.dexterityForAthletics
       ? "dexterity"
-      : skills[skillId].attribute)
+      : skills[skillId]!.attribute)
   );
 }
+
+type SkillBonusInput = {
+  skillId: string;
+  attributes?: AttributeModifiers;
+  level: number;
+  trained?: boolean;
+  otherBonus?: number;
+  armorPenalty?: number;
+  nonProficiencyPenalty?: number;
+  raceId?: string | null;
+  raceChoices?: RaceSelections;
+  skillAttributeOverrides?: SkillAttributeOverrides;
+  useId?: string;
+  environment?: string;
+  wearingArmor?: boolean;
+  heavyClothing?: boolean;
+  canUseUntrained?: boolean;
+};
 
 export function calculateSkillBonus({
   skillId,
@@ -38,7 +88,7 @@ export function calculateSkillBonus({
   wearingArmor = false,
   heavyClothing = false,
   canUseUntrained = false,
-}) {
+}: SkillBonusInput) {
   const skill = skills[skillId];
 
   if (!skill) {
@@ -53,7 +103,8 @@ export function calculateSkillBonus({
     throw new Error("Esta perícia exige treinamento.");
   }
 
-  if (skill.trainedOnlyUses?.includes(useId) && !trained) {
+  // Sem uso informado (`undefined`), a lista não o encontra.
+  if (skill.trainedOnlyUses?.includes(useId as string) && !trained) {
     throw new Error("Este uso da perícia exige treinamento.");
   }
 
@@ -74,7 +125,9 @@ export function calculateSkillBonus({
     race?.traits?.skillBonuses?.[skillId] ||
     (raceChoices.heritage
       ? 0
-      : race?.traits?.[raceChoices.lineage]?.skillBonuses?.[skillId]) ||
+      : race?.traits?.[raceChoices.lineage as LineageId]?.skillBonuses?.[
+          skillId
+        ]) ||
     0;
   const undergroundBonus =
     environment === "underground" && raceId === "dwarf"
@@ -92,7 +145,7 @@ export function calculateSkillBonus({
   const size = sizeModifiers[race?.traits?.size || "medium"];
   const sizeStealthBonus = skillId === "stealth" ? size.stealth : 0;
   const hasArmorPenalty =
-    skill.armorPenalty || skill.armorPenaltyUses?.includes(useId);
+    skill.armorPenalty || skill.armorPenaltyUses?.includes(useId as string);
 
   return (
     Math.floor(level / 2) +
@@ -112,6 +165,17 @@ export function calculateSkillBonus({
   );
 }
 
+type MovementInput = {
+  raceId?: string | null;
+  raceChoices?: RaceSelections;
+  wearingHeavyArmor?: boolean;
+  armorIgnoresMovementPenalty?: boolean;
+  overloaded?: boolean;
+  fanatic?: boolean;
+  additionalMovement?: number;
+  additionalFlight?: Flight | null;
+};
+
 export function calculateMovement({
   raceId,
   raceChoices = {},
@@ -121,14 +185,14 @@ export function calculateMovement({
   fanatic = false,
   additionalMovement = 0,
   additionalFlight = null,
-} = {}) {
+}: MovementInput = {}) {
   const race = raceId ? resolveRaceVariant(raceId, raceChoices) : null;
 
   if (raceId && !race) {
     throw new Error(`Raça não encontrada: ${raceId}.`);
   }
 
-  const traits = race?.traits || {};
+  const traits: RaceTraits = race?.traits || {};
   const ignoresArmorAndLoad = traits.ignoresArmorAndLoadMovementPenalty;
   const armorPenalty =
     wearingHeavyArmor &&
@@ -139,9 +203,9 @@ export function calculateMovement({
       : 0;
   const loadPenalty = overloaded && !ignoresArmorAndLoad ? 3 : 0;
   const adjustment = additionalMovement - armorPenalty - loadPenalty;
-  const adjusted = (movement) => Math.max(0, movement + adjustment);
+  const adjusted = (movement: number) => Math.max(0, movement + adjustment);
   const landMovement = adjusted(traits.landMovement ?? traits.movement ?? 9);
-  const result = { land: landMovement };
+  const result: Movement = { land: landMovement };
 
   if (traits.swimmingMovement) {
     result.swimming = adjusted(traits.swimmingMovement);
@@ -151,12 +215,13 @@ export function calculateMovement({
     result.climbing = landMovement;
   }
 
-  const flight = traits.flight || additionalFlight;
+  const flight: Flight | null | undefined = traits.flight || additionalFlight;
   if (flight) {
     result.flight = {
       movement: adjusted(
         flight.movementBonus === undefined
-          ? flight.movement
+          ? // Sem bônus, o voo traz sempre o deslocamento.
+            flight.movement!
           : (traits.landMovement ?? traits.movement ?? 9) +
               flight.movementBonus,
       ),
@@ -167,13 +232,21 @@ export function calculateMovement({
   return result;
 }
 
+type DefenseAttributeBonusInput = {
+  attributes?: AttributeModifiers;
+  classLevels?: Record<string, number>;
+  wearingHeavyArmor?: boolean;
+  immobile?: boolean;
+  maxDexterityInHeavyArmor?: number | null;
+};
+
 export function calculateDefenseAttributeBonus({
   attributes,
   classLevels = {},
   wearingHeavyArmor = false,
   immobile = false,
   maxDexterityInHeavyArmor = null,
-} = {}) {
+}: DefenseAttributeBonusInput = {}) {
   const dexterity = attributes?.dexterity || 0;
   const charisma = attributes?.charisma || 0;
   const nobleLevel = classLevels.noble || 0;
@@ -200,7 +273,10 @@ export function calculateDefenseAttributeBonus({
 
 export function getBuccaneerDefenseBonus(
   classLevel = 0,
-  { wearingHeavyArmor = false, immobile = false } = {},
+  {
+    wearingHeavyArmor = false,
+    immobile = false,
+  }: { wearingHeavyArmor?: boolean; immobile?: boolean } = {},
 ) {
   if (wearingHeavyArmor || immobile) {
     return 0;
@@ -213,7 +289,10 @@ export function getBuccaneerDefenseBonus(
 // Defesa, com +1 no 3º nível e a cada quatro níveis.
 export function getLoinclothDefenseBonus(
   classLevel = 0,
-  { constitution = 0, wearingArmor = false } = {},
+  {
+    constitution = 0,
+    wearingArmor = false,
+  }: { constitution?: number; wearingArmor?: boolean } = {},
 ) {
   return classLevel > 0 && !wearingArmor
     ? constitution + Math.floor((classLevel + 1) / 4)

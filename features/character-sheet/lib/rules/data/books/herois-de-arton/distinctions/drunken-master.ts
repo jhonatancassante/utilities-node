@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mestre Bêbado (Heróis de Arton, pp. 184–186). Texto parafraseado.
-export const drunkenMaster = {
+export const drunkenMaster: DistinctionSource = {
   id: "drunken-master",
   name: "Mestre Bêbado",
   sourcePage: 184,

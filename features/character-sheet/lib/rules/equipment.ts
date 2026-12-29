@@ -1,22 +1,31 @@
-import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.ts";
+import {
+  armors,
+  type Armor,
+} from "@/features/character-sheet/lib/rules/data/armors.ts";
+import type {
+  AttributeId,
+  AttributeModifiers,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
 import {
   itemImprovements,
   superiorItemDifficultyIncreases,
   superiorItemPriceIncreases,
-} from "@/features/character-sheet/lib/rules/data/item-improvements.js";
-import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
-import { materialEffects } from "@/features/character-sheet/lib/rules/data/material-effects.js";
-import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { getEnchantment } from "./enchantments.js";
-import { createIssues } from "./issues.js";
-import { COINS_PER_SPACE, calculateEquipmentEffects } from "./equipment-use.js";
+} from "@/features/character-sheet/lib/rules/data/item-improvements.ts";
+import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
+import { materialEffects } from "@/features/character-sheet/lib/rules/data/material-effects.ts";
+import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import type { DraftEquipment, EquipmentEntry } from "./creation-draft.ts";
+import { getEnchantment } from "./enchantments.ts";
+import { createIssues } from "./issues.ts";
+import { COINS_PER_SPACE, calculateEquipmentEffects } from "./equipment-use.ts";
 import {
   WEAPON_PROFICIENCY_PENALTY,
   isArmorProficient,
   isWeaponProficient,
-} from "./proficiency.js";
+  type Proficiencies,
+} from "./proficiency.ts";
 
 const improvementById = Object.fromEntries(
   itemImprovements.map((improvement) => [improvement.id, improvement]),
@@ -25,7 +34,11 @@ const materialById = Object.fromEntries(
   specialMaterials.map((material) => [material.id, material]),
 );
 
-function getMaterialPriceKey(itemCategory, armorCategory) {
+// `itemCategory`: weapon, esoteric, shield, armor...; `armorCategory`: light,
+// heavy ou shield.
+type ItemKind = { itemCategory: string; armorCategory?: string };
+
+function getMaterialPriceKey(itemCategory: string, armorCategory?: string) {
   if (itemCategory === "weapon") {
     return "weapon";
   }
@@ -41,7 +54,7 @@ function getMaterialPriceKey(itemCategory, armorCategory) {
   return null;
 }
 
-export function getSuperiorItemPriceIncrease(improvementCount) {
+export function getSuperiorItemPriceIncrease(improvementCount: number) {
   if (
     !Number.isInteger(improvementCount) ||
     improvementCount < 0 ||
@@ -54,7 +67,8 @@ export function getSuperiorItemPriceIncrease(improvementCount) {
 
   return improvementCount === 0
     ? 0
-    : superiorItemPriceIncreases[improvementCount];
+    : // A tabela cobre de uma a quatro melhorias.
+      superiorItemPriceIncreases[improvementCount]!;
 }
 
 export function validateItemImprovements({
@@ -64,8 +78,13 @@ export function validateItemImprovements({
   itemModifiesSkill = false,
   improvementIds = [],
   materialId,
+}: ItemKind & {
+  itemId?: string;
+  itemModifiesSkill?: boolean;
+  improvementIds?: string[];
+  materialId?: string;
 }) {
-  const errors = [];
+  const errors: string[] = [];
   const selected = new Set(improvementIds);
 
   if (selected.size !== improvementIds.length) {
@@ -96,7 +115,7 @@ export function validateItemImprovements({
     for (const requirement of improvement.requires || []) {
       if (!selected.has(requirement)) {
         errors.push(
-          `${improvement.name} exige a melhoria ${improvementById[requirement].name}.`,
+          `${improvement.name} exige a melhoria ${improvementById[requirement]!.name}.`,
         );
       }
     }
@@ -107,7 +126,7 @@ export function validateItemImprovements({
     ) {
       errors.push(
         `${improvement.name} exige ${improvement.requiresAnyOf
-          .map((id) => improvementById[id].name)
+          .map((id) => improvementById[id]!.name)
           .join(" ou ")}.`,
       );
     }
@@ -115,7 +134,7 @@ export function validateItemImprovements({
     for (const incompatible of improvement.incompatible || []) {
       if (selected.has(incompatible)) {
         errors.push(
-          `${improvement.name} não pode ser combinada com ${improvementById[incompatible].name}.`,
+          `${improvement.name} não pode ser combinada com ${improvementById[incompatible]!.name}.`,
         );
       }
     }
@@ -177,7 +196,7 @@ export function validateItemImprovements({
     if (
       material.compatibleWeaponIds &&
       itemCategory === "weapon" &&
-      !material.compatibleWeaponIds.includes(itemId)
+      !material.compatibleWeaponIds.includes(itemId!)
     ) {
       errors.push(`${material.name} não é compatível com esta arma.`);
     }
@@ -185,7 +204,7 @@ export function validateItemImprovements({
     if (
       material.compatibleShieldIds &&
       itemCategory === "shield" &&
-      !material.compatibleShieldIds.includes(itemId)
+      !material.compatibleShieldIds.includes(itemId!)
     ) {
       errors.push(`${material.name} não é compatível com este escudo.`);
     }
@@ -207,13 +226,19 @@ export function validateItemImprovements({
   return { valid: errors.length === 0, errors };
 }
 
+type SuperiorItemInput = ItemKind & {
+  basePrice: number;
+  improvementCount: number;
+  materialId?: string;
+};
+
 export function calculateSuperiorItemPrice({
   basePrice,
   improvementCount,
   itemCategory,
   armorCategory,
   materialId,
-}) {
+}: SuperiorItemInput) {
   if (!Number.isFinite(basePrice) || basePrice < 0) {
     throw new Error("O preço-base do item deve ser um número não negativo.");
   }
@@ -226,7 +251,7 @@ export function calculateSuperiorItemPrice({
   }
 
   const priceKey = getMaterialPriceKey(itemCategory, armorCategory);
-  const materialIncrease = material ? material.additionalPrice[priceKey] : 0;
+  const materialIncrease = material ? material.additionalPrice[priceKey!] : 0;
 
   if (materialIncrease === null || materialIncrease === undefined) {
     throw new Error(
@@ -244,7 +269,7 @@ export function calculateSuperiorItemCrafting({
   armorCategory,
   materialId,
   baseDifficultyClass,
-}) {
+}: SuperiorItemInput & { baseDifficultyClass: number }) {
   if (![15, 20].includes(baseDifficultyClass)) {
     throw new Error("A CD-base de fabricação deve ser 15 ou 20.");
   }
@@ -272,7 +297,7 @@ export function getCompatibleMaterials({
   itemCategory,
   itemId,
   armorCategory,
-}) {
+}: ItemKind & { itemId?: string }) {
   return specialMaterials.filter(
     (material) =>
       validateItemImprovements({
@@ -285,7 +310,7 @@ export function getCompatibleMaterials({
   );
 }
 
-export function getEquipmentCatalogItem(itemId) {
+export function getEquipmentCatalogItem(itemId: string) {
   return (
     weapons.find((item) => item.id === itemId) ||
     armors.find((item) => item.id === itemId) ||
@@ -293,7 +318,10 @@ export function getEquipmentCatalogItem(itemId) {
   );
 }
 
-const equipmentCatalogs = {
+const equipmentCatalogs: Record<
+  string,
+  readonly { id: string; spaces: number | null }[]
+> = {
   weapon: weapons,
   armor: armors,
   item: equipmentItems,
@@ -302,16 +330,35 @@ const equipmentCatalogs = {
 
 // Espaços de um item considerando material (mitral reduz 1, mínimo 1) e o poder
 // Inventário Organizado (itens de meio espaço passam a ocupar um quarto).
-function getItemSpaces(item, { materialId, organized }) {
+function getItemSpaces(
+  item: { spaces: number | null },
+  { materialId, organized }: { materialId?: string; organized?: boolean },
+) {
   const base = item.spaces;
   if (!Number.isFinite(base)) {
     return base;
   }
-  const reduction = materialEffects[materialId]?.any?.spaceReduction || 0;
-  const reduced = reduction ? Math.max(1, base - reduction) : base;
+  const reduction = materialEffects[materialId!]?.any?.spaceReduction || 0;
+  const reduced = reduction ? Math.max(1, base! - reduction) : base;
 
   return organized && reduced === 0.5 ? 0.25 : reduced;
 }
+
+type EquipmentLoadInput = {
+  attributes?: AttributeModifiers;
+  equipment?: Partial<DraftEquipment>;
+  generalPowerIds?: string[];
+  classIds?: string[];
+  hasDeity?: boolean;
+  deityId?: string | null;
+  loadAttribute?: AttributeId;
+  extraWornItems?: number;
+  extraCapacity?: number;
+  proficiencies?: Proficiencies | null;
+  arcaneCircle?: number;
+};
+
+export type EquipmentLoad = ReturnType<typeof calculateEquipmentLoad>;
 
 export function calculateEquipmentLoad({
   attributes = {},
@@ -325,7 +372,7 @@ export function calculateEquipmentLoad({
   extraCapacity = 0,
   proficiencies = null,
   arcaneCircle = 0,
-} = {}) {
+}: EquipmentLoadInput = {}) {
   const { issues, report, getErrors } = createIssues();
   const armor = armors.find(
     ({ id, category }) => category !== "shield" && id === equipment.armorId,
@@ -343,7 +390,7 @@ export function calculateEquipmentLoad({
   for (const [piece, materialId] of [
     [armor, equipment.armorMaterialId],
     [shield, equipment.shieldMaterialId],
-  ]) {
+  ] as const) {
     if (piece && materialId) {
       report(
         piece === shield ? "shield" : "armor",
@@ -365,7 +412,7 @@ export function calculateEquipmentLoad({
     inventoryItems.filter(({ type }) => type === "armor").map(({ id }) => id),
   );
   const organized = generalPowerIds.includes("inventario-organizado");
-  const materialOf = (entry) => {
+  const materialOf = (entry: EquipmentEntry) => {
     if (entry.type === "armor" && entry.id === armor?.id) {
       return equipment.armorMaterialId;
     }
@@ -375,7 +422,7 @@ export function calculateEquipmentLoad({
     return entry.materialId;
   };
   const coins = Number.isFinite(equipment.coins)
-    ? Math.max(0, equipment.coins)
+    ? Math.max(0, equipment.coins!)
     : 0;
   let carriedSpaces =
     (armor && !listedArmorIds.has(armor.id)
@@ -426,7 +473,7 @@ export function calculateEquipmentLoad({
       continue;
     }
     carriedSpaces +=
-      getItemSpaces(item, { materialId: materialOf(entry), organized }) *
+      getItemSpaces(item, { materialId: materialOf(entry), organized })! *
       entry.quantity;
   }
 
@@ -462,11 +509,11 @@ export function calculateEquipmentLoad({
   }
   issues.push(...effects.issues);
   // Mitral reduz a penalidade de cada peça (que nunca passa de zero).
-  const reducedPenalty = (piece, materialId) =>
+  const reducedPenalty = (piece: Armor | undefined, materialId?: string) =>
     Math.min(
       0,
       (piece?.armorPenalty || 0) +
-        (materialEffects[materialId]?.[
+        (materialEffects[materialId!]?.[
           piece?.category === "shield"
             ? "shield"
             : piece?.category === "heavy"
@@ -481,7 +528,7 @@ export function calculateEquipmentLoad({
   for (const [piece, materialId] of [
     [armor, equipment.armorMaterialId],
     [shield, equipment.shieldMaterialId],
-  ]) {
+  ] as const) {
     if (piece && !isArmorProficient(piece, proficiencies)) {
       nonProficientArmorPenalty += reducedPenalty(piece, materialId);
       useWarnings.push(
@@ -489,7 +536,7 @@ export function calculateEquipmentLoad({
       );
     }
   }
-  const unproficientWeaponIds = [];
+  const unproficientWeaponIds: string[] = [];
   for (const entry of inventoryItems) {
     const weapon =
       entry?.type === "weapon"
@@ -513,7 +560,7 @@ export function calculateEquipmentLoad({
   const ignoreSources = [
     [armor, equipment.armorMaterialId, equipment.armorEnchantmentIds],
     [shield, equipment.shieldMaterialId, equipment.shieldEnchantmentIds],
-  ];
+  ] as const;
   for (const [piece, materialId, enchantmentIds] of ignoreSources) {
     if (!piece) {
       continue;
@@ -539,7 +586,7 @@ export function calculateEquipmentLoad({
   const equipmentSavingThrowBonuses = Object.fromEntries(
     ["fortitude", "reflexes", "will"].map((id) => [
       id,
-      (armor?.savingThrowBonuses?.[id] || 0) + itemSavingThrowBonuses[id],
+      (armor?.savingThrowBonuses?.[id] || 0) + itemSavingThrowBonuses[id]!,
     ]),
   );
 

@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Chapéu-preto (Heróis de Arton, pp. 145–147). Texto parafraseado.
-export const blackHat = {
+export const blackHat: DistinctionSource = {
   id: "black-hat",
   name: "Chapéu-preto",
   sourcePage: 145,

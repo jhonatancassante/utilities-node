@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Caçador de Dragões (Heróis de Arton, pp. 127–128). Texto parafraseado.
-export const dragonHunter = {
+export const dragonHunter: DistinctionSource = {
   id: "dragon-hunter",
   name: "Caçador de Dragões",
   sourcePage: 127,

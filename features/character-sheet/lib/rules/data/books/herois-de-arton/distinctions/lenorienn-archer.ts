@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Arqueiro de Lenórienn (Heróis de Arton, pp. 118–120). Texto parafraseado.
-export const lenoriennArcher = {
+export const lenoriennArcher: DistinctionSource = {
   id: "lenorienn-archer",
   name: "Arqueiro de Lenórienn",
   sourcePage: 118,

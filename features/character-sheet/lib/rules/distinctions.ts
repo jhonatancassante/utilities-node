@@ -1,14 +1,29 @@
 import {
   akzathInnerConcepts,
   akzathOuterConcepts,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/exegete-of-akzath.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/exegete-of-akzath.ts";
 import {
   DISTINCTION_MINIMUM_LEVEL,
   distinctionPowers,
   distinctions,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+  type DistinctionEffects,
+  type DistinctionPower,
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+import type { AttributeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { SkillBonuses } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import type {
+  OwnedPower,
+  PowerChoiceOptions,
+  ProgressionLevel,
+} from "./progression.ts";
 
 export { DISTINCTION_MINIMUM_LEVEL };
+
+type DistinctionEffectsInput = {
+  distinctionIds?: string[];
+  distinctionPowerIds?: string[];
+  attributes?: AttributeModifiers;
+};
 
 /**
  * Efeitos calculáveis das distinções: Marca da Distinção e poderes com efeito
@@ -22,15 +37,20 @@ export function getDistinctionEffects({
   distinctionIds = [],
   distinctionPowerIds = [],
   attributes = {},
-} = {}) {
-  const result = {
+}: DistinctionEffectsInput = {}) {
+  const result: {
+    skillBonuses: SkillBonuses;
+    skillAttributeBonuses: SkillBonuses;
+    hitPoints: number;
+    mana: number;
+  } = {
     skillBonuses: {},
     skillAttributeBonuses: {},
     hitPoints: 0,
     mana: 0,
   };
 
-  const addEffects = (effects = {}, powerCount = 0) => {
+  const addEffects = (effects: DistinctionEffects = {}, powerCount = 0) => {
     for (const [skillId, amount] of Object.entries(
       effects.skillBonuses || {},
     )) {
@@ -72,7 +92,7 @@ export function getDistinctionEffects({
 
 // Os conceitos externos formam um círculo na ordem em que estão listados.
 const AKZATH_OUTER_ORDER = akzathOuterConcepts.map(([id]) => id);
-const AKZATH_INNER_REQUIRES = Object.fromEntries(
+const AKZATH_INNER_REQUIRES: Record<string, string> = Object.fromEntries(
   akzathInnerConcepts.map(([id, , outerId]) => [id, outerId]),
 );
 
@@ -82,9 +102,9 @@ const AKZATH_INNER_REQUIRES = Object.fromEntries(
  * personagem: [{id, options}].
  */
 export function validateDistinctionPowerOptions(
-  power,
-  options = {},
-  previousChoices = [],
+  power: DistinctionPower | undefined,
+  options: PowerChoiceOptions = {},
+  previousChoices: readonly OwnedPower[] = [],
 ) {
   const rule = power?.optionRule;
   if (!rule) {
@@ -105,9 +125,11 @@ export function validateDistinctionPowerOptions(
   }
 
   if (rule.kind === "akzath-outer" && same.length > 0) {
-    const index = AKZATH_OUTER_ORDER.indexOf(value);
+    const index = AKZATH_OUTER_ORDER.indexOf(value as string);
     const adjacent = same.some((choice) => {
-      const other = AKZATH_OUTER_ORDER.indexOf(choice.options?.[rule.key]);
+      const other = AKZATH_OUTER_ORDER.indexOf(
+        choice.options?.[rule.key] as string,
+      );
       const distance = Math.abs(index - other);
       return Math.min(distance, AKZATH_OUTER_ORDER.length - distance) === 1;
     });
@@ -117,7 +139,7 @@ export function validateDistinctionPowerOptions(
   }
 
   if (rule.kind === "akzath-inner") {
-    const requiredOuter = AKZATH_INNER_REQUIRES[value];
+    const requiredOuter = AKZATH_INNER_REQUIRES[value as string];
     const hasOuter = previousChoices.some(
       (choice) =>
         choice.id === "exegeta-circulo-externo" &&
@@ -136,10 +158,13 @@ export function validateDistinctionPowerOptions(
  * diante: `levels[i].distinctionId`. A primeira escolha da lista é a do
  * personagem; escolhas em níveis seguintes são ignoradas (e limpas ao escolher).
  */
-export function getLevelDistinctionId(levels = [], index = levels.length - 1) {
+export function getLevelDistinctionId(
+  levels: readonly ProgressionLevel[] = [],
+  index = levels.length - 1,
+) {
   for (let position = 0; position <= index; position += 1) {
     if (levels[position]?.distinctionId) {
-      return levels[position].distinctionId;
+      return levels[position]!.distinctionId;
     }
   }
 
@@ -147,14 +172,18 @@ export function getLevelDistinctionId(levels = [], index = levels.length - 1) {
 }
 
 // Distinção do personagem (lista com 0 ou 1 id), para quem espera `distinctionIds`.
-export function getEffectiveDistinctionIds(levels = []) {
+export function getEffectiveDistinctionIds(
+  levels: readonly ProgressionLevel[] = [],
+) {
   const id = getLevelDistinctionId(levels);
 
   return id ? [id] : [];
 }
 
 // Nível (índice) em que a distinção foi escolhida; -1 se ainda não há.
-export function getDistinctionChoiceIndex(levels = []) {
+export function getDistinctionChoiceIndex(
+  levels: readonly ProgressionLevel[] = [],
+) {
   return levels.findIndex((entry) => Boolean(entry?.distinctionId));
 }
 
@@ -164,7 +193,11 @@ export function getDistinctionChoiceIndex(levels = []) {
  * nível em diante. Poderes de outra distinção, já escolhidos de `index` em
  * diante, são limpos.
  */
-export function setLevelDistinction(levels, index, distinctionId) {
+export function setLevelDistinction(
+  levels: readonly ProgressionLevel[],
+  index: number,
+  distinctionId: string,
+): ProgressionLevel[] {
   return levels.map((entry, position) => {
     if (position < index) {
       return entry;

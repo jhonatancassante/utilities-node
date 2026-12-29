@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Inquisidor de Wynna (pp. 105–107). Texto parafraseado.
-export const inquisitorOfWynna = {
+export const inquisitorOfWynna: DistinctionSource = {
   id: "inquisitor-of-wynna",
   name: "Inquisidor de Wynna",
   sourcePage: 105,

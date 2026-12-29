@@ -1,14 +1,15 @@
-import { classFeatureDescriptions } from "./class-feature-descriptions.js";
+import type { LevelFeatures } from "./classes.ts";
+import { classFeatureDescriptions } from "./class-feature-descriptions.ts";
 import {
   classVariantDefinitions,
   DEFAULT_VARIANT_POWER_LEVELS,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.ts";
 
 const classPowerLevels = Object.freeze(
   Array.from({ length: 19 }, (_, index) => index + 2),
 );
 
-const baseProgressions = {
+const baseProgressions: Record<string, ClassProgression> = {
   arcanist: {
     classPowerLevels,
     featuresByLevel: {
@@ -257,24 +258,31 @@ const baseProgressions = {
   },
 };
 
-export const classProgressions = Object.freeze({
-  ...baseProgressions,
-  ...Object.fromEntries(
-    classVariantDefinitions.map((definition) => [
-      definition.id,
-      {
-        classPowerLevels:
-          definition.classPowerLevels || DEFAULT_VARIANT_POWER_LEVELS,
-        featuresByLevel: definition.featuresByLevel,
-        canCastInLightArmorWithoutCheck:
-          baseProgressions[definition.baseClassId]
-            ?.canCastInLightArmorWithoutCheck,
-      },
-    ]),
-  ),
-});
+export type ClassProgression = {
+  classPowerLevels: readonly number[];
+  featuresByLevel: LevelFeatures;
+  canCastInLightArmorWithoutCheck?: boolean;
+};
 
-export function getClassLevelFeatures(classId, level) {
+export const classProgressions: Readonly<Record<string, ClassProgression>> =
+  Object.freeze({
+    ...baseProgressions,
+    ...Object.fromEntries(
+      classVariantDefinitions.map((definition) => [
+        definition.id,
+        {
+          classPowerLevels:
+            definition.classPowerLevels || DEFAULT_VARIANT_POWER_LEVELS,
+          featuresByLevel: definition.featuresByLevel,
+          canCastInLightArmorWithoutCheck:
+            baseProgressions[definition.baseClassId]
+              ?.canCastInLightArmorWithoutCheck,
+        },
+      ]),
+    ),
+  });
+
+export function getClassLevelFeatures(classId: string, level: number) {
   const progression = classProgressions[classId];
 
   if (!progression) {

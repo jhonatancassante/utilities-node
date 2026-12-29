@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos efeitos de Golpe Pessoal (Heróis de Arton, p. 68).
 export const PERSONAL_BLOW_NEW_EFFECTS = [

@@ -1,12 +1,14 @@
-import { magicPowers } from "@/features/character-sheet/lib/rules/data/magic-powers.js";
+import { magicPowers } from "@/features/character-sheet/lib/rules/data/magic-powers.ts";
 import {
   spellManaCosts,
   spellcastingRules,
-} from "@/features/character-sheet/lib/rules/data/spellcasting.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+  type SpellcastingPathRules,
+  type SpellcastingRules,
+} from "@/features/character-sheet/lib/rules/data/spellcasting.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
-function getAvailableCircle(classRules, level) {
+function getAvailableCircle(classRules: SpellcastingRules, level: number) {
   return Math.max(
     ...Object.entries(classRules.circleLevels)
       .filter(([, requiredLevel]) => level >= requiredLevel)
@@ -14,8 +16,13 @@ function getAvailableCircle(classRules, level) {
   );
 }
 
-function countLearnedSpells(classRules, classLevel, classPath) {
-  const pathRules = classRules.paths?.[classPath] || {};
+function countLearnedSpells(
+  classRules: SpellcastingRules,
+  classLevel: number,
+  classPath: string | undefined,
+) {
+  const pathRules: SpellcastingPathRules =
+    classRules.paths?.[classPath as string] || {};
   const learning = pathRules.learning || classRules.learning;
   const startingSpells = pathRules.startingSpells ?? classRules.startingSpells;
   let learned = startingSpells;
@@ -39,12 +46,19 @@ function countLearnedSpells(classRules, classLevel, classPath) {
   return learned;
 }
 
+type SpellcastingProgressInput = {
+  classId: string;
+  classLevel: number;
+  classPath?: string;
+  selectedSchools?: string[];
+};
+
 export function getSpellcastingProgress({
   classId,
   classLevel,
   classPath,
   selectedSchools = [],
-}) {
+}: SpellcastingProgressInput) {
   const classRules = spellcastingRules[classId];
 
   if (!classRules) {
@@ -53,11 +67,11 @@ export function getSpellcastingProgress({
   if (!Number.isInteger(classLevel) || classLevel < 1 || classLevel > 20) {
     throw new Error("O nível de classe deve estar entre 1 e 20.");
   }
-  if (classRules.paths && !classRules.paths[classPath]) {
+  if (classRules.paths && !classRules.paths[classPath as string]) {
     throw new Error("Escolha um caminho de arcanista válido.");
   }
 
-  const availableSchools = new Set(spells.map(({ school }) => school));
+  const availableSchools = new Set<string>(spells.map(({ school }) => school));
 
   if (classRules.fixedSchools) {
     selectedSchools = classRules.fixedSchools;
@@ -79,8 +93,9 @@ export function getSpellcastingProgress({
   const maximumCircle = getAvailableCircle(classRules, classLevel);
   const knownSpells = countLearnedSpells(classRules, classLevel, classPath);
   const attribute =
-    classRules.attributeByPath?.[classPath] || classRules.attribute;
-  const pathRules = classRules.paths?.[classPath] || {};
+    classRules.attributeByPath?.[classPath as string] || classRules.attribute;
+  const pathRules: SpellcastingPathRules =
+    classRules.paths?.[classPath as string] || {};
 
   return {
     type: classRules.type,
@@ -114,7 +129,9 @@ export function getSpellcastingProgress({
 
 // Maior círculo de magia arcana que o personagem pode lançar (0 se não for
 // conjurador arcano). Usado pelo Robe do Arquimago.
-export function getHighestArcaneCircle(classLevels = {}) {
+export function getHighestArcaneCircle(
+  classLevels: Record<string, number> = {},
+) {
   let highest = 0;
 
   for (const [classId, level] of Object.entries(classLevels)) {
@@ -133,7 +150,7 @@ export function getHighestArcaneCircle(classLevels = {}) {
   return highest;
 }
 
-export function getSpellManaCost(circle) {
+export function getSpellManaCost(circle: number) {
   const cost = spellManaCosts[circle];
 
   if (!cost) {
@@ -142,7 +159,7 @@ export function getSpellManaCost(circle) {
   return cost;
 }
 
-export function getMaximumSpellMana(characterLevel, bonuses = 0) {
+export function getMaximumSpellMana(characterLevel: number, bonuses = 0) {
   if (
     !Number.isInteger(characterLevel) ||
     characterLevel < 1 ||
@@ -156,13 +173,22 @@ export function getMaximumSpellMana(characterLevel, bonuses = 0) {
   return characterLevel + bonuses;
 }
 
+type SpellManaCostInput = {
+  circle: number;
+  enhancementCosts?: number[];
+  // Número: redução que não acumula com outras.
+  reductions?: (number | { amount: number; cumulative?: boolean })[];
+  cumulativeReductions?: number[];
+  isTrick?: boolean;
+};
+
 export function calculateSpellManaCost({
   circle,
   enhancementCosts = [],
   reductions = [],
   cumulativeReductions = [],
   isTrick = false,
-}) {
+}: SpellManaCostInput) {
   const baseCost = getSpellManaCost(circle);
 
   if (
@@ -218,11 +244,17 @@ export function calculateSpellManaCost({
     : Math.max(1, baseCost + totalEnhancementCost - totalReduction);
 }
 
+type SpellEnhancementsInput = {
+  // `changes`: características da magia que o aprimoramento altera.
+  enhancements?: { changes?: string[] }[];
+  isTrick?: boolean;
+};
+
 export function validateSpellEnhancements({
   enhancements = [],
   isTrick = false,
-}) {
-  const errors = [];
+}: SpellEnhancementsInput) {
+  const errors: string[] = [];
 
   if (isTrick && enhancements.length > 0) {
     errors.push("Truques não podem ser combinados com outros aprimoramentos.");
@@ -245,7 +277,7 @@ export function validateSpellEnhancements({
   return { valid: errors.length === 0, errors };
 }
 
-export function getMagicPowerRules(powerId) {
+export function getMagicPowerRules(powerId: string) {
   const rules = magicPowers[powerId];
 
   if (!rules) {
@@ -253,6 +285,28 @@ export function getMagicPowerRules(powerId) {
   }
   return rules;
 }
+
+type SpellCastingInput = {
+  circle: number;
+  isTrick?: boolean;
+  manaSpent?: number;
+  characterLevel: number;
+  manaLimitBonus?: number;
+  spellSource?: string;
+  spellType?: string;
+  classId?: string;
+  classPath?: string;
+  armorCategory?: string;
+  armorPenalty?: number;
+  bardCanIgnoreLightArmor?: boolean;
+  hasFreeHand?: boolean;
+  canSpeak?: boolean;
+  discreetMagic?: boolean;
+  hasRequiredFocus?: boolean;
+  isRitual?: boolean;
+  canCastRitual?: boolean;
+  concentration?: { type: string; damage?: number } | null;
+};
 
 export function validateSpellCasting({
   circle,
@@ -274,8 +328,8 @@ export function validateSpellCasting({
   isRitual = false,
   canCastRitual = false,
   concentration = null,
-}) {
-  const errors = [];
+}: SpellCastingInput) {
+  const errors: string[] = [];
   const baseManaLimit = getMaximumSpellMana(characterLevel, manaLimitBonus);
   const maximumMana = isRitual ? baseManaLimit * 2 : baseManaLimit;
 
@@ -328,12 +382,12 @@ export function validateSpellCasting({
 
   let concentrationCheckDifficulty = null;
   if (concentration?.type === "damage") {
-    if (!Number.isInteger(concentration.damage) || concentration.damage < 0) {
+    if (!Number.isInteger(concentration.damage) || concentration.damage! < 0) {
       errors.push(
         "O dano para o teste de concentração deve ser um inteiro não negativo.",
       );
     } else {
-      concentrationCheckDifficulty = 10 + concentration.damage;
+      concentrationCheckDifficulty = 10 + concentration.damage!;
     }
   } else if (concentration?.type === "difficult") {
     concentrationCheckDifficulty = 15 + manaSpent;
@@ -360,11 +414,28 @@ export function validateSpellCasting({
 
 // Arma Espiritual invoca a arma preferida da divindade: devotos de divindades
 // sem arma preferida (Lena e Marah) não podem aprender a magia.
-export function isSpellAllowedForDeity(spellId, deityId) {
+export function isSpellAllowedForDeity(
+  spellId: string,
+  deityId: string | null | undefined,
+) {
   return !(
-    spellId === "arma-espiritual" && deities[deityId]?.cannotCastSpiritualWeapon
+    spellId === "arma-espiritual" &&
+    deities[deityId as string]?.cannotCastSpiritualWeapon
   );
 }
+
+type SpellcastingLoadoutInput = {
+  classId: string;
+  classLevel: number;
+  classPath?: string;
+  knownSpellIds?: string[];
+  selectedSchools?: string[];
+  additionalKnownSpells?: number;
+  hasRequiredFocus?: boolean;
+  hasGrimoire?: boolean;
+  additionalAllowedSpellIds?: string[];
+  deityId?: string | null;
+};
 
 export function resolveSpellcastingLoadout({
   classId,
@@ -377,15 +448,16 @@ export function resolveSpellcastingLoadout({
   hasGrimoire = true,
   additionalAllowedSpellIds = [],
   deityId = null,
-}) {
+}: SpellcastingLoadoutInput) {
   const progress = getSpellcastingProgress({
     classId,
     classLevel,
     classPath,
     selectedSchools,
   });
-  const errors = [];
-  const classRules = spellcastingRules[classId];
+  const errors: string[] = [];
+  // `getSpellcastingProgress` já recusou classe sem regras.
+  const classRules = spellcastingRules[classId]!;
 
   if (!Number.isInteger(additionalKnownSpells) || additionalKnownSpells < 0) {
     errors.push(
@@ -406,7 +478,7 @@ export function resolveSpellcastingLoadout({
   }
 
   const additionalAllowedIds = new Set(additionalAllowedSpellIds);
-  const schoolFilter = progress.selectedSchools;
+  const schoolFilter: readonly string[] = progress.selectedSchools;
   const extra = classRules.extraSpells;
   const excluded = classRules.excludedSchools || [];
   const available = spells.filter(
@@ -458,13 +530,17 @@ export function resolveSpellcastingLoadout({
     errors,
     progress,
     knownSpellIds: errors.length === 0 ? knownSpellIds : [],
-    requiresFocus: Boolean(classRules.paths?.[classPath]?.requiresFocus),
-    requiresGrimoire: Boolean(classRules.paths?.[classPath]?.requiresGrimoire),
+    requiresFocus: Boolean(
+      classRules.paths?.[classPath as string]?.requiresFocus,
+    ),
+    requiresGrimoire: Boolean(
+      classRules.paths?.[classPath as string]?.requiresGrimoire,
+    ),
     requiresBloodline: Boolean(
-      classRules.paths?.[classPath]?.requiresBloodline,
+      classRules.paths?.[classPath as string]?.requiresBloodline,
     ),
     basicHeritageGranted: Boolean(
-      classRules.paths?.[classPath]?.bloodlineGrantsBasicHeritage,
+      classRules.paths?.[classPath as string]?.bloodlineGrantsBasicHeritage,
     ),
   };
 }

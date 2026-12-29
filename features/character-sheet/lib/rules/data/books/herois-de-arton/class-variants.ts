@@ -1,8 +1,12 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type {
+  CharacterClass,
+  LevelFeatures,
+} from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 import {
   stoneAxeWeaponIds,
   weapons,
-} from "@/features/character-sheet/lib/rules/data/weapons.js";
+} from "@/features/character-sheet/lib/rules/data/weapons.ts";
 
 // Classes variantes (Heróis de Arton, pp. 22–45). Cada variante é uma classe
 // própria ligada à classe básica por `baseClassId`: usa a mesma lista de
@@ -11,7 +15,23 @@ import {
 
 const NINE_TO_TWENTY = Array.from({ length: 19 }, (_, index) => index + 2);
 
-const variant = (id, baseClassId, name, sourcePage, overrides) => ({
+// O que a variante define; o resto vem da classe básica.
+export type ClassVariantDefinition = Partial<CharacterClass> &
+  Pick<CharacterClass, "id" | "name" | "source" | "sourcePage"> & {
+    baseClassId: string;
+    featuresByLevel: LevelFeatures;
+  };
+
+const variant = (
+  id: string,
+  baseClassId: string,
+  name: string,
+  sourcePage: number,
+  overrides: Omit<
+    ClassVariantDefinition,
+    "id" | "baseClassId" | "name" | "source" | "sourcePage"
+  >,
+): ClassVariantDefinition => ({
   id,
   baseClassId,
   name,
@@ -185,17 +205,19 @@ export const classVariantDefinitions = [
       level: 3,
       id: "hermitTerrain",
       label: "Terreno Associado",
-      options: [
-        ["aquatic", "Aquático"],
-        ["arctic", "Ártico"],
-        ["hill", "Colina"],
-        ["desert", "Deserto"],
-        ["forest", "Floresta"],
-        ["mountain", "Montanha"],
-        ["swamp", "Pântano"],
-        ["plains", "Planície"],
-        ["underground", "Subterrâneo"],
-      ].map(([id, name]) => ({ id, name })),
+      options: (
+        [
+          ["aquatic", "Aquático"],
+          ["arctic", "Ártico"],
+          ["hill", "Colina"],
+          ["desert", "Deserto"],
+          ["forest", "Floresta"],
+          ["mountain", "Montanha"],
+          ["swamp", "Pântano"],
+          ["plains", "Planície"],
+          ["underground", "Subterrâneo"],
+        ] satisfies [id: string, name: string][]
+      ).map(([id, name]) => ({ id, name })),
     },
     hitPoints: { initial: 12, perLevel: 3 },
     trainedSkills: {

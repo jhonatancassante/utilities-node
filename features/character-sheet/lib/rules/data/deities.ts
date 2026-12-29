@@ -1,17 +1,51 @@
-import { SOURCE_BASE_BOOK, SOURCE_GODS_OF_ARTON } from "./sources.js";
-import { minorDeities } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.js";
+import {
+  SOURCE_BASE_BOOK,
+  SOURCE_GODS_OF_ARTON,
+  type SourceId,
+} from "./sources.ts";
+import { minorDeities } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/minor-deities.ts";
 import {
   minorGodsDeities,
   minorGodsGrantedPowerEntries,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-menores/minor-deities.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-menores/minor-deities.ts";
 import {
   heroesClassDevotees,
   heroesRaceDevotees,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/heroes-devotees.js";
-import { godsOfArtonGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/granted-powers.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/heroes-devotees.ts";
+import { godsOfArtonGrantedPowerEntries } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/granted-powers.ts";
+
+export type Deity = {
+  id: string;
+  source: SourceId;
+  sourcePage: number;
+  name: string;
+  energy: "positive" | "negative" | "any";
+  favoredWeapon: string | null;
+  favoredWeaponLabel?: string;
+  favoredWeaponNote?: string;
+  allowedRaces: "any" | string[];
+  allowedClasses: "any" | string[];
+  allowedRaceLineages?: string[];
+  excludedClasses?: string[];
+  specialDevoteeGroup?: string;
+  restrictions?: { gender: string[]; clericMustHaveGivenBirth: boolean };
+  cannotCastSpiritualWeapon?: boolean;
+  grantedPowers: string[];
+  obligationsAndRestrictions: string;
+  // Só dos deuses menores.
+  minor?: boolean;
+  title?: string;
+  nature?: string;
+  divineStatus?: number;
+  beliefs?: string;
+  holySymbol?: string;
+};
+
+// Deus como cada livro o escreve: a fonte pode vir do catálogo.
+export type DeityEntry = Omit<Deity, "source"> & { source?: SourceId };
 
 // Poderes concedidos de Deuses de Arton, agrupados por divindade.
-const godsOfArtonPowersByDeity = {};
+const godsOfArtonPowersByDeity: Record<string, string[]> = {};
 
 for (const [powerId, , deityIds] of [
   ...godsOfArtonGrantedPowerEntries,
@@ -23,8 +57,12 @@ for (const [powerId, , deityIds] of [
 }
 
 // Soma às listas de devotos as raças e classes de Heróis de Arton (ids
-// reservados em `heroes-devotees.js`), sem mexer em "any".
-function withHeroes(list, deityId, devoteesById) {
+// reservados em `heroes-devotees.ts`), sem mexer em "any".
+function withHeroes(
+  list: "any" | string[],
+  deityId: string,
+  devoteesById: Readonly<Record<string, string[]>>,
+) {
   if (!Array.isArray(list)) {
     return list;
   }
@@ -36,7 +74,7 @@ function withHeroes(list, deityId, devoteesById) {
   return [...new Set([...list, ...extra])];
 }
 
-const baseDeities = {
+const baseDeities: Record<string, DeityEntry> = {
   aharadak: {
     id: "aharadak",
     name: "Aharadak",
@@ -419,7 +457,7 @@ const baseDeities = {
   },
 };
 
-export const deities = Object.freeze(
+export const deities: Readonly<Record<string, Deity>> = Object.freeze(
   Object.fromEntries(
     Object.entries({
       ...baseDeities,

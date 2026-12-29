@@ -10,7 +10,7 @@ import {
   validateKhalmyrAttributes,
   validatePointBuy,
   validateRolledAttributes,
-} from "@/features/character-sheet/lib/rules/attributes.js";
+} from "@/features/character-sheet/lib/rules/attributes.ts";
 
 const ZERO = {
   strength: 0,
@@ -21,7 +21,7 @@ const ZERO = {
   charisma: 0,
 };
 
-describe("features/character-sheet/lib/rules/attributes.js", () => {
+describe("features/character-sheet/lib/rules/attributes.ts", () => {
   describe(".convertRollToAttribute()", () => {
     test("Com rolagens de cada faixa da tabela", () => {
       expect([3, 7, 9, 11, 13, 15, 17, 18].map(convertRollToAttribute)).toEqual(
@@ -88,6 +88,7 @@ describe("features/character-sheet/lib/rules/attributes.js", () => {
     });
 
     test("Com atributo que não existe ou valor fora da tabela de custos", () => {
+      // @ts-expect-error atributo que não existe
       expect(validatePointBuy({ ...ZERO, luck: 0 }).errors).toEqual([
         "Informe somente os seis atributos.",
       ]);
@@ -138,7 +139,7 @@ describe("features/character-sheet/lib/rules/attributes.js", () => {
     });
 
     test("Com quantidade, repetição ou atributo inválido no bônus flexível", () => {
-      const apply = (raceId, flexibleAttributes) => () =>
+      const apply = (raceId: string, flexibleAttributes: string[]) => () =>
         applyRaceModifiers(ZERO, raceId, { flexibleAttributes });
 
       expect(apply("human", ["strength", "wisdom"])).toThrow(
@@ -153,7 +154,7 @@ describe("features/character-sheet/lib/rules/attributes.js", () => {
     });
 
     test("Com +2 em um atributo ou +1 em dois (kallyanach)", () => {
-      const apply = (...flexibleAttributes) =>
+      const apply = (...flexibleAttributes: string[]) =>
         applyRaceModifiers(ZERO, "kallyanach", { flexibleAttributes });
 
       expect(apply("wisdom")).toEqual({ ...ZERO, wisdom: 2 });
@@ -189,7 +190,7 @@ describe("features/character-sheet/lib/rules/attributes.js", () => {
     });
 
     test("Com natureza animal, o duende soma +1 no atributo escolhido", () => {
-      const apply = (duendeNature) =>
+      const apply = (duendeNature: string) =>
         applyRaceModifiers(ZERO, "duende", {
           duendeNature,
           duendeSize: "tiny",
@@ -232,7 +233,7 @@ describe("features/character-sheet/lib/rules/attributes.js", () => {
     });
 
     test("Com raças abertas e distribuição incompleta, repetida ou inválida", () => {
-      const apply = (openAttributes) => () =>
+      const apply = (openAttributes: string[]) => () =>
         applyRaceModifiers(ZERO, "dwarf", { openRaces: true, openAttributes });
 
       expect(apply([])).toThrow(/um atributo para cada modificador/);
@@ -245,7 +246,7 @@ describe("features/character-sheet/lib/rules/attributes.js", () => {
     });
 
     test("Com raças abertas em raça com linhagem", () => {
-      const apply = (lineage) =>
+      const apply = (lineage: string | undefined) =>
         applyRaceModifiers(ZERO, "suraggel", {
           openRaces: true,
           lineage,

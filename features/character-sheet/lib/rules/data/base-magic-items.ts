@@ -1,4 +1,5 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import type { EquipmentItem, ItemEffects } from "./items.ts";
+import { SOURCE_BASE_BOOK } from "./sources.ts";
 
 // Itens mágicos do Livro Base (Capítulo 8, pp. 333–349). Só o que vale sempre
 // para quem usa o item entra na ficha (`skillBonuses`, `attributeBonuses`,
@@ -8,7 +9,15 @@ import { SOURCE_BASE_BOOK } from "./sources.js";
 const ONE_DAY = " Só vale após um dia de uso.";
 
 // [id, nome, grau, preço, página, efeito, mecânica]
-const accessoryRows = [
+const accessoryRows: [
+  id: string,
+  name: string,
+  grade: "minor" | "medium" | "major",
+  price: number,
+  sourcePage: number,
+  effect: string,
+  mechanics?: ItemEffects,
+][] = [
   [
     "anel-do-sustento",
     "Anel do Sustento",
@@ -574,7 +583,7 @@ const accessoryRows = [
 
 const gradeLabel = { minor: "menor", medium: "médio", major: "maior" };
 
-export const baseMagicAccessories = Object.freeze(
+export const baseMagicAccessories: readonly EquipmentItem[] = Object.freeze(
   accessoryRows.map(
     ([id, name, grade, price, sourcePage, effect, mechanics]) => ({
       id,

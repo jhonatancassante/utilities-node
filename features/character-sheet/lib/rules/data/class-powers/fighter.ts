@@ -1,4 +1,6 @@
-export const fighterPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const fighterPowers: ClassPowerEntry[] = [
   {
     id: "improvised-weapon",
     name: "Arma Improvisada",

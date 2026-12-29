@@ -1,4 +1,6 @@
-export const paladinPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const paladinPowers: ClassPowerEntry[] = [
   {
     id: "sacred-weapon",
     name: "Arma Sagrada",

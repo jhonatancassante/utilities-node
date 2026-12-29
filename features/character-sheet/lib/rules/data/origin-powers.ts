@@ -1,7 +1,8 @@
-import { specialOrigins } from "./special-origins.js";
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import type { Power } from "./general-powers.ts";
+import { specialOrigins } from "./special-origins.ts";
+import { SOURCE_BASE_BOOK } from "./sources.ts";
 
-const originPowerDescriptions = {
+const originPowerDescriptions: Record<string, string> = {
   "special-friend":
     "Concede +5 em Adestramento com animais e um animal de estimação que atua como parceiro, fornecendo +2 em uma perícia escolhida (exceto Luta ou Pontaria, conforme aprovação do mestre). Esse parceiro não conta no limite de parceiros.",
   "gradual-memories":
@@ -72,57 +73,60 @@ const originPowerDescriptions = {
     "Concede +2 em todos os testes de perícias estendidos, incluindo testes relacionados a perigos complexos.",
 };
 
-const baseOriginPowers = Object.fromEntries(
-  [
-    ["special-friend", "Amigo Especial"],
-    ["gradual-memories", "Lembranças Graduais"],
-    ["church-member", "Membro da Igreja"],
-    ["blue-blood", "Sangue Azul"],
-    ["fruits-of-labor", "Frutos do Trabalho"],
-    ["artistic-gift", "Dom Artístico"],
-    ["that-smell", "Esse Cheiro..."],
-    ["weatherproof", "À Prova de Tudo"],
-    ["confession", "Confissão"],
-    ["social-climber", "Alpinista Social"],
-    ["magic-trick", "Truque de Mágica"],
-    ["pickpocket", "Punguista"],
-    ["field-medic", "Médico de Campo"],
-    ["inner-search", "Busca Interior"],
-    ["desire-for-freedom", "Desejo de Liberdade"],
-    ["educated-guess", "Palpite Fundamentado"],
-    ["hearty-meal", "Água no Feijão"],
-    ["exotic-culture", "Cultura Exótica"],
-    ["bread-and-circuses", "Pão e Circo"],
-    ["detective", "Detetive"],
-    ["inheritance", "Herança"],
-    ["heroic-heart", "Coração Heroico"],
-    ["passage-by-ship", "Passagem de Navio"],
-    ["carcass-seller", "Vendedor de Carcaças"],
-    ["contact-network", "Rede de Contatos"],
-    ["negotiation", "Negociação"],
-    ["excavator", "Escavador"],
-    ["backpacker", "Mochileiro"],
-    ["jack-of-all-trades", "Quebra-Galho"],
-    ["stoic", "Estoico"],
-    ["old-master", "Antigo Mestre"],
-    ["rustic-life", "Vida Rústica"],
-    ["military-influence", "Influência Militar"],
-    ["slop", "Gororoba"],
-    ["hard-worker", "Esforçado"],
-  ].map(([id, name]) => [
+const baseOriginPowers: Record<string, Power> = Object.fromEntries(
+  (
+    [
+      ["special-friend", "Amigo Especial"],
+      ["gradual-memories", "Lembranças Graduais"],
+      ["church-member", "Membro da Igreja"],
+      ["blue-blood", "Sangue Azul"],
+      ["fruits-of-labor", "Frutos do Trabalho"],
+      ["artistic-gift", "Dom Artístico"],
+      ["that-smell", "Esse Cheiro..."],
+      ["weatherproof", "À Prova de Tudo"],
+      ["confession", "Confissão"],
+      ["social-climber", "Alpinista Social"],
+      ["magic-trick", "Truque de Mágica"],
+      ["pickpocket", "Punguista"],
+      ["field-medic", "Médico de Campo"],
+      ["inner-search", "Busca Interior"],
+      ["desire-for-freedom", "Desejo de Liberdade"],
+      ["educated-guess", "Palpite Fundamentado"],
+      ["hearty-meal", "Água no Feijão"],
+      ["exotic-culture", "Cultura Exótica"],
+      ["bread-and-circuses", "Pão e Circo"],
+      ["detective", "Detetive"],
+      ["inheritance", "Herança"],
+      ["heroic-heart", "Coração Heroico"],
+      ["passage-by-ship", "Passagem de Navio"],
+      ["carcass-seller", "Vendedor de Carcaças"],
+      ["contact-network", "Rede de Contatos"],
+      ["negotiation", "Negociação"],
+      ["excavator", "Escavador"],
+      ["backpacker", "Mochileiro"],
+      ["jack-of-all-trades", "Quebra-Galho"],
+      ["stoic", "Estoico"],
+      ["old-master", "Antigo Mestre"],
+      ["rustic-life", "Vida Rústica"],
+      ["military-influence", "Influência Militar"],
+      ["slop", "Gororoba"],
+      ["hard-worker", "Esforçado"],
+    ] satisfies [id: string, name: string][]
+  ).map(([id, name]) => [
     id,
     {
       id,
       name,
       source: SOURCE_BASE_BOOK,
       category: "origin",
-      description: originPowerDescriptions[id],
+      // Todo poder da lista tem descrição.
+      description: originPowerDescriptions[id]!,
     },
   ]),
 );
 
 // Benefício de cada origem regional (Atlas de Arton), como poder de origem.
-const regionalOriginPowers = Object.fromEntries(
+const regionalOriginPowers: Record<string, Power> = Object.fromEntries(
   specialOrigins.map(({ id, name, benefit, source }) => [
     id,
     {
@@ -130,12 +134,13 @@ const regionalOriginPowers = Object.fromEntries(
       name,
       source,
       category: "origin",
-      description: benefit,
+      // Toda origem regional ou especial tem o texto do benefício.
+      description: benefit!,
     },
   ]),
 );
 
-export const originPowers = Object.freeze({
+export const originPowers: Readonly<Record<string, Power>> = Object.freeze({
   ...baseOriginPowers,
   ...regionalOriginPowers,
 });

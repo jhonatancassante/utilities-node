@@ -1,4 +1,6 @@
-export const knightPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const knightPowers: ClassPowerEntry[] = [
   {
     id: "honor-armor",
     name: "Armadura da Honra",

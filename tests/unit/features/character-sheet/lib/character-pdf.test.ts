@@ -2,13 +2,16 @@ import { PDFDocument } from "pdf-lib";
 import {
   generateCharacterPdf,
   getCharacterPdfFileName,
-} from "@/features/character-sheet/lib/character-pdf.js";
-import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+} from "@/features/character-sheet/lib/character-pdf.ts";
+import {
+  buildCharacterPdfModel,
+  type CharacterPdfModel,
+} from "@/features/character-sheet/lib/character-pdf-model.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 import { getDrawnTexts } from "@/tests/fixtures/drawn-texts.ts";
 import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
 
-describe("features/character-sheet/lib/character-pdf.js", () => {
+describe("features/character-sheet/lib/character-pdf.ts", () => {
   describe(".generateCharacterPdf()", () => {
     const makeCharacterWithPartners = () =>
       makeSheetCharacter({
@@ -37,9 +40,10 @@ describe("features/character-sheet/lib/character-pdf.js", () => {
         ...buildCharacterPdfModel(makeSheetCharacter()),
         hitPoints: 987,
         mana: 654,
+        // O PDF só lê o total.
         defense: { total: 321 },
-      };
-      model.attacks = [{ ...model.attacks[0], name: "Adaga fina", bonus: 77 }];
+      } as CharacterPdfModel;
+      model.attacks = [{ ...model.attacks[0]!, name: "Adaga fina", bonus: 77 }];
       const texts = await getDrawnTexts(() =>
         generateCharacterPdf(model, { mode: "compact" }),
       );
@@ -122,7 +126,7 @@ describe("features/character-sheet/lib/character-pdf.js", () => {
 
     test("Com muitos parceiros, o excedente continua nas páginas seguintes", async () => {
       const character = makeCharacterWithPartners();
-      character.progressionSummary.partnerEntries = Array.from(
+      character.progressionSummary!.partnerEntries = Array.from(
         { length: 9 },
         () => ({ id: "adepto", level: "beginner" }),
       );

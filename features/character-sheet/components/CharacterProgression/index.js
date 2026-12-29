@@ -8,7 +8,7 @@ import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
   MAX_CHARACTER_LEVEL,
-} from "@/features/character-sheet/lib/rules/constants.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
 import PartnersSection from "@/features/character-sheet/components/PartnersSection";
 import DevotionNotices from "@/features/character-sheet/components/DevotionNotices";
 import LevelCard from "@/features/character-sheet/components/LevelCard";

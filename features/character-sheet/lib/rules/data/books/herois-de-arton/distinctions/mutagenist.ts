@@ -1,8 +1,10 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mutagenista (Heróis de Arton, pp. 199–201). Texto parafraseado.
 const MUTAGENICS_RULES =
   "Mutagênicos são preparados alquímicos que só funcionam com seu fabricante (e não em quem é imune a efeitos de metabolismo). Seguem as regras de fabricação de preparados e exigem o poder Fabricar Mutagênicos. Ativação: ingerir é uma ação padrão; o efeito dura 1 dia e o máximo de mutagênicos ativos é igual ao seu total de poderes da distinção (ao ingerir outro além do limite, o mais antigo termina). Biochoque: ao ingerir, teste de Fortitude (CD 10, +5 por teste adicional no dia); se falhar, sofre biochoque de estágio 1 (funciona, mas fica enjoado), e cada nova falha no dia soma um estágio: 2) não funciona e perde 1d12 PV; 3) não funciona, perde 1d12 PV e fica confuso e em fúria; 4) mutações desordenadas por 1d4 rodadas e então morre. Exaurir: ação livre para exaurir um mutagênico, aumentando seu efeito até o fim da cena. Sobrecarga: ao ingerir acima do limite, novo teste de biochoque para manter o efeito mais antigo (falha = perde todos os efeitos sobrecarregados). Uso exclusivo: se outra criatura o ingerir, não há efeito e ela perde 2d12 PV por veneno. Tipos: Tonificante (T$ 60; +1 em um atributo, sem PV, PM ou perícias adicionais; exaurir: +1 a mais); Energizante (T$ 90; lança uma magia arcana de 1º círculo específica, atributo-chave Constituição, como arcanista do seu nível, sem ser habilidade mágica; exaurir: custo –1 PM); Despersonalizante (T$ 150; fornece uma habilidade de raça específica, exceto construtos e mortos-vivos; exaurir: +1 em um atributo em que a raça tenha modificador positivo).";
 
-export const mutagenist = {
+export const mutagenist: DistinctionSource = {
   id: "mutagenist",
   name: "Mutagenista",
   sourcePage: 199,

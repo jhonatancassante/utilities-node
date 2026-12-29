@@ -2,7 +2,7 @@ import {
   distinctionList,
   distinctionPowers,
   distinctions,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 import {
   classes,
   classPowers,
@@ -14,7 +14,8 @@ import {
   skills,
   spells,
   tormentaPowers,
-} from "@/features/character-sheet/lib/rules/data/index.js";
+} from "@/features/character-sheet/lib/rules/data/index.ts";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
 
 const otherPowerIds = new Set([
   ...Object.keys(generalPowers),
@@ -24,17 +25,19 @@ const otherPowerIds = new Set([
 ]);
 
 // Condições das folhas de um requisito, com all/any aninhados.
-function collectRequirements(requirement) {
+function collectRequirements(
+  requirement: Requirement | undefined,
+): Requirement[] {
   const nested = requirement?.all || requirement?.any;
 
   return nested
     ? nested.flatMap(collectRequirements)
-    : [requirement].filter(Boolean);
+    : ([requirement].filter(Boolean) as Requirement[]);
 }
 
 // Integridade entre os livros: os requisitos comparam ids, então um id repetido
 // libera o poder errado e um id inexistente torna o poder impossível.
-describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js", () => {
+describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts", () => {
   describe("distinctionList", () => {
     test("Com ids únicos entre os livros e os outros catálogos de poderes", () => {
       const powerIds = distinctionList.flatMap(({ powers }) =>
@@ -56,20 +59,22 @@ describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/distinct
           Object.values(featuresByLevel).flat(),
         ),
       ]);
-      const exists = {
-        power: (id) => id in distinctionPowers || otherPowerIds.has(id),
-        trainedSkill: (id) => id in skills || id.startsWith("craft-"),
-        deity: (id) => id in deities,
-        spell: (id) => spellIds.has(id),
-        classFeature: (id) => classFeatureIds.has(id),
-        classId: (id) => id in classes,
-        distinctionId: (id) => id in distinctions,
-        races: (ids) => ids.every((id) => id in races),
+      const exists: Record<string, (value: never) => boolean> = {
+        power: (id: string) => id in distinctionPowers || otherPowerIds.has(id),
+        trainedSkill: (id: string) => id in skills || id.startsWith("craft-"),
+        deity: (id: string) => id in deities,
+        spell: (id: string) => spellIds.has(id),
+        classFeature: (id: string) => classFeatureIds.has(id),
+        classId: (id: string) => id in classes,
+        distinctionId: (id: string) => id in distinctions,
+        races: (ids: string[]) => ids.every((id) => id in races),
       };
       const broken = Object.values(distinctionPowers).flatMap((power) =>
         collectRequirements(power.requirements).flatMap((requirement) =>
           Object.entries(requirement)
-            .filter(([kind, value]) => exists[kind] && !exists[kind](value))
+            .filter(
+              ([kind, value]) => exists[kind] && !exists[kind](value as never),
+            )
             .map(([kind, value]) => `${power.id}: ${kind} ${value}`),
         ),
       );
@@ -78,15 +83,15 @@ describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/distinct
     });
 
     test("Com dependências só dentro da própria distinção e sem ciclos", () => {
-      const requiredPowers = (id) =>
-        collectRequirements(distinctionPowers[id].requirements)
+      const requiredPowers = (id: string) =>
+        collectRequirements(distinctionPowers[id]!.requirements)
           .map(({ power }) => power)
-          .filter((power) => distinctionPowers[power]);
-      const findBroken = (id, trail = []) =>
+          .filter((power) => distinctionPowers[power!]) as string[];
+      const findBroken = (id: string, trail: string[] = []): string[] =>
         requiredPowers(id).flatMap((power) =>
           [...trail, id].includes(power) ||
-          distinctionPowers[power].distinctionId !==
-            distinctionPowers[id].distinctionId
+          distinctionPowers[power]!.distinctionId !==
+            distinctionPowers[id]!.distinctionId
             ? [`${id} -> ${power}`]
             : findBroken(power, [...trail, id]),
         );

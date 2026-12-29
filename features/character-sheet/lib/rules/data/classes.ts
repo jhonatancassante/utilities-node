@@ -1,10 +1,67 @@
-import { createClassVariants } from "./class-variants.js";
+import type { ArcanistPath } from "@/features/character-sheet/lib/rules/constants.ts";
+import type { AttributeId } from "./attributes.ts";
+import { createClassVariants } from "./class-variants.ts";
+import type { SpellcastingRules } from "./spellcasting.ts";
 import {
   SOURCE_BASE_BOOK,
   SOURCE_GODS_OF_ARTON,
   SOURCE_HEROES_OF_ARTON,
-} from "./sources.js";
-const baseClasses = {
+  type SourceId,
+} from "./sources.ts";
+
+export type ClassFeatureChoice = {
+  level: number;
+  id: string;
+  label: string;
+  options: { id: string; name: string }[];
+};
+
+export type ClassGrantedSpell = {
+  spellId: string;
+  minLevel: number;
+  attribute: AttributeId;
+  note: string;
+};
+
+export type CharacterClass = {
+  id: string;
+  source: SourceId;
+  sourcePage: number;
+  name: string;
+  hitPoints: { initial: number; perLevel: number };
+  mana: {
+    perLevel: number;
+    attribute?: AttributeId;
+    attributeChoice?: AttributeId[];
+  };
+  magicPaths?: Record<ArcanistPath, AttributeId>;
+  firstLevelManaBonus?: { attribute: AttributeId; feature: string };
+  trainedSkills: {
+    fixed: string[];
+    choose: number;
+    chooseFrom: string[];
+    chooseGroups?: string[][];
+  };
+  proficiencies: string[];
+  // Classe variante (Heróis de Arton): segue as regras de outra classe.
+  variant?: boolean;
+  baseClassId?: string;
+  trainedSkillsFrom?: string;
+  spellcastingFrom?: "bard" | "druid";
+  featuresByLevel?: LevelFeatures;
+  classPowerLevels?: number[];
+  excludedPowerIds?: string[];
+  grantedSpells?: ClassGrantedSpell[];
+  featureChoice?: ClassFeatureChoice;
+  spellcasting?: SpellcastingRules;
+  noDevotion?: boolean;
+  proficienciesByLevel?: Record<number, string[]>;
+};
+
+// Habilidades recebidas em cada nível de classe.
+export type LevelFeatures = Record<number, string[]>;
+
+const baseClasses: Record<string, CharacterClass> = {
   arcanist: {
     id: "arcanist",
     source: SOURCE_BASE_BOOK,
@@ -467,7 +524,7 @@ const baseClasses = {
   },
 };
 
-export const classes = Object.freeze({
+export const classes: Readonly<Record<string, CharacterClass>> = Object.freeze({
   ...baseClasses,
   ...createClassVariants(baseClasses),
 });

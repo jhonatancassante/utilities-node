@@ -1,6 +1,10 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { ClassPowerEntry } from "./index.ts";
+import {
+  SOURCE_GODS_OF_ARTON,
+  type SourceId,
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
 
-export const arcanistPowers = [
+export const arcanistPowers: ClassPowerEntry[] = [
   {
     id: "arcane-battle",
     name: "Arcano de Batalha",
@@ -192,7 +196,26 @@ export const arcanistPowers = [
   },
 ];
 
-export const arcanistFamiliarOptions = Object.freeze({
+export type ArcanistFamiliar = {
+  name: string;
+  effect: {
+    spellSaveDc?: { fortitude?: number; reflexes?: number; will?: number };
+    touchSpellRange?: string;
+    manaCost?: number;
+    rerollBest?: string[];
+    cannotBeSurprised?: boolean;
+    cannotBeFlatFooted?: boolean;
+    darkvision?: boolean;
+    stealthBonus?: number;
+    blindsight?: string;
+    keyAttributeReplacesConstitutionForFortitude?: boolean;
+    keyAttributeAddsToMaximumHitPoints?: boolean;
+  };
+};
+
+export const arcanistFamiliarOptions: Readonly<
+  Record<string, ArcanistFamiliar>
+> = Object.freeze({
   butterfly: { name: "Borboleta", effect: { spellSaveDc: { will: 1 } } },
   snake: { name: "Cobra", effect: { spellSaveDc: { fortitude: 1 } } },
   owl: { name: "Coruja", effect: { touchSpellRange: "short", manaCost: 1 } },
@@ -214,79 +237,92 @@ export const arcanistFamiliarOptions = Object.freeze({
   toad: { name: "Sapo", effect: { keyAttributeAddsToMaximumHitPoints: true } },
 });
 
-export const sorcererBloodlines = Object.freeze({
-  draconic: {
-    name: "Dracônica",
-    damageTypes: ["acid", "electricity", "fire", "cold"],
-    basic: {
-      initialHitPointsCharisma: true,
-      damageResistance: 5,
+type BloodlineEffects = Record<string, string | number | boolean | string[]>;
+
+export type SorcererBloodline = {
+  name: string;
+  source?: SourceId;
+  sourcePage?: number;
+  damageTypes?: string[];
+  basic: BloodlineEffects;
+  improved: BloodlineEffects;
+  superior: BloodlineEffects;
+};
+
+export const sorcererBloodlines: Readonly<Record<string, SorcererBloodline>> =
+  Object.freeze({
+    draconic: {
+      name: "Dracônica",
+      damageTypes: ["acid", "electricity", "fire", "cold"],
+      basic: {
+        initialHitPointsCharisma: true,
+        damageResistance: 5,
+      },
+      improved: {
+        spellManaCostReduction: 1,
+        damageBonusPerDie: 1,
+      },
+      superior: {
+        initialHitPointsCharismaMultiplier: 2,
+        damageImmunity: true,
+        temporaryManaOnSpellKill: "spell-circle",
+      },
     },
-    improved: {
-      spellManaCostReduction: 1,
-      damageBonusPerDie: 1,
+    fey: {
+      name: "Feérica",
+      basic: {
+        trainedSkill: "deception",
+        spellCircle: 1,
+        spellSchools: ["enchantment", "illusion"],
+        spellTypes: ["arcane", "divine"],
+      },
+      improved: {
+        spellSaveDcBonus: 2,
+        spellManaCostReduction: 1,
+        spellSchools: ["enchantment", "illusion"],
+      },
+      superior: {
+        charismaBonus: 2,
+        failedSpellSaveCondition: "broken",
+        spellSchools: ["enchantment", "illusion"],
+      },
     },
-    superior: {
-      initialHitPointsCharismaMultiplier: 2,
-      damageImmunity: true,
-      temporaryManaOnSpellKill: "spell-circle",
+    blessed: {
+      name: "Abençoada",
+      source: SOURCE_GODS_OF_ARTON,
+      sourcePage: 33,
+      basic: {
+        spellCircle: 1,
+        spellTypes: ["divine"],
+        maximumDivineCircle: 1,
+        grantedPowerAtClassLevel: 2,
+      },
+      improved: {
+        divineSpellManaCostReduction: 1,
+        maximumDivineCircle: 3,
+      },
+      superior: {
+        wisdomBonus: 1,
+        dailySwappableDivineSpells: true,
+        maximumDivineCircle: 5,
+      },
     },
-  },
-  fey: {
-    name: "Feérica",
-    basic: {
-      trainedSkill: "deception",
-      spellCircle: 1,
-      spellSchools: ["enchantment", "illusion"],
-      spellTypes: ["arcane", "divine"],
+    red: {
+      name: "Rubra",
+      basic: {
+        tormentaPowerBonus: 1,
+        alternativeAttributeLoss: true,
+      },
+      improved: {
+        spellManaCostReduction: 1,
+        spellsPerTormentaPower: true,
+        countsAsTormentaPower: true,
+        excludedFromCharismaLoss: true,
+      },
+      superior: {
+        manaPerTormentaPower: 4,
+        countsAsTormentaPower: true,
+        excludedFromCharismaLoss: true,
+      },
     },
-    improved: {
-      spellSaveDcBonus: 2,
-      spellManaCostReduction: 1,
-      spellSchools: ["enchantment", "illusion"],
-    },
-    superior: {
-      charismaBonus: 2,
-      failedSpellSaveCondition: "broken",
-      spellSchools: ["enchantment", "illusion"],
-    },
-  },
-  blessed: {
-    name: "Abençoada",
-    source: SOURCE_GODS_OF_ARTON,
-    sourcePage: 33,
-    basic: {
-      spellCircle: 1,
-      spellTypes: ["divine"],
-      maximumDivineCircle: 1,
-      grantedPowerAtClassLevel: 2,
-    },
-    improved: {
-      divineSpellManaCostReduction: 1,
-      maximumDivineCircle: 3,
-    },
-    superior: {
-      wisdomBonus: 1,
-      dailySwappableDivineSpells: true,
-      maximumDivineCircle: 5,
-    },
-  },
-  red: {
-    name: "Rubra",
-    basic: {
-      tormentaPowerBonus: 1,
-      alternativeAttributeLoss: true,
-    },
-    improved: {
-      spellManaCostReduction: 1,
-      spellsPerTormentaPower: true,
-      countsAsTormentaPower: true,
-      excludedFromCharismaLoss: true,
-    },
-    superior: {
-      manaPerTormentaPower: 4,
-      countsAsTormentaPower: true,
-      excludedFromCharismaLoss: true,
-    },
-  },
-});
+  });

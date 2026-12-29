@@ -1,4 +1,7 @@
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import {
+  spells,
+  type Spell,
+} from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
 // Magias em ordem alfabética (pt-BR) para as listas de seleção da ficha.
 export const spellsByName = [...spells].sort((a, b) =>
@@ -7,8 +10,11 @@ export const spellsByName = [...spells].sort((a, b) =>
 
 // Opções de magia para o seletor com selo de fonte. Magias repetidas (arcana e
 // divina) aparecem uma vez; `isDisabled` bloqueia as já escolhidas em outro campo.
-export function toSpellChoiceOptions(spellList, isDisabled = () => false) {
-  const seen = new Set();
+export function toSpellChoiceOptions(
+  spellList: readonly Spell[],
+  isDisabled: (spell: Spell) => boolean = () => false,
+) {
+  const seen = new Set<string>();
 
   return spellList
     .filter(({ id }) => !seen.has(id) && seen.add(id))

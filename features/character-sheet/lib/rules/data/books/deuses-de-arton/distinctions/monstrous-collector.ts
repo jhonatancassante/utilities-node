@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Colecionador Monstruoso (pp. 79–81). Texto parafraseado.
-export const monstrousCollector = {
+export const monstrousCollector: DistinctionSource = {
   id: "monstrous-collector",
   name: "Colecionador Monstruoso",
   sourcePage: 79,

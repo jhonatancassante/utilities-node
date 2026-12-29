@@ -1,7 +1,17 @@
+import type {
+  FeatureDescription,
+  FeatureDescriptions,
+} from "@/features/character-sheet/lib/rules/data/class-feature-descriptions.ts";
+
 // Habilidades das classes variantes (Heróis de Arton, pp. 22–45). Ids que
 // repetem os da classe básica (Briga, Evasão, Baluarte…) usam a descrição dela.
 
-const scaled = (entries, idFor, nameFor, descriptionFor) =>
+const scaled = (
+  entries: number[],
+  idFor: (value: number) => string,
+  nameFor: (value: number) => string,
+  descriptionFor: (value: number) => string,
+): Record<string, FeatureDescription> =>
   Object.fromEntries(
     entries.map((value) => [
       idFor(value),
@@ -61,7 +71,7 @@ const dodges = scaled(
     `Você gasta 2 PM para escolher um oponente em alcance curto e receber +${value} em testes de ataque e rolagens de dano contra ele até o fim da cena; se atacar outro oponente, o bônus termina. A cada cinco níveis, você pode gastar +1 PM para aumentar o bônus em +1.`,
 );
 
-export const classVariantFeatureDescriptions = {
+export const classVariantFeatureDescriptions: FeatureDescriptions = {
   ...demoralize,
   ...emulsions,
   ...necrology,

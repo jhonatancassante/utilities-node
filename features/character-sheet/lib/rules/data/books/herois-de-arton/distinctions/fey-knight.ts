@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Cavaleiro Feérico (Heróis de Arton, pp. 142–144). Texto parafraseado.
-export const feyKnight = {
+export const feyKnight: DistinctionSource = {
   id: "fey-knight",
   name: "Cavaleiro Feérico",
   sourcePage: 142,

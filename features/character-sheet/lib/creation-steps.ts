@@ -2,14 +2,21 @@
 // validação diz de que campo é cada pendência (`{ field, message }`). O que não
 // tem campo cai na revisão final, então nada passa sem ser notado.
 
-import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.js";
-import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.js";
+import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.ts";
+import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.ts";
 import {
   raceAllowsOrigin,
   raceHasCreationChoices,
-} from "@/features/character-sheet/lib/rules/choices.js";
+} from "@/features/character-sheet/lib/rules/choices.ts";
+import type { Issue } from "@/features/character-sheet/lib/rules/issues.ts";
 
-export const CREATION_STEPS = Object.freeze([
+export type CreationStep = {
+  id: string;
+  label: string;
+  fields: string[];
+};
+
+export const CREATION_STEPS: readonly CreationStep[] = Object.freeze([
   {
     id: "basics",
     label: "Identidade e raça",
@@ -96,8 +103,18 @@ export const CREATION_STEPS = Object.freeze([
 // têm modificadores de atributo fixos, para distribuí-los.
 // No 1º nível, a de parceiros só aparece para quem tem ou recebe algum.
 export function getCreationSteps(
-  raceId,
-  { openRaces = false, ageBracket, level = 1, showPartners = false } = {},
+  raceId: string,
+  {
+    openRaces = false,
+    ageBracket,
+    level = 1,
+    showPartners = false,
+  }: {
+    openRaces?: boolean;
+    ageBracket?: string;
+    level?: number;
+    showPartners?: boolean;
+  } = {},
 ) {
   return CREATION_STEPS.filter(
     ({ id }) =>
@@ -112,13 +129,19 @@ export function getCreationSteps(
 
 // Agrupa as pendências por etapa, sem repetir textos na mesma etapa. A revisão
 // recebe as que nenhuma etapa visível mostra.
-export function groupErrorsByStep(issues, steps = CREATION_STEPS) {
-  const groups = Object.fromEntries(steps.map(({ id }) => [id, new Set()]));
+export function groupErrorsByStep(
+  issues: readonly Issue[],
+  steps = CREATION_STEPS,
+): Record<string, string[]> {
+  const groups = Object.fromEntries(
+    steps.map(({ id }) => [id, new Set<string>()]),
+  );
 
   for (const { field, message } of issues) {
-    const step = steps.find(({ fields }) => fields.includes(field));
+    // Sem campo (`null`), nenhuma etapa a mostra.
+    const step = steps.find(({ fields }) => fields.includes(field!));
 
-    groups[step?.id ?? "review"].add(message);
+    groups[step?.id ?? "review"]!.add(message);
   }
 
   return Object.fromEntries(
@@ -129,9 +152,9 @@ export function groupErrorsByStep(issues, steps = CREATION_STEPS) {
 // A etapa de índice `index` só pode avançar quando nela não há pendências.
 // Na revisão, qualquer pendência (inclusive da evolução) bloqueia.
 export function canAdvanceFrom(
-  index,
-  issues,
-  extraErrors = [],
+  index: number,
+  issues: readonly Issue[],
+  extraErrors: readonly string[] = [],
   steps = CREATION_STEPS,
 ) {
   const step = steps[index];
@@ -144,5 +167,5 @@ export function canAdvanceFrom(
     return issues.length === 0 && extraErrors.length === 0;
   }
 
-  return groupErrorsByStep(issues, steps)[step.id].length === 0;
+  return groupErrorsByStep(issues, steps)[step.id]!.length === 0;
 }

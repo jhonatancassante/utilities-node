@@ -1,33 +1,33 @@
 import SelectField from "@/components/SelectField";
-import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.js";
+import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.ts";
 import TextField from "@/components/TextField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
-} from "@/features/character-sheet/lib/rules/constants.js";
-import { barbarianTotems } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
+import { barbarianTotems } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 import {
   spellsByName as spells,
   toSpellChoiceOptions,
-} from "@/features/character-sheet/lib/spell-options.js";
-import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.js";
+} from "@/features/character-sheet/lib/spell-options.ts";
+import { isSpellAllowedForDeity } from "@/features/character-sheet/lib/rules/spellcasting.ts";
 import RacePowerOptionFields from "@/features/character-sheet/components/RacePowerOptionFields";
-import { getRaceTierChoiceId } from "@/features/character-sheet/lib/rules/race-powers.js";
-import { PROFICIENCY_LABELS } from "@/features/character-sheet/lib/labels.js";
-import { getChoosableProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
-import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.js";
+import { getRaceTierChoiceId } from "@/features/character-sheet/lib/rules/race-powers.ts";
+import { PROFICIENCY_LABELS } from "@/features/character-sheet/lib/labels.ts";
+import { getChoosableProficiencies } from "@/features/character-sheet/lib/rules/proficiency.ts";
+import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.ts";
 
 import {
   skillOptions,
   extraPowerOptions,
-} from "@/features/character-sheet/lib/progression-options.js";
+} from "@/features/character-sheet/lib/progression-options.ts";
 import GiftOptionFields from "@/features/character-sheet/components/GiftOptionFields";
 import { TrainerTrickSelect } from "@/features/character-sheet/components/TrainerCompanionFields";
 import {
   buildTeachedTrickValue,
   collectTrainerBuild,
-} from "@/features/character-sheet/lib/rules/trainer.js";
+} from "@/features/character-sheet/lib/rules/trainer.ts";
 import DistinctionPicker from "@/features/character-sheet/components/DistinctionPicker";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";

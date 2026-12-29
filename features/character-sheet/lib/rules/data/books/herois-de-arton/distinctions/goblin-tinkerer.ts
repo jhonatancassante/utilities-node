@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Engenhoqueiro Goblin (Heróis de Arton, pp. 157–159). Texto parafraseado.
-export const goblinTinkerer = {
+export const goblinTinkerer: DistinctionSource = {
   id: "goblin-tinkerer",
   name: "Engenhoqueiro Goblin",
   sourcePage: 157,

@@ -1,20 +1,21 @@
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.ts";
 import {
   collectProficiencies,
   getChoosableProficiencies,
   isArmorProficient,
   isWeaponProficient,
   withCommonProficiencies,
-} from "@/features/character-sheet/lib/rules/proficiency.js";
+} from "@/features/character-sheet/lib/rules/proficiency.ts";
 
-const weapon = (id) => weapons.find((entry) => entry.id === id);
-const armor = (id) => armors.find((entry) => entry.id === id);
-const prof = (options) => collectProficiencies(options);
+const weapon = (id: string) => weapons.find((entry) => entry.id === id);
+const armor = (id: string) => armors.find((entry) => entry.id === id);
+const prof = (options: Parameters<typeof collectProficiencies>[0]) =>
+  collectProficiencies(options);
 const stoneAxe = prof({ base: ["shields", "stone-axe-weapons"] });
 
-describe("features/character-sheet/lib/rules/proficiency.js", () => {
+describe("features/character-sheet/lib/rules/proficiency.ts", () => {
   describe(".collectProficiencies()", () => {
     test("Abençoar Arma dá proficiência com a arma preferida da divindade", () => {
       const result = prof({
@@ -103,7 +104,7 @@ describe("features/character-sheet/lib/rules/proficiency.js", () => {
     });
 
     test("Pistoleiro, Armeiro e Balística liberam cada um as suas armas", () => {
-      const usable = (classId, powerId) =>
+      const usable = (classId: string, powerId: string) =>
         ["longsword", "longbow", "pistol"].filter((id) =>
           isWeaponProficient(
             weapon(id),

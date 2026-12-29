@@ -1,16 +1,16 @@
-import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.js";
+import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.ts";
 import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
 
-describe("features/character-sheet/lib/character-pdf-model.js", () => {
+describe("features/character-sheet/lib/character-pdf-model.ts", () => {
   describe(".buildCharacterPdfModel()", () => {
     test("Com um mago de 1º nível, traz atributos, perícias e ataques", () => {
       const model = buildCharacterPdfModel(makeSheetCharacter());
-      const skillById = (skillId) =>
+      const skillById = (skillId: string) =>
         model.skills.find(({ id }) => id === skillId);
 
       expect(model.name).toBe("Aelindra");
       expect(
-        model.attributes.find(({ id }) => id === "intelligence").value,
+        model.attributes.find(({ id }) => id === "intelligence")!.value,
       ).toBe(4);
       expect(model.attacks).toEqual([
         expect.objectContaining({
@@ -58,7 +58,7 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
         }),
       );
 
-      expect(skills.find(({ id }) => id === "will").attributeLabel).toBe(
+      expect(skills.find(({ id }) => id === "will")!.attributeLabel).toBe(
         "Carisma",
       );
     });
@@ -77,7 +77,7 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
         }),
       );
 
-      expect(attacks[1].bonus).toBe(attacks[0].bonus - 5);
+      expect(attacks[1]!.bonus).toBe(attacks[0]!.bonus! - 5);
     });
 
     test("Com armas mágicas e encantadas, soma os bônus de ataque e dano", () => {
@@ -101,10 +101,10 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
       const [enchanted, staff] = buildCharacterPdfModel(character).attacks;
       const [plain] = buildCharacterPdfModel(makeSheetCharacter()).attacks;
 
-      expect(enchanted.damage).toBe("1d8+2");
-      expect(staff.damage).toBe("1d6+4/1d6+4");
-      expect(staff.bonus - enchanted.bonus).toBe(2);
-      expect(plain.damage).toBe("1d4");
+      expect(enchanted!.damage).toBe("1d8+2");
+      expect(staff!.damage).toBe("1d6+4/1d6+4");
+      expect(staff!.bonus! - enchanted!.bonus!).toBe(2);
+      expect(plain!.damage).toBe("1d4");
     });
 
     test("Com arma à distância usa Pontaria e ignora arma desconhecida", () => {
@@ -119,11 +119,13 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
         },
       });
       const { attacks, skills } = buildCharacterPdfModel(character);
-      const totalOf = (skillId) =>
-        skills.find(({ id }) => id === skillId).total;
+      const totalOf = (skillId: string) =>
+        skills.find(({ id }) => id === skillId)!.total;
 
       expect(totalOf("aim")).not.toBe(totalOf("fight"));
-      expect(attacks.map(({ bonus }) => bonus)).toEqual([totalOf("aim")]);
+      expect(
+        (attacks as { bonus: number | null }[]).map(({ bonus }) => bonus),
+      ).toEqual([totalOf("aim")]);
     });
 
     test("Com magias conhecidas, informa o custo em PM do círculo", () => {
@@ -134,7 +136,7 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
       );
 
       expect(
-        model.spells[0].spells.map(({ id, manaCost }) => [id, manaCost]),
+        model.spells[0]!.spells.map(({ id, manaCost }) => [id, manaCost]),
       ).toEqual([
         ["alarme", 1],
         ["bola-de-fogo", 3],
@@ -155,9 +157,9 @@ describe("features/character-sheet/lib/character-pdf-model.js", () => {
       );
 
       expect(partners.map(({ kind }) => kind)).toEqual(["partner", "mount"]);
-      expect(partners[0].badge).toBe("Veterano");
-      expect(partners[0].description).toMatch(/Iniciante:.*Veterano:/);
-      expect(partners[0].description).not.toMatch(/Mestre:/);
+      expect(partners[0]!.badge).toBe("Veterano");
+      expect(partners[0]!.description).toMatch(/Iniciante:.*Veterano:/);
+      expect(partners[0]!.description).not.toMatch(/Mestre:/);
     });
   });
 });

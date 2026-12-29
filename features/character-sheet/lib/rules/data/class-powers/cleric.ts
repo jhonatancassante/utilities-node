@@ -1,4 +1,6 @@
-export const clericPowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const clericPowers: ClassPowerEntry[] = [
   {
     id: "attribute-increase",
     name: "Aumento de Atributo",

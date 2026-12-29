@@ -1,17 +1,24 @@
-import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.js";
-import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.js";
-import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
-import { partnerList } from "@/features/character-sheet/lib/rules/data/partners.js";
-import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.js";
+import { ageAllowsOrigin } from "@/features/character-sheet/lib/rules/age.ts";
+import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.ts";
+import {
+  initialDraft,
+  type CharacterDraft,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type {
+  PowerChoiceType,
+  Progression,
+} from "@/features/character-sheet/lib/rules/progression.ts";
+import { partnerList } from "@/features/character-sheet/lib/rules/data/partners.ts";
+import { itemEnchantments } from "@/features/character-sheet/lib/rules/data/enchantments.ts";
 import {
   AGE_BRACKETS,
   AGE_COMPLICATIONS,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.js";
-import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.ts";
+import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
 import {
   distinctionPowers,
   distinctions,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 import {
   ammunition,
   armors,
@@ -33,7 +40,55 @@ import {
   weapons,
   getSourceName,
   SOURCE_BASE_BOOK,
-} from "@/features/character-sheet/lib/rules/data/index.js";
+} from "@/features/character-sheet/lib/rules/data/index.ts";
+
+// Saldo inicial de um nível, com os dados rolados quando houve rolagem.
+export type InitialMoneyState = {
+  level: number;
+  value: number | null;
+  dice?: number[];
+};
+
+// O que a tela guarda de uma ficha aberta.
+export type CharacterState = {
+  draft: CharacterDraft;
+  progression: Progression;
+  initialMoneyState: InitialMoneyState | null;
+  originMoneyBonus: number;
+};
+
+// O JSON da ficha, como sai de `buildCharacterSnapshot`.
+export type CharacterSnapshot = {
+  format: string;
+  schemaVersion: number;
+  rulesVersion: string;
+  exportedAt: string;
+  draft: CharacterDraft;
+  progression: Progression;
+  money: Pick<CharacterState, "initialMoneyState" | "originMoneyBonus">;
+  sources: { id: string; name: string }[];
+  summary: {
+    name: string;
+    level: number;
+    raceId: string;
+    classId: string;
+    originId: string;
+  };
+};
+
+// Ficha importada: `validateSnapshot` não exige o dinheiro nem confere fontes e
+// resumo, e o rascunho de versões antigas pode vir sem campos novos.
+export type ImportedSnapshot = {
+  draft: CharacterDraft;
+  progression: Pick<Progression, "levels"> & Partial<Progression>;
+  money?: Partial<CharacterSnapshot["money"]>;
+};
+
+type RulesContent = Pick<ImportedSnapshot, "draft" | "progression">;
+
+export type SnapshotValidation =
+  | { ok: true; snapshot: ImportedSnapshot; errors: [] }
+  | { ok: false; snapshot?: undefined; errors: string[] };
 
 // Arquivo de ficha (JSON versionado). É o formato de importar/exportar e o
 // conteúdo que será guardado no banco: contém tudo que é preciso para
@@ -49,17 +104,20 @@ const MAX_TEXT = 2000;
 
 const BASE_BOOK = SOURCE_BASE_BOOK;
 
-function idSet(collection) {
-  const list = Array.isArray(collection)
+type CatalogEntry = { id: string; source?: string };
+type Catalog = readonly CatalogEntry[] | Readonly<Record<string, CatalogEntry>>;
+
+function idSet(collection: Catalog): Set<string> {
+  const list: readonly CatalogEntry[] = Array.isArray(collection)
     ? collection
     : Object.values(collection);
   return new Set(list.map((entry) => entry.id).filter(Boolean));
 }
 
-function sourceMap(...collections) {
-  const map = new Map();
+function sourceMap(...collections: Catalog[]) {
+  const map = new Map<string, string>();
   collections.forEach((collection) => {
-    const list = Array.isArray(collection)
+    const list: readonly CatalogEntry[] = Array.isArray(collection)
       ? collection
       : Object.values(collection);
     list.forEach((entry) => {
@@ -75,9 +133,11 @@ const raceIds = idSet(races);
 const classIds = idSet(classes);
 const originIds = idSet(origins);
 const deityIds = idSet(deities);
-const ageBracketIds = new Set(AGE_BRACKETS.map(({ id }) => id));
-const ageComplicationIds = new Set(AGE_COMPLICATIONS.map(({ id }) => id));
-const attributeIds = new Set([
+const ageBracketIds = new Set<string>(AGE_BRACKETS.map(({ id }) => id));
+const ageComplicationIds = new Set<string>(
+  AGE_COMPLICATIONS.map(({ id }) => id),
+);
+const attributeIds = new Set<string>([
   "",
   "strength",
   "dexterity",
@@ -91,7 +151,7 @@ const skillIds = new Set([...idSet(skills), "craft"]);
 
 const classPowerList = Object.values(classPowers).flat();
 const classPowerIds = new Set(classPowerList.map((power) => power.id));
-const POWER_CATALOGS = {
+const POWER_CATALOGS: Record<PowerChoiceType, Set<string>> = {
   general: idSet(generalPowers),
   tormenta: idSet(tormentaPowers),
   race: idSet(racePowers),
@@ -133,8 +193,19 @@ const powerSources = sourceMap(
   distinctionPowers,
   divineGifts,
 );
+
+type ReferenceKind =
+  | "race"
+  | "class"
+  | "origin"
+  | "deity"
+  | "distinction"
+  | "power"
+  | "spell"
+  | "partner";
+
 // Fonte de cada item do inventário, por tipo (os ids são únicos só por tipo).
-const INVENTORY_SOURCES = {
+const INVENTORY_SOURCES: Record<string, Map<string, string>> = {
   item: sourceMap(equipmentItems),
   weapon: sourceMap(weapons),
   armor: sourceMap(armors),
@@ -142,7 +213,7 @@ const INVENTORY_SOURCES = {
   ammunition: sourceMap(ammunition),
 };
 const MATERIAL_SOURCES = sourceMap(specialMaterials);
-const SOURCE_LOOKUPS = [
+const SOURCE_LOOKUPS: [kind: ReferenceKind, lookup: Map<string, string>][] = [
   ["race", sourceMap(races)],
   ["class", sourceMap(classes)],
   ["origin", sourceMap(origins)],
@@ -153,13 +224,16 @@ const SOURCE_LOOKUPS = [
   ["partner", sourceMap(partnerList)],
 ];
 
-const EMPTY_PROGRESSION = Object.freeze({ levels: [], classChoices: {} });
+const EMPTY_PROGRESSION: Progression = Object.freeze({
+  levels: [],
+  classChoices: {},
+});
 
-function isPlainObject(value) {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function sameShape(reference, value) {
+function sameShape(reference: unknown, value: unknown) {
   if (Array.isArray(reference)) {
     return Array.isArray(value);
   }
@@ -170,7 +244,7 @@ function sameShape(reference, value) {
 }
 
 // Ids de regras citados na ficha, por tipo, usados para listar as origens.
-function collectReferencedIds(snapshot) {
+function collectReferencedIds(snapshot: RulesContent) {
   const { draft, progression } = snapshot;
   const powers = [
     ...(draft.originPowers || []),
@@ -184,7 +258,7 @@ function collectReferencedIds(snapshot) {
     draft.originSpecialSelections?.tormentaPower,
     draft.originSpecialSelections?.gameMasterPower,
     ...progression.levels.map((level) => level.power?.id),
-  ].filter(Boolean);
+  ].filter(Boolean) as string[];
 
   return {
     race: [draft.raceId],
@@ -194,7 +268,7 @@ function collectReferencedIds(snapshot) {
     distinction: [
       ...(draft.distinctionIds || []),
       ...progression.levels.map((level) => level.distinctionId),
-    ].filter(Boolean),
+    ].filter(Boolean) as string[],
     power: powers,
     partner: (Array.isArray(draft.partners) ? draft.partners : [])
       .map((entry) => entry?.id)
@@ -210,20 +284,23 @@ function collectReferencedIds(snapshot) {
         entry?.type,
         entry?.id,
       ]),
-    ].filter(([type, id]) => INVENTORY_SOURCES[type] && id),
+    ].filter(([type, id]) => INVENTORY_SOURCES[type!] && id) as [
+      type: string,
+      id: string,
+    ][],
     materials: [
       draft.equipment?.armorMaterialId,
       draft.equipment?.shieldMaterialId,
       ...(draft.equipment?.items || []).map((entry) => entry?.materialId),
-    ].filter(Boolean),
+    ].filter(Boolean) as string[],
   };
 }
 
 // Lista as fontes (livros) das regras usadas, para que a ficha diga de onde
 // cada regra veio (Livro Base e suplementos).
-export function listSnapshotSources(snapshot) {
+export function listSnapshotSources(snapshot: RulesContent) {
   const referenced = collectReferencedIds(snapshot);
-  const found = new Set();
+  const found = new Set<string>();
 
   SOURCE_LOOKUPS.forEach(([kind, lookup]) => {
     referenced[kind].forEach((id) => {
@@ -231,7 +308,7 @@ export function listSnapshotSources(snapshot) {
     });
   });
   referenced.inventory.forEach(([type, id]) => {
-    found.add(INVENTORY_SOURCES[type].get(id) || BASE_BOOK);
+    found.add(INVENTORY_SOURCES[type]!.get(id) || BASE_BOOK);
   });
   referenced.materials.forEach((id) => {
     found.add(MATERIAL_SOURCES.get(id) || BASE_BOOK);
@@ -253,7 +330,7 @@ export function listSnapshotSources(snapshot) {
   return [...found].sort().map((id) => ({ id, name: getSourceName(id) }));
 }
 
-function summarize(snapshot) {
+function summarize(snapshot: RulesContent) {
   const { draft, progression } = snapshot;
   return {
     name: draft.name,
@@ -264,21 +341,18 @@ function summarize(snapshot) {
   };
 }
 
-/**
- * Monta o snapshot (objeto serializável) a partir do estado da ficha.
- *
- * @param {object} state
- * @param {object} state.draft Rascunho da ficha.
- * @param {{levels: object[], classChoices: object}} [state.progression]
- * @param {object|null} [state.initialMoneyState]
- * @param {number} [state.originMoneyBonus]
- */
+type SnapshotInput = Pick<CharacterState, "draft"> &
+  Partial<Omit<CharacterState, "draft" | "progression">> & {
+    progression?: Partial<Progression>;
+  };
+
+// Monta o snapshot (objeto serializável) a partir do estado da ficha.
 export function buildCharacterSnapshot({
   draft,
   progression = EMPTY_PROGRESSION,
   initialMoneyState = null,
   originMoneyBonus = 0,
-}) {
+}: SnapshotInput): CharacterSnapshot {
   const snapshot = {
     format: CHARACTER_FORMAT,
     schemaVersion: SCHEMA_VERSION,
@@ -301,11 +375,17 @@ export function buildCharacterSnapshot({
   };
 }
 
-export function serializeCharacter(state) {
+export function serializeCharacter(state: SnapshotInput) {
   return JSON.stringify(buildCharacterSnapshot(state), null, 2);
 }
 
-function checkId(errors, set, id, label, { allowEmpty = false } = {}) {
+function checkId(
+  errors: string[],
+  set: ReadonlySet<string>,
+  id: unknown,
+  label: string,
+  { allowEmpty = false } = {},
+) {
   if (allowEmpty && (id === "" || id === undefined || id === null)) {
     return;
   }
@@ -314,7 +394,12 @@ function checkId(errors, set, id, label, { allowEmpty = false } = {}) {
   }
 }
 
-function checkIdList(errors, set, list, label) {
+function checkIdList(
+  errors: string[],
+  set: ReadonlySet<string>,
+  list: unknown,
+  label: string,
+) {
   if (!Array.isArray(list)) {
     errors.push(`${label} deve ser uma lista.`);
     return;
@@ -322,7 +407,7 @@ function checkIdList(errors, set, list, label) {
   list.forEach((id) => checkId(errors, set, id, label));
 }
 
-function validateDraft(draft, errors) {
+function validateDraft(draft: unknown, errors: string[]) {
   if (!isPlainObject(draft)) {
     errors.push("O campo draft é obrigatório.");
     return;
@@ -331,20 +416,26 @@ function validateDraft(draft, errors) {
   Object.keys(draft).forEach((key) => {
     if (!(key in initialDraft)) {
       errors.push(`Campo desconhecido na ficha: ${key}.`);
-    } else if (!sameShape(initialDraft[key], draft[key])) {
+    } else if (
+      !sameShape(initialDraft[key as keyof CharacterDraft], draft[key])
+    ) {
       errors.push(`Tipo inválido no campo ${key}.`);
     }
   });
   if (errors.length) {
     return;
   }
+  // Daqui em diante cada campo presente tem a forma do rascunho inicial.
 
   ["name", "gender", "imageUrl"].forEach((key) => {
     if (typeof draft[key] === "string" && draft[key].length > MAX_TEXT) {
       errors.push(`O campo ${key} é longo demais.`);
     }
   });
-  if (draft.imageUrl && !/^(data:image\/|https?:\/\/)/.test(draft.imageUrl)) {
+  if (
+    draft.imageUrl &&
+    !/^(data:image\/|https?:\/\/)/.test(draft.imageUrl as string)
+  ) {
     errors.push("A imagem da ficha tem um endereço inválido.");
   }
 
@@ -353,7 +444,8 @@ function validateDraft(draft, errors) {
   // Golens e algumas faixas etárias não têm origem.
   checkId(errors, originIds, draft.originId, "Origem", {
     allowEmpty: !(
-      raceAllowsOrigin(draft.raceId) && ageAllowsOrigin(draft.ageBracket)
+      raceAllowsOrigin(draft.raceId as string) &&
+      ageAllowsOrigin(draft.ageBracket as string)
     ),
   });
   checkId(errors, deityIds, draft.deityId, "Divindade", { allowEmpty: true });
@@ -423,7 +515,7 @@ function validateDraft(draft, errors) {
   validateEquipment(draft.equipment, errors);
 }
 
-function validateEquipment(equipment, errors) {
+function validateEquipment(equipment: unknown, errors: string[]) {
   if (!isPlainObject(equipment)) {
     errors.push("O equipamento é inválido.");
     return;
@@ -443,7 +535,7 @@ function validateEquipment(equipment, errors) {
   for (const [key, label] of [
     ["armorEnchantmentIds", "Encanto da armadura"],
     ["shieldEnchantmentIds", "Encanto do escudo"],
-  ]) {
+  ] as const) {
     if (equipment[key] !== undefined) {
       checkIdList(errors, enchantmentIds, equipment[key], label);
     }
@@ -467,7 +559,7 @@ function validateEquipment(equipment, errors) {
       }
       return;
     }
-    const catalog = INVENTORY_IDS[entry.type];
+    const catalog = INVENTORY_IDS[entry.type as keyof typeof INVENTORY_IDS];
     if (!catalog) {
       errors.push(`Tipo de item desconhecido: ${JSON.stringify(entry.type)}.`);
       return;
@@ -479,7 +571,15 @@ function validateEquipment(equipment, errors) {
   });
 }
 
-function validateProgression(progression, errors) {
+// Nível de um arquivo importado, antes de conferir os ids.
+type ImportedLevel = {
+  classId?: unknown;
+  featureChoices?: unknown;
+  distinctionId?: unknown;
+  power?: { type: PowerChoiceType; id?: unknown };
+};
+
+function validateProgression(progression: unknown, errors: string[]) {
   if (!isPlainObject(progression) || !Array.isArray(progression.levels)) {
     errors.push("A evolução do personagem é inválida.");
     return;
@@ -492,7 +592,7 @@ function validateProgression(progression, errors) {
     errors.push("As escolhas de classe são inválidas.");
   }
 
-  progression.levels.forEach((level, index) => {
+  progression.levels.forEach((level: ImportedLevel, index) => {
     const label = `Nível ${index + 1}`;
     if (!isPlainObject(level)) {
       errors.push(`${label} inválido.`);
@@ -524,14 +624,10 @@ function validateProgression(progression, errors) {
   });
 }
 
-/**
- * Valida um objeto já lido do JSON. Recusa versão desconhecida e ids que não
- * existem no catálogo.
- *
- * @returns {{ok: boolean, snapshot?: object, errors: string[]}}
- */
-export function validateSnapshot(snapshot) {
-  const errors = [];
+// Valida um objeto já lido do JSON. Recusa versão desconhecida e ids que não
+// existem no catálogo.
+export function validateSnapshot(snapshot: unknown): SnapshotValidation {
+  const errors: string[] = [];
 
   if (!isPlainObject(snapshot) || snapshot.format !== CHARACTER_FORMAT) {
     return { ok: false, errors: ["O arquivo não é uma ficha de Tormenta20."] };
@@ -542,7 +638,7 @@ export function validateSnapshot(snapshot) {
       errors: ["O arquivo não informa a versão do formato."],
     };
   }
-  if (snapshot.schemaVersion > SCHEMA_VERSION) {
+  if ((snapshot.schemaVersion as number) > SCHEMA_VERSION) {
     return {
       ok: false,
       errors: [
@@ -550,7 +646,7 @@ export function validateSnapshot(snapshot) {
       ],
     };
   }
-  if (snapshot.schemaVersion < 1) {
+  if ((snapshot.schemaVersion as number) < 1) {
     return {
       ok: false,
       errors: [`Versão de formato desconhecida: ${snapshot.schemaVersion}.`],
@@ -567,15 +663,16 @@ export function validateSnapshot(snapshot) {
   if (errors.length) {
     return { ok: false, errors: [...new Set(errors)] };
   }
-  return { ok: true, snapshot, errors: [] };
+  // Conferido acima, campo a campo.
+  return {
+    ok: true,
+    snapshot: snapshot as ImportedSnapshot,
+    errors: [],
+  };
 }
 
-/**
- * Lê o texto de um arquivo de ficha e valida.
- *
- * @param {string} text
- */
-export function parseCharacterFile(text) {
+// Lê o texto de um arquivo de ficha e valida.
+export function parseCharacterFile(text: unknown): SnapshotValidation {
   if (typeof text !== "string" || text.length > MAX_FILE_BYTES) {
     return { ok: false, errors: ["Arquivo vazio ou grande demais."] };
   }
@@ -590,10 +687,8 @@ export function parseCharacterFile(text) {
   return validateSnapshot(data);
 }
 
-/**
- * Converte um snapshot válido no estado usado pela tela.
- */
-export function snapshotToState(snapshot) {
+// Converte um snapshot válido no estado usado pela tela.
+export function snapshotToState(snapshot: ImportedSnapshot): CharacterState {
   const money = snapshot.money ?? {};
   return {
     draft: { ...initialDraft, ...snapshot.draft },
@@ -606,7 +701,7 @@ export function snapshotToState(snapshot) {
   };
 }
 
-export function getCharacterFileName(name) {
+export function getCharacterFileName(name: string) {
   const slug = String(name || "")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

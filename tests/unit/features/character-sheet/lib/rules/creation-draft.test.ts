@@ -1,9 +1,12 @@
 import {
   draftReducer,
   initialDraft,
-} from "@/features/character-sheet/lib/rules/creation-draft.js";
+  type EquipmentEntry,
+  type RolledAttribute,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
 
-describe("features/character-sheet/lib/rules/creation-draft.js", () => {
+describe("features/character-sheet/lib/rules/creation-draft.ts", () => {
   describe(".draftReducer()", () => {
     const withSkills = {
       ...initialDraft,
@@ -11,6 +14,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
     };
 
     test("Ação desconhecida devolve o mesmo rascunho", () => {
+      // @ts-expect-error ação que não existe
       expect(draftReducer(initialDraft, { type: "nao-existe" })).toBe(
         initialDraft,
       );
@@ -73,10 +77,10 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
         field: "name",
         value: "Ácido",
       });
-      const { items } = draft.classFeatureChoices.prototype;
+      const { items } = draft.classFeatureChoices.prototype!;
 
       expect(items).toHaveLength(10);
-      expect(items[2]).toEqual({ name: "Ácido", price: "" });
+      expect(items![2]).toEqual({ name: "Ácido", price: "" });
     });
 
     test("SetSpellSelection grava a magia na posição", () => {
@@ -88,7 +92,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
         value: "luz",
       });
 
-      expect(draft.knownSpellsByClass.arcanist[1]).toBe("luz");
+      expect(draft.knownSpellsByClass.arcanist![1]).toBe("luz");
     });
 
     test("SetSchool respeita o limite de 3 escolas e remove ao desmarcar", () => {
@@ -151,7 +155,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       };
       const draft = draftReducer(assigned, {
         type: "setRolledResults",
-        results: [{ id: "a", roll: 2, modifier: 1 }],
+        results: [{ id: "a", roll: 2, modifier: 1 } as RolledAttribute],
       });
 
       expect(draft.rolledAttributeResults).toHaveLength(1);
@@ -165,7 +169,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
         rolledAttributeResults: [
           { id: "a", roll: 2, modifier: 1 },
           { id: "b", roll: 3, modifier: 2 },
-        ],
+        ] as RolledAttribute[],
       };
       const first = draftReducer(rolled, {
         type: "assignRolledAttribute",
@@ -320,7 +324,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
           items: [
             { id: "a", source: "starting-equipment" },
             { id: "b", source: "manual" },
-          ],
+          ] as EquipmentEntry[],
         },
       };
       const draft = draftReducer(withItems, {
@@ -329,7 +333,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
         originId: "acolyte",
         armorId: "leather-armor",
         shieldId: "",
-        items: [{ id: "c", source: "starting-equipment" }],
+        items: [{ id: "c", source: "starting-equipment" } as EquipmentEntry],
       });
 
       expect(draft.equipment.items.map(({ id }) => id)).toEqual(["b", "c"]);
@@ -373,7 +377,7 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
       const draft = draftReducer(
         {
           ...withSkills,
-          rolledAttributeResults: [{ id: "a", roll: 3 }],
+          rolledAttributeResults: [{ id: "a", roll: 3 } as RolledAttribute],
         },
         {
           type: "assignRolledAttribute",
@@ -423,14 +427,14 @@ describe("features/character-sheet/lib/rules/creation-draft.js", () => {
         },
         { type: "setAttributeMethod", attributeMethod: "khalmyr" },
       );
-      const names = Object.keys(draft.baseAttributes);
+      const names = Object.keys(draft.baseAttributes) as AttributeId[];
 
       expect(Object.values(draft.baseAttributes)).toEqual([0, 0, 0, 0, 0, 0]);
 
       [3, 3, 2, 1, -1].forEach((value, index) => {
         draft = draftReducer(draft, {
           type: "assignKhalmyr",
-          attribute: names[index],
+          attribute: names[index]!,
           value,
         });
       });

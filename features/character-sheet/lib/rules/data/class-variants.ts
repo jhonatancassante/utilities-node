@@ -1,14 +1,18 @@
+import type { CharacterClass } from "./classes.ts";
 import {
   classVariantDefinitions,
   DEFAULT_VARIANT_POWER_LEVELS,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variants.ts";
 
 // Monta as classes variantes a partir das básicas: o que a variante não
 // define vem da classe básica ("como o X básico").
-export function createClassVariants(baseClasses) {
+export function createClassVariants(
+  baseClasses: Readonly<Record<string, CharacterClass>>,
+): Record<string, CharacterClass> {
   return Object.fromEntries(
     classVariantDefinitions.map((definition) => {
-      const base = baseClasses[definition.baseClassId];
+      // Toda variante aponta para uma classe básica do catálogo.
+      const base = baseClasses[definition.baseClassId]!;
       const skillsSource = definition.trainedSkillsFrom
         ? baseClasses[definition.trainedSkillsFrom]
         : null;
@@ -34,14 +38,20 @@ export function createClassVariants(baseClasses) {
   );
 }
 
-export function getBaseClassId(classId, classes) {
+export function getBaseClassId(
+  classId: string,
+  classes: Readonly<Record<string, CharacterClass>>,
+) {
   return classes[classId]?.baseClassId || classId;
 }
 
 // Classe cujas regras de devoção valem para `classId`: a própria classe, a
 // classe básica de uma variante ou `null` quando a variante não admite
 // devoção (Usurpador).
-export function getDevotionClassId(classId, classes) {
+export function getDevotionClassId(
+  classId: string,
+  classes: Readonly<Record<string, CharacterClass>>,
+) {
   const definition = classes[classId];
 
   if (definition?.noDevotion) {

@@ -9,14 +9,14 @@ import {
   powerOptions,
   skillOptions,
   tormentaPowerOptions,
-} from "@/features/character-sheet/lib/creation-view.js";
-import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.js";
-import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.js";
-import { getRaceBonusSkillCount } from "@/features/character-sheet/lib/rules/choices.js";
+} from "@/features/character-sheet/lib/creation-view.ts";
+import { getRaceModifierSlots } from "@/features/character-sheet/lib/rules/attributes.ts";
+import { resolveRaceVariant } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { getRaceBonusSkillCount } from "@/features/character-sheet/lib/rules/choices.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
-} from "@/features/character-sheet/lib/rules/constants.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
 
 import {
   SheetFieldGrid,

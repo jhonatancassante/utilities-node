@@ -1,5 +1,8 @@
-import { resolveSummaryAttributes } from "@/features/character-sheet/lib/creation-view.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
+import {
+  resolveSummaryAttributes,
+  type ProgressionSummary,
+} from "@/features/character-sheet/lib/creation-view.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
 import { makeSheetCharacter } from "@/tests/fixtures/sheet-character.ts";
 
 const complete = {
@@ -11,7 +14,7 @@ const complete = {
   charisma: -1,
 };
 
-describe("features/character-sheet/lib/creation-view.js", () => {
+describe("features/character-sheet/lib/creation-view.ts", () => {
   describe(".resolveSummaryAttributes()", () => {
     test("Prefere os atributos da evolução quando estão completos", () => {
       const evolved = { ...complete, strength: 2 };
@@ -32,10 +35,10 @@ describe("features/character-sheet/lib/creation-view.js", () => {
 
   describe(".buildCreationView()", () => {
     test("Com um poder já escolhido em outra fonte, bloqueia a repetição", () => {
-      const isDisabled = (powerId, source) => {
+      const isDisabled = (powerId: string, source: string) => {
         const { view } = makeSheetCharacter({ versatilityPower: powerId });
 
-        return view.getPowerOptions([generalPowers[powerId]], source)[0]
+        return view.getPowerOptions([generalPowers[powerId]!], source)[0]!
           .disabled;
       };
 
@@ -45,7 +48,7 @@ describe("features/character-sheet/lib/creation-view.js", () => {
     });
 
     test("Com uma variante de classe devota, pede dois poderes concedidos", () => {
-      const deityPowerCount = (classId) =>
+      const deityPowerCount = (classId: string) =>
         makeSheetCharacter({ classId, deityId: "allihanna" }).view
           .deityPowerCount;
 
@@ -83,8 +86,8 @@ describe("features/character-sheet/lib/creation-view.js", () => {
         id.startsWith("craft-"),
       );
 
-      expect(armorer.name).toBe("Ofício (Armeiro)");
-      expect(armorer.score - alchemist.score).toBe(2);
+      expect(armorer!.name).toBe("Ofício (Armeiro)");
+      expect(armorer!.score! - alchemist!.score!).toBe(2);
     });
 
     test("Com a evolução calculada, o bônus do kliren não se repete nos outros Ofícios", () => {
@@ -114,15 +117,15 @@ describe("features/character-sheet/lib/creation-view.js", () => {
       const progressionSummary = {
         equipmentLoad: { carryingCapacity: 24, useWarnings: [] },
         stats: { movement: { land: 12 } },
-      };
+      } as unknown as ProgressionSummary;
       const { view: evolved } = makeSheetCharacter({ progressionSummary });
 
       expect(view.summaryEquipmentLoad).toBe(validation.equipmentLoad);
-      expect(view.summaryMovement).toBe(validation.derivedStats.movement);
+      expect(view.summaryMovement).toBe(validation.derivedStats!.movement);
       expect(evolved.summaryEquipmentLoad).toBe(
         progressionSummary.equipmentLoad,
       );
-      expect(evolved.summaryMovement).toBe(progressionSummary.stats.movement);
+      expect(evolved.summaryMovement).toBe(progressionSummary.stats!.movement);
     });
   });
 });

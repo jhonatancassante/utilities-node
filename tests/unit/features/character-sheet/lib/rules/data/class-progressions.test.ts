@@ -1,10 +1,10 @@
 import {
   classProgressions,
   getClassLevelFeatures,
-} from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+} from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
-describe("features/character-sheet/lib/rules/data/class-progressions.js", () => {
+describe("features/character-sheet/lib/rules/data/class-progressions.ts", () => {
   describe("classProgressions", () => {
     test("Existe uma progressão para cada classe do catálogo", () => {
       expect(Object.keys(classProgressions).sort()).toEqual(

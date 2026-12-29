@@ -1,9 +1,9 @@
 import {
   chooseOnEnter,
   findFirstSelectable,
-} from "@/features/character-sheet/lib/option-search.js";
+} from "@/features/character-sheet/lib/option-search.ts";
 
-describe("features/character-sheet/lib/option-search.js", () => {
+describe("features/character-sheet/lib/option-search.ts", () => {
   describe(".findFirstSelectable()", () => {
     const options = [
       { id: "a", name: "A", missingRequirements: ["Treinado em Luta"] },
@@ -45,7 +45,10 @@ describe("features/character-sheet/lib/option-search.js", () => {
       { id: "couraca", name: "Couraça de ferro" },
       { id: "ferro", name: "Ferro" },
     ];
-    const choose = (customName, overrides) =>
+    const choose = (
+      customName: string,
+      overrides?: Partial<Parameters<typeof chooseOnEnter>[1]>,
+    ) =>
       chooseOnEnter(options, {
         customName,
         canCreate: false,

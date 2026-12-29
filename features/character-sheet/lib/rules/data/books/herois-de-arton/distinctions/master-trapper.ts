@@ -1,6 +1,7 @@
-import { sneakAttackAtLeast } from "./helper.js";
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+import { sneakAttackAtLeast } from "./helper.ts";
 // Armadilheiro Mestre (Heróis de Arton, pp. 115–117). Texto parafraseado.
-export const masterTrapper = {
+export const masterTrapper: DistinctionSource = {
   id: "master-trapper",
   name: "Armadilheiro Mestre",
   sourcePage: 115,

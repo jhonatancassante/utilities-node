@@ -1,9 +1,9 @@
-import { AGE_COMPLICATIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.js";
-import { heroesArtifacts } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/artifacts.js";
+import { AGE_COMPLICATIONS } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/ages.ts";
+import { heroesArtifacts } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/artifacts.ts";
 import {
   intelligentItemMajorPowers,
   intelligentItemMinorPowers,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/intelligent-items.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/intelligent-items.ts";
 import {
   ammunition,
   armors,
@@ -23,14 +23,25 @@ import {
   spells,
   tormentaPowers,
   weapons,
-} from "@/features/character-sheet/lib/rules/data/index.js";
+} from "@/features/character-sheet/lib/rules/data/index.ts";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { SkillBonuses } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import type { GrantedSpell } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
-const duplicates = (ids) =>
+const duplicates = (ids: readonly string[]) =>
   ids.filter((id, index) => ids.indexOf(id) !== index);
-const idsOf = (entries) => entries.map(({ id }) => id);
+const idsOf = (entries: readonly { id: string }[]) =>
+  entries.map(({ id }) => id);
+
+type WithSkillBonuses = { skillBonuses?: SkillBonuses };
+// A raça traz uma lista; cada linhagem do suraggel, uma magia só.
+type SpellSource =
+  { grantedSpells?: GrantedSpell[]; grantedSpell?: GrantedSpell } | undefined;
 
 // Condições das folhas de um requisito, com all/any aninhados.
-function leafRequirements(requirement) {
+function leafRequirements(
+  requirement: Requirement | undefined,
+): [string, unknown][] {
   const nested = requirement?.all || requirement?.any;
 
   return nested
@@ -40,7 +51,7 @@ function leafRequirements(requirement) {
 
 // Integridade entre os catálogos dos vários livros: um id repetido esconde um
 // item na busca por id, e uma referência inexistente quebra a ficha.
-describe("features/character-sheet/lib/rules/data/index.js", () => {
+describe("features/character-sheet/lib/rules/data/index.ts", () => {
   describe("weapons", () => {
     test("Sem ids repetidos entre os livros", () => {
       expect(duplicates(idsOf(weapons))).toEqual([]);
@@ -80,9 +91,9 @@ describe("features/character-sheet/lib/rules/data/index.js", () => {
   describe("skills", () => {
     test("Bônus de idade, artefatos e itens inteligentes citam perícias existentes", () => {
       const cited = [
-        ...[...AGE_COMPLICATIONS, ...heroesArtifacts].flatMap(
-          ({ skillBonuses }) => Object.keys(skillBonuses || {}),
-        ),
+        ...(
+          [...AGE_COMPLICATIONS, ...heroesArtifacts] as WithSkillBonuses[]
+        ).flatMap(({ skillBonuses }) => Object.keys(skillBonuses || {})),
         ...[
           ...intelligentItemMinorPowers,
           ...intelligentItemMajorPowers,
@@ -120,13 +131,14 @@ describe("features/character-sheet/lib/rules/data/index.js", () => {
     test("Com magias concedidas ou oferecidas que existem no catálogo", () => {
       const spellIds = new Set(idsOf(spells));
       const referenced = Object.values(races).flatMap(({ choices, traits }) => [
-        ...(choices?.songOfTheSeas || []),
-        ...(choices?.faerieMagic || []),
+        ...((choices?.songOfTheSeas as string[]) || []),
+        ...((choices?.faerieMagic as string[]) || []),
         ...idsOf(
-          [traits, traits?.aggelus, traits?.sulfure].flatMap((source) =>
-            [source?.grantedSpells, source?.grantedSpell]
-              .flat()
-              .filter(Boolean),
+          ([traits, traits?.aggelus, traits?.sulfure] as SpellSource[]).flatMap(
+            (source) =>
+              [source?.grantedSpells, source?.grantedSpell]
+                .flat()
+                .filter(Boolean) as GrantedSpell[],
           ),
         ),
       ]);
@@ -178,7 +190,7 @@ describe("features/character-sheet/lib/rules/data/index.js", () => {
         ...Object.keys(magicPowers),
         ...Object.values(classPowers).flatMap(idsOf),
       ]);
-      const exists = {
+      const exists: Record<string, (id: string) => boolean> = {
         power: (id) => powerIds.has(id),
         trainedSkill: (id) =>
           id === "chosen-skill" || id.startsWith("craft-") || id in skills,
@@ -189,7 +201,9 @@ describe("features/character-sheet/lib/rules/data/index.js", () => {
         .flatMap(Object.values)
         .flatMap(({ id, requirements }) =>
           leafRequirements(requirements)
-            .filter(([kind, value]) => exists[kind] && !exists[kind](value))
+            .filter(
+              ([kind, value]) => exists[kind] && !exists[kind](value as string),
+            )
             .map(([kind, value]) => `${id}: ${kind} ${value}`),
         );
 

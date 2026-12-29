@@ -1,9 +1,15 @@
-import { getPowerOptions } from "@/features/character-sheet/lib/power-options.js";
-import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.js";
+import { getPowerOptions } from "@/features/character-sheet/lib/power-options.ts";
+import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.ts";
+import type { SelectedPowers } from "@/features/character-sheet/lib/rules/progression-selections.ts";
 
-const emptySelection = { class: [], general: [], tormenta: [] };
+// Só os tipos que os testes consultam.
+const emptySelection = {
+  class: [],
+  general: [],
+  tormenta: [],
+} as Partial<SelectedPowers> as SelectedPowers;
 
-describe("features/character-sheet/lib/power-options.js", () => {
+describe("features/character-sheet/lib/power-options.ts", () => {
   describe(".getPowerOptions()", () => {
     test("Lista os poderes de classe em ordem alfabética, com os requisitos que faltam", () => {
       const options = getPowerOptions({
@@ -20,7 +26,7 @@ describe("features/character-sheet/lib/power-options.js", () => {
 
       const manaFlow = options.find(({ id }) => id === "mana-flow");
 
-      expect(manaFlow.missingRequirements).toEqual(["Nível 10 de Arcanista"]);
+      expect(manaFlow!.missingRequirements).toEqual(["Nível 10 de Arcanista"]);
     });
 
     test("Marca como já escolhido o poder não repetível", () => {
@@ -32,7 +38,7 @@ describe("features/character-sheet/lib/power-options.js", () => {
       });
       const manaFlow = options.find(({ id }) => id === "mana-flow");
 
-      expect(manaFlow.missingRequirements).toContain(
+      expect(manaFlow!.missingRequirements).toContain(
         "Já escolhido em um nível anterior",
       );
     });
@@ -46,10 +52,10 @@ describe("features/character-sheet/lib/power-options.js", () => {
       });
 
       expect(
-        options.find(({ id }) => id === "acrobatico").missingRequirements,
+        options.find(({ id }) => id === "acrobatico")!.missingRequirements,
       ).toEqual(["Destreza 2"]);
       expect(
-        options.find(({ id }) => id === "lobo-solitario").missingRequirements,
+        options.find(({ id }) => id === "lobo-solitario")!.missingRequirements,
       ).toEqual([]);
     });
 
@@ -64,13 +70,14 @@ describe("features/character-sheet/lib/power-options.js", () => {
 
       expect(ids).toContain("anatomia-insana");
       expect(
-        options.find(({ id }) => id === "anatomia-insana").missingRequirements,
+        options.find(({ id }) => id === "anatomia-insana")!.missingRequirements,
       ).toEqual([]);
     });
 
     test("Devolve lista vazia para tipo desconhecido", () => {
       expect(
         getPowerOptions({
+          // @ts-expect-error tipo que não existe
           type: "unknown",
           classId: "warrior",
           character: {},
@@ -90,9 +97,10 @@ describe("features/character-sheet/lib/power-options.js", () => {
           ],
           characterLevel: 2,
         },
-      });
-      const missingOf = (powerId) =>
-        options.find(({ id }) => id === powerId).missingRequirements;
+        // Com "race", só o contexto acima é lido.
+      } as Parameters<typeof getPowerOptions>[0]);
+      const missingOf = (powerId: string) =>
+        options.find(({ id }) => id === powerId)!.missingRequirements;
 
       expect(missingOf("aiming-aid")).toEqual([
         "Já escolhido",
@@ -108,7 +116,12 @@ describe("features/character-sheet/lib/power-options.js", () => {
         type: "distinction",
         classId: "warrior",
         character: { distinctionIds: ["knight-of-light"], powers: [] },
-        selectedPowers: { general: [], class: [], distinction: [], gift: [] },
+        selectedPowers: {
+          general: [],
+          class: [],
+          distinction: [],
+          gift: [],
+        } as Partial<SelectedPowers> as SelectedPowers,
       });
 
       expect(options.length).toBeGreaterThan(1);

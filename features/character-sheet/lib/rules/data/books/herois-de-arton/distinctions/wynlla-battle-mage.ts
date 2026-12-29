@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Mago de Batalha de Wynlla (Heróis de Arton, pp. 178–180). Texto parafraseado.
-export const wynllaBattleMage = {
+export const wynllaBattleMage: DistinctionSource = {
   id: "wynlla-battle-mage",
   name: "Mago de Batalha de Wynlla",
   sourcePage: 178,

@@ -1,42 +1,63 @@
 import {
   getFeatureLabel,
   getPowerName,
-} from "@/features/character-sheet/lib/labels.js";
-import { formatMissingPowerRequirement } from "@/features/character-sheet/lib/requirement-descriptions.js";
-import { evaluateRequirements } from "@/features/character-sheet/lib/rules/choices.js";
+} from "@/features/character-sheet/lib/labels.ts";
+import { formatMissingPowerRequirement } from "@/features/character-sheet/lib/requirement-descriptions.ts";
+import type { CharacterDraft } from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
+import type { AttributeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type {
+  ClassChoicesById,
+  ProgressionLevel,
+} from "@/features/character-sheet/lib/rules/progression.ts";
+import type { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.ts";
+import { evaluateRequirements } from "@/features/character-sheet/lib/rules/choices.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_POINT_BUY_COSTS,
   SPELL_SCHOOLS,
-} from "@/features/character-sheet/lib/rules/constants.js";
+} from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   getSelectedSkillIds,
   isPowerRepeatable,
-} from "@/features/character-sheet/lib/rules/creation-selections.js";
+} from "@/features/character-sheet/lib/rules/creation-selections.ts";
 import {
   craftMatches,
   getCraftName,
   normalizeCraftSpecialization,
   toCraftList,
-} from "@/features/character-sheet/lib/rules/craft.js";
-import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.js";
-import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.js";
-import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
-import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
-import { getRaceFeatureDetails } from "@/features/character-sheet/lib/rules/data/races.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+} from "@/features/character-sheet/lib/rules/craft.ts";
+import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.ts";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
+import {
+  classes,
+  type CharacterClass,
+} from "@/features/character-sheet/lib/rules/data/classes.ts";
+import type { Deity } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import {
+  generalPowers,
+  type Power,
+} from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.ts";
+import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/proficiency.ts";
+import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.ts";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
+import type { Origin } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import {
+  getRaceFeatureDetails,
+  type Race,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
 
 // A evolução devolve `{}` enquanto a criação ainda é inválida (por exemplo,
 // sem os bônus flexíveis da raça). Só vale o conjunto que tem os seis atributos.
-export function resolveSummaryAttributes(...candidates) {
+export function resolveSummaryAttributes(
+  ...candidates: (AttributeModifiers | null | undefined)[]
+) {
   return (
     candidates.find(
       (attributes) =>
@@ -52,12 +73,71 @@ export const attributeValues = Object.keys(ATTRIBUTE_POINT_BUY_COSTS)
   .map(Number)
   .sort((a, b) => a - b);
 
-export const sortedOptions = (catalog) =>
+export const sortedOptions = <Option extends { name: string }>(
+  catalog: Readonly<Record<string, Option>>,
+) =>
   Object.values(catalog).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
 export const skillOptions = sortedOptions(skills);
 export const powerOptions = sortedOptions(generalPowers);
 export const tormentaPowerOptions = sortedOptions(tormentaPowers);
+
+type CharacterProgression = ReturnType<typeof validateCharacterProgression>;
+
+// Poder das listas da criação (geral, da Tormenta ou concedido).
+type SelectablePower = Pick<Power, "id" | "name" | "requirements">;
+
+// Linha de perícia do resumo; cada Ofício treinado tem a sua.
+type SkillRow = {
+  id: string;
+  name: string;
+  trained: boolean;
+  trainedOnly?: boolean;
+  specializationBonus?: number;
+  score: number | null | undefined;
+};
+
+// Resumo da evolução que `useCharacterProgression` manda ao rascunho. Falta
+// (ou vem incompleto) enquanto a evolução não foi calculada.
+export type ProgressionSummary = Partial<
+  Pick<
+    CharacterProgression,
+    | "valid"
+    | "errors"
+    | "issues"
+    | "characterLevel"
+    | "classLevels"
+    | "partnerEntries"
+    | "equipmentLoad"
+    | "effectiveAttributes"
+    | "trainedSkills"
+    | "proficiencies"
+    | "skillScores"
+    | "skillAttributes"
+    | "classFeaturesByLevel"
+    | "selectedPowers"
+    | "powerChoices"
+    | "bloodlineGrantedPowerIds"
+    | "trainerBuild"
+  >
+> & {
+  stats?: Partial<NonNullable<CharacterProgression["stats"]>> | null;
+  levels?: ProgressionLevel[];
+  classChoices?: ClassChoicesById;
+};
+
+// O que a criação sabe do personagem (parte do retorno de `useCharacterDraft`).
+export type CreationCharacter = {
+  draft: CharacterDraft;
+  validation: ReturnType<typeof validateCharacterCreation>;
+  selectedRace?: Race;
+  selectedClass?: CharacterClass;
+  selectedOrigin?: Origin;
+  selectedDeity?: Deity;
+  progressionSummary?: ProgressionSummary | null;
+};
+
+export type CreationView = ReturnType<typeof buildCreationView>;
 
 // Valores derivados do rascunho que as seções da criação e o resumo
 // precisam: perícias e poderes já escolhidos, opções disponíveis, requisitos
@@ -70,14 +150,14 @@ export function buildCreationView({
   selectedOrigin,
   selectedDeity,
   progressionSummary,
-}) {
+}: CreationCharacter) {
   const classSkillRules = selectedClass?.trainedSkills;
   const expectedClassSkills = classSkillRules?.choose || 0;
   const fixedSkills = [
     ...(classSkillRules?.fixed || []),
     ...(selectedRace?.traits?.fixedTrainedSkills || []),
   ];
-  const getUnavailableSkillIds = (source) =>
+  const getUnavailableSkillIds = (source: string) =>
     getSelectedSkillIds(draft, source, fixedSkills);
   const selectedPowerSources = {
     originPowers: draft.originPowers || [],
@@ -93,7 +173,7 @@ export function buildCreationView({
       : [],
     posthumousMemoryPower:
       draft.raceSelections.posthumousMemory?.type === "general-power"
-        ? [draft.raceSelections.posthumousMemory.id]
+        ? [draft.raceSelections.posthumousMemory.id!]
         : [],
     combatPower: draft.originSpecialSelections.combatPower
       ? [draft.originSpecialSelections.combatPower]
@@ -105,7 +185,7 @@ export function buildCreationView({
       ? [draft.originSpecialSelections.gameMasterPower]
       : [],
   };
-  const getUnavailablePowerIds = (source) =>
+  const getUnavailablePowerIds = (source: string) =>
     Object.entries(selectedPowerSources)
       .filter(([key]) => key !== source)
       .flatMap(([, ids]) => ids)
@@ -120,13 +200,13 @@ export function buildCreationView({
   const deityPowerCount = getRequiredGrantedPowerCount({
     deity: selectedDeity,
     hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
-      getDevotionClassId(draft.classId, classes),
+      getDevotionClassId(draft.classId, classes)!,
     ),
     fundamentalist: draft.fundamentalist,
   });
   const deityPowers = selectedDeity
     ? selectedDeity.grantedPowers
-        .map((id) => grantedPowers[id])
+        .map((id) => grantedPowers[id]!)
         .filter(Boolean)
         .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
     : [];
@@ -144,14 +224,14 @@ export function buildCreationView({
     draft.raceSelections.posthumousMemory?.type === "trained-skill"
       ? draft.raceSelections.posthumousMemory.id
       : "",
-  ].filter(Boolean);
+  ].filter(Boolean) as string[];
   const craftSpecializationValues = [
     ...Object.values(draft.skillSpecializations || {}).flatMap(toCraftList),
     draft.originSpecialSelections.craftSpecialization,
   ]
     .filter(Boolean)
     .map((value) =>
-      value
+      value!
         .trim()
         .toLocaleLowerCase("pt-BR")
         .normalize("NFD")
@@ -208,7 +288,10 @@ export function buildCreationView({
       Object.hasOwn(grantedPowers, id),
     ),
   };
-  const getPowerOptions = (options, source) =>
+  const getPowerOptions = <Option extends SelectablePower>(
+    options: readonly Option[],
+    source: string,
+  ) =>
     options.map((option) => {
       const evaluation = evaluateRequirements(
         option.requirements || {},
@@ -244,11 +327,11 @@ export function buildCreationView({
     draft.raceSelections.posthumousMemory?.type === "general-power"
       ? draft.raceSelections.posthumousMemory.id
       : "",
-  ].filter(Boolean);
+  ].filter(Boolean) as string[];
   const selectedPowerCounts = selectedPowerIds.reduce((counts, id) => {
     counts.set(id, (counts.get(id) || 0) + 1);
     return counts;
-  }, new Map());
+  }, new Map<string, number>());
   const selectedPowerNames = [...selectedPowerCounts.entries()].map(
     ([id, count]) => {
       const name = getPowerName(id);
@@ -264,8 +347,9 @@ export function buildCreationView({
     draft.classId,
     1,
   ).features.map((id) => getFeatureLabel(id));
-  const countCraft = (list) => list.filter((id) => id === "craft").length;
-  const craftOf = (source, list) =>
+  const countCraft = (list: string[]) =>
+    list.filter((id) => id === "craft").length;
+  const craftOf = (source: string, list: string[]) =>
     toCraftList(draft.skillSpecializations[source]).slice(0, countCraft(list));
   const craftSpecializationLabels = [
     ...craftOf("fixedClassSkills", fixedSkills),
@@ -295,10 +379,10 @@ export function buildCreationView({
       .map((choice) => choice.options?.craftSpecialization),
   ]
     .filter((value) => typeof value === "string" && value.trim())
-    .map((value) => value.trim());
+    .map((value) => value!.trim());
   const formattedCraftSpecializationLabels =
     craftSpecializationLabels.map(getCraftName);
-  const skillSummaryRows = Object.keys(skills).flatMap((id) => {
+  const skillSummaryRows = Object.keys(skills).flatMap((id): SkillRow[] => {
     const trained = validation.trainedSkills.includes(id);
     const score = validation.skillScores[id];
 
@@ -329,9 +413,9 @@ export function buildCreationView({
     return [
       {
         id,
-        name: skills[id].name,
+        name: skills[id]!.name,
         trained,
-        trainedOnly: skills[id].trainedOnly,
+        trainedOnly: skills[id]!.trainedOnly,
         score,
       },
     ];
@@ -382,12 +466,12 @@ export function buildCreationView({
       attribute:
         progressionSummary?.skillAttributes?.[skillId] ??
         validation.skillAttributes[skillId] ??
-        skills[skillId].attribute,
+        skills[skillId]!.attribute,
       trained:
         progressionSummary?.trainedSkills?.includes(skillId) ?? skill.trained,
       // O bônus racial vale só para o Ofício escolhido, não para todos.
       score: Number.isFinite(progressionScore)
-        ? progressionScore + (skill.specializationBonus || 0)
+        ? progressionScore! + (skill.specializationBonus || 0)
         : skill.score,
     };
   });
@@ -395,7 +479,8 @@ export function buildCreationView({
     ?.flatMap(({ features }) => features)
     .map((id) => getFeatureLabel(id));
   const summaryClassFeatureNames =
-    progressionClassFeatureNames?.length > 0
+    // Sem a evolução, `undefined > 0` é falso.
+    (progressionClassFeatureNames?.length as number) > 0
       ? [...new Set(progressionClassFeatureNames)]
       : classFeatureNames;
   const progressionPowerNames = (progressionSummary?.powerChoices || []).map(

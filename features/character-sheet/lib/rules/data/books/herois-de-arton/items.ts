@@ -1,9 +1,13 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { heroesOfArtonItemEffects } from "./item-effects.js";
+import type {
+  EquipmentItem,
+  ItemRow,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { heroesOfArtonItemEffects } from "./item-effects.ts";
 
 // Novos itens gerais (Tabela 3-4, pp. 228–229 do livro; textos nas pp. 227–238).
 // [id, nome, categoria, preço, espaços, página]
-const heroesOfArtonItemRows = [
+const heroesOfArtonItemRows: ItemRow[] = [
   ["abacus", "Ábaco", "adventure", 45, 1, 227],
   ["hourglass", "Ampulheta", "adventure", 45, 1, 227],
   ["tea-set", "Aparelho de chá", "adventure", 30, 1, 227],
@@ -309,7 +313,7 @@ const heroesOfArtonItemRows = [
   ],
 ];
 
-export const heroesOfArtonItems = Object.freeze(
+export const heroesOfArtonItems: readonly EquipmentItem[] = Object.freeze(
   heroesOfArtonItemRows.map(
     ([id, name, category, price, spaces, sourcePage]) => ({
       id,

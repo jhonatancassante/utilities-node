@@ -1,22 +1,41 @@
-import { heroesOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/item-improvements.js";
-import { godsOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/item-improvements.js";
-import { threatsOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/item-improvements.js";
+import type { SourceId } from "./sources.ts";
+import { heroesOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/item-improvements.ts";
+import { godsOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/item-improvements.ts";
+import { threatsOfArtonItemImprovements } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/item-improvements.ts";
 
-export const superiorItemPriceIncreases = Object.freeze({
-  1: 300,
-  2: 3000,
-  3: 9000,
-  4: 18000,
-});
+export type ItemImprovement = {
+  id: string;
+  name: string;
+  source?: SourceId;
+  sourcePage?: number;
+  categories: string[];
+  effect: Record<string, string | number | boolean>;
+  effectDescription: string;
+  requires?: string[];
+  requiresAnyOf?: string[];
+  requiresAnyOtherImprovement?: boolean;
+  requiresHeavyArmor?: boolean;
+  requiresSkillModifyingItem?: boolean;
+  incompatible?: string[];
+};
 
-export const superiorItemDifficultyIncreases = Object.freeze({
-  1: 5,
-  2: 10,
-  3: 15,
-  4: 20,
-});
+export const superiorItemPriceIncreases: Readonly<Record<number, number>> =
+  Object.freeze({
+    1: 300,
+    2: 3000,
+    3: 9000,
+    4: 18000,
+  });
 
-const baseItemImprovements = [
+export const superiorItemDifficultyIncreases: Readonly<Record<number, number>> =
+  Object.freeze({
+    1: 5,
+    2: 10,
+    3: 15,
+    4: 20,
+  });
+
+const baseItemImprovements: ItemImprovement[] = [
   {
     id: "adjusted",
     name: "Ajustada",
@@ -259,7 +278,7 @@ const baseItemImprovements = [
   },
 ];
 
-export const itemImprovements = Object.freeze([
+export const itemImprovements: readonly ItemImprovement[] = Object.freeze([
   ...baseItemImprovements,
   ...threatsOfArtonItemImprovements,
   ...godsOfArtonItemImprovements,

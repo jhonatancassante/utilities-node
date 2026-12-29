@@ -1,16 +1,28 @@
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import {
+  armors,
+  type Armor,
+} from "@/features/character-sheet/lib/rules/data/armors.ts";
 import {
   calculateEquipmentEffects,
   describeEquipmentUse,
   getItemUseSlot,
   reduceDamageStep,
-} from "@/features/character-sheet/lib/rules/equipment-use.js";
-import { calculateEquipmentLoad } from "@/features/character-sheet/lib/rules/equipment.js";
+} from "@/features/character-sheet/lib/rules/equipment-use.ts";
+import { calculateEquipmentLoad } from "@/features/character-sheet/lib/rules/equipment.ts";
+import type {
+  DraftEquipment,
+  EquipmentEntry,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
 
-const worn = (id) => ({ type: "item", id, quantity: 1, inUse: true });
-const armorById = (id) => armors.find((armor) => armor.id === id);
+const worn = (id: string): EquipmentEntry => ({
+  type: "item",
+  id,
+  quantity: 1,
+  inUse: true,
+});
+const armorById = (id: string) => armors.find((armor) => armor.id === id);
 
-describe("features/character-sheet/lib/rules/equipment-use.js", () => {
+describe("features/character-sheet/lib/rules/equipment-use.ts", () => {
   describe(".reduceDamageStep()", () => {
     test("Com um e com dois passos", () => {
       expect(reduceDamageStep("1d4")).toBe("1d3");
@@ -26,15 +38,21 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
 
   describe(".getItemUseSlot()", () => {
     test("Com item vestido, item empunhado e arma", () => {
-      expect(getItemUseSlot({ type: "item", id: "bandana" })).toEqual({
+      expect(
+        getItemUseSlot({ type: "item", id: "bandana" } as EquipmentEntry),
+      ).toEqual({
         slot: "worn",
         hands: 1,
       });
-      expect(getItemUseSlot({ type: "item", id: "arcane-staff" })).toEqual({
+      expect(
+        getItemUseSlot({ type: "item", id: "arcane-staff" } as EquipmentEntry),
+      ).toEqual({
         slot: "held",
         hands: 2,
       });
-      expect(getItemUseSlot({ type: "weapon", id: "greatsword" })).toEqual({
+      expect(
+        getItemUseSlot({ type: "weapon", id: "greatsword" } as EquipmentEntry),
+      ).toEqual({
         slot: "held",
         hands: 2,
       });
@@ -42,14 +60,23 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
 
     test("Com item sem benefício mecânico", () => {
       expect(
-        getItemUseSlot({ type: "item", id: "traveler-clothes" }),
+        getItemUseSlot({
+          type: "item",
+          id: "traveler-clothes",
+        } as EquipmentEntry),
       ).toBeNull();
-      expect(getItemUseSlot({ type: "item", id: "rope" })).toBeNull();
+      expect(
+        getItemUseSlot({ type: "item", id: "rope" } as EquipmentEntry),
+      ).toBeNull();
     });
 
     test("Com item geral encantado", () => {
-      const slot = (id) =>
-        getItemUseSlot({ type: "item", id, enchantmentIds: ["singing"] });
+      const slot = (id: string) =>
+        getItemUseSlot({
+          type: "item",
+          id,
+          enchantmentIds: ["singing"],
+        } as EquipmentEntry);
       expect(slot("traveler-clothes")).toEqual({ slot: "worn", hands: 1 });
       expect(slot("rope")).toEqual({ slot: "held", hands: 1 });
     });
@@ -133,7 +160,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
     });
 
     test("Com item que só vale para clérigo ou frade", () => {
-      const equipment = {
+      const equipment: Partial<DraftEquipment> = {
         items: [
           { type: "item", id: "ecclesiastical-ring", quantity: 1, inUse: true },
           { type: "item", id: "draconic-bones", quantity: 1, inUse: true },
@@ -159,7 +186,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
     });
 
     test("Com item litúrgico usado por devoto e por outro personagem", () => {
-      const effects = (deityId) =>
+      const effects = (deityId: string) =>
         calculateEquipmentEffects({
           equipment: { items: [worn("diaphanous-veil")] },
           deityId,
@@ -178,7 +205,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
     });
 
     test("Com item em posse do devoto, sem estar em uso", () => {
-      const effects = (id, deityId) =>
+      const effects = (id: string, deityId: string) =>
         calculateEquipmentEffects({
           equipment: { items: [{ ...worn(id), inUse: false }] },
           deityId,
@@ -194,7 +221,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
     });
 
     test("Com efeitos próprios da armadura", () => {
-      const effects = (id) =>
+      const effects = (id: string) =>
         calculateEquipmentEffects({ armor: armorById(id) });
       expect(effects("stone-armor").combat.damageReduction).toBe(2);
       expect(effects("lead-armor").combat.magicResistance).toBe(2);
@@ -215,7 +242,11 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
             { type: "weapon", id: "greatsword", quantity: 1, inUse: true },
           ],
         },
-        shield: { id: "light-shield", name: "Escudo leve", category: "shield" },
+        shield: {
+          id: "light-shield",
+          name: "Escudo leve",
+          category: "shield",
+        } as Armor,
       });
 
       expect(result.handsUsed).toBe(3);
@@ -226,7 +257,7 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
             "Montante (2 mãos) e Escudo leve (1 mão) ocupam 3 mãos; o limite é 2. Guarde um deles para continuar.",
         },
       ]);
-      expect(result.errors).toEqual([result.issues[0].message]);
+      expect(result.errors).toEqual([result.issues[0]!.message]);
     });
 
     test("Com item que impõe penalidade de armadura", () => {
@@ -264,7 +295,11 @@ describe("features/character-sheet/lib/rules/equipment-use.js", () => {
     });
 
     test("Com funda com e sem pedras", () => {
-      const sling = { type: "weapon", id: "sling", quantity: 1 };
+      const sling: EquipmentEntry = {
+        type: "weapon",
+        id: "sling",
+        quantity: 1,
+      };
       const noStones = describeEquipmentUse({
         load,
         equipment: { items: [sling] },

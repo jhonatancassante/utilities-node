@@ -1,7 +1,8 @@
 // Infiltrador de Wynlla (Heróis de Arton, pp. 172–174). Texto parafraseado.
-import { sneakAttackAtLeast } from "./helper.js";
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+import { sneakAttackAtLeast } from "./helper.ts";
 
-export const wynllaInfiltrator = {
+export const wynllaInfiltrator: DistinctionSource = {
   id: "wynlla-infiltrator",
   name: "Infiltrador de Wynlla",
   sourcePage: 172,

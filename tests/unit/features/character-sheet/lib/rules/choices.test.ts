@@ -1,4 +1,6 @@
 import {
+  type Requirement,
+  type RequirementCharacter,
   canChooseDeity,
   evaluateRequirements,
   getAvailableOptions,
@@ -13,23 +15,32 @@ import {
   resolveOriginBenefits,
   resolveRaceChoices,
   resolveSpellSelection,
-} from "@/features/character-sheet/lib/rules/choices.js";
-import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+} from "@/features/character-sheet/lib/rules/choices.ts";
+import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+import type {
+  HeritageOptions,
+  PosthumousMemory,
+  RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
 
-const isEligible = (requirements, character) =>
-  evaluateRequirements(requirements, character).eligible;
+const isEligible = (
+  requirements: Requirement | undefined,
+  character: RequirementCharacter,
+) => evaluateRequirements(requirements, character).eligible;
 
-const canFollow = (deityId, character) =>
-  canChooseDeity({ deityId, ...character }).eligible;
+const canFollow = (
+  deityId: string,
+  character: Omit<Parameters<typeof canChooseDeity>[0], "deityId">,
+) => canChooseDeity({ deityId, ...character }).eligible;
 
-describe("features/character-sheet/lib/rules/choices.js", () => {
+describe("features/character-sheet/lib/rules/choices.ts", () => {
   describe(".evaluateRequirements()", () => {
     test("Sem o poder exigido como pré-requisito", () => {
       const result = evaluateRequirements(
-        generalPowers.inexpugnavel.requirements,
+        generalPowers.inexpugnavel!.requirements,
         { level: 6, powers: [] },
       );
 
@@ -40,7 +51,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com o poder exigido, no nível mínimo e um nível abaixo", () => {
-      const { requirements } = generalPowers.inexpugnavel;
+      const { requirements } = generalPowers.inexpugnavel!;
       const powers = ["encouracado"];
 
       expect(isEligible(requirements, { level: 6, powers })).toBe(true);
@@ -48,7 +59,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com proficiência, mas sem a perícia treinada exigida", () => {
-      const { requirements } = generalPowers["estilo-de-arma-e-escudo"];
+      const { requirements } = generalPowers["estilo-de-arma-e-escudo"]!;
       const proficiencies = ["shields"];
 
       expect(
@@ -69,7 +80,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       const threePowers = ["anatomia-insana", "antenas", "carapaca"];
 
       expect(
-        isEligible(tormentaPowers["legiao-aberrante"].requirements, {
+        isEligible(tormentaPowers["legiao-aberrante"]!.requirements, {
           powers: threePowers,
           tormentaPowers: threePowers,
         }),
@@ -77,8 +88,8 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com a quantidade de poderes da Tormenta e o poder específico", () => {
-      const { requirements } = tormentaPowers["legiao-aberrante"];
-      const withPowers = (...ids) =>
+      const { requirements } = tormentaPowers["legiao-aberrante"]!;
+      const withPowers = (...ids: string[]) =>
         isEligible(requirements, { tormentaPowers: ids });
 
       expect(withPowers("anatomia-insana", "antenas", "carapaca")).toBe(false);
@@ -91,8 +102,8 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com requisito de classe ou de habilidade de classe", () => {
-      const immortality = grantedPowers["dom-da-imortalidade"].requirements;
-      const theurgist = grantedPowers["teurgista-mistico"].requirements;
+      const immortality = grantedPowers["dom-da-imortalidade"]!.requirements;
+      const theurgist = grantedPowers["teurgista-mistico"]!.requirements;
 
       expect(
         isEligible(immortality, { deity: "thyatis", classIds: ["warrior"] }),
@@ -115,7 +126,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com vários pré-requisitos pendentes, lista todos", () => {
-      const { requirements } = generalPowers.fanatico;
+      const { requirements } = generalPowers.fanatico!;
 
       expect(evaluateRequirements(requirements, { level: 1 })).toEqual({
         eligible: false,
@@ -138,7 +149,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Briga de Rua com Briga ou com Estilo Desarmado", () => {
-      const { requirements } = generalPowers["briga-de-rua"];
+      const { requirements } = generalPowers["briga-de-rua"]!;
 
       expect(isEligible(requirements, { powers: ["brawling"] })).toBe(true);
       expect(isEligible(requirements, { powers: ["estilo-desarmado"] })).toBe(
@@ -148,7 +159,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Tradição Perdida só para não humano com a habilidade Magias", () => {
-      const { requirements } = generalPowers["tradicao-perdida"];
+      const { requirements } = generalPowers["tradicao-perdida"]!;
       const classFeatures = ["spellcasting"];
 
       expect(isEligible(requirements, { raceId: "elf", classFeatures })).toBe(
@@ -161,8 +172,11 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Familiar de Elemento só para qareen com um dos quatro elementos", () => {
-      const { requirements } = generalPowers["familiar-de-elemento"];
-      const withElement = (raceId, elementalResistance) =>
+      const { requirements } = generalPowers["familiar-de-elemento"]!;
+      const withElement = (
+        raceId: string,
+        elementalResistance: string | undefined,
+      ) =>
         isEligible(requirements, {
           raceId,
           raceChoices: { elementalResistance },
@@ -175,8 +189,8 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Exaltar Honra só para devoto de Lin-Wu com Abençoado ou Devoto Fiel", () => {
-      const { requirements } = grantedPowers["exaltar-honra"];
-      const withFeature = (deity, feature) =>
+      const { requirements } = grantedPowers["exaltar-honra"]!;
+      const withFeature = (deity: string, feature: string) =>
         isEligible(requirements, { deity, classFeatures: [feature] });
 
       expect(withFeature("linwu", "blessed")).toBe(true);
@@ -186,7 +200,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com proficiência na arma escolhida, aceita qualquer tipo de arma", () => {
-      const { requirements } = generalPowers["foco-em-arma"];
+      const { requirements } = generalPowers["foco-em-arma"]!;
 
       expect(
         isEligible(requirements, { proficiencies: ["simple-weapons"] }),
@@ -203,7 +217,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
 
     test("Com poder de distinção, exige distinção, patamar, atributo e poder", () => {
       const { requirements } =
-        distinctionPowers["campeao-dojo-golpe-concentrado"];
+        distinctionPowers["campeao-dojo-golpe-concentrado"]!;
       const character = {
         level: 5,
         distinctionIds: ["dojo-champion"],
@@ -224,7 +238,9 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       }
     });
 
-    test.each([
+    test.each<
+      [string, Requirement, RequirementCharacter, RequirementCharacter, string]
+    >([
       [
         "círculo de magia",
         { spellCircle: 2 },
@@ -375,8 +391,8 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
 
     test("Com poder que exclui a outra opção", () => {
       const options = [
-        grantedPowers["dom-da-imortalidade"],
-        grantedPowers["dom-da-ressurreicao"],
+        grantedPowers["dom-da-imortalidade"]!,
+        grantedPowers["dom-da-ressurreicao"]!,
       ];
       const character = { deity: "thyatis", classIds: ["paladin", "cleric"] };
 
@@ -393,9 +409,9 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
   describe(".hasMutuallyExclusiveSelections()", () => {
     test("Com par exclusivo e com par compatível", () => {
       const options = [
-        grantedPowers["dom-da-imortalidade"],
-        grantedPowers["dom-da-ressurreicao"],
-        grantedPowers["dom-da-profecia"],
+        grantedPowers["dom-da-imortalidade"]!,
+        grantedPowers["dom-da-ressurreicao"]!,
+        grantedPowers["dom-da-profecia"]!,
       ];
 
       expect(
@@ -417,8 +433,8 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     test("Com dois poderes mutuamente exclusivos", () => {
       const result = resolveChoice({
         options: [
-          grantedPowers["dom-da-imortalidade"],
-          grantedPowers["dom-da-ressurreicao"],
+          grantedPowers["dom-da-imortalidade"]!,
+          grantedPowers["dom-da-ressurreicao"]!,
         ],
         selectedIds: ["dom-da-imortalidade", "dom-da-ressurreicao"],
         character: { deity: "thyatis", classIds: ["paladin", "cleric"] },
@@ -434,7 +450,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com quantidade, repetição e opção inexistente", () => {
-      const resolve = (selectedIds) =>
+      const resolve = (selectedIds: string[]) =>
         resolveChoice({
           options: [{ id: "one" }, { id: "two" }],
           selectedIds,
@@ -455,6 +471,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       expect(resolve(["three"]).errors).toEqual([
         "Uma ou mais opções não atendem aos requisitos.",
       ]);
+      // @ts-expect-error: valor inválido de propósito.
       expect(resolve(null)).toEqual({
         valid: false,
         errors: ["Selecione opções válidas."],
@@ -519,7 +536,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com um único benefício, só o adolescente é aceito", () => {
-      const resolve = (benefitCount) =>
+      const resolve = (benefitCount?: number) =>
         resolveOriginBenefits({
           originId: "acolyte",
           selectedSkills: ["medicine"],
@@ -543,12 +560,12 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       });
 
       expect(result.valid).toBe(true);
-      expect(result.selected.skills).toEqual(["perception"]);
-      expect(result.selected.powers).toEqual(["sortudo", "gradual-memories"]);
+      expect(result.selected!.skills).toEqual(["perception"]);
+      expect(result.selected!.powers).toEqual(["sortudo", "gradual-memories"]);
     });
 
     test("Com poder de combate, só a origem que oferece essa opção aceita", () => {
-      const resolve = (originId, skillId) =>
+      const resolve = (originId: string, skillId: string) =>
         resolveOriginBenefits({
           originId,
           selectedSkills: [skillId],
@@ -563,7 +580,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com origem regional, exige exatamente o benefício dela", () => {
-      const resolve = (selectedSkills, selectedPowers) =>
+      const resolve = (selectedSkills: string[], selectedPowers: string[]) =>
         resolveOriginBenefits({
           originId: "legionario",
           selectedSkills,
@@ -609,7 +626,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
   });
 
   describe(".resolveRaceChoices()", () => {
-    const isValid = (raceId, selections) =>
+    const isValid = (raceId: string, selections: RaceSelections) =>
       resolveRaceChoices({ raceId, selections }).valid;
 
     test("Com raça inexistente", () => {
@@ -627,7 +644,10 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Suraggel com herança planar opcional", () => {
-      const withHeritage = (heritage, heritageOptions) =>
+      const withHeritage = (
+        heritage: string,
+        heritageOptions?: HeritageOptions,
+      ) =>
         resolveRaceChoices({
           raceId: "suraggel",
           selections: { lineage: "aggelus", heritage, heritageOptions },
@@ -657,7 +677,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Osteon com habilidade de outra raça humanoide na Memória Póstuma", () => {
-      const resolve = (posthumousMemory) =>
+      const resolve = (posthumousMemory: PosthumousMemory) =>
         resolveRaceChoices({
           raceId: "osteon",
           selections: {
@@ -684,7 +704,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Osteon com perícia ou poder geral na Memória Póstuma", () => {
-      const withMemory = (type, id) =>
+      const withMemory = (type: string, id: string) =>
         isValid("osteon", { posthumousMemory: { type, id } });
 
       expect(withMemory("trained-skill", "stealth")).toBe(true);
@@ -694,7 +714,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Qareen com magia de 1º círculo e de círculo maior na Tatuagem Mística", () => {
-      const withTattoo = (mysticTattoo) =>
+      const withTattoo = (mysticTattoo: string) =>
         resolveRaceChoices({
           raceId: "qareen",
           selections: { elementalResistance: "fire", mysticTattoo },
@@ -716,7 +736,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Kobolds com dois talentos do bando e seus pré-requisitos", () => {
-      const withTalents = (...flockTalents) =>
+      const withTalents = (...flockTalents: string[]) =>
         isValid("kobold", { flockTalents });
 
       expect(withTalents("amontoados", "tatica-de-enxame")).toBe(true);
@@ -729,7 +749,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Kobold com Ex-Familiar exige um familiar básico do arcanista", () => {
-      const withFamiliar = (powerOptions) =>
+      const withFamiliar = (powerOptions: RaceSelections["powerOptions"]) =>
         isValid("kobold", {
           flockTalents: ["amontoados", "ex-familiar"],
           powerOptions,
@@ -743,7 +763,11 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Kallyanach com herança dracônica e duas bênçãos", () => {
-      const withBlessings = (dragonHeritage, dragonBlessings, powerOptions) =>
+      const withBlessings = (
+        dragonHeritage: string,
+        dragonBlessings: string[],
+        powerOptions?: RaceSelections["powerOptions"],
+      ) =>
         isValid("kallyanach", {
           dragonHeritage,
           dragonBlessings,
@@ -767,7 +791,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Duende com três presentes diferentes e natureza animal", () => {
-      const resolve = (selections) =>
+      const resolve = (selections: RaceSelections) =>
         resolveRaceChoices({
           raceId: "duende",
           selections: {
@@ -808,7 +832,10 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Mashin com maravilha mecânica opcional e seus pré-requisitos", () => {
-      const withWonder = (energySource, mechanicalWonder) =>
+      const withWonder = (
+        energySource: string,
+        mechanicalWonder: string | undefined,
+      ) =>
         isValid("mashin", {
           energySource,
           generalPower: "esquiva",
@@ -827,7 +854,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Golem com fonte de energia e a escolha complementar", () => {
-      const withEnergy = (selections) =>
+      const withEnergy = (selections: RaceSelections) =>
         isValid("golem", { generalPower: "esquiva", ...selections });
 
       // Sem escolher a fonte de energia, vale a elemental do Livro Base.
@@ -851,7 +878,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Golem com chassi ou tamanho inexistente", () => {
-      const withVariant = (selections) =>
+      const withVariant = (selections: RaceSelections) =>
         isValid("golem", {
           generalPower: "esquiva",
           elementalSource: "fire",
@@ -864,7 +891,11 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Golem com fonte de energia proibida pelo chassi", () => {
-      const withChassis = (chassis, energySource, elementalSource) =>
+      const withChassis = (
+        chassis: string,
+        energySource: string | undefined,
+        elementalSource?: string,
+      ) =>
         isValid("golem", {
           generalPower: "esquiva",
           chassis,
@@ -934,7 +965,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       });
 
       expect(result.valid).toBe(true);
-      expect([...result.selected].sort()).toEqual(
+      expect([...result.selected!].sort()).toEqual(
         [
           "fortitude",
           "fight",
@@ -949,7 +980,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com quantidade ou repetição inválida nas perícias de Inteligência", () => {
-      const resolve = (intelligence, intelligenceSkills) =>
+      const resolve = (intelligence: number, intelligenceSkills: string[]) =>
         resolveClassSkillSelection({
           classId: "barbarian",
           selectedSkills: ["animalHandling", "athletics", "ride", "perception"],
@@ -982,7 +1013,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com a outra perícia do grupo obrigatório entre as adicionais", () => {
-      const resolve = (selectedSkills) =>
+      const resolve = (selectedSkills: string[]) =>
         resolveClassSkillSelection({
           classId: "warrior",
           groupSelections: { 0: "fight" },
@@ -1108,8 +1139,8 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
       for (const [deityId, allowed, denied] of [
         ["azgher", "aggelus", "sulfure"],
         ["kallyadranoch", "sulfure", "aggelus"],
-      ]) {
-        const follow = (lineage) =>
+      ] as const) {
+        const follow = (lineage: string | undefined) =>
           canFollow(deityId, { raceId: "suraggel", lineage });
 
         expect(follow(allowed)).toBe(true);
@@ -1236,7 +1267,7 @@ describe("features/character-sheet/lib/rules/choices.js", () => {
     });
 
     test("Com magia de escola não permitida", () => {
-      const resolve = (schools) =>
+      const resolve = (schools: string[]) =>
         resolveSpellSelection({
           selectedSpellIds: ["enfeiticar"],
           type: "arcane",

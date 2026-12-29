@@ -5,14 +5,15 @@ import {
   describeClassGains,
   featuresGainedAt,
   previousClassIds,
-} from "@/features/character-sheet/lib/level-up.js";
+} from "@/features/character-sheet/lib/level-up.ts";
 
-describe("features/character-sheet/lib/level-up.js", () => {
+describe("features/character-sheet/lib/level-up.ts", () => {
   describe(".canLevelUp()", () => {
     test("Antes do 20º nível, no 20º e sem nível", () => {
       expect(canLevelUp(1)).toBe(true);
       expect(canLevelUp(19)).toBe(true);
       expect(canLevelUp(20)).toBe(false);
+      // @ts-expect-error a tela pode chamar antes de haver nível
       expect(canLevelUp(undefined)).toBe(false);
     });
   });
@@ -63,7 +64,7 @@ describe("features/character-sheet/lib/level-up.js", () => {
   });
 
   describe(".partnersChangeAtLevel()", () => {
-    const at = (characterLevel, extra = {}) =>
+    const at = (characterLevel: number, extra = {}) =>
       partnersChangeAtLevel({
         characterLevel,
         classId: "warrior",

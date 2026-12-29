@@ -1,19 +1,283 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import type {
+  AttributeId,
+  AttributeModifiers,
+  CreatureSize,
+} from "./attributes.ts";
+import type { SkillBonuses } from "./skills.ts";
+import { SOURCE_BASE_BOOK, type SourceId } from "./sources.ts";
+import type { GrantedSpell } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 import {
   SURAGGEL_HERITAGE_IDS,
   suraggelHeritagesById,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.js";
-import { raceFeatureDescriptions } from "./race-feature-descriptions.js";
-import { createThreatsOfArtonRaces } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/races.js";
-import { extendGolemRace } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/golem-variants.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.ts";
+import { raceFeatureDescriptions } from "./race-feature-descriptions.ts";
+import { createThreatsOfArtonRaces } from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/races.ts";
+import {
+  extendGolemRace,
+  type GolemVariants,
+} from "@/features/character-sheet/lib/rules/data/books/ameacas-de-arton/golem-variants.ts";
 import {
   createHeroesOfArtonRaces,
   duendeNatures,
   duendeSizes,
   resolveDuende,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/races.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/races.ts";
 
-const baseRaces = Object.freeze({
+// Bônus de atributo à escolha do jogador.
+export type FlexibleBonuses = {
+  count: number;
+  allowedAttributes: readonly AttributeId[];
+  allowSingleDouble?: boolean;
+};
+
+export type RaceTraits = {
+  darkvision?: boolean;
+  twilightVision?: boolean;
+  lightSensitivity?: boolean;
+  undergroundPerceptionBonus?: number;
+  undergroundSurvivalBonus?: number;
+  size?: CreatureSize;
+  creatureType?: string;
+  movement?: number;
+  landMovement?: number;
+  swimmingMovement?: number;
+  climbMovementEqualsLandMovement?: boolean;
+  ignoresArmorAndLoadMovementPenalty?: boolean;
+  ignoresDifficultTerrain?: boolean;
+  passesTightSpaces?: boolean;
+  flight?: { movement: number; costPerRound: number };
+  hoverHeight?: number;
+  immuneToFallDamage?: boolean;
+  fallDamageImmunityEndsWhenUnconscious?: boolean;
+  hitPoints?: { initial: number; perLevel: number };
+  addAttributeToHitPoints?: AttributeId;
+  manaPerLevel?: number;
+  manaPerOddLevel?: number;
+  minimumRecovery?: string;
+  recoveryRequirement?: string;
+  manaRecoveryRequiresWaterAfterDays?: number;
+  restRequirement?: {
+    requiredInertHoursPerDay?: number;
+    requiredHoursPerDay?: number;
+    requiredEnvironment?: string[];
+    recoversHitPointsAndMana: boolean;
+    ignoresRestQuality: boolean;
+    failureEffect?: string;
+  };
+  simpleWeapons?: string[];
+  firearmProficiency?: boolean;
+  martialWeaponProficiency?: boolean;
+  tridentIsSimpleWeapon?: boolean;
+  weaponAttackBonus?: { weaponGroups: string[]; bonus: number };
+  bonusDamageWith?: { weapons: string[]; bonus: number };
+  thrownWeaponDamageStep?: number;
+  naturalWeapon?: {
+    id: string;
+    damage: string;
+    critical: string;
+    damageType: string;
+    extraAttackCost: number;
+    oncePerRound: boolean;
+    requiresOtherWeaponAttack: boolean;
+  };
+  grantedSpells?: GrantedSpell[];
+  requestedSpellCostReduction?: number;
+  // Número: bônus fixo. Objeto: bônus ativado, com custo em PM.
+  defenseBonus?:
+    | number
+    | { value: number; cost: number; duration: string; activation: string };
+  armorPenalty?: number;
+  armorDonningTimeHours?: number;
+  normalArmorDonning?: boolean;
+  armorCountsAsWornItem?: boolean;
+  damageReduction?: Record<string, number>;
+  elementalDamageReduction?: number;
+  resistances?: Record<string, number>;
+  poisonResistance?: number;
+  resistanceBonusAgainstLefouAndTormenta?: number;
+  immunities?: string[];
+  elementalImmunity?: boolean;
+  elementalMagicHealing?: number;
+  doesNotNeed?: string[];
+  noBenefitFromMundaneHealing?: boolean;
+  noBenefitFromFoodItems?: boolean;
+  healingLightDealsDamage?: boolean;
+  darknessDamageRestoresHitPoints?: boolean;
+  breatheUnderwater?: boolean;
+  animalEmpathy?: boolean;
+  canSpeakWithAnimals?: boolean;
+  scent?: boolean;
+  noFlatFootedAgainstUnseenEnemiesInCloseRange?: boolean;
+  totalConcealmentMissChance?: number;
+  shakenAdjacentToFallOfAtLeast?: number;
+  extraImpactDamagePerDie?: number;
+  extraColdDamagePerDie?: number;
+  extraFireDamagePerDie?: number;
+  skillBonuses?: SkillBonuses;
+  skillAttributes?: Record<string, AttributeId>;
+  dexterityForAthletics?: boolean;
+  skillBonusChoices?: { craft: { bonus: number; selectionKey: string } };
+  stealthBonusWithoutArmorOrHeavyClothing?: number;
+  ignoresMissingToolPenalty?: boolean;
+  bonusWithCorrectTool?: number;
+  craftCanReplaceMedicine?: boolean;
+  fixedTrainedSkills?: string[];
+  bonusTrainedSkillCount?: number;
+  bonusTrainedSkillCountReducedBy?: string;
+  bonusTrainedSkillOptions?: string[];
+  addIntelligenceToSkillCheckCost?: number;
+  rerollSavingThrowCost?: number;
+  deformitySkillBonuses?: {
+    count: number;
+    bonus: number;
+    countsAsTormentaPower: boolean;
+    doesNotCauseCharismaPenalty: boolean;
+  };
+  canTradeOneDeformityBonusForTormentaPower?: boolean;
+  tradedTormentaPowerDoesNotCauseCharismaPenalty?: boolean;
+  weaponPoison?: { activation: string; cost: number; hitPointLoss: string };
+  stunningGaze?: {
+    range: string;
+    activation: string;
+    cost: number;
+    save: string;
+    difficultyAttribute: string;
+    durationRounds: number;
+    oncePerScene: boolean;
+  };
+  foulOdor?: {
+    activation: string;
+    cost: number;
+    range: string;
+    excludedRaces: string[];
+    save: string;
+    saveAgainst: string;
+    difficultyAttribute: string;
+    duration: string;
+    successfulSaveImmunityDays: number;
+  };
+  slowedByMagicalFireAndCold?: boolean;
+  copiesClassAbilities?: boolean;
+  cannotRun?: boolean;
+  prolongedCareRecoveryPerLevel?: number;
+  longevity?: string;
+  longevityMultiplier?: number;
+  countsAsElf?: boolean;
+  aggelus?: SuraggelLineage;
+  sulfure?: SuraggelLineage;
+  // Heranças do moreau.
+  owl?: { skillBonuses: SkillBonuses };
+  snake?: { skillBonuses: SkillBonuses };
+  rabbit?: { skillBonuses: SkillBonuses };
+  crocodile?: { skillBonuses: SkillBonuses };
+  cat?: { skillBonuses: SkillBonuses };
+  lion?: { skillBonuses: SkillBonuses };
+  bat?: { skillBonuses: SkillBonuses };
+};
+
+// Linhagens do suraggel e heranças do moreau, que têm traços próprios.
+export type LineageId =
+  | "aggelus"
+  | "sulfure"
+  | "owl"
+  | "snake"
+  | "rabbit"
+  | "crocodile"
+  | "cat"
+  | "lion"
+  | "bat";
+
+type SuraggelLineage = {
+  skillBonuses: SkillBonuses;
+  grantedSpell: GrantedSpell;
+};
+
+// O que a raça pede ao jogador. Lista: opções possíveis; objeto: regra.
+export type RaceChoiceRules = {
+  [choiceId: string]: readonly string[] | Record<string, unknown> | undefined;
+  origin?: { allowed: boolean };
+  generalPower?: { count?: number; label?: string };
+};
+
+export type Race = {
+  id: string;
+  source: SourceId;
+  sourcePage: number;
+  name: string;
+  attributeModifiers: AttributeModifiers;
+  flexibleBonuses?: FlexibleBonuses;
+  features: string[];
+  traits?: RaceTraits;
+  choices?: RaceChoiceRules;
+  optionalChoices?: string[];
+  conditionalChoices?: Record<
+    string,
+    { choice: string; equals: string; orUnset?: boolean }
+  >;
+  conditionalFeatures?: Record<string, string[]>;
+  alternativeAttributeSets?: Record<string, AttributeModifiers>;
+  variants?: GolemVariants;
+  tierPowerChoice?: string;
+  devotees?: "any" | string[];
+  // Usa a lista de divindades de outra raça.
+  devoteesLikeRace?: string;
+};
+
+// Escolhas de raça gravadas na ficha, pela chave de cada escolha.
+export type RaceSelections = {
+  [choiceId: string]: RaceSelection | undefined;
+  chassis?: string;
+  golemSize?: string;
+  energySource?: string;
+  elementalSource?: string;
+  lineage?: string;
+  heritage?: string;
+  heritageOptions?: HeritageOptions;
+  attributeSet?: string;
+  duendeNature?: string;
+  duendeSize?: string;
+  animalAttribute?: string;
+  generalPower?: string;
+  posthumousMemory?: PosthumousMemory;
+  powerOptions?: Record<string, PowerOptions>;
+  vanguardCraftSpecialization?: string;
+  ageSmaller?: boolean;
+};
+
+type RaceSelection =
+  | string
+  | string[]
+  | boolean
+  | PosthumousMemory
+  | HeritageOptions
+  | Record<string, PowerOptions>;
+
+// Escolha extra da herança planar do suraggel.
+export type HeritageOptions = {
+  attribute?: string;
+  form?: string;
+  skills?: string[];
+  spellId?: string;
+  ability?: string;
+  mode?: string;
+  weaponIds?: string[];
+};
+
+export type PosthumousMemory = {
+  type?: string;
+  id?: string;
+  raceId?: string;
+  featureId?: string;
+};
+
+// Opções de um poder de raça (perícia, magia, familiar...).
+export type PowerOptions = Record<string, string>;
+
+// O golem, o osteon e o trog servem de base a raças dos suplementos.
+export type BaseRaces = Readonly<Record<string, Race>> &
+  Record<"golem" | "osteon" | "trog", Race>;
+
+const baseRaces: BaseRaces = Object.freeze({
   human: {
     id: "human",
     source: SOURCE_BASE_BOOK,
@@ -481,18 +745,22 @@ const baseRaces = Object.freeze({
   },
 });
 
-export const races = Object.freeze({
+export const races: Readonly<Record<string, Race>> = Object.freeze({
   ...baseRaces,
   golem: extendGolemRace(baseRaces.golem),
   ...createThreatsOfArtonRaces(baseRaces),
   ...createHeroesOfArtonRaces(),
 });
 
-function sumModifiers(...sets) {
-  const result = {};
+function sumModifiers(...sets: (AttributeModifiers | undefined)[]) {
+  const result: AttributeModifiers = {};
 
   for (const set of sets) {
-    for (const [attribute, value] of Object.entries(set || {})) {
+    // As chaves dos modificadores são sempre atributos.
+    for (const [attribute, value] of Object.entries(set || {}) as [
+      AttributeId,
+      number,
+    ][]) {
       result[attribute] = (result[attribute] || 0) + value;
     }
   }
@@ -500,37 +768,51 @@ function sumModifiers(...sets) {
   return result;
 }
 
-/**
- * Raça com as variantes escolhidas aplicadas (hoje, chassi e tamanho do
- * golem desperto, Ameaças de Arton p. 134). Sem escolhas, devolve a raça
- * como está: o golem do Livro Base é o golem de ferro médio.
- */
-const SIZE_STEPS = ["tiny", "small", "medium", "large", "huge", "colossal"];
+const SIZE_STEPS: CreatureSize[] = [
+  "tiny",
+  "small",
+  "medium",
+  "large",
+  "huge",
+  "colossal",
+];
 
 // Criança (idades variadas, Heróis de Arton p. 288): uma categoria de tamanho
 // menor que o padrão da raça. Raças Minúsculas não mudam.
-function applySmallerSize(race, choices) {
+function applySmallerSize(
+  race: Race | undefined,
+  choices: RaceSelections | null,
+) {
   if (!race || !choices?.ageSmaller) {
     return race;
   }
 
   const size = race.traits?.size || "medium";
-  const smaller = SIZE_STEPS[Math.max(0, SIZE_STEPS.indexOf(size) - 1)];
+  const smaller = SIZE_STEPS[Math.max(0, SIZE_STEPS.indexOf(size) - 1)]!;
 
   return smaller === size
     ? race
     : { ...race, traits: { ...race.traits, size: smaller } };
 }
 
-export function resolveRaceVariant(raceId, choices = {}) {
+// Raça com as variantes escolhidas aplicadas (hoje, chassi e tamanho do
+// golem desperto, Ameaças de Arton p. 134). Sem escolhas, devolve a raça
+// como está: o golem do Livro Base é o golem de ferro médio.
+export function resolveRaceVariant(
+  raceId: string,
+  choices: RaceSelections | null = {},
+): Race | undefined {
   return applySmallerSize(resolveRaceVariantBase(raceId, choices), choices);
 }
 
-function resolveRaceVariantBase(raceId, choices = {}) {
+function resolveRaceVariantBase(
+  raceId: string,
+  choices: RaceSelections | null = {},
+): Race | undefined {
   const race = races[raceId];
 
   if (raceId === "duende") {
-    return resolveDuende(race, choices);
+    return resolveDuende(race!, choices);
   }
 
   const variants = race?.variants;
@@ -539,14 +821,16 @@ function resolveRaceVariantBase(raceId, choices = {}) {
     return race;
   }
 
-  const chassis = variants.chassis[choices?.chassis] || variants.chassis.ferro;
-  const size = variants.size[choices?.golemSize];
+  // O `as string` nas chaves: escolha ausente não acha nada no catálogo, como esperado.
+  const chassis =
+    variants.chassis[choices?.chassis as string] || variants.chassis.ferro!;
+  const size = variants.size[choices?.golemSize as string];
 
   if (!choices?.chassis && !size) {
     return race;
   }
 
-  const traits = { ...race.traits };
+  const traits: RaceTraits = { ...race.traits };
   for (const key of variants.chassisTraitKeys) {
     delete traits[key];
   }
@@ -558,7 +842,7 @@ function resolveRaceVariantBase(raceId, choices = {}) {
     traits.size = size.id === "medium" ? undefined : size.id;
   }
 
-  const resolved = {
+  const resolved: Race = {
     ...race,
     attributeModifiers: sumModifiers(
       variants.baseAttributeModifiers,
@@ -586,7 +870,10 @@ function resolveRaceVariantBase(raceId, choices = {}) {
   return resolved;
 }
 
-export function getRaceFeatureDetails(raceId, choices = null) {
+export function getRaceFeatureDetails(
+  raceId: string,
+  choices: RaceSelections | null = null,
+) {
   const race = races[raceId];
 
   if (!race) {
@@ -596,20 +883,23 @@ export function getRaceFeatureDetails(raceId, choices = null) {
   const conditionalFeatureIds = Object.values(
     race.conditionalFeatures || {},
   ).flat();
+  // Escolha ausente não acha nada nos catálogos (daí o `as string` nas chaves).
   const heritage =
-    raceId === "suraggel" ? suraggelHeritagesById[choices?.heritage] : null;
+    raceId === "suraggel"
+      ? suraggelHeritagesById[choices?.heritage as string]
+      : null;
   const featureIds =
     choices && race.conditionalFeatures
       ? [
           ...race.features.filter(
             (featureId) => !conditionalFeatureIds.includes(featureId),
           ),
-          ...(heritage ? [] : race.conditionalFeatures[choices.lineage] || []),
+          ...(heritage ? [] : race.conditionalFeatures[choices.lineage!] || []),
         ]
       : race.features;
 
   const variants = race.variants;
-  const chassis = variants?.chassis[choices?.chassis];
+  const chassis = variants?.chassis[choices?.chassis as string];
   const energySource = choices?.energySource;
 
   const details = featureIds.map((featureId) => {
@@ -642,8 +932,8 @@ export function getRaceFeatureDetails(raceId, choices = null) {
   });
 
   if (raceId === "duende") {
-    const nature = duendeNatures[choices?.duendeNature];
-    const size = duendeSizes[choices?.duendeSize];
+    const nature = duendeNatures[choices?.duendeNature as string];
+    const size = duendeSizes[choices?.duendeSize as string];
 
     return [
       ...details,

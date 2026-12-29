@@ -1,21 +1,33 @@
 import {
   describeClassPowerRequirement,
   formatGeneralPowerRequirement,
-} from "@/features/character-sheet/lib/requirement-descriptions.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
+} from "@/features/character-sheet/lib/requirement-descriptions.ts";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
 import {
   collectOwnedRacePowers,
   getRacePowerMissingRequirements,
   getRacePowerPool,
   getRacePowerTier,
-} from "@/features/character-sheet/lib/rules/race-powers.js";
-import { evaluateRequirements } from "@/features/character-sheet/lib/rules/choices.js";
-import { evaluateClassPowerRequirements } from "@/features/character-sheet/lib/rules/class-powers.js";
-import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
-import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
-import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
+} from "@/features/character-sheet/lib/rules/race-powers.ts";
+import {
+  evaluateRequirements,
+  type RequirementCharacter,
+} from "@/features/character-sheet/lib/rules/choices.ts";
+import type {
+  OwnedPower,
+  PowerChoiceType,
+} from "@/features/character-sheet/lib/rules/progression.ts";
+import type { SelectedPowers } from "@/features/character-sheet/lib/rules/progression-selections.ts";
+import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { evaluateClassPowerRequirements } from "@/features/character-sheet/lib/rules/class-powers.ts";
+import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import {
+  generalPowers,
+  type Power,
+} from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
+import { divineGifts } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
+import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 
 export const powerCatalogs = {
   race: racePowers,
@@ -26,6 +38,26 @@ export const powerCatalogs = {
   class: classPowers,
 };
 
+// Poder geral, da Tormenta, de distinção ou dádiva.
+type CatalogPower = Power & { distinctionId?: string };
+
+// Opção de poder com o que ainda falta para escolhê-la.
+export type PowerOption = {
+  id: string;
+  name: string;
+  description: string;
+  repeatable?: boolean;
+  missingRequirements: string[];
+};
+
+// Poderes de raça já escolhidos na criação e nos níveis anteriores.
+export type RacePowerContext = {
+  raceId: string;
+  raceChoices?: RaceSelections;
+  previousChoices?: (OwnedPower & { tier?: string })[];
+  characterLevel: number;
+};
+
 // Opções de poder de um nível, com os pré-requisitos que ainda faltam.
 export function getPowerOptions({
   type,
@@ -33,7 +65,13 @@ export function getPowerOptions({
   character,
   selectedPowers,
   racePowerContext,
-}) {
+}: {
+  type: PowerChoiceType;
+  classId: string;
+  character: RequirementCharacter;
+  selectedPowers: SelectedPowers;
+  racePowerContext?: RacePowerContext;
+}): PowerOption[] {
   if (type === "race") {
     return getRacePowerOptions(racePowerContext);
   }
@@ -57,13 +95,14 @@ export function getPowerOptions({
       .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   }
 
-  const catalog = powerCatalogs[type] || {};
+  const catalog: Readonly<Record<string, CatalogPower>> =
+    powerCatalogs[type] || {};
   return Object.values(catalog)
     .filter(
       (power) =>
         // Poderes de distinção: só os da distinção escolhida.
         type !== "distinction" ||
-        (character.distinctionIds || []).includes(power.distinctionId),
+        (character.distinctionIds || []).includes(power.distinctionId!),
     )
     .map((power) => {
       const requirements = evaluateRequirements(power.requirements, {
@@ -101,19 +140,20 @@ function getRacePowerOptions({
   raceChoices = {},
   previousChoices = [],
   characterLevel,
-} = {}) {
+}: Partial<RacePowerContext> = {}) {
   const ownedIds = collectOwnedRacePowers(
-    raceId,
+    raceId!,
     raceChoices,
     previousChoices,
   ).map(({ id }) => id);
   const tierUsed = previousChoices.some(
-    ({ tier }) => tier === getRacePowerTier(characterLevel),
+    ({ tier }) => tier === getRacePowerTier(characterLevel!),
   );
 
-  return getRacePowerPool(raceId)
+  // Sem raça a lista é vazia; os ids são do próprio catálogo.
+  return getRacePowerPool(raceId!)
     .map((id) => {
-      const power = racePowers[id];
+      const power = racePowers[id]!;
       const missingRequirements = getRacePowerMissingRequirements(power, {
         ownedIds,
         energySource: raceChoices.energySource,

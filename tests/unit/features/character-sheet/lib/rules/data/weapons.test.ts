@@ -1,7 +1,7 @@
-import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 
-describe("features/character-sheet/lib/rules/data/weapons.js", () => {
+describe("features/character-sheet/lib/rules/data/weapons.ts", () => {
   describe("weapons", () => {
     test("Munição de cada arma existe no catálogo", () => {
       const ids = new Set(ammunition.map(({ id }) => id));

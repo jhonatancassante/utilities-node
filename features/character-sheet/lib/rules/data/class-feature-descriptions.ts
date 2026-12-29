@@ -1,7 +1,16 @@
-import { classVariantFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variant-descriptions.js";
-import { heroesOfArtonClassFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-feature-descriptions.js";
+import { classVariantFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-variant-descriptions.ts";
+import { heroesOfArtonClassFeatureDescriptions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/class-feature-descriptions.ts";
 
-const scaled = (values, idFor, nameFor, descriptionFor) =>
+export type FeatureDescription = { name: string; description: string };
+export type FeatureDescriptions = Readonly<Record<string, FeatureDescription>>;
+
+// Uma habilidade por valor (nível, bônus ou dados), com o texto de cada um.
+const scaled = <Value extends string | number>(
+  values: Value[],
+  idFor: (value: Value) => string,
+  nameFor: (value: Value) => string,
+  descriptionFor: (value: Value) => string,
+): Record<string, FeatureDescription> =>
   Object.fromEntries(
     values.map((value) => [
       idFor(value),
@@ -20,7 +29,7 @@ const spellCircles = scaled(
     `Você passa a poder lançar magias de ${circle}º círculo. A lista disponível e o aprendizado continuam seguindo as regras da sua classe.`,
 );
 
-const classFeatureDefinitions = {
+const classFeatureDefinitions: FeatureDescriptions = {
   "arcanist-path": {
     name: "Caminho do Arcanista",
     description:
@@ -482,7 +491,7 @@ const classFeatureDefinitions = {
   },
 };
 
-export const classFeatureDescriptions = Object.freeze({
+export const classFeatureDescriptions: FeatureDescriptions = Object.freeze({
   ...classFeatureDefinitions,
   ...heroesOfArtonClassFeatureDescriptions,
   ...classVariantFeatureDescriptions,

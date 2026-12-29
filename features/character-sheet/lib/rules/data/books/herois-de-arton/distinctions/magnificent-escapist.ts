@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Escapista Magnífico (Heróis de Arton, pp. 160–162). Texto parafraseado.
-export const magnificentEscapist = {
+export const magnificentEscapist: DistinctionSource = {
   id: "magnificent-escapist",
   name: "Escapista Magnífico",
   sourcePage: 160,

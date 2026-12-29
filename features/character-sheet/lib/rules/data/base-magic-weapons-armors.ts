@@ -1,4 +1,6 @@
-import { SOURCE_BASE_BOOK } from "./sources.js";
+import type { Armor } from "./armors.ts";
+import type { Weapon } from "./weapons.ts";
+import { SOURCE_BASE_BOOK } from "./sources.ts";
 
 // Armas, armaduras e escudos mágicos específicos do Livro Base (Tabelas 8-9 e
 // 8-11, pp. 336–340). São itens maiores e não recebem encantos. Cada um parte
@@ -7,7 +9,18 @@ import { SOURCE_BASE_BOOK } from "./sources.js";
 // sempre (os condicionais ficam no texto).
 
 // [id, nome, base, preço, página, atq, dano, defesa, efeito, extras]
-const weaponRows = [
+const weaponRows: [
+  id: string,
+  name: string,
+  baseId: string,
+  price: number,
+  sourcePage: number,
+  attack: number,
+  damage: number,
+  defense: number,
+  effect: string,
+  extra?: Partial<Weapon> & { saves?: number },
+][] = [
   [
     "azagaia-dos-relampagos",
     "Azagaia dos Relâmpagos",
@@ -222,7 +235,9 @@ const weaponRows = [
   ],
 ];
 
-export function buildBaseMagicWeapons(baseWeapons) {
+export function buildBaseMagicWeapons(
+  baseWeapons: readonly Weapon[],
+): Weapon[] {
   const byId = new Map(baseWeapons.map((weapon) => [weapon.id, weapon]));
 
   return weaponRows.map(
@@ -270,7 +285,17 @@ export function buildBaseMagicWeapons(baseWeapons) {
 
 // [id, nome, base, preço, página, defesa, penalidade, efeito, extras]
 // Defesa e penalidade já incluem encantos e melhorias do nome do item.
-const armorRows = [
+const armorRows: [
+  id: string,
+  name: string,
+  baseId: string,
+  price: number,
+  sourcePage: number,
+  defense: number,
+  penalty: number,
+  effect: string,
+  extra?: Partial<Armor>,
+][] = [
   [
     "cota-elfica",
     "Cota Élfica",
@@ -410,7 +435,7 @@ const armorRows = [
   ],
 ];
 
-export function buildBaseMagicArmors(baseArmors) {
+export function buildBaseMagicArmors(baseArmors: readonly Armor[]): Armor[] {
   const byId = new Map(baseArmors.map((armor) => [armor.id, armor]));
 
   return armorRows.map(

@@ -1,4 +1,5 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { ClassPowerEntry } from "./index.ts";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 const SANCTUARY =
   "Sacrário: criá-lo gasta uma ação padrão e 3 PM; ocupa uma esfera de 3m de raio em alcance curto e dura até o fim da cena (salvo indicação contrária). Você pode ter ativos ao mesmo tempo tantos sacrários quanto sua Sabedoria; não é possível criar um em área de outro sacrário ou com símbolo visível de outra divindade, e a criatura precisa estar inteiramente dentro da área para ser afetada. ";
@@ -6,7 +7,13 @@ const SANCTUARY =
 // Poderes de frade (Deuses de Arton, pp. 39–42).
 export const friarSanctuaryRules = SANCTUARY.trim();
 
-const power = (id, name, requirements, effectDescription, extra = {}) => ({
+const power = (
+  id: string,
+  name: string,
+  requirements: string[],
+  effectDescription: string,
+  extra: Partial<ClassPowerEntry> = {},
+): ClassPowerEntry => ({
   id,
   name,
   source: SOURCE_GODS_OF_ARTON,
@@ -15,7 +22,7 @@ const power = (id, name, requirements, effectDescription, extra = {}) => ({
   ...extra,
 });
 
-export const friarPowers = [
+export const friarPowers: ClassPowerEntry[] = [
   power(
     "accelerate-sanctuary",
     "Acelerar Sacrário",

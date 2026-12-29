@@ -1,4 +1,4 @@
-import { entry } from "./helper.js";
+import { entry } from "./helper.ts";
 
 // Poderes de destino (Heróis de Arton, pp. 80–82).
 export const heroesDestinyPowers = [

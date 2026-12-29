@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 const SHOUT_POWERS = [
   "frightening-shout",

@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Aeronauta Goblin (Heróis de Arton, pp. 106–108). Texto parafraseado.
-export const goblinAeronaut = {
+export const goblinAeronaut: DistinctionSource = {
   id: "goblin-aeronaut",
   name: "Aeronauta Goblin",
   sourcePage: 106,

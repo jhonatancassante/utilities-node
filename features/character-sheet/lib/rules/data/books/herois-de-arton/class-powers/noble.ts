@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos poderes de nobre (Heróis de Arton, pp. 75–76).
 export const heroesNoblePowers = [

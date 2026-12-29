@@ -1,7 +1,7 @@
 import CheckboxField from "@/components/CheckboxField";
 import FieldGroup from "@/components/FieldGroup";
 
-import { spellSchoolOptions } from "@/features/character-sheet/lib/progression-options.js";
+import { spellSchoolOptions } from "@/features/character-sheet/lib/progression-options.ts";
 
 function SchoolSelection({ classId, selectedSchools, onChange }) {
   return (

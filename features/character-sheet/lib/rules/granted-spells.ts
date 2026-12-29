@@ -1,34 +1,69 @@
-import { specialOrigins } from "@/features/character-sheet/lib/rules/data/special-origins.js";
+import {
+  specialOrigins,
+  type SpecialOrigin,
+} from "@/features/character-sheet/lib/rules/data/special-origins.ts";
 import {
   races,
   resolveRaceVariant,
-} from "@/features/character-sheet/lib/rules/data/races.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+  type LineageId,
+  type RaceSelections,
+} from "@/features/character-sheet/lib/rules/data/races.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 import {
   OUTSIDER_MODES,
   OUTSIDER_NATURES,
   getClassFeatureName,
-} from "./origin-effects.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { getSuraggelHeritage } from "./suraggel-heritage.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
-import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
-import { ELEMENTAL_AFFINITIES } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/race-powers.js";
+} from "./origin-effects.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { getSuraggelHeritage } from "./suraggel-heritage.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
+import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
+import { ELEMENTAL_AFFINITIES } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/race-powers.ts";
+import type {
+  AttributeId,
+  AttributeModifiers,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { GrantedSpell as RaceGrantedSpell } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import type { OriginSelections } from "./creation-draft.ts";
+import type { ClassLevels, OwnedPower } from "./progression.ts";
 
 // Magias que a raça ou a origem concedem. Não entram no limite de magias
 // conhecidas da classe: a ficha as lista à parte, com o atributo-chave e a CD
 // quando o texto define o atributo.
 
-const originsById = Object.fromEntries(
+const originsById: Record<string, SpecialOrigin> = Object.fromEntries(
   specialOrigins.map((origin) => [origin.id, origin]),
 );
 
-const findSpell = (spellId) => spells.find(({ id }) => id === spellId) || null;
+const findSpell = (spellId: string | undefined) =>
+  spells.find(({ id }) => id === spellId) || null;
+
+type SpellSource = {
+  spellId: string | undefined;
+  attribute?: string | null;
+  notes?: string[];
+};
+
+// Magia concedida, como a ficha mostra.
+export type GrantedSpellEntry = {
+  spellId: string;
+  name: string;
+  circle: number;
+  description: string;
+  attribute: AttributeId | null;
+  source: "race" | "origin" | "power" | "class";
+  sourceName: string;
+  notes: string[];
+};
 
 // Magia de 1º círculo registrada pela origem a partir da escolha do jogador.
-function chosenSpell(origin, selections) {
-  const noteFor = (...notes) => notes.filter(Boolean);
+function chosenSpell(
+  origin: SpecialOrigin,
+  selections: OriginSelections,
+): SpellSource | null {
+  const noteFor = (...notes: (string | undefined)[]) =>
+    notes.filter(Boolean) as string[];
 
   switch (origin.choice) {
     case "arcaneSpell":
@@ -69,7 +104,7 @@ function chosenSpell(origin, selections) {
             spellId: selections.spellId,
             attribute: null,
             notes: noteFor(
-              `Cópia de ${getClassFeatureName(selections.featureClassId, selections.featureId)} de ${classes[selections.featureClassId]?.name || "outra classe"}: uma única magia e +1 PM, sem somar o atributo-chave da habilidade ao total de PM.`,
+              `Cópia de ${getClassFeatureName(selections.featureClassId!, selections.featureId!)} de ${classes[selections.featureClassId as string]?.name || "outra classe"}: uma única magia e +1 PM, sem somar o atributo-chave da habilidade ao total de PM.`,
             ),
           }
         : null;
@@ -79,13 +114,24 @@ function chosenSpell(origin, selections) {
   }
 }
 
-/**
- * Lista as magias concedidas pela raça e pela origem.
- *
- * @returns {{spellId: string, name: string, circle: number,
- * attribute: string|null, source: "race"|"origin", sourceName: string,
- * notes: string[]}[]}
- */
+// Só o suraggel tem magia da linhagem.
+type LineageSpells = {
+  grantedSpell?: RaceGrantedSpell;
+  grantedSpells?: RaceGrantedSpell[];
+};
+
+type GrantedSpellsInput = {
+  raceId?: string | null;
+  raceChoices?: RaceSelections;
+  originId?: string | null;
+  originSelections?: OriginSelections;
+  deityPowerIds?: string[];
+  racePowerChoices?: readonly OwnedPower[];
+  classLevels?: ClassLevels;
+  distinctionPowerIds?: string[];
+};
+
+// Lista as magias concedidas pela raça e pela origem.
 export function getGrantedSpells({
   raceId,
   raceChoices = {},
@@ -95,9 +141,13 @@ export function getGrantedSpells({
   racePowerChoices = [],
   classLevels = {},
   distinctionPowerIds = [],
-} = {}) {
-  const granted = [];
-  const add = (entry, source, sourceName) => {
+}: GrantedSpellsInput = {}) {
+  const granted: GrantedSpellEntry[] = [];
+  const add = (
+    entry: SpellSource,
+    source: GrantedSpellEntry["source"],
+    sourceName: string,
+  ) => {
     const spell = findSpell(entry.spellId);
 
     if (spell) {
@@ -106,7 +156,7 @@ export function getGrantedSpells({
         name: spell.name,
         circle: spell.circle,
         description: spell.description || "",
-        attribute: entry.attribute || null,
+        attribute: (entry.attribute as AttributeId | null | undefined) || null,
         source,
         sourceName,
         notes: (entry.notes || []).filter(Boolean),
@@ -114,8 +164,11 @@ export function getGrantedSpells({
     }
   };
 
-  const race = races[raceId] ? resolveRaceVariant(raceId, raceChoices) : null;
-  const lineageTraits = race?.traits?.[raceChoices.lineage];
+  const race = races[raceId as string]
+    ? resolveRaceVariant(raceId as string, raceChoices)
+    : null;
+  const lineageTraits = race?.traits?.[raceChoices.lineage as LineageId] as
+    LineageSpells | undefined;
   const heritage = getSuraggelHeritage(raceId, raceChoices);
   const lineageSpell = lineageTraits?.grantedSpell;
   const raceSpells = [
@@ -126,7 +179,7 @@ export function getGrantedSpells({
   ];
 
   for (const { id, attribute } of raceSpells) {
-    add({ spellId: id, attribute }, "race", race.name);
+    add({ spellId: id, attribute }, "race", race!.name);
   }
 
   const heritageOptions = raceChoices.heritageOptions || {};
@@ -148,7 +201,7 @@ export function getGrantedSpells({
   // Presentes do duende que permitem lançar magias (Heróis de Arton, p. 9).
   for (const { id, options } of racePowerChoices) {
     const power = racePowers[id];
-    const affinity = ELEMENTAL_AFFINITIES[options?.element];
+    const affinity = ELEMENTAL_AFFINITIES[options?.element as string];
     const spellIds =
       id === "elemental-affinity" && affinity
         ? affinity.spells
@@ -162,7 +215,7 @@ export function getGrantedSpells({
           notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
         },
         "power",
-        power.name,
+        power!.name,
       );
     }
   }
@@ -173,7 +226,7 @@ export function getGrantedSpells({
 
     for (const entry of characterClass?.grantedSpells || []) {
       if (level >= (entry.minLevel || 1)) {
-        add({ ...entry, notes: [entry.note] }, "class", characterClass.name);
+        add({ ...entry, notes: [entry.note] }, "class", characterClass!.name);
       }
     }
   }
@@ -190,12 +243,12 @@ export function getGrantedSpells({
           notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
         },
         "power",
-        power.name,
+        power!.name,
       );
     }
   }
 
-  const origin = originsById[originId];
+  const origin = originsById[originId as string];
 
   if (origin) {
     for (const spellId of origin.grantedSpells || []) {
@@ -229,11 +282,11 @@ export function getGrantedSpells({
       add(
         {
           spellId,
-          attribute: power.spellAttribute || "wisdom",
+          attribute: power!.spellAttribute || "wisdom",
           notes: ["Se aprender esta magia de novo, o custo diminui em –1 PM."],
         },
         "power",
-        power.name,
+        power!.name,
       );
     }
   }
@@ -242,7 +295,11 @@ export function getGrantedSpells({
 }
 
 // CD das magias concedidas: 10 + metade do nível + atributo-chave.
-export function getGrantedSpellDifficulty(attribute, attributes, level) {
+export function getGrantedSpellDifficulty(
+  attribute: AttributeId | null | undefined,
+  attributes: AttributeModifiers | undefined,
+  level?: number,
+) {
   return attribute
     ? 10 + Math.floor((level || 1) / 2) + (attributes?.[attribute] || 0)
     : null;

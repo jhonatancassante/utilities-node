@@ -1,4 +1,6 @@
-export const roguePowers = [
+import type { ClassPowerEntry } from "./index.ts";
+
+export const roguePowers: ClassPowerEntry[] = [
   {
     id: "underworld-contacts",
     name: "Contatos no Submundo",

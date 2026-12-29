@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Detetive de Tanna-Toh (pp. 85–87). Texto parafraseado.
-export const detectiveOfTannaToh = {
+export const detectiveOfTannaToh: DistinctionSource = {
   id: "detective-of-tanna-toh",
   name: "Detetive de Tanna-Toh",
   sourcePage: 85,

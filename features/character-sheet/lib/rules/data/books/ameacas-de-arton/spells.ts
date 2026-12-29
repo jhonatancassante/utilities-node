@@ -1,9 +1,13 @@
-import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type {
+  Spell,
+  SpellDefinition,
+} from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Novas magias de Ameaças de Arton (pp. 404–405 do livro), com o texto
 // parafraseado. `types` indica as listas em que a magia aparece: "universal"
 // vira uma entrada arcana e uma divina.
-const threatsOfArtonSpellDefinitions = [
+const threatsOfArtonSpellDefinitions: SpellDefinition[] = [
   {
     id: "acoite-flamejante",
     name: "Açoite Flamejante",
@@ -219,7 +223,7 @@ const threatsOfArtonSpellDefinitions = [
   },
 ];
 
-export const threatsOfArtonSpells = Object.freeze(
+export const threatsOfArtonSpells: readonly Spell[] = Object.freeze(
   threatsOfArtonSpellDefinitions.flatMap(({ types, ...spell }) =>
     types.map((type) => ({
       source: SOURCE_THREATS_OF_ARTON,

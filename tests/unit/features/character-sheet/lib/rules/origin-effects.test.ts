@@ -1,4 +1,7 @@
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import {
+  weapons,
+  type Weapon,
+} from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   applyOriginAttributeBonus,
   combineOriginEffects,
@@ -15,13 +18,24 @@ import {
   getRegionalOriginDefaults,
   mergeOriginEffects,
   validateOriginChoices,
-} from "@/features/character-sheet/lib/rules/origin-effects.js";
-import { collectProficiencies } from "@/features/character-sheet/lib/rules/proficiency.js";
+} from "@/features/character-sheet/lib/rules/origin-effects.ts";
+import { collectProficiencies } from "@/features/character-sheet/lib/rules/proficiency.ts";
+import type {
+  DraftEquipment,
+  EquipmentEntry,
+  OriginSelections,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type {
+  AttributeModifiers,
+  Attributes,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
 
-const weaponById = (id) => weapons.find((weapon) => weapon.id === id);
+const weaponById = (id: string) => weapons.find((weapon) => weapon.id === id);
+type RaceEffects = Parameters<typeof mergeOriginEffects>[0];
+
 const warrior = { classId: "warrior" };
 
-describe("features/character-sheet/lib/rules/origin-effects.js", () => {
+describe("features/character-sheet/lib/rules/origin-effects.ts", () => {
   describe(".getOriginSpellOptions()", () => {
     test("Com escolha de magia arcana", () => {
       const options = getOriginSpellOptions("arcaneSpell");
@@ -119,7 +133,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com tatuagem de Defesa ou de resistência a magia", () => {
-      const withTattoo = (tattoo) => {
+      const withTattoo = (tattoo: string) => {
         const { defenseBonus, resistances } = getOriginEffects("tamalu", {
           tattoo,
         });
@@ -149,7 +163,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com bônus que depende do treinamento na perícia", () => {
-      const mysticism = (trainedSkills) =>
+      const mysticism = (trainedSkills: string[]) =>
         getOriginEffects("estudante-da-academia", {}, { trainedSkills })
           .skillBonuses.mysticism;
       expect(mysticism([])).toBeUndefined();
@@ -157,7 +171,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com cópia da habilidade Magias pelo Duplo Feérico", () => {
-      const mana = (selections) =>
+      const mana = (selections: OriginSelections) =>
         getOriginEffects("duplo-faerico", selections).additionalMana;
       expect(mana({ featureClassId: "bard", featureId: "spellcasting" })).toBe(
         1,
@@ -188,7 +202,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     test("Com atributo escolhido pela origem", () => {
       expect(
         applyOriginAttributeBonus(
-          { wisdom: 1, strength: 2 },
+          { wisdom: 1, strength: 2 } as Attributes,
           "aspirante-a-heroi",
           { attribute: "wisdom" },
         ),
@@ -197,12 +211,17 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
 
     test("Com atributo fixo da origem", () => {
       expect(
-        applyOriginAttributeBonus({ constitution: 2 }, "cria-da-favela"),
+        applyOriginAttributeBonus(
+          { constitution: 2 } as Attributes,
+          "cria-da-favela",
+        ),
       ).toEqual({ constitution: 3 });
     });
 
     test("Com origem sem bônus de atributo", () => {
-      expect(applyOriginAttributeBonus({ wisdom: 1 }, "legionario")).toEqual({
+      expect(
+        applyOriginAttributeBonus({ wisdom: 1 } as Attributes, "legionario"),
+      ).toEqual({
         wisdom: 1,
       });
     });
@@ -210,7 +229,11 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
 
   describe(".getOriginDynamicBonuses()", () => {
     test("Com Carisma somado aos PM, limitado pelo nível e sem armadura pesada", () => {
-      const mana = (charisma, level, wearingHeavyArmor = false) =>
+      const mana = (
+        charisma: number,
+        level: number,
+        wearingHeavyArmor = false,
+      ) =>
         getOriginDynamicBonuses(getOriginEffects("amazona-de-hippion"), {
           attributes: { charisma },
           level,
@@ -223,7 +246,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com PV fixos e por nível", () => {
-      const hitPoints = (originId, level) =>
+      const hitPoints = (originId: string, level: number) =>
         getOriginDynamicBonuses(getOriginEffects(originId), { level })
           .additionalHitPoints;
       expect(hitPoints("insurgente-tapistano", 1)).toBe(3);
@@ -240,7 +263,8 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
         skillBonuses: { perception: 1 },
         loadCapacityBonus: 1,
         borrowedClassPowers: [],
-      };
+        // Só os campos que o teste confere.
+      } as Partial<RaceEffects> as RaceEffects;
       const merged = mergeOriginEffects(
         race,
         getOriginEffects("escudeiro-da-luz"),
@@ -290,7 +314,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com capacidade de carga por Sabedoria", () => {
-      const load = (attributes) =>
+      const load = (attributes: AttributeModifiers) =>
         getGrantedPowerEffects(["andarilho-carregado"], { attributes })
           .loadAttribute;
       expect(load({ wisdom: 3, strength: 1 })).toBe("wisdom");
@@ -349,7 +373,10 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com troca de perícia inválida", () => {
-      const errors = (skillReplacements, trainedElsewhere = ["war"]) =>
+      const errors = (
+        skillReplacements: Record<string, string>,
+        trainedElsewhere = ["war"],
+      ) =>
         validateOriginChoices(
           "legionario",
           { skillReplacements },
@@ -383,7 +410,10 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com poder geral do Cosmopolita", () => {
-      const errors = (selections, isGeneralPowerEligible) =>
+      const errors = (
+        selections: OriginSelections,
+        isGeneralPowerEligible?: () => boolean,
+      ) =>
         validateOriginChoices("cosmopolita", selections, {
           ...warrior,
           isGeneralPowerEligible,
@@ -423,7 +453,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com poder de classe da Futura Lenda", () => {
-      const errors = (classPower) =>
+      const errors = (classPower: string | undefined) =>
         validateOriginChoices("futura-lenda", { classPower }, warrior);
       expect(errors("warrior:grazing-blow")).toEqual([]);
       expect(errors(undefined)).toEqual([
@@ -435,7 +465,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com poder de combate ou da Tormenta no Estandarte Vivo", () => {
-      const errors = (selections) =>
+      const errors = (selections: OriginSelections) =>
         validateOriginChoices("estandarte-vivo", selections, warrior);
       expect(errors({ tormentaPower: "antenas" })).toEqual([]);
       expect(errors({ combatPower: "ataque-poderoso" })).toEqual([]);
@@ -448,7 +478,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com habilidade copiada pelo Duplo Feérico", () => {
-      const errors = (selections) =>
+      const errors = (selections: OriginSelections) =>
         validateOriginChoices("duplo-faerico", selections, warrior);
       expect(
         errors({ featureClassId: "rogue", featureId: "expertise" }),
@@ -494,7 +524,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com magia do Estudante da Academia", () => {
-      const errors = (spellId) =>
+      const errors = (spellId: string | undefined) =>
         validateOriginChoices("estudante-da-academia", { spellId }, warrior);
       expect(errors("alarme")).toEqual([]);
       expect(errors(undefined)).toEqual([
@@ -506,7 +536,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com tatuagem do Tamalu", () => {
-      const errors = (selections) =>
+      const errors = (selections: OriginSelections) =>
         validateOriginChoices("tamalu", selections, warrior);
       expect(errors({ tattoo: "defense" })).toEqual([]);
       expect(errors({ tattoo: "spell", spellId: "escudo-da-fe" })).toEqual([]);
@@ -562,8 +592,10 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
 
   describe(".getOriginConditionalDefense()", () => {
     test("Com gládio e escudo pesado do Legionário", () => {
-      const items = [{ type: "weapon", id: "gladius", quantity: 1 }];
-      const defense = (equipment) =>
+      const items: EquipmentEntry[] = [
+        { type: "weapon", id: "gladius", quantity: 1 },
+      ];
+      const defense = (equipment: Partial<DraftEquipment>) =>
         getOriginConditionalDefense(getOriginEffects("legionario"), {
           equipment,
         });
@@ -663,7 +695,9 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     test("Com espada bastarda e escudo pesado do Desertor", () => {
       const effects = getOriginEffects("desertor-da-supremacia");
       const sword = weaponById("bastard-sword");
-      const items = [{ type: "weapon", id: "bastard-sword", quantity: 1 }];
+      const items: EquipmentEntry[] = [
+        { type: "weapon", id: "bastard-sword", quantity: 1 },
+      ];
 
       expect(
         getOriginWeaponBonuses(effects, sword, {
@@ -678,7 +712,7 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
     });
 
     test("Com margem de ameaça maior no gládio do Legionário", () => {
-      const threat = (shieldId) =>
+      const threat = (shieldId: string) =>
         getOriginWeaponBonuses(
           getOriginEffects("legionario"),
           weaponById("gladius"),
@@ -698,7 +732,11 @@ describe("features/character-sheet/lib/rules/origin-effects.js", () => {
         getOriginEffects(null),
         getGrantedPowerEffects(["armas-da-destruicao", "armas-da-ambicao"]),
       );
-      const sword = { id: "longsword", proficiency: "martial", group: "melee" };
+      const sword = {
+        id: "longsword",
+        proficiency: "martial",
+        group: "melee",
+      } as Weapon;
 
       expect(
         getOriginWeaponBonuses(effects, sword, {

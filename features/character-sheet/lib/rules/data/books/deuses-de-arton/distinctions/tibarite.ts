@@ -1,7 +1,9 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Tibarita (pp. 136–138). Texto parafraseado.
 // Tibar é um Deus Menor, que o catálogo de divindades não modela: a exigência
 // de ser devoto dele fica na admissão e no texto dos poderes.
-export const tibarite = {
+export const tibarite: DistinctionSource = {
   id: "tibarite",
   name: "Tibarita",
   sourcePage: 136,

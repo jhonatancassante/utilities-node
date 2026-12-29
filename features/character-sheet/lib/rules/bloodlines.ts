@@ -1,6 +1,10 @@
-import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import type { BloodlineChoices } from "./creation-draft.ts";
+import type { ClassChoicesById } from "./progression.ts";
+
+export type BloodlineTier = "basic" | "improved" | "superior";
 
 const BLESSED_MAXIMUM_CIRCLE = Object.freeze({
   basic: 1,
@@ -9,7 +13,9 @@ const BLESSED_MAXIMUM_CIRCLE = Object.freeze({
 });
 
 /** Patamar da herança a partir dos poderes de arcanista escolhidos. */
-export function getBloodlineTier(arcanistPowerIds = []) {
+export function getBloodlineTier(
+  arcanistPowerIds: readonly string[] = [],
+): BloodlineTier {
   return arcanistPowerIds.includes("superior-heritage")
     ? "superior"
     : arcanistPowerIds.includes("improved-heritage")
@@ -22,7 +28,10 @@ export function getBloodlineTier(arcanistPowerIds = []) {
  * conta como uma magia conhecida a mais) e as de outro tipo que o feiticeiro
  * pode aprender por causa dela (`allowedSpellIds`).
  */
-export function getBloodlineSpellAccess(classChoices = {}, tier = "basic") {
+export function getBloodlineSpellAccess(
+  classChoices: ClassChoicesById = {},
+  tier: BloodlineTier = "basic",
+): { fixedSpellIds: string[]; allowedSpellIds: string[] } {
   const arcanist = classChoices.arcanist || {};
   const choices = arcanist.bloodlineChoices || {};
   const fixedSpellIds = choices.spellId ? [choices.spellId] : [];
@@ -53,7 +62,10 @@ export function getBloodlineSpellAccess(classChoices = {}, tier = "basic") {
 }
 
 /** Poder concedido da linhagem abençoada (a partir do 2º nível de arcanista). */
-export function getBloodlineGrantedPowerIds(classChoices = {}, classLevel = 1) {
+export function getBloodlineGrantedPowerIds(
+  classChoices: ClassChoicesById = {},
+  classLevel = 1,
+) {
   const arcanist = classChoices.arcanist || {};
   const powerId = arcanist.bloodlineChoices?.powerId;
 
@@ -62,14 +74,26 @@ export function getBloodlineGrantedPowerIds(classChoices = {}, classLevel = 1) {
     : [];
 }
 
+type SorcererBloodlineInput = {
+  bloodlineId?: string;
+  tier?: BloodlineTier;
+  classLevel?: number;
+  characterChoices?: BloodlineChoices & {
+    hasImprovedHeritage?: boolean;
+    wisdom?: number;
+    tormentaPowerCount?: number;
+  };
+  knownSpellIds?: string[];
+};
+
 export function resolveSorcererBloodline({
   bloodlineId,
   tier = "basic",
   classLevel = 1,
   characterChoices = {},
   knownSpellIds = [],
-}) {
-  const bloodline = sorcererBloodlines[bloodlineId];
+}: SorcererBloodlineInput) {
+  const bloodline = sorcererBloodlines[bloodlineId as string];
 
   if (!bloodline) {
     return {
@@ -81,7 +105,7 @@ export function resolveSorcererBloodline({
     return { valid: false, errors: ["Patamar de linhagem inválido."] };
   }
 
-  const errors = [];
+  const errors: string[] = [];
   const selected = { bloodlineId, tier };
 
   if (tier === "improved" && classLevel < 6) {
@@ -96,7 +120,7 @@ export function resolveSorcererBloodline({
 
   if (
     bloodlineId === "draconic" &&
-    !bloodline.damageTypes.includes(characterChoices.damageType)
+    !bloodline.damageTypes!.includes(characterChoices.damageType as string)
   ) {
     errors.push("Escolha um tipo de dano válido para a linhagem dracônica.");
   }
@@ -117,8 +141,8 @@ export function resolveSorcererBloodline({
   }
 
   if (bloodlineId === "blessed") {
-    const deity = deities[characterChoices.deityId];
-    const divineSpell = (id, circle) =>
+    const deity = deities[characterChoices.deityId as string];
+    const divineSpell = (id: string | undefined, circle: number) =>
       spells.some(
         (spell) =>
           spell.id === id && spell.type === "divine" && spell.circle === circle,
@@ -133,7 +157,7 @@ export function resolveSorcererBloodline({
     if (classLevel >= 2) {
       const grantedPowers = deity?.grantedPowers || [];
 
-      if (!grantedPowers.includes(characterChoices.powerId)) {
+      if (!grantedPowers.includes(characterChoices.powerId as string)) {
         errors.push(
           "Escolha um poder concedido do deus da linhagem abençoada (com aprovação do mestre).",
         );

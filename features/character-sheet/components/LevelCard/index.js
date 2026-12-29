@@ -3,15 +3,15 @@
 import { useId, useState } from "react";
 
 import Button from "@/components/Button";
-import { buildLevelModel } from "@/features/character-sheet/lib/level-model.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
+import { buildLevelModel } from "@/features/character-sheet/lib/level-model.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ArcanistLevelChoices from "@/features/character-sheet/components/ArcanistLevelChoices";
 import ClassLevelChoices from "@/features/character-sheet/components/ClassLevelChoices";
 import LevelFeatures from "@/features/character-sheet/components/LevelFeatures";
 import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFields";
-import { classOptions } from "@/features/character-sheet/lib/progression-options.js";
+import { classOptions } from "@/features/character-sheet/lib/progression-options.ts";
 import styles from "./index.module.css";
 
 function LevelCard({ progress, entry, index, defaultOpen = false }) {

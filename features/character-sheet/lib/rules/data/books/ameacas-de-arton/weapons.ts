@@ -1,15 +1,16 @@
-import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type { Weapon } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import { SOURCE_THREATS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Novas armas (Tabela 3-1, p. 394 do livro). Armas híbridas (pistola-punhal e
 // lança de fogo) usam o modo corpo a corpo como base; o modo de arma de fogo
 // está descrito em `description`.
-const threatsWeapon = (weapon) => ({
+const threatsWeapon = (weapon: Omit<Weapon, "source">): Weapon => ({
   source: SOURCE_THREATS_OF_ARTON,
   sourcePage: 394,
   ...weapon,
 });
 
-export const threatsOfArtonWeapons = Object.freeze([
+export const threatsOfArtonWeapons: readonly Weapon[] = Object.freeze([
   threatsWeapon({
     id: "cudgel",
     name: "Porrete",

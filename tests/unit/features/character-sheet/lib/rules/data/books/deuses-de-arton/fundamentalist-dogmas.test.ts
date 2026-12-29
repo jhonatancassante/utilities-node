@@ -1,9 +1,9 @@
 import {
   getFundamentalistDogma,
   getFundamentalistDogmaKinds,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.ts";
 
-describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.js", () => {
+describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamentalist-dogmas.ts", () => {
   describe(".getFundamentalistDogmaKinds()", () => {
     test("Com divindade sem dogma de druida e com divindade inexistente", () => {
       expect(getFundamentalistDogmaKinds("azgher")).toEqual([
@@ -16,7 +16,7 @@ describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/fundamen
 
   describe(".getFundamentalistDogma()", () => {
     test("Paladino herda o dogma do sacerdote quando o livro manda", () => {
-      const dogma = (deityId, kind) =>
+      const dogma = (deityId: string, kind: string) =>
         getFundamentalistDogma({ deityId, kind });
       const priest = dogma("azgher", "priest");
 

@@ -1,9 +1,9 @@
 import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
-import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.js";
-import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { describeArmor } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
+import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
+import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.ts";
+import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import { describeArmor } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 
 import { InventoryGrid } from "@/features/character-sheet/components/InventorySection";
 

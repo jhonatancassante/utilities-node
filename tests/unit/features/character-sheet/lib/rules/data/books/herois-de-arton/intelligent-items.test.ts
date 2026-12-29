@@ -5,9 +5,9 @@ import {
   intelligentItemCapabilities,
   intelligentItemMajorPowers,
   intelligentItemMinorPowers,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/intelligent-items.js";
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/intelligent-items.ts";
 
-describe("features/character-sheet/lib/rules/data/books/herois-de-arton/intelligent-items.js", () => {
+describe("features/character-sheet/lib/rules/data/books/herois-de-arton/intelligent-items.ts", () => {
   describe(".findIntelligentItemPower()", () => {
     test("Com todos os resultados do d% em cada tabela", () => {
       const rolls = Array.from({ length: 100 }, (_, index) => index + 1);

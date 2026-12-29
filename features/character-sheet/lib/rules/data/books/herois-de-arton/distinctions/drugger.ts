@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Drogadora (Heróis de Arton, pp. 154–156). Texto parafraseado.
-export const drugger = {
+export const drugger: DistinctionSource = {
   id: "drugger",
   name: "Drogadora",
   sourcePage: 154,

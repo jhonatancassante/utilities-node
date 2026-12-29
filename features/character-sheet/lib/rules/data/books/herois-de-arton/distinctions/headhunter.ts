@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Caçador de Cabeças (Heróis de Arton, pp. 124–126). Texto parafraseado.
-export const headhunter = {
+export const headhunter: DistinctionSource = {
   id: "headhunter",
   name: "Caçador de Cabeças",
   sourcePage: 124,

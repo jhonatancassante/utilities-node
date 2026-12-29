@@ -1,9 +1,16 @@
-import { entry } from "./helper.js";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import { entry } from "./helper.ts";
 
 const GROUP_NOTE =
   " Poder de grupo: só funciona se outro personagem jogador da cena também tiver escolhido este poder (o motor não confere isso).";
 
-const group = (id, name, requirements, description, sourcePage) =>
+const group = (
+  id: string,
+  name: string,
+  requirements: Requirement,
+  description: string,
+  sourcePage: number,
+) =>
   entry(
     id,
     name,

@@ -1,5 +1,7 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { DIVINE_NATURES } from "./minor-deities.js";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { Power } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { DIVINE_NATURES } from "./minor-deities.ts";
 
 // Jogando como um Deus Menor (cap. 3, pp. 233–237). Texto parafraseado.
 //
@@ -9,22 +11,56 @@ import { DIVINE_NATURES } from "./minor-deities.js";
 // ele pode ter (duas vezes o status).
 export const DIVINE_STATUS_RANGE = Object.freeze({ minimum: 1, maximum: 5 });
 export const PLAYER_DIVINE_NATURE = "ascended-mortal";
-export const maxDivineGifts = (status) => Math.max(0, status) * 2;
+export const maxDivineGifts = (status: number) => Math.max(0, status) * 2;
 
-export const divineStatusDescriptions = Object.freeze({
-  1: "Pouco mais que um santo ou herói local; culto restrito a aldeias, famílias ou tribos.",
-  2: "Poder pessoal considerável: feitos que chegam a fiéis fora de sua região e, muitas vezes, uma modesta organização.",
-  3: "Nome entoado por reinos inteiros ou conhecido em terras distantes, com muitos fiéis e organização local ou regional.",
-  4: "Representa grandes povos, ideias poderosas ou aspectos culturais importantes de nações inteiras.",
-  5: "Os mais soberanos e influentes deuses menores, únicos capazes de ascender como divindades maiores quando o Panteão está incompleto.",
-});
+export const divineStatusDescriptions: Readonly<Record<number, string>> =
+  Object.freeze({
+    1: "Pouco mais que um santo ou herói local; culto restrito a aldeias, famílias ou tribos.",
+    2: "Poder pessoal considerável: feitos que chegam a fiéis fora de sua região e, muitas vezes, uma modesta organização.",
+    3: "Nome entoado por reinos inteiros ou conhecido em terras distantes, com muitos fiéis e organização local ou regional.",
+    4: "Representa grandes povos, ideias poderosas ou aspectos culturais importantes de nações inteiras.",
+    5: "Os mais soberanos e influentes deuses menores, únicos capazes de ascender como divindades maiores quando o Panteão está incompleto.",
+  });
 
 // [id, nome, requisitos, descrição, extras]
 // extras: { repeatable, effects, option }
 // `effects`: defense (fixo), savingThrows (fixo em Fort/Ref/Von), skillBonus
 // (fixo em uma perícia escolhida), manaPerStatus, hitPointsPerStatus,
 // insightPerStatus. `option`: { key, label, kind } (attribute, skill, skills, spell).
-const entries = [
+export type DivineGiftEffects = {
+  defense?: number;
+  savingThrows?: number;
+  attributeBonus?: number;
+  skillBonus?: number;
+  manaPerStatus?: number;
+  hitPointsPerStatus?: number;
+  insightPerStatus?: number;
+};
+
+type DivineGiftOption = {
+  key: string;
+  label: string;
+  kind: "attribute" | "skill" | "skills" | "spell";
+};
+
+export type DivineGift = Power & {
+  requirements: Requirement;
+  repeatable: boolean;
+  option: DivineGiftOption | null;
+  effects: DivineGiftEffects;
+};
+
+const entries: [
+  id: string,
+  name: string,
+  requirements: Requirement,
+  description: string,
+  extras?: {
+    repeatable?: boolean;
+    effects?: DivineGiftEffects;
+    option?: DivineGiftOption;
+  },
+][] = [
   [
     "dadiva-ampliar-conhecimento",
     "Ampliar Conhecimento",
@@ -148,7 +184,7 @@ const entries = [
   ],
 ];
 
-export const divineGifts = Object.freeze(
+export const divineGifts: Readonly<Record<string, DivineGift>> = Object.freeze(
   Object.fromEntries(
     entries.map(([id, name, requirements, description, extras = {}]) => [
       id,
@@ -241,7 +277,7 @@ export const divineChallenges = Object.freeze([
   },
 ]);
 
-export function getDivineChallenge(roll, status) {
+export function getDivineChallenge(roll: number, status: number) {
   const total = roll + status;
   return divineChallenges.find(
     ({ minimum, maximum }) => total >= minimum && total <= maximum,

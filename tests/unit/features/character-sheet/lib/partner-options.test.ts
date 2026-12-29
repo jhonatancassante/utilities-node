@@ -1,8 +1,8 @@
-import { getAddablePartners } from "@/features/character-sheet/lib/partner-options.js";
+import { getAddablePartners } from "@/features/character-sheet/lib/partner-options.ts";
 
-describe("features/character-sheet/lib/partner-options.js", () => {
+describe("features/character-sheet/lib/partner-options.ts", () => {
   describe(".getAddablePartners()", () => {
-    const list = (options) =>
+    const list = (options: Partial<Parameters<typeof getAddablePartners>[0]>) =>
       getAddablePartners({
         isMount: false,
         enabledSources: ["livro-base", "ameacas-de-arton"],

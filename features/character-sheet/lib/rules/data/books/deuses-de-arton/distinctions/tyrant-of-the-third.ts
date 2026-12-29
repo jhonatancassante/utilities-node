@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Tirano do Terceiro (pp. 139–141). Texto parafraseado.
-export const tyrantOfTheThird = {
+export const tyrantOfTheThird: DistinctionSource = {
   id: "tyrant-of-the-third",
   name: "Tirano do Terceiro",
   sourcePage: 139,

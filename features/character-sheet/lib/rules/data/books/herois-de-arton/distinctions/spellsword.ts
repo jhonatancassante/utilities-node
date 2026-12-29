@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Guerreiro Mágico (Heróis de Arton, pp. 169–171). Texto parafraseado.
-export const spellsword = {
+export const spellsword: DistinctionSource = {
   id: "spellsword",
   name: "Guerreiro Mágico",
   sourcePage: 169,

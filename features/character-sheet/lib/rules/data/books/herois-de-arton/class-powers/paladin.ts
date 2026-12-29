@@ -1,4 +1,4 @@
-import { power } from "./helper.js";
+import { power } from "./helper.ts";
 
 // Novos poderes de paladino (Heróis de Arton, pp. 76–77).
 export const heroesPaladinPowers = [

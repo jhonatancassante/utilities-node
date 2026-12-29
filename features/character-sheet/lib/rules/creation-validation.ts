@@ -1,16 +1,29 @@
-import { collectTrainerBuild } from "./trainer.js";
-import { validateImageUrl } from "./character-image.js";
+import type {
+  CharacterDraft,
+  DraftEquipment,
+  OriginSelections,
+  RolledAttribute,
+} from "./creation-draft.ts";
+import type { EquipmentLoad } from "./equipment.ts";
+import type { ClassChoicesById } from "./progression.ts";
+import type {
+  AttributeId,
+  AttributeModifiers,
+  Attributes,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import { collectTrainerBuild } from "./trainer.ts";
+import { validateImageUrl } from "./character-image.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
   FREE_ATTRIBUTE_MAX,
   FREE_ATTRIBUTE_MIN,
-} from "./constants.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.js";
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
-import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.js";
-import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.js";
+} from "./constants.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
+import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
 import {
   BROAD_DEVOTION_CLASS_IDS,
   getBroadDevotion,
@@ -18,12 +31,12 @@ import {
   getMinorDeityMana,
   getRequiredGrantedPowerCount,
   validateDevotionExtras,
-} from "./devotion.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.js";
+} from "./devotion.ts";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { tormentaPowers } from "@/features/character-sheet/lib/rules/data/tormenta-powers.ts";
 import {
   applyRaceModifiers,
   calculateMulticlassStats,
@@ -40,14 +53,14 @@ import {
   validateKhalmyrAttributes,
   validatePointBuy,
   validateRolledAttributes,
-} from "./index.js";
+} from "./index.ts";
 import {
   evaluateRequirements,
   getRaceBonusSkillCount,
   raceAllowsOrigin,
-} from "./choices.js";
-import { createIssues } from "./issues.js";
-import { getSuraggelHeritageEffects } from "./suraggel-heritage.js";
+} from "./choices.ts";
+import { createIssues } from "./issues.ts";
+import { getSuraggelHeritageEffects } from "./suraggel-heritage.ts";
 import {
   applyOriginAttributeBonus,
   getOriginDynamicBonuses,
@@ -57,19 +70,19 @@ import {
   getOriginEffects,
   mergeOriginEffects,
   validateOriginChoices,
-} from "./origin-effects.js";
+} from "./origin-effects.ts";
 import {
   collectProficiencies,
   withCommonProficiencies,
-} from "./proficiency.js";
+} from "./proficiency.ts";
 import {
   collectOwnedRacePowers,
   getArmorWornItemAdjustment,
   getRacePowerEffects,
   getSpellcastingKeyAttribute,
   validateRacePowerOptions,
-} from "./race-powers.js";
-import { normalizeCraftSpecialization, toCraftList } from "./craft.js";
+} from "./race-powers.ts";
+import { normalizeCraftSpecialization, toCraftList } from "./craft.ts";
 import {
   ageAllowsOrigin,
   applyAgeAttributeModifiers,
@@ -77,14 +90,33 @@ import {
   getAgeOriginBenefitCount,
   isAgeSmaller,
   validateAge,
-} from "./age.js";
+} from "./age.ts";
 
 export { normalizeCraftSpecialization };
 
-export function validateCharacterCreation(draft) {
+export type CreationValidation = ReturnType<typeof validateCharacterCreation>;
+
+// Só a raça e a classe são obrigatórias: campo ausente vale como não escolhido.
+export type CreationDraftInput = Partial<
+  Omit<
+    CharacterDraft,
+    | "rolledAttributeResults"
+    | "rolledAttributeAssignments"
+    | "attributeRolls"
+    | "equipment"
+  >
+> &
+  Pick<CharacterDraft, "raceId" | "classId"> & {
+    rolledAttributeResults?: Pick<RolledAttribute, "id" | "roll">[];
+    rolledAttributeAssignments?: Partial<Record<AttributeId, string>>;
+    attributeRolls?: AttributeModifiers;
+    equipment?: Partial<DraftEquipment>;
+  };
+
+export function validateCharacterCreation(draft: CreationDraftInput) {
   const { issues, report, getErrors } = createIssues();
   // Criança não recebe origem (idades variadas); raças como o golem também não.
-  const allowsOrigin = (raceId) =>
+  const allowsOrigin = (raceId: string) =>
     raceAllowsOrigin(raceId) && ageAllowsOrigin(draft.ageBracket);
   const raceSelectionsForStats = isAgeSmaller(draft.ageBracket)
     ? { ...draft.raceSelections, ageSmaller: true }
@@ -123,18 +155,19 @@ export function validateCharacterCreation(draft) {
     report("origin", "Escolha uma origem válida.");
   }
 
-  let pointBuy = null;
-  let baseAttributes = draft.baseAttributes || {};
+  let pointBuy: ReturnType<typeof validatePointBuy> | null = null;
+  let baseAttributes: AttributeModifiers = draft.baseAttributes || {};
   let attributeSelectionValid = false;
 
   if ((draft.attributeMethod || "point-buy") === "roll") {
     const hasGeneratedResults = Array.isArray(draft.rolledAttributeResults);
     const hasResults = hasGeneratedResults
-      ? draft.rolledAttributeResults.length > 0
+      ? draft.rolledAttributeResults!.length > 0
       : true;
 
     if (hasResults) {
-      const assignments = draft.rolledAttributeAssignments || {};
+      const assignments: Partial<Record<AttributeId, string>> =
+        draft.rolledAttributeAssignments || {};
       const resultById = new Map(
         (draft.rolledAttributeResults || []).map((result) => [
           result.id,
@@ -145,7 +178,7 @@ export function validateCharacterCreation(draft) {
         (attribute) => assignments[attribute],
       );
       const selectedResults = ATTRIBUTE_IDS.map((attribute) =>
-        resultById.get(assignments[attribute]),
+        resultById.get(assignments[attribute]!),
       );
       const allAssigned = selectedResults.every(Boolean);
       const uniqueAssignments = new Set(assignedIds.filter(Boolean)).size;
@@ -164,22 +197,22 @@ export function validateCharacterCreation(draft) {
           "Cada resultado rolado deve ser atribuído a um único atributo.",
         );
       } else {
-        const convertedAttributes = {};
+        const convertedAttributes: AttributeModifiers = {};
 
         for (const attribute of ATTRIBUTE_IDS) {
           try {
             const result = hasGeneratedResults
-              ? resultById.get(assignments[attribute])
+              ? resultById.get(assignments[attribute]!)
               : null;
             const roll = hasGeneratedResults
               ? result?.roll
               : Number(draft.attributeRolls?.[attribute]);
 
-            convertedAttributes[attribute] = convertRollToAttribute(roll);
+            convertedAttributes[attribute] = convertRollToAttribute(roll!);
           } catch (error) {
             report(
               "attributes",
-              `${ATTRIBUTE_LABELS[attribute]}: ${error.message}`,
+              `${ATTRIBUTE_LABELS[attribute]}: ${(error as Error).message}`,
             );
           }
         }
@@ -202,8 +235,8 @@ export function validateCharacterCreation(draft) {
       const value = baseAttributes[attribute];
       return (
         !Number.isInteger(value) ||
-        value < FREE_ATTRIBUTE_MIN ||
-        value > FREE_ATTRIBUTE_MAX
+        value! < FREE_ATTRIBUTE_MIN ||
+        value! > FREE_ATTRIBUTE_MAX
       );
     });
 
@@ -225,31 +258,39 @@ export function validateCharacterCreation(draft) {
     attributeSelectionValid = pointBuy.valid;
   }
 
-  let attributes = null;
+  let attributes: Attributes | null = null;
   if (race && attributeSelectionValid) {
     try {
-      attributes = applyRaceModifiers(baseAttributes, draft.raceId, {
-        ...draft.raceSelections,
-        flexibleAttributes: draft.flexibleAttributes || [],
-        openRaces: Boolean(draft.openRaces),
-        openAttributes: draft.openRaceAttributes || [],
-      });
+      // `attributeSelectionValid` garante os seis atributos.
+      attributes = applyRaceModifiers(
+        baseAttributes as Attributes,
+        draft.raceId,
+        {
+          ...draft.raceSelections,
+          flexibleAttributes: draft.flexibleAttributes || [],
+          openRaces: Boolean(draft.openRaces),
+          openAttributes: draft.openRaceAttributes || [],
+        },
+      );
 
       if (origin && allowsOrigin(draft.raceId)) {
         attributes = applyOriginAttributeBonus(
           attributes,
-          draft.originId,
+          draft.originId!,
           draft.originSpecialSelections,
         );
       }
 
       attributes = applyAgeAttributeModifiers(attributes, draft.ageBracket);
     } catch (error) {
-      report("raceAttributes", error.message);
+      report("raceAttributes", (error as Error).message);
     }
   }
 
-  let raceChoiceResult = { valid: true, errors: [] };
+  let raceChoiceResult: { valid: boolean; errors: string[] } = {
+    valid: true,
+    errors: [],
+  };
   if (race) {
     raceChoiceResult = resolveRaceChoices({
       raceId: draft.raceId,
@@ -278,9 +319,10 @@ export function validateCharacterCreation(draft) {
   }
 
   const racialSkills = draft.racialSkills || [];
+  // Sem `id`, `resolveRaceChoices` já acusou a memória incompleta.
   const raceMemorySkill =
     draft.raceSelections?.posthumousMemory?.type === "trained-skill"
-      ? [draft.raceSelections.posthumousMemory.id]
+      ? [draft.raceSelections.posthumousMemory.id!]
       : [];
   const raceFixedSkills = race?.traits?.fixedTrainedSkills || [];
   const raceGrantedSkills = [
@@ -324,7 +366,10 @@ export function validateCharacterCreation(draft) {
     );
   }
 
-  let classSkillResult = { valid: true, issues: [], selected: [] };
+  let classSkillResult: Pick<
+    ReturnType<typeof resolveClassSkillSelection>,
+    "valid" | "issues" | "selected"
+  > = { valid: true, issues: [], selected: [] };
   if (characterClass && attributes) {
     classSkillResult = resolveClassSkillSelection({
       classId: draft.classId,
@@ -336,7 +381,15 @@ export function validateCharacterCreation(draft) {
     issues.push(...classSkillResult.issues);
   }
 
-  let originResult = { valid: true, errors: [], selected: null };
+  let originResult: {
+    valid: boolean;
+    errors: string[];
+    selected?: {
+      skills: string[];
+      powers: string[];
+      specialSelections: OriginSelections;
+    } | null;
+  } = { valid: true, errors: [], selected: null };
   if (origin && allowsOrigin(draft.raceId)) {
     const specialSelections = { ...(draft.originSpecialSelections || {}) };
     const selectedPowers =
@@ -352,7 +405,7 @@ export function validateCharacterCreation(draft) {
     }
 
     originResult = resolveOriginBenefits({
-      originId: draft.originId,
+      originId: draft.originId!,
       selectedSkills: draft.originSkills || [],
       selectedPowers,
       specialSelections,
@@ -372,7 +425,7 @@ export function validateCharacterCreation(draft) {
   ) {
     report(
       "deity",
-      `${classes[draft.classId].name} não pode ter devoção a divindades nem a formas de culto.`,
+      `${classes[draft.classId]!.name} não pode ter devoção a divindades nem a formas de culto.`,
     );
   }
   if (devotionClassId === "paladin" && !draft.deityId && !draft.worshipGood) {
@@ -402,7 +455,7 @@ export function validateCharacterCreation(draft) {
   }
   if (
     draft.worshipPantheon &&
-    !BROAD_DEVOTION_CLASS_IDS.pantheon.includes(devotionClassId)
+    !BROAD_DEVOTION_CLASS_IDS.pantheon.includes(devotionClassId as string)
   ) {
     report(
       "deity",
@@ -411,7 +464,7 @@ export function validateCharacterCreation(draft) {
   }
   if (
     draft.worshipPantheon &&
-    !["positive", "negative"].includes(draft.pantheonEnergy)
+    !["positive", "negative"].includes(draft.pantheonEnergy!)
   ) {
     report(
       "pantheonEnergy",
@@ -430,7 +483,7 @@ export function validateCharacterCreation(draft) {
   report(
     draft.fundamentalist ? "fundamentalist" : "deity",
     ...validateDevotionExtras({
-      classIds: [devotionClassId].filter(Boolean),
+      classIds: [devotionClassId].filter(Boolean) as string[],
       deityId: draft.deityId,
       worshipPantheon: draft.worshipPantheon,
       worshipGood: draft.worshipGood,
@@ -485,9 +538,9 @@ export function validateCharacterCreation(draft) {
       ids: draft.intelligenceSkills || [],
     },
   ].flatMap(({ source, field, ids }) =>
-    ids.filter(Boolean).map((id) => ({ id, source, field })),
+    (ids.filter(Boolean) as string[]).map((id) => ({ id, source, field })),
   );
-  const skillSelectionsById = new Map();
+  const skillSelectionsById = new Map<string, typeof selectedSkillEntries>();
 
   for (const entry of selectedSkillEntries) {
     const current = skillSelectionsById.get(entry.id) || [];
@@ -498,7 +551,7 @@ export function validateCharacterCreation(draft) {
   for (const [skillId, entries] of skillSelectionsById) {
     if (skillId !== "craft" && entries.length > 1) {
       report(
-        entries.at(-1).field,
+        entries.at(-1)!.field,
         `Perícia(s) selecionada(s) mais de uma vez: ${skills[skillId]?.name || skillId}.`,
       );
     }
@@ -531,7 +584,7 @@ export function validateCharacterCreation(draft) {
       ],
     },
   ].flatMap(({ field, ids }) =>
-    ids.filter(Boolean).map((id) => ({ id, field })),
+    (ids.filter(Boolean) as string[]).map((id) => ({ id, field })),
   );
   const selectedPowerEntries = powerSelections.map(({ id }) => id);
 
@@ -544,7 +597,7 @@ export function validateCharacterCreation(draft) {
 
     if (entries.length > 1 && !power?.repeatable) {
       report(
-        entries.at(-1).field,
+        entries.at(-1)!.field,
         `Poder(es) selecionado(s) mais de uma vez: ${power?.name || powerId}.`,
       );
     }
@@ -578,7 +631,7 @@ export function validateCharacterCreation(draft) {
   if (origin?.regional && allowsOrigin(draft.raceId)) {
     report(
       "originBenefits",
-      ...validateOriginChoices(draft.originId, draft.originSpecialSelections, {
+      ...validateOriginChoices(draft.originId!, draft.originSpecialSelections, {
         classId: draft.classId,
         trainedElsewhere: selectedSkillEntries
           .filter(({ source }) => source !== "originSkills")
@@ -590,7 +643,7 @@ export function validateCharacterCreation(draft) {
           raceId: draft.raceId,
           raceChoices: draft.raceSelections,
           classLevels: { [draft.classId]: 1 },
-          classIds: [devotionClassId].filter(Boolean),
+          classIds: [devotionClassId].filter(Boolean) as string[],
           proficiencies: withCommonProficiencies(characterClass?.proficiencies),
         },
         isGeneralPowerEligible: (power) =>
@@ -611,7 +664,7 @@ export function validateCharacterCreation(draft) {
 
   const craftSelections = skillSelectionsById.get("craft") || [];
   if (craftSelections.length > 0) {
-    const occurrenceBySource = new Map();
+    const occurrenceBySource = new Map<string, number>();
     const specializations = craftSelections.map(({ source }) => {
       const index = occurrenceBySource.get(source) || 0;
 
@@ -652,7 +705,7 @@ export function validateCharacterCreation(draft) {
         deityId: draft.deityId,
         raceId: draft.raceId,
         lineage: draft.raceSelections?.lineage,
-        classIds: [devotionClassId].filter(Boolean),
+        classIds: [devotionClassId].filter(Boolean) as string[],
         gender: draft.gender,
         specialDevoteeGroup: draft.specialDevoteeGroup,
         lenaClericHasGivenBirth: draft.lenaClericHasGivenBirth,
@@ -666,7 +719,7 @@ export function validateCharacterCreation(draft) {
       const requiredGrantedPowers = getRequiredGrantedPowerCount({
         deity,
         hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
-          devotionClassId,
+          devotionClassId as string,
         ),
         fundamentalist: draft.fundamentalist,
       });
@@ -718,7 +771,7 @@ export function validateCharacterCreation(draft) {
 
   if (draft.classId === "inventor") {
     const prototype = draft.classFeatureChoices?.prototype || {};
-    if (!["superior-item", "alchemical-items"].includes(prototype.type)) {
+    if (!["superior-item", "alchemical-items"].includes(prototype.type!)) {
       report("prototypeType", "Escolha o tipo de Protótipo do Inventor.");
     } else if (
       prototype.type === "superior-item" &&
@@ -756,10 +809,10 @@ export function validateCharacterCreation(draft) {
     }
   }
 
-  let derivedStats = null;
-  let equipmentLoad = null;
-  let skillScores = {};
-  let skillAttributes = {};
+  let derivedStats: ReturnType<typeof calculateMulticlassStats> | null = null;
+  let equipmentLoad: EquipmentLoad | null = null;
+  let skillScores: Record<string, number | null> = {};
+  let skillAttributes: Record<string, AttributeId> = {};
   if (characterClass && race && attributes) {
     try {
       const originTrainedSkills = [
@@ -796,7 +849,9 @@ export function validateCharacterCreation(draft) {
 
       const keyAttribute = getSpellcastingKeyAttribute(
         { [draft.classId]: 1 },
-        draft.classChoices || {},
+        // As escolhas daqui são só da classe da criação, sem a chave da classe:
+        // a função não acha o caminho mágico e cai em Carisma.
+        (draft.classChoices || {}) as unknown as ClassChoicesById,
       );
 
       const proficiencies = collectProficiencies({
@@ -816,7 +871,7 @@ export function validateCharacterCreation(draft) {
         attributes,
         equipment: draft.equipment,
         generalPowerIds: selectedPowerEntries,
-        classIds: [devotionClassId].filter(Boolean),
+        classIds: [devotionClassId].filter(Boolean) as string[],
         hasDeity: Boolean(draft.deityId),
         deityId: draft.deityId || null,
         loadAttribute: raceEffects.loadAttribute || "strength",
@@ -835,7 +890,8 @@ export function validateCharacterCreation(draft) {
       for (const [attributeId, amount] of Object.entries(
         equipmentLoad.itemAttributeBonuses,
       )) {
-        attributes[attributeId] = (attributes[attributeId] || 0) + amount;
+        attributes[attributeId as AttributeId] =
+          (attributes[attributeId as AttributeId] || 0) + amount;
       }
       const originDynamic = getOriginDynamicBonuses(originEffects, {
         attributes,
@@ -869,7 +925,9 @@ export function validateCharacterCreation(draft) {
           getMinorDeityMana(
             deity,
             1,
-            ["paladin", "cleric", "druid", "friar"].includes(devotionClassId),
+            ["paladin", "cleric", "druid", "friar"].includes(
+              devotionClassId as string,
+            ),
           ),
         otherDefense:
           raceEffects.defenseBonus +
@@ -899,16 +957,16 @@ export function validateCharacterCreation(draft) {
         if (options?.skillId && !trainedSkills.has(options.skillId)) {
           report(
             "raceChoices",
-            `Escolha uma perícia em que o personagem seja treinado para ${racePowers[id].name}.`,
+            `Escolha uma perícia em que o personagem seja treinado para ${racePowers[id]!.name}.`,
           );
         }
 
         if (options?.powerRef) {
           const borrowedError = validateRacePowerOptions(
-            racePowers[id],
+            racePowers[id]!,
             options,
             {
-              classIds: [devotionClassId].filter(Boolean),
+              classIds: [devotionClassId].filter(Boolean) as string[],
               characterLevel: 1,
               character: {
                 attributes,
@@ -967,7 +1025,7 @@ export function validateCharacterCreation(draft) {
         }
       }
 
-      const skillAttributeOverrides = {
+      const skillAttributeOverrides: Record<string, AttributeId> = {
         ...raceEffects.originSkillAttributes,
         ...(selectedPowerEntries.includes("acrobatico")
           ? { athletics: "dexterity" }
@@ -992,25 +1050,25 @@ export function validateCharacterCreation(draft) {
           const trained = trainedSkills.has(skillId);
           return [
             skillId,
-            skills[skillId].trainedOnly &&
+            skills[skillId]!.trainedOnly &&
             !trained &&
             !raceEffects.untrainedSkills.includes(skillId)
               ? null
               : calculateSkillBonus({
                   skillId,
-                  attributes,
+                  attributes: attributes!,
                   level: 1,
                   trained,
                   canUseUntrained:
                     raceEffects.untrainedSkills.includes(skillId),
-                  armorPenalty: equipmentLoad.armorPenalty,
+                  armorPenalty: equipmentLoad!.armorPenalty,
                   nonProficiencyPenalty:
-                    equipmentLoad.nonProficientArmorPenalty,
-                  wearingArmor: equipmentLoad.wearingArmor,
+                    equipmentLoad!.nonProficientArmorPenalty,
+                  wearingArmor: equipmentLoad!.wearingArmor,
                   otherBonus:
-                    (equipmentLoad.armorSavingThrowBonuses?.[skillId] || 0) +
-                    (equipmentLoad.itemSkillBonuses?.[skillId] || 0) +
-                    (equipmentLoad.skillPenalties?.[skillId] || 0) +
+                    (equipmentLoad!.armorSavingThrowBonuses?.[skillId] || 0) +
+                    (equipmentLoad!.itemSkillBonuses?.[skillId] || 0) +
+                    (equipmentLoad!.skillPenalties?.[skillId] || 0) +
                     (raceEffects.skillBonuses[skillId] || 0) +
                     (draft.raceId === "lefou" &&
                     (draft.deformitySkills || []).includes(skillId)
@@ -1043,7 +1101,7 @@ export function validateCharacterCreation(draft) {
       if (draft.classId === "arcanist" && !draft.classChoices?.magicPath) {
         report("classPath", "Escolha um caminho de arcanista válido.");
       } else {
-        report(null, error.message);
+        report(null, (error as Error).message);
       }
     }
   }
@@ -1060,7 +1118,7 @@ export function validateCharacterCreation(draft) {
           specialization: normalizeCraftSpecialization(
             selectedSkillSpecialization,
           ),
-          bonus: skillBonusChoice.bonus,
+          bonus: skillBonusChoice!.bonus,
         }
       : null;
 

@@ -1,4 +1,8 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type {
+  EquipmentItem,
+  ItemEffects,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Itens litúrgicos (pp. 55–58): itens mágicos ligados a uma divindade. Só
 // aparecem com benefício pleno para devotos; não são identificados com
@@ -11,7 +15,18 @@ import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/
 // `benefitWhenCarried` vale só por estar em posse. O que depende de ação,
 // terreno ou melhoria da arma fica apenas no texto.
 // [id, nome, deus, tipo, classe, preço, espaços, página, efeitos, texto]
-const rows = [
+const rows: [
+  id: string,
+  name: string,
+  deityId: string,
+  kind: string,
+  grade: string,
+  price: number,
+  spaces: number,
+  sourcePage: number,
+  mechanics: ItemEffects,
+  effect: string,
+][] = [
   [
     "living-hairshirt",
     "Cilício Vivo",
@@ -449,7 +464,7 @@ const rows = [
   ],
 ];
 
-export const liturgicalItems = Object.freeze(
+export const liturgicalItems: readonly EquipmentItem[] = Object.freeze(
   rows.map(
     ([
       id,

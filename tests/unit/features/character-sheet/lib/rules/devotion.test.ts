@@ -1,13 +1,13 @@
-import { deities } from "@/features/character-sheet/lib/rules/data/deities.js";
+import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
 import {
   getBroadDevotion,
   getBroadDevotionMana,
   getMinorDeityMana,
   getRequiredGrantedPowerCount,
   validateDevotionExtras,
-} from "@/features/character-sheet/lib/rules/devotion.js";
+} from "@/features/character-sheet/lib/rules/devotion.ts";
 
-describe("features/character-sheet/lib/rules/devotion.js", () => {
+describe("features/character-sheet/lib/rules/devotion.ts", () => {
   describe(".getBroadDevotion()", () => {
     test("Com cada forma de culto e sem nenhuma", () => {
       expect(getBroadDevotion({ worshipPantheon: true })).toBe("pantheon");
@@ -78,7 +78,7 @@ describe("features/character-sheet/lib/rules/devotion.js", () => {
     });
 
     test("Fundamentalista do Panteão exige poder extra de combate ou destino", () => {
-      const validate = (fundamentalistPowerId) =>
+      const validate = (fundamentalistPowerId: string) =>
         validateDevotionExtras({
           classIds: ["cleric"],
           worshipPantheon: true,
@@ -120,7 +120,7 @@ describe("features/character-sheet/lib/rules/devotion.js", () => {
     });
 
     test("Fundamentalista escolhe o dogma só quando a classe não o define", () => {
-      const validate = (classId, fundamentalistDogmaKind) =>
+      const validate = (classId: string, fundamentalistDogmaKind: string) =>
         validateDevotionExtras({
           classIds: [classId],
           deityId: "azgher",
@@ -156,8 +156,12 @@ describe("features/character-sheet/lib/rules/devotion.js", () => {
 
   describe(".getRequiredGrantedPowerCount()", () => {
     test("Com deus maior, classe de dois poderes e fundamentalista", () => {
-      const count = (options) =>
-        getRequiredGrantedPowerCount({ deity: deities.khalmyr, ...options });
+      const count = (
+        options: Omit<
+          Parameters<typeof getRequiredGrantedPowerCount>[0],
+          "deity"
+        >,
+      ) => getRequiredGrantedPowerCount({ deity: deities.khalmyr, ...options });
 
       expect(count({ hasTwoPowers: false })).toBe(1);
       expect(count({ hasTwoPowers: true })).toBe(2);

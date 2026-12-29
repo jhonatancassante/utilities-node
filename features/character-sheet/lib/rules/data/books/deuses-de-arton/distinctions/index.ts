@@ -1,34 +1,103 @@
-import { SOURCE_GODS_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
-import { heroesDistinctions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/distinctions/index.js";
-import { armoryMaster } from "./armory-master.js";
-import { dancerOfMarah } from "./dancer-of-marah.js";
-import { detectiveOfTannaToh } from "./detective-of-tanna-toh.js";
-import { exegeteOfAkzath } from "./exegete-of-akzath.js";
-import { henshinHero } from "./henshin-hero.js";
-import { hermeticTheurgist } from "./hermetic-theurgist.js";
-import { highPriest } from "./high-priest.js";
-import { improviserOfLena } from "./improviser-of-lena.js";
-import { inquisitorOfWynna } from "./inquisitor-of-wynna.js";
-import { jesterOfHyninn } from "./jester-of-hyninn.js";
-import { knightOfKhalmyr } from "./knight-of-khalmyr.js";
-import { knightOfLight } from "./knight-of-light.js";
-import { liturgicalForger } from "./liturgical-forger.js";
-import { luckyOfNimb } from "./lucky-of-nimb.js";
-import { monstrousCollector } from "./monstrous-collector.js";
-import { numeromancer } from "./numeromancer.js";
-import { peacemaker } from "./peacemaker.js";
-import { preacher } from "./preacher.js";
-import { realityGuardian } from "./reality-guardian.js";
-import { shadowOfTenebra } from "./shadow-of-tenebra.js";
-import { thaumaturgist } from "./thaumaturgist.js";
-import { tibarite } from "./tibarite.js";
-import { tyrantOfTheThird } from "./tyrant-of-the-third.js";
+import type { Requirement } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { Power } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
+import type { SkillBonuses } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import {
+  SOURCE_GODS_OF_ARTON,
+  type SourceId,
+} from "@/features/character-sheet/lib/rules/data/sources.ts";
+import { heroesDistinctions } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/distinctions/index.ts";
+import { armoryMaster } from "./armory-master.ts";
+import { dancerOfMarah } from "./dancer-of-marah.ts";
+import { detectiveOfTannaToh } from "./detective-of-tanna-toh.ts";
+import { exegeteOfAkzath } from "./exegete-of-akzath.ts";
+import { henshinHero } from "./henshin-hero.ts";
+import { hermeticTheurgist } from "./hermetic-theurgist.ts";
+import { highPriest } from "./high-priest.ts";
+import { improviserOfLena } from "./improviser-of-lena.ts";
+import { inquisitorOfWynna } from "./inquisitor-of-wynna.ts";
+import { jesterOfHyninn } from "./jester-of-hyninn.ts";
+import { knightOfKhalmyr } from "./knight-of-khalmyr.ts";
+import { knightOfLight } from "./knight-of-light.ts";
+import { liturgicalForger } from "./liturgical-forger.ts";
+import { luckyOfNimb } from "./lucky-of-nimb.ts";
+import { monstrousCollector } from "./monstrous-collector.ts";
+import { numeromancer } from "./numeromancer.ts";
+import { peacemaker } from "./peacemaker.ts";
+import { preacher } from "./preacher.ts";
+import { realityGuardian } from "./reality-guardian.ts";
+import { shadowOfTenebra } from "./shadow-of-tenebra.ts";
+import { thaumaturgist } from "./thaumaturgist.ts";
+import { tibarite } from "./tibarite.ts";
+import { tyrantOfTheThird } from "./tyrant-of-the-third.ts";
 
 // Distinções de Deuses de Arton (cap. 2, pp. 66–141). Só personagens de patamar
 // veterano em diante (nível 5+) podem escolher seus poderes.
 export const DISTINCTION_MINIMUM_LEVEL = 5;
 
-const sources = [
+export type DistinctionEffects = {
+  skillBonuses?: SkillBonuses;
+  // Atributo somado à perícia.
+  skillAttributeBonuses?: Record<string, AttributeId>;
+  // Por poder que o personagem tem da distinção.
+  perDistinctionPower?: { hitPoints?: number; mana?: number };
+};
+
+// Poder repetível que pede uma escolha diferente a cada vez.
+export type DistinctionOptionRule = {
+  kind: string;
+  key: string;
+  label: string;
+  maximum: number;
+  choices: [id: string, name: string][];
+};
+
+type DistinctionPowerRow = [
+  id: string,
+  name: string,
+  requirements: Requirement,
+  description: string,
+  extras?: {
+    repeatable?: boolean;
+    optionRule?: DistinctionOptionRule;
+    effects?: DistinctionEffects;
+    grantedSpells?: string[];
+  },
+];
+
+// Distinção como o arquivo dela a escreve: a fonte padrão é Deuses de Arton.
+export type DistinctionSource = {
+  id: string;
+  name: string;
+  source?: SourceId;
+  sourcePage: number;
+  summary: string;
+  admission: string;
+  mark: {
+    id: string;
+    name: string;
+    description: string;
+    effects?: DistinctionEffects;
+  };
+  powers: DistinctionPowerRow[];
+};
+
+export type Distinction = DistinctionSource & {
+  source: SourceId;
+  mark: { effects: DistinctionEffects };
+};
+
+export type DistinctionPower = Power & {
+  sourcePage: number;
+  distinctionId: string;
+  requirements: Requirement;
+  repeatable: boolean;
+  optionRule: DistinctionOptionRule | null;
+  effects: DistinctionEffects;
+  grantedSpells: string[];
+};
+
+const sources: DistinctionSource[] = [
   armoryMaster,
   dancerOfMarah,
   detectiveOfTannaToh,
@@ -55,7 +124,7 @@ const sources = [
   ...heroesDistinctions,
 ];
 
-export const distinctionList = Object.freeze(
+export const distinctionList: readonly Distinction[] = Object.freeze(
   sources
     .map((distinction) => ({
       ...distinction,
@@ -70,11 +139,15 @@ export const distinctionList = Object.freeze(
     ),
 );
 
-export const distinctions = Object.freeze(
-  Object.fromEntries(distinctionList.map((item) => [item.id, item])),
-);
+export const distinctions: Readonly<Record<string, Distinction>> =
+  Object.freeze(
+    Object.fromEntries(distinctionList.map((item) => [item.id, item])),
+  );
 
-function withDistinctionGate(distinctionId, requirements) {
+function withDistinctionGate(
+  distinctionId: string,
+  requirements: Requirement,
+): Requirement {
   return {
     all: [
       { distinction: distinctionId },
@@ -86,28 +159,29 @@ function withDistinctionGate(distinctionId, requirements) {
   };
 }
 
-export const distinctionPowers = Object.freeze(
-  Object.fromEntries(
-    distinctionList.flatMap((distinction) =>
-      distinction.powers.map(
-        ([id, name, requirements, description, extras = {}]) => [
-          id,
-          {
+export const distinctionPowers: Readonly<Record<string, DistinctionPower>> =
+  Object.freeze(
+    Object.fromEntries(
+      distinctionList.flatMap((distinction) =>
+        distinction.powers.map(
+          ([id, name, requirements, description, extras = {}]) => [
             id,
-            name,
-            source: distinction.source,
-            sourcePage: distinction.sourcePage,
-            category: "distinction",
-            distinctionId: distinction.id,
-            requirements: withDistinctionGate(distinction.id, requirements),
-            repeatable: Boolean(extras.repeatable),
-            optionRule: extras.optionRule || null,
-            effects: extras.effects || {},
-            grantedSpells: extras.grantedSpells || [],
-            description,
-          },
-        ],
+            {
+              id,
+              name,
+              source: distinction.source,
+              sourcePage: distinction.sourcePage,
+              category: "distinction",
+              distinctionId: distinction.id,
+              requirements: withDistinctionGate(distinction.id, requirements),
+              repeatable: Boolean(extras.repeatable),
+              optionRule: extras.optionRule || null,
+              effects: extras.effects || {},
+              grantedSpells: extras.grantedSpells || [],
+              description,
+            },
+          ],
+        ),
       ),
     ),
-  ),
-);
+  );

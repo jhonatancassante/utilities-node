@@ -1,9 +1,9 @@
 import {
   getDivineChallenge,
   maxDivineGifts,
-} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js";
+} from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
 
-describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.js", () => {
+describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts", () => {
   describe(".maxDivineGifts()", () => {
     test("Com o dobro do status divino, sem valor negativo", () => {
       expect([-1, 0, 1, 5].map(maxDivineGifts)).toEqual([0, 0, 2, 10]);
@@ -20,9 +20,9 @@ describe("features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-g
     });
 
     test("Com totais nos limites das faixas", () => {
-      expect(getDivineChallenge(4, 2).id).toBe("none");
-      expect(getDivineChallenge(5, 2).id).toBe("supplications");
-      expect(getDivineChallenge(9, 5).id).toBe("curse");
+      expect(getDivineChallenge(4, 2)!.id).toBe("none");
+      expect(getDivineChallenge(5, 2)!.id).toBe("supplications");
+      expect(getDivineChallenge(9, 5)!.id).toBe("curse");
     });
   });
 });

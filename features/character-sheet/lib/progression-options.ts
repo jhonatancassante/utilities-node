@@ -1,26 +1,30 @@
-import { SPELL_SCHOOLS } from "@/features/character-sheet/lib/rules/constants.js";
+import { SPELL_SCHOOLS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   arcanistFamiliarOptions,
   barbarianTotems,
   druidAnimalCompanionTypes,
   druidWildShapeForms,
-} from "@/features/character-sheet/lib/rules/data/class-powers/index.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { trainerMascots } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
+} from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { trainerMascots } from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
+// Uma variante sempre tem a classe de que parte.
 export const classOptions = Object.values(classes)
   .map((characterClass) =>
     characterClass.variant
       ? {
           ...characterClass,
-          name: `${characterClass.name} (variante de ${classes[characterClass.baseClassId].name})`,
+          name: `${characterClass.name} (variante de ${classes[characterClass.baseClassId!]!.name})`,
         }
       : characterClass,
   )
   .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
-export const hunterTerrainOptions = [
+// Opções como pares [valor, rótulo].
+type OptionPair = [id: string, label: string];
+
+export const hunterTerrainOptions: OptionPair[] = [
   ["aquatic", "Aquático"],
   ["arctic", "Ártico"],
   ["hill", "Colina"],
@@ -37,7 +41,10 @@ export const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
 export const spellSchoolOptions = Object.entries(SPELL_SCHOOLS);
-export const extraPowerOptions = {
+export const extraPowerOptions: Record<
+  string,
+  { key: string; label: string; options: OptionPair[] }
+> = {
   "foco-em-magia": {
     key: "schoolId",
     label: "Escola de magia escolhida",

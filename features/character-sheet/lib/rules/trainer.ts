@@ -1,3 +1,9 @@
+import type { TrainerCompanionChoice } from "./creation-draft.ts";
+import type {
+  AttributeId,
+  Attributes,
+} from "@/features/character-sheet/lib/rules/data/attributes.ts";
+import type { ProgressionLevel } from "./progression.ts";
 import {
   TRAINER_CLASS_ID,
   TRAINER_TRICK_LEVELS,
@@ -13,9 +19,10 @@ import {
   trainerMovementModes,
   trainerNaturalWeaponTypes,
   trainerSpiritEnergies,
-} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.js";
-import { skills } from "@/features/character-sheet/lib/rules/data/skills.js";
-import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.js";
+  type TrainerCompanionTrick,
+} from "@/features/character-sheet/lib/rules/data/books/herois-de-arton/trainer.ts";
+import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
+import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
 export {
   trainerCompanionSizes,
@@ -24,9 +31,36 @@ export {
   trainerMascots,
 };
 
+export type TrainerCompanionDefinition = Omit<TrainerCompanionChoice, "tricks">;
+
+export type TrainerTrickGrant = {
+  trickId?: string;
+  option?: string;
+  level: number;
+  source?: string;
+};
+
+export type TrainerCompanion = {
+  definition: TrainerCompanionDefinition;
+  createdAtLevel: number;
+  grants: TrainerTrickGrant[];
+  // Treinador Eclético.
+  useCharacterLevel?: boolean;
+};
+
+type TrainerBuild = {
+  trainerLevel: number;
+  companions: TrainerCompanion[];
+  training: string | null;
+  mount: boolean;
+  mascots: (string | undefined)[];
+  useCharacterLevel: boolean;
+  errors: string[];
+};
+
 // Patamares (Tormenta20): iniciante 1–4, veterano 5–10, campeão 11–16 e
 // lenda 17–20.
-export function getTrainerTier(level) {
+export function getTrainerTier(level: number) {
   if (level >= 17) {
     return 4;
   }
@@ -40,13 +74,13 @@ export function getTrainerTier(level) {
 }
 
 // Truques do melhor amigo vindos apenas do nível de treinador.
-export function getTrainerTrickSlots(trainerLevel) {
+export function getTrainerTrickSlots(trainerLevel: number) {
   return (
     2 + TRAINER_TRICK_LEVELS.filter((level) => level <= trainerLevel).length
   );
 }
 
-export function isTrainerTrickLevel(trainerLevel) {
+export function isTrainerTrickLevel(trainerLevel: number) {
   return TRAINER_TRICK_LEVELS.includes(trainerLevel);
 }
 
@@ -60,7 +94,10 @@ export function getTrainerInnateMagicOptions() {
     .map(({ id, name, type }) => ({ id, name, type }));
 }
 
-export function validateTrainerTrickOption(trick, option) {
+export function validateTrainerTrickOption(
+  trick: TrainerCompanionTrick,
+  option?: string | null,
+) {
   if (!trick.option) {
     return option === undefined || option === "" || option === null;
   }
@@ -85,26 +122,36 @@ export function validateTrainerTrickOption(trick, option) {
     return (
       rest.length === 0 &&
       major !== minor &&
-      trainerAttributeIds.includes(major) &&
-      trainerAttributeIds.includes(minor)
+      trainerAttributeIds.includes(major!) &&
+      trainerAttributeIds.includes(minor!)
     );
   }
   return false;
 }
 
-function countNaturalWeapons(companion, grants) {
+function countNaturalWeapons(
+  companion: TrainerCompanionDefinition,
+  grants: TrainerTrickGrant[],
+) {
   const hasHumanoid = grants.some(({ trickId }) => trickId === "humanoid");
   const base = hasHumanoid ? 0 : 1;
   const monster =
-    trainerCompanionTypes[companion.type]?.secondNaturalWeapon === true ? 1 : 0;
+    trainerCompanionTypes[companion.type!]?.secondNaturalWeapon === true
+      ? 1
+      : 0;
   const extra = grants.filter(({ trickId }) => trickId === "extra-weapon");
   return base + monster + extra.length;
 }
 
-function meetsTrickRequirements(trick, companion, owned, trainerLevel) {
+function meetsTrickRequirements(
+  trick: TrainerCompanionTrick,
+  companion: TrainerCompanionDefinition,
+  owned: TrainerTrickGrant[],
+  trainerLevel: number,
+) {
   const requires = trick.requires || {};
 
-  if (requires.types && !requires.types.includes(companion.type)) {
+  if (requires.types && !requires.types.includes(companion.type!)) {
     return false;
   }
   if (requires.minLevel && trainerLevel < requires.minLevel) {
@@ -128,16 +175,19 @@ function meetsTrickRequirements(trick, companion, owned, trainerLevel) {
   return true;
 }
 
-export function validateTrainerCompanionDefinition(companion) {
-  const errors = [];
+export function validateTrainerCompanionDefinition(
+  companion?:
+    (TrainerCompanionDefinition & { tricks?: { trickId?: string }[] }) | null,
+) {
+  const errors: string[] = [];
 
   if (!companion || typeof companion !== "object") {
     return ["Defina o melhor amigo."];
   }
-  if (!trainerCompanionTypes[companion.type]) {
+  if (!trainerCompanionTypes[companion.type!]) {
     errors.push("Escolha o tipo do melhor amigo.");
   }
-  if (!trainerCompanionSizes[companion.size]) {
+  if (!trainerCompanionSizes[companion.size!]) {
     errors.push("Escolha o tamanho do melhor amigo.");
   }
   const hasHumanoid = (companion.tricks || []).some(
@@ -145,7 +195,7 @@ export function validateTrainerCompanionDefinition(companion) {
   );
   if (
     !hasHumanoid &&
-    !Object.hasOwn(trainerNaturalWeaponTypes, companion.weaponType)
+    !Object.hasOwn(trainerNaturalWeaponTypes, companion.weaponType!)
   ) {
     errors.push(
       "Escolha o tipo de dano da arma natural do melhor amigo (corte, impacto ou perfuração).",
@@ -161,7 +211,7 @@ export function validateTrainerCompanionDefinition(companion) {
   }
   if (
     companion.type === "spirit" &&
-    !Object.hasOwn(trainerSpiritEnergies, companion.energy)
+    !Object.hasOwn(trainerSpiritEnergies, companion.energy!)
   ) {
     errors.push(
       "Escolha a energia (positiva ou negativa) da forma incorpórea do espírito.",
@@ -173,8 +223,8 @@ export function validateTrainerCompanionDefinition(companion) {
 
 // `companions`: [{ definition, createdAtLevel, grants: [{ trickId, option,
 // level }] }]. Os truques são validados na ordem em que foram recebidos.
-export function validateTrainerBuild(companions) {
-  const errors = [];
+export function validateTrainerBuild(companions: TrainerCompanion[]) {
+  const errors: string[] = [];
 
   companions.forEach((entry, index) => {
     const label = companions.length > 1 ? ` ${index + 1}` : "";
@@ -187,9 +237,9 @@ export function validateTrainerBuild(companions) {
       ...definitionErrors.map((message) => `Melhor amigo${label}: ${message}`),
     );
 
-    const owned = [];
+    const owned: TrainerTrickGrant[] = [];
     for (const grant of entry.grants) {
-      const trick = trainerCompanionTricks[grant.trickId];
+      const trick = trainerCompanionTricks[grant.trickId!];
       if (!trick) {
         errors.push(`Melhor amigo${label}: truque inválido.`);
         continue;
@@ -252,13 +302,13 @@ export function validateTrainerBuild(companions) {
   return { valid: errors.length === 0, errors: [...new Set(errors)] };
 }
 
-const attributeBonusFromTricks = (grants) => {
-  const bonus = {};
+const attributeBonusFromTricks = (grants: TrainerTrickGrant[]) => {
+  const bonus: Record<string, number> = {};
   for (const grant of grants) {
     if (grant.trickId === "conditioning" && typeof grant.option === "string") {
       const [major, minor] = grant.option.split("|");
-      bonus[major] = (bonus[major] || 0) + 2;
-      bonus[minor] = (bonus[minor] || 0) + 1;
+      bonus[major!] = (bonus[major!] || 0) + 2;
+      bonus[minor!] = (bonus[minor!] || 0) + 1;
     }
     if (grant.trickId === "huge") {
       bonus.strength = (bonus.strength || 0) + 1;
@@ -271,32 +321,40 @@ const SIZE_LADDER = ["small", "medium", "large", "huge"];
 
 // Ficha calculada do melhor amigo (Heróis de Arton, p. 20).
 export function getTrainerCompanionSheet(
-  companion,
+  companion: Pick<TrainerCompanion, "definition" | "useCharacterLevel"> & {
+    grants?: Partial<TrainerTrickGrant>[];
+  },
   {
     trainerLevel,
     characterLevel = trainerLevel,
     trainerCharisma = 0,
     training = null,
     perfectSynchrony = false,
+  }: {
+    trainerLevel: number;
+    characterLevel?: number;
+    trainerCharisma?: number;
+    training?: string | null;
+    perfectSynchrony?: boolean;
   },
 ) {
   const definition = companion.definition;
-  const grants = companion.grants || [];
-  const has = (id) => grants.some(({ trickId }) => trickId === id);
-  const type = trainerCompanionTypes[definition.type];
+  const grants = (companion.grants || []) as TrainerTrickGrant[];
+  const has = (id: string) => grants.some(({ trickId }) => trickId === id);
+  const type = trainerCompanionTypes[definition.type!];
   // Treinador Eclético: usa o nível de personagem (pré-requisito 6º).
   const level = companion.useCharacterLevel ? characterLevel : trainerLevel;
   const intensive = training === "intensive" && trainerLevel >= 5;
 
-  const attributes = { ...trainerCompanionBaseAttributes };
+  const attributes: Attributes = { ...trainerCompanionBaseAttributes };
   for (const [id, value] of Object.entries(type?.attributes || {})) {
-    attributes[id] += value;
+    attributes[id as AttributeId] += value;
   }
   if (has("humanoid")) {
     attributes.intelligence = -2;
   }
   for (const [id, value] of Object.entries(attributeBonusFromTricks(grants))) {
-    attributes[id] += value;
+    attributes[id as AttributeId] += value;
   }
 
   const constitution = attributes.constitution;
@@ -334,9 +392,9 @@ export function getTrainerCompanionSheet(
         : "charisma"
       : null;
 
-  const skillBonuses = {};
+  const skillBonuses: Record<string, { trained: boolean; bonus: number }> = {};
   for (const skillId of trainerCompanionSkillIds) {
-    const attribute = skills[skillId].attribute;
+    const attribute = skills[skillId]!.attribute;
     skillBonuses[skillId] = {
       trained: trainedSkills.has(skillId),
       bonus:
@@ -376,7 +434,7 @@ export function getTrainerCompanionSheet(
 
   const sizeIndex = Math.min(
     SIZE_LADDER.length - 1,
-    SIZE_LADDER.indexOf(definition.size) +
+    SIZE_LADDER.indexOf(definition.size!) +
       (has("huge") ? 1 : 0) +
       (perfectSynchrony ? 1 : 0),
   );
@@ -417,21 +475,21 @@ export function getTrainerCompanionSheet(
   };
 }
 
-export function validateTrainerMascots(mascotIds) {
-  const errors = [];
+export function validateTrainerMascots(mascotIds: string[]) {
+  const errors: string[] = [];
   const seen = new Set();
   for (const id of mascotIds) {
     if (!trainerMascots[id]) {
       errors.push("Escolha um mascote válido.");
     } else if (seen.has(id)) {
-      errors.push(`O mascote ${trainerMascots[id].name} já foi escolhido.`);
+      errors.push(`O mascote ${trainerMascots[id]!.name} já foi escolhido.`);
     }
     seen.add(id);
   }
   return errors;
 }
 
-function parseTeachedTrick(value) {
+function parseTeachedTrick(value?: string) {
   if (typeof value !== "string") {
     return null;
   }
@@ -443,19 +501,29 @@ function parseTeachedTrick(value) {
   return { companion: index, trickId, option: rest.join(":") || undefined };
 }
 
-export function buildTeachedTrickValue({ companion, trickId, option }) {
+export function buildTeachedTrickValue({
+  companion,
+  trickId,
+  option,
+}: {
+  companion?: number | string;
+  trickId?: string;
+  option?: string;
+}) {
   return [companion, trickId, option]
     .filter((part) => part !== undefined && part !== "")
     .join(":");
 }
 
-function readCreationTricks(definition) {
+function readCreationTricks(definition?: TrainerCompanionChoice) {
   return (Array.isArray(definition?.tricks) ? definition.tricks : []).map(
     (trick) => ({ trickId: trick?.id, option: trick?.option || undefined }),
   );
 }
 
-function stripTricks(definition) {
+function stripTricks(
+  definition?: TrainerCompanionChoice,
+): TrainerCompanionDefinition {
   const rest = { ...(definition || {}) };
   delete rest.tricks;
   return rest;
@@ -464,16 +532,21 @@ function stripTricks(definition) {
 // Reúne tudo que o treinador escolhe ao longo da evolução: melhores amigos,
 // truques, Treino Especializado e poderes que mexem nos amigos. `levels` são
 // as entradas da evolução (classId, featureChoices, power).
-export function collectTrainerBuild(levels) {
-  const errors = [];
-  const companions = [];
+export function collectTrainerBuild(
+  levels: readonly ProgressionLevel[],
+): TrainerBuild {
+  const errors: string[] = [];
+  const companions: TrainerCompanion[] = [];
   let trainerLevel = 0;
-  let training = null;
+  let training: string | null = null;
   let mount = false;
   let useCharacterLevel = false;
-  const mascots = [];
-  const trainerPowerIds = [];
-  const levelsByCharacterLevel = [];
+  const mascots: (string | undefined)[] = [];
+  const trainerPowerIds: string[] = [];
+  const levelsByCharacterLevel: {
+    characterLevel: number;
+    trainerLevel: number;
+  }[] = [];
 
   levels.forEach((entry, index) => {
     if (entry?.classId !== TRAINER_CLASS_ID) {
@@ -500,10 +573,10 @@ export function collectTrainerBuild(levels) {
     }
 
     if (trainerLevel === 5) {
-      if (!["numbers", "intensive"].includes(choices.training)) {
+      if (!["numbers", "intensive"].includes(choices.training!)) {
         errors.push(`${prefix} escolha o Treino Especializado.`);
       } else {
-        training = choices.training;
+        training = choices.training!;
       }
       if (training === "numbers") {
         const definition = choices.secondCompanion;
@@ -525,7 +598,7 @@ export function collectTrainerBuild(levels) {
     const trickGrants = Array.isArray(choices.trainerTricks)
       ? choices.trainerTricks
       : [];
-    const expected = [];
+    const expected: number[] = [];
     if (isTrainerTrickLevel(trainerLevel)) {
       companions.forEach((_, companionIndex) => expected.push(companionIndex));
     }
@@ -542,7 +615,8 @@ export function collectTrainerBuild(levels) {
       );
     } else {
       for (const grant of trickGrants) {
-        companions[Number(grant.companion)].grants.push({
+        // Os índices batem com `expected`, que só tem amigos existentes.
+        companions[Number(grant.companion)]!.grants.push({
           trickId: grant.id,
           option: grant.option || undefined,
           level: trainerLevel,
@@ -560,7 +634,7 @@ export function collectTrainerBuild(levels) {
             `${prefix} escolha o melhor amigo e o truque de Ensinar Truque.`,
           );
         } else {
-          companions[teached.companion].grants.push({
+          companions[teached.companion]!.grants.push({
             trickId: teached.trickId,
             option: teached.option,
             level: trainerLevel,
@@ -581,7 +655,7 @@ export function collectTrainerBuild(levels) {
     mount = true;
   }
 
-  errors.push(...validateTrainerMascots(mascots.filter(Boolean)));
+  errors.push(...validateTrainerMascots(mascots.filter(Boolean) as string[]));
 
   const build = validateTrainerBuild(companions);
   errors.push(...build.errors);
@@ -601,7 +675,7 @@ export function collectTrainerBuild(levels) {
 }
 
 // Escolhas que os pré-requisitos de poder de treinador consultam.
-export function getTrainerFeatureChoices(levels) {
+export function getTrainerFeatureChoices(levels: readonly ProgressionLevel[]) {
   const build = collectTrainerBuild(levels);
   return {
     ...(build.training ? { training: build.training } : {}),
@@ -610,7 +684,9 @@ export function getTrainerFeatureChoices(levels) {
 }
 
 // Opções de escolha adicional de um truque, como pares [valor, rótulo].
-export function getTrainerTrickOptionChoices(trick) {
+export function getTrainerTrickOptionChoices(
+  trick?: TrainerCompanionTrick | null,
+): [string, string][] {
   if (trick?.option === "movementMode") {
     return Object.entries(trainerMovementModes);
   }

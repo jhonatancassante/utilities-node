@@ -1,9 +1,13 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type {
+  Spell,
+  SpellDefinition,
+} from "@/features/character-sheet/lib/rules/data/spells/index.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Magias de Heróis de Arton (cap. 3, pp. 252–255), com o texto parafraseado.
 // `types` indica as listas em que a magia aparece: "universal" vira uma
 // entrada arcana e uma divina. Restrições de aprimoramentos ficam no custo.
-const heroesOfArtonSpellDefinitions = [
+const heroesOfArtonSpellDefinitions: SpellDefinition[] = [
   {
     id: "armadura-elemental",
     name: "Armadura Elemental",
@@ -704,7 +708,7 @@ const heroesOfArtonSpellDefinitions = [
   },
 ];
 
-export const heroesOfArtonSpells = Object.freeze(
+export const heroesOfArtonSpells: readonly Spell[] = Object.freeze(
   heroesOfArtonSpellDefinitions.flatMap(({ types, ...spell }) =>
     types.map((type) => ({
       source: SOURCE_HEROES_OF_ARTON,

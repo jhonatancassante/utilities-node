@@ -25,7 +25,7 @@ export const CRAFT_OPTIONS = Object.freeze([
   { id: "servant", name: "Serviçal" },
 ]);
 
-const strip = (value) =>
+const strip = (value: unknown) =>
   String(value || "")
     .trim()
     .toLocaleLowerCase("pt-BR")
@@ -33,7 +33,7 @@ const strip = (value) =>
     .replace(/[̀-ͯ]/g, "");
 
 // Nomes antigos e variações aceitos para cada id.
-const ALIASES = {
+const ALIASES: Record<string, string[]> = {
   alchemist: ["alquimista", "alquimia"],
   armorer: ["armeiro", "armoreiro"],
   artisan: ["artesao", "artesa"],
@@ -56,14 +56,14 @@ const ALIASES = {
   servant: ["servical"],
 };
 
-const ALIAS_TO_ID = new Map(
-  Object.entries(ALIASES).flatMap(([id, names]) => [
+const ALIAS_TO_ID = new Map<string, string>(
+  Object.entries(ALIASES).flatMap(([id, names]): [string, string][] => [
     [id, id],
-    ...names.map((name) => [name, id]),
+    ...names.map((name): [string, string] => [name, id]),
   ]),
 );
 
-export function normalizeCraftSpecialization(value) {
+export function normalizeCraftSpecialization(value: string | undefined) {
   const normalized = strip(value);
 
   return ALIAS_TO_ID.get(normalized) || normalized;
@@ -71,7 +71,7 @@ export function normalizeCraftSpecialization(value) {
 
 // Nome exibido: ids conhecidos usam o rótulo; textos livres ficam como foram
 // digitados.
-export function getCraftName(value) {
+export function getCraftName(value: string) {
   const id = ALIAS_TO_ID.get(strip(value));
 
   return CRAFT_OPTIONS.find((option) => option.id === id)?.name || value;
@@ -79,7 +79,7 @@ export function getCraftName(value) {
 
 // A especialização de uma fonte é uma lista (uma por treinamento em Ofício).
 // Rascunhos antigos guardavam um texto só.
-export function toCraftList(value) {
+export function toCraftList(value: string | string[] | undefined): string[] {
   if (Array.isArray(value)) {
     return value.map((item) => String(item ?? ""));
   }
@@ -87,7 +87,7 @@ export function toCraftList(value) {
   return typeof value === "string" && value ? [value] : [];
 }
 
-export function craftMatches(value, id) {
+export function craftMatches(value: string | undefined, id: string) {
   const normalized = strip(value);
 
   return (
@@ -98,7 +98,7 @@ export function craftMatches(value, id) {
 
 // Ids de perícia por especialização ("craft-scribe"), usados nos
 // pré-requisitos de poderes que exigem um Ofício específico.
-export function toCraftSkillIds(values = []) {
+export function toCraftSkillIds(values: readonly (string | undefined)[] = []) {
   return [
     ...new Set(
       values
@@ -111,7 +111,7 @@ export function toCraftSkillIds(values = []) {
 
 // Qual dos `count` treinamentos em Ofício mostra o erro: o primeiro sem
 // especialização ou, se há duas iguais, o último.
-export function getCraftErrorIndex(values, count) {
+export function getCraftErrorIndex(values: readonly string[], count: number) {
   const empty = Array.from({ length: count }, (_, i) => values[i]).findIndex(
     (value) => !value?.trim(),
   );

@@ -2,9 +2,9 @@ import {
   describeClassPowerRequirement,
   formatGeneralPowerRequirement,
   formatMissingPowerRequirement,
-} from "@/features/character-sheet/lib/requirement-descriptions.js";
+} from "@/features/character-sheet/lib/requirement-descriptions.ts";
 
-describe("features/character-sheet/lib/requirement-descriptions.js", () => {
+describe("features/character-sheet/lib/requirement-descriptions.ts", () => {
   describe(".describeClassPowerRequirement()", () => {
     test("Descreve nível de classe, atributo e treinamento", () => {
       expect(describeClassPowerRequirement("class-level:10", "arcanist")).toBe(

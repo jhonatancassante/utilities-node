@@ -1,19 +1,25 @@
 import { readdir, readFile } from "node:fs/promises";
 
-import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.js";
-import { initialDraft } from "@/features/character-sheet/lib/rules/creation-draft.js";
-import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.js";
-import { classes } from "@/features/character-sheet/lib/rules/data/classes.js";
-import { origins } from "@/features/character-sheet/lib/rules/data/origins.js";
-import { races } from "@/features/character-sheet/lib/rules/data/races.js";
+import { getCreationLevel } from "@/features/character-sheet/lib/creation-level.ts";
+import {
+  initialDraft,
+  type CharacterDraft,
+  type DraftEquipment,
+  type EquipmentEntry,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
+import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
+import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
 import {
   CREATION_STEPS,
   canAdvanceFrom,
   getCreationSteps,
   groupErrorsByStep,
-} from "@/features/character-sheet/lib/creation-steps.js";
+} from "@/features/character-sheet/lib/creation-steps.ts";
+import type { Issue } from "@/features/character-sheet/lib/rules/issues.ts";
 
-describe("features/character-sheet/lib/creation-steps.js", () => {
+describe("features/character-sheet/lib/creation-steps.ts", () => {
   describe(".getCreationSteps()", () => {
     test("Com raça que não escolhe origem (golem)", () => {
       const withOrigin = getCreationSteps("human").map(({ id }) => id);
@@ -41,8 +47,10 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
       ).toContain("race");
     });
 
-    const stepIds = (raceId, options) =>
-      getCreationSteps(raceId, options).map(({ id }) => id);
+    const stepIds = (
+      raceId: string,
+      options?: Parameters<typeof getCreationSteps>[1],
+    ) => getCreationSteps(raceId, options).map(({ id }) => id);
 
     test("Com criança, esconde a etapa de origem", () => {
       expect(stepIds("human", { ageBracket: "young" })).toContain("origin");
@@ -71,9 +79,9 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
   });
 
   // Rascunho com as mudanças pedidas, passando pela validação de verdade.
-  const validate = (changes) =>
+  const validate = (changes: Partial<CharacterDraft>) =>
     validateCharacterCreation({ ...initialDraft, ...changes });
-  const findStep = (issues, text) =>
+  const findStep = (issues: Issue[], text: string) =>
     Object.entries(groupErrorsByStep(issues))
       .filter(([, errors]) => errors.some((error) => error.includes(text)))
       .map(([id]) => id);
@@ -93,14 +101,19 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
       expect(groups.review).toEqual([]);
     });
 
-    const equipmentWith = (changes) => ({
+    const equipmentWith = (changes: Partial<DraftEquipment>) => ({
       raceId: "dwarf",
       classId: "barbarian",
       equipment: { armorId: "", shieldId: "", items: [], ...changes },
     });
-    const axe = { type: "weapon", id: "battleaxe", quantity: 1, inUse: true };
+    const axe: EquipmentEntry = {
+      type: "weapon",
+      id: "battleaxe",
+      quantity: 1,
+      inUse: true,
+    };
 
-    test.each([
+    test.each<[string, string, Partial<CharacterDraft>]>([
       [
         "attributes",
         "valor inválido para compra",
@@ -137,7 +150,9 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
       [
         "equipment",
         "precisam ter um nome",
-        equipmentWith({ items: [{ type: "custom", name: "", quantity: 1 }] }),
+        equipmentWith({
+          items: [{ type: "custom", name: "", quantity: 1 } as EquipmentEntry],
+        }),
       ],
       [
         "equipment",
@@ -209,11 +224,13 @@ describe("features/character-sheet/lib/creation-steps.js", () => {
     // só apareceria na revisão.
     test("Todo campo citado pelas regras pertence a uma etapa", async () => {
       const directory = "features/character-sheet/lib/rules";
-      const known = new Set(CREATION_STEPS.flatMap(({ fields }) => fields));
-      const reported = new Set();
+      const known = new Set<string | undefined>(
+        CREATION_STEPS.flatMap(({ fields }) => fields),
+      );
+      const reported = new Set<string | undefined>();
 
       for (const file of await readdir(directory)) {
-        if (file.endsWith(".js")) {
+        if (file.endsWith(".ts")) {
           const source = await readFile(`${directory}/${file}`, "utf8");
 
           for (const [, field] of source.matchAll(

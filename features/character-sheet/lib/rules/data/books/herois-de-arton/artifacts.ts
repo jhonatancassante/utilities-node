@@ -1,10 +1,21 @@
-import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.js";
+import type {
+  EquipmentItem,
+  ItemEffects,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import { SOURCE_HEROES_OF_ARTON } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
 // Artefatos de Heróis de Arton (pp. 274–277). São itens únicos, sem preço. Só
 // o que vale sempre para quem os usa é calculado (bônus em testes de
 // resistência do Escudo Impérvio). O restante depende de condição, de ação ou
 // de cena e fica no texto, como nos artefatos de Deuses de Arton.
-const rows = [
+const rows: [
+  id: string,
+  name: string,
+  kind: string,
+  sourcePage: number,
+  effect: string,
+  mechanics?: ItemEffects,
+][] = [
   [
     "black-skull-armor",
     "Armadura de Crânio Negro",
@@ -78,7 +89,7 @@ const rows = [
   ],
 ];
 
-export const heroesArtifacts = Object.freeze(
+export const heroesArtifacts: readonly EquipmentItem[] = Object.freeze(
   rows.map(([id, name, kind, sourcePage, effect, mechanics]) => ({
     id,
     name,

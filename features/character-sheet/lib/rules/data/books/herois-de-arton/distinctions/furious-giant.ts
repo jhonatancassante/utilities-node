@@ -1,3 +1,5 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Gigante Furioso (Heróis de Arton, pp. 163–165). Texto parafraseado.
 const RAGE = {
   any: [
@@ -8,7 +10,7 @@ const RAGE = {
   ],
 };
 
-export const furiousGiant = {
+export const furiousGiant: DistinctionSource = {
   id: "furious-giant",
   name: "Gigante Furioso",
   sourcePage: 163,

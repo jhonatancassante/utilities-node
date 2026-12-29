@@ -1,35 +1,61 @@
-import { ammunition } from "@/features/character-sheet/lib/rules/data/ammunition.js";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
-import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.js";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.js";
+import type { EquipmentEntry, EquipmentType } from "./creation-draft.ts";
+import {
+  ammunition,
+  type Ammunition,
+} from "@/features/character-sheet/lib/rules/data/ammunition.ts";
+import {
+  armors,
+  type Armor,
+} from "@/features/character-sheet/lib/rules/data/armors.ts";
+import {
+  equipmentItems,
+  type EquipmentItem,
+} from "@/features/character-sheet/lib/rules/data/items.ts";
+import {
+  weapons,
+  type Weapon,
+} from "@/features/character-sheet/lib/rules/data/weapons.ts";
 
-export const inventoryOptions = [
+export type InventoryOption = (Weapon | EquipmentItem | Armor | Ammunition) & {
+  type: EquipmentType;
+  categoryLabel: string;
+};
+
+export type CatalogMatch =
+  | { type: "weapon"; item: Weapon }
+  | { type: "item"; item: EquipmentItem }
+  | { type: "ammunition"; item: Ammunition };
+
+export const inventoryOptions: InventoryOption[] = [
   ...weapons.map((item) => ({
     ...item,
-    type: "weapon",
+    type: "weapon" as const,
     categoryLabel: "Arma",
   })),
   ...equipmentItems
     .filter((item) => Number.isFinite(item.spaces))
-    .map((item) => ({ ...item, type: "item", categoryLabel: "Item" })),
+    .map((item) => ({ ...item, type: "item" as const, categoryLabel: "Item" })),
   ...armors.map((item) => ({
     ...item,
-    type: "armor",
+    type: "armor" as const,
     categoryLabel: item.category === "shield" ? "Escudo" : "Armadura",
   })),
   ...ammunition.map((item) => ({
     ...item,
-    type: "ammunition",
+    type: "ammunition" as const,
     categoryLabel: "Munição",
   })),
 ].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
-export function describeArmor({ defenseBonus, armorPenalty }) {
+export function describeArmor({
+  defenseBonus,
+  armorPenalty,
+}: Pick<Armor, "defenseBonus" | "armorPenalty">) {
   return `Defesa +${defenseBonus}, penalidade ${armorPenalty}`;
 }
 
 // Opções das listas de equipamento inicial, com o que importa para comparar.
-export function toWeaponOption({ id, name, source, damage, spaces }) {
+export function toWeaponOption({ id, name, source, damage, spaces }: Weapon) {
   return {
     id,
     name,
@@ -38,7 +64,7 @@ export function toWeaponOption({ id, name, source, damage, spaces }) {
   };
 }
 
-export function toArmorOption(armor) {
+export function toArmorOption(armor: Armor) {
   const { id, name, category, source, spaces } = armor;
 
   return {
@@ -49,10 +75,10 @@ export function toArmorOption(armor) {
   };
 }
 
-export function getWeaponOptions(label) {
+export function getWeaponOptions(label: string): readonly Weapon[] {
   const normalized = label.toLocaleLowerCase("pt-BR");
-  let proficiency;
-  let group;
+  let proficiency: string | undefined;
+  let group: string | undefined;
 
   // Palavra inteira: "armadura" e "armadilha" não são armas.
   if (!/\barmas?\b/.test(normalized)) {
@@ -88,9 +114,9 @@ export function getWeaponOptions(label) {
   );
 }
 
-export function findCatalogItem(label) {
+export function findCatalogItem(label: string): CatalogMatch | null {
   const normalized = label.toLocaleLowerCase("pt-BR").trim();
-  const aliases = {
+  const aliases: Record<string, string> = {
     "rações de viagem": "travel-ration",
     "ração de viagem": "travel-ration",
     flechas: "arrows",
@@ -99,7 +125,7 @@ export function findCatalogItem(label) {
   // "Pá (mesmas estatísticas de uma lança)" conta como a arma citada.
   const sameAs = normalized.match(/\((?:mesmas )?estatísticas de uma? (.+)\)/);
   if (sameAs) {
-    return findCatalogItem(sameAs[1]);
+    return findCatalogItem(sameAs[1]!);
   }
   const alias = normalized.startsWith("instrumentos de ofício")
     ? "craft-tools"
@@ -147,7 +173,7 @@ export function findCatalogItem(label) {
 // Nome exibido de um item do inventário. Itens sem custo em espaços (como a
 // mochila) ficam fora de `inventoryOptions`, então o catálogo completo entra
 // como alternativa antes de cair no id.
-export function getInventoryItemName(entry) {
+export function getInventoryItemName(entry: EquipmentEntry) {
   if (entry.type === "custom") {
     return entry.name;
   }

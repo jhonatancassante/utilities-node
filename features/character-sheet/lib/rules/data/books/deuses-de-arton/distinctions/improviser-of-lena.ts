@@ -1,5 +1,7 @@
+import type { DistinctionSource } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
+
 // Improvisador de Lena (pp. 102–104). Texto parafraseado.
-export const improviserOfLena = {
+export const improviserOfLena: DistinctionSource = {
   id: "improviser-of-lena",
   name: "Improvisador de Lena",
   sourcePage: 102,
