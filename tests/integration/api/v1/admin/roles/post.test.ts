@@ -1,8 +1,8 @@
 import { version as uuidVersion } from "uuid";
 
-import { ADMIN_ROLE_ID } from "@/configs/features.js";
-import orchestrator from "@/tests/orchestrator.js";
-import role from "@/models/role.js";
+import { ADMIN_ROLE_ID } from "@/configs/features.ts";
+import orchestrator from "@/tests/orchestrator.ts";
+import role from "@/models/role.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

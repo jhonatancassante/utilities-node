@@ -1,6 +1,7 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
+import type { UserRow } from "@/models/user.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -112,7 +113,7 @@ describe("GET /api/v1/admin/audit/banned", () => {
       expect(response.headers.get("Cache-Control")).toBe("no-store");
 
       const responseBody = await response.json();
-      const createExpectedEvent = (targetUser) => ({
+      const createExpectedEvent = (targetUser: UserRow) => ({
         id: expect.any(String),
         user_id: targetUser.id,
         actor_user_id: auditor.id,

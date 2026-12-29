@@ -1,6 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import realEstateProperty from "@/models/real-estate-property.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -34,7 +34,11 @@ function createPropertyInput(overrides = {}) {
 }
 
 // Importação com um registro por lote; `missingChunks` deixa os últimos de fora.
-async function createImport(user, records, { missingChunks = 0 } = {}) {
+async function createImport(
+  user: { id: string },
+  records: object[],
+  { missingChunks = 0 } = {},
+) {
   const { id } = await realEstateProperty.createImport({
     userId: user.id,
     totalRecords: records.length,
@@ -51,7 +55,11 @@ async function createImport(user, records, { missingChunks = 0 } = {}) {
   return id;
 }
 
-async function finalizeImport(importId, session, overwriteExisting = false) {
+async function finalizeImport(
+  importId: string,
+  session: { token: string },
+  overwriteExisting = false,
+) {
   return fetch(
     `${orchestrator.API_URL}/admin/real-estate-properties/bulk/imports/${importId}/finalize`,
     {
@@ -65,7 +73,7 @@ async function finalizeImport(importId, session, overwriteExisting = false) {
   );
 }
 
-async function listProperties(annual) {
+async function listProperties(annual: boolean) {
   const result = await database.query({
     text: `
       SELECT

@@ -1,9 +1,9 @@
 import { version as uuidVersion } from "uuid";
 
-import { makeCharacterContent } from "@/tests/fixtures/character.js";
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import { makeCharacterContent } from "@/tests/fixtures/character.ts";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -20,7 +20,7 @@ async function createLoggedUser() {
   return { user: createdUser, cookie: `session_id=${sessionObject.token}` };
 }
 
-function post(cookie, body) {
+function post(cookie: string | null, body: unknown) {
   return fetch(url(), {
     method: "POST",
     headers: {
@@ -121,7 +121,9 @@ describe("POST /api/v1/characters", () => {
 
       expect(body.content.summary.name).toBe("Real");
       expect(body.content.summary.level).toBe(1);
-      expect(body.content.sources.map(({ id }) => id)).toEqual(["livro-base"]);
+      expect(body.content.sources.map(({ id }: { id: string }) => id)).toEqual([
+        "livro-base",
+      ]);
       expect(body.content).not.toHaveProperty("campoQualquer");
     });
 
@@ -204,7 +206,7 @@ describe("POST /api/v1/characters", () => {
       expect(statuses.filter((status) => status === 409)).toHaveLength(3);
 
       const blocked = responses.find((response) => response.status === 409);
-      expect(await blocked.json()).toEqual({
+      expect(await blocked!.json()).toEqual({
         name: "ConflictError",
         message: "Você já salvou 10 personagens, que é o limite por conta.",
         action: "Exclua um personagem salvo para poder salvar outro.",

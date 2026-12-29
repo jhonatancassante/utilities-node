@@ -1,11 +1,11 @@
-import email from "@/infra/email.js";
-import orchestrator from "@/tests/orchestrator.js";
+import email from "@/infra/email.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
 });
 
-describe("infra/email.js", () => {
+describe("infra/email.ts", () => {
   describe(".send()", () => {
     test("Com dois envios seguidos, entrega remetente, destinatário, assunto e texto", async () => {
       await orchestrator.deleteAllEmail();

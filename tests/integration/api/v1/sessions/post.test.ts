@@ -1,9 +1,10 @@
 import { jest } from "@jest/globals";
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import session from "@/models/session.js";
+import type { UserRow } from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import session from "@/models/session.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -12,7 +13,7 @@ beforeAll(async () => {
   await orchestrator.deleteAllEmail();
 });
 
-async function readLoginCode(response, createdUser) {
+async function readLoginCode(response: Response, createdUser: UserRow) {
   const body = await response.json();
   const sessions = await database.query({
     text: `
@@ -32,18 +33,18 @@ async function readLoginCode(response, createdUser) {
     status: response.status,
     fields: Object.keys(body),
     idVersion: uuidVersion(body.login_code_id),
-    minutes: Math.round((new Date(body.expires_at) - Date.now()) / 60000),
+    minutes: Math.round((Date.parse(body.expires_at) - Date.now()) / 60000),
     validSessions: sessions.rowCount,
     hasSessionCookie:
       (orchestrator.getSessionCookieObject(response)?.value ?? "invalid") !==
       "invalid",
     recipients,
-    hasCode: /^\d{6}$/.test(orchestrator.extractLoginCode(text)),
+    hasCode: /^\d{6}$/.test(orchestrator.extractLoginCode(text)!),
   };
 }
 
 // A senha certa só libera o envio do código: nenhuma sessão é criada ainda.
-function sentTo(createdUser) {
+function sentTo(createdUser: UserRow) {
   return {
     status: 202,
     fields: ["login_code_id", "expires_at"],
@@ -247,7 +248,7 @@ describe("POST /api/v1/sessions", () => {
 
     test("Com muitas tentativas para o mesmo email", async () => {
       const createdUser = await orchestrator.createUser();
-      const tryToLogin = (email) =>
+      const tryToLogin = (email: string) =>
         fetch(`${orchestrator.API_URL}/sessions`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

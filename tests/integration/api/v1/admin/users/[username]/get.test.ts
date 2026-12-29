@@ -1,9 +1,9 @@
-import orchestrator from "@/tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.ts";
 import {
   ACTIVE_USER_FEATURES,
   DEFAULT_ROLE_ID,
   ESSENTIAL_FEATURES,
-} from "@/configs/features.js";
+} from "@/configs/features.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

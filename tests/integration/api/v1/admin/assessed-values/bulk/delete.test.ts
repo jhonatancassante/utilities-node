@@ -1,5 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import assessedValue from "@/models/assessed-value.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import assessedValue from "@/models/assessed-value.ts";
+import type { AssessedValueItem } from "@/lib/client/api.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -99,7 +100,8 @@ describe("DELETE /api/v1/admin/assessed-values/bulk", () => {
       );
       expect(
         responseBody.every(
-          (item) => item.updated_at > second.updated_at.toISOString(),
+          (item: AssessedValueItem) =>
+            item.updated_at > second.updated_at.toISOString(),
         ),
       ).toBe(true);
       for (const record of [first, second]) {

@@ -1,9 +1,9 @@
 import { jest } from "@jest/globals";
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "@/tests/orchestrator.js";
-import session from "@/models/session.js";
-import { DEFAULT_ROLE_ID, ACTIVE_USER_FEATURES } from "@/configs/features.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import session from "@/models/session.ts";
+import { DEFAULT_ROLE_ID, ACTIVE_USER_FEATURES } from "@/configs/features.ts";
 
 const DEFAULT_ROLE = {
   id: DEFAULT_ROLE_ID,
@@ -263,7 +263,8 @@ describe("GET /api/v1/user", () => {
 
       expect(expiresAt > oldExpiresAt).toBe(true);
 
-      const actualLifetimeInMilliseconds = expiresAt - oldExpiresAt;
+      const actualLifetimeInMilliseconds =
+        expiresAt.getTime() - oldExpiresAt.getTime();
 
       const lifetimeDifferenceInMilliseconds =
         session.EXPIRATION_IN_MILLISECONDS / 2 - actualLifetimeInMilliseconds;

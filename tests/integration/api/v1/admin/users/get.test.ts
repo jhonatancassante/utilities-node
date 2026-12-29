@@ -1,6 +1,7 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
+import type { UserRow } from "@/models/user.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -110,7 +111,7 @@ describe("GET /api/v1/admin/users", () => {
 
       const { records } = await response.json();
 
-      expect(records.map((item) => item.id)).toEqual([targetUser.id]);
+      expect(records.map((item: UserRow) => item.id)).toEqual([targetUser.id]);
     });
 
     test("Pesquisando uma conta com feature privilegiada", async () => {
@@ -158,7 +159,7 @@ describe("GET /api/v1/admin/users", () => {
 
       const { records } = await response.json();
 
-      expect(records.map((item) => item.id)).toEqual([targetUser.id]);
+      expect(records.map((item: UserRow) => item.id)).toEqual([targetUser.id]);
     });
 
     test("Pesquisando a própria conta", async () => {
@@ -175,7 +176,9 @@ describe("GET /api/v1/admin/users", () => {
 
       const { records } = await response.json();
 
-      expect(records.map((item) => item.id)).toEqual([privilegedUser.id]);
+      expect(records.map((item: UserRow) => item.id)).toEqual([
+        privilegedUser.id,
+      ]);
     });
 
     test("Listando todos os usuários em ordem alfabética, sem pesquisa", async () => {
@@ -192,7 +195,7 @@ describe("GET /api/v1/admin/users", () => {
           FROM
             users
         ;`)
-      ).rows[0].total;
+      ).rows[0]!.total;
 
       const response = await fetch(
         `${orchestrator.API_URL}/admin/users?page_size=500`,
@@ -206,7 +209,7 @@ describe("GET /api/v1/admin/users", () => {
 
       expect(page).toEqual({ total: expectedTotal, page: 1 });
       expect(records).toHaveLength(expectedTotal);
-      const usernames = records.map((item) => item.username);
+      const usernames = records.map((item: UserRow) => item.username);
       expect(usernames).toEqual(
         [...usernames].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
       );

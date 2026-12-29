@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import emailChange from "@/models/email-change.js";
-import passwordReset from "@/models/password-reset.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import emailChange from "@/models/email-change.ts";
+import passwordReset from "@/models/password-reset.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 const NEW_EMAIL = "novo@example.com";
 const NEW_PASSWORD = "Senha-" + "Nova-" + "Segura-" + "123!!";
@@ -14,7 +14,7 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-describe("models/email-change.js", () => {
+describe("models/email-change.ts", () => {
   describe(".save()", () => {
     test("Com a conta sendo banida ao mesmo tempo", async () => {
       const account = await orchestrator.createUser();

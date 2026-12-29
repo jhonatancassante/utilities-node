@@ -1,7 +1,7 @@
-import database from "@/infra/database.js";
-import assessedValue from "@/models/assessed-value.js";
-import realEstateProperty from "@/models/real-estate-property.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import assessedValue from "@/models/assessed-value.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -9,7 +9,7 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-function calculate(sessionToken, body) {
+function calculate(sessionToken: string | null, body: unknown) {
   return fetch(`${orchestrator.API_URL}/certificates/calculate`, {
     method: "POST",
     headers: {
@@ -159,7 +159,7 @@ describe("POST /api/v1/certificates/calculate", () => {
           year: "numeric",
         }).format(new Date()),
       );
-      const createAnnualProperty = (year, landArea) =>
+      const createAnnualProperty = (year: number, landArea: number) =>
         realEstateProperty.create({
           year,
           annual: true,

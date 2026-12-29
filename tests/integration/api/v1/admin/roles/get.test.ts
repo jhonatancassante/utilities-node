@@ -1,7 +1,7 @@
-import orchestrator from "@/tests/orchestrator.js";
-import { ACTIVE_USER_FEATURES, DEFAULT_ROLE_ID } from "@/configs/features.js";
-import database from "@/infra/database.js";
-import feature from "@/models/feature.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import { ACTIVE_USER_FEATURES, DEFAULT_ROLE_ID } from "@/configs/features.ts";
+import database from "@/infra/database.ts";
+import feature from "@/models/feature.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

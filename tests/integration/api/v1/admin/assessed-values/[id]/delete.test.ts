@@ -1,6 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import assessedValue from "@/models/assessed-value.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import assessedValue from "@/models/assessed-value.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

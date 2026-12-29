@@ -1,9 +1,9 @@
-import database from "@/infra/database.js";
+import database from "@/infra/database.ts";
 import {
   SUPPORTED_EXTENSIONS,
   getMonthlyQuotaBytes,
-} from "@/configs/markitdown.js";
-import orchestrator from "@/tests/orchestrator.js";
+} from "@/configs/markitdown.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 const MEGABYTE = 1024 * 1024;
 const FEATURE = "create:markdown_conversion";
@@ -24,14 +24,14 @@ beforeEach(async () => {
 // O servidor (`next dev`) pode assinar com outro segredo que o do processo do
 // Jest (.env.development x .env.test); a assinatura é coberta pelos testes
 // unitários, então aqui só se lê o conteúdo do tíquete.
-function readTicketPayload(ticket) {
+function readTicketPayload(ticket: string) {
   const [encodedPayload] = ticket.split(".");
-  return JSON.parse(Buffer.from(encodedPayload, "base64url").toString());
+  return JSON.parse(Buffer.from(encodedPayload!, "base64url").toString());
 }
 
 const url = () => `${orchestrator.API_URL}/markitdown/tickets`;
 
-function post(session, body) {
+function post(session: { token: string } | null, body?: unknown) {
   return fetch(url(), {
     method: "POST",
     headers: {
@@ -42,7 +42,7 @@ function post(session, body) {
   });
 }
 
-async function setUsedBytes(bytes) {
+async function setUsedBytes(bytes: number) {
   await database.query({
     text: `
       INSERT INTO
@@ -181,7 +181,7 @@ describe("POST /api/v1/markitdown/tickets", () => {
         ;`,
       );
 
-      expect(quota.rows[0].count).toBe("0");
+      expect(quota.rows[0]!.count).toBe("0");
     });
 
     test("Com extensão não suportada", async () => {

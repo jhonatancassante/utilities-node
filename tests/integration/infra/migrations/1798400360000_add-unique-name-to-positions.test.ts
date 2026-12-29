@@ -1,9 +1,9 @@
 import { runner as migrationRunner } from "node-pg-migrate";
 
-import database from "@/infra/database.js";
-import migrator from "@/models/migrator.js";
-import position from "@/models/position.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import migrator from "@/models/migrator.ts";
+import position from "@/models/position.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 const MIGRATION = "1798400360000_add-unique-name-to-positions";
 
@@ -30,7 +30,7 @@ describe("infra/migrations/1798400360000_add-unique-name-to-positions.js", () =>
   });
 });
 
-async function runMigrationsBefore(name) {
+async function runMigrationsBefore(name: string) {
   const pending = await migrator.listPendingMigrations();
   const dbClient = await database.getNewClient();
 

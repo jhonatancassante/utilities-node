@@ -1,6 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import realEstateProperty from "@/models/real-estate-property.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -8,7 +8,7 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function createImport(user) {
+async function createImport(user: { id: string }) {
   return realEstateProperty.createImport({
     userId: user.id,
     totalRecords: 1,
@@ -16,7 +16,7 @@ async function createImport(user) {
   });
 }
 
-async function countImports(id) {
+async function countImports(id: string) {
   const result = await database.query({
     text: `
       SELECT

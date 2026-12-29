@@ -1,8 +1,8 @@
 import { jest } from "@jest/globals";
-import database from "@/infra/database.js";
-import { NotFoundError, ServiceError } from "@/infra/errors.js";
-import pocketCollection from "@/models/pocket-collection.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import { NotFoundError, ServiceError } from "@/infra/errors.ts";
+import pocketCollection from "@/models/pocket-collection.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -15,12 +15,16 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function respond(body) {
-  return { ok: true, status: 200, json: async () => body };
+// O model só lê `ok`, `status` e `json()` da resposta.
+function respond(body: unknown) {
+  return { ok: true, status: 200, json: async () => body } as Response;
 }
 
 // Simula o PocketDecks: lista de expansões e o arquivo da coleção "x1".
-function mockPocketDecks({ cardCount = 3, removedFromIndex = null } = {}) {
+function mockPocketDecks({
+  cardCount = 3,
+  removedFromIndex = null,
+}: { cardCount?: number; removedFromIndex?: number | null } = {}) {
   const cards = Array.from({ length: cardCount }, (_, index) => {
     const localId = String(index + 1).padStart(3, "0");
     return {
@@ -51,11 +55,11 @@ function mockPocketDecks({ cardCount = 3, removedFromIndex = null } = {}) {
       return respond(cards);
     }
 
-    return { ok: false, status: 404, json: async () => ({}) };
+    return { ok: false, status: 404, json: async () => ({}) } as Response;
   });
 }
 
-describe("models/pocket-collection.js", () => {
+describe("models/pocket-collection.ts", () => {
   describe(".listSets()", () => {
     test("Com o catálogo recente, não consulta o PocketDecks", async () => {
       const fetchMock = mockPocketDecks();
@@ -152,9 +156,11 @@ describe("models/pocket-collection.js", () => {
             pocket_sets
         ;`,
       });
-      jest
-        .spyOn(globalThis, "fetch")
-        .mockResolvedValue({ ok: false, status: 503, json: async () => ({}) });
+      jest.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: false,
+        status: 503,
+        json: async () => ({}),
+      } as Response);
 
       await expect(pocketCollection.listSets("any")).rejects.toThrow(
         ServiceError,
@@ -196,7 +202,7 @@ describe("models/pocket-collection.js", () => {
         collected: false,
       });
       // Pacote único: a carta usa o da coleção.
-      expect(result.cards[1].boosters).toEqual([]);
+      expect(result.cards[1]!.boosters).toEqual([]);
     });
 
     test("Com coleção já sincronizada, não consulta o PocketDecks", async () => {
@@ -313,11 +319,11 @@ describe("models/pocket-collection.js", () => {
 
       await pocketCollection.setCollected(createdUser.id, "T1-001", true);
       let [set] = await pocketCollection.listSets(createdUser.id);
-      expect(set.collected_count).toBe(1);
+      expect(set!.collected_count).toBe(1);
 
       await pocketCollection.setCollected(createdUser.id, "T1-001", false);
       [set] = await pocketCollection.listSets(createdUser.id);
-      expect(set.collected_count).toBe(0);
+      expect(set!.collected_count).toBe(0);
     });
 
     test("Com carta inexistente", async () => {

@@ -1,5 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import position from "@/models/position.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import position from "@/models/position.ts";
+import type { PositionItem } from "@/lib/client/api.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -100,7 +101,8 @@ describe("DELETE /api/v1/admin/positions/bulk", () => {
       );
       expect(
         responseBody.every(
-          (item) => item.updated_at > second.updated_at.toISOString(),
+          (item: PositionItem) =>
+            item.updated_at > second.updated_at.toISOString(),
         ),
       ).toBe(true);
       for (const record of [first, second]) {

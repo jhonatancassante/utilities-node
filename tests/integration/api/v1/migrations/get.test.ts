@@ -1,5 +1,5 @@
-import database from "@/infra/database.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -87,7 +87,7 @@ describe("GET /api/v1/migrations", () => {
             name
         ;`,
       );
-      const [{ name }] = removed.rows;
+      const { name } = removed.rows[0]!;
 
       const response = await fetch(`${orchestrator.API_URL}/migrations`, {
         headers: { Cookie: `session_id=${session.token}` },

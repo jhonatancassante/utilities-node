@@ -1,4 +1,4 @@
-import orchestrator from "@/tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

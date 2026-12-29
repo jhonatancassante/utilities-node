@@ -1,5 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.ts";
+import type { FeatureItem } from "@/lib/client/api.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -69,7 +70,7 @@ describe("GET /api/v1/admin/features", () => {
         is_self_removable: true,
         is_privileged: true,
       });
-      const names = responseBody.map((item) => item.name);
+      const names = responseBody.map((item: FeatureItem) => item.name);
       expect(names).toEqual(expect.arrayContaining(ACTIVE_USER_FEATURES));
       // A primeira é oculta; a segunda saiu do catálogo.
       expect(names).not.toContain("create:user");

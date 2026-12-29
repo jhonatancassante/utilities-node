@@ -1,7 +1,7 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import certificate from "@/models/certificate.js";
-import realEstateProperty from "@/models/real-estate-property.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import certificate from "@/models/certificate.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -34,11 +34,11 @@ function collectionEndpoint() {
   return `${orchestrator.API_URL}/certificates`;
 }
 
-function itemEndpoint(id) {
+function itemEndpoint(id: string) {
   return `${collectionEndpoint()}/${id}`;
 }
 
-async function createCertificate(overrides = {}, userId) {
+async function createCertificate(overrides = {}, userId?: string) {
   const property = await createProperty();
   return certificate.create(
     {
@@ -143,7 +143,7 @@ describe("PATCH /api/v1/certificates/[id]", () => {
       for (const [feature, expectedStatus] of [
         ["update:certificate", 403],
         ["update:certificate:others", 200],
-      ]) {
+      ] as const) {
         const { session } = await orchestrator.createUserWithFeatures([
           feature,
         ]);

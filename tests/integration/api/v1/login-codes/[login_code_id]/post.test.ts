@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { version as uuidVersion } from "uuid";
 
-import database from "@/infra/database.js";
-import loginCode from "@/models/login-code.js";
-import session from "@/models/session.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import loginCode from "@/models/login-code.ts";
+import session from "@/models/session.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -29,7 +29,7 @@ async function createLoginCode() {
   };
 }
 
-function confirm(id, body) {
+function confirm(id: string, body: unknown) {
   return fetch(`${orchestrator.API_URL}/login-codes/${id}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -48,7 +48,7 @@ const INVALID_CODE = {
   },
 };
 
-async function read(response) {
+async function read(response: Response) {
   return {
     status: response.status,
     cookie: orchestrator.getSessionCookieObject(response),
@@ -65,8 +65,8 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
         confirm(id, { code }),
         confirm(id, { code }),
       ]);
-      const response = responses.find(({ status }) => status === 201);
-      expect(await read(responses.find((item) => item !== response))).toEqual(
+      const response = responses.find(({ status }) => status === 201)!;
+      expect(await read(responses.find((item) => item !== response)!)).toEqual(
         INVALID_CODE,
       );
 
@@ -84,16 +84,17 @@ describe("POST /api/v1/login-codes/[login_code_id]", () => {
       expect(Date.parse(responseBody.updated_at)).not.toBeNaN();
 
       const lifetime =
-        new Date(responseBody.expires_at) - new Date(responseBody.created_at);
+        Date.parse(responseBody.expires_at) -
+        Date.parse(responseBody.created_at);
       expect(session.EXPIRATION_IN_MILLISECONDS - lifetime).toBeLessThanOrEqual(
         100,
       );
 
       const sessionCookie = orchestrator.getSessionCookieObject(response);
-      expect(sessionCookie.value).toMatch(/^[0-9a-f]{96}$/);
+      expect(sessionCookie!.value).toMatch(/^[0-9a-f]{96}$/);
       expect(sessionCookie).toEqual({
         name: "session_id",
-        value: sessionCookie.value,
+        value: sessionCookie!.value,
         path: "/",
         httpOnly: true,
         sameSite: "lax",

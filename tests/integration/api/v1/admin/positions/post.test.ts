@@ -1,7 +1,7 @@
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "@/tests/orchestrator.js";
-import position from "@/models/position.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import position from "@/models/position.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

@@ -1,5 +1,5 @@
-import orchestrator from "@/tests/orchestrator.js";
-import user from "@/models/user.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import user from "@/models/user.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

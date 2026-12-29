@@ -1,8 +1,8 @@
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "@/tests/orchestrator.js";
-import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.js";
-import assessedValue from "@/models/assessed-value.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import { NUMERIC_FIELDS } from "@/lib/shared/assessed-value-fields.ts";
+import assessedValue from "@/models/assessed-value.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

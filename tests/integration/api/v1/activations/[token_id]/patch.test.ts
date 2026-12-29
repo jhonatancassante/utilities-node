@@ -1,11 +1,11 @@
 import { jest } from "@jest/globals";
 import { version as uuidVersion } from "uuid";
-import activation from "@/models/activation.js";
-import session from "@/models/session.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
-import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
-import { DEFAULT_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.js";
+import activation from "@/models/activation.ts";
+import session from "@/models/session.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.ts";
+import { DEFAULT_ROLE_ID, ESSENTIAL_FEATURES } from "@/configs/features.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -148,7 +148,8 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
 
       expect(expiresAt > createdAt).toBe(true);
 
-      const actualLifetimeInMilliseconds = expiresAt - createdAt;
+      const actualLifetimeInMilliseconds =
+        expiresAt.getTime() - createdAt.getTime();
 
       const lifetimeDifferenceInMilliseconds =
         activation.EXPIRATION_IN_MILLISECONDS - actualLifetimeInMilliseconds;
@@ -160,7 +161,7 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
       const activatedUser = await user.findOneById(responseBody.user_id);
       expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);
       expect(activatedUser.standalone_features).toEqual(ESSENTIAL_FEATURES);
-      expect(activatedUser.role.id).toBe(DEFAULT_ROLE_ID);
+      expect(activatedUser.role!.id).toBe(DEFAULT_ROLE_ID);
     });
 
     test("Com um perfil de acesso já dado pela administração, que é mantido", async () => {
@@ -176,7 +177,7 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
       expect(response.status).toBe(200);
 
       const activatedUser = await user.findOneById(createdUser.id);
-      expect(activatedUser.role.id).toBe(role.id);
+      expect(activatedUser.role!.id).toBe(role.id);
     });
 
     test("Com duas requisições simultâneas e o mesmo token", async () => {
@@ -216,8 +217,8 @@ describe("PATCH /api/v1/activations/[token_id]", () => {
       expect(response.status).toBe(200);
 
       const sessionCookie = orchestrator.getSessionCookieObject(response);
-      expect(sessionCookie.value).toBe("invalid");
-      expect(sessionCookie.maxAge).toBe(-1);
+      expect(sessionCookie!.value).toBe("invalid");
+      expect(sessionCookie!.maxAge).toBe(-1);
 
       const activatedUser = await user.findOneById(newUser.id);
       expect(activatedUser.features).toEqual(ACTIVE_USER_FEATURES);

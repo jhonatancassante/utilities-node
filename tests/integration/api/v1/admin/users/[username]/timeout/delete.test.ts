@@ -1,10 +1,10 @@
-import orchestrator from "@/tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.ts";
 import {
   ACTIVE_USER_FEATURES,
   DEFAULT_ROLE_ID,
   ESSENTIAL_FEATURES,
-} from "@/configs/features.js";
-import user from "@/models/user.js";
+} from "@/configs/features.ts";
+import user from "@/models/user.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -66,7 +66,7 @@ describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
         status_code: 403,
       });
       expect(
-        (await user.findOneById(targetUser.id)).timeout_until.toISOString(),
+        (await user.findOneById(targetUser.id)).timeout_until!.toISOString(),
       ).toBe(timeoutUntil);
     });
 
@@ -143,7 +143,10 @@ describe("DELETE /api/v1/admin/users/[username]/timeout", () => {
       ["superior", { level: 9 }],
     ])(
       "Tirando a suspensão de uma conta de nível %s",
-      async (_situation, actorRole) => {
+      async (
+        _situation,
+        actorRole: { level: number; can_edit_same_level?: boolean },
+      ) => {
         const { session } = await orchestrator.createUserWithFeatures(
           ["update:user:status"],
           actorRole,

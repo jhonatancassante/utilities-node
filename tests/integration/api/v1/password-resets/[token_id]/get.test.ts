@@ -1,5 +1,5 @@
-import passwordReset from "@/models/password-reset.js";
-import orchestrator from "@/tests/orchestrator.js";
+import passwordReset from "@/models/password-reset.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -15,7 +15,7 @@ const INVALID_TOKEN_ERROR = {
   status_code: 404,
 };
 
-function url(tokenId) {
+function url(tokenId: string) {
   return `${orchestrator.API_URL}/password-resets/${tokenId}`;
 }
 

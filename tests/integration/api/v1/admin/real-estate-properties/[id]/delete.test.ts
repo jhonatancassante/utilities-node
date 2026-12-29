@@ -1,6 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import realEstateProperty from "@/models/real-estate-property.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

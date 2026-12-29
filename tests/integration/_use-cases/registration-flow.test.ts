@@ -1,8 +1,8 @@
-import webserver from "@/infra/webserver.js";
-import activation from "@/models/activation.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
-import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
+import webserver from "@/infra/webserver.ts";
+import activation from "@/models/activation.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -14,11 +14,10 @@ beforeAll(async () => {
 describe("POST /api/v1/users", () => {
   describe("Usuário anônimo", () => {
     const password = "Registration-" + "Flow-" + "123!!";
-    let createUserResponseBody;
-    let activationTokenId;
-    let loginCodeId;
-    let createSessionResponseBody;
-    let sessionToken;
+    let createUserResponseBody: { id: string; username: string };
+    let activationTokenId: string | null;
+    let loginCodeId: string;
+    let sessionToken: string;
 
     test("Cria um usuário", async () => {
       const createUserResponse = await fetch(`${orchestrator.API_URL}/users`, {
@@ -34,14 +33,15 @@ describe("POST /api/v1/users", () => {
       });
       expect(createUserResponse.status).toBe(201);
 
-      createUserResponseBody = await createUserResponse.json();
+      const responseBody = await createUserResponse.json();
+      createUserResponseBody = responseBody;
 
-      expect(createUserResponseBody).toEqual({
-        id: createUserResponseBody.id,
+      expect(responseBody).toEqual({
+        id: responseBody.id,
         username: "registrationFlow",
         name: "registrationFlow",
-        created_at: createUserResponseBody.created_at,
-        updated_at: createUserResponseBody.updated_at,
+        created_at: responseBody.created_at,
+        updated_at: responseBody.updated_at,
       });
     });
 
@@ -123,14 +123,14 @@ describe("POST /api/v1/users", () => {
       );
       expect(createSessionResponse.status).toBe(201);
 
-      createSessionResponseBody = await createSessionResponse.json();
+      const createSessionResponseBody = await createSessionResponse.json();
       expect(createSessionResponseBody.user_id).toBe(createUserResponseBody.id);
       expect(createSessionResponseBody).not.toHaveProperty("token");
 
       // O token só existe no cookie HttpOnly, nunca no corpo da resposta.
       sessionToken = orchestrator.getSessionCookieObject(
         createSessionResponse,
-      ).value;
+      )!.value!;
     });
 
     test("Recebe dados do usuário", async () => {

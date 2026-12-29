@@ -1,7 +1,7 @@
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "@/tests/orchestrator.js";
-import realEstateProperty from "@/models/real-estate-property.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -277,7 +277,8 @@ describe("POST /api/v1/admin/real-estate-properties", () => {
       const { session } = await orchestrator.createUserWithFeatures([
         "create:real_estate_property",
       ]);
-      const input = createPropertyInput();
+      const input: Partial<ReturnType<typeof createPropertyInput>> =
+        createPropertyInput();
       delete input.owner_name;
 
       const response = await fetch(

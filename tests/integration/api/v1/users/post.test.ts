@@ -1,12 +1,12 @@
-import { ADMIN_ROLE_ID } from "@/configs/features.js";
+import { ADMIN_ROLE_ID } from "@/configs/features.ts";
 import { version as uuidVersion } from "uuid";
 
-import activation from "@/models/activation.js";
-import database from "@/infra/database.js";
-import orchestrator from "@/tests/orchestrator.js";
-import user from "@/models/user.js";
-import password from "@/models/password.js";
-import session from "@/models/session.js";
+import activation from "@/models/activation.ts";
+import database from "@/infra/database.ts";
+import orchestrator from "@/tests/orchestrator.ts";
+import user from "@/models/user.ts";
+import password from "@/models/password.ts";
+import session from "@/models/session.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -286,7 +286,7 @@ describe("POST /api/v1/users", () => {
         action: "Utilize outro nome de usuário para realizar esta operação.",
         status_code: 400,
       });
-      expect((await user.findOneById(administrator.id)).role.id).toBe(
+      expect((await user.findOneById(administrator.id)).role!.id).toBe(
         ADMIN_ROLE_ID,
       );
     });

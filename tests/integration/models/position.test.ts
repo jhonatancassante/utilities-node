@@ -1,5 +1,5 @@
-import position from "@/models/position.js";
-import orchestrator from "@/tests/orchestrator.js";
+import position from "@/models/position.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 const DUPLICATED_ERROR = {
   name: "ValidationError",
@@ -13,7 +13,7 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-describe("models/position.js", () => {
+describe("models/position.ts", () => {
   describe(".create()", () => {
     test("Com o mesmo nome ao mesmo tempo, cadastra um só", async () => {
       const results = await Promise.allSettled(
@@ -41,9 +41,9 @@ describe("models/position.js", () => {
   });
 });
 
-function findErrors(results) {
+function findErrors(results: PromiseSettledResult<unknown>[]) {
   return results
-    .filter(({ status }) => status === "rejected")
+    .filter((result) => result.status === "rejected")
     .map(({ reason: { name, message, action } }) => ({
       name,
       message,

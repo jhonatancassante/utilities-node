@@ -1,12 +1,12 @@
 import { jest } from "@jest/globals";
 
-import email from "@/infra/email.js";
-import { updateUser } from "@/lib/server/update-user.js";
-import emailChange from "@/models/email-change.js";
-import password from "@/models/password.js";
-import session from "@/models/session.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import email from "@/infra/email.ts";
+import { updateUser } from "@/lib/server/update-user.ts";
+import emailChange from "@/models/email-change.ts";
+import password from "@/models/password.ts";
+import session from "@/models/session.ts";
+import user, { type User, type UserRow } from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 const CURRENT_PASSWORD = "Senha-" + "Atual-" + "Segura-" + "123!!";
 const NEW_PASSWORD = "Senha-" + "Nova-" + "Segura-" + "123!!";
@@ -22,7 +22,10 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function changeEmailAndPassword(account) {
+function changeEmailAndPassword(createdUser: UserRow) {
+  // O `updateUser` só usa os campos da própria linha.
+  const account = createdUser as User;
+
   return updateUser({
     actor: account,
     targetUser: account,
@@ -34,7 +37,7 @@ function changeEmailAndPassword(account) {
   });
 }
 
-describe("lib/server/update-user.js", () => {
+describe("lib/server/update-user.ts", () => {
   describe(".updateUser()", () => {
     test("Com falha no envio do link, não altera a senha nem encerra a sessão", async () => {
       const account = await orchestrator.createUser({
@@ -62,7 +65,7 @@ describe("lib/server/update-user.js", () => {
       await changeEmailAndPassword(account);
 
       const { text } = await orchestrator.getLastEmail();
-      await emailChange.confirm(orchestrator.extractUUID(text));
+      await emailChange.confirm(orchestrator.extractUUID(text)!);
 
       expect((await user.findOneById(account.id)).email).toBe(NEW_EMAIL);
     });

@@ -1,10 +1,10 @@
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "@/tests/orchestrator.js";
-import user from "@/models/user.js";
-import session from "@/models/session.js";
-import password from "@/models/password.js";
-import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import user from "@/models/user.ts";
+import session from "@/models/session.ts";
+import password from "@/models/password.ts";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -462,7 +462,7 @@ describe("PATCH /api/v1/users/[username]", () => {
         session.findOneValidByToken(createdUserSessionObject.token),
       ).rejects.toThrow("Usuário não possui sessão ativa.");
       const newCookie = orchestrator.getSessionCookieObject(response);
-      const newSession = await session.findOneValidByToken(newCookie.value);
+      const newSession = await session.findOneValidByToken(newCookie!.value);
       expect(newSession.user_id).toBe(createdUser.id);
     });
 

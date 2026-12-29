@@ -1,5 +1,5 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -7,7 +7,7 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function postEvent(body) {
+async function postEvent(body: unknown) {
   return await fetch(`${orchestrator.API_URL}/usage/events`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -15,7 +15,7 @@ async function postEvent(body) {
   });
 }
 
-async function getTotal(kind, slug) {
+async function getTotal(kind: string, slug: string) {
   const result = await database.query({
     text: `
       SELECT

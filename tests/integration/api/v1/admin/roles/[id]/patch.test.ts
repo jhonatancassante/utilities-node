@@ -1,9 +1,13 @@
 import { setTimeout } from "node:timers/promises";
 
-import orchestrator from "@/tests/orchestrator.js";
-import { ADMIN_ROLE_ID, DEFAULT_ROLE_ID } from "@/configs/features.js";
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import {
+  ADMIN_ROLE_ID,
+  DEFAULT_ROLE_ID,
+  type Feature,
+} from "@/configs/features.ts";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -281,7 +285,7 @@ describe("PATCH /api/v1/admin/roles/[id]", () => {
       const { role } = await user.findOneById(roleManager.id);
 
       const response = await fetch(
-        `${orchestrator.API_URL}/admin/roles/${role.id}`,
+        `${orchestrator.API_URL}/admin/roles/${role!.id}`,
         {
           method: "PATCH",
           headers: {
@@ -302,7 +306,7 @@ describe("PATCH /api/v1/admin/roles/[id]", () => {
       });
     });
 
-    test.each([
+    test.each<[string, Feature[], object]>([
       ["Acrescentando uma feature", [], { features: ["read:audit"] }],
       [
         "Subindo o nível de um perfil de acesso com uma feature",
@@ -373,7 +377,7 @@ describe("PATCH /api/v1/admin/roles/[id]", () => {
         { level: 10 },
       );
       const role = await orchestrator.createRole([]);
-      let update;
+      let update!: Promise<Response>;
 
       await database.transaction(async (client) => {
         await user.lockPermissionChanges(client);
@@ -400,7 +404,7 @@ describe("PATCH /api/v1/admin/roles/[id]", () => {
         });
       });
 
-      expect((await update).status).toBe(403);
+      expect((await update)!.status).toBe(403);
     });
   });
 });

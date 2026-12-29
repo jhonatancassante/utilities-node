@@ -1,5 +1,5 @@
-import orchestrator from "@/tests/orchestrator.js";
-import assessedValue from "@/models/assessed-value.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import assessedValue from "@/models/assessed-value.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

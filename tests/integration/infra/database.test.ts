@@ -1,6 +1,6 @@
-import database from "@/infra/database.js";
-import { NotFoundError, ServiceError } from "@/infra/errors.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database, { type DatabaseClient } from "@/infra/database.ts";
+import { NotFoundError, ServiceError } from "@/infra/errors.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -8,7 +8,7 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function insertUser(client, email) {
+async function insertUser(client: DatabaseClient, email: string) {
   return await client.query({
     text: `
       INSERT INTO
@@ -22,7 +22,7 @@ async function insertUser(client, email) {
   });
 }
 
-async function countUsersByEmail(email) {
+async function countUsersByEmail(email: string) {
   const results = await database.query({
     text: `
       SELECT
@@ -37,7 +37,7 @@ async function countUsersByEmail(email) {
   return results.rowCount;
 }
 
-describe("infra/database.js", () => {
+describe("infra/database.ts", () => {
   describe(".transaction()", () => {
     test("Sem erro no callback, confirma (COMMIT)", async () => {
       const result = await database.transaction(async (client) => {

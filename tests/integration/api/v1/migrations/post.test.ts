@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
 
-import database from "@/infra/database.js";
-import migrator from "@/models/migrator.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import migrator from "@/models/migrator.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 const MIGRATION_LOCK_KEY = 73190421;
 

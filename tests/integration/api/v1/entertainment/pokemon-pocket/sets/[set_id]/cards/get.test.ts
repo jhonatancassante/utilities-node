@@ -1,5 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import user from "@/models/user.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import user from "@/models/user.ts";
+import type { PocketCardItem } from "@/lib/client/api.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -139,12 +140,12 @@ describe("GET /api/v1/entertainment/pokemon-pocket/sets/[set_id]/cards", () => {
         })
       ).json();
 
-      expect(firstBody.cards.map((card) => card.collected)).toEqual([
-        true,
-        false,
-        false,
-      ]);
-      expect(secondBody.cards.every((card) => !card.collected)).toBe(true);
+      expect(
+        firstBody.cards.map((card: PocketCardItem) => card.collected),
+      ).toEqual([true, false, false]);
+      expect(
+        secondBody.cards.every((card: PocketCardItem) => !card.collected),
+      ).toBe(true);
     });
   });
 });

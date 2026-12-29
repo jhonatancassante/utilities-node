@@ -1,6 +1,7 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import realEstateProperty from "@/models/real-estate-property.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
+import type { RealEstatePropertyItem, RecordsPage } from "@/lib/client/api.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -126,7 +127,7 @@ describe("GET /api/v1/admin/real-estate-properties", () => {
           }),
         );
       }
-      const list = async (query) => {
+      const list = async (query: string) => {
         const response = await fetch(
           `${orchestrator.API_URL}/admin/real-estate-properties?${query}`,
           {
@@ -136,7 +137,7 @@ describe("GET /api/v1/admin/real-estate-properties", () => {
         expect(response.status).toBe(200);
         return response.json();
       };
-      const ids = (page) =>
+      const ids = (page: RecordsPage<RealEstatePropertyItem>) =>
         page.records.map((record) => record.physical_property_id - 70000);
 
       const firstPage = await list(

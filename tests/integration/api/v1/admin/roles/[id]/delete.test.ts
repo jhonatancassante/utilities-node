@@ -1,11 +1,11 @@
-import orchestrator from "@/tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.ts";
 import {
   ADMIN_ROLE_ID,
   DEFAULT_ROLE_ID,
   ESSENTIAL_FEATURES,
-} from "@/configs/features.js";
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
+} from "@/configs/features.ts";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -121,7 +121,7 @@ describe("DELETE /api/v1/admin/roles/[id]", () => {
       );
       const targetUser = await orchestrator.createUser();
       const role = await orchestrator.createRole(["read:usage"]);
-      let deletion;
+      let deletion!: Promise<Response>;
 
       await database.transaction(async (client) => {
         await user.lockPermissionChanges(client);
@@ -144,7 +144,7 @@ describe("DELETE /api/v1/admin/roles/[id]", () => {
         });
       });
 
-      expect((await deletion).status).toBe(200);
+      expect((await deletion)!.status).toBe(200);
       expect((await user.findOneById(targetUser.id)).role).toBeNull();
     });
 

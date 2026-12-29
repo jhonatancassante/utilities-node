@@ -1,5 +1,5 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -17,7 +17,7 @@ beforeEach(async () => {
 // Os dias do sistema seguem o fuso de São Paulo, não o do banco (UTC).
 const TODAY = "(now() AT TIME ZONE 'America/Sao_Paulo')::date";
 
-async function getUsage(query, session) {
+async function getUsage(query: string, session: { token: string }) {
   return fetch(`${orchestrator.API_URL}/admin/usage${query}`, {
     headers: { Cookie: `session_id=${session.token}` },
   });
@@ -36,7 +36,11 @@ async function createUsage() {
   ;`);
 }
 
-async function createCertificate(userId, protocolNumber, createdAt = "now()") {
+async function createCertificate(
+  userId: string,
+  protocolNumber: number,
+  createdAt = "now()",
+) {
   await database.query({
     text: `
       INSERT INTO
@@ -90,7 +94,7 @@ async function createCertificate(userId, protocolNumber, createdAt = "now()") {
   });
 }
 
-function sumTotals(rows) {
+function sumTotals(rows: { total: number }[]) {
   return rows.reduce((sum, row) => sum + row.total, 0);
 }
 
@@ -281,7 +285,7 @@ describe("GET /api/v1/admin/usage", () => {
         WHERE
           deleted_at IS NULL
       ;`);
-      const usersTotal = users.rows[0].total;
+      const usersTotal = users.rows[0]!.total;
 
       const response = await getUsage("", session);
       expect(response.status).toBe(200);

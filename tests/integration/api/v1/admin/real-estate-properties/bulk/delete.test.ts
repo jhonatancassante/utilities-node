@@ -1,5 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import realEstateProperty from "@/models/real-estate-property.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
+import type { RealEstatePropertyItem } from "@/lib/client/api.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -121,7 +122,8 @@ describe("DELETE /api/v1/admin/real-estate-properties/bulk", () => {
       );
       expect(
         responseBody.every(
-          (item) => item.updated_at > second.updated_at.toISOString(),
+          (item: RealEstatePropertyItem) =>
+            item.updated_at > second.updated_at.toISOString(),
         ),
       ).toBe(true);
       for (const record of [first, second]) {

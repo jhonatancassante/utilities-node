@@ -1,8 +1,9 @@
 import { jest } from "@jest/globals";
 
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import session from "@/models/session.js";
+import type { StatusSummary } from "@/models/status.ts";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import session from "@/models/session.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -10,8 +11,8 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-// Até 5 conexões do servidor e 5 deste processo de testes (infra/database.js).
-function expectPooledConnections(responseBody) {
+// Até 5 conexões do servidor e 5 deste processo de testes (infra/database.ts).
+function expectPooledConnections(responseBody: StatusSummary) {
   const { opened_connections } = responseBody.dependencies.database;
   expect(opened_connections).toBeGreaterThanOrEqual(1);
   expect(opened_connections).toBeLessThanOrEqual(10);
@@ -132,7 +133,7 @@ describe("GET /api/v1/status", () => {
       expectPooledConnections(responseBody);
       const versionResult = await database.query("SHOW server_version;");
       expect(responseBody.dependencies.database.version).toEqual(
-        versionResult.rows[0].server_version,
+        versionResult.rows[0]!.server_version,
       );
     });
 

@@ -1,8 +1,8 @@
-import database from "@/infra/database.js";
-import { ServiceError } from "@/infra/errors.js";
-import activation from "@/models/activation.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import { ServiceError } from "@/infra/errors.ts";
+import activation from "@/models/activation.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -10,7 +10,7 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-async function findTokenById(id) {
+async function findTokenById(id: string) {
   const results = await database.query({
     text: `
       SELECT
@@ -25,7 +25,7 @@ async function findTokenById(id) {
   return results.rows[0];
 }
 
-describe("models/activation.js", () => {
+describe("models/activation.ts", () => {
   describe(".create()", () => {
     test("O link vale por 15 minutos", async () => {
       const account = await orchestrator.createUser();
@@ -63,7 +63,7 @@ describe("models/activation.js", () => {
       expect(error).toBeInstanceOf(ServiceError);
       expect(error.cause.code).toBe("23514");
 
-      expect((await findTokenById(token.id)).used_at).toBeNull();
+      expect((await findTokenById(token.id))!.used_at).toBeNull();
       expect((await user.findOneById(createdUser.id)).features).toEqual([
         "read:activation_token",
       ]);
@@ -78,7 +78,7 @@ describe("models/activation.js", () => {
         "Você não pode mais utilizar tokens de ativação.",
       );
 
-      expect((await findTokenById(token.id)).used_at).toBeNull();
+      expect((await findTokenById(token.id))!.used_at).toBeNull();
     });
   });
 

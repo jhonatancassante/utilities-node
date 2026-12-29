@@ -1,16 +1,17 @@
 import { setTimeout } from "node:timers/promises";
 
-import orchestrator from "@/tests/orchestrator.js";
+import orchestrator from "@/tests/orchestrator.ts";
 import {
   ADMIN_ROLE_ID,
   DEFAULT_ROLE_ID,
   ESSENTIAL_FEATURES,
-} from "@/configs/features.js";
-import position from "@/models/position.js";
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
+  type Feature,
+} from "@/configs/features.ts";
+import position from "@/models/position.ts";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
 
-const MANAGEMENT_FEATURES = [
+const MANAGEMENT_FEATURES: Feature[] = [
   "update:user:others",
   "update:user:features",
   "update:user:role",
@@ -399,7 +400,7 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       const newSessionCookie = orchestrator.getSessionCookieObject(response);
       for (const [token, status] of [
         [session.token, 401],
-        [newSessionCookie.value, 200],
+        [newSessionCookie!.value, 200],
       ]) {
         const sessionResponse = await fetch(`${orchestrator.API_URL}/user`, {
           headers: { Cookie: `session_id=${token}` },
@@ -799,7 +800,7 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       });
     });
 
-    test.each([
+    test.each<[string, Feature[], Feature[]]>([
       ["Dando avulsa", [], ["read:usage"]],
       ["Retirando das avulsas", ["read:usage"], []],
     ])(
@@ -1033,7 +1034,7 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
           "Dê o perfil de acesso Administrador geral a outra conta antes de tentar novamente.",
         status_code: 409,
       });
-      expect((await user.findOneById(administrator.id)).role.id).toBe(
+      expect((await user.findOneById(administrator.id)).role!.id).toBe(
         ADMIN_ROLE_ID,
       );
     });
@@ -1329,7 +1330,7 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
       const { user: targetUser } = await orchestrator.createUserWithFeatures(
         [],
       );
-      let update;
+      let update!: Promise<Response>;
 
       await database.transaction(async (client) => {
         await user.lockPermissionChanges(client);
@@ -1359,9 +1360,9 @@ describe("PATCH /api/v1/admin/users/[username]", () => {
         });
       });
       const response = await update;
-      expect(response.status).toBe(403);
+      expect(response!.status).toBe(403);
 
-      expect(await response.json()).toEqual({
+      expect(await response!.json()).toEqual({
         name: "ForbiddenError",
         message:
           "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",

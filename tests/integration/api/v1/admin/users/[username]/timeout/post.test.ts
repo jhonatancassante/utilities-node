@@ -1,11 +1,11 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
 import {
   ACTIVE_USER_FEATURES,
   DEFAULT_ROLE_ID,
   ESSENTIAL_FEATURES,
-} from "@/configs/features.js";
-import user from "@/models/user.js";
+} from "@/configs/features.ts";
+import user from "@/models/user.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -184,7 +184,7 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
         responseBody.updated_at > targetUser.updated_at.toISOString(),
       ).toBe(true);
       expect(
-        (await user.findOneById(targetUser.id)).timeout_until.toISOString(),
+        (await user.findOneById(targetUser.id)).timeout_until!.toISOString(),
       ).toBe(timeoutUntil);
 
       const sessionResponse = await fetch(`${orchestrator.API_URL}/user`, {
@@ -342,39 +342,47 @@ describe("POST /api/v1/admin/users/[username]/timeout", () => {
         { level: 10, can_edit_same_level: true },
       ],
       ["superior", { level: 9 }],
-    ])("Suspendendo uma conta de nível %s", async (_situation, actorRole) => {
-      const { session } = await orchestrator.createUserWithFeatures(
-        ["update:user:status"],
-        actorRole,
-      );
-      const { user: targetUser } = await orchestrator.createUserWithFeatures(
-        [],
-        { level: 10 },
-      );
+    ])(
+      "Suspendendo uma conta de nível %s",
+      async (
+        _situation,
+        actorRole: { level: number; can_edit_same_level?: boolean },
+      ) => {
+        const { session } = await orchestrator.createUserWithFeatures(
+          ["update:user:status"],
+          actorRole,
+        );
+        const { user: targetUser } = await orchestrator.createUserWithFeatures(
+          [],
+          { level: 10 },
+        );
 
-      const response = await fetch(
-        `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Cookie: `session_id=${session.token}`,
+        const response = await fetch(
+          `${orchestrator.API_URL}/admin/users/${targetUser.username}/timeout`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Cookie: `session_id=${session.token}`,
+            },
+            body: JSON.stringify({ timeout_until: timeoutUntil }),
           },
-          body: JSON.stringify({ timeout_until: timeoutUntil }),
-        },
-      );
-      expect(response.status).toBe(403);
+        );
+        expect(response.status).toBe(403);
 
-      expect(await response.json()).toEqual({
-        name: "ForbiddenError",
-        message: actorRole.can_edit_same_level
-          ? "Em contas do mesmo nível, você só pode alterar o nome, o nome de usuário, a foto e a senha."
-          : "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",
-        action:
-          "Peça a alteração a alguém com um perfil de acesso de nível maior.",
-        status_code: 403,
-      });
-      expect((await user.findOneById(targetUser.id)).timeout_until).toBeNull();
-    });
+        expect(await response.json()).toEqual({
+          name: "ForbiddenError",
+          message: actorRole.can_edit_same_level
+            ? "Em contas do mesmo nível, você só pode alterar o nome, o nome de usuário, a foto e a senha."
+            : "Você não pode alterar uma conta com perfil de acesso de nível igual ou superior ao seu.",
+          action:
+            "Peça a alteração a alguém com um perfil de acesso de nível maior.",
+          status_code: 403,
+        });
+        expect(
+          (await user.findOneById(targetUser.id)).timeout_until,
+        ).toBeNull();
+      },
+    );
   });
 });

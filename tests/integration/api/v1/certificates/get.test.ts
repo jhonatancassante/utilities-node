@@ -1,7 +1,7 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import certificate from "@/models/certificate.js";
-import realEstateProperty from "@/models/real-estate-property.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import certificate from "@/models/certificate.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -34,7 +34,7 @@ function collectionEndpoint() {
   return `${orchestrator.API_URL}/certificates`;
 }
 
-async function createCertificate(overrides = {}, userId) {
+async function createCertificate(overrides = {}, userId?: string) {
   const property = await createProperty();
   return certificate.create(
     {
@@ -149,7 +149,7 @@ describe("GET /api/v1/certificates", () => {
       ]);
       await createCertificate({ applicant_name: "Requerente José" });
 
-      const search = async (term) =>
+      const search = async (term: string) =>
         (
           await fetch(
             `${collectionEndpoint()}?search=${encodeURIComponent(term)}`,

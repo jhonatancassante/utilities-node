@@ -1,6 +1,6 @@
-import database from "@/infra/database.js";
-import session from "@/models/session.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import session from "@/models/session.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -8,9 +8,11 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
+type Block = { bannedAt?: Date; timeoutUntil?: Date };
+
 // Bloqueia a conta direto no banco: pela API as sessões também são encerradas,
 // e aqui o que se confere é a sessão que ficou aberta.
-async function blockAccount(userId, { bannedAt = null, timeoutUntil = null }) {
+async function blockAccount(userId: string, { bannedAt, timeoutUntil }: Block) {
   await database.query({
     text: `
       UPDATE
@@ -21,11 +23,11 @@ async function blockAccount(userId, { bannedAt = null, timeoutUntil = null }) {
       WHERE
         id = $1
     ;`,
-    values: [userId, bannedAt, timeoutUntil],
+    values: [userId, bannedAt ?? null, timeoutUntil ?? null],
   });
 }
 
-const BLOCKS = [
+const BLOCKS: [string, Block, string][] = [
   ["banida", { bannedAt: new Date() }, "BannedUserError"],
   [
     "suspensa",
@@ -34,7 +36,7 @@ const BLOCKS = [
   ],
 ];
 
-describe("models/session.js", () => {
+describe("models/session.ts", () => {
   describe(".create()", () => {
     test("O banco não guarda o token, só o hash dele", async () => {
       const account = await orchestrator.createUser();
@@ -53,7 +55,7 @@ describe("models/session.js", () => {
         values: [id],
       });
       expect(token).toMatch(/^[0-9a-f]{96}$/);
-      expect(rows[0].token).toMatch(/^[0-9a-f]{64}$/);
+      expect(rows[0]!.token).toMatch(/^[0-9a-f]{64}$/);
     });
 
     test("A sessão vale por 30 dias", async () => {

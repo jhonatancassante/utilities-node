@@ -1,6 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -11,7 +11,7 @@ beforeAll(async () => {
 
 const BASE_URL = `${orchestrator.API_URL}/entertainment/pokemon-pocket/cards`;
 
-function patchCard(cardId, sessionToken, body) {
+function patchCard(cardId: string, sessionToken: string | null, body: unknown) {
   return fetch(`${BASE_URL}/${cardId}`, {
     method: "PATCH",
     headers: {
@@ -22,7 +22,7 @@ function patchCard(cardId, sessionToken, body) {
   });
 }
 
-async function findCollectedIds(userId) {
+async function findCollectedIds(userId: string) {
   const results = await database.query({
     text: `
       SELECT

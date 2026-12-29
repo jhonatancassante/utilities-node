@@ -1,5 +1,5 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
 
 // A rota conta os meses no fuso de Brasília; o banco roda em UTC.
 const CURRENT_MONTH =
@@ -17,7 +17,11 @@ async function getSummary() {
   return await response.json();
 }
 
-async function createCertificate(userId, protocolNumber, createdAt = "now()") {
+async function createCertificate(
+  userId: string,
+  protocolNumber: number,
+  createdAt = "now()",
+) {
   await database.query({
     text: `
       INSERT INTO
@@ -160,9 +164,11 @@ describe("GET /api/v1/usage/summary", () => {
 
       expect(summary.characters_total).toBe(10);
       expect(summary.certificates.current_month).toBe(2);
-      expect(summary.certificates.by_month.map((month) => month.total)).toEqual(
-        [0, 0, 0, 1, 0, 2],
-      );
+      expect(
+        summary.certificates.by_month.map(
+          (month: { total: number }) => month.total,
+        ),
+      ).toEqual([0, 0, 0, 1, 0, 2]);
       expect(summary.users_total).toBe(1);
       expect(summary.pocket_cards_total).toBe(2);
       expect(summary.top_usage.items).toEqual([

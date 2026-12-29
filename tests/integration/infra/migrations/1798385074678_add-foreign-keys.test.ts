@@ -1,14 +1,15 @@
 import { runner as migrationRunner } from "node-pg-migrate";
 
-import database from "@/infra/database.js";
-import { ServiceError } from "@/infra/errors.js";
-import migrator from "@/models/migrator.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import { ServiceError } from "@/infra/errors.ts";
+import migrator from "@/models/migrator.ts";
+import orchestrator from "@/tests/orchestrator.ts";
+import type { UserRow } from "@/models/user.ts";
 
 const MIGRATION = "1798385074678_add-foreign-keys";
 const MISSING_ID = "00000000-0000-4000-8000-000000000000";
 
-let owner;
+let owner: UserRow;
 
 // O banco fica como estava em produção, com registros sem dono, antes de a
 // migration rodar.
@@ -141,7 +142,7 @@ describe("infra/migrations/1798385074678_add-foreign-keys.js", () => {
   });
 });
 
-async function runMigrationsBefore(name) {
+async function runMigrationsBefore(name: string) {
   const pending = await migrator.listPendingMigrations();
   const dbClient = await database.getNewClient();
 
@@ -159,7 +160,7 @@ async function runMigrationsBefore(name) {
   }
 }
 
-async function insertUserRecords(userId, cardId) {
+async function insertUserRecords(userId: string, cardId: string) {
   await insertToken("user_activation_tokens", userId);
   await insertToken("user_password_reset_tokens", userId);
 
@@ -212,7 +213,7 @@ async function insertUserRecords(userId, cardId) {
   await insertUserPocketCard(userId, cardId);
 }
 
-async function insertToken(table, userId) {
+async function insertToken(table: string, userId: string) {
   await database.query({
     text: `
       INSERT INTO
@@ -224,7 +225,7 @@ async function insertToken(table, userId) {
   });
 }
 
-async function insertCharacter(userId) {
+async function insertCharacter(userId: string) {
   await database.query({
     text: `
       INSERT INTO
@@ -236,7 +237,7 @@ async function insertCharacter(userId) {
   });
 }
 
-async function insertCertificate(userId) {
+async function insertCertificate(userId: string) {
   await database.query({
     text: `
       INSERT INTO
@@ -282,7 +283,7 @@ async function insertCertificate(userId) {
   });
 }
 
-async function insertPocketCard(cardId, setId) {
+async function insertPocketCard(cardId: string, setId: string) {
   await database.query({
     text: `
       INSERT INTO
@@ -294,7 +295,7 @@ async function insertPocketCard(cardId, setId) {
   });
 }
 
-async function insertUserPocketCard(userId, cardId) {
+async function insertUserPocketCard(userId: string, cardId: string) {
   await database.query({
     text: `
       INSERT INTO
@@ -306,7 +307,7 @@ async function insertUserPocketCard(userId, cardId) {
   });
 }
 
-async function setRole(userId, roleId) {
+async function setRole(userId: string, roleId: string) {
   await database.query({
     text: `
       UPDATE
@@ -320,7 +321,7 @@ async function setRole(userId, roleId) {
   });
 }
 
-async function findUserIds(table) {
+async function findUserIds(table: string) {
   const results = await database.query(`
     SELECT
       user_id

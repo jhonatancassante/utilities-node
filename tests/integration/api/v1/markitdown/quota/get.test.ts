@@ -1,10 +1,10 @@
-import database from "@/infra/database.js";
+import database from "@/infra/database.ts";
 import {
   MAX_FILE_BYTES,
   SUPPORTED_EXTENSIONS,
   getMonthlyQuotaBytes,
-} from "@/configs/markitdown.js";
-import orchestrator from "@/tests/orchestrator.js";
+} from "@/configs/markitdown.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 const FEATURE = "create:markdown_conversion";
 
@@ -23,7 +23,7 @@ beforeEach(async () => {
 
 const url = () => `${orchestrator.API_URL}/markitdown/quota`;
 
-function get(session) {
+function get(session: { token: string } | null) {
   return fetch(url(), {
     headers: session ? { Cookie: `session_id=${session.token}` } : {},
   });
@@ -105,7 +105,8 @@ describe("GET /api/v1/markitdown/quota", () => {
         hour: "numeric",
         minute: "numeric",
       }).formatToParts(resetsAt);
-      const part = (type) => parts.find((item) => item.type === type).value;
+      const part = (type: string) =>
+        parts.find((item) => item.type === type)!.value;
 
       expect(part("day")).toBe("1");
       expect(Number(part("hour")) % 24).toBe(0);

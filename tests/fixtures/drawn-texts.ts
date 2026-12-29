@@ -2,7 +2,7 @@ import { jest } from "@jest/globals";
 import { PDFPage } from "pdf-lib";
 
 // Textos desenhados pelas páginas do PDF enquanto `generate` roda, em ordem.
-export async function getDrawnTexts(generate) {
+export async function getDrawnTexts(generate: () => unknown) {
   const drawText = jest.spyOn(PDFPage.prototype, "drawText");
 
   try {

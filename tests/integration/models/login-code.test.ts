@@ -1,5 +1,5 @@
-import loginCode from "@/models/login-code.js";
-import orchestrator from "@/tests/orchestrator.js";
+import loginCode from "@/models/login-code.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -7,7 +7,7 @@ beforeAll(async () => {
   await orchestrator.runPendingMigrations();
 });
 
-describe("models/login-code.js", () => {
+describe("models/login-code.ts", () => {
   describe(".send()", () => {
     test("Com muitos códigos pedidos para a mesma conta", async () => {
       const createdUser = await orchestrator.createUser();

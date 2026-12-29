@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
-import database from "@/infra/database.js";
-import emailChange from "@/models/email-change.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import emailChange from "@/models/email-change.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -19,14 +19,14 @@ const INVALID_TOKEN_ERROR = {
   status_code: 404,
 };
 
-async function createEmailChange(newEmail) {
+async function createEmailChange(newEmail: string) {
   const createdUser = await orchestrator.createUser();
   const tokenId = randomUUID();
   await emailChange.save(tokenId, createdUser.id, newEmail);
   return { createdUser, tokenId };
 }
 
-function confirm(tokenId, headers) {
+function confirm(tokenId: string, headers?: HeadersInit) {
   return fetch(`${orchestrator.API_URL}/email-changes/${tokenId}`, {
     method: "PATCH",
     headers,

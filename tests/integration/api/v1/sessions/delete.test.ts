@@ -1,8 +1,8 @@
 import { jest } from "@jest/globals";
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "@/tests/orchestrator.js";
-import session from "@/models/session.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import session from "@/models/session.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();

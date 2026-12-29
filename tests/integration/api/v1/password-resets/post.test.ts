@@ -1,7 +1,7 @@
-import database from "@/infra/database.js";
-import webserver from "@/infra/webserver.js";
-import passwordReset from "@/models/password-reset.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import webserver from "@/infra/webserver.ts";
+import passwordReset from "@/models/password-reset.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -13,7 +13,7 @@ beforeAll(async () => {
 const GENERIC_MESSAGE =
   "Se o e-mail informado estiver cadastrado, enviaremos as instruções para redefinir a senha.";
 
-function requestReset(body) {
+function requestReset(body: unknown) {
   return fetch(`${orchestrator.API_URL}/password-resets`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -21,7 +21,7 @@ function requestReset(body) {
   });
 }
 
-async function findTokens(userId) {
+async function findTokens(userId: string) {
   const results = await database.query({
     text: `
       SELECT
@@ -52,7 +52,7 @@ describe("POST /api/v1/password-resets", () => {
       expect(await response.json()).toEqual({ message: GENERIC_MESSAGE });
 
       const [token] = await findTokens(createdUser.id);
-      expect(token.used_at).toBeNull();
+      expect(token!.used_at).toBeNull();
 
       const lastEmail = await orchestrator.getLastEmail();
       expect(lastEmail.recipients[0]).toBe("<reset-ativo@example.com>");
@@ -60,7 +60,7 @@ describe("POST /api/v1/password-resets", () => {
         "Recupere sua senha no site jhonatancassante.com.br",
       );
       expect(lastEmail.text).toContain(
-        `${webserver.origin}/login/recover/${token.id}`,
+        `${webserver.origin}/login/recover/${token!.id}`,
       );
     });
 
@@ -122,8 +122,8 @@ describe("POST /api/v1/password-resets", () => {
 
       const tokens = await findTokens(createdUser.id);
       expect(tokens).toHaveLength(2);
-      expect(tokens[0].used_at).not.toBeNull();
-      expect(tokens[1].used_at).toBeNull();
+      expect(tokens[0]!.used_at).not.toBeNull();
+      expect(tokens[1]!.used_at).toBeNull();
     });
 
     test.each([

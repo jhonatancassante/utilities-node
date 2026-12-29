@@ -1,5 +1,6 @@
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import type { CertificateItem } from "@/lib/client/api.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -9,7 +10,7 @@ beforeAll(async () => {
 
 const BULK_URL = `${orchestrator.API_URL}/certificates/bulk`;
 
-function deleteBulk(sessionToken, body) {
+function deleteBulk(sessionToken: string | null, body: unknown) {
   return fetch(BULK_URL, {
     method: "DELETE",
     headers: {
@@ -20,7 +21,7 @@ function deleteBulk(sessionToken, body) {
   });
 }
 
-async function createCertificateRows(quantity) {
+async function createCertificateRows(quantity: number) {
   const owner = await orchestrator.createUser();
   const ids = [];
 
@@ -76,7 +77,7 @@ async function createCertificateRows(quantity) {
       ;`,
       values: [9000 + index, owner.id],
     });
-    ids.push(result.rows[0].id);
+    ids.push(result.rows[0]!.id);
   }
 
   return ids;
@@ -127,13 +128,17 @@ describe("DELETE /api/v1/certificates/bulk", () => {
       expect(response.status).toBe(200);
 
       const responseBody = await response.json();
-      expect(responseBody.map((item) => item.id).sort()).toEqual(
-        [...ids].sort(),
-      );
       expect(
-        responseBody.every((item) => item.updated_at > item.created_at),
+        responseBody.map((item: CertificateItem) => item.id).sort(),
+      ).toEqual([...ids].sort());
+      expect(
+        responseBody.every(
+          (item: CertificateItem) => item.updated_at > item.created_at,
+        ),
       ).toBe(true);
-      expect(responseBody.every((item) => !("deleted_at" in item))).toBe(true);
+      expect(
+        responseBody.every((item: CertificateItem) => !("deleted_at" in item)),
+      ).toBe(true);
 
       const remaining = await database.query({
         text: `

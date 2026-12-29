@@ -1,7 +1,7 @@
-import { makeCharacterContent } from "@/tests/fixtures/character.js";
-import database from "@/infra/database.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import { makeCharacterContent } from "@/tests/fixtures/character.ts";
+import database from "@/infra/database.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -19,7 +19,7 @@ async function createLoggedUser() {
   return { user: createdUser, cookie: `session_id=${sessionObject.token}` };
 }
 
-async function saveCharacter(cookie, name = "Aelindra") {
+async function saveCharacter(cookie: string, name = "Aelindra") {
   const response = await fetch(base(), {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: cookie },
@@ -28,7 +28,7 @@ async function saveCharacter(cookie, name = "Aelindra") {
   return await response.json();
 }
 
-function del(id, cookie) {
+function del(id: string, cookie: string | null) {
   return fetch(`${base()}/${id}`, {
     method: "DELETE",
     headers: cookie ? { Cookie: cookie } : {},
@@ -78,7 +78,7 @@ describe("DELETE /api/v1/characters/[id]", () => {
         values: [saved.id],
       });
       expect(row.rowCount).toBe(1);
-      expect(row.rows[0].deleted_at).not.toBeNull();
+      expect(row.rows[0]!.deleted_at).not.toBeNull();
 
       const found = await fetch(`${base()}/${saved.id}`, {
         headers: { Cookie: owner.cookie },

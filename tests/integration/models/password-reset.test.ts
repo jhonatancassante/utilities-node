@@ -1,11 +1,11 @@
 import { jest } from "@jest/globals";
 
-import email from "@/infra/email.js";
-import { ServiceError } from "@/infra/errors.js";
-import emailChange from "@/models/email-change.js";
-import passwordReset from "@/models/password-reset.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import email from "@/infra/email.ts";
+import { ServiceError } from "@/infra/errors.ts";
+import emailChange from "@/models/email-change.ts";
+import passwordReset from "@/models/password-reset.ts";
+import user, { type UserRow } from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 const NEW_PASSWORD = "Senha-" + "Nova-" + "Segura-" + "123!!";
 
@@ -19,7 +19,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe("models/password-reset.js", () => {
+describe("models/password-reset.ts", () => {
   describe(".requestByEmail()", () => {
     test("Com falha no envio do e-mail, registra o erro sem revelar a conta", async () => {
       const account = await orchestrator.createUser();
@@ -85,7 +85,7 @@ describe("models/password-reset.js", () => {
     test.each([
       [
         "confirmar o novo e-mail",
-        async (account) => {
+        async (account: UserRow) => {
           const tokenId = await emailChange.sendLink(
             account,
             `novo-${account.id}@example.com`,
@@ -100,7 +100,7 @@ describe("models/password-reset.js", () => {
       ],
       [
         "trocar o e-mail pela administração",
-        (account) =>
+        (account: UserRow) =>
           user.update(
             account.username,
             {
@@ -111,7 +111,7 @@ describe("models/password-reset.js", () => {
       ],
       [
         "trocar a senha",
-        (account) =>
+        (account: UserRow) =>
           user.update(
             account.username,
             { password: NEW_PASSWORD },

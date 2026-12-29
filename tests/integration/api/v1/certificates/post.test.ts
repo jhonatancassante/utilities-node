@@ -1,10 +1,10 @@
 import { version as uuidVersion } from "uuid";
 
-import orchestrator from "@/tests/orchestrator.js";
-import database from "@/infra/database.js";
-import certificate from "@/models/certificate.js";
-import realEstateProperty from "@/models/real-estate-property.js";
-import assessedValue from "@/models/assessed-value.js";
+import orchestrator from "@/tests/orchestrator.ts";
+import database from "@/infra/database.ts";
+import certificate from "@/models/certificate.ts";
+import realEstateProperty from "@/models/real-estate-property.ts";
+import assessedValue from "@/models/assessed-value.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -361,7 +361,7 @@ describe("POST /api/v1/certificates", () => {
         body: JSON.stringify({
           applicant_name: "Requerente de teste",
           purpose: "Valor venal",
-          physical_property_id: requestedProperty.physical_property_id,
+          physical_property_id: requestedProperty!.physical_property_id,
           year: 2026,
           observations: "Certidão de imóvel englobado.",
         }),

@@ -1,6 +1,7 @@
-import { makeCharacterContent } from "@/tests/fixtures/character.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import { makeCharacterContent } from "@/tests/fixtures/character.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
+import type { CharacterItem } from "@/lib/client/api.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -17,7 +18,7 @@ async function createLoggedUser() {
   return { user: createdUser, cookie: `session_id=${sessionObject.token}` };
 }
 
-async function saveCharacter(cookie, name) {
+async function saveCharacter(cookie: string, name: string) {
   const response = await fetch(url(), {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: cookie },
@@ -69,7 +70,9 @@ describe("GET /api/v1/characters", () => {
 
       const body = await response.json();
 
-      expect(body.characters.map(({ name }) => name)).toEqual(["Da segunda"]);
+      expect(body.characters.map(({ name }: CharacterItem) => name)).toEqual([
+        "Da segunda",
+      ]);
     });
 
     test("Sem a feature correspondente", async () => {

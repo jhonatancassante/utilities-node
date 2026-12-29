@@ -1,7 +1,7 @@
-import database from "@/infra/database.js";
-import { ACTIVE_USER_FEATURES } from "@/configs/features.js";
-import user from "@/models/user.js";
-import orchestrator from "@/tests/orchestrator.js";
+import database from "@/infra/database.ts";
+import { ACTIVE_USER_FEATURES } from "@/configs/features.ts";
+import user from "@/models/user.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 import { up as grantDefaultFeatures } from "@/infra/migrations/1796811752359_grant-default-features-to-active-users.js";
 
 beforeAll(async () => {
@@ -21,8 +21,10 @@ const DEFAULTS = [
 
 // `up` só enfileira o SQL em `pgm.sql`; aqui o SQL é executado e aguardado.
 async function runMigration() {
-  const pending = [];
-  grantDefaultFeatures({ sql: (query) => pending.push(database.query(query)) });
+  const pending: Promise<unknown>[] = [];
+  grantDefaultFeatures({
+    sql: (query: string) => pending.push(database.query(query)),
+  });
   await Promise.all(pending);
 }
 

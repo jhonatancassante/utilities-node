@@ -1,5 +1,5 @@
-import rateLimit from "@/models/rate-limit.js";
-import orchestrator from "@/tests/orchestrator.js";
+import rateLimit from "@/models/rate-limit.ts";
+import orchestrator from "@/tests/orchestrator.ts";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
@@ -8,7 +8,7 @@ beforeAll(async () => {
 });
 
 // O sorteio depende da Scryfall e é testado, com ela simulada, em
-// tests/unit/features/mtg-adventure-creator/lib/scryfall.test.js.
+// tests/unit/features/mtg-adventure-creator/lib/scryfall.test.ts.
 describe("GET /api/v1/entertainment/mtg-adventure", () => {
   describe("Usuário anônimo", () => {
     test("Acima do limite de sorteios por minuto", async () => {
