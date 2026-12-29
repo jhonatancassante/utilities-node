@@ -79,7 +79,7 @@ function RaceSection({ character }) {
   // aparecem liberadas se o personagem já for treinado nelas.
   const deformityOptions = skillOptions.map((skill) =>
     skill.trainedOnly && !trainedSkillIds.has(skill.id)
-      ? { ...skill, disabledReason: "exige treinamento" }
+      ? { ...skill, disabledReason: "Exige treinamento." }
       : skill,
   );
 

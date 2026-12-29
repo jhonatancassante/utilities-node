@@ -27,6 +27,19 @@ function SkillPicker({ character }) {
     intelligenceCount,
     intelligenceOptions,
   } = view;
+  // Grupo obrigatório ainda sem escolha: se uma perícia dele já foi marcada nas
+  // adicionais, as outras ficam guardadas para o grupo.
+  const reservedSkillIds = (classSkillRules?.chooseGroups || []).flatMap(
+    (group, index) => {
+      if (draft.classSkillGroupSelections?.[index]) {
+        return [];
+      }
+
+      const chosen = group.find((id) => draft.classSkills.includes(id));
+
+      return chosen ? group.filter((id) => id !== chosen) : [];
+    },
+  );
 
   return (
     <SheetSection
@@ -112,26 +125,12 @@ function SkillPicker({ character }) {
           options={(classSkillRules?.chooseFrom || []).map((id) => ({
             id,
             name: getSkillName(id),
+            disabledReason: reservedSkillIds.includes(id)
+              ? "Fica para a perícia obrigatória, que ainda falta escolher."
+              : undefined,
           }))}
           selected={draft.classSkills}
-          disabledIds={[
-            ...getUnavailableSkillIds("classSkills"),
-            ...(classSkillRules?.chooseGroups || []).flatMap((group, index) => {
-              const groupSelection = draft.classSkillGroupSelections?.[index];
-
-              if (groupSelection) {
-                return [];
-              }
-
-              const selectedGroupSkill = group.find((id) =>
-                draft.classSkills.includes(id),
-              );
-
-              return selectedGroupSkill
-                ? group.filter((id) => id !== selectedGroupSkill)
-                : [];
-            }),
-          ]}
+          disabledIds={getUnavailableSkillIds("classSkills")}
           maxSelection={expectedClassSkills}
           onToggle={(id) => actions.changeArray("classSkills", id)}
           skillInfo

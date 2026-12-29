@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 import CheckboxField from "@/components/CheckboxField";
 import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
@@ -11,6 +11,20 @@ import PowerInfoModal from "@/features/character-sheet/components/PowerInfoModal
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 
 import styles from "./index.module.css";
+
+// Por que a opção não pode ser escolhida. O limite de escolhas fica de fora:
+// vale para a lista toda e aparece uma vez só, acima dela.
+function getUnavailableReason(option, alreadyOwned) {
+  const missing = option.missingRequirements || [];
+
+  if (missing.length > 0) {
+    return `Pré-requisitos: ${missing.join(", ")}.`;
+  }
+
+  return (
+    option.disabledReason || (alreadyOwned ? "Você já tem esta opção." : "")
+  );
+}
 
 function ToggleList({
   options,
@@ -25,20 +39,47 @@ function ToggleList({
 }) {
   const [infoSkillId, setInfoSkillId] = useState(null);
   const { enabledSources } = useSourceFilter();
+  const listId = useId();
+  const limitId = `${listId}-limit`;
   // Respeita o filtro de livros (o que já foi escolhido nunca some).
   const visibleOptions = filterBySource(options, enabledSources, selected);
   const selectedCounts = selected.reduce((counts, id) => {
     counts.set(id, (counts.get(id) || 0) + 1);
     return counts;
   }, new Map());
+  const limitReached = selected.length >= maxSelection;
+
+  // O motivo fica fora da opção apagada, para manter o contraste do texto.
+  const withReason = (option, reason, content) => (
+    <div className={styles.option} key={option.id}>
+      {content}
+      {reason && (
+        <small
+          className={
+            styles.reason +
+            (option.missingRequirements?.length
+              ? " " + styles.missingRequirements
+              : "")
+          }
+          id={`${listId}-${option.id}`}
+        >
+          {reason}
+        </small>
+      )}
+    </div>
+  );
 
   return (
     <div className={styles.optionGrid}>
+      {limitReached && (
+        <p className={styles.limit} id={limitId}>
+          Você já fez todas as escolhas. Desmarque uma para trocar.
+        </p>
+      )}
       {visibleOptions.map((option) => {
         const selectedCount = selectedCounts.get(option.id) || 0;
         const isSelected = selectedCount > 0;
         const unavailable = disabledIds.includes(option.id) && !isSelected;
-        const limitReached = selected.length >= maxSelection;
         const hasMissingRequirements =
           (option.missingRequirements || []).length > 0;
         const blocked = Boolean(option.disabledReason);
@@ -53,25 +94,28 @@ function ToggleList({
           (option.disabled && !isSelected) ||
           unavailable ||
           (!isSelected && (limitReached || hasMissingRequirements));
+        const reason = getUnavailableReason(
+          option,
+          unavailable || (option.disabled && !isSelected),
+        );
+        const describedBy = reason
+          ? `${listId}-${option.id}`
+          : limitReached
+            ? limitId
+            : undefined;
 
         if (option.repeatable) {
-          return (
+          return withReason(
+            option,
+            reason,
             <div
               className={
                 styles.repeatableOption +
                 (isSelected ? " " + styles.switchSelected : "") +
                 (disabled ? " " + styles.disabled : "")
               }
-              key={option.id}
             >
-              <span className={styles.optionDetails}>
-                <span>{option.name}</span>
-                {hasMissingRequirements && (
-                  <small className={styles.missingRequirements}>
-                    Pré-requisitos: {option.missingRequirements.join(", ")}.
-                  </small>
-                )}
-              </span>
+              <span>{option.name}</span>
               <div className={styles.repeatableControls}>
                 <button
                   type="button"
@@ -89,11 +133,12 @@ function ToggleList({
                   disabled={cannotAdd}
                   onClick={() => onToggle(option.id, "add")}
                   aria-label={"Adicionar uma escolha de " + option.name}
+                  aria-describedby={describedBy}
                 >
                   +
                 </button>
               </div>
-            </div>
+            </div>,
           );
         }
 
@@ -105,6 +150,7 @@ function ToggleList({
                 disabled={!checked && (blocked || limitReached || unavailable)}
                 onChange={onChange}
                 aria-label={option.name}
+                aria-describedby={describedBy}
               >
                 {option.name}
               </CheckboxField>
@@ -130,38 +176,43 @@ function ToggleList({
                 </div>
               ))}
               {(selectedCount === 0 || (craft.multiple && allChosen)) &&
-                fieldFor(false, craft.onAdd, "add", limitReached)}
+                withReason(
+                  option,
+                  reason,
+                  fieldFor(false, craft.onAdd, "add", limitReached),
+                )}
             </Fragment>
           );
         }
 
         const field = (
           <CheckboxField
-            key={option.id}
             checked={isSelected}
             disabled={disabled}
             onChange={() => onToggle(option.id)}
             aria-label={option.name}
+            aria-describedby={describedBy}
           >
             {option.name}
             {powerInfo && <SourceBadge source={option.source} />}
-            {blocked && <small> — {option.disabledReason}</small>}
           </CheckboxField>
         );
 
         if (!skillInfo && !powerInfo) {
-          return field;
+          return withReason(option, reason, field);
         }
 
-        return (
-          <div className={styles.withInfo} key={option.id}>
+        return withReason(
+          option,
+          reason,
+          <div className={styles.withInfo}>
             {field}
             <SkillInfoButton
               label={option.name}
               verb={powerInfo ? "Ver descrição de" : "Ver usos de"}
               onClick={() => setInfoSkillId(option.id)}
             />
-          </div>
+          </div>,
         );
       })}
       {visibleOptions.length === 0 && (
