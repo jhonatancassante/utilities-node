@@ -1,5 +1,10 @@
 import SelectField from "@/components/SelectField";
-import { ARCANIST_PATH_LABELS } from "@/features/character-sheet/lib/rules/constants.ts";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
+import type { LevelModel } from "@/features/character-sheet/lib/level-model.ts";
+import {
+  ARCANIST_PATH_LABELS,
+  type ArcanistPath,
+} from "@/features/character-sheet/lib/rules/constants.ts";
 import { sorcererBloodlines } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
@@ -13,8 +18,32 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import { ClassChoiceFields } from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
+type ArcanistLevelChoicesProps = {
+  // Na criação a evolução vem do resumo, que pode faltar em parte.
+  progress: Pick<
+    CharacterProgressionState,
+    "allSelectedKnownSpellIds" | "classChoices"
+  > & {
+    progression: Partial<
+      Pick<
+        CharacterProgressionState["progression"],
+        "classLevels" | "effectiveAttributes" | "selectedPowers"
+      >
+    >;
+  } & Pick<
+      CharacterProgressionState,
+      "updateClassChoice" | "updateBloodlineChoice"
+    >;
+  level: Pick<LevelModel, "classId" | "classLevel">;
+  hidePath?: boolean;
+};
+
 // `hidePath` tira o caminho, que na criação tem campo próprio.
-function ArcanistLevelChoices({ progress, level, hidePath = false }) {
+function ArcanistLevelChoices({
+  progress,
+  level,
+  hidePath = false,
+}: ArcanistLevelChoicesProps) {
   const {
     allSelectedKnownSpellIds,
     progression,
@@ -36,9 +65,9 @@ function ArcanistLevelChoices({ progress, level, hidePath = false }) {
           }
         >
           <option value="">Selecione o caminho</option>
-          {Object.keys(classes.arcanist.magicPaths).map((path) => (
+          {Object.keys(classes.arcanist!.magicPaths!).map((path) => (
             <option key={path} value={path}>
-              {ARCANIST_PATH_LABELS[path]}
+              {ARCANIST_PATH_LABELS[path as ArcanistPath]}
             </option>
           ))}
         </SelectField>
@@ -111,7 +140,7 @@ function ArcanistLevelChoices({ progress, level, hidePath = false }) {
             {classChoices.arcanist?.bloodlineId === "blessed" &&
               (() => {
                 const choices = classChoices.arcanist?.bloodlineChoices || {};
-                const deity = deities[choices.deityId];
+                const deity = deities[choices.deityId as string];
                 const arcanistLevel = progression.classLevels?.arcanist || 0;
                 const wisdom = Math.max(
                   0,
@@ -177,7 +206,7 @@ function ArcanistLevelChoices({ progress, level, hidePath = false }) {
                         ))}
                       </SelectField>
                     )}
-                    {progression.selectedPowers.class.includes(
+                    {progression.selectedPowers!.class.includes(
                       "superior-heritage",
                     ) &&
                       Array.from(
@@ -210,8 +239,8 @@ function ArcanistLevelChoices({ progress, level, hidePath = false }) {
                 );
               })()}
             {classChoices.arcanist?.bloodlineId === "red" &&
-              progression.selectedPowers.class.includes("improved-heritage") &&
-              progression.selectedPowers.tormenta.length > 0 && (
+              progression.selectedPowers!.class.includes("improved-heritage") &&
+              progression.selectedPowers!.tormenta.length > 0 && (
                 <div className={styles.field}>
                   <span>
                     Magias da linhagem rubra (
@@ -219,11 +248,11 @@ function ArcanistLevelChoices({ progress, level, hidePath = false }) {
                       (classChoices.arcanist?.bloodlineChoices?.spellIds || [])
                         .length
                     }
-                    /{progression.selectedPowers.tormenta.length})
+                    /{progression.selectedPowers!.tormenta.length})
                   </span>
                   {Array.from(
                     {
-                      length: progression.selectedPowers.tormenta.length,
+                      length: progression.selectedPowers!.tormenta.length,
                     },
                     (_, index) => (
                       <PowerChoiceList

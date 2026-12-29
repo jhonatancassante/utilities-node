@@ -1,5 +1,7 @@
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
+import type { LevelModel } from "@/features/character-sheet/lib/level-model.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
 import {
@@ -9,6 +11,7 @@ import {
 import TrainerCompanionFields, {
   TrainerTrickSelect,
 } from "@/features/character-sheet/components/TrainerCompanionFields";
+import type { FeatureChoices } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import {
   collectTrainerBuild,
   getTrainerTrickSlots,
@@ -20,15 +23,20 @@ import ProgressionNote, {
 } from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
-function TrainerLevelChoices({ progress, level }) {
+type LevelChoicesProps = {
+  progress: CharacterProgressionState;
+  level: LevelModel;
+};
+
+function TrainerLevelChoices({ progress, level }: LevelChoicesProps) {
   const { updateFeatureChoice, levels } = progress;
   const { entry, index, classLevel } = level;
-  const choices = entry.featureChoices || {};
+  const choices: FeatureChoices = entry.featureChoices || {};
   // Amigos e Treino Especializado definidos até o nível anterior.
   const before = collectTrainerBuild(levels.slice(0, index));
   const training = classLevel === 5 ? choices.training : before.training;
   const companionCount = before.companions.length;
-  const expected = [];
+  const expected: number[] = [];
   if (isTrainerTrickLevel(classLevel)) {
     for (let companion = 0; companion < companionCount; companion += 1) {
       expected.push(companion);
@@ -38,7 +46,11 @@ function TrainerLevelChoices({ progress, level }) {
     expected.push(0);
   }
   const grants = choices.trainerTricks || [];
-  const setGrant = (position, companion, next) => {
+  const setGrant = (
+    position: number,
+    companion: number,
+    next: { id?: string; option?: string },
+  ) => {
     const list = expected.map((value, slot) =>
       slot === position
         ? { companion, ...next }
@@ -79,7 +91,7 @@ function TrainerLevelChoices({ progress, level }) {
           </SelectField>
           {choices.training && (
             <ProgressionNote>
-              {trainerTrainingOptions[choices.training].description}
+              {trainerTrainingOptions[choices.training]!.description}
             </ProgressionNote>
           )}
           {choices.training === "numbers" && (
@@ -110,7 +122,7 @@ function TrainerLevelChoices({ progress, level }) {
   );
 }
 
-function ClassLevelChoices({ progress, level }) {
+function ClassLevelChoices({ progress, level }: LevelChoicesProps) {
   const {
     updateLevel,
     updateFeatureChoice,
@@ -212,7 +224,7 @@ function ClassLevelChoices({ progress, level }) {
               <strong>Itens alquímicos (10)</strong>
               {Array.from({ length: 10 }, (_, itemIndex) => {
                 const item =
-                  entry.featureChoices.prototype.items?.[itemIndex] || {};
+                  entry.featureChoices!.prototype!.items?.[itemIndex] || {};
                 return (
                   <div key={itemIndex}>
                     <input
@@ -333,21 +345,22 @@ function ClassLevelChoices({ progress, level }) {
 
       {classes[classId]?.featureChoice?.level === classLevel && (
         <SelectField
-          label={classes[classId].featureChoice.label}
+          label={classes[classId]!.featureChoice!.label}
           compact
           value={
-            entry.featureChoices?.[classes[classId].featureChoice.id] || ""
+            (entry.featureChoices?.[classes[classId]!.featureChoice!.id] as
+              string | undefined) || ""
           }
           onChange={(event) =>
             updateFeatureChoice(
               index,
-              classes[classId].featureChoice.id,
+              classes[classId]!.featureChoice!.id,
               event.target.value,
             )
           }
         >
           <option value="">Selecione</option>
-          {classes[classId].featureChoice.options.map(({ id, name }) => (
+          {classes[classId]!.featureChoice!.options.map(({ id, name }) => (
             <option key={id} value={id}>
               {name}
             </option>

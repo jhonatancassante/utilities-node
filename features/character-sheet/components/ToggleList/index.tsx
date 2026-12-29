@@ -1,10 +1,10 @@
 "use client";
 
-import { Fragment, useId, useState } from "react";
+import { Fragment, useId, useState, type ReactNode } from "react";
 
 import CheckboxField from "@/components/CheckboxField";
 import FieldError from "@/components/FieldError";
-import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
 import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.ts";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
@@ -13,9 +13,42 @@ import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal
 
 import styles from "./index.module.css";
 
+type ToggleOption = {
+  id: string;
+  name: string;
+  source?: string;
+  description?: string;
+  repeatable?: boolean;
+  disabled?: boolean;
+  disabledReason?: string;
+  missingRequirements?: string[];
+};
+
+type ToggleListProps = {
+  options: readonly ToggleOption[];
+  selected: string[];
+  // `mode` só vem das opções repetíveis; sem ele, alterna a opção.
+  onToggle: (id: string, mode?: "add" | "remove") => void;
+  name: string;
+  disabledIds?: readonly string[];
+  maxSelection?: number;
+  skillInfo?: boolean;
+  powerInfo?: boolean;
+  // Ofício em múltiplas escolhas (ver `SkillToggleList`).
+  craft?: {
+    values: string[];
+    multiple: boolean;
+    onAdd: () => void;
+    onRemove: (index: number) => void;
+    renderPicker: (index: number) => ReactNode;
+  };
+  error?: string;
+  errorId?: string;
+};
+
 // Por que a opção não pode ser escolhida. O limite de escolhas fica de fora:
 // vale para a lista toda e aparece uma vez só, acima dela.
-function getUnavailableReason(option, alreadyOwned) {
+function getUnavailableReason(option: ToggleOption, alreadyOwned?: boolean) {
   const missing = option.missingRequirements || [];
 
   if (missing.length > 0) {
@@ -39,8 +72,8 @@ function ToggleList({
   craft,
   error,
   errorId,
-}) {
-  const [infoSkillId, setInfoSkillId] = useState(null);
+}: ToggleListProps) {
+  const [infoSkillId, setInfoSkillId] = useState<string | null>(null);
   const { enabledSources } = useSourceFilter();
   const listId = useId();
   const limitId = `${listId}-limit`;
@@ -49,11 +82,15 @@ function ToggleList({
   const selectedCounts = selected.reduce((counts, id) => {
     counts.set(id, (counts.get(id) || 0) + 1);
     return counts;
-  }, new Map());
+  }, new Map<string, number>());
   const limitReached = selected.length >= maxSelection;
 
   // O motivo fica fora da opção apagada, para manter o contraste do texto.
-  const withReason = (option, reason, content) => (
+  const withReason = (
+    option: ToggleOption,
+    reason: string,
+    content: ReactNode,
+  ) => (
     <div className={styles.option} key={option.id}>
       {content}
       {reason && (
@@ -152,7 +189,12 @@ function ToggleList({
           }
 
           if (craft && option.id === "craft") {
-            const fieldFor = (checked, onChange, key, blocked = false) => (
+            const fieldFor = (
+              checked: boolean,
+              onChange: () => void,
+              key: string | number,
+              blocked = false,
+            ) => (
               <div className={styles.withInfo} key={key}>
                 <CheckboxField
                   checked={checked}

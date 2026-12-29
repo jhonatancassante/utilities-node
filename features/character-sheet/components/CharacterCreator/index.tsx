@@ -1,11 +1,22 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ComponentProps,
+} from "react";
 
 import Button from "@/components/Button";
 import StatusMessage from "@/components/StatusMessage";
-import ActionsMenu from "@/features/character-sheet/components/ActionsMenu";
-import CharacterProgression from "@/features/character-sheet/components/CharacterProgression";
+import ActionsMenu, {
+  type ActionItem,
+} from "@/features/character-sheet/components/ActionsMenu";
+import CharacterProgression, {
+  type LevelUpRequest,
+} from "@/features/character-sheet/components/CharacterProgression";
 import CharacterSheet from "@/features/character-sheet/components/CharacterSheet";
 import CreationWizard from "@/features/character-sheet/components/CreationWizard";
 import SavedCharacters from "@/features/character-sheet/components/SavedCharacters";
@@ -16,6 +27,8 @@ import {
   serializeCharacter,
   snapshotToState,
   validateSnapshot,
+  type CharacterState,
+  type ImportedSnapshot,
 } from "@/features/character-sheet/lib/character-file.ts";
 import {
   createSavedCharacter,
@@ -24,17 +37,35 @@ import {
 } from "@/features/character-sheet/lib/saved-characters-api.ts";
 import { getAgeExtraLevels } from "@/features/character-sheet/lib/rules/age.ts";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.ts";
+import type { CharacterPdfMode } from "@/features/character-sheet/lib/character-pdf.ts";
 import { buildCharacterPdfModel } from "@/features/character-sheet/lib/character-pdf-model.ts";
+import type { APIError } from "@/lib/client/api.ts";
 import { downloadBlob } from "@/lib/client/files.ts";
 import { trackCharacterCreated } from "@/lib/client/usage.ts";
-import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.js";
-import useLocalDraft from "@/features/character-sheet/hooks/use-local-draft.js";
-import useSavedCharacters from "@/features/character-sheet/hooks/use-saved-characters.js";
+import useCharacterDraft from "@/features/character-sheet/hooks/use-character-draft.ts";
+import useLocalDraft from "@/features/character-sheet/hooks/use-local-draft.ts";
+import useSavedCharacters from "@/features/character-sheet/hooks/use-saved-characters.ts";
 
 import styles from "./index.module.css";
 
 // Espera a pessoa parar de mexer antes de gravar o rascunho.
 const DRAFT_SAVE_DELAY_IN_MILLISECONDS = 800;
+
+type ToolbarItem = ActionItem & {
+  group: string;
+  variant: ComponentProps<typeof Button>["variant"];
+  onlyLoggedIn?: boolean;
+};
+
+type SaveState = {
+  status: "idle" | "saving" | "saved" | "error";
+  name?: string;
+  message?: string;
+};
+
+type Confirmation = { message: string; label: string; run: () => void };
+
+type ImportedProgression = CharacterState["progression"] & { id: number };
 
 function CharacterCreator() {
   const character = useCharacterDraft();
@@ -43,21 +74,25 @@ function CharacterCreator() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [startLevel, setStartLevel] = useState(1);
-  const [levelUpRequest, setLevelUpRequest] = useState(null);
+  const [levelUpRequest, setLevelUpRequest] = useState<LevelUpRequest | null>(
+    null,
+  );
   // Ficha importada: alimenta a evolução (níveis e escolhas) na remontagem.
-  const [imported, setImported] = useState(null);
-  const [importErrors, setImportErrors] = useState([]);
-  const [pdfStatus, setPdfStatus] = useState("idle");
-  const fileInputRef = useRef(null);
+  const [imported, setImported] = useState<ImportedProgression | null>(null);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [pdfStatus, setPdfStatus] = useState<
+    CharacterPdfMode | "idle" | "error"
+  >("idle");
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const saved = useSavedCharacters();
   const localDraft = useLocalDraft();
   // Personagem salvo que está aberto (Salvar passa a atualizá-lo).
-  const [savedId, setSavedId] = useState(null);
-  const [openingId, setOpeningId] = useState(null);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const [savedPanelOpen, setSavedPanelOpen] = useState(false);
-  const [saveState, setSaveState] = useState({ status: "idle" });
-  // Ação à espera de confirmação, por apagar uma ficha: `{ message, label, run }`.
-  const [confirming, setConfirming] = useState(null);
+  const [saveState, setSaveState] = useState<SaveState>({ status: "idle" });
+  // Ação à espera de confirmação, por apagar uma ficha.
+  const [confirming, setConfirming] = useState<Confirmation | null>(null);
   const { save: saveLocalDraft, clear: clearLocalDraft } = localDraft;
 
   function currentSnapshotInput() {
@@ -104,7 +139,7 @@ function CharacterCreator() {
     saveLocalDraft,
   ]);
 
-  function requestLevelUp(count) {
+  function requestLevelUp(count: number) {
     setLevelUpRequest((current) => ({ id: (current?.id ?? 0) + 1, count }));
   }
 
@@ -149,7 +184,7 @@ function CharacterCreator() {
   }
 
   // `mode`: "compact" (só nomes) ou "full" (com descrições).
-  async function handleDownloadPdf(mode) {
+  async function handleDownloadPdf(mode: CharacterPdfMode) {
     setPdfStatus(mode);
 
     try {
@@ -161,7 +196,10 @@ function CharacterCreator() {
         { mode },
       );
       downloadBlob(
-        new Blob([bytes], { type: "application/pdf" }),
+        // O pdf-lib nunca devolve memória compartilhada, que o `Blob` não aceita.
+        new Blob([bytes as Uint8Array<ArrayBuffer>], {
+          type: "application/pdf",
+        }),
         getCharacterPdfFileName(draft.name, mode),
       );
       setPdfStatus("idle");
@@ -170,7 +208,7 @@ function CharacterCreator() {
     }
   }
 
-  async function handleImportFile(event) {
+  async function handleImportFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
 
@@ -194,7 +232,7 @@ function CharacterCreator() {
     imported?.levels?.[0]?.classId === draft.classId ? imported : null;
 
   // Carrega uma ficha já validada (importada, salva ou do rascunho local).
-  function applySnapshot(snapshot, id) {
+  function applySnapshot(snapshot: ImportedSnapshot, id: string | null) {
     const state = snapshotToState(snapshot);
     setImportErrors([]);
     setImported({
@@ -211,7 +249,7 @@ function CharacterCreator() {
   }
 
   // Há uma ficha a perder se ela está aberta ou guardada neste navegador.
-  function replaceSheet(run) {
+  function replaceSheet(run: () => void) {
     if (!completed && !localDraft.stored) {
       run();
       return;
@@ -271,18 +309,20 @@ function CharacterCreator() {
       setSaveState({ status: "saved", name: record.name });
     } catch (error) {
       // Personagem apagado em outra aba: o próximo "Salvar" cria um novo.
-      if (error.statusCode === 404) {
+      if ((error as APIError).statusCode === 404) {
         setSavedId(null);
       }
 
       setSaveState({
         status: "error",
-        message: [error.message, error.action].filter(Boolean).join(" "),
+        message: [(error as APIError).message, (error as APIError).action]
+          .filter(Boolean)
+          .join(" "),
       });
     }
   }
 
-  async function openSaved(id) {
+  async function openSaved(id: string) {
     setOpeningId(id);
 
     try {
@@ -297,13 +337,13 @@ function CharacterCreator() {
       applySnapshot(result.snapshot, record.id);
       setSavedPanelOpen(false);
     } catch (error) {
-      setImportErrors([error.message]);
+      setImportErrors([(error as Error).message]);
     } finally {
       setOpeningId(null);
     }
   }
 
-  async function handleDeleteSaved(id) {
+  async function handleDeleteSaved(id: string) {
     await saved.remove(id);
 
     if (id === savedId) {
@@ -345,7 +385,7 @@ function CharacterCreator() {
 
   // As mesmas ações servem à barra (telas largas) e ao menu (telas estreitas).
   // `group` separa os blocos da barra: fichas, edição, PDF e JSON.
-  const actionItems = [
+  const allActionItems: ToolbarItem[] = [
     {
       id: "saved",
       onlyLoggedIn: true,
@@ -418,7 +458,10 @@ function CharacterCreator() {
       onClick: handleImportClick,
       disabled: isSwitching,
     },
-  ].filter((item) => !item.onlyLoggedIn || saved.isLoggedIn);
+  ];
+  const actionItems = allActionItems.filter(
+    (item) => !item.onlyLoggedIn || saved.isLoggedIn,
+  );
 
   return (
     <main id="content" tabIndex={-1} className={styles.main}>
@@ -526,7 +569,7 @@ function CharacterCreator() {
           >
             {actionItems.map((item, index) => (
               <Fragment key={item.id}>
-                {index > 0 && actionItems[index - 1].group !== item.group && (
+                {index > 0 && actionItems[index - 1]!.group !== item.group && (
                   <span className={styles.toolbarDivider} aria-hidden="true" />
                 )}
                 <Button

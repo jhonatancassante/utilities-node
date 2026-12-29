@@ -4,4 +4,4 @@ export const metadata = {
     "Crie e evolua personagens de Tormenta20 com validação de escolhas, progressão de níveis e cálculos automáticos.",
 };
 
-export { default } from "./client.js";
+export { default } from "./client.tsx";

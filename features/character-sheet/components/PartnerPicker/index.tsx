@@ -14,12 +14,18 @@ import {
   newPartnerEntry,
 } from "@/features/character-sheet/lib/partner-options.ts";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
-import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
+import type {
+  CharacterDraft,
+  PartnerOptions,
+  PartnerSelection,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import {
   PARTNER_KIND_LABELS,
   PARTNER_LEVEL_LABELS,
   PARTNER_LEVELS,
   partners as partnerCatalog,
+  type PartnerEffects,
 } from "@/features/character-sheet/lib/rules/data/partners.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
@@ -33,6 +39,7 @@ import {
   resolvePartnerEntries,
   SACRED_MOUNT_MINIMUM_LEVEL,
   validatePartners,
+  type ResolvedPartner,
 } from "@/features/character-sheet/lib/rules/partners.ts";
 
 import styles from "./index.module.css";
@@ -41,12 +48,28 @@ const skillOptions = Object.values(skills).sort((a, b) =>
   a.name.localeCompare(b.name, "pt-BR"),
 );
 
-function describeEffect(effect) {
+type PartnerPickerProps = {
+  draft: Pick<
+    CharacterDraft,
+    "partners" | "originPartners" | "originId" | "divineStatus" | "deityId"
+  >;
+  level: number;
+  classLevels?: Record<string, number>;
+  kind: "mount" | "partner";
+  onChange: (partners: PartnerSelection[]) => void;
+  onOriginChange?: (partners: Record<string, PartnerOptions>) => void;
+  grantedEntries?: ResolvedPartner[];
+  grantedPartners?: Record<string, PartnerOptions>;
+  onGrantedChange?: (partners: Record<string, PartnerOptions>) => void;
+  errors?: string[];
+};
+
+function describeEffect(effect?: PartnerEffects) {
   if (!effect) {
     return "";
   }
 
-  const parts = [];
+  const parts: string[] = [];
 
   if (effect.defense) {
     parts.push(`Defesa +${effect.defense}`);
@@ -78,7 +101,7 @@ function PartnerPicker({
   grantedPartners = {},
   onGrantedChange,
   errors = [],
-}) {
+}: PartnerPickerProps) {
   const { enabledSources } = useSourceFilter();
   const [adding, setAdding] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -92,7 +115,7 @@ function PartnerPicker({
   const grant = getOriginPartnerGrant(draft.originId);
   // Cada erro fica no parceiro que o causou; o resto (limite, repetidos) vai no
   // quadro de parceiros.
-  const getEntryErrors = (entry) =>
+  const getEntryErrors = (entry: ResolvedPartner) =>
     errors.length === 0
       ? []
       : validatePartners({
@@ -112,12 +135,13 @@ function PartnerPicker({
   const limit = getPartnerLimit(level);
   const counted = resolved.filter((entry) => !entry.outsideLimit).length;
   const paladinLevel = classLevels.paladin || 0;
-  const isShown = (partnerId) =>
+  const isShown = (partnerId: string) =>
     (partnerCatalog[partnerId]?.kind === "mount") === isMount;
 
   const shown = entries
     .map((entry, index) => ({
-      entry: resolved[index],
+      // `resolved` começa pelos parceiros do rascunho, na mesma ordem.
+      entry: resolved[index]!,
       index,
     }))
     .filter(({ entry }) => isShown(entry.id));
@@ -129,7 +153,7 @@ function PartnerPicker({
         (error) => error !== ALIKUNHA_ERROR && !entryErrors.includes(error),
       );
   const originEntry = resolved.find((entry) => entry.fromOrigin);
-  const showOriginEntry = Boolean(originEntry) && isShown(originEntry.id);
+  const showOriginEntry = Boolean(originEntry) && isShown(originEntry!.id);
 
   const options = useMemo(
     () =>
@@ -151,13 +175,13 @@ function PartnerPicker({
     ],
   );
 
-  function update(index, patch) {
+  function update(index: number, patch: Partial<PartnerSelection>) {
     onChange(
       entries.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)),
     );
   }
 
-  function add(partnerId) {
+  function add(partnerId: string) {
     if (!partnerId) {
       return;
     }
@@ -165,34 +189,41 @@ function PartnerPicker({
     onChange([...entries, newPartnerEntry(partnerId)]);
   }
 
-  function remove(index) {
+  function remove(index: number) {
     onChange(entries.filter((_, i) => i !== index));
   }
 
-  function updateOrigin(patch) {
+  // Só os parceiros da origem chamam: `grant` existe.
+  function updateOrigin(patch: PartnerOptions) {
     onOriginChange?.({
       ...originPartners,
-      [grant.slot]: { ...originPartners[grant.slot], ...patch },
+      [grant!.slot]: { ...originPartners[grant!.slot], ...patch },
     });
   }
 
-  function updateGranted(key, patch) {
+  function updateGranted(key: string, patch: PartnerOptions) {
     onGrantedChange?.({
       ...grantedPartners,
       [key]: { ...grantedPartners[key], ...patch },
     });
   }
 
-  function renderCard({ entry, index }) {
-    const partner = partnerCatalog[entry.id];
+  function renderCard({
+    entry,
+    index,
+  }: {
+    entry: ResolvedPartner;
+    index: number;
+  }) {
+    const partner = partnerCatalog[entry.id]!;
     const fromOrigin = Boolean(entry.fromOrigin);
     const fromGrant = Boolean(entry.fromGrant);
     const fixed = fromOrigin || fromGrant;
     const choice = getEntrySkillChoice(entry);
     const applied = describeEffect(partner.effects?.[entry.level]);
-    const patch = (next) => {
+    const patch = (next: PartnerOptions) => {
       if (fromGrant) {
-        updateGranted(entry.fromGrant, next);
+        updateGranted(entry.fromGrant!, next);
       } else if (fromOrigin) {
         updateOrigin(next);
       } else {
@@ -240,7 +271,7 @@ function PartnerPicker({
             label={`Tipo de parceiro (${partner.name})`}
             value={entry.id}
             onChange={(event) =>
-              updateGranted(entry.fromGrant, {
+              updateGranted(entry.fromGrant!, {
                 partnerId: event.target.value,
                 skills: [],
               })
@@ -417,7 +448,7 @@ function PartnerPicker({
       )}
 
       <div className={styles.list}>
-        {showOriginEntry && renderCard({ entry: originEntry, index: -1 })}
+        {showOriginEntry && renderCard({ entry: originEntry!, index: -1 })}
         {grantedShown.map((entry) => renderCard({ entry, index: -1 }))}
         {shown.map(renderCard)}
       </div>

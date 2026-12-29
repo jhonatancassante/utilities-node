@@ -3,11 +3,13 @@ import HelpToggle from "@/components/HelpToggle";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
+import type { OriginItem } from "@/features/character-sheet/lib/rules/data/origins.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   getWeaponOptions,
   toWeaponOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
+import type { OriginItemChoice } from "@/features/character-sheet/lib/rules/starting-items.ts";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import DiceRoller from "@/features/character-sheet/components/DiceRoller";
@@ -16,17 +18,32 @@ import InventorySection, {
 } from "@/features/character-sheet/components/InventorySection";
 import styles from "./index.module.css";
 
+type OriginChoiceProps = {
+  // Escolha de cada item inicial, pelo índice dele.
+  originChoices: Record<number, OriginItemChoice | undefined>;
+  updateOriginChoice: (index: number, changes: OriginItemChoice) => void;
+};
+
+type OriginEquipmentProps = OriginChoiceProps & {
+  originId: string;
+  originEntries: OriginItem[];
+  error?: string;
+  onOriginMoneyChange?: (total: number) => void;
+  originMoneyBonus: number;
+  trainedSkillIds?: string[];
+};
+
 function WeaponChoiceField({
   label,
   index,
   originChoices,
   updateOriginChoice,
-}) {
+}: OriginChoiceProps & { label: string; index: number }) {
   const options = getWeaponOptions(label);
   if (!options.length) {
     return null;
   }
-  const selectedId = originChoices[index]?.weaponId || options[0].id;
+  const selectedId = originChoices[index]?.weaponId || options[0]!.id;
 
   return (
     <PowerChoiceList
@@ -50,7 +67,7 @@ function OriginEquipment({
   onOriginMoneyChange,
   originMoneyBonus,
   trainedSkillIds,
-}) {
+}: OriginEquipmentProps) {
   return (
     <InventorySection
       title="Equipamento inicial da origem"
@@ -83,7 +100,7 @@ function OriginEquipment({
                   }
                 />
                 <WeaponChoiceField
-                  label={choice.selection || entry.chooseOne[0]}
+                  label={choice.selection || entry.chooseOne[0]!}
                   index={index}
                   originChoices={originChoices}
                   updateOriginChoice={updateOriginChoice}
@@ -212,7 +229,7 @@ function OriginEquipment({
             )}
             {weaponOptions.length > 0 && !entry.chooseOne && (
               <WeaponChoiceField
-                label={entry.item}
+                label={entry.item!}
                 index={index}
                 originChoices={originChoices}
                 updateOriginChoice={updateOriginChoice}

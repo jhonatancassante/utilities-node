@@ -1,13 +1,24 @@
 import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
+import type { DraftEquipment } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
 import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.ts";
-import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import {
+  armors,
+  type Armor,
+} from "@/features/character-sheet/lib/rules/data/armors.ts";
 import { describeArmor } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 
 import { InventoryGrid } from "@/features/character-sheet/components/InventorySection";
 
-function toMaterialOptions(piece) {
+type EquippedGearProps = {
+  equipment: DraftEquipment;
+  onChange: (changes: Partial<DraftEquipment>) => void;
+  armorError?: string;
+  shieldError?: string;
+};
+
+function toMaterialOptions(piece?: Armor) {
   if (!piece || piece.specific) {
     return [];
   }
@@ -23,7 +34,7 @@ function toMaterialOptions(piece) {
   }));
 }
 
-function toGearOptions(list) {
+function toGearOptions(list: readonly Armor[]) {
   return list.map((armor) => ({
     id: armor.id,
     name: `${armor.name} — ${describeArmor(armor)}`,
@@ -32,13 +43,18 @@ function toGearOptions(list) {
 }
 
 // Armadura vestida e escudo equipado: só aparece o que está na lista de itens.
-function EquippedGear({ equipment, onChange, armorError, shieldError }) {
+function EquippedGear({
+  equipment,
+  onChange,
+  armorError,
+  shieldError,
+}: EquippedGearProps) {
   const listedIds = new Set(
     equipment.items.filter(({ type }) => type === "armor").map(({ id }) => id),
   );
   // O valor atual entra mesmo que não esteja listado, para o campo não ficar
   // com um valor sem opção correspondente.
-  const available = (isShield, currentId) =>
+  const available = (isShield: boolean, currentId: string) =>
     armors.filter(
       (armor) =>
         (armor.category === "shield") === isShield &&
@@ -97,7 +113,7 @@ function EquippedGear({ equipment, onChange, armorError, shieldError }) {
       {armorEnchantKind && (
         <EnchantmentPicker
           kind={armorEnchantKind}
-          itemName={armorPiece.name}
+          itemName={armorPiece!.name}
           selectedIds={equipment.armorEnchantmentIds || []}
           onChange={(ids) => onChange({ armorEnchantmentIds: ids })}
         />
@@ -133,7 +149,7 @@ function EquippedGear({ equipment, onChange, armorError, shieldError }) {
       {shieldEnchantKind && (
         <EnchantmentPicker
           kind={shieldEnchantKind}
-          itemName={shieldPiece.name}
+          itemName={shieldPiece!.name}
           selectedIds={equipment.shieldEnchantmentIds || []}
           onChange={(ids) => onChange({ shieldEnchantmentIds: ids })}
         />

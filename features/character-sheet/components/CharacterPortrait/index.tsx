@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import styles from "./index.module.css";
 
-function initialsOf(name) {
+function initialsOf(name: string) {
   const parts = String(name || "")
     .trim()
     .split(/\s+/)
@@ -14,7 +14,15 @@ function initialsOf(name) {
 }
 
 // Retrato do personagem. Se a URL não carregar, mostra a inicial do nome.
-function CharacterPortrait({ url, name, size = "medium" }) {
+function CharacterPortrait({
+  url,
+  name,
+  size = "medium",
+}: {
+  url: string;
+  name: string;
+  size?: "small" | "medium";
+}) {
   const [failedUrl, setFailedUrl] = useState("");
   const showImage = Boolean(url) && failedUrl !== url;
 

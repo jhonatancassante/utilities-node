@@ -3,7 +3,9 @@
 import { useId, useState } from "react";
 
 import Button from "@/components/Button";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { buildLevelModel } from "@/features/character-sheet/lib/level-model.ts";
+import type { ProgressionLevel } from "@/features/character-sheet/lib/rules/progression.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -14,7 +16,17 @@ import LevelPowerFields from "@/features/character-sheet/components/LevelPowerFi
 import { classOptions } from "@/features/character-sheet/lib/progression-options.ts";
 import styles from "./index.module.css";
 
-function LevelCard({ progress, entry, index, defaultOpen = false }) {
+function LevelCard({
+  progress,
+  entry,
+  index,
+  defaultOpen = false,
+}: {
+  progress: CharacterProgressionState;
+  entry: ProgressionLevel;
+  index: number;
+  defaultOpen?: boolean;
+}) {
   const bodyId = useId();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const { handleClassChange, setLevels } = progress;

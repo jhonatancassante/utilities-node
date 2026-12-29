@@ -26,7 +26,7 @@ function useSavedCharacters() {
     isLoading: enabled && isLoading,
     error: error ?? null,
     refresh: () => mutate(),
-    remove: async (id) => {
+    remove: async (id: string) => {
       await deleteSavedCharacter(id);
       await mutate();
     },

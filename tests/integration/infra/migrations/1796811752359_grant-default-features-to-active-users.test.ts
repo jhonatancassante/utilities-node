@@ -2,13 +2,19 @@ import database from "@/infra/database.ts";
 import { ACTIVE_USER_FEATURES } from "@/configs/features.ts";
 import user from "@/models/user.ts";
 import orchestrator from "@/tests/orchestrator.ts";
-import { up as grantDefaultFeatures } from "@/infra/migrations/1796811752359_grant-default-features-to-active-users.js";
 
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
   await orchestrator.runPendingMigrations();
 });
+
+// As migrations antigas ficam em `.js`: pelo caminho em uma variável, o
+// TypeScript não procura os tipos que elas não têm. O `@/` só vale em caminho
+// escrito direto no import.
+const migrationPath: string =
+  "../../../../infra/migrations/1796811752359_grant-default-features-to-active-users.js";
+const { up: grantDefaultFeatures } = await import(migrationPath);
 
 const DEFAULTS = [
   "read:pocket_collection",

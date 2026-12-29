@@ -1,3 +1,4 @@
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
@@ -6,7 +7,7 @@ import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import styles from "./index.module.css";
 
-function CharacterSummary({ character }) {
+function CharacterSummary({ character }: { character: CharacterCreation }) {
   const { draft, view, selectedRace, selectedDeity } = character;
   const {
     raceFeatureNames,

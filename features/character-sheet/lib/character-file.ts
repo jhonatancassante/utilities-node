@@ -82,6 +82,7 @@ export type ImportedSnapshot = {
   draft: CharacterDraft;
   progression: Pick<Progression, "levels"> & Partial<Progression>;
   money?: Partial<CharacterSnapshot["money"]>;
+  summary?: Partial<CharacterSnapshot["summary"]>;
 };
 
 type RulesContent = Pick<ImportedSnapshot, "draft" | "progression">;

@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
+import type { ProgressionSummary } from "@/features/character-sheet/lib/creation-view.ts";
 import {
   canChooseDeity,
   evaluateRequirements,
 } from "@/features/character-sheet/lib/rules/choices.ts";
+import type { ClassPowerCharacter } from "@/features/character-sheet/lib/rules/class-powers.ts";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   toCraftList,
@@ -35,12 +38,25 @@ import { withCommonProficiencies } from "@/features/character-sheet/lib/rules/pr
 import { isAgeSmaller } from "@/features/character-sheet/lib/rules/age.ts";
 import { validateCharacterProgression } from "@/features/character-sheet/lib/rules/progression-validation.ts";
 import { getRacePowerTier } from "@/features/character-sheet/lib/rules/race-powers.ts";
-import { getCharacterClassProgression } from "@/features/character-sheet/lib/rules/progression.ts";
+import {
+  getCharacterClassProgression,
+  type ClassChoicesById,
+  type PowerChoiceOptions,
+  type PowerChoiceType,
+  type ProgressionLevel,
+} from "@/features/character-sheet/lib/rules/progression.ts";
+import type {
+  CharacterDraft,
+  PrototypeChoice,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { getTrainerFeatureChoices } from "@/features/character-sheet/lib/rules/trainer.ts";
 
 // Fichas antigas guardavam as distinções no rascunho, sem nível: a primeira
 // passa a valer a partir do 5º nível, que atende a qualquer poder já escolhido.
-function migrateLegacyDistinction(levels, legacyIds = []) {
+function migrateLegacyDistinction(
+  levels: ProgressionLevel[],
+  legacyIds: string[] = [],
+) {
   const [legacyId] = Array.isArray(legacyIds) ? legacyIds : [];
 
   if (
@@ -58,6 +74,20 @@ function migrateLegacyDistinction(levels, legacyIds = []) {
   );
 }
 
+type CharacterProgressionInput = {
+  // Nenhum rascunho atual tem `knownSpellIds`.
+  draft: CharacterDraft & { knownSpellIds?: string[] };
+  creationValidation: CharacterCreation["validation"];
+  onSpellSelectionChange: CharacterCreation["actions"]["setSpellSelection"];
+  onSchoolSelectionChange: CharacterCreation["actions"]["setSchool"];
+  onDeityPowersChange: (powerIds: string[]) => void;
+  onDevotionRestrictionChange?: CharacterCreation["actions"]["set"];
+  onInitialFeatureChoiceChange: (key: string, value: unknown) => void;
+  onProgressionSummaryChange: (summary: ProgressionSummary) => void;
+  initialLevels?: ProgressionLevel[];
+  initialClassChoices?: ClassChoicesById;
+};
+
 function useCharacterProgression({
   draft,
   creationValidation,
@@ -69,7 +99,7 @@ function useCharacterProgression({
   onProgressionSummaryChange,
   initialLevels,
   initialClassChoices,
-}) {
+}: CharacterProgressionInput) {
   // `initialLevels` e `initialClassChoices` vêm de uma ficha importada e só
   // valem na montagem (o componente é remontado com outra `key` a cada import).
   const [storedLevels, setLevels] = useState(() =>
@@ -94,8 +124,12 @@ function useCharacterProgression({
       ),
     [storedLevels, draft.classId, draft.classFeatureChoices],
   );
-  const [localClassChoices, setClassChoices] = useState(
-    () => initialClassChoices ?? draft.classChoices ?? {},
+  const [localClassChoices, setClassChoices] = useState<ClassChoicesById>(
+    // As escolhas do rascunho são de uma classe só, sem o id dela por fora.
+    () =>
+      initialClassChoices ??
+      (draft.classChoices as ClassChoicesById | undefined) ??
+      {},
   );
   // O caminho do Arcanista é escolhido na criação e pode mudar depois que a
   // evolução já foi montada; a criação é a fonte da verdade desse campo.
@@ -273,14 +307,18 @@ function useCharacterProgression({
   );
 
   // Estáveis (useCallback): vão no resumo, que o rascunho guarda.
-  const updateClassChoice = useCallback((classId, key, value) => {
+  const updateClassChoice = useCallback<
+    NonNullable<ProgressionSummary["updateClassChoice"]>
+  >((classId, key, value) => {
     setClassChoices((current) => ({
       ...current,
       [classId]: { ...current[classId], [key]: value },
     }));
   }, []);
 
-  const updateBloodlineChoice = useCallback((key, value) => {
+  const updateBloodlineChoice = useCallback<
+    NonNullable<ProgressionSummary["updateBloodlineChoice"]>
+  >((key, value) => {
     setClassChoices((current) => ({
       ...current,
       arcanist: {
@@ -343,7 +381,7 @@ function useCharacterProgression({
   const selectedPowers = progression.selectedPowers;
   const currentAttributes = progression.effectiveAttributes;
 
-  function updateLevel(index, changes) {
+  function updateLevel(index: number, changes: Partial<ProgressionLevel>) {
     setLevels((current) =>
       current.map((entry, entryIndex) =>
         entryIndex === index ? { ...entry, ...changes } : entry,
@@ -351,7 +389,7 @@ function useCharacterProgression({
     );
   }
 
-  function getLevelContext(index) {
+  function getLevelContext(index: number) {
     const previousLevels = levels.slice(0, index + 1);
     const currentClassLevels = getClassLevels(previousLevels);
     const currentSelectedPowers = getSelectedPowers(
@@ -362,7 +400,7 @@ function useCharacterProgression({
         startingPowerIds,
       }),
     );
-    const currentClassId = levels[index].classId;
+    const currentClassId = levels[index]!.classId;
     const classLevel = currentClassLevels[currentClassId] || 0;
     const prefixLevels = previousLevels.map((entry, entryIndex) =>
       entryIndex === index
@@ -416,7 +454,9 @@ function useCharacterProgression({
       }
     })();
 
-    const classFeatureChoices = previousLevels.reduce((choices, entry) => {
+    const classFeatureChoices = previousLevels.reduce<
+      NonNullable<ClassPowerCharacter["classFeatureChoices"]>
+    >((choices, entry) => {
       const selected = entry.featureChoices || {};
       if (selected.knightPath) {
         choices[entry.classId] = {
@@ -484,7 +524,8 @@ function useCharacterProgression({
         attributeIncreaseSelections:
           prefixValidation.attributeIncreaseSelections,
         trainedSkills: [
-          ...prefixValidation.trainedSkills,
+          // Só falta quando não há nível algum, e aqui há pelo menos um.
+          ...prefixValidation.trainedSkills!,
           ...(prefixValidation.craftSkillIds || craftSkillIds),
         ],
         proficiencies: prefixValidation.proficiencies,
@@ -507,41 +548,45 @@ function useCharacterProgression({
     };
   }
 
-  function handleDistinctionChange(index, distinctionId) {
+  function handleDistinctionChange(index: number, distinctionId: string) {
     setLevels((current) => setLevelDistinction(current, index, distinctionId));
   }
 
-  function handleClassChange(index, classId) {
+  function handleClassChange(index: number, classId: string) {
     updateLevel(index, { classId, power: undefined });
   }
 
-  function handlePowerTypeChange(index, type) {
+  function handlePowerTypeChange(index: number, type: PowerChoiceType | "") {
     updateLevel(index, {
       power: type ? { type, id: "", options: {} } : undefined,
     });
   }
 
-  function handlePowerChange(index, powerId) {
-    const entry = levels[index];
+  function handlePowerChange(index: number, powerId: string) {
+    const entry = levels[index]!;
     updateLevel(index, {
       power: powerId
-        ? { ...entry.power, id: powerId, options: {} }
-        : { ...entry.power, id: "", options: {} },
+        ? { ...entry.power!, id: powerId, options: {} }
+        : { ...entry.power!, id: "", options: {} },
     });
   }
 
-  function updatePowerOption(index, key, value) {
-    const entry = levels[index];
+  function updatePowerOption(
+    index: number,
+    key: string,
+    value: PowerChoiceOptions[string],
+  ) {
+    const entry = levels[index]!;
     updateLevel(index, {
       power: {
-        ...entry.power,
+        ...entry.power!,
         options: { ...(entry.power?.options || {}), [key]: value },
       },
     });
   }
 
-  function updateFeatureChoice(index, key, value) {
-    const entry = levels[index];
+  function updateFeatureChoice(index: number, key: string, value: unknown) {
+    const entry = levels[index]!;
     const nextFeatureChoices = {
       ...(entry.featureChoices || {}),
       [key]: value,
@@ -552,8 +597,13 @@ function useCharacterProgression({
     }
   }
 
-  function updateNestedFeatureChoice(index, parentKey, key, value) {
-    const entry = levels[index];
+  function updateNestedFeatureChoice(
+    index: number,
+    parentKey: string,
+    key: string,
+    value: unknown,
+  ) {
+    const entry = levels[index]!;
     const nextParent = {
       ...(entry.featureChoices?.[parentKey] || {}),
       [key]: value,
@@ -569,9 +619,16 @@ function useCharacterProgression({
     }
   }
 
-  function updatePrototypeItem(index, itemIndex, key, value) {
-    const entry = levels[index];
-    const items = [...(entry.featureChoices?.prototype?.items || [])];
+  function updatePrototypeItem(
+    index: number,
+    itemIndex: number,
+    key: "name" | "price",
+    value: string,
+  ) {
+    const entry = levels[index]!;
+    const items: NonNullable<PrototypeChoice["items"]> = [
+      ...(entry.featureChoices?.prototype?.items || []),
+    ];
     while (items.length < 10) {
       items.push({ name: "", price: "" });
     }
@@ -579,15 +636,20 @@ function useCharacterProgression({
     updateNestedFeatureChoice(index, "prototype", "items", items);
   }
 
-  function toggleSpecialistSkill(index, skillId) {
-    const selected = levels[index].featureChoices?.specialistSkillIds || [];
+  function toggleSpecialistSkill(index: number, skillId: string) {
+    const selected = levels[index]!.featureChoices?.specialistSkillIds || [];
     const next = selected.includes(skillId)
       ? selected.filter((id) => id !== skillId)
       : [...selected, skillId];
     updateFeatureChoice(index, "specialistSkillIds", next);
   }
 
-  function updateSpellSelection(key, classId, index, value) {
+  function updateSpellSelection(
+    key: Parameters<typeof onSpellSelectionChange>[0],
+    classId: string,
+    index: number,
+    value: string,
+  ) {
     onSpellSelectionChange(key, classId, index, value);
   }
 
@@ -597,7 +659,11 @@ function useCharacterProgression({
     field?.focus({ preventScroll: true });
   }
 
-  function updateSelectedSchools(classId, schoolId, checked) {
+  function updateSelectedSchools(
+    classId: string,
+    schoolId: string,
+    checked: boolean,
+  ) {
     onSchoolSelectionChange(classId, schoolId, checked);
   }
 
@@ -608,7 +674,7 @@ function useCharacterProgression({
       (level > 1 || levels.findIndex((entry) => entry.classId === classId) > 0),
   );
 
-  const devotionLevels = {};
+  const devotionLevels: Record<string, number> = {};
   for (const [classId, level] of Object.entries(classLevels)) {
     const devotionClassId = getDevotionClassId(classId, classes);
 
@@ -646,7 +712,7 @@ function useCharacterProgression({
     Boolean(deity) &&
     hasTwoGrantedPowers(Object.keys(devotionLevels)) &&
     deityPowers.length < (fundamentalist ? 3 : 2) &&
-    !deities[deity]?.minor &&
+    !deities[deity!]?.minor &&
     ["paladin", "cleric", "friar", "druid"].some(
       (classId) => levels.findIndex((entry) => entry.classId === classId) > 0,
     );
@@ -755,5 +821,10 @@ function useCharacterProgression({
     setShowProgression,
   };
 }
+
+// O que a tela recebe deste hook.
+export type CharacterProgressionState = ReturnType<
+  typeof useCharacterProgression
+>;
 
 export default useCharacterProgression;

@@ -3,7 +3,7 @@ import {
   normalizeSearch,
 } from "@/features/character-sheet/components/PowerChoiceList";
 
-describe("features/character-sheet/components/PowerChoiceList/index.js", () => {
+describe("features/character-sheet/components/PowerChoiceList/index.tsx", () => {
   describe(".normalizeSearch()", () => {
     test("Com acentos, maiúsculas e espaços", () => {
       expect(normalizeSearch("  Ação ")).toBe("acao");

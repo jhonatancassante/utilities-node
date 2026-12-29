@@ -4,11 +4,23 @@ import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.ts";
+import type { DivineGift } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/divine-gifts.ts";
+import type { PowerChoiceOptions } from "@/features/character-sheet/lib/rules/progression.ts";
 import { skillOptions } from "@/features/character-sheet/lib/progression-options.ts";
 import {
   spellsByName as spells,
   toSpellChoiceOptions,
 } from "@/features/character-sheet/lib/spell-options.ts";
+
+type GiftOptionFieldsProps = {
+  // Só para dádivas que pedem uma escolha.
+  gift: { option?: DivineGift["option"] };
+  options: PowerChoiceOptions;
+  status: number;
+  ownedCount: number;
+  trainedSkillIds: string[];
+  onChange: (key: string, value: string | string[]) => void;
+};
 
 // Informações extras de uma dádiva de deus menor (Deuses de Arton, pp. 235–236).
 function GiftOptionFields({
@@ -18,8 +30,8 @@ function GiftOptionFields({
   ownedCount,
   trainedSkillIds,
   onChange,
-}) {
-  const { kind, key, label } = gift.option;
+}: GiftOptionFieldsProps) {
+  const { kind, key, label } = gift.option!;
 
   if (kind === "attribute") {
     return (
@@ -60,7 +72,7 @@ function GiftOptionFields({
   }
 
   if (kind === "skills") {
-    const selected = options[key] || [];
+    const selected = (options[key] as string[] | undefined) || [];
 
     return [0, 1, 2].map((slot) => (
       <SelectField
@@ -105,7 +117,7 @@ function GiftOptionFields({
             (spell) => spell.type === "divine" && spell.circle <= circle,
           ),
         )}
-        selected={options[key] || ""}
+        selected={(options[key] as string | undefined) || ""}
         onChange={(value) => onChange(key, value)}
       />
     );

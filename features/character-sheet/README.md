@@ -24,8 +24,8 @@ Tudo em `lib/rules/` é lógica pura (sem React e sem I/O) e depende apenas de a
 
 - `lib/character-file.ts`: formato JSON versionado da ficha (`format: "tormenta20-character"`, `schemaVersion`, ids estáveis dos catálogos e `sources` com o livro de cada regra). Serializa, valida e reconstrói o estado. A importação recusa versão desconhecida e id inexistente. É o mesmo conteúdo guardado no banco.
 - `lib/character-pdf-model.ts` e `lib/character-pdf.ts`: PDF no navegador com pdf-lib, nas versões resumida (só nomes) e completa (com descrições). A página 1 traz a experiência (acima de Tamanho), o equipamento, os parceiros e montarias e, logo depois, Carga e Dinheiro; a versão completa detalha os parceiros nas páginas seguintes. Parceiros e montarias também aparecem na ficha em tela, em abas próprias abaixo do card de Defesa/Poderes/Magias/Equipamento (`buildPartnerGroups`).
-- Personagens salvos (só logados): `models/character.ts` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.js` e `components/SavedCharacters` formam a lista "Meus personagens".
-- `hooks/use-local-draft.js`: rascunho da ficha pronta em `localStorage`, para não perder o trabalho de visitantes ao recarregar ou ao entrar na conta.
+- Personagens salvos (só logados): `models/character.ts` e `/api/v1/characters`. Até 10 por conta, JSON de até 1 MB, exclusão lógica, acesso só do dono (outra conta recebe 404). `hooks/use-saved-characters.ts` e `components/SavedCharacters` formam a lista "Meus personagens".
+- `hooks/use-local-draft.ts`: rascunho da ficha pronta em `localStorage`, para não perder o trabalho de visitantes ao recarregar ou ao entrar na conta.
 - Ao mudar o formato de forma incompatível, aumente `SCHEMA_VERSION` e escreva a conversão das versões antigas antes de recusá-las.
 
 ## Escopo
@@ -65,7 +65,7 @@ Cada livro é uma _fonte_ (`lib/rules/data/sources.ts`): o Livro Base e os suple
 - **Heróis de Arton** (`herois-de-arton`): raças, classes, distinções, equipamentos e regras opcionais (veja "Heróis de Arton" abaixo).
 - **Deuses Menores** (`deuses-menores`): 59 divindades menores jogáveis, cada uma com um poder concedido (veja "Deuses Menores" abaixo).
 - Para adicionar um livro: registre a fonte em `bookSources`, crie a pasta `books/<id>/`, mescle os catálogos e escreva testes cujo _fixture_ seja o texto do livro (um por categoria).
-- O filtro de livros da criação (`hooks/use-source-filter.js` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.ts` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
+- O filtro de livros da criação (`hooks/use-source-filter.ts` e `components/SourceFilter`) esconde das listas as opções de livros desligados. É só uma conveniência por navegador (`localStorage`, nunca na ficha); o Livro Base fica sempre ligado e o que já foi escolhido nunca some. `character-file.ts` lista em `sources` todos os livros usados pela ficha, inclusive por itens e materiais.
 - O motor de raças aceita, além do que já existia: `traits.fixedTrainedSkills`, `traits.bonusTrainedSkillOptions`, `flexibleBonuses.allowSingleDouble`, `traits.addAttributeToHitPoints`, `devotees` / `devoteesLikeRace` (lista de devotos própria) e escolhas em par (`dragonBlessings`, `flockTalents`) ou em trio (`fairyGifts`).
 
 ### Limitações conhecidas (Ameaças de Arton)

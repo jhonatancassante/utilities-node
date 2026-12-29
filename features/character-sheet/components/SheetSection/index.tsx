@@ -1,3 +1,5 @@
+import type { ComponentProps, ReactNode } from "react";
+
 import FieldError from "@/components/FieldError";
 
 import styles from "./index.module.css";
@@ -7,14 +9,34 @@ import styles from "./index.module.css";
 // exemplo, tem margem própria).
 
 // Bloco de campos com erro: o leitor de tela anuncia o motivo ao entrar nele.
-export const getErrorProps = (label, error, errorId) =>
+export const getErrorProps = (
+  label: string | undefined,
+  error: string | undefined,
+  errorId: string | undefined,
+) =>
   error
     ? { role: "group", "aria-label": label, "aria-describedby": errorId }
     : {};
 
+type SheetSectionProps = {
+  step?: string;
+  title: string;
+  description: ReactNode;
+  error?: string;
+  errorId?: string;
+  children: ReactNode;
+};
+
 // Seção numerada ("01 Identidade") com título, descrição e conteúdo. O `error`
 // aparece no fim, para o que não pertence a um campo só.
-function SheetSection({ step, title, description, error, errorId, children }) {
+function SheetSection({
+  step,
+  title,
+  description,
+  error,
+  errorId,
+  children,
+}: SheetSectionProps) {
   return (
     <section
       className={styles.section}
@@ -33,6 +55,14 @@ function SheetSection({ step, title, description, error, errorId, children }) {
   );
 }
 
+type SheetSubSectionProps = {
+  as?: "div" | "section";
+  label?: string;
+  error?: string;
+  errorId?: string;
+  children: ReactNode;
+};
+
 // Bloco separado por uma linha dentro de uma seção. O título (h3) vai como
 // filho, junto com o texto de apoio e os campos. Com `error`, passe também o
 // `label`, que dá nome ao bloco no leitor de tela.
@@ -42,7 +72,7 @@ export function SheetSubSection({
   error,
   errorId,
   children,
-}) {
+}: SheetSubSectionProps) {
   return (
     <Tag
       className={styles.subsection}
@@ -56,7 +86,15 @@ export function SheetSubSection({
 
 // Texto de apoio em tom secundário.
 // Com `spaced`, ganha folga acima (para vir depois de botões, por exemplo).
-export function SheetHelper({ as: Tag = "p", spaced = false, children }) {
+export function SheetHelper({
+  as: Tag = "p",
+  spaced = false,
+  children,
+}: {
+  as?: "p" | "div" | "span";
+  spaced?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Tag
       className={spaced ? `${styles.helper} ${styles.spaced}` : styles.helper}
@@ -67,7 +105,7 @@ export function SheetHelper({ as: Tag = "p", spaced = false, children }) {
 }
 
 // Grade de dois campos por linha (uma coluna no celular).
-export function SheetFieldGrid({ children, ...props }) {
+export function SheetFieldGrid({ children, ...props }: ComponentProps<"div">) {
   return (
     <div className={styles.fieldGrid} {...props}>
       {children}

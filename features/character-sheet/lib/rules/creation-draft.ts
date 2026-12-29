@@ -3,6 +3,7 @@ import type {
   Attributes,
 } from "@/features/character-sheet/lib/rules/data/attributes.ts";
 import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
+import type { OriginItemChoice } from "@/features/character-sheet/lib/rules/starting-items.ts";
 import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   assignKhalmyrValue,
@@ -38,17 +39,17 @@ export type EquipmentEntry = {
   enchantmentIds?: string[];
 };
 
-export type StartingEquipmentChoices = {
-  simpleWeaponId?: string;
-  martialWeaponId?: string;
-  armorId?: string;
-  shieldId?: string;
+export type ClassEquipmentChoices = {
+  simpleWeaponId: string;
+  martialWeaponId: string;
+  armorId: string;
+  shieldId: string;
 };
 
-// Escolhas gravadas pela tela: as da classe e as da origem, separadas.
-export type SavedStartingChoices = {
-  class?: StartingEquipmentChoices;
-  origin?: Record<number, unknown>;
+// Escolhas do equipamento inicial: da classe e, pelo índice do item, da origem.
+export type StartingEquipmentChoices = {
+  class?: Partial<ClassEquipmentChoices>;
+  origin?: Record<number, OriginItemChoice | undefined>;
 };
 
 export type DraftEquipment = {
@@ -63,7 +64,7 @@ export type DraftEquipment = {
   startingEquipment?: {
     classId: string;
     originId: string;
-    choices?: SavedStartingChoices;
+    choices?: StartingEquipmentChoices;
   };
 };
 
@@ -307,7 +308,7 @@ export type DraftAction =
       items: EquipmentEntry[];
       classId: string;
       originId: string;
-      choices?: SavedStartingChoices;
+      choices?: StartingEquipmentChoices;
     }
   | { type: "load"; draft: Partial<CharacterDraft> }
   | { type: "reset" };

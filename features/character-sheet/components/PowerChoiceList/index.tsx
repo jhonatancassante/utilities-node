@@ -1,12 +1,21 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
 
 import FieldError from "@/components/FieldError";
 import ChoiceGuideModal from "@/features/character-sheet/components/ChoiceGuideModal";
 import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButton";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
-import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
+import type { ChoiceGuide } from "@/features/character-sheet/lib/choice-guide.ts";
 import { chooseOnEnter } from "@/features/character-sheet/lib/option-search.ts";
 import { filterBySource } from "@/features/character-sheet/lib/rules/data/sources.ts";
 
@@ -14,8 +23,37 @@ import styles from "./index.module.css";
 
 const SEARCH_THRESHOLD = 6;
 
+export type PowerListOption = {
+  id: string;
+  name: string;
+  source?: string;
+  description?: string;
+  guide?: ChoiceGuide;
+  disabled?: boolean;
+  missingRequirements?: string[];
+  unavailableReason?: string | null;
+};
+
+type PowerChoiceListProps = {
+  // Sem `label`, mostra só a lista, sem a moldura do campo.
+  label?: ReactNode;
+  compact?: boolean;
+  name: string;
+  options: readonly PowerListOption[];
+  selected?: string;
+  onChange: (id: string) => void;
+  disabled?: boolean;
+  emptyLabel?: string;
+  allowEmpty?: boolean;
+  readOnly?: boolean;
+  error?: string;
+  errorId?: string;
+  allowCustom?: boolean;
+  searchPlaceholder?: string;
+};
+
 // Ignora acentos e maiúsculas para a busca por nome.
-export function normalizeSearch(text) {
+export function normalizeSearch(text?: string | null) {
   return String(text || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -23,7 +61,10 @@ export function normalizeSearch(text) {
     .trim();
 }
 
-export function filterOptions(options, query) {
+export function filterOptions<Option extends { name: string }>(
+  options: readonly Option[],
+  query: string,
+): readonly Option[] {
   const normalized = normalizeSearch(query);
 
   if (!normalized) {
@@ -35,7 +76,7 @@ export function filterOptions(options, query) {
   );
 }
 
-// Opções com `guide` (ver `lib/choice-guide.js`) mostram um resumo na lista e um
+// Opções com `guide` (ver `lib/choice-guide.ts`) mostram um resumo na lista e um
 // "?" que abre o guia completo, para comparar antes de escolher.
 function PowerChoiceList({
   label,
@@ -52,30 +93,30 @@ function PowerChoiceList({
   errorId,
   allowCustom = false,
   searchPlaceholder = "Buscar...",
-}) {
+}: PowerChoiceListProps) {
   const { enabledSources } = useSourceFilter();
   // Livros desligados saem da lista, mas a opção já escolhida permanece.
   const options = useMemo(
-    () => filterBySource(allOptions, enabledSources, [selected]),
+    () => filterBySource(allOptions, enabledSources, [selected as string]),
     [allOptions, enabledSources, selected],
   );
   const triggerId = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [guideOption, setGuideOption] = useState(null);
-  const rootRef = useRef(null);
-  const triggerRef = useRef(null);
-  const menuRef = useRef(null);
+  const [guideOption, setGuideOption] = useState<PowerListOption | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const searchable = allowCustom || options.length >= SEARCH_THRESHOLD;
   const visibleOptions = searchable ? filterOptions(options, query) : options;
   // O "?" não pode ficar dentro de um listbox (ARIA): com guia, a lista vira um
   // grupo de botões.
   const hasGuide = options.some((option) => option.guide);
-  const optionState = (isSelected) =>
+  const optionState = (isSelected: boolean) =>
     hasGuide
       ? { "aria-pressed": isSelected }
       : { role: "option", "aria-selected": isSelected };
-  const selectedOption =
+  const selectedOption: PowerListOption | undefined =
     options.find((option) => option.id === selected) ||
     (allowCustom && selected ? { id: selected, name: selected } : undefined);
   const customName = query.trim().slice(0, 60);
@@ -86,7 +127,7 @@ function PowerChoiceList({
       (option) => normalizeSearch(option.name) === normalizeSearch(customName),
     );
 
-  function isBlocked(option) {
+  function isBlocked(option: PowerListOption) {
     return (
       selected !== option.id &&
       (disabled ||
@@ -105,7 +146,7 @@ function PowerChoiceList({
 
   // Enter na busca cria o valor digitado (quando a lista aceita valores
   // próprios) ou escolhe a primeira opção; sem texto, só fecha.
-  function handleSearchKeyDown(event) {
+  function handleSearchKeyDown(event: ReactKeyboardEvent) {
     if (event.key !== "Enter") {
       return;
     }
@@ -113,7 +154,8 @@ function PowerChoiceList({
     event.preventDefault();
     const chosen = chooseOnEnter(visibleOptions, {
       customName,
-      canCreate,
+      // Vazio quando não há texto: vale como falso.
+      canCreate: canCreate as boolean,
       isSameName: (optionName) =>
         normalizeSearch(optionName) === normalizeSearch(customName),
       selected,
@@ -130,20 +172,23 @@ function PowerChoiceList({
   }
 
   // Setas percorrem as opções (o campo de busca vem primeiro, se houver).
-  function handleMenuKeyDown(event) {
+  function handleMenuKeyDown(event: ReactKeyboardEvent) {
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") {
       return;
     }
 
     const items = [
-      ...event.currentTarget.querySelectorAll(
+      ...event.currentTarget.querySelectorAll<HTMLElement>(
         `input, .${styles.powerChoiceOption}:not([disabled])`,
       ),
     ];
-    const active = document.activeElement;
+    // O foco está dentro da lista: quem trata a tecla é ela.
+    const active = document.activeElement as HTMLElement;
     // No "?", a seta parte da opção ao lado dele.
     const index = items.indexOf(
-      items.includes(active) ? active : active.previousElementSibling,
+      items.includes(active)
+        ? active
+        : (active.previousElementSibling as HTMLElement),
     );
     const next = event.key === "ArrowDown" ? index + 1 : index - 1;
 
@@ -175,20 +220,20 @@ function PowerChoiceList({
       return undefined;
     }
 
-    function handlePointerDown(event) {
+    function handlePointerDown(event: MouseEvent) {
       // O fundo do guia, clicado para fechá-lo, já saiu da tela: não conta como
       // clique fora da lista.
       if (
-        event.target.isConnected &&
+        (event.target as Node).isConnected &&
         rootRef.current &&
-        !rootRef.current.contains(event.target)
+        !rootRef.current.contains(event.target as Node)
       ) {
         setOpen(false);
         setQuery("");
       }
     }
 
-    function handleKeyDown(event) {
+    function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
         close();
@@ -331,7 +376,8 @@ function PowerChoiceList({
       )}
       {guideOption && (
         <ChoiceGuideModal
-          option={guideOption}
+          // Só opções com guia têm o botão que as põe aqui.
+          option={guideOption as PowerListOption & { guide: ChoiceGuide }}
           onClose={() => setGuideOption(null)}
           onChoose={
             guideOption.id === selected || readOnly || isBlocked(guideOption)

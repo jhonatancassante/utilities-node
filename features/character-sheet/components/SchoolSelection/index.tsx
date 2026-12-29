@@ -1,9 +1,20 @@
 import CheckboxField from "@/components/CheckboxField";
 import FieldGroup from "@/components/FieldGroup";
 
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { spellSchoolOptions } from "@/features/character-sheet/lib/progression-options.ts";
 
-function SchoolSelection({ classId, selectedSchools, onChange }) {
+type SchoolSelectionProps = {
+  classId: string;
+  selectedSchools: string[];
+  onChange: CharacterProgressionState["updateSelectedSchools"];
+};
+
+function SchoolSelection({
+  classId,
+  selectedSchools,
+  onChange,
+}: SchoolSelectionProps) {
   return (
     <FieldGroup
       variant="boxed"

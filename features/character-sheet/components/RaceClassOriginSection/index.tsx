@@ -2,6 +2,7 @@ import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ClassSection from "@/features/character-sheet/components/ClassSection";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   getClassGuide,
   getOriginGuide,
@@ -34,14 +35,18 @@ const originOptions = origins
   .map((origin) => ({
     ...origin,
     name:
-      origin.regional && origin.regions.length
-        ? `${origin.name} (${origin.regions.join(", ")})`
+      origin.regional && origin.regions!.length
+        ? `${origin.name} (${origin.regions!.join(", ")})`
         : origin.name,
     guide: getOriginGuide(origin.id),
   }))
   .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 
-function RaceClassOriginSection({ character }) {
+function RaceClassOriginSection({
+  character,
+}: {
+  character: CharacterCreation;
+}) {
   const { draft, actions, getFieldErrors } = character;
 
   return (

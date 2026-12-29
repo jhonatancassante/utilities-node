@@ -4,6 +4,7 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import RegionalOriginSection from "@/features/character-sheet/components/RegionalOriginSection";
 import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   powerOptions,
   skillOptions,
@@ -27,7 +28,13 @@ import SheetSection, {
   SheetHelper,
 } from "@/features/character-sheet/components/SheetSection";
 
-function OriginSection({ character, startLevel = 1 }) {
+function OriginSection({
+  character,
+  startLevel = 1,
+}: {
+  character: CharacterCreation;
+  startLevel?: number;
+}) {
   const { draft, actions, view, getFieldErrors, selectedOrigin } = character;
   const { getUnavailableSkillIds, getUnavailablePowerIds, getPowerOptions } =
     view;

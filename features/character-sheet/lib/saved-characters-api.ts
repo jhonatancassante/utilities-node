@@ -9,7 +9,7 @@ const BASE_PATH = "/api/v1/characters";
 export const SAVED_CHARACTERS_KEY = BASE_PATH;
 
 export function fetchSavedCharacters() {
-  return requestAPI<CharacterItem[]>(BASE_PATH);
+  return requestAPI<{ characters: CharacterItem[]; limit: number }>(BASE_PATH);
 }
 
 export function fetchSavedCharacter(id: string) {

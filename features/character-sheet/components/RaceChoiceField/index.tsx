@@ -2,11 +2,13 @@
 
 import { Fragment } from "react";
 
-import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import SelectField from "@/components/SelectField";
 import CraftSpecializationField from "@/features/character-sheet/components/CraftSpecializationField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import RacePowerOptionFields from "@/features/character-sheet/components/RacePowerOptionFields";
+import type { CreationView } from "@/features/character-sheet/lib/creation-view.ts";
 import {
   powerOptions,
   skillOptions,
@@ -20,28 +22,42 @@ import {
   raceAllowsOrigin,
   SPELL_PAIR_RACE_CHOICES,
 } from "@/features/character-sheet/lib/rules/choices.ts";
-import { racePowers } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
+import {
+  racePowers,
+  type RacePower,
+} from "@/features/character-sheet/lib/rules/data/race-powers.ts";
 import { getRacePowerMissingRequirements } from "@/features/character-sheet/lib/rules/race-powers.ts";
 import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
 import { spells } from "@/features/character-sheet/lib/rules/data/spells/index.ts";
 
 import { SheetFieldGrid } from "@/features/character-sheet/components/SheetSection";
 
+type RaceChoiceFieldProps = {
+  character: CharacterCreation;
+  choiceId: string;
+  // Lista de opções ou regra da escolha (magia sagrada, por exemplo).
+  allowedValues: CreationView["raceChoiceFields"][number][1];
+};
+
 // Escolhas opcionais do golem desperto: sem escolher, vale o golem do Livro Base.
-const GOLEM_VARIANT_CHOICES = Object.freeze([
+const GOLEM_VARIANT_CHOICES: readonly string[] = Object.freeze([
   "chassis",
   "golemSize",
   "energySource",
 ]);
 
-const DEFAULT_OPTION_LABELS = Object.freeze({
+const DEFAULT_OPTION_LABELS: Readonly<Record<string, string>> = Object.freeze({
   chassis: "Padrão (Ferro)",
   golemSize: "Padrão (Médio)",
   energySource: "Padrão (Elemental)",
   heritage: "Nenhuma (manter Luz Sagrada / Sombra Profana)",
 });
 
-function RaceChoiceField({ character, choiceId, allowedValues }) {
+function RaceChoiceField({
+  character,
+  choiceId,
+  allowedValues,
+}: RaceChoiceFieldProps) {
   const { draft, actions } = character;
   const { enabledSources } = useSourceFilter();
   const { getUnavailableSkillIds, getPowerOptions } = character.view;
@@ -50,10 +66,10 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
   // informações extras (perícia, magia, opção).
   const isTierChoice = races[draft.raceId]?.tierPowerChoice === choiceId;
   const chosenPowers = isTierChoice
-    ? [draft.raceSelections[choiceId] || []]
+    ? ([(draft.raceSelections[choiceId] as string | string[] | undefined) || []]
         .flat()
         .map((id) => racePowers[id])
-        .filter((power) => power?.options)
+        .filter((power) => power?.options) as RacePower[])
     : [];
   const powerOptionFields = chosenPowers.map((power) => (
     <RacePowerOptionFields
@@ -71,7 +87,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
       }}
     />
   ));
-  const optionSuffix = (value) => {
+  const optionSuffix = (value: string) => {
     const missing = racePowers[value]
       ? getRacePowerMissingRequirements(racePowers[value], {
           ownedIds: [],
@@ -198,7 +214,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
       <SelectField
         label="Fonte de Energia sagrada — magia divina de 1º círculo"
         key={choiceId}
-        value={draft.raceSelections[choiceId] || ""}
+        value={(draft.raceSelections[choiceId] as string) || ""}
         onChange={(event) =>
           actions.setNested("raceSelections", choiceId, event.target.value)
         }
@@ -207,8 +223,8 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
         {spells
           .filter(
             (spell) =>
-              spell.circle === allowedValues.circle &&
-              spell.type === allowedValues.type,
+              spell.circle === (allowedValues as { circle: number }).circle &&
+              spell.type === (allowedValues as { type: string }).type,
           )
           .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
           .map((spell) => (
@@ -225,7 +241,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
       <SelectField
         label="Tatuagem Mística — magia de 1º círculo"
         key={choiceId}
-        value={draft.raceSelections[choiceId] || ""}
+        value={(draft.raceSelections[choiceId] as string) || ""}
         onChange={(event) =>
           actions.setNested("raceSelections", choiceId, event.target.value)
         }
@@ -250,7 +266,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
         label={`${races[character.draft.raceId]?.choices?.generalPower?.label || "Propósito de Criação"} — poder geral`}
         name={`Poder geral de ${races[character.draft.raceId]?.choices?.generalPower?.label || "Propósito de Criação"}`}
         options={getPowerOptions(powerOptions, "generalPower")}
-        selected={draft.raceSelections[choiceId] || ""}
+        selected={(draft.raceSelections[choiceId] as string) || ""}
         onChange={(id) => actions.setNested("raceSelections", choiceId, id)}
         emptyLabel="Selecione um poder"
       />
@@ -276,15 +292,21 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
                     </>
                   }
                   key={index}
-                  value={(draft.raceSelections[choiceId] || [])[index] || ""}
+                  value={
+                    ((draft.raceSelections[choiceId] as string[]) || [])[
+                      index
+                    ] || ""
+                  }
                   onChange={(event) => {
-                    const current = [...(draft.raceSelections[choiceId] || [])];
+                    const current = [
+                      ...((draft.raceSelections[choiceId] as string[]) || []),
+                    ];
                     current[index] = event.target.value;
                     actions.setNested("raceSelections", choiceId, current);
                   }}
                 >
                   <option value="">Selecione</option>
-                  {allowedValues.map((value) => (
+                  {allowedValues.map((value: string) => (
                     <option value={value} key={value}>
                       {getRaceChoiceValueLabel(value)}
                     </option>
@@ -302,7 +324,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
       <Fragment key={choiceId}>
         <SelectField
           label={getRaceChoiceLabel(choiceId)}
-          value={draft.raceSelections[choiceId] || ""}
+          value={(draft.raceSelections[choiceId] as string) || ""}
           onChange={(event) =>
             actions.setNested("raceSelections", choiceId, event.target.value)
           }
@@ -312,7 +334,7 @@ function RaceChoiceField({ character, choiceId, allowedValues }) {
               ? DEFAULT_OPTION_LABELS[choiceId] || "Nenhuma"
               : "Selecione"}
           </option>
-          {allowedValues.map((value) => (
+          {allowedValues.map((value: string) => (
             <option
               value={value}
               key={value}

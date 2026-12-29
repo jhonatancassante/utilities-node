@@ -1,8 +1,23 @@
 import styles from "./index.module.css";
 
+type CollapsibleListProps = {
+  groups: {
+    id: string;
+    label: string;
+    entries: readonly {
+      id: string;
+      name: string;
+      badge?: string;
+      details?: string[];
+      description?: string;
+    }[];
+  }[];
+  empty: string;
+};
+
 // Lista agrupada em que cada item abre e fecha (<details>) para mostrar a
 // descrição e as demais informações. Usada nas abas da ficha final.
-function CollapsibleList({ groups, empty }) {
+function CollapsibleList({ groups, empty }: CollapsibleListProps) {
   const visibleGroups = groups.filter((group) => group.entries.length > 0);
 
   if (visibleGroups.length === 0) {
@@ -29,7 +44,7 @@ function CollapsibleList({ groups, empty }) {
                   <div className={styles.content}>
                     {(entry.details || []).length > 0 && (
                       <p className={styles.details}>
-                        {entry.details.join(" · ")}
+                        {entry.details!.join(" · ")}
                       </p>
                     )}
                     {entry.description ? (

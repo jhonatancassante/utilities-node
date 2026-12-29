@@ -1,9 +1,20 @@
+import type { ComponentProps } from "react";
+
 import CraftPicker from "@/features/character-sheet/components/CraftPicker";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   getCraftErrorIndex,
   toCraftList,
 } from "@/features/character-sheet/lib/rules/craft.ts";
+
+type SkillToggleListProps = Omit<ComponentProps<typeof ToggleList>, "craft"> & {
+  character: CharacterCreation;
+  // Lista do rascunho em que as perícias são gravadas.
+  source: Parameters<CharacterCreation["actions"]["changeArray"]>[0];
+  allowedCraftIds?: string[];
+  multipleCrafts?: boolean;
+};
 
 // Lista de perícias com o botão "?" de usos e o Ofício em múltiplas escolhas:
 // ao ativar "Ofício" aparece a lista de especializações e, depois de escolher,
@@ -14,7 +25,7 @@ function SkillToggleList({
   allowedCraftIds,
   multipleCrafts = true,
   ...listProps
-}) {
+}: SkillToggleListProps) {
   const { draft, actions, getFieldErrors } = character;
   const originCraft = Boolean(allowedCraftIds);
   const values = originCraft
@@ -22,7 +33,7 @@ function SkillToggleList({
     : toCraftList(draft.skillSpecializations[source]);
   const count = listProps.selected.filter((id) => id === "craft").length;
 
-  function writeValues(next) {
+  function writeValues(next: string[]) {
     if (originCraft) {
       actions.setNested(
         "originSpecialSelections",
@@ -39,11 +50,11 @@ function SkillToggleList({
     values,
     multiple: multipleCrafts && !originCraft,
     onAdd: () => actions.changeArray(source, "craft", "add"),
-    onRemove: (index) => {
+    onRemove: (index: number) => {
       actions.changeArray(source, "craft", "remove");
       writeValues(values.filter((_, i) => i !== index));
     },
-    renderPicker: (index) => (
+    renderPicker: (index: number) => (
       <CraftPicker
         character={character}
         allowedIds={allowedCraftIds}

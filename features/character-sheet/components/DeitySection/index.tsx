@@ -7,6 +7,7 @@ import SelectField from "@/components/SelectField";
 import MinorGodFields from "@/features/character-sheet/components/MinorGodFields";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { getDeityGuide } from "@/features/character-sheet/lib/choice-guide.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
@@ -35,7 +36,14 @@ const deityGuides = Object.fromEntries(
   Object.keys(deities).map((id) => [id, getDeityGuide(id)]),
 );
 
-function DeitySection({ character }) {
+type DeitySectionProps = {
+  // A evolução não vem de `useCharacterDraft`: hoje ninguém a passa.
+  character: CharacterCreation & {
+    progression?: { classLevels?: Record<string, number> };
+  };
+};
+
+function DeitySection({ character }: DeitySectionProps) {
   const { draft, actions, view, getFieldErrors, selectedDeity } = character;
   const {
     getUnavailablePowerIds,
@@ -53,7 +61,7 @@ function DeitySection({ character }) {
     progressionClassIds.length ? progressionClassIds : [draft.classId]
   )
     .map((classId) => getDevotionClassId(classId, classes))
-    .filter(Boolean);
+    .filter(Boolean) as string[];
   // Filtro só de tela: some com os deuses menores da lista (o deus já
   // escolhido continua aparecendo).
   const [onlyMajorGods, setOnlyMajorGods] = useState(false);
@@ -167,7 +175,7 @@ function DeitySection({ character }) {
           ameaça sua sobrevivência e recebe +2 PM por patamar.
         </SheetHelper>
       )}
-      {["cleric", "friar"].includes(devotionClassId) && (
+      {["cleric", "friar"].includes(devotionClassId!) && (
         <CheckboxField
           checked={draft.worshipPantheon}
           onChange={(event) => {
@@ -184,7 +192,7 @@ function DeitySection({ character }) {
           recebe poderes concedidos
         </CheckboxField>
       )}
-      {["cleric", "friar"].includes(devotionClassId) &&
+      {["cleric", "friar"].includes(devotionClassId!) &&
         draft.worshipPantheon && (
           <>
             <SheetHelper>
@@ -275,22 +283,24 @@ function DeitySection({ character }) {
   );
 }
 
-const OWN_DOGMA_KIND = {
+const OWN_DOGMA_KIND: Record<string, string> = {
   paladin: "paladin",
   druid: "druid",
   cleric: "priest",
   friar: "priest",
 };
 
-function FundamentalistFields({ character }) {
+function FundamentalistFields({ character }: { character: CharacterCreation }) {
   const { draft, actions } = character;
   const broad = getBroadDevotion(draft);
-  const reward = getFundamentalistReward({
-    deityId: draft.deityId,
-    broadDevotion: broad,
-  });
+  // `categories` só existe na devoção ampla.
+  const reward: { type: string; categories?: string[] | null } | null =
+    getFundamentalistReward({
+      deityId: draft.deityId,
+      broadDevotion: broad,
+    });
   const ownKind =
-    OWN_DOGMA_KIND[getDevotionClassId(draft.classId, classes)] || null;
+    OWN_DOGMA_KIND[getDevotionClassId(draft.classId, classes)!] || null;
   const dogmaKinds = draft.deityId
     ? getFundamentalistDogmaKinds(draft.deityId)
     : [];
@@ -331,7 +341,7 @@ function FundamentalistFields({ character }) {
                     reward?.categories
                       ? "poder de combate ou de destino"
                       : "poder geral"
-                  } à escolha (devoção ${BROAD_DEVOTION_NAMES[broad] || ""}).`}
+                  } à escolha (devoção ${BROAD_DEVOTION_NAMES[broad!] || ""}).`}
             </SheetHelper>
           </div>
           {reward?.type === "granted" && !ownKind && (

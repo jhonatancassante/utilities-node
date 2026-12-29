@@ -1,11 +1,33 @@
-import { useId } from "react";
+import { useId, type ComponentProps } from "react";
 
 import Button from "@/components/Button";
 import FieldError from "@/components/FieldError";
 import EnchantmentPicker from "@/features/character-sheet/components/EnchantmentPicker";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 
+import type { EquipmentEntry } from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type { EnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
+import type { getItemUseSlot } from "@/features/character-sheet/lib/rules/equipment-use.ts";
+
 import styles from "./index.module.css";
+
+type InventoryRowProps = {
+  item: EquipmentEntry;
+  index: number;
+  // Só um item personalizado antigo fica sem nome (e ele não aceita encantos).
+  name?: string;
+  effectText?: string;
+  useSlot: ReturnType<typeof getItemUseSlot>;
+  onInUseChange: (inUse: boolean) => void;
+  handsError?: string;
+  materialOptions?: ComponentProps<typeof PowerChoiceList>["options"];
+  materialEffectText?: string;
+  onMaterialChange: (materialId: string) => void;
+  enchantmentKind?: EnchantableKind | null;
+  onEnchantmentsChange: (enchantmentIds: string[]) => void;
+  onQuantityChange: (quantity: number) => void;
+  onRemove: () => void;
+};
 
 function InventoryRow({
   item,
@@ -22,7 +44,7 @@ function InventoryRow({
   onEnchantmentsChange,
   onQuantityChange,
   onRemove,
-}) {
+}: InventoryRowProps) {
   const handsErrorId = useId();
   const showsHandsError =
     Boolean(handsError) && item.inUse && useSlot?.slot === "held";
@@ -80,7 +102,7 @@ function InventoryRow({
             </summary>
             <EnchantmentPicker
               kind={enchantmentKind}
-              itemName={name}
+              itemName={name!}
               selectedIds={item.enchantmentIds || []}
               onChange={onEnchantmentsChange}
             />

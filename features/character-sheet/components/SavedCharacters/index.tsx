@@ -3,8 +3,10 @@
 import { useState } from "react";
 
 import Button from "@/components/Button";
+import type useSavedCharacters from "@/features/character-sheet/hooks/use-saved-characters.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
+import type { CharacterItem } from "@/lib/client/api.ts";
 
 import styles from "./index.module.css";
 
@@ -13,7 +15,7 @@ const dateFormat = new Intl.DateTimeFormat("pt-BR", {
   timeStyle: "short",
 });
 
-function describe(summary) {
+function describe(summary: CharacterItem["summary"]) {
   if (!summary) {
     return "";
   }
@@ -27,6 +29,15 @@ function describe(summary) {
     .join(" · ");
 }
 
+type SavedCharactersProps = {
+  saved: ReturnType<typeof useSavedCharacters>;
+  currentId: string | null;
+  openingId: string | null;
+  disabled: boolean;
+  onOpen: (id: string) => void;
+  onDelete: (id: string) => Promise<void>;
+};
+
 // "Meus personagens": lista dos personagens salvos na conta.
 function SavedCharacters({
   saved,
@@ -35,18 +46,18 @@ function SavedCharacters({
   disabled,
   onOpen,
   onDelete,
-}) {
-  const [confirmingId, setConfirmingId] = useState(null);
+}: SavedCharactersProps) {
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState("");
 
-  async function handleDelete(id) {
+  async function handleDelete(id: string) {
     setDeleteError("");
 
     try {
       await onDelete(id);
       setConfirmingId(null);
     } catch (error) {
-      setDeleteError(error.message);
+      setDeleteError((error as Error).message);
     }
   }
 

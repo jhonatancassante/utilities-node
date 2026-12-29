@@ -3,13 +3,18 @@
 import { useId, useState } from "react";
 
 import HelpIconButton from "@/features/character-sheet/components/HelpIconButton";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.ts";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
-function ProgressionOverview({ progress }) {
+function ProgressionOverview({
+  progress,
+}: {
+  progress: Pick<CharacterProgressionState, "progression">;
+}) {
   const { progression } = progress;
   const skillsId = useId();
   const helpId = useId();
@@ -21,7 +26,7 @@ function ProgressionOverview({ progress }) {
       {Object.keys(progression.explorerTerrainBonuses || {}).length > 0 && (
         <div className={styles.terrainBonuses}>
           <h3>Bônus de Explorador por terreno</h3>
-          {Object.entries(progression.explorerTerrainBonuses).map(
+          {Object.entries(progression.explorerTerrainBonuses!).map(
             ([terrain, bonus]) => (
               <span key={terrain}>
                 {hunterTerrainOptions.find(([id]) => id === terrain)?.[1] ||

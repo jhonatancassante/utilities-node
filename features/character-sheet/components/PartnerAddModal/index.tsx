@@ -11,13 +11,26 @@ import {
   PARTNER_KIND_LABELS,
   PARTNER_LEVELS,
   PARTNER_LEVEL_LABELS,
+  type Partner,
 } from "@/features/character-sheet/lib/rules/data/partners.ts";
 
 import styles from "./index.module.css";
 
+type PartnerAddModalProps = {
+  title: string;
+  options: Partner[];
+  onSelect: (partnerId: string) => void;
+  onClose: () => void;
+};
+
 // Modal para escolher um parceiro ou montaria a adicionar: busca por nome e,
 // em cada opção, a descrição, os níveis e o pré-requisito.
-function PartnerAddModal({ title, options, onSelect, onClose }) {
+function PartnerAddModal({
+  title,
+  options,
+  onSelect,
+  onClose,
+}: PartnerAddModalProps) {
   const [query, setQuery] = useState("");
   const visible = filterOptions(options, query);
 

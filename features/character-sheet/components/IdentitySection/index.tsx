@@ -1,13 +1,14 @@
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
 import CharacterPortrait from "@/features/character-sheet/components/CharacterPortrait";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { validateImageUrl } from "@/features/character-sheet/lib/rules/character-image.ts";
 
 import SheetSection, {
   SheetFieldGrid,
 } from "@/features/character-sheet/components/SheetSection";
 
-function IdentitySection({ character }) {
+function IdentitySection({ character }: { character: CharacterCreation }) {
   const { draft, actions, getFieldErrors } = character;
 
   return (

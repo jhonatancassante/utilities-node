@@ -7,10 +7,21 @@ import HelpToggle from "@/components/HelpToggle";
 import FieldError from "@/components/FieldError";
 import NumberField from "@/components/NumberField";
 import TextField from "@/components/TextField";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
+import type { CreationView } from "@/features/character-sheet/lib/creation-view.ts";
+import type {
+  ClassEquipmentChoices,
+  DraftEquipment,
+  EquipmentEntry,
+  EquipmentType,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
 import { specialMaterials } from "@/features/character-sheet/lib/rules/data/special-materials.ts";
-import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
+import {
+  weapons,
+  type Weapon,
+} from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   getInventoryItemName,
   inventoryOptions,
@@ -27,10 +38,14 @@ import {
 import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.ts";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
 import { equipmentItems } from "@/features/character-sheet/lib/rules/data/items.ts";
-import { resolveOriginStartingEquipment } from "@/features/character-sheet/lib/rules/origin-equipment.ts";
+import {
+  resolveOriginStartingEquipment,
+  type StartingItemChoice,
+} from "@/features/character-sheet/lib/rules/origin-equipment.ts";
 import {
   getOriginStartingItems,
   startingCommonItems,
+  type OriginItemChoice,
 } from "@/features/character-sheet/lib/rules/starting-items.ts";
 
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
@@ -40,6 +55,21 @@ import OriginEquipment from "@/features/character-sheet/components/OriginEquipme
 import StartingEquipment from "@/features/character-sheet/components/StartingEquipment";
 import { InventoryNote } from "@/features/character-sheet/components/InventorySection";
 import styles from "./index.module.css";
+
+type EquipmentInventoryProps = {
+  value?: Partial<DraftEquipment>;
+  onChange: (equipment: DraftEquipment) => void;
+  onStartingEquipmentChange?: CharacterCreation["actions"]["applyStartingEquipment"];
+  onOriginEquipmentErrorsChange?: (errors: string[]) => void;
+  onOriginMoneyChange?: (total: number) => void;
+  originMoneyBonus?: number;
+  classId: string;
+  originId: string;
+  summary: CreationView["summaryEquipmentLoad"];
+  movement: CreationView["summaryMovement"];
+  trainedSkillIds?: string[];
+  getFieldErrors: CharacterCreation["getFieldErrors"];
+};
 
 function createCustomItemId() {
   return "custom-" + Date.now();
@@ -52,12 +82,12 @@ const catalogOptions = inventoryOptions.map((item) => ({
 }));
 
 // Material especial aplicável a uma entrada do inventário (armas e esotéricos).
-function getEntryMaterials(entry) {
+function getEntryMaterials(entry: EquipmentEntry) {
   const catalogWeapon =
     entry.type === "weapon" && weapons.find(({ id }) => id === entry.id);
 
   // Armas mágicas específicas já vêm prontas: não recebem material especial.
-  if (catalogWeapon?.specific) {
+  if ((catalogWeapon as Weapon | undefined)?.specific) {
     return [];
   }
   const category =
@@ -74,7 +104,7 @@ function getEntryMaterials(entry) {
     : [];
 }
 
-function getMaterialEffectText(entry) {
+function getMaterialEffectText(entry: EquipmentEntry) {
   const material = specialMaterials.find(({ id }) => id === entry.materialId);
   const key = entry.type === "weapon" ? "weapon" : "esoteric";
 
@@ -83,7 +113,7 @@ function getMaterialEffectText(entry) {
     : undefined;
 }
 
-function getEntryEffectText(entry) {
+function getEntryEffectText(entry: EquipmentEntry) {
   if (entry.type === "item") {
     return equipmentItems.find(({ id }) => id === entry.id)?.effect;
   }
@@ -98,7 +128,7 @@ function getEntryEffectText(entry) {
 
 // Tipo de encanto aceito pela entrada (nenhum para itens mágicos específicos
 // e para peças de armadura/escudo, que são encantadas na seção de equipados).
-function getEntryEnchantmentKind(entry) {
+function getEntryEnchantmentKind(entry: EquipmentEntry) {
   if (entry.type === "armor") {
     return null;
   }
@@ -112,7 +142,9 @@ function getEntryEnchantmentKind(entry) {
   return getEnchantableKind(entry.type, catalog);
 }
 
-const emptyOriginChoices = Object.freeze({});
+type OriginChoices = Record<number, OriginItemChoice | undefined>;
+
+const emptyOriginChoices: OriginChoices = Object.freeze({});
 
 function EquipmentInventory({
   value = {},
@@ -127,21 +159,24 @@ function EquipmentInventory({
   movement,
   trainedSkillIds,
   getFieldErrors,
-}) {
+}: EquipmentInventoryProps) {
   const [newItem, setNewItem] = useState("");
   const [customName, setCustomName] = useState("");
   const [customSpaces, setCustomSpaces] = useState("");
   // As escolhas do equipamento inicial ficam no rascunho (para exportar e
   // importar a ficha); ao montar, valem só se forem da mesma classe/origem.
   const savedStarting = value.startingEquipment;
-  const [classChoices, setClassChoices] = useState({
+  const [classChoices, setClassChoices] = useState<ClassEquipmentChoices>({
     simpleWeaponId: "dagger",
     martialWeaponId: "handaxe",
     armorId: "leather-armor",
     shieldId: "light-shield",
     ...(savedStarting?.classId === classId ? savedStarting.choices?.class : {}),
   });
-  const [originChoiceState, setOriginChoiceState] = useState({
+  const [originChoiceState, setOriginChoiceState] = useState<{
+    originId: string;
+    choices: OriginChoices;
+  }>({
     originId,
     choices:
       savedStarting?.originId === originId
@@ -152,7 +187,7 @@ function EquipmentInventory({
     originChoiceState.originId === originId
       ? originChoiceState.choices
       : emptyOriginChoices;
-  const equipment = {
+  const equipment: DraftEquipment = {
     ...value,
     armorId: value.armorId || "",
     shieldId: value.shieldId || "",
@@ -200,11 +235,11 @@ function EquipmentInventory({
       return { errors: [] };
     }
 
-    const choices = {};
+    const choices: Record<number, StartingItemChoice> = {};
     originEntries.forEach((entry, index) => {
       const choice = originChoices[index] || {};
       if (entry.chooseOne) {
-        choices[index] = choice.selection || entry.chooseOne[0];
+        choices[index] = choice.selection || entry.chooseOne[0]!;
       } else if (entry.chooseItem) {
         choices[index] = {
           item: choice.item || "",
@@ -215,7 +250,8 @@ function EquipmentInventory({
         };
       } else if (entry.chooseItems) {
         choices[index] = (choice.items || []).map((item) => ({
-          item: item.item,
+          // Falta em arquivo antigo: a validação acusa o erro.
+          item: item.item!,
           value:
             item.value === "" || item.value === undefined
               ? NaN
@@ -246,8 +282,8 @@ function EquipmentInventory({
       selectedClass.proficiencies.includes("martial-weapons");
     const proficientWithShields =
       selectedClass.proficiencies.includes("shields");
-    const classItems = [
-      ...startingCommonItems.map((id) => ({
+    const classItems: EquipmentEntry[] = [
+      ...startingCommonItems.map((id): EquipmentEntry => ({
         type: "item",
         id,
         quantity: 1,
@@ -262,7 +298,7 @@ function EquipmentInventory({
       ...(proficientWithMartialWeapons
         ? [
             {
-              type: "weapon",
+              type: "weapon" as const,
               id: classChoices.martialWeaponId,
               quantity: 1,
               source: "starting-equipment",
@@ -275,12 +311,14 @@ function EquipmentInventory({
     const shieldId = proficientWithShields
       ? classChoices.shieldId || "light-shield"
       : "";
-    const gearItems = [armorId, shieldId].filter(Boolean).map((id) => ({
-      type: "armor",
-      id,
-      quantity: 1,
-      source: "starting-equipment",
-    }));
+    const gearItems = [armorId, shieldId]
+      .filter(Boolean)
+      .map((id): EquipmentEntry => ({
+        type: "armor",
+        id,
+        quantity: 1,
+        source: "starting-equipment",
+      }));
 
     onStartingEquipmentChange({
       classId,
@@ -301,11 +339,11 @@ function EquipmentInventory({
     wearsStartingArmor,
   ]);
 
-  function updateEquipment(changes) {
+  function updateEquipment(changes: Partial<DraftEquipment>) {
     onChange({ ...equipment, ...changes });
   }
 
-  function updateItemAt(index, changes) {
+  function updateItemAt(index: number, changes: Partial<EquipmentEntry>) {
     updateEquipment({
       items: equipment.items.map((entry, itemIndex) =>
         itemIndex === index ? { ...entry, ...changes } : entry,
@@ -313,7 +351,7 @@ function EquipmentInventory({
     });
   }
 
-  function updateOriginChoice(index, changes) {
+  function updateOriginChoice(index: number, changes: OriginItemChoice) {
     setOriginChoiceState((current) => {
       const currentChoices =
         current.originId === originId ? current.choices : {};
@@ -329,13 +367,13 @@ function EquipmentInventory({
 
   // Ao remover a última cópia de uma armadura ou escudo, ele deixa de estar
   // equipado.
-  function removeItem(index) {
-    const removed = equipment.items[index];
+  function removeItem(index: number) {
+    const removed = equipment.items[index]!;
     const items = equipment.items.filter((_, itemIndex) => itemIndex !== index);
     const stillListed = items.some(
       ({ type, id }) => type === "armor" && id === removed.id,
     );
-    const changes = { items };
+    const changes: Partial<DraftEquipment> = { items };
     if (removed.type === "armor" && !stillListed) {
       if (equipment.armorId === removed.id) {
         changes.armorId = "";
@@ -351,7 +389,7 @@ function EquipmentInventory({
     if (!newItem) {
       return;
     }
-    const [type, id] = newItem.split(":");
+    const [type, id] = newItem.split(":") as [EquipmentType, string];
     const existing = equipment.items.find(
       (item) =>
         item.type === type &&

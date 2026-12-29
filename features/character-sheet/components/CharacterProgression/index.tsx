@@ -15,15 +15,28 @@ import LevelCard from "@/features/character-sheet/components/LevelCard";
 import LevelUpWizard from "@/features/character-sheet/components/LevelUpWizard";
 import ProgressionOverview from "@/features/character-sheet/components/ProgressionOverview";
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
-import useCharacterProgression from "@/features/character-sheet/hooks/use-character-progression.js";
+import useCharacterProgression from "@/features/character-sheet/hooks/use-character-progression.ts";
 
 import styles from "./index.module.css";
 
-function CharacterProgression({ levelUpRequest, ...props }) {
+// Pedido de subir `count` níveis; cada pedido novo tem outro `id`.
+export type LevelUpRequest = { id: number; count: number };
+
+type CharacterProgressionProps = Parameters<
+  typeof useCharacterProgression
+>[0] & { levelUpRequest: LevelUpRequest | null };
+
+function CharacterProgression({
+  levelUpRequest,
+  ...props
+}: CharacterProgressionProps) {
   const progress = useCharacterProgression(props);
-  const [levelUp, setLevelUp] = useState(null);
-  const [lastAddedLevel, setLastAddedLevel] = useState(null);
-  const [handledRequestId, setHandledRequestId] = useState(null);
+  const [levelUp, setLevelUp] = useState<{
+    startLength: number;
+    total: number;
+  } | null>(null);
+  const [lastAddedLevel, setLastAddedLevel] = useState<number | null>(null);
+  const [handledRequestId, setHandledRequestId] = useState<number | null>(null);
   const {
     draft,
     progression,

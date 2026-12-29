@@ -1,6 +1,8 @@
 import SelectField from "@/components/SelectField";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { skillOptions } from "@/features/character-sheet/lib/creation-view.ts";
+import type { HeritageOptions } from "@/features/character-sheet/lib/rules/data/races.ts";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.ts";
 import { suraggelHeritagesById } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/suraggel-heritages.ts";
 import {
@@ -14,7 +16,7 @@ import {
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
 
-const FORM_LABELS = Object.freeze({
+const FORM_LABELS: Readonly<Record<string, string>> = Object.freeze({
   agile: "Ágil",
   sneaky: "Sorrateira",
   swift: "Veloz",
@@ -27,12 +29,18 @@ const ELF_ABILITY_LABELS = Object.freeze({
   "magical-blood": "Sangue Mágico (+1 PM por nível)",
 });
 
-const byName = (a, b) => a.name.localeCompare(b.name, "pt-BR");
+const byName = (a: { name: string }, b: { name: string }) =>
+  a.name.localeCompare(b.name, "pt-BR");
 
 // Escolhas extras da herança planar do suraggel (Deuses de Arton).
-function SuraggelHeritageFields({ character }) {
+function SuraggelHeritageFields({
+  character,
+}: {
+  character: CharacterCreation;
+}) {
   const { draft, actions } = character;
-  const heritage = suraggelHeritagesById[draft.raceSelections?.heritage];
+  const heritage =
+    suraggelHeritagesById[draft.raceSelections?.heritage as string];
   const type = heritage?.options?.type;
 
   if (draft.raceId !== "suraggel" || !heritage) {
@@ -40,12 +48,16 @@ function SuraggelHeritageFields({ character }) {
   }
 
   const options = draft.raceSelections.heritageOptions || {};
-  const update = (patch) =>
+  const update = (patch: HeritageOptions) =>
     actions.setNested("raceSelections", "heritageOptions", {
       ...options,
       ...patch,
     });
-  const toggleList = (key, id, count) => {
+  const toggleList = (
+    key: "skills" | "weaponIds",
+    id: string,
+    count: number,
+  ) => {
     const current = options[key] || [];
 
     update({
@@ -85,7 +97,7 @@ function SuraggelHeritageFields({ character }) {
             onChange={(event) => update({ form: event.target.value })}
           >
             <option value="">Selecione</option>
-            {heritage.options.forms.map((id) => (
+            {heritage.options!.forms!.map((id) => (
               <option key={id} value={id}>
                 {FORM_LABELS[id]}
               </option>
@@ -98,15 +110,15 @@ function SuraggelHeritageFields({ character }) {
         <ToggleList
           name={`Perícias de ${heritage.name}`}
           options={
-            heritage.options.skillIds
+            heritage.options!.skillIds
               ? skillOptions.filter(({ id }) =>
-                  heritage.options.skillIds.includes(id),
+                  heritage.options!.skillIds!.includes(id),
                 )
               : skillOptions
           }
           selected={options.skills || []}
-          maxSelection={heritage.options.count}
-          onToggle={(id) => toggleList("skills", id, heritage.options.count)}
+          maxSelection={heritage.options!.count}
+          onToggle={(id) => toggleList("skills", id, heritage.options!.count!)}
         />
       )}
 

@@ -1,6 +1,7 @@
 import SelectField from "@/components/SelectField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { powerOptions } from "@/features/character-sheet/lib/creation-view.ts";
 import {
   canChooseAgePower,
@@ -23,10 +24,11 @@ const complicationOptions = AGE_COMPLICATIONS.map(({ id, name }) => ({
 
 // Idades variadas (Heróis de Arton, pp. 288–291): faixa etária, poder de Já Vi
 // Coisas (adulto) e complicações de idade.
-function AgeSection({ character }) {
+function AgeSection({ character }: { character: CharacterCreation }) {
   const { draft, actions, view, getFieldErrors } = character;
   const { getPowerOptions } = view;
   const bracket = getAgeBracket(draft.ageBracket);
+  // Sem faixa, `undefined > 0` é falso: os avisos abaixo não aparecem.
   const ranges = getAgeRanges(draft.raceId);
   const required = getRequiredAgeComplications(
     draft.ageBracket,
@@ -34,7 +36,7 @@ function AgeSection({ character }) {
   );
   const selectedComplications = (draft.ageComplications || [])
     .map(getAgeComplication)
-    .filter(Boolean);
+    .filter(Boolean) as { name: string; description: string }[];
 
   return (
     <SheetSection
@@ -54,16 +56,16 @@ function AgeSection({ character }) {
           </option>
         ))}
       </SelectField>
-      {bracket?.features.length > 0 && (
+      {(bracket?.features.length as number) > 0 && (
         <SheetHelper>
-          {bracket.features
+          {bracket!.features
             .map(({ name, description }) => `${name}: ${description}`)
             .join(" ")}
         </SheetHelper>
       )}
-      {bracket?.extraLevels > 0 && (
+      {(bracket?.extraLevels as number) > 0 && (
         <SheetHelper>
-          Você começa com {bracket.extraLevels} nível(is) extra(s): ao concluir
+          Você começa com {bracket!.extraLevels} nível(is) extra(s): ao concluir
           a ficha, a evolução abre com esses níveis a mais.
         </SheetHelper>
       )}

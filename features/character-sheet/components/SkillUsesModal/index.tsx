@@ -4,7 +4,13 @@ import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import styles from "./index.module.css";
 
-function SkillUsesModal({ skillId, onClose }) {
+function SkillUsesModal({
+  skillId,
+  onClose,
+}: {
+  skillId: string;
+  onClose: () => void;
+}) {
   const skill = skills[skillId];
   const uses = getSkillUses(skillId);
 

@@ -1,13 +1,23 @@
 import { useCallback, useMemo, useReducer, useRef, useState } from "react";
 
-import { buildCreationView } from "@/features/character-sheet/lib/creation-view.ts";
+import type {
+  CharacterState,
+  InitialMoneyState,
+} from "@/features/character-sheet/lib/character-file.ts";
+import {
+  buildCreationView,
+  type ProgressionSummary,
+} from "@/features/character-sheet/lib/creation-view.ts";
 import { rollAttributeSet } from "@/features/character-sheet/lib/rules/attribute-rolling.ts";
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   draftReducer,
   initialDraft,
+  type CharacterDraft,
+  type DraftAction,
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
+import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
@@ -22,21 +32,30 @@ import {
   rollInitialMoneyDetailed,
 } from "@/features/character-sheet/lib/rules/starting-money.ts";
 
+type ActionOf<Type extends DraftAction["type"]> = Extract<
+  DraftAction,
+  { type: Type }
+>;
+
 // Estado da criação de personagem: o rascunho (reducer puro em
-// `lib/rules/creation-draft.js`), o que a tela mostra a partir dele (validação,
+// `lib/rules/creation-draft.ts`), o que a tela mostra a partir dele (validação,
 // magias iniciais, dinheiro inicial) e as ações com nome. Toda alteração do
 // rascunho marca a ficha como "iniciada" e desfaz o "validado".
 function useCharacterDraft() {
   const [draft, dispatch] = useReducer(draftReducer, initialDraft);
   const [submitted, setSubmitted] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
-  const [progressionSummary, setProgressionSummary] = useState(null);
-  const [initialMoneyState, setInitialMoneyState] = useState(null);
+  const [progressionSummary, setProgressionSummary] =
+    useState<ProgressionSummary | null>(null);
+  const [initialMoneyState, setInitialMoneyState] =
+    useState<InitialMoneyState | null>(null);
   // Saldo definido em cada nível (rolagem ou ajuste manual). Ao voltar a um
   // nível, por exemplo ao cancelar uma subida, o saldo daquele nível volta.
-  const moneyByLevel = useRef({});
+  const moneyByLevel = useRef<Record<number, InitialMoneyState>>({});
   const [originMoneyBonus, setOriginMoneyBonus] = useState(0);
-  const [originEquipmentErrors, setOriginEquipmentErrors] = useState([]);
+  const [originEquipmentErrors, setOriginEquipmentErrors] = useState<string[]>(
+    [],
+  );
 
   const validation = useMemo(() => validateCharacterCreation(draft), [draft]);
 
@@ -76,7 +95,7 @@ function useCharacterDraft() {
         deityId: draft.deityId || null,
       });
     } catch (error) {
-      return { valid: false, errors: [error.message] };
+      return { valid: false, errors: [(error as Error).message] };
     }
   }, [
     draft.classId,
@@ -92,7 +111,7 @@ function useCharacterDraft() {
       ? initialMoneyState.value
       : characterLevel === 1
         ? null
-        : initialMoneyByLevel[characterLevel];
+        : initialMoneyByLevel[characterLevel!];
 
   const initialMoneyDice =
     initialMoneyState && initialMoneyState.level === characterLevel
@@ -155,12 +174,12 @@ function useCharacterDraft() {
   // Erros dos campos indicados; só aparecem depois que a pessoa começou a
   // preencher a ficha.
   const getFieldErrors = useCallback(
-    (...fields) =>
+    (...fields: string[]) =>
       hasStarted
         ? [
             ...new Set(
               issues
-                .filter(({ field }) => fields.includes(field))
+                .filter(({ field }) => fields.includes(field!))
                 .map(({ message }) => message),
             ),
           ]
@@ -169,7 +188,7 @@ function useCharacterDraft() {
   );
 
   // Altera o rascunho e marca a ficha como iniciada e ainda não validada.
-  const edit = useCallback((action) => {
+  const edit = useCallback((action: DraftAction) => {
     dispatch(action);
     setSubmitted(false);
     setHasStarted(true);
@@ -177,43 +196,61 @@ function useCharacterDraft() {
 
   const actions = useMemo(
     () => ({
-      set: (key, value) => edit({ type: "set", key, value }),
-      setNested: (key, field, value) =>
-        edit({ type: "setNested", key, field, value }),
-      setClassFeatureChoice: (key, value) =>
+      set: <Key extends keyof CharacterDraft>(
+        key: Key,
+        value: CharacterDraft[Key],
+      ) => edit({ type: "set", key, value }),
+      setNested: (
+        key: ActionOf<"setNested">["key"],
+        field: string | number,
+        value: unknown,
+      ) => edit({ type: "setNested", key, field, value }),
+      setClassFeatureChoice: (key: string, value: unknown) =>
         edit({ type: "setClassFeatureChoice", key, value }),
-      toggleClassFeatureValue: (key, value) =>
+      toggleClassFeatureValue: (key: string, value: string) =>
         edit({ type: "toggleClassFeatureValue", key, value }),
-      setPrototypeItem: (itemIndex, field, value) =>
-        edit({ type: "setPrototypeItem", itemIndex, field, value }),
-      setSpellSelection: (key, classId, index, value) =>
-        edit({ type: "setSpellSelection", key, classId, index, value }),
-      setSchool: (classId, schoolId, checked) =>
+      setPrototypeItem: (
+        itemIndex: number,
+        field: "name" | "price",
+        value: string | number,
+      ) => edit({ type: "setPrototypeItem", itemIndex, field, value }),
+      setSpellSelection: (
+        key: ActionOf<"setSpellSelection">["key"],
+        classId: string,
+        index: number,
+        value: string,
+      ) => edit({ type: "setSpellSelection", key, classId, index, value }),
+      setSchool: (classId: string, schoolId: string, checked: boolean) =>
         edit({ type: "setSchool", classId, schoolId, checked }),
-      toggleSchool: (schoolId) => edit({ type: "toggleSchool", schoolId }),
-      setAttributeMethod: (attributeMethod) =>
+      toggleSchool: (schoolId: string) =>
+        edit({ type: "toggleSchool", schoolId }),
+      setAttributeMethod: (attributeMethod: string) =>
         edit({ type: "setAttributeMethod", attributeMethod }),
-      setAgeBracket: (ageBracket) =>
+      setAgeBracket: (ageBracket: string) =>
         edit({ type: "setAgeBracket", ageBracket }),
-      assignKhalmyr: (attribute, value) =>
+      assignKhalmyr: (attribute: AttributeId, value: number) =>
         edit({ type: "assignKhalmyr", attribute, value }),
       resetKhalmyr: () => edit({ type: "resetKhalmyr" }),
       rollAttributes: () =>
         edit({ type: "setRolledResults", results: rollAttributeSet().results }),
-      assignRolledAttribute: (attribute, resultId) =>
+      assignRolledAttribute: (attribute: AttributeId, resultId: string) =>
         edit({ type: "assignRolledAttribute", attribute, resultId }),
-      changeArray: (key, value, mode) =>
-        edit({ type: "changeArray", key, value, mode }),
-      changeRace: (raceId) => edit({ type: "changeRace", raceId }),
-      changeClass: (classId) => edit({ type: "changeClass", classId }),
-      changeOrigin: (originId) => {
+      changeArray: (
+        key: ActionOf<"changeArray">["key"],
+        value: string,
+        mode?: ActionOf<"changeArray">["mode"],
+      ) => edit({ type: "changeArray", key, value, mode }),
+      changeRace: (raceId: string) => edit({ type: "changeRace", raceId }),
+      changeClass: (classId: string) => edit({ type: "changeClass", classId }),
+      changeOrigin: (originId: string) => {
         setOriginMoneyBonus(0);
         edit({ type: "changeOrigin", originId });
       },
-      setRegionalOriginSelection: (values) =>
-        edit({ type: "setRegionalOriginSelection", values }),
-      changeDeity: (deityId) => edit({ type: "changeDeity", deityId }),
-      submit: (event) => {
+      setRegionalOriginSelection: (
+        values: ActionOf<"setRegionalOriginSelection">["values"],
+      ) => edit({ type: "setRegionalOriginSelection", values }),
+      changeDeity: (deityId: string) => edit({ type: "changeDeity", deityId }),
+      submit: (event: React.SubmitEvent) => {
         event.preventDefault();
         setSubmitted(true);
         setHasStarted(true);
@@ -236,7 +273,7 @@ function useCharacterDraft() {
         draft: loaded,
         initialMoneyState: money,
         originMoneyBonus: bonus,
-      }) => {
+      }: Omit<CharacterState, "progression">) => {
         dispatch({ type: "load", draft: loaded });
         setSubmitted(true);
         setHasStarted(true);
@@ -252,17 +289,18 @@ function useCharacterDraft() {
         moneyByLevel.current[1] = rolled;
         setInitialMoneyState(rolled);
       },
-      setInitialMoney: (level, value) => {
+      setInitialMoney: (level: number, value: number | null) => {
         const next = { level, value };
         moneyByLevel.current[level] = next;
         setInitialMoneyState(next);
       },
       // Chamadas pelos componentes filhos (equipamento e evolução).
-      applyStartingEquipment: (equipment) =>
-        dispatch({ type: "applyStartingEquipment", ...equipment }),
+      applyStartingEquipment: (
+        equipment: Omit<ActionOf<"applyStartingEquipment">, "type">,
+      ) => dispatch({ type: "applyStartingEquipment", ...equipment }),
       setOriginMoneyBonus,
       setOriginEquipmentErrors,
-      setProgressionSummary: (summary) => {
+      setProgressionSummary: (summary: ProgressionSummary | null) => {
         setProgressionSummary(summary);
         const level = summary?.characterLevel;
         if (!level || level < 1 || level > 20) {
@@ -334,5 +372,8 @@ function useCharacterDraft() {
     selectedDeity,
   };
 }
+
+// O que a tela recebe deste hook.
+export type CharacterCreation = ReturnType<typeof useCharacterDraft>;
 
 export default useCharacterDraft;

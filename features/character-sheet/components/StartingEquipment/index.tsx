@@ -1,5 +1,10 @@
+import type { Dispatch, SetStateAction } from "react";
+
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
+import type { ClassEquipmentChoices } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
+import type { CharacterClass } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import type { Weapon } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   toArmorOption,
   toWeaponOption,
@@ -10,12 +15,22 @@ import InventorySection, {
   InventoryNote,
 } from "@/features/character-sheet/components/InventorySection";
 
+type StartingEquipmentProps = {
+  classId: string;
+  selectedClass?: CharacterClass;
+  classChoices: ClassEquipmentChoices;
+  setClassChoices: Dispatch<SetStateAction<ClassEquipmentChoices>>;
+  simpleWeapons: Weapon[];
+  martialWeapons: Weapon[];
+  wearsStartingArmor: boolean;
+};
+
 const startingArmors = [
   "leather-armor",
   "studded-leather",
   "fur-armor",
   "scale-mail",
-].map((armorId) => armors.find(({ id }) => id === armorId));
+].map((armorId) => armors.find(({ id }) => id === armorId)!);
 
 function StartingEquipment({
   classId,
@@ -25,7 +40,7 @@ function StartingEquipment({
   simpleWeapons,
   martialWeapons,
   wearsStartingArmor,
-}) {
+}: StartingEquipmentProps) {
   return (
     <InventorySection title="Equipamento inicial da classe">
       <InventoryNote>

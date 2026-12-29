@@ -1,8 +1,16 @@
 import CraftPicker from "@/features/character-sheet/components/CraftPicker";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   getCraftErrorIndex,
   toCraftList,
 } from "@/features/character-sheet/lib/rules/craft.ts";
+
+type CraftSpecializationFieldProps = {
+  character: CharacterCreation;
+  source: string;
+  selected: readonly (string | undefined)[];
+  allowedOptions?: string[];
+};
 
 // Especialização de Ofício para fontes que não usam interruptores (perícias
 // fixas, escolhas únicas). Mostra um seletor por treinamento em Ofício.
@@ -11,7 +19,7 @@ function CraftSpecializationField({
   source,
   selected,
   allowedOptions = [],
-}) {
+}: CraftSpecializationFieldProps) {
   const { draft, actions, getFieldErrors } = character;
   const count = selected.filter((id) => id === "craft").length;
 

@@ -1,7 +1,19 @@
 import styles from "./index.module.css";
 
+type HelpIconButtonProps = {
+  expanded: boolean;
+  controls: string;
+  subject: string;
+  onClick: () => void;
+};
+
 // Botão "?" (ícone) que mostra ou oculta um texto explicativo.
-function HelpIconButton({ expanded, controls, subject, onClick }) {
+function HelpIconButton({
+  expanded,
+  controls,
+  subject,
+  onClick,
+}: HelpIconButtonProps) {
   return (
     <button
       type="button"

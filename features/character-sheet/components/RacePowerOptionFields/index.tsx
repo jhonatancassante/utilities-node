@@ -3,12 +3,23 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import { getRaceChoiceValueLabel } from "@/features/character-sheet/lib/labels.ts";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import type { PowerChoiceOptions } from "@/features/character-sheet/lib/rules/progression.ts";
 import { canBorrowClassPower } from "@/features/character-sheet/lib/rules/race-powers.ts";
+import type { RacePower } from "@/features/character-sheet/lib/rules/data/race-powers.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   spellsByName,
   toSpellChoiceOptions,
 } from "@/features/character-sheet/lib/spell-options.ts";
+
+type RacePowerOptionFieldsProps = {
+  power: Pick<RacePower, "name" | "options">;
+  options?: PowerChoiceOptions;
+  trainedSkillIds?: string[];
+  usedSpellIds?: string[];
+  classIds?: string[];
+  onChange: (key: string, value: string) => void;
+};
 
 // Informações extras de um poder de raça (perícia, magia ou opção fixa), na
 // criação e ao escolhê-lo no lugar de um poder de classe.
@@ -19,10 +30,10 @@ function RacePowerOptionFields({
   usedSpellIds = [],
   classIds = [],
   onChange,
-}) {
+}: RacePowerOptionFieldsProps) {
   return (power.options || []).map((spec) => {
     const label = `${power.name} — ${spec.label}`;
-    const value = options[spec.key] || "";
+    const value = (options[spec.key] as string | undefined) || "";
 
     if (spec.kind === "spell") {
       return (
@@ -58,10 +69,10 @@ function RacePowerOptionFields({
               .flatMap(([classId, list]) =>
                 list.filter(canBorrowClassPower).map(({ id, name }) => ({
                   id: `${classId}:${id}`,
-                  name: `${classes[classId].name}: ${name}`,
+                  name: `${classes[classId]!.name}: ${name}`,
                 })),
               )
-          : spec.values.map((id) => ({
+          : spec.values!.map((id) => ({
               id,
               name: spec.labels?.[id] ?? getRaceChoiceValueLabel(id),
             }));

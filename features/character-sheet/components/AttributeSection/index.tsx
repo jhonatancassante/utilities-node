@@ -1,5 +1,6 @@
 import Button from "@/components/Button";
 import HelpToggle from "@/components/HelpToggle";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { attributeValues } from "@/features/character-sheet/lib/creation-view.ts";
 import {
   ATTRIBUTE_IDS,
@@ -25,7 +26,7 @@ const METHOD_TABS = [
   { id: "khalmyr", label: "Khalmyr" },
 ];
 
-const METHOD_DESCRIPTIONS = {
+const METHOD_DESCRIPTIONS: Record<string, string> = {
   "point-buy": "Distribua os 10 pontos da compra de atributos.",
   roll: "Distribua os modificadores obtidos nas rolagens.",
   khalmyr:
@@ -38,7 +39,7 @@ const freeValues = Array.from(
   (_, index) => FREE_ATTRIBUTE_MIN + index,
 );
 
-function AttributeSection({ character }) {
+function AttributeSection({ character }: { character: CharacterCreation }) {
   const {
     draft,
     actions,
@@ -248,8 +249,8 @@ function AttributeSection({ character }) {
               <small>
                 Final:{" "}
                 {validation.attributes
-                  ? (validation.attributes[attribute] > 0 ? "+" : "") +
-                    validation.attributes[attribute]
+                  ? (validation.attributes[attribute]! > 0 ? "+" : "") +
+                    validation.attributes[attribute]!
                   : "—"}
               </small>
             </label>

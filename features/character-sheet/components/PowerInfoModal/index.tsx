@@ -5,7 +5,15 @@ import { getPowerDescription } from "@/features/character-sheet/lib/sheet-view.t
 import styles from "./index.module.css";
 
 // Descrição completa de um poder, aberta pelo "?" das listas de poderes.
-function PowerInfoModal({ powerId, description, onClose }) {
+function PowerInfoModal({
+  powerId,
+  description,
+  onClose,
+}: {
+  powerId: string;
+  description?: string;
+  onClose: () => void;
+}) {
   const text = description || getPowerDescription(powerId);
 
   return (

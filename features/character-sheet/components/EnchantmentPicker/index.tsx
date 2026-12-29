@@ -6,15 +6,25 @@ import {
   getEnchantmentCost,
   getEnchantmentOptions,
   validateEnchantments,
+  type EnchantableKind,
 } from "@/features/character-sheet/lib/rules/enchantments.ts";
 
 import styles from "./index.module.css";
 
-function formatPrice(value) {
+type EnchantmentPickerProps = {
+  kind: EnchantableKind;
+  selectedIds?: string[];
+  itemName: string;
+  onChange: (ids: string[]) => void;
+};
+
+function formatPrice(value: number) {
   return `T$ ${value.toLocaleString("pt-BR")}`;
 }
 
-function toOption(enchantment) {
+function toOption(
+  enchantment: ReturnType<typeof getEnchantmentOptions>[number],
+) {
   return {
     id: enchantment.id,
     name: enchantment.counts
@@ -26,7 +36,12 @@ function toOption(enchantment) {
 
 // Encantos de uma arma, armadura, escudo ou item geral. Cada encanto escolhido
 // vira um campo; sobra um campo vazio enquanto houver espaço (máximo 3).
-function EnchantmentPicker({ kind, selectedIds = [], itemName, onChange }) {
+function EnchantmentPicker({
+  kind,
+  selectedIds = [],
+  itemName,
+  onChange,
+}: EnchantmentPickerProps) {
   const options = getEnchantmentOptions(kind).map(toOption);
   const slots = countEnchantmentSlots(selectedIds);
   const cost = getEnchantmentCost(selectedIds);
@@ -36,7 +51,7 @@ function EnchantmentPicker({ kind, selectedIds = [], itemName, onChange }) {
     label: itemName,
   });
 
-  function replaceAt(index, value) {
+  function replaceAt(index: number, value: string) {
     const next = [...selectedIds];
 
     if (value) {

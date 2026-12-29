@@ -1,9 +1,12 @@
 import Button from "@/components/Button";
 import Modal from "@/components/Modal";
+import type { ChoiceGuide } from "@/features/character-sheet/lib/choice-guide.ts";
 
 import styles from "./index.module.css";
 
-function EntryList({ entries }) {
+function EntryList({
+  entries,
+}: Pick<ChoiceGuide["groups"][number], "entries">) {
   return (
     <ul className={styles.entries}>
       {entries.map(({ name, badge, description }, index) => (
@@ -21,9 +24,23 @@ function EntryList({ entries }) {
   );
 }
 
+type ChoiceGuideModalProps = {
+  option: {
+    name: string;
+    guide: ChoiceGuide;
+    unavailableReason?: string | null;
+  };
+  onClose: () => void;
+  onChoose?: () => void;
+};
+
 // Guia completo de uma raça, classe, origem ou divindade (`option.guide`, de
-// `lib/choice-guide.js`). Sem `onChoose`, serve só para consulta.
-function ChoiceGuideModal({ option, onClose, onChoose }) {
+// `lib/choice-guide.ts`). Sem `onChoose`, serve só para consulta.
+function ChoiceGuideModal({
+  option,
+  onClose,
+  onChoose,
+}: ChoiceGuideModalProps) {
   const { description, facts, groups } = option.guide;
 
   return (

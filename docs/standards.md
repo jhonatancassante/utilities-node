@@ -885,7 +885,7 @@ O caminho relativo (`./`) só vale para um arquivo da **mesma pasta**. Se precis
 
 ## 10. Tipos do TypeScript
 
-O projeto é em TypeScript, no modo estrito. Um campo escrito errado, um valor que pode não existir ou um parâmetro esquecido aparecem no editor, antes de rodar. Só a ficha de personagem (tudo que tem `character-sheet` no caminho) ainda está em JavaScript.
+O projeto é em TypeScript, no modo estrito. Um campo escrito errado, um valor que pode não existir ou um parâmetro esquecido aparecem no editor, antes de rodar. Só as migrations antigas ficam em `.js`, porque já rodaram em produção.
 
 **O tipo mora no arquivo que é dono do dado.** Não existe pasta `types/`: quem precisa importa de lá, com `import type`:
 

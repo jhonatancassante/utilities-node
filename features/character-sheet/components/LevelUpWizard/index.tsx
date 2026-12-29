@@ -12,6 +12,7 @@ import PartnersSection from "@/features/character-sheet/components/PartnersSecti
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import SourceBadge from "@/features/character-sheet/components/SourceBadge";
 import SpellPicker from "@/features/character-sheet/components/SpellPicker";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { buildLevelModel } from "@/features/character-sheet/lib/level-model.ts";
 import {
   LEVEL_UP_STEPS,
@@ -26,9 +27,19 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 
 import styles from "./index.module.css";
 
-function ClassCard({ classId, selected, levelInClass, onSelect }) {
-  const characterClass = classes[classId];
-  const gains = describeClassGains(classId);
+function ClassCard({
+  classId,
+  selected,
+  levelInClass,
+  onSelect,
+}: {
+  classId: string;
+  selected: boolean;
+  levelInClass: number;
+  onSelect: (classId: string) => void;
+}) {
+  const characterClass = classes[classId]!;
+  const gains = describeClassGains(classId)!;
 
   return (
     <button
@@ -58,14 +69,24 @@ function ClassCard({ classId, selected, levelInClass, onSelect }) {
 // Modal de subir de nível: escolhe a classe, mostra os ganhos e pede as
 // escolhas do nível. Repete o ciclo `total` vezes (usado também para o nível
 // inicial maior que 1). Cancelar desfaz os níveis adicionados nesta sessão.
-function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
+function LevelUpWizard({
+  progress,
+  total = 1,
+  startLength,
+  onClose,
+}: {
+  progress: CharacterProgressionState;
+  total?: number;
+  startLength: number;
+  onClose: () => void;
+}) {
   const { levels, setLevels, progression, handleClassChange, classLevels } =
     progress;
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(0);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const dialogRef = useRef(null);
-  const bodyRef = useRef(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   // Ao trocar de etapa ou de nível, o conteúdo volta ao topo.
   useEffect(() => {
@@ -123,7 +144,7 @@ function LevelUpWizard({ progress, total = 1, startLength, onClose }) {
 
     setLevels((current) => [
       ...current,
-      { classId: current[current.length - 1]?.classId },
+      { classId: current[current.length - 1]?.classId as string },
     ]);
     setDone((current) => current + 1);
     setStep(0);

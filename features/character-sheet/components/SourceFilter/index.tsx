@@ -1,7 +1,7 @@
 "use client";
 
 import CheckboxField from "@/components/CheckboxField";
-import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
 import {
   SOURCE_BASE_BOOK,
   bookSources,

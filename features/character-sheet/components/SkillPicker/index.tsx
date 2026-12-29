@@ -9,6 +9,7 @@ import SkillInfoButton from "@/features/character-sheet/components/SkillInfoButt
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
 import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { skillOptions } from "@/features/character-sheet/lib/creation-view.ts";
 import { getSkillName } from "@/features/character-sheet/lib/labels.ts";
 
@@ -18,9 +19,9 @@ import SheetSection, {
 } from "@/features/character-sheet/components/SheetSection";
 import styles from "./index.module.css";
 
-function SkillPicker({ character }) {
+function SkillPicker({ character }: { character: CharacterCreation }) {
   const { draft, actions, view, validation, getFieldErrors } = character;
-  const [usesSkillId, setUsesSkillId] = useState(null);
+  const [usesSkillId, setUsesSkillId] = useState<string | null>(null);
   const {
     classSkillRules,
     expectedClassSkills,

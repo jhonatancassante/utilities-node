@@ -1,11 +1,21 @@
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { getFeatureLabel } from "@/features/character-sheet/lib/labels.ts";
 import { hunterTerrainOptions } from "@/features/character-sheet/lib/progression-options.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import type { LevelFeatureChoice } from "@/features/character-sheet/lib/rules/progression-validation.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import styles from "./index.module.css";
 
-function describeChoice(choice, progression) {
+type LevelFeaturesProps = {
+  progression: CharacterProgressionState["progression"];
+  characterLevel: number;
+};
+
+function describeChoice(
+  choice: LevelFeatureChoice,
+  progression: LevelFeaturesProps["progression"],
+) {
   if (choice.specialistSkillIds) {
     return `Especialista: ${choice.specialistSkillIds
       .map((id) => skills[id]?.name || id)
@@ -26,15 +36,15 @@ function describeChoice(choice, progression) {
   if (choice.explorer) {
     const terrain =
       hunterTerrainOptions.find(
-        ([id]) => id === choice.explorer.terrainId,
+        ([id]) => id === choice.explorer!.terrainId,
       )?.[1] || choice.explorer.terrainId;
 
-    return `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"}; bônus atual +${progression.explorerTerrainBonuses?.[choice.explorer.terrainId] || 0})`;
+    return `Explorador: ${terrain} (${choice.explorer.mode === "improve" ? "bônus aprimorado" : "novo terreno"}; bônus atual +${progression.explorerTerrainBonuses?.[choice.explorer.terrainId!] || 0})`;
   }
   if (choice.variantChoice) {
     const variantChoice = classes[choice.classId]?.featureChoice;
     const optionName = variantChoice?.options.find(
-      ({ id }) => id === choice.variantChoice.value,
+      ({ id }) => id === choice.variantChoice!.value,
     )?.name;
 
     return `${variantChoice?.label || "Escolha"}: ${optionName || choice.variantChoice.value}`;
@@ -51,7 +61,7 @@ function describeChoice(choice, progression) {
 
 // Habilidades de classe recebidas em um nível, mostradas no próprio card do
 // nível (logo após a classe escolhida).
-function LevelFeatures({ progression, characterLevel }) {
+function LevelFeatures({ progression, characterLevel }: LevelFeaturesProps) {
   const entry = (progression.classFeaturesByLevel || []).find(
     (item) => item.characterLevel === characterLevel,
   );

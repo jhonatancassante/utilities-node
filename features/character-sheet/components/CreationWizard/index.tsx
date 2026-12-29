@@ -6,6 +6,7 @@ import Button from "@/components/Button";
 import SelectField from "@/components/SelectField";
 import WarningList from "@/components/WarningList";
 import useDialogFocus from "@/hooks/use-dialog-focus.ts";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import AttributeSection from "@/features/character-sheet/components/AttributeSection";
 import CharacterSummary from "@/features/character-sheet/components/CharacterSummary";
 import DeitySection from "@/features/character-sheet/components/DeitySection";
@@ -20,6 +21,10 @@ import RaceSection from "@/features/character-sheet/components/RaceSection";
 import SourceFilter from "@/features/character-sheet/components/SourceFilter";
 import SkillPicker from "@/features/character-sheet/components/SkillPicker";
 import { MAX_CHARACTER_LEVEL } from "@/features/character-sheet/lib/rules/constants.ts";
+import type {
+  CharacterDraft,
+  PartnerSelection,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { hasPartners } from "@/features/character-sheet/lib/rules/partners.ts";
 import {
   CREATION_STEPS,
@@ -34,19 +39,29 @@ import styles from "./index.module.css";
 
 const MONEY_ERROR = "Role os 4d6 do dinheiro inicial para continuar.";
 
-function PartnersStep({ character, creationLevel }) {
+type PartnersStepProps = {
+  // A criação não entrega `progression`: hoje `classLevels` chega sempre vazio.
+  character: CharacterCreation & {
+    progression?: { classLevels?: Record<string, number> };
+  };
+  creationLevel: number;
+};
+
+function PartnersStep({ character, creationLevel }: PartnersStepProps) {
   const { draft, actions, progressionSummary, getFieldErrors } = character;
   const shared = {
     draft,
     level: creationLevel,
     classLevels: character.progression?.classLevels || {},
-    onChange: (next) => actions.set("partners", next),
-    onOriginChange: (next) => actions.set("originPartners", next),
+    onChange: (next: PartnerSelection[]) => actions.set("partners", next),
+    onOriginChange: (next: CharacterDraft["originPartners"]) =>
+      actions.set("originPartners", next),
     grantedEntries: (progressionSummary?.partnerEntries || []).filter(
       (entry) => entry.fromGrant,
     ),
     grantedPartners: draft.grantedPartners || {},
-    onGrantedChange: (next) => actions.set("grantedPartners", next),
+    onGrantedChange: (next: CharacterDraft["grantedPartners"]) =>
+      actions.set("grantedPartners", next),
     errors: getFieldErrors("partners"),
   };
 
@@ -68,6 +83,16 @@ function PartnersStep({ character, creationLevel }) {
   );
 }
 
+type StepContentProps = {
+  stepId: string;
+  character: CharacterCreation;
+  startLevel: number;
+  creationLevel: number;
+  editing: boolean;
+  moneyError: string;
+  onStartLevelChange?: (level: number) => void;
+};
+
 function StepContent({
   stepId,
   character,
@@ -76,7 +101,7 @@ function StepContent({
   editing,
   moneyError,
   onStartLevelChange,
-}) {
+}: StepContentProps) {
   switch (stepId) {
     case "basics":
       return (
@@ -145,6 +170,15 @@ function StepContent({
   }
 }
 
+type CreationWizardProps = {
+  character: CharacterCreation;
+  editing?: boolean;
+  startLevel?: number;
+  onStartLevelChange: (level: number) => void;
+  onCancel: () => void;
+  onFinish: () => void;
+};
+
 // Passo a passo de criação em tela cheia. Só avança quando a etapa atual não
 // tem pendências; é possível voltar e refazer qualquer etapa já liberada.
 function CreationWizard({
@@ -154,15 +188,15 @@ function CreationWizard({
   onStartLevelChange,
   onCancel,
   onFinish,
-}) {
+}: CreationWizardProps) {
   const { progressionErrors } = character;
   // Pelo id, e não pela posição: quando uma etapa surge ou some, a pessoa
   // continua onde estava.
-  const [stepId, setStepId] = useState(CREATION_STEPS[0].id);
+  const [stepId, setStepId] = useState(CREATION_STEPS[0]!.id);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
-  const stepperRef = useRef(null);
-  const dialogRef = useRef(null);
-  const bodyRef = useRef(null);
+  const stepperRef = useRef<HTMLOListElement>(null);
+  const dialogRef = useRef<HTMLElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
 
   // Ao trocar de etapa, o conteúdo volta ao topo em vez de manter a rolagem.
   useEffect(() => {
@@ -175,7 +209,9 @@ function CreationWizard({
   // Mantém a etapa atual visível no stepper rolável (celular).
   useEffect(() => {
     const container = stepperRef.current;
-    const current = container?.querySelector('[aria-current="step"]');
+    const current = container?.querySelector<HTMLElement>(
+      '[aria-current="step"]',
+    );
 
     if (container && current) {
       container.scrollLeft =
@@ -242,11 +278,11 @@ function CreationWizard({
     0,
     steps.findIndex(({ id }) => id === stepId),
   );
-  const step = steps[stepIndex];
+  const step = steps[stepIndex]!;
   const isLast = step.id === "review";
   const stepErrors = isLast
     ? [...new Set([...Object.values(groups).flat(), ...progressionErrors])]
-    : groups[step.id];
+    : groups[step.id]!;
   const canAdvance = canAdvanceFrom(
     stepIndex,
     issues,
@@ -255,7 +291,7 @@ function CreationWizard({
   );
 
   // Uma etapa à frente só é acessível se todas as anteriores estão liberadas.
-  function isReachable(index) {
+  function isReachable(index: number) {
     if (index <= stepIndex) {
       return true;
     }
@@ -265,9 +301,9 @@ function CreationWizard({
       .every((_, previous) => canAdvanceFrom(previous, issues, [], steps));
   }
 
-  function goTo(index) {
+  function goTo(index: number) {
     setConfirmingCancel(false);
-    setStepId(steps[index].id);
+    setStepId(steps[index]!.id);
   }
 
   return (

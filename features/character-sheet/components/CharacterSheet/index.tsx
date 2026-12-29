@@ -7,7 +7,8 @@ import CharacterPortrait from "@/features/character-sheet/components/CharacterPo
 import CollapsibleList from "@/features/character-sheet/components/CollapsibleList";
 import PartnerAddModal from "@/features/character-sheet/components/PartnerAddModal";
 import SkillUsesModal from "@/features/character-sheet/components/SkillUsesModal";
-import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.js";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
+import useSourceFilter from "@/features/character-sheet/hooks/use-source-filter.ts";
 import {
   getAddablePartners,
   newPartnerEntry,
@@ -17,14 +18,18 @@ import { canLevelUp } from "@/features/character-sheet/lib/level-up.ts";
 import {
   buildSheetView,
   needsInitialMoneyRoll,
+  type SheetEntry,
 } from "@/features/character-sheet/lib/sheet-view.ts";
 import {
   ATTRIBUTE_IDS,
   ATTRIBUTE_LABELS,
 } from "@/features/character-sheet/lib/rules/constants.ts";
+import type { PartnerSelection } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 
 import styles from "./index.module.css";
+
+type SheetView = ReturnType<typeof buildSheetView>;
 
 const TABS = [
   { id: "defense", label: "Defesa", icon: "fa-shield-alt" },
@@ -34,10 +39,11 @@ const TABS = [
   { id: "equipment", label: "Equipamento", icon: "fa-suitcase" },
 ];
 
-const signed = (value) => (value > 0 ? `+${value}` : String(value));
-const formatScore = (score) => (score == null ? "—" : signed(score));
+const signed = (value: number) => (value > 0 ? `+${value}` : String(value));
+const formatScore = (score: number | null | undefined) =>
+  score == null ? "—" : signed(score);
 
-function Stat({ label, value }) {
+function Stat({ label, value }: { label: string; value?: number | null }) {
   return (
     <div className={styles.stat}>
       <span>{label}</span>
@@ -46,14 +52,14 @@ function Stat({ label, value }) {
   );
 }
 
-function DefenseTab({ sheet }) {
+function DefenseTab({ sheet }: { sheet: SheetView }) {
   const { defense } = sheet;
 
   if (!defense) {
     return <p className={styles.muted}>Defesa indisponível.</p>;
   }
 
-  const parts = [
+  const parts: [label: string, value: number][] = [
     ["Base", defense.base],
     ["Armadura", defense.armor],
     ["Escudo", defense.shield],
@@ -90,7 +96,7 @@ function DefenseTab({ sheet }) {
   );
 }
 
-function PowersTab({ sheet }) {
+function PowersTab({ sheet }: { sheet: SheetView }) {
   const { racial, classFeatures, powers } = sheet.powerGroups;
 
   return (
@@ -109,7 +115,7 @@ function PowersTab({ sheet }) {
   );
 }
 
-function CompanionTab({ sheet }) {
+function CompanionTab({ sheet }: { sheet: SheetView }) {
   const { companions, mascots } = sheet.trainer;
 
   return (
@@ -137,14 +143,21 @@ function CompanionTab({ sheet }) {
       {mascots.length > 0 && (
         <CollapsibleList
           empty="Nenhum mascote."
-          groups={[{ id: "mascots", label: "Mascotes", entries: mascots }]}
+          groups={[
+            {
+              id: "mascots",
+              label: "Mascotes",
+              // `buildSheetView` só manda mascotes do catálogo, com id.
+              entries: mascots as SheetEntry[],
+            },
+          ]}
         />
       )}
     </>
   );
 }
 
-function SpellsTab({ sheet }) {
+function SpellsTab({ sheet }: { sheet: SheetView }) {
   return (
     <CollapsibleList
       empty="Este personagem não conhece magias."
@@ -162,9 +175,19 @@ function SpellsTab({ sheet }) {
   );
 }
 
+type PartnersPanelProps = {
+  sheet: SheetView;
+  character: CharacterCreation;
+  onPartnersChange?: (partners: PartnerSelection[]) => void;
+};
+
 // Parceiros e montarias da ficha pronta: o card está sempre visível, com uma
 // aba para cada tipo e o botão de adicionar (a edição completa fica na Evolução).
-function PartnersPanel({ sheet, character, onPartnersChange }) {
+function PartnersPanel({
+  sheet,
+  character,
+  onPartnersChange,
+}: PartnersPanelProps) {
   const { partners, mounts } = sheet.partnerGroups;
   const { enabledSources } = useSourceFilter();
   const [selected, setSelected] = useState("partners");
@@ -187,7 +210,7 @@ function PartnersPanel({ sheet, character, onPartnersChange }) {
       empty: "Nenhuma montaria selecionada.",
     },
   ];
-  const current = tabs.find((item) => item.id === selected) || tabs[0];
+  const current = tabs.find((item) => item.id === selected) || tabs[0]!;
   const { draft, progressionSummary } = character;
   const entries = draft.partners || [];
   const options = onPartnersChange
@@ -258,8 +281,8 @@ function PartnersPanel({ sheet, character, onPartnersChange }) {
         <PartnerAddModal
           title={addLabel}
           options={options}
-          onSelect={(partnerId) =>
-            onPartnersChange([...entries, newPartnerEntry(partnerId)])
+          onSelect={(partnerId: string) =>
+            onPartnersChange!([...entries, newPartnerEntry(partnerId)])
           }
           onClose={() => setAdding(false)}
         />
@@ -268,7 +291,15 @@ function PartnersPanel({ sheet, character, onPartnersChange }) {
   );
 }
 
-function EquipmentTab({ sheet, needsMoneyRoll = false, onRollMoney }) {
+function EquipmentTab({
+  sheet,
+  needsMoneyRoll = false,
+  onRollMoney,
+}: {
+  sheet: SheetView;
+  needsMoneyRoll?: boolean;
+  onRollMoney: () => void;
+}) {
   const { equipment, money } = sheet;
 
   return (
@@ -318,15 +349,25 @@ function EquipmentTab({ sheet, needsMoneyRoll = false, onRollMoney }) {
   );
 }
 
+type CharacterSheetProps = {
+  character: CharacterCreation;
+  onLevelUp?: () => void;
+  onPartnersChange?: (partners: PartnerSelection[]) => void;
+};
+
 // Ficha final do personagem: cabeçalho, atributos, deslocamento, perícias e
 // abas de Defesa, Poderes, Magias e Equipamento.
-function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
+function CharacterSheet({
+  character,
+  onLevelUp,
+  onPartnersChange,
+}: CharacterSheetProps) {
   const { view, draft } = character;
   const sheet = buildSheetView(character);
   const [tab, setTab] = useState("defense");
-  const [usesSkillId, setUsesSkillId] = useState(null);
+  const [usesSkillId, setUsesSkillId] = useState<string | null>(null);
   // Em telas menores, informações e perícias viram duas abas.
-  const [mobileView, setMobileView] = useState("info");
+  const [mobileView, setMobileView] = useState<"info" | "skills">("info");
 
   return (
     <article className={styles.sheet}>
@@ -379,10 +420,12 @@ function CharacterSheet({ character, onLevelUp, onPartnersChange }) {
         role="tablist"
         aria-label="Informações ou perícias"
       >
-        {[
-          ["info", "Informações"],
-          ["skills", "Perícias"],
-        ].map(([id, label]) => (
+        {(
+          [
+            ["info", "Informações"],
+            ["skills", "Perícias"],
+          ] as const
+        ).map(([id, label]) => (
           <button
             type="button"
             role="tab"

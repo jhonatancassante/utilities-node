@@ -1,4 +1,5 @@
 import Button from "@/components/Button";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { hasMutuallyExclusiveSelections } from "@/features/character-sheet/lib/rules/choices.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted-powers.ts";
@@ -6,7 +7,11 @@ import { grantedPowers } from "@/features/character-sheet/lib/rules/data/granted
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
-function DevotionNotices({ progress }) {
+function DevotionNotices({
+  progress,
+}: {
+  progress: CharacterProgressionState;
+}) {
   const {
     draft,
     onDeityPowersChange,
@@ -31,7 +36,7 @@ function DevotionNotices({ progress }) {
           <h3>Devoção pendente</h3>
           <ProgressionNote>
             {missingDevotionClasses
-              .map((classId) => classes[classId].name)
+              .map((classId) => classes[classId]!.name)
               .join(", ")}{" "}
             exige(m) uma escolha de devoção. Faça essa escolha no campo Devoção
             da criação inicial para manter uma única devoção na ficha.
@@ -49,7 +54,7 @@ function DevotionNotices({ progress }) {
             {deityEligibility.reason}
             {incompatibleDeityClasses.length > 0 &&
               ` Classes mais restritas: ${incompatibleDeityClasses
-                .map((classId) => classes[classId].name)
+                .map((classId) => classes[classId]!.name)
                 .join(", ")}.`}{" "}
             Ajuste a devoção no campo da criação inicial.
           </ProgressionNote>

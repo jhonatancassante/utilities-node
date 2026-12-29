@@ -4,8 +4,8 @@ import styles from "./index.module.css";
 
 // Selo discreto que indica de qual livro vem uma raça, classe, poder ou magia.
 // Não renderiza nada quando a origem é desconhecida.
-function SourceBadge({ source }) {
-  const name = getSourceName(source);
+function SourceBadge({ source }: { source?: string }) {
+  const name = getSourceName(source!);
 
   if (!name) {
     return null;

@@ -1,5 +1,6 @@
 import CheckboxField from "@/components/CheckboxField";
 import SelectField from "@/components/SelectField";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { SheetHelper } from "@/features/character-sheet/components/SheetSection";
 import {
   DIVINE_STATUS_RANGE,
@@ -10,7 +11,10 @@ import {
 
 // Jogar como um deus menor (Deuses de Arton, pp. 233–237): o personagem perde
 // a devoção, vira devoto de si mesmo e passa a escolher dádivas nos níveis.
-function MinorGodFields({ draft, actions }) {
+function MinorGodFields({
+  draft,
+  actions,
+}: Pick<CharacterCreation, "draft" | "actions">) {
   const status = draft.divineStatus || 0;
   const statusOptions = Array.from(
     { length: DIVINE_STATUS_RANGE.maximum },

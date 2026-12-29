@@ -10,9 +10,10 @@ import useStoredValue from "@/hooks/use-stored-value.ts";
 // só os desligados: livros novos nascem ligados. É uma conveniência por
 // navegador (não entra na ficha).
 const STORAGE_KEY = "tormenta20:disabled-sources:v1";
-function parseDisabled(raw) {
+function parseDisabled(raw: string | null): string[] {
   try {
-    const parsed = JSON.parse(raw);
+    // `JSON.parse(null)` devolve `null`: sem nada gravado, a lista é vazia.
+    const parsed: unknown = JSON.parse(raw as string);
 
     return Array.isArray(parsed)
       ? parsed.filter(
@@ -34,7 +35,7 @@ function useSourceFilter() {
   );
 
   const toggleSource = useCallback(
-    (sourceId) => {
+    (sourceId: string) => {
       if (sourceId === SOURCE_BASE_BOOK || !allSourceIds.includes(sourceId)) {
         return;
       }

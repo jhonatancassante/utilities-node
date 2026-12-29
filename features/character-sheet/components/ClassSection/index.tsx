@@ -5,6 +5,7 @@ import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
 import TrainerCompanionFields from "@/features/character-sheet/components/TrainerCompanionFields";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { spellSchoolOptions } from "@/features/character-sheet/lib/creation-view.ts";
 import { spellcastingRules } from "@/features/character-sheet/lib/rules/data/spellcasting.ts";
 import { getSelectedKnownSpellIds } from "@/features/character-sheet/lib/rules/progression-selections.ts";
@@ -21,7 +22,7 @@ import {
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
 
-function ClassSection({ character }) {
+function ClassSection({ character }: { character: CharacterCreation }) {
   const {
     draft,
     actions,
@@ -35,7 +36,8 @@ function ClassSection({ character }) {
   const schoolCount = spellRules?.fixedSchools
     ? 0
     : (spellRules?.allowedSchools ?? 0);
-  // A linhagem fica guardada na evolução, que já é quem a valida.
+  // A linhagem fica guardada na evolução, que já é quem a valida. Havendo
+  // resumo, ele traz os níveis e as duas funções.
   const { classChoices, levels, updateClassChoice, updateBloodlineChoice } =
     progressionSummary ?? {};
   const bloodlineChoices = {
@@ -122,7 +124,7 @@ function ClassSection({ character }) {
               <strong>Itens alquímicos (10)</strong>
               {Array.from({ length: 10 }, (_, itemIndex) => {
                 const item =
-                  draft.classFeatureChoices.prototype.items?.[itemIndex] || {};
+                  draft.classFeatureChoices.prototype!.items?.[itemIndex] || {};
                 return (
                   <SheetFieldGrid key={itemIndex}>
                     <TextField
@@ -208,13 +210,13 @@ function ClassSection({ character }) {
                   progress={{
                     allSelectedKnownSpellIds: getSelectedKnownSpellIds(
                       draft.knownSpellsByClass || {},
-                      levels,
+                      levels!,
                       bloodlineChoices,
                     ),
                     progression: progressionSummary,
                     classChoices: bloodlineChoices,
-                    updateClassChoice,
-                    updateBloodlineChoice,
+                    updateClassChoice: updateClassChoice!,
+                    updateBloodlineChoice: updateBloodlineChoice!,
                   }}
                 />
               </SheetSubSection>

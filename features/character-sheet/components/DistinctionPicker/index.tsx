@@ -1,5 +1,6 @@
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import {
   DISTINCTION_MINIMUM_LEVEL,
   distinctionList,
@@ -23,7 +24,13 @@ const options = distinctionList.map(({ id, name, source }) => ({
 // distinção já escolhida, bloqueada. Escolher num nível anterior troca a
 // distinção de todos os seguintes. Os poderes dela saem da categoria "Poder de
 // distinção" do nível.
-function DistinctionPicker({ progress, index }) {
+function DistinctionPicker({
+  progress,
+  index,
+}: {
+  progress: CharacterProgressionState;
+  index: number;
+}) {
   const { levels, handleDistinctionChange } = progress;
 
   if (index + 1 < DISTINCTION_MINIMUM_LEVEL) {

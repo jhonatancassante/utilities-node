@@ -1,5 +1,6 @@
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import StatusMessage from "@/components/StatusMessage";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import {
   spellsByName as spells,
@@ -18,7 +19,9 @@ import SchoolSelection from "@/features/character-sheet/components/SchoolSelecti
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
-function SpellPicker({ progress }) {
+type SpellcastingProgress = ReturnType<typeof getSpellcastingProgress>;
+
+function SpellPicker({ progress }: { progress: CharacterProgressionState }) {
   const {
     knownSpellsByClass,
     selectedSchoolsByClass,
@@ -60,8 +63,8 @@ function SpellPicker({ progress }) {
               levels.slice(0, classStartIndex + 1),
               classChoices,
             );
-            let spellProgress = null;
-            let initialSpellProgress = null;
+            let spellProgress: SpellcastingProgress | null = null;
+            let initialSpellProgress: SpellcastingProgress | null = null;
             let spellProgressError = "";
             const selectedSchools = selectedSchoolsByClass[classId] || [];
 
@@ -82,13 +85,13 @@ function SpellPicker({ progress }) {
               initialSpellProgress.knownSpells +=
                 initialSpellChoices.additionalKnownSpells;
             } catch (error) {
-              spellProgressError = error.message;
+              spellProgressError = (error as Error).message;
             }
 
             if (!spellProgress || !initialSpellProgress) {
               return (
                 <div className={styles.spellClass} key={classId}>
-                  <h4>{classes[classId].name}</h4>
+                  <h4>{classes[classId]!.name}</h4>
                   <ProgressionNote>
                     {classId === "arcanist"
                       ? "Defina o caminho do Arcanista na criação inicial."
@@ -150,7 +153,7 @@ function SpellPicker({ progress }) {
             return (
               <div className={styles.spellClass} key={classId}>
                 <h4>
-                  {classes[classId].name} — {classLevel}º nível de classe
+                  {classes[classId]!.name} — {classLevel}º nível de classe
                 </h4>
                 <ProgressionNote>
                   {additionalManualSpellCount} nova(s) magia(s) conhecida(s)

@@ -1,5 +1,8 @@
 import SelectField from "@/components/SelectField";
 import { CRAFT_OPTIONS } from "@/features/character-sheet/lib/rules/craft.ts";
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
+import type { LevelModel } from "@/features/character-sheet/lib/level-model.ts";
+import type { TrainerCompanion } from "@/features/character-sheet/lib/rules/trainer.ts";
 import TextField from "@/components/TextField";
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import {
@@ -16,6 +19,7 @@ import RacePowerOptionFields from "@/features/character-sheet/components/RacePow
 import { getRaceTierChoiceId } from "@/features/character-sheet/lib/rules/race-powers.ts";
 import { PROFICIENCY_LABELS } from "@/features/character-sheet/lib/labels.ts";
 import { getChoosableProficiencies } from "@/features/character-sheet/lib/rules/proficiency.ts";
+import type { PowerChoiceType } from "@/features/character-sheet/lib/rules/progression.ts";
 import { getCharacterTier } from "@/features/character-sheet/lib/rules/progression-validation.ts";
 
 import {
@@ -32,7 +36,28 @@ import DistinctionPicker from "@/features/character-sheet/components/Distinction
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
 import styles from "./index.module.css";
 
-function TeachTrickFields({ companions, value, onChange }) {
+type TeachTrickFieldsProps = {
+  companions: TrainerCompanion[];
+  value: string;
+  onChange: (value: string) => void;
+};
+
+type LevelPowerFieldsProps = {
+  progress: CharacterProgressionState;
+  level: LevelModel;
+};
+
+// Magia que o poder ensina: uma escola ou um tipo, ou vários.
+type LearnSpellRule = {
+  school?: string | string[];
+  type?: string | string[];
+};
+
+function TeachTrickFields({
+  companions,
+  value,
+  onChange,
+}: TeachTrickFieldsProps) {
   const [companion = "0", trickId = "", ...rest] = value.split(":");
   const option = rest.join(":") || undefined;
 
@@ -75,7 +100,7 @@ function TeachTrickFields({ companions, value, onChange }) {
   );
 }
 
-function LevelPowerFields({ progress, level }) {
+function LevelPowerFields({ progress, level }: LevelPowerFieldsProps) {
   const {
     allSelectedKnownSpellIds,
     handlePowerTypeChange,
@@ -110,7 +135,10 @@ function LevelPowerFields({ progress, level }) {
             compact
             value={powerType}
             onChange={(event) =>
-              handlePowerTypeChange(index, event.target.value)
+              handlePowerTypeChange(
+                index,
+                event.target.value as PowerChoiceType | "",
+              )
             }
           >
             <option value="">Selecione</option>
@@ -155,7 +183,7 @@ function LevelPowerFields({ progress, level }) {
               onChange={(event) =>
                 updatePowerOption(
                   index,
-                  selectedPower.optionRule.key,
+                  selectedPower.optionRule!.key,
                   event.target.value,
                 )
               }
@@ -196,7 +224,8 @@ function LevelPowerFields({ progress, level }) {
                 emptyLabel="Selecione uma magia"
                 options={toSpellChoiceOptions(
                   spells.filter((spell) => {
-                    const rule = selectedPower.effect.learnSpell;
+                    const rule = selectedPower.effect!
+                      .learnSpell as LearnSpellRule;
                     const schools = Array.isArray(rule.school)
                       ? rule.school
                       : [rule.school];
@@ -216,10 +245,10 @@ function LevelPowerFields({ progress, level }) {
                 onChange={(value) => updatePowerOption(index, "spellId", value)}
               />
             )}
-          {["magic-trick", "prayer"].includes(entry.power?.id) && (
+          {["magic-trick", "prayer"].includes(entry.power?.id as string) && (
             <PowerChoiceList
               label={
-                entry.power.id === "magic-trick"
+                entry.power!.id === "magic-trick"
                   ? "Magia aprendida pelo Truque Mágico"
                   : "Magia divina aprendida por Orar"
               }
@@ -231,7 +260,7 @@ function LevelPowerFields({ progress, level }) {
                 spells.filter(
                   (spell) =>
                     isSpellAllowedForDeity(spell.id, deityId) &&
-                    (entry.power.id === "magic-trick"
+                    (entry.power!.id === "magic-trick"
                       ? spell.type === "arcane" && spell.circle === 1
                       : spell.type === "divine" && spell.circle === 1),
                 ),
@@ -261,43 +290,46 @@ function LevelPowerFields({ progress, level }) {
               }
             />
           )}
-          {extraPowerOptions[entry.power?.id] && (
+          {extraPowerOptions[entry.power?.id as string] && (
             <SelectField
-              label={extraPowerOptions[entry.power.id].label}
+              label={extraPowerOptions[entry.power!.id]!.label}
               compact
               value={
-                entry.power?.options?.[extraPowerOptions[entry.power.id].key] ||
-                ""
+                entry.power?.options?.[
+                  extraPowerOptions[entry.power!.id]!.key
+                ] || ""
               }
               onChange={(event) =>
                 updatePowerOption(
                   index,
-                  extraPowerOptions[entry.power.id].key,
+                  extraPowerOptions[entry.power!.id]!.key,
                   event.target.value,
                 )
               }
             >
               <option value="">Selecione uma opção</option>
-              {extraPowerOptions[entry.power.id].options.map(([id, label]) => (
-                <option key={id} value={id}>
-                  {label}
-                </option>
-              ))}
+              {extraPowerOptions[entry.power!.id]!.options.map(
+                ([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ),
+              )}
             </SelectField>
           )}
           {["favored-enemy", "weapon-specialization"].includes(
-            entry.power?.id,
+            entry.power?.id as string,
           ) && (
             <TextField
               label={
-                entry.power.id === "favored-enemy"
+                entry.power!.id === "favored-enemy"
                   ? "Tipo de criatura ou raça escolhida"
                   : "Arma escolhida"
               }
               compact
               value={
                 entry.power?.options?.[
-                  entry.power.id === "favored-enemy"
+                  entry.power!.id === "favored-enemy"
                     ? "creatureType"
                     : "weaponId"
                 ] || ""
@@ -305,7 +337,7 @@ function LevelPowerFields({ progress, level }) {
               onChange={(event) =>
                 updatePowerOption(
                   index,
-                  entry.power.id === "favored-enemy"
+                  entry.power!.id === "favored-enemy"
                     ? "creatureType"
                     : "weaponId",
                   event.target.value,
@@ -314,11 +346,11 @@ function LevelPowerFields({ progress, level }) {
             />
           )}
           {["treinamento-em-pericia", "foco-em-pericia"].includes(
-            entry.power?.id,
+            entry.power?.id as string,
           ) && (
             <SelectField
               label={
-                entry.power.id === "foco-em-pericia"
+                entry.power!.id === "foco-em-pericia"
                   ? "Perícia treinada para receber Foco"
                   : "Perícia que será treinada"
               }
@@ -331,7 +363,7 @@ function LevelPowerFields({ progress, level }) {
               <option value="">Selecione uma perícia</option>
               {skillOptions
                 .filter((skill) =>
-                  entry.power.id === "foco-em-pericia"
+                  entry.power!.id === "foco-em-pericia"
                     ? context.character.trainedSkills.includes(skill.id)
                     : skill.id === "craft" ||
                       !context.character.trainedSkills.includes(skill.id),

@@ -1,6 +1,7 @@
 import SelectField from "@/components/SelectField";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
 import ProgressionNote from "@/features/character-sheet/components/ProgressionNote";
+import type { TrainerCompanionChoice } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
 import {
   trainerCompanionSizes,
@@ -15,6 +16,23 @@ import {
   getTrainerTrickSlots,
 } from "@/features/character-sheet/lib/rules/trainer.ts";
 
+// Truque escolhido e a opção que ele exige.
+type TrainerTrick = { id?: string; option?: string };
+
+type TrainerTrickSelectProps = {
+  label: string;
+  value?: TrainerTrick;
+  onChange: (value: TrainerTrick) => void;
+  error?: string;
+};
+
+type TrainerCompanionFieldsProps = {
+  value?: TrainerCompanionChoice;
+  onChange: (value: TrainerCompanionChoice) => void;
+  trickCount?: number;
+  title?: string;
+};
+
 const attributeLabels = {
   strength: "Força",
   dexterity: "Destreza",
@@ -26,8 +44,13 @@ const attributeLabels = {
 const trickList = Object.values(trainerCompanionTricks);
 
 // Seleção de um truque e da escolha adicional que ele exige.
-export function TrainerTrickSelect({ label, value, onChange, error }) {
-  const trick = trainerCompanionTricks[value?.id];
+export function TrainerTrickSelect({
+  label,
+  value,
+  onChange,
+  error,
+}: TrainerTrickSelectProps) {
+  const trick = trainerCompanionTricks[value?.id as string];
   const choices = getTrainerTrickOptionChoices(trick);
   const [major = "", minor = ""] =
     trick?.option === "attributes" ? (value?.option || "").split("|") : [];
@@ -51,11 +74,11 @@ export function TrainerTrickSelect({ label, value, onChange, error }) {
       {trick && <ProgressionNote>{trick.description}</ProgressionNote>}
       {choices.length > 0 && (
         <SelectField
-          label={`Escolha de ${trick.name}`}
+          label={`Escolha de ${trick!.name}`}
           compact
           value={value?.option || ""}
           onChange={(event) =>
-            onChange({ id: value.id, option: event.target.value })
+            onChange({ id: value!.id, option: event.target.value })
           }
         >
           <option value="">Selecione uma opção</option>
@@ -68,17 +91,19 @@ export function TrainerTrickSelect({ label, value, onChange, error }) {
       )}
       {trick?.option === "attributes" && (
         <>
-          {[
-            ["+2 em", major, (next) => `${next}|${minor}`],
-            ["+1 em", minor, (next) => `${major}|${next}`],
-          ].map(([text, current, compose]) => (
+          {(
+            [
+              ["+2 em", major, (next: string) => `${next}|${minor}`],
+              ["+1 em", minor, (next: string) => `${major}|${next}`],
+            ] as const
+          ).map(([text, current, compose]) => (
             <SelectField
               key={text}
               label={`Condicionamento Especial: ${text}`}
               compact
               value={current}
               onChange={(event) =>
-                onChange({ id: value.id, option: compose(event.target.value) })
+                onChange({ id: value!.id, option: compose(event.target.value) })
               }
             >
               <option value="">Selecione um atributo</option>
@@ -97,12 +122,18 @@ export function TrainerTrickSelect({ label, value, onChange, error }) {
 
 // Definição de um melhor amigo: tipo, tamanho, arma natural, perícias e
 // truques iniciais (Heróis de Arton, pp. 20–21).
-function TrainerCompanionFields({ value = {}, onChange, trickCount, title }) {
+function TrainerCompanionFields({
+  value = {},
+  onChange,
+  trickCount,
+  title,
+}: TrainerCompanionFieldsProps) {
   const tricks = Array.from(
     { length: trickCount ?? getTrainerTrickSlots(1) },
     (_, index) => value.tricks?.[index] || {},
   );
-  const update = (patch) => onChange({ ...value, ...patch });
+  const update = (patch: TrainerCompanionChoice) =>
+    onChange({ ...value, ...patch });
   const hasHumanoid = tricks.some(({ id }) => id === "humanoid");
 
   return (
@@ -182,14 +213,14 @@ function TrainerCompanionFields({ value = {}, onChange, trickCount, title }) {
         name="Perícias do melhor amigo"
         options={trainerCompanionSkillIds.map((id) => ({
           id,
-          name: skills[id].name,
+          name: skills[id]!.name,
         }))}
         selected={value.skills || []}
         maxSelection={3}
         onToggle={(id) =>
           update({
             skills: (value.skills || []).includes(id)
-              ? value.skills.filter((skillId) => skillId !== id)
+              ? value.skills!.filter((skillId) => skillId !== id)
               : [...(value.skills || []), id],
           })
         }

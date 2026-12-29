@@ -3,7 +3,10 @@ import {
   getPowerName,
 } from "@/features/character-sheet/lib/labels.ts";
 import { formatMissingPowerRequirement } from "@/features/character-sheet/lib/requirement-descriptions.ts";
-import type { CharacterDraft } from "@/features/character-sheet/lib/rules/creation-draft.ts";
+import type {
+  BloodlineChoices,
+  CharacterDraft,
+} from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import type { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
 import type { AttributeModifiers } from "@/features/character-sheet/lib/rules/data/attributes.ts";
 import type {
@@ -127,6 +130,15 @@ export type ProgressionSummary = Partial<
   stats?: Partial<NonNullable<CharacterProgression["stats"]>> | null;
   levels?: ProgressionLevel[];
   classChoices?: ClassChoicesById;
+  updateClassChoice?: (
+    classId: string,
+    key: "magicPath" | "bloodlineId",
+    value: string,
+  ) => void;
+  updateBloodlineChoice?: <Key extends keyof BloodlineChoices>(
+    key: Key,
+    value: BloodlineChoices[Key],
+  ) => void;
 };
 
 // O que a criação sabe do personagem (parte do retorno de `useCharacterDraft`).

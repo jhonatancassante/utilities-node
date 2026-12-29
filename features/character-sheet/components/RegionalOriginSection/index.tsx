@@ -4,15 +4,18 @@ import SheetSection, {
   SheetFieldGrid,
   SheetHelper,
 } from "@/features/character-sheet/components/SheetSection";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   powerOptions,
   skillOptions,
   tormentaPowerOptions,
 } from "@/features/character-sheet/lib/creation-view.ts";
 import { getSkillName } from "@/features/character-sheet/lib/labels.ts";
+import type { OriginSelections } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { ATTRIBUTE_LABELS } from "@/features/character-sheet/lib/rules/constants.ts";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
+import type { Origin } from "@/features/character-sheet/lib/rules/data/origins.ts";
 import { getSourceName } from "@/features/character-sheet/lib/rules/data/sources.ts";
 import { originPowers } from "@/features/character-sheet/lib/rules/data/origin-powers.ts";
 import {
@@ -30,7 +33,23 @@ const attributeOptions = Object.entries(ATTRIBUTE_LABELS).map(([id, name]) => ({
   name,
 }));
 
-function Select({ label, value, onChange, options, placeholder }) {
+type SelectProps = {
+  label: string;
+  value?: string;
+  onChange: (value: string) => void;
+  options: readonly { id: string; name: string; disabled?: boolean }[];
+  placeholder: string;
+};
+
+type SpellFieldProps = {
+  label: string;
+  // Escolha da origem que limita a lista de magias.
+  circleChoice?: string;
+  selections: OriginSelections;
+  onSelect: (values: { spellId: string }) => void;
+};
+
+function Select({ label, value, onChange, options, placeholder }: SelectProps) {
   return (
     <SelectField
       label={label}
@@ -47,7 +66,12 @@ function Select({ label, value, onChange, options, placeholder }) {
   );
 }
 
-function SpellField({ label, circleChoice, selections, onSelect }) {
+function SpellField({
+  label,
+  circleChoice,
+  selections,
+  onSelect,
+}: SpellFieldProps) {
   const options = getOriginSpellOptions(circleChoice)
     .filter(
       (spell, index, list) =>
@@ -69,11 +93,21 @@ function SpellField({ label, circleChoice, selections, onSelect }) {
 
 // Origens regionais (Atlas de Arton): o benefício é fixo, então a seção mostra
 // o que a origem concede e pede apenas as escolhas extras.
-function RegionalOriginSection({ character, startLevel = 1 }) {
-  const { draft, actions, view, getFieldErrors, selectedOrigin } = character;
+function RegionalOriginSection({
+  character,
+  startLevel = 1,
+}: {
+  character: CharacterCreation;
+  startLevel?: number;
+}) {
+  // `OriginSection` só mostra esta seção com uma origem regional escolhida.
+  const { draft, actions, view, getFieldErrors, selectedOrigin } =
+    character as CharacterCreation & { selectedOrigin: Origin };
   const selections = draft.originSpecialSelections;
   const benefit = originPowers[selectedOrigin.id];
-  const set = (values) => actions.setRegionalOriginSelection(values);
+  const set = (
+    values: Parameters<typeof actions.setRegionalOriginSelection>[0],
+  ) => actions.setRegionalOriginSelection(values);
   const unavailableSkills = view.getUnavailableSkillIds("originSkills");
   const replacements = selections.skillReplacements || {};
   const classSkillPool = new Set([
@@ -107,7 +141,7 @@ function RegionalOriginSection({ character, startLevel = 1 }) {
       title="Benefício da origem regional"
       error={getFieldErrors("originBenefits").join(" ")}
       errorId="origin-benefits-error"
-      description={`${selectedOrigin.regions.length ? `${selectedOrigin.regions.join(", ")} · ` : ""}${getSourceName(selectedOrigin.source)}, p. ${selectedOrigin.sourcePage}`}
+      description={`${selectedOrigin.regions!.length ? `${selectedOrigin.regions!.join(", ")} · ` : ""}${getSourceName(selectedOrigin.source)}, p. ${selectedOrigin.sourcePage}`}
     >
       <SheetHelper>{benefit?.description}</SheetHelper>
 

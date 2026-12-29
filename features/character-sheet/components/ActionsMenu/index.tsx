@@ -6,14 +6,28 @@ import Button from "@/components/Button";
 
 import styles from "./index.module.css";
 
+export type ActionItem = {
+  id: string;
+  label: string;
+  icon: string;
+  onClick: () => void;
+  disabled?: boolean;
+  expanded?: boolean;
+};
+
 // Menu de ações para telas estreitas: um botão que abre uma lista de ações.
 // Segue o padrão de "disclosure": o botão informa se está aberto, `Esc` e um
 // clique fora fecham, e o foco volta ao botão.
-// `items`: [{ id, label, icon, onClick, disabled, expanded }]
-function ActionsMenu({ label = "Ações", items }) {
+function ActionsMenu({
+  label = "Ações",
+  items,
+}: {
+  label?: string;
+  items: ActionItem[];
+}) {
   const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
-  const toggleRef = useRef(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
 
   useEffect(() => {
@@ -21,13 +35,16 @@ function ActionsMenu({ label = "Ações", items }) {
       return undefined;
     }
 
-    function handlePointerDown(event) {
-      if (rootRef.current && !rootRef.current.contains(event.target)) {
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        rootRef.current &&
+        !rootRef.current.contains(event.target as Node | null)
+      ) {
         setOpen(false);
       }
     }
 
-    function handleKeyDown(event) {
+    function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);

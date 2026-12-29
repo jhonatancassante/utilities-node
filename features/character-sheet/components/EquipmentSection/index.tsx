@@ -1,6 +1,7 @@
 import Button from "@/components/Button";
 import NumberField from "@/components/NumberField";
 import EquipmentInventory from "@/features/character-sheet/components/EquipmentInventory";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import { initialMoneyByLevel } from "@/features/character-sheet/lib/rules/starting-money.ts";
 
 import SheetSection, {
@@ -9,7 +10,19 @@ import SheetSection, {
 } from "@/features/character-sheet/components/SheetSection";
 import styles from "./index.module.css";
 
-function EquipmentSection({ character, level, editing = false, moneyError }) {
+type EquipmentSectionProps = {
+  character: CharacterCreation;
+  level?: number;
+  editing?: boolean;
+  moneyError?: string;
+};
+
+function EquipmentSection({
+  character,
+  level,
+  editing = false,
+  moneyError,
+}: EquipmentSectionProps) {
   const {
     draft,
     actions,

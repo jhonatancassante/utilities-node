@@ -5,6 +5,7 @@ import RaceChoiceField from "@/features/character-sheet/components/RaceChoiceFie
 import SkillToggleList from "@/features/character-sheet/components/SkillToggleList";
 import SuraggelHeritageFields from "@/features/character-sheet/components/SuraggelHeritageFields";
 import ToggleList from "@/features/character-sheet/components/ToggleList";
+import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   powerOptions,
   skillOptions,
@@ -24,7 +25,19 @@ import {
   SheetSubSection,
 } from "@/features/character-sheet/components/SheetSection";
 
-function SubSectionOpenRace({ slots, assignments, onChange, error }) {
+type SubSectionOpenRaceProps = {
+  slots: number[];
+  assignments: string[];
+  onChange: (index: number, attribute: string) => void;
+  error?: string;
+};
+
+function SubSectionOpenRace({
+  slots,
+  assignments,
+  onChange,
+  error,
+}: SubSectionOpenRaceProps) {
   return (
     <SheetSubSection
       label="Modificadores raciais abertos"
@@ -64,7 +77,7 @@ function SubSectionOpenRace({ slots, assignments, onChange, error }) {
   );
 }
 
-function RaceSection({ character }) {
+function RaceSection({ character }: { character: CharacterCreation }) {
   const { draft, actions, view, validation, getFieldErrors, selectedRace } =
     character;
   const { getUnavailableSkillIds, getPowerOptions, raceChoiceFields } = view;
@@ -242,9 +255,11 @@ function RaceSection({ character }) {
             error={getFieldErrors("racialSkills").join(" ")}
             errorId="racial-skills-error"
             options={
-              selectedRace.traits.bonusTrainedSkillOptions
+              selectedRace!.traits!.bonusTrainedSkillOptions
                 ? skillOptions.filter(({ id }) =>
-                    selectedRace.traits.bonusTrainedSkillOptions.includes(id),
+                    selectedRace!.traits!.bonusTrainedSkillOptions!.includes(
+                      id,
+                    ),
                   )
                 : skillOptions
             }

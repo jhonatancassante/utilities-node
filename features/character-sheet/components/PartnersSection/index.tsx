@@ -1,19 +1,31 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ComponentProps } from "react";
 
 import PartnerPicker from "@/features/character-sheet/components/PartnerPicker";
 
+import type { CharacterProgressionState } from "@/features/character-sheet/hooks/use-character-progression.ts";
+
 import styles from "./index.module.css";
+
+type PartnersSectionProps = {
+  progress: CharacterProgressionState;
+  className?: string;
+  defaultOpen?: boolean;
+};
 
 // Parceiros e montarias da ficha: usados na Evolução e na etapa "Escolhas do
 // nível" do modal de subir de nível (alguns parceiros exigem escolhas, como as
 // perícias do Ajudante, e o modal só avança sem pendências).
-function PartnersSection({ progress, className, defaultOpen = true }) {
+function PartnersSection({
+  progress,
+  className,
+  defaultOpen = true,
+}: PartnersSectionProps) {
   const bodyId = useId();
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const { draft, progression, onDevotionRestrictionChange } = progress;
-  const shared = {
+  const shared: Omit<ComponentProps<typeof PartnerPicker>, "kind"> = {
     draft,
     level: progression.characterLevel || 1,
     classLevels: progression.classLevels || {},
