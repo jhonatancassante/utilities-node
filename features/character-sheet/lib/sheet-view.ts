@@ -1152,6 +1152,9 @@ function describeTrickOption(
   }
   if (trick.option === "attributes") {
     const [major, minor] = option.split("|") as [AttributeId, AttributeId];
+    if (!major || !minor) {
+      return "";
+    }
     return `+2 ${ATTRIBUTE_LABELS[major]}, +1 ${ATTRIBUTE_LABELS[minor]}`;
   }
   return option;
@@ -1187,7 +1190,10 @@ function buildTrainerCompanions({
   );
 
   const companions = build.companions
-    .filter(({ definition }) => definition?.type && definition?.size)
+    .filter(
+      ({ definition }) =>
+        trainerCompanionTypes[definition.type!] && definition.size,
+    )
     .map((companion, index) => {
       const sheet = getTrainerCompanionSheet(companion, {
         trainerLevel,
@@ -1227,15 +1233,23 @@ function buildTrainerCompanions({
             )
             .join(", ")}`,
         ],
-        tricks: companion.grants.map(({ trickId, option }, trickIndex) => {
-          const trick = trainerCompanionTricks[trickId!]!;
+        tricks: companion.grants.flatMap(({ trickId, option }, trickIndex) => {
+          const trick = trainerCompanionTricks[trickId!];
+
+          // O truque fica vazio enquanto a pessoa ainda preenche o nível.
+          if (!trick) {
+            return [];
+          }
+
           const detail = describeTrickOption(trick, option);
 
-          return {
-            id: `${trickId}-${trickIndex}`,
-            name: detail ? `${trick.name} (${detail})` : trick.name,
-            description: trick.description,
-          };
+          return [
+            {
+              id: `${trickId}-${trickIndex}`,
+              name: detail ? `${trick.name} (${detail})` : trick.name,
+              description: trick.description,
+            },
+          ];
         }),
       };
     });
@@ -1282,7 +1296,9 @@ export function buildSheetView(character: SheetCharacter) {
             level: characterLevel,
             // Nulo com atributos inválidos, até a evolução mandar o resumo.
             attributes:
-              progressionSummary?.effectiveAttributes ?? validation.attributes!,
+              progressionSummary?.effectiveAttributes ??
+              validation.attributes ??
+              {},
           },
         ),
       ),
@@ -1383,7 +1399,7 @@ export function buildSheetView(character: SheetCharacter) {
         ],
       }),
       attributes:
-        progressionSummary?.effectiveAttributes ?? validation.attributes!,
+        progressionSummary?.effectiveAttributes ?? validation.attributes ?? {},
       level: view.summaryLevel,
     }),
     defenseTraits: buildDefenseTraits({ equipmentLoad, originEffects }),

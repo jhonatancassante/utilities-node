@@ -1,5 +1,6 @@
 import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.ts";
 import { getGrantedSpells } from "@/features/character-sheet/lib/rules/granted-spells.ts";
+import { collectTrainerBuild } from "@/features/character-sheet/lib/rules/trainer.ts";
 import {
   buildPartnerGroups,
   buildDefenseBreakdown,
@@ -194,6 +195,55 @@ describe("features/character-sheet/lib/sheet-view.ts", () => {
       );
 
       expect(sheet.proficiencies).toEqual(["simple-weapons", "light-armor"]);
+    });
+  });
+
+  describe(".buildSheetView() com Treinador", () => {
+    const tricksOf = (...tricks: { id?: string; option?: string }[]) => {
+      const trainerBuild = collectTrainerBuild([
+        {
+          classId: "trainer",
+          featureChoices: {
+            companion: { type: "animal", size: "medium", tricks },
+          },
+        },
+      ]);
+
+      return buildSheetView(
+        makeSheetCharacter({
+          progressionSummary: {
+            classLevels: { arcanist: 1, trainer: 1 },
+            trainerBuild,
+          },
+        }),
+      ).trainer.companions[0]!;
+    };
+
+    test("Com o segundo truque ainda vazio, mostra só o escolhido", () => {
+      expect(tricksOf({ id: "fierce" }, {}).tricks.map(({ id }) => id)).toEqual(
+        ["fierce-0"],
+      );
+    });
+
+    test("Com só um dos atributos do Condicionamento Especial", () => {
+      const companion = tricksOf(
+        { id: "conditioning", option: "strength|" },
+        {},
+      );
+
+      expect(JSON.stringify(companion)).not.toMatch(/undefined|NaN/);
+    });
+  });
+
+  describe(".buildSheetView() sem atributos válidos", () => {
+    test("Com poder concedido que lê os atributos, não quebra", () => {
+      const character = makeSheetCharacter({
+        deityId: "allihanna",
+        deityPowers: ["compreender-os-ermos"],
+      });
+      character.validation.attributes = null;
+
+      expect(() => buildSheetView(character)).not.toThrow();
     });
   });
 

@@ -307,8 +307,11 @@ const attributeBonusFromTricks = (grants: TrainerTrickGrant[]) => {
   for (const grant of grants) {
     if (grant.trickId === "conditioning" && typeof grant.option === "string") {
       const [major, minor] = grant.option.split("|");
-      bonus[major!] = (bonus[major!] || 0) + 2;
-      bonus[minor!] = (bonus[minor!] || 0) + 1;
+      // Só um dos dois atributos escolhido: a opção ainda não vale.
+      if (major && minor) {
+        bonus[major] = (bonus[major] || 0) + 2;
+        bonus[minor] = (bonus[minor] || 0) + 1;
+      }
     }
     if (grant.trickId === "huge") {
       bonus.strength = (bonus.strength || 0) + 1;

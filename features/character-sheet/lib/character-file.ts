@@ -233,6 +233,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+// Só as chaves próprias: `constructor` e `__proto__` vêm do protótipo.
+function hasKey<T extends object>(object: T, key: unknown): key is keyof T {
+  return typeof key === "string" && Object.hasOwn(object, key);
+}
+
 function sameShape(reference: unknown, value: unknown) {
   if (Array.isArray(reference)) {
     return Array.isArray(value);
@@ -414,11 +419,9 @@ function validateDraft(draft: unknown, errors: string[]) {
   }
 
   Object.keys(draft).forEach((key) => {
-    if (!(key in initialDraft)) {
+    if (!hasKey(initialDraft, key)) {
       errors.push(`Campo desconhecido na ficha: ${key}.`);
-    } else if (
-      !sameShape(initialDraft[key as keyof CharacterDraft], draft[key])
-    ) {
+    } else if (!sameShape(initialDraft[key], draft[key])) {
       errors.push(`Tipo inválido no campo ${key}.`);
     }
   });
@@ -449,19 +452,40 @@ function validateDraft(draft: unknown, errors: string[]) {
     ),
   });
   checkId(errors, deityIds, draft.deityId, "Divindade", { allowEmpty: true });
-  checkId(errors, ageBracketIds, draft.ageBracket, "Faixa etária");
-  checkIdList(
-    errors,
-    ageComplicationIds,
-    draft.ageComplications,
-    "Complicação de idade",
-  );
-  checkIdList(
-    errors,
-    attributeIds,
-    draft.openRaceAttributes,
-    "Atributo dos modificadores raciais abertos",
-  );
+  // Fichas antigas não têm estes campos: `snapshotToState` põe o valor inicial.
+  if (draft.ageBracket !== undefined) {
+    checkId(errors, ageBracketIds, draft.ageBracket, "Faixa etária");
+  }
+  if (draft.ageComplications !== undefined) {
+    checkIdList(
+      errors,
+      ageComplicationIds,
+      draft.ageComplications,
+      "Complicação de idade",
+    );
+  }
+  if (draft.openRaceAttributes !== undefined) {
+    checkIdList(
+      errors,
+      attributeIds,
+      draft.openRaceAttributes,
+      "Atributo dos modificadores raciais abertos",
+    );
+  }
+  // As escolhas da origem são textos; `skillReplacements` guarda um por perícia.
+  const { skillReplacements = {}, ...originChoices } = isPlainObject(
+    draft.originSpecialSelections,
+  )
+    ? draft.originSpecialSelections
+    : {};
+  if (
+    !isPlainObject(skillReplacements) ||
+    [...Object.values(originChoices), ...Object.values(skillReplacements)].some(
+      (value) => typeof value !== "string",
+    )
+  ) {
+    errors.push("Tipo inválido no campo originSpecialSelections.");
+  }
   if (draft.partners !== undefined) {
     if (!Array.isArray(draft.partners)) {
       errors.push("Parceiros: lista inválida.");
@@ -559,12 +583,11 @@ function validateEquipment(equipment: unknown, errors: string[]) {
       }
       return;
     }
-    const catalog = INVENTORY_IDS[entry.type as keyof typeof INVENTORY_IDS];
-    if (!catalog) {
+    if (!hasKey(INVENTORY_IDS, entry.type)) {
       errors.push(`Tipo de item desconhecido: ${JSON.stringify(entry.type)}.`);
       return;
     }
-    checkId(errors, catalog, entry.id, "Item");
+    checkId(errors, INVENTORY_IDS[entry.type], entry.id, "Item");
     if (entry.materialId) {
       checkId(errors, materialIds, entry.materialId, "Material especial");
     }
@@ -576,7 +599,7 @@ type ImportedLevel = {
   classId?: unknown;
   featureChoices?: unknown;
   distinctionId?: unknown;
-  power?: { type: PowerChoiceType; id?: unknown };
+  power?: { type?: unknown; id?: unknown };
 };
 
 function validateProgression(progression: unknown, errors: string[]) {
@@ -614,11 +637,15 @@ function validateProgression(progression: unknown, errors: string[]) {
       );
     }
     if (level.power && level.power.id) {
-      const catalog = POWER_CATALOGS[level.power.type];
-      if (!catalog) {
+      if (!hasKey(POWER_CATALOGS, level.power.type)) {
         errors.push(`${label}: tipo de poder desconhecido.`);
       } else {
-        checkId(errors, catalog, level.power.id, `${label}: poder`);
+        checkId(
+          errors,
+          POWER_CATALOGS[level.power.type],
+          level.power.id,
+          `${label}: poder`,
+        );
       }
     }
   });

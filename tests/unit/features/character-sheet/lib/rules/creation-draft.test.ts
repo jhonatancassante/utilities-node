@@ -1,6 +1,7 @@
 import {
   draftReducer,
   initialDraft,
+  type CharacterDraft,
   type EquipmentEntry,
   type RolledAttribute,
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
@@ -367,6 +368,26 @@ describe("features/character-sheet/lib/rules/creation-draft.ts", () => {
       ).toEqual({ ...initialDraft, name: "Ayla" });
     });
 
+    test("load mantém as perícias de Inteligência, venha ela de onde vier", () => {
+      const intelligenceSkills = ["knowledge", "mysticism"];
+      const loaded: Partial<CharacterDraft>[] = [
+        { baseAttributes: { ...initialDraft.baseAttributes, intelligence: 2 } },
+        { raceId: "elf" },
+        { flexibleAttributes: ["intelligence"] },
+        { ageBracket: "mature" },
+        { originSpecialSelections: { attribute: "intelligence" } },
+      ];
+
+      for (const draft of loaded) {
+        expect(
+          draftReducer(initialDraft, {
+            type: "load",
+            draft: { ...draft, intelligenceSkills },
+          }).intelligenceSkills,
+        ).toEqual(intelligenceSkills);
+      }
+    });
+
     test("Reset volta ao rascunho inicial", () => {
       expect(
         draftReducer({ ...initialDraft, name: "Ayla" }, { type: "reset" }),
@@ -401,6 +422,43 @@ describe("features/character-sheet/lib/rules/creation-draft.ts", () => {
         draftReducer(withSkills, { type: "changeRace", raceId: "elf" })
           .intelligenceSkills,
       ).toEqual([]);
+    });
+
+    test("Tirar o bônus de Inteligência da raça ou da origem limpa as perícias", () => {
+      expect(
+        draftReducer(
+          {
+            ...withSkills,
+            raceId: "human",
+            flexibleAttributes: ["intelligence", "wisdom", "charisma"],
+          },
+          {
+            type: "changeArray",
+            key: "flexibleAttributes",
+            value: "intelligence",
+          },
+        ).intelligenceSkills,
+      ).toEqual([]);
+
+      const withOrigin = {
+        ...withSkills,
+        originId: "aspirante-a-heroi",
+        originSpecialSelections: { attribute: "intelligence" },
+      };
+      expect(
+        draftReducer(withOrigin, {
+          type: "set",
+          key: "originSpecialSelections",
+          value: { attribute: "wisdom" },
+        }).intelligenceSkills,
+      ).toEqual([]);
+      expect(
+        draftReducer(withOrigin, {
+          type: "set",
+          key: "originSpecialSelections",
+          value: { attribute: "intelligence", skill: "crafts" },
+        }).intelligenceSkills,
+      ).toEqual(["knowledge", "mysticism"]);
     });
 
     test("Mudanças que não afetam atributos preservam as perícias", () => {

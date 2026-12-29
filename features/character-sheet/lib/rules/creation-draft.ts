@@ -8,6 +8,7 @@ import {
   assignKhalmyrValue,
   KHALMYR_DEFAULT_ASSIGNMENT,
 } from "@/features/character-sheet/lib/rules/attributes.ts";
+import { getOriginEffects } from "@/features/character-sheet/lib/rules/origin-effects.ts";
 import { raceAllowsOrigin } from "@/features/character-sheet/lib/rules/choices.ts";
 import {
   getExpectedOriginPowers,
@@ -407,8 +408,14 @@ const ATTRIBUTE_DEPENDENT_KEYS: (keyof CharacterDraft)[] = [
   "raceId",
   "openRaces",
   "openRaceAttributes",
+  "flexibleAttributes",
   "ageBracket",
 ];
+
+// Só o bônus de atributo da origem: as outras escolhas dela não contam.
+const getOriginAttributeBonus = (draft: CharacterDraft) =>
+  getOriginEffects(draft.originId, draft.originSpecialSelections)
+    .attributeBonus;
 
 // Perícias extras de Inteligência dependem do modificador do atributo. Se
 // qualquer entrada do cálculo mudar, a escolha antiga pode passar do limite e
@@ -421,9 +428,12 @@ function clearStaleAttributeChoices(
     return next;
   }
 
-  const changed = ATTRIBUTE_DEPENDENT_KEYS.some(
-    (key) => JSON.stringify(previous[key]) !== JSON.stringify(next[key]),
-  );
+  const changed =
+    ATTRIBUTE_DEPENDENT_KEYS.some(
+      (key) => JSON.stringify(previous[key]) !== JSON.stringify(next[key]),
+    ) ||
+    JSON.stringify(getOriginAttributeBonus(previous)) !==
+      JSON.stringify(getOriginAttributeBonus(next));
 
   return changed ? { ...next, intelligenceSkills: [] } : next;
 }
@@ -434,7 +444,12 @@ export function draftReducer(
   draft: CharacterDraft,
   action: DraftAction,
 ): CharacterDraft {
-  return clearStaleAttributeChoices(draft, reduceDraft(draft, action));
+  const next = reduceDraft(draft, action);
+
+  // A ficha carregada é outra: as perícias dela já valem para os seus atributos.
+  return action.type === "load"
+    ? next
+    : clearStaleAttributeChoices(draft, next);
 }
 
 function reduceDraft(

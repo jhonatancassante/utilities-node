@@ -123,7 +123,7 @@ function TrainerCompanionFields({ value = {}, onChange, trickCount, title }) {
       </SelectField>
       {value.type && (
         <ProgressionNote>
-          {trainerCompanionTypes[value.type].description}
+          {trainerCompanionTypes[value.type]?.description}
         </ProgressionNote>
       )}
       <SelectField

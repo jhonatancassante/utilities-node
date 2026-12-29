@@ -26,7 +26,9 @@ import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/r
 
 // Snapshot frouxo: os casos abaixo o estragam de propósito.
 type LooseSnapshot = {
-  draft: Record<string, unknown> & { equipment: { items: { id: string }[] } };
+  draft: Record<string, unknown> & {
+    equipment: { items: { type: string; id: string; materialId?: string }[] };
+  };
   progression: { levels: { power?: { type: string; id: string } }[] };
 };
 
@@ -297,6 +299,19 @@ describe("features/character-sheet/lib/character-file.ts", () => {
       });
     });
 
+    test("Com uma troca de perícia da origem", () => {
+      const state = makeState();
+      state.draft.originSpecialSelections = {
+        skillReplacements: { fight: "will" },
+      };
+      const result = parseCharacterFile(serializeCharacter(state));
+
+      expect(result.errors).toEqual([]);
+      expect(result.snapshot!.draft.originSpecialSelections).toEqual({
+        skillReplacements: { fight: "will" },
+      });
+    });
+
     test("Com itens personalizados, com e sem nome", () => {
       const state = makeState();
       state.draft.equipment.items.push(
@@ -374,6 +389,22 @@ describe("features/character-sheet/lib/character-file.ts", () => {
   });
 
   describe(".validateSnapshot()", () => {
+    test("Com uma ficha de antes das idades e das raças abertas", () => {
+      const snapshot: OldSnapshot = buildCharacterSnapshot(makeState());
+      delete snapshot.draft.ageBracket;
+      delete snapshot.draft.ageComplications;
+      delete snapshot.draft.agePower;
+      delete snapshot.draft.openRaces;
+      delete snapshot.draft.openRaceAttributes;
+
+      const result = validateSnapshot(snapshot);
+
+      expect(result.errors).toEqual([]);
+      expect(snapshotToState(result.snapshot!).draft).toEqual(
+        makeState().draft,
+      );
+    });
+
     test("Com origem vazia, aceita só raça ou idade sem origem", () => {
       const isValid = (overrides: Partial<CharacterDraft>) => {
         const state = makeState();
@@ -388,6 +419,28 @@ describe("features/character-sheet/lib/character-file.ts", () => {
       expect(isValid({ raceId: "golem" })).toBe(true);
       expect(isValid({ ageBracket: "child" })).toBe(true);
       expect(isValid({})).toBe(false);
+    });
+
+    test.each([
+      "data:image/png;base64,AAAA",
+      "http://exemplo.com/a.png",
+      "https://exemplo.com/a.png",
+    ])("Com a imagem %s", (imageUrl) => {
+      const { draft, ...state } = makeState();
+
+      expect(
+        validateSnapshot(
+          buildCharacterSnapshot({ ...state, draft: { ...draft, imageUrl } }),
+        ).errors,
+      ).toEqual([]);
+    });
+
+    test("Com o máximo de 500 itens", () => {
+      const snapshot = buildCharacterSnapshot(makeState());
+      const { equipment } = snapshot.draft;
+      equipment.items = Array(500).fill(equipment.items[0]);
+
+      expect(validateSnapshot(snapshot).errors).toEqual([]);
     });
 
     test("Com Ofício escolhido em mais de uma fonte de perícias", () => {
@@ -483,6 +536,54 @@ describe("features/character-sheet/lib/character-file.ts", () => {
         "21 níveis",
         (s) => (s.progression.levels = Array(21).fill({ classId: "arcanist" })),
         "O personagem deve ter entre 1 e 20 níveis.",
+      ],
+      ...["constructor", "__proto__"].flatMap(
+        (type): [string, (s: LooseSnapshot) => unknown, string][] => [
+          [
+            `item do tipo ${type}`,
+            (s) => (s.draft.equipment.items[0]!.type = type),
+            `Tipo de item desconhecido: "${type}".`,
+          ],
+          [
+            `poder do tipo ${type} no nível`,
+            (s) => (s.progression.levels[1]!.power!.type = type),
+            "Nível 2: tipo de poder desconhecido.",
+          ],
+        ],
+      ),
+      [
+        "número numa escolha da origem",
+        (s) => (s.draft.originSpecialSelections = { craftSpecialization: 5 }),
+        "Tipo inválido no campo originSpecialSelections.",
+      ],
+      ...[["a"], [], {}].map(
+        (value): [string, (s: LooseSnapshot) => unknown, string] => [
+          `${JSON.stringify(value)} numa escolha da origem`,
+          (s) =>
+            (s.draft.originSpecialSelections = { craftSpecialization: value }),
+          "Tipo inválido no campo originSpecialSelections.",
+        ],
+      ),
+      [
+        "número numa troca de perícia da origem",
+        (s) =>
+          (s.draft.originSpecialSelections = {
+            skillReplacements: { athletics: 5 },
+          }),
+        "Tipo inválido no campo originSpecialSelections.",
+      ],
+      [
+        "501 itens no inventário",
+        (s) =>
+          (s.draft.equipment.items = Array(501).fill(
+            s.draft.equipment.items[0],
+          )),
+        "A lista de itens é inválida ou grande demais.",
+      ],
+      [
+        "material especial inexistente no item",
+        (s) => (s.draft.equipment.items[0]!.materialId = "xxx"),
+        'Material especial desconhecido: "xxx".',
       ],
     ])("Com %s", (_, mutate, error) => {
       const snapshot = buildCharacterSnapshot(makeState());
