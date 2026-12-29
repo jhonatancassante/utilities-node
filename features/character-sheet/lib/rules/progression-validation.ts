@@ -58,6 +58,7 @@ import {
   getBroadDevotionMana,
   getMinorDeityMana,
   getRequiredGrantedPowerCount,
+  hasTwoGrantedPowers,
   validateDevotionExtras,
 } from "./devotion.ts";
 import { skills } from "@/features/character-sheet/lib/rules/data/skills.ts";
@@ -631,7 +632,7 @@ function validatePowerChoice({
     }
   }
 
-  if (power.effect?.attributeBonus) {
+  if (typeof power.effect?.attributeBonus === "number") {
     const attributeId = choice.options?.attributeId as AttributeId;
     if (!ATTRIBUTE_IDS.includes(attributeId)) {
       return "Escolha um atributo válido para o poder Aumento de Atributo.";
@@ -1403,15 +1404,23 @@ export function validateCharacterProgression({
       }
     }
 
-    if (selectedPower?.effect?.attributeBonus) {
+    const attributeBonus = selectedPower?.effect?.attributeBonus;
+    if (typeof attributeBonus === "number") {
       const attributeId = entry.power.options!.attributeId as AttributeId;
       const tier = getCharacterTier(characterLevel);
       attributeIncreaseSelections[tier.id] ||= {};
       attributeIncreaseSelections[tier.id]![attributeId] = true;
       effectiveAttributes[attributeId] =
-        (effectiveAttributes[attributeId] || 0) +
-        // Apoteose Celestial traz um objeto aqui, que a soma não trata.
-        (selectedPower.effect.attributeBonus as number);
+        (effectiveAttributes[attributeId] || 0) + attributeBonus;
+    } else if (attributeBonus) {
+      // Bônus fixos (Apoteose Celestial): não há atributo a escolher.
+      for (const [attributeId, amount] of Object.entries(attributeBonus) as [
+        AttributeId,
+        number,
+      ][]) {
+        effectiveAttributes[attributeId] =
+          (effectiveAttributes[attributeId] || 0) + amount;
+      }
     }
   }
 
@@ -1548,17 +1557,9 @@ export function validateCharacterProgression({
     if (!selectedDeity) {
       errors.push("Escolha uma divindade válida.");
     } else {
-      const hasSecondGrantedPowerFeature = classFeaturesByLevel.some(
-        ({ features }) => features.includes("blessed"),
-      );
       const requiredDeityPowerCount = getRequiredGrantedPowerCount({
         deity: selectedDeity,
-        hasTwoPowers: Boolean(
-          devotionLevels.cleric ||
-          devotionLevels.friar ||
-          devotionLevels.druid ||
-          hasSecondGrantedPowerFeature,
-        ),
+        hasTwoPowers: hasTwoGrantedPowers(Object.keys(devotionLevels)),
         fundamentalist,
       });
       if (deityPowers.length !== requiredDeityPowerCount) {
@@ -1906,14 +1907,7 @@ export function validateCharacterProgression({
           getMinorDeityMana(
             deity ? deities[deity] : null,
             characterLevel,
-            Boolean(
-              devotionLevels.cleric ||
-              devotionLevels.friar ||
-              devotionLevels.druid ||
-              classFeaturesByLevel.some(({ features }) =>
-                features.includes("blessed"),
-              ),
-            ),
+            hasTwoGrantedPowers(Object.keys(devotionLevels)),
           ) +
           originDynamic.additionalMana +
           equipmentLoad.equipmentManaBonus +

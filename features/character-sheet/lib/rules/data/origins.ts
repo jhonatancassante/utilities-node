@@ -9,7 +9,7 @@ export type OriginItem = {
   quantity?: number;
   value?: number;
   spaces?: number;
-  chooseOne?: (string | OriginItem)[];
+  chooseOne?: string[];
   chooseItem?: boolean;
   chooseItems?: boolean;
   chooseSkill?: string | string[];

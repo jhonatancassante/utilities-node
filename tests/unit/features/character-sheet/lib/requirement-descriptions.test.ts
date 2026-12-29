@@ -92,6 +92,11 @@ describe("features/character-sheet/lib/requirement-descriptions.ts", () => {
           "um dos seguintes requisitos: dexterity 13 ou classe rogue",
         ),
       ).toBe("Destreza 13 ou Ladino");
+      expect(
+        formatGeneralPowerRequirement(
+          "um dos seguintes requisitos: habilidade de classe blessed ou habilidade de classe saint-blessed",
+        ),
+      ).toBe("Abençoado");
     });
 
     test("Descreve raça, caminho, atributo máximo e poderes de distinção", () => {

@@ -1,3 +1,5 @@
+import { originStartingEquipment } from "@/features/character-sheet/lib/rules/data/origin-equipment.ts";
+import { weapons } from "@/features/character-sheet/lib/rules/data/weapons.ts";
 import {
   createInventoryEntry,
   getOriginStartingItems,
@@ -22,6 +24,14 @@ describe("features/character-sheet/lib/rules/starting-items.ts", () => {
           weaponId: "spear",
         }),
       ).toMatchObject({ type: "weapon", id: "spear" });
+    });
+
+    test("Com ficha salva que já tem uma arma mágica, mantém a arma", () => {
+      const { id } = weapons.find(({ name }) => name === "Espada Baronial")!;
+
+      expect(
+        createInventoryEntry({ label: "Uma arma marcial", weaponId: id }),
+      ).toMatchObject({ type: "weapon", id });
     });
 
     test("Com item do catálogo", () => {
@@ -96,6 +106,24 @@ describe("features/character-sheet/lib/rules/starting-items.ts", () => {
       expect(chosen!.id).not.toBe(first!.id);
     });
 
+    test("Toda origem monta os itens iniciais antes de qualquer escolha", () => {
+      for (const originId of Object.keys(originStartingEquipment)) {
+        expect(() => getOriginStartingItems(originId, {})).not.toThrow();
+      }
+
+      expect(getOriginStartingItems("cocheiro", {})[0]!.id).toBe("horse");
+    });
+
+    test("Cão de Briga começa com as manoplas ou com uma arma marcial", () => {
+      const [gauntlet] = getOriginStartingItems("cao-de-briga", {});
+      const [weapon] = getOriginStartingItems("cao-de-briga", {
+        0: { selection: "Uma arma marcial", weaponId: "longsword" },
+      });
+
+      expect(gauntlet).toMatchObject({ type: "item", id: "gauntlet" });
+      expect(weapon).toMatchObject({ type: "weapon", id: "longsword" });
+    });
+
     test("Com item que depende de uma perícia escolhida", () => {
       expect(getOriginStartingItems("scholar", {})).toEqual([]);
 
@@ -113,6 +141,22 @@ describe("features/character-sheet/lib/rules/starting-items.ts", () => {
       ).toHaveLength(1);
       expect(
         getOriginStartingItems("artisan", { 1: { item: "Cesto", value: 20 } }),
+      ).toHaveLength(2);
+    });
+
+    test("Com item livre e lista de itens exatamente no valor máximo", () => {
+      expect(
+        getOriginStartingItems("artisan", { 1: { item: "Cesto", value: 50 } }),
+      ).toHaveLength(2);
+      expect(
+        getOriginStartingItems("amnesiac", {
+          0: {
+            items: [
+              { item: "Medalhão", value: 300 },
+              { item: "Mapa", value: 200 },
+            ],
+          },
+        }),
       ).toHaveLength(2);
     });
 

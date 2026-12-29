@@ -1202,6 +1202,22 @@ describe("features/character-sheet/lib/rules/creation-validation.ts", () => {
       expect(duplicated.errors.join(" ")).toMatch(/mais de uma vez/);
     });
 
+    test("Com Ex-Familiar, usa o atributo-chave do caminho do arcanista", () => {
+      const run = (magicPath: string) =>
+        createOfRace("kobold", {
+          classId: "arcanist",
+          worshipPantheon: false,
+          classChoices: { magicPath },
+          baseAttributes: { ...heroAttributes, intelligence: 3, charisma: 0 },
+          raceSelections: {
+            flockTalents: ["amontoados", "ex-familiar"],
+            powerOptions: { "ex-familiar": { familiarId: "toad" } },
+          },
+        }).derivedStats!.maximumHitPoints;
+
+      expect(run("wizard") - run("sorcerer")).toBe(3);
+    });
+
     test("Com poderes concedidos que somam perícias e Defesa", () => {
       const scaled = devoteeDraft("kallyadranoch", ["escamas-draconicas"]);
       const plain = devoteeDraft("kallyadranoch", []);

@@ -288,7 +288,11 @@ const mutuallyExclusivePowerIds: Record<string, string[]> = {
 // Pré-requisitos adicionais dos poderes de Deuses de Arton.
 const godsOfArtonRequirements: Record<string, Requirement> = {
   "exaltar-honra": {
-    any: [{ classFeature: "blessed" }, { classFeature: "faithful-devotee" }],
+    any: [
+      { classFeature: "blessed" },
+      { classFeature: "saint-blessed" },
+      { classFeature: "faithful-devotee" },
+    ],
   },
 };
 

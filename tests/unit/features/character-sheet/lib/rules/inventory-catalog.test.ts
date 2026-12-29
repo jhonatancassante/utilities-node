@@ -93,6 +93,25 @@ describe("features/character-sheet/lib/rules/inventory-catalog.ts", () => {
       expect(getWeaponOptions("Armadilha")).toEqual([]);
     });
 
+    test("Sem armas mágicas específicas, que não são equipamento inicial", () => {
+      for (const label of [
+        "Uma arma simples",
+        "Uma arma marcial",
+        "Uma arma simples ou marcial",
+        "Uma arma marcial ou exótica",
+        "Uma arma de até T$ 500 a sua escolha",
+      ]) {
+        expect(
+          getWeaponOptions(label).filter(({ specific }) => specific),
+        ).toEqual([]);
+      }
+
+      // Continuam na lista de compra.
+      expect(inventoryOptions.map(({ name }) => name)).toContain(
+        "Espada Baronial",
+      );
+    });
+
     test("Com proficiência no rótulo", () => {
       const options = getWeaponOptions("Uma arma simples");
 
@@ -162,6 +181,7 @@ describe("features/character-sheet/lib/rules/inventory-catalog.ts", () => {
       ["Cutelo (mesmas estatísticas de uma foice)", "sickle"],
       ["Instrumentos de Ofício (carpinteiro)", "craft-tools"],
       ["Ração de viagem", "travel-ration"],
+      ["Manoplas", "gauntlet"],
     ])("Com o rótulo %s", (label, id) => {
       expect(findCatalogItem(label)?.item.id).toBe(id);
     });

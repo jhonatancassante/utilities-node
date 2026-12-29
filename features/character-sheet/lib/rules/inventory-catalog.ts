@@ -75,6 +75,9 @@ export function toArmorOption(armor: Armor) {
   };
 }
 
+// Armas mágicas específicas não são equipamento inicial.
+const startingWeapons = weapons.filter(({ specific }) => !specific);
+
 export function getWeaponOptions(label: string): readonly Weapon[] {
   const normalized = label.toLocaleLowerCase("pt-BR");
   let proficiency: string | undefined;
@@ -88,12 +91,12 @@ export function getWeaponOptions(label: string): readonly Weapon[] {
     proficiency = "simple";
   }
   if (normalized.includes("marcial") && normalized.includes("exótica")) {
-    return weapons.filter((weapon) =>
+    return startingWeapons.filter((weapon) =>
       ["martial", "exotic"].includes(weapon.proficiency),
     );
   }
   if (normalized.includes("simples") && normalized.includes("marcial")) {
-    return weapons.filter((weapon) =>
+    return startingWeapons.filter((weapon) =>
       ["simple", "martial"].includes(weapon.proficiency),
     );
   }
@@ -107,7 +110,7 @@ export function getWeaponOptions(label: string): readonly Weapon[] {
     group = "ranged";
   }
 
-  return weapons.filter(
+  return startingWeapons.filter(
     (weapon) =>
       (!proficiency || weapon.proficiency === proficiency) &&
       (!group || weapon.group === group),
@@ -120,6 +123,7 @@ export function findCatalogItem(label: string): CatalogMatch | null {
     "rações de viagem": "travel-ration",
     "ração de viagem": "travel-ration",
     flechas: "arrows",
+    manoplas: "gauntlet",
     "instrumento musical exótico": "musical-instrument",
   };
   // "Pá (mesmas estatísticas de uma lança)" conta como a arma citada.

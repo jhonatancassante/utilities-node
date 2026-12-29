@@ -390,7 +390,7 @@ function LevelPowerFields({ progress, level }) {
               placeholder="Informe o nome da arma"
             />
           )}
-          {selectedPower?.effect?.attributeBonus && (
+          {typeof selectedPower?.effect?.attributeBonus === "number" && (
             <SelectField
               label="Atributo que receberá +1"
               compact

@@ -5,7 +5,6 @@ import type {
   RolledAttribute,
 } from "./creation-draft.ts";
 import type { EquipmentLoad } from "./equipment.ts";
-import type { ClassChoicesById } from "./progression.ts";
 import type {
   AttributeId,
   AttributeModifiers,
@@ -30,6 +29,7 @@ import {
   getBroadDevotionMana,
   getMinorDeityMana,
   getRequiredGrantedPowerCount,
+  hasTwoGrantedPowers,
   validateDevotionExtras,
 } from "./devotion.ts";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
@@ -718,9 +718,7 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
 
       const requiredGrantedPowers = getRequiredGrantedPowerCount({
         deity,
-        hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
-          devotionClassId as string,
-        ),
+        hasTwoPowers: hasTwoGrantedPowers([devotionClassId]),
         fundamentalist: draft.fundamentalist,
       });
       const selectedGrantedPowers = draft.deityPowers || [];
@@ -849,9 +847,7 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
 
       const keyAttribute = getSpellcastingKeyAttribute(
         { [draft.classId]: 1 },
-        // As escolhas daqui são só da classe da criação, sem a chave da classe:
-        // a função não acha o caminho mágico e cai em Carisma.
-        (draft.classChoices || {}) as unknown as ClassChoicesById,
+        { [draft.classId]: draft.classChoices },
       );
 
       const proficiencies = collectProficiencies({
@@ -922,13 +918,7 @@ export function validateCharacterCreation(draft: CreationDraftInput) {
           raceEffects.additionalMana +
           originDynamic.additionalMana +
           getBroadDevotionMana(getBroadDevotion(draft), 1) +
-          getMinorDeityMana(
-            deity,
-            1,
-            ["paladin", "cleric", "druid", "friar"].includes(
-              devotionClassId as string,
-            ),
-          ),
+          getMinorDeityMana(deity, 1, hasTwoGrantedPowers([devotionClassId])),
         otherDefense:
           raceEffects.defenseBonus +
           equipmentLoad.itemDefenseBonus +

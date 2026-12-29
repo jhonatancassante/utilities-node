@@ -194,6 +194,8 @@ describe("features/character-sheet/lib/rules/choices.ts", () => {
         isEligible(requirements, { deity, classFeatures: [feature] });
 
       expect(withFeature("linwu", "blessed")).toBe(true);
+      // Abençoado do Santo.
+      expect(withFeature("linwu", "saint-blessed")).toBe(true);
       expect(withFeature("linwu", "faithful-devotee")).toBe(true);
       expect(withFeature("linwu", "spellcasting")).toBe(false);
       expect(withFeature("khalmyr", "blessed")).toBe(false);

@@ -328,10 +328,12 @@ export function formatGeneralPowerRequirement(requirement: string): string {
     /^um dos seguintes requisitos: (.+)$/,
   );
   if (alternativeMatch) {
-    return alternativeMatch[1]!
-      .split(" ou ")
-      .map(formatGeneralPowerRequirement)
-      .join(" ou ");
+    // Sem repetir nomes: o Abençoado do Paladino e o do Santo são ids distintos.
+    return [
+      ...new Set(
+        alternativeMatch[1]!.split(" ou ").map(formatGeneralPowerRequirement),
+      ),
+    ].join(" ou ");
   }
 
   const distinctionMatch = requirement.match(/^distinção (.+)$/);

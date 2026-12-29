@@ -27,7 +27,10 @@ import {
   normalizeCraftSpecialization,
   toCraftList,
 } from "@/features/character-sheet/lib/rules/craft.ts";
-import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.ts";
+import {
+  getRequiredGrantedPowerCount,
+  hasTwoGrantedPowers,
+} from "@/features/character-sheet/lib/rules/devotion.ts";
 import { classPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
 import { getClassLevelFeatures } from "@/features/character-sheet/lib/rules/data/class-progressions.ts";
 import { getDevotionClassId } from "@/features/character-sheet/lib/rules/data/class-variants.ts";
@@ -199,9 +202,9 @@ export function buildCreationView({
   );
   const deityPowerCount = getRequiredGrantedPowerCount({
     deity: selectedDeity,
-    hasTwoPowers: ["paladin", "cleric", "druid", "friar"].includes(
-      getDevotionClassId(draft.classId, classes)!,
-    ),
+    hasTwoPowers: hasTwoGrantedPowers([
+      getDevotionClassId(draft.classId, classes),
+    ]),
     fundamentalist: draft.fundamentalist,
   });
   const deityPowers = selectedDeity

@@ -211,6 +211,16 @@ export function validateDevotionExtras({
   return errors;
 }
 
+// Classes que recebem dois poderes concedidos. Espera os ids de
+// `getDevotionClassId`: o Santo entra como Paladino.
+export function hasTwoGrantedPowers(
+  devotionClassIds: readonly (string | null)[],
+) {
+  return devotionClassIds.some((classId) =>
+    ["paladin", "cleric", "druid", "friar"].includes(classId!),
+  );
+}
+
 /**
  * Deuses menores (Deuses de Arton, p. 231) oferecem um único poder concedido.
  * Quem pertence a uma classe que normalmente teria dois recebe, no lugar do

@@ -38,7 +38,10 @@ export function createInventoryEntry({
 }: InventoryEntryInput): EquipmentEntry {
   const weaponOptions = getWeaponOptions(label);
   const selectedWeapon =
-    weaponOptions.find(({ id }) => id === weaponId) || weaponOptions[0];
+    weaponOptions.find(({ id }) => id === weaponId) ||
+    // Fichas salvas podem ter uma arma mágica, que já foi oferecida aqui.
+    weapons.find(({ id, specific }) => specific && id === weaponId) ||
+    weaponOptions[0];
   if (weaponOptions.length > 0 && selectedWeapon) {
     return {
       type: "weapon",
@@ -105,7 +108,7 @@ export function getOriginStartingItems(
       const selection = choices[index]?.selection || entry.chooseOne[0];
       return [
         createInventoryEntry({
-          label: selection as string,
+          label: selection!,
           originId,
           entryIndex: index,
           weaponId: choices[index]?.weaponId,

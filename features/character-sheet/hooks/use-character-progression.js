@@ -19,7 +19,10 @@ import {
   getEffectiveDistinctionIds,
   setLevelDistinction,
 } from "@/features/character-sheet/lib/rules/distinctions.ts";
-import { getRequiredGrantedPowerCount } from "@/features/character-sheet/lib/rules/devotion.ts";
+import {
+  getRequiredGrantedPowerCount,
+  hasTwoGrantedPowers,
+} from "@/features/character-sheet/lib/rules/devotion.ts";
 import {
   getClassLevels,
   getSelectedKnownSpellIds,
@@ -641,12 +644,7 @@ function useCharacterProgression({
   const incompatibleDeityClasses = deityEligibility.restrictiveClassIds || [];
   const additionalDeityPowerRequired =
     Boolean(deity) &&
-    Boolean(
-      devotionLevels.paladin ||
-      devotionLevels.cleric ||
-      devotionLevels.friar ||
-      devotionLevels.druid,
-    ) &&
+    hasTwoGrantedPowers(Object.keys(devotionLevels)) &&
     deityPowers.length < (fundamentalist ? 3 : 2) &&
     !deities[deity]?.minor &&
     ["paladin", "cleric", "friar", "druid"].some(
@@ -656,12 +654,7 @@ function useCharacterProgression({
   const deityPowerCount = deity
     ? getRequiredGrantedPowerCount({
         deity: selectedDeity,
-        hasTwoPowers: Boolean(
-          devotionLevels.paladin ||
-          devotionLevels.cleric ||
-          devotionLevels.friar ||
-          devotionLevels.druid,
-        ),
+        hasTwoPowers: hasTwoGrantedPowers(Object.keys(devotionLevels)),
         fundamentalist,
       })
     : 0;

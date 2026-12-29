@@ -85,7 +85,7 @@ export const heroesOrigins: readonly SpecialOrigin[] = Object.freeze([
   origin("cao-de-briga", "Cão de Briga", 48, {
     benefit:
       "Na primeira vez a cada cena em que você faz a ação agredir, pode fazer um ataque extra.",
-    items: [{ chooseOne: [item("Manoplas"), item("Uma arma marcial")] }],
+    items: [{ chooseOne: ["Manoplas", "Uma arma marcial"] }],
   }),
   origin("carcereiro", "Carcereiro", 48, {
     effects: {
@@ -149,7 +149,7 @@ export const heroesOrigins: readonly SpecialOrigin[] = Object.freeze([
     skills: ["animalHandling", "piloting"],
     benefit:
       "Quando está conduzindo um veículo, você e o veículo recebem +2 na Defesa e em testes de resistência.",
-    items: [{ chooseOne: [item("Cavalo"), item("Trobo")] }, item("Carroça")],
+    items: [{ chooseOne: ["Cavalo", "Trobo"] }, item("Carroça")],
   }),
   origin("construtor", "Construtor", 49, {
     skills: ["fortitude", "craft"],
@@ -159,9 +159,9 @@ export const heroesOrigins: readonly SpecialOrigin[] = Object.freeze([
     items: [
       {
         chooseOne: [
-          item("Instrumentos de pedreiro"),
-          item("Ferramenta pesada (estatísticas de uma maça)"),
-          item("Ferramenta pesada (estatísticas de uma lança)"),
+          "Instrumentos de pedreiro",
+          "Ferramenta pesada (estatísticas de uma maça)",
+          "Ferramenta pesada (estatísticas de uma lança)",
         ],
       },
     ],

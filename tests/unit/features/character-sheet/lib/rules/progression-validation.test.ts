@@ -1360,6 +1360,40 @@ describe("features/character-sheet/lib/rules/progression-validation.ts", () => {
       expect(result.errors).toEqual([error]);
     });
 
+    test("Explorador aceita Área de Tormenta no 11º nível de Caçador", () => {
+      const explorerByLevel: Record<number, FeatureChoices["explorer"]> = {
+        3: { mode: "new", terrainId: "forest" },
+        7: { mode: "improve", terrainId: "forest" },
+        11: { mode: "new", terrainId: "tormenta" },
+      };
+      const levels = [
+        "stealth",
+        "perception",
+        "athletics",
+        "survival",
+        "acrobatics",
+        "intimidation",
+        "initiative",
+        "reflexes",
+        "fortitude",
+        "will",
+      ].map((skillId, index): ProgressionLevel => ({
+        classId: "hunter",
+        power: {
+          type: "general",
+          id: "treinamento-em-pericia",
+          options: { skillId },
+        },
+        featureChoices: { explorer: explorerByLevel[index + 2] },
+      }));
+      const result = validateCharacterProgression({
+        levels: [{ classId: "hunter" }, ...levels],
+      });
+
+      expect(result.errors).toEqual([]);
+      expect(result.explorerTerrainBonuses).toHaveProperty("tormenta");
+    });
+
     test("Recusa poder no primeiro nível de uma classe", () => {
       const result = validateCharacterProgression({
         levels: [
@@ -1485,6 +1519,26 @@ describe("features/character-sheet/lib/rules/progression-validation.ts", () => {
       ).toMatch(message);
     });
 
+    test("Santo tem dois poderes concedidos, como o Paladino", () => {
+      const run = (classId: string, deity: string, count: number) =>
+        progress({
+          classId,
+          deity,
+          deityPowers: deities[deity]!.grantedPowers.slice(0, count),
+        });
+
+      for (const classId of ["paladin", "saint"]) {
+        expect(run(classId, "tannaToh", 2).errors).toEqual([]);
+        expect(run(classId, "tannaToh", 1).errors).toEqual([
+          "Escolha exatamente 2 poder(es) concedido(s) pela divindade.",
+        ]);
+        // Com deus menor, 1 PM no lugar do segundo poder.
+        expect(run(classId, "tibar", 1).stats!.maximumMana).toBe(
+          run(classId, "tannaToh", 2).stats!.maximumMana + 1,
+        );
+      }
+    });
+
     test("Dádivas só valem para deus menor e somam ao personagem", () => {
       const run = (divineStatus: number, withGifts = true) =>
         validateCharacterProgression({
@@ -1532,6 +1586,13 @@ describe("features/character-sheet/lib/rules/progression-validation.ts", () => {
       expect(run(1).valid).toBe(false);
       expect(run(2).errors).toEqual([]);
       expect(run(2).effectiveAttributes.wisdom).toBe(2);
+    });
+
+    test("Status divino vai até 5", () => {
+      const message = "O status divino deve ficar entre 1 e 5.";
+
+      expect(progress({ divineStatus: 5 }).errors).toEqual([]);
+      expect(progress({ divineStatus: 6 }).errors).toEqual([message]);
     });
 
     test("Deus menor não pode ser devoto de outra divindade", () => {
@@ -1691,6 +1752,27 @@ describe("features/character-sheet/lib/rules/progression-validation.ts", () => {
       expect(run("ex-familiar", "rat").skillScores!.fortitude).toBe(
         owl.skillScores!.fortitude! + 3,
       );
+    });
+
+    test("Apoteose Celestial dá +1 em Sabedoria e tira 1 de Constituição", () => {
+      const run = (powerId: string) => {
+        const levels = Array.from({ length: 18 }, () => ({
+          classId: "arcanist",
+          power: undefined as { type: "class"; id: string } | undefined,
+        }));
+        levels[5]!.power = { type: "class", id: "improved-heritage" };
+        levels[16]!.power = { type: "class", id: "superior-heritage" };
+        levels[17]!.power = { type: "class", id: powerId };
+        return runBlessed(levels);
+      };
+      const before = run("front-line-arcanist");
+      const after = run("celestial-apotheosis");
+
+      expect(after.effectiveAttributes.wisdom).toBe(
+        before.effectiveAttributes.wisdom! + 1,
+      );
+      expect(after.effectiveAttributes.constitution).toBe(-1);
+      expect(after.errors.join()).not.toContain("Aumento de Atributo");
     });
 
     test("Com PV por nível da origem", () => {

@@ -88,6 +88,24 @@ describe("features/character-sheet/lib/rules/divine-gifts.ts", () => {
       ).toBeNull();
     });
 
+    test("Ampliar Conhecimento com uma a três perícias não treinadas", () => {
+      const giftId = "dadiva-ampliar-conhecimento";
+      const run = (...skillIds: string[]) =>
+        validate(
+          giftId,
+          { skillIds },
+          { status: 1, trainedSkills: ["religion"] },
+        );
+      const message = "Escolha de uma a três perícias ainda não treinadas.";
+
+      expect(run("stealth")).toBeNull();
+      expect(run("stealth", "war", "medicine")).toBeNull();
+      expect(run()).toBe(message);
+      expect(run("stealth", "war", "medicine", "nobility")).toBe(message);
+      expect(run("stealth", "stealth")).toBe(message);
+      expect(run("religion")).toBe(message);
+    });
+
     test("Milagre com magia divina dentro e fora do círculo alcançado", () => {
       const giftId = "dadiva-milagre";
       const firstMiracle = { status: 3 };

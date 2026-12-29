@@ -245,6 +245,18 @@ describe("features/character-sheet/lib/sheet-view.ts", () => {
 
       expect(() => buildSheetView(character)).not.toThrow();
     });
+
+    test("Com magia concedida pela raça, mostra a magia", () => {
+      const character = makeSheetCharacter({
+        raceId: "dahllan",
+        flexibleAttributes: [],
+      });
+      character.validation.attributes = null;
+
+      expect(
+        buildSheetView(character).spells.map(({ label }) => label),
+      ).toContain("Magias concedidas (Dahllan)");
+    });
   });
 
   describe(".buildPowerGroups()", () => {
