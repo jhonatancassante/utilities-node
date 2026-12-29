@@ -3,12 +3,9 @@ import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceLi
 import { getEnchantableKind } from "@/features/character-sheet/lib/rules/enchantments.js";
 import { getCompatibleMaterials } from "@/features/character-sheet/lib/rules/equipment.js";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.js";
+import { describeArmor } from "@/features/character-sheet/lib/rules/inventory-catalog.js";
 
 import { InventoryGrid } from "@/features/character-sheet/components/InventorySection";
-
-function describe(armor) {
-  return `${armor.name} — Defesa +${armor.defenseBonus}, penalidade ${armor.armorPenalty}`;
-}
 
 function toMaterialOptions(piece) {
   if (!piece || piece.specific) {
@@ -29,7 +26,7 @@ function toMaterialOptions(piece) {
 function toGearOptions(list) {
   return list.map((armor) => ({
     id: armor.id,
-    name: describe(armor),
+    name: `${armor.name} — ${describeArmor(armor)}`,
     source: armor.source,
   }));
 }
