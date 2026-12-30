@@ -1,4 +1,3 @@
-import { magicPowers } from "@/features/character-sheet/lib/rules/data/magic-powers.ts";
 import {
   spellManaCosts,
   spellcastingRules,
@@ -275,15 +274,6 @@ export function validateSpellEnhancements({
   }
 
   return { valid: errors.length === 0, errors };
-}
-
-export function getMagicPowerRules(powerId: string) {
-  const rules = magicPowers[powerId];
-
-  if (!rules) {
-    throw new Error(`Poder de magia não encontrado: ${powerId}.`);
-  }
-  return rules;
 }
 
 type SpellCastingInput = {

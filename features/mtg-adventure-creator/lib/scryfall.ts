@@ -1,3 +1,5 @@
+import { ServiceError } from "@/infra/errors.ts";
+
 const SCRYFALL_API_URL = "https://api.scryfall.com";
 // Uma lista curta e fixa, para conferir se o serviço responde.
 export const SCRYFALL_CHECK_URL = SCRYFALL_API_URL + "/catalog/supertypes";
@@ -100,7 +102,10 @@ export function normalizeScryfallCard(
   const expandedImage = imageUris?.grid || imageUris?.thumb;
 
   if (!thumbnailImage || !expandedImage) {
-    throw new Error("A Scryfall não retornou uma imagem para esta carta.");
+    throw new ServiceError({
+      message: "A Scryfall não retornou uma imagem para esta carta.",
+      action: "Tente novamente em instantes.",
+    });
   }
 
   const flavorText = card.card_faces
@@ -130,23 +135,31 @@ async function waitForNextRequest() {
   );
 }
 
-async function requestRandomCard(query: string): Promise<ScryfallCard> {
+// `null` quando nenhuma carta combina com a pesquisa.
+async function requestRandomCard(query: string): Promise<ScryfallCard | null> {
   const url = SCRYFALL_API_URL + "/cards/random?q=" + encodeURIComponent(query);
-  const response = await fetch(url, {
-    headers: SCRYFALL_HEADERS,
-    cache: "no-store",
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_IN_MILLISECONDS),
-  });
 
-  if (!response.ok) {
-    const error: Error & { status?: number } = new Error(
-      "A Scryfall não encontrou uma carta para esta seleção.",
-    );
-    error.status = response.status;
-    throw error;
+  try {
+    const response = await fetch(url, {
+      headers: SCRYFALL_HEADERS,
+      cache: "no-store",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_IN_MILLISECONDS),
+    });
+
+    if (response.status === 404) {
+      return null;
+    }
+    if (!response.ok) {
+      throw new Error(`A Scryfall respondeu com o status ${response.status}.`);
+    }
+    return await response.json();
+  } catch (error) {
+    throw new ServiceError({
+      cause: error,
+      message: "Não foi possível consultar a Scryfall.",
+      action: "Tente novamente em instantes.",
+    });
   }
-
-  return response.json();
 }
 
 async function getRandomCardForSlot(
@@ -155,18 +168,21 @@ async function getRandomCardForSlot(
 ) {
   const portugueseQuery = buildScryfallQuery(slot, "pt", excludedOracleIds);
 
-  try {
-    const card = await requestRandomCard(portugueseQuery);
-    return normalizeScryfallCard(card, slot);
-  } catch (error) {
-    if ((error as { status?: number }).status !== 404) {
-      throw error;
-    }
+  let card = await requestRandomCard(portugueseQuery);
+
+  if (!card) {
+    await waitForNextRequest();
+    card = await requestRandomCard(
+      buildScryfallQuery(slot, "en", excludedOracleIds),
+    );
+  }
+  if (!card) {
+    throw new ServiceError({
+      message: "A Scryfall não encontrou uma carta para esta seleção.",
+      action: "Tente novamente em instantes.",
+    });
   }
 
-  await waitForNextRequest();
-  const englishQuery = buildScryfallQuery(slot, "en", excludedOracleIds);
-  const card = await requestRandomCard(englishQuery);
   return normalizeScryfallCard(card, slot);
 }
 

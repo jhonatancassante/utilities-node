@@ -3,18 +3,15 @@ import {
   type RequirementCharacter,
   canChooseDeity,
   evaluateRequirements,
-  getAvailableOptions,
   getRaceBonusSkillCount,
   hasMutuallyExclusiveSelections,
   raceAllowsOrigin,
   raceHasCreationChoices,
-  resolveChoice,
   resolveClassSkillSelection,
   resolveHumanVersatility,
   resolveLefouDeformity,
   resolveOriginBenefits,
   resolveRaceChoices,
-  resolveSpellSelection,
 } from "@/features/character-sheet/lib/rules/choices.ts";
 import { distinctionPowers } from "@/features/character-sheet/lib/rules/data/books/deuses-de-arton/distinctions/index.ts";
 import { generalPowers } from "@/features/character-sheet/lib/rules/data/general-powers.ts";
@@ -372,42 +369,6 @@ describe("features/character-sheet/lib/rules/choices.ts", () => {
     );
   });
 
-  describe(".getAvailableOptions()", () => {
-    test("Com opções já escolhidas e sem o requisito", () => {
-      const options = [
-        { id: "encouracado", requirements: { proficiency: "heavy-armor" } },
-        { id: "inexpugnavel", requirements: { power: "encouracado" } },
-        { id: "free", requirements: {} },
-        { id: "repeatable", requirements: {}, repeatable: true },
-      ];
-
-      expect(
-        getAvailableOptions(options, {
-          level: 1,
-          proficiencies: ["heavy-armor"],
-          powers: [],
-          selections: ["free", "repeatable"],
-        }).map(({ id }) => id),
-      ).toEqual(["encouracado", "repeatable"]);
-    });
-
-    test("Com poder que exclui a outra opção", () => {
-      const options = [
-        grantedPowers["dom-da-imortalidade"]!,
-        grantedPowers["dom-da-ressurreicao"]!,
-      ];
-      const character = { deity: "thyatis", classIds: ["paladin", "cleric"] };
-
-      expect(getAvailableOptions(options, character)).toEqual(options);
-      expect(
-        getAvailableOptions(options, {
-          ...character,
-          grantedPowers: ["dom-da-imortalidade"],
-        }),
-      ).toEqual([]);
-    });
-  });
-
   describe(".hasMutuallyExclusiveSelections()", () => {
     test("Com par exclusivo e com par compatível", () => {
       const options = [
@@ -428,56 +389,6 @@ describe("features/character-sheet/lib/rules/choices.ts", () => {
           options,
         ),
       ).toBe(false);
-    });
-  });
-
-  describe(".resolveChoice()", () => {
-    test("Com dois poderes mutuamente exclusivos", () => {
-      const result = resolveChoice({
-        options: [
-          grantedPowers["dom-da-imortalidade"]!,
-          grantedPowers["dom-da-ressurreicao"]!,
-        ],
-        selectedIds: ["dom-da-imortalidade", "dom-da-ressurreicao"],
-        character: { deity: "thyatis", classIds: ["paladin", "cleric"] },
-        minimum: 2,
-        maximum: 2,
-      });
-
-      expect(result).toEqual({
-        valid: false,
-        errors: ["Não é possível escolher poderes mutuamente exclusivos."],
-        selected: [],
-      });
-    });
-
-    test("Com quantidade, repetição e opção inexistente", () => {
-      const resolve = (selectedIds: string[]) =>
-        resolveChoice({
-          options: [{ id: "one" }, { id: "two" }],
-          selectedIds,
-          character: {},
-          minimum: 1,
-          maximum: 2,
-        });
-
-      expect(resolve(["one", "two"])).toEqual({
-        valid: true,
-        errors: [],
-        selected: ["one", "two"],
-      });
-      expect(resolve([]).errors).toEqual(["Escolha entre 1 e 2 opção(ões)."]);
-      expect(resolve(["one", "one"]).errors).toEqual([
-        "Não é permitido selecionar a mesma opção mais de uma vez.",
-      ]);
-      expect(resolve(["three"]).errors).toEqual([
-        "Uma ou mais opções não atendem aos requisitos.",
-      ]);
-      // @ts-expect-error: valor inválido de propósito.
-      expect(resolve(null)).toEqual({
-        valid: false,
-        errors: ["Selecione opções válidas."],
-      });
     });
   });
 
@@ -1230,55 +1141,6 @@ describe("features/character-sheet/lib/rules/choices.ts", () => {
       expect(canFollow("thwor", { raceId: "human", openDevotions: true })).toBe(
         false,
       );
-    });
-  });
-
-  describe(".resolveSpellSelection()", () => {
-    test("Com magias distintas do tipo e círculo permitidos", () => {
-      expect(
-        resolveSpellSelection({
-          selectedSpellIds: ["luz", "enfeiticar"],
-          type: "arcane",
-          maximumCircle: 1,
-          minimum: 2,
-          maximum: 2,
-        }).valid,
-      ).toBe(true);
-    });
-
-    test("Com magia acima do círculo permitido", () => {
-      expect(
-        resolveSpellSelection({
-          selectedSpellIds: ["desejo"],
-          type: "arcane",
-          maximumCircle: 1,
-        }).errors,
-      ).toEqual([
-        "Uma ou mais magias não estão disponíveis para esta classe ou círculo.",
-      ]);
-    });
-
-    test("Com magia repetida", () => {
-      expect(
-        resolveSpellSelection({
-          selectedSpellIds: ["luz", "luz"],
-          type: "arcane",
-          maximumCircle: 1,
-        }).errors,
-      ).toEqual(["Não escolha a mesma magia mais de uma vez."]);
-    });
-
-    test("Com magia de escola não permitida", () => {
-      const resolve = (schools: string[]) =>
-        resolveSpellSelection({
-          selectedSpellIds: ["enfeiticar"],
-          type: "arcane",
-          maximumCircle: 1,
-          schools,
-        }).valid;
-
-      expect(resolve(["enchantment"])).toBe(true);
-      expect(resolve(["evocation"])).toBe(false);
     });
   });
 });

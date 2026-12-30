@@ -776,12 +776,12 @@ export const circle2Spells: SpellCircle = {
         {
           cost: "+3 PM",
           description:
-            "Muda o alcance para toque, o alvo para uma criatura e adiciona resistência Vontade anula.",
+            "Muda o alcance para toque, o alvo para uma criatura e adiciona resistência Vontade evita.",
         },
         {
           cost: "+3 PM",
           description:
-            "Muda o alcance para médio, o alvo para uma criatura e a resistência para Vontade anula (alcance curto). Em vez do efeito normal, transforma o alvo em uma criatura ou objeto inofensivo. Ele não pode atacar, falar ou lançar magias, seu deslocamento passa a 3 m e sua Defesa a 10; as demais características não mudam. No início de cada turno, pode fazer um teste de Vontade para voltar à forma normal. Requer 3º círculo.",
+            "Muda o alcance para médio, o alvo para uma criatura e a resistência para Vontade evita. Em vez do efeito normal, transforma o alvo em uma criatura ou objeto inofensivo. Ele não pode atacar, falar ou lançar magias, seu deslocamento passa a 3 m e sua Defesa a 10; as demais características não mudam. No início de cada turno, pode fazer um teste de Vontade para voltar à forma normal. Requer 3º círculo.",
         },
         {
           cost: "+5 PM",
@@ -990,17 +990,17 @@ export const circle2Spells: SpellCircle = {
         {
           cost: "+3 PM",
           description:
-            "Em vez do normal, o alvo recebe +4 nos três atributos mentais. Requer 3º círculo.",
+            "Em vez do normal, o alvo recebe +2 nos três atributos mentais. Requer 3º círculo.",
         },
         {
           cost: "+7 PM",
           description:
-            "Em vez do normal, o alvo recebe +8 no atributo escolhido. Requer 4º círculo.",
+            "Em vez do normal, o alvo recebe +4 no atributo escolhido. Requer 4º círculo.",
         },
         {
           cost: "+12 PM",
           description:
-            "Em vez do normal, o alvo recebe +8 nos três atributos mentais. Requer 5º círculo.",
+            "Em vez do normal, o alvo recebe +4 nos três atributos mentais. Requer 5º círculo.",
         },
       ],
     },
@@ -1126,9 +1126,9 @@ export const circle2Spells: SpellCircle = {
       duration: "sustentada",
       resistance: null,
       specialCosts:
-        "Incensos ou outras oferendas no valor de T$ 25 por PM gasto.",
+        "Incensos ou outras oferendas no valor de T$ 20 por PM gasto.",
       description:
-        "Você pronuncia uma oração que fortalece seus aliados e enfraquece seus inimigos. Você e os aliados no alcance recebem +2 em testes de perícia e rolagens de dano; os inimigos no alcance sofrem –2 em testes de perícia e rolagens de dano. O efeito é cumulativo com outras magias. A conjuração exige incensos ou outras oferendas cujo valor total seja T$ 25 por PM gasto.",
+        "Você pronuncia uma oração que fortalece seus aliados e enfraquece seus inimigos. Você e os aliados no alcance recebem +2 em testes de perícia e rolagens de dano; os inimigos no alcance sofrem –2 em testes de perícia e rolagens de dano. O efeito é cumulativo com outras magias. A conjuração exige incensos ou outras oferendas cujo valor total seja T$ 20 por PM gasto.",
       enhancements: [
         {
           cost: "+2 PM",

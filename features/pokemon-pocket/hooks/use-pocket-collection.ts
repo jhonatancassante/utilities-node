@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import {
   fetchSetCards,
@@ -43,21 +49,24 @@ function usePocketCollection() {
     try {
       const result = await fetchSetCards(setId);
 
-      setCardsBySet((current) => ({ ...current, [setId]: result.cards }));
-      setSets((current) =>
-        current?.map((set) =>
-          set.id === setId
-            ? {
-                ...set,
-                ...result.set,
-                collected_count: result.cards.filter((card) => card.collected)
-                  .length,
-              }
-            : set,
-        ),
-      );
+      // São centenas de cartas por coleção: assim, montá-las não trava a tela.
+      startTransition(() => {
+        setCardsBySet((current) => ({ ...current, [setId]: result.cards }));
+        setSets((current) =>
+          current?.map((set) =>
+            set.id === setId
+              ? {
+                  ...set,
+                  ...result.set,
+                  collected_count: result.cards.filter((card) => card.collected)
+                    .length,
+                }
+              : set,
+          ),
+        );
 
-      setSetStatus((current) => ({ ...current, [setId]: "done" }));
+        setSetStatus((current) => ({ ...current, [setId]: "done" }));
+      });
     } catch (requestError) {
       requestedRef.current.delete(setId);
       setSetStatus((current) => ({ ...current, [setId]: "error" }));

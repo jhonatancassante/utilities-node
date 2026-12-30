@@ -22,10 +22,10 @@ export const { GET, POST, PUT, PATCH, DELETE, OPTIONS } =
         controller.limitRequests("login-email", {
           limit: 10,
           windowInSeconds: 15 * 60,
-          by: (request) =>
-            String(request.body?.email ?? "")
-              .trim()
-              .toLowerCase(),
+          by: ({ body }) =>
+            typeof body?.email === "string"
+              ? body.email.trim().toLowerCase()
+              : "",
         }),
         postHandler,
       ],

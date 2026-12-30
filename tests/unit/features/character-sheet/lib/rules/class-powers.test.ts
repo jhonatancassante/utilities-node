@@ -1,10 +1,8 @@
 import {
   evaluateClassPowerRequirements,
-  getArcanistFamiliarOption,
   getAvailableClassPowers,
   getClassPowerById,
   getDruidWildShapeForm,
-  validateClassPowerSelection,
   type ClassPowerCharacter,
 } from "@/features/character-sheet/lib/rules/class-powers.ts";
 import { toCraftSkillIds } from "@/features/character-sheet/lib/rules/craft.ts";
@@ -249,74 +247,6 @@ describe("features/character-sheet/lib/rules/class-powers.ts", () => {
     test("Com poder inexistente", () => {
       expect(() => getClassPowerById("bard", "nada")).toThrow(
         "Poder nada não encontrado para a classe bard.",
-      );
-    });
-  });
-
-  describe(".validateClassPowerSelection()", () => {
-    test("Com nível insuficiente na classe do poder", () => {
-      expect(
-        validateClassPowerSelection({
-          classId: "bard",
-          powerIds: ["star-power"],
-          character: {
-            classLevels: { warrior: 8, bard: 5 },
-            classLevel: 8,
-          },
-        }).valid,
-      ).toBe(false);
-    });
-
-    test("Com pré-requisitos atendidos", () => {
-      expect(
-        validateClassPowerSelection({
-          classId: "bard",
-          powerIds: ["star-power"],
-          character: { classLevel: 6 },
-        }).valid,
-      ).toBe(true);
-    });
-
-    test("Com nível de classe insuficiente", () => {
-      expect(
-        validateClassPowerSelection({
-          classId: "bard",
-          powerIds: ["star-power"],
-          character: { classLevel: 5 },
-        }),
-      ).toEqual({
-        valid: false,
-        errors: [expect.stringContaining("não foram atendidos")],
-        selected: [],
-      });
-    });
-
-    test("Com poder repetível escolhido duas vezes", () => {
-      expect(
-        validateClassPowerSelection({
-          classId: "arcanist",
-          powerIds: ["magical-knowledge", "magical-knowledge"],
-          character: { classLevel: 3 },
-        }).valid,
-      ).toBe(true);
-    });
-
-    test("Com poder não repetível escolhido duas vezes", () => {
-      const { valid, errors } = validateClassPowerSelection({
-        classId: "bard",
-        powerIds: ["star-power", "star-power"],
-        character: { classLevel: 6 },
-      });
-      expect(valid).toBe(false);
-      expect(errors[0]).toContain("não pode ser escolhido mais de uma vez");
-    });
-  });
-
-  describe(".getArcanistFamiliarOption()", () => {
-    test("Com familiar inválido", () => {
-      expect(getArcanistFamiliarOption("butterfly")).toBeDefined();
-      expect(() => getArcanistFamiliarOption("nada")).toThrow(
-        "Opção de familiar inválida: nada.",
       );
     });
   });

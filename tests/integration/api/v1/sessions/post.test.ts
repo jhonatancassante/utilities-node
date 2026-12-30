@@ -246,6 +246,23 @@ describe("POST /api/v1/sessions", () => {
       });
     });
 
+    test("Com o email sem ser um texto", async () => {
+      const response = await fetch(`${orchestrator.API_URL}/sessions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: { toString: "x" }, password: "x" }),
+      });
+      expect(response.status).toBe(400);
+
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "E-mail e senha são obrigatórios para fazer login.",
+        action:
+          "Verifique se você enviou os campos corretamente e tente novamente.",
+        status_code: 400,
+      });
+    });
+
     test("Com muitas tentativas para o mesmo email", async () => {
       const createdUser = await orchestrator.createUser();
       const tryToLogin = (email: string) =>

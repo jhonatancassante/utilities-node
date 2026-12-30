@@ -1,9 +1,5 @@
 import {
-  arcanistFamiliarOptions,
-  barbarianTotems,
-  druidAnimalCompanionTypes,
   druidWildShapeForms,
-  hunterTrapRules,
   classPowers,
   getClassPowers,
   type ClassPower,
@@ -231,79 +227,7 @@ export function getClassPowerById(classId: string, powerId: string) {
   return power;
 }
 
-type ClassPowerSelectionInput = {
-  classId: string;
-  powerIds?: string[];
-  character?: ClassPowerCharacter;
-};
-
-export function validateClassPowerSelection({
-  classId,
-  powerIds = [],
-  character = {},
-}: ClassPowerSelectionInput) {
-  const errors: string[] = [];
-  const powers = powerIds.map((powerId) => getClassPowerById(classId, powerId));
-
-  for (const [index, power] of powers.entries()) {
-    if (!power.repeatable && powerIds.indexOf(power.id) !== index) {
-      errors.push(
-        `O poder ${power.name} não pode ser escolhido mais de uma vez.`,
-      );
-    }
-
-    const available = getAvailableClassPowers(classId, {
-      ...character,
-      classPowerIds: [
-        ...(character.classPowerIds || []),
-        ...powerIds.slice(0, index),
-      ],
-    });
-
-    if (!available.some((option) => option.id === power.id)) {
-      errors.push(`Os pré-requisitos de ${power.name} não foram atendidos.`);
-    }
-  }
-
-  return {
-    valid: errors.length === 0,
-    errors,
-    selected: errors.length === 0 ? powerIds : [],
-  };
-}
-
 export { getClassPowers } from "@/features/character-sheet/lib/rules/data/class-powers/index.ts";
-
-export function getArcanistFamiliarOption(optionId: string) {
-  const option = arcanistFamiliarOptions[optionId];
-
-  if (!option) {
-    throw new Error(`Opção de familiar inválida: ${optionId}.`);
-  }
-  return option;
-}
-
-export function getBarbarianTotem(totemId: string) {
-  const totem = barbarianTotems[totemId];
-
-  if (!totem) {
-    throw new Error(`Totem bárbaro inválido: ${totemId}.`);
-  }
-  return totem;
-}
-
-export function getDruidAnimalCompanionType(typeId: string) {
-  const type = druidAnimalCompanionTypes[typeId];
-
-  if (!type) {
-    throw new Error(`Tipo de companheiro animal inválido: ${typeId}.`);
-  }
-  return type;
-}
-
-export function getHunterTrapRules() {
-  return hunterTrapRules;
-}
 
 type DruidWildShapeFormInput = {
   formId: string;

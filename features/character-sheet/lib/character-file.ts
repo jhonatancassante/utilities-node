@@ -248,6 +248,114 @@ function sameShape(reference: unknown, value: unknown) {
   return typeof reference === typeof value;
 }
 
+type Check = (value: unknown) => boolean;
+
+const isText: Check = (value) => typeof value === "string";
+const isNumber: Check = (value) => typeof value === "number";
+const anyOf =
+  (...checks: Check[]): Check =>
+  (value) =>
+    checks.some((check) => check(value));
+const listOf =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.every(check);
+// Campos ainda vazios chegam como `null`. Os desconhecidos passam: nenhuma regra
+// os lê.
+const fields =
+  (checks: Record<string, Check>): Check =>
+  (value) =>
+    isPlainObject(value) &&
+    Object.entries(value).every(
+      ([key, entry]) =>
+        entry === null || !hasKey(checks, key) || checks[key]!(entry),
+    );
+const recordOf =
+  (check: Check): Check =>
+  (value) =>
+    isPlainObject(value) &&
+    Object.values(value).every((entry) => entry === null || check(entry));
+
+const isTexts = listOf(isText);
+const isTextOrNumber = anyOf(isText, isNumber);
+const isTextOrTexts = anyOf(isText, isTexts);
+
+const isCompanion = fields({
+  type: isText,
+  size: isText,
+  weaponType: isText,
+  skills: isTexts,
+  energy: isText,
+  tricks: listOf(fields({ id: isText, option: isText })),
+});
+const isFeatureChoices = fields({
+  specialistSkillIds: isTexts,
+  prototype: fields({
+    type: isText,
+    description: isText,
+    items: listOf(fields({ name: isText, price: isTextOrNumber })),
+  }),
+  explorer: fields({ mode: isText, terrainId: isText }),
+  knightPath: isText,
+  paladinBlessing: isText,
+  companion: isCompanion,
+  secondCompanion: isCompanion,
+  training: isText,
+  trainerTricks: listOf(
+    fields({ companion: isTextOrNumber, id: isText, option: isText }),
+  ),
+});
+const isClassChoices = fields({
+  magicPath: isText,
+  path: isText,
+  bloodlineId: isText,
+  bloodlineChoices: fields({
+    damageType: isText,
+    deityId: isText,
+    spellId: isText,
+    powerId: isText,
+    spellIds: isTexts,
+    superiorSpellIds: recordOf(isText),
+  }),
+});
+const isPartnerOptions = fields({
+  choice: isText,
+  partnerId: isText,
+  level: isText,
+  skills: isTexts,
+});
+
+// Formato das escolhas dentro de cada campo do rascunho. Um arquivo editado à mão
+// com, por exemplo, um texto no lugar de uma lista faria a tela parar.
+const DRAFT_CHECKS: Partial<Record<keyof CharacterDraft, Check>> = {
+  attributeRolls: recordOf(isNumber),
+  baseAttributes: recordOf(isNumber),
+  rolledAttributeAssignments: recordOf(isText),
+  rolledAttributeResults: listOf(
+    fields({
+      id: isText,
+      dice: listOf(isNumber),
+      roll: isNumber,
+      modifier: isNumber,
+      rerolls: isNumber,
+    }),
+  ),
+  flexibleAttributes: isTexts,
+  raceSelections: fields({
+    heritageOptions: fields({ skills: isTexts, weaponIds: isTexts }),
+    posthumousMemory: recordOf(isText),
+    powerOptions: recordOf(recordOf(isTextOrTexts)),
+  }),
+  classChoices: isClassChoices,
+  classFeatureChoices: isFeatureChoices,
+  classSkillGroupSelections: recordOf(isText),
+  selectedSchoolsByClass: recordOf(isTexts),
+  partners: listOf(isPartnerOptions),
+  originPartners: recordOf(isPartnerOptions),
+  grantedPartners: recordOf(isPartnerOptions),
+  skillSpecializations: recordOf(isTextOrTexts),
+};
+
 // Ids de regras citados na ficha, por tipo, usados para listar as origens.
 function collectReferencedIds(snapshot: RulesContent) {
   const { draft, progression } = snapshot;
@@ -421,7 +529,10 @@ function validateDraft(draft: unknown, errors: string[]) {
   Object.keys(draft).forEach((key) => {
     if (!hasKey(initialDraft, key)) {
       errors.push(`Campo desconhecido na ficha: ${key}.`);
-    } else if (!sameShape(initialDraft[key], draft[key])) {
+    } else if (
+      !sameShape(initialDraft[key], draft[key]) ||
+      DRAFT_CHECKS[key]?.(draft[key]) === false
+    ) {
       errors.push(`Tipo inválido no campo ${key}.`);
     }
   });
@@ -487,27 +598,13 @@ function validateDraft(draft: unknown, errors: string[]) {
     errors.push("Tipo inválido no campo originSpecialSelections.");
   }
   if (draft.partners !== undefined) {
-    if (!Array.isArray(draft.partners)) {
-      errors.push("Parceiros: lista inválida.");
-    } else {
-      checkIdList(
-        errors,
-        partnerIds,
-        draft.partners.map((entry) => entry?.id),
-        "Parceiro",
-      );
-    }
+    checkIdList(
+      errors,
+      partnerIds,
+      (draft.partners as { id?: unknown }[]).map(({ id }) => id),
+      "Parceiro",
+    );
   }
-  ["originPartners", "grantedPartners"].forEach((key) => {
-    if (
-      draft[key] !== undefined &&
-      (draft[key] === null ||
-        typeof draft[key] !== "object" ||
-        Array.isArray(draft[key]))
-    ) {
-      errors.push(`Parceiros (${key}): formato inválido.`);
-    }
-  });
   if (draft.distinctionIds !== undefined) {
     checkIdList(errors, distinctionIds, draft.distinctionIds, "Distinção");
   }
@@ -607,7 +704,7 @@ type ImportedLevel = {
   classId?: unknown;
   featureChoices?: unknown;
   distinctionId?: unknown;
-  power?: { type?: unknown; id?: unknown };
+  power?: { type?: unknown; id?: unknown; options?: unknown };
 };
 
 function validateProgression(progression: unknown, errors: string[]) {
@@ -619,7 +716,11 @@ function validateProgression(progression: unknown, errors: string[]) {
     errors.push(`O personagem deve ter entre 1 e ${MAX_LEVELS} níveis.`);
     return;
   }
-  if (!isPlainObject(progression.classChoices ?? {})) {
+  // Por classe ou, em fichas de uma classe só, com as escolhas soltas.
+  if (
+    !recordOf(anyOf(isText, isClassChoices))(progression.classChoices ?? {}) ||
+    !isClassChoices(progression.classChoices ?? {})
+  ) {
     errors.push("As escolhas de classe são inválidas.");
   }
 
@@ -632,7 +733,7 @@ function validateProgression(progression: unknown, errors: string[]) {
     checkId(errors, classIds, level.classId, `${label}: classe`);
     if (
       level.featureChoices !== undefined &&
-      !isPlainObject(level.featureChoices)
+      !isFeatureChoices(level.featureChoices)
     ) {
       errors.push(`${label}: escolhas inválidas.`);
     }
@@ -643,6 +744,9 @@ function validateProgression(progression: unknown, errors: string[]) {
         level.distinctionId,
         `${label}: distinção`,
       );
+    }
+    if (!recordOf(isTextOrTexts)(level.power?.options ?? {})) {
+      errors.push(`${label}: escolhas do poder inválidas.`);
     }
     if (level.power && level.power.id) {
       if (!hasKey(POWER_CATALOGS, level.power.type)) {

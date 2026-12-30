@@ -32,8 +32,6 @@ export { arcanistFamiliarOptions, sorcererBloodlines } from "./arcanist.ts";
 export { barbarianTotems } from "./barbarian.ts";
 export { clericMassRules } from "./cleric.ts";
 export { druidAnimalCompanionTypes, druidWildShapeForms } from "./druid.ts";
-export { friarSanctuaryRules } from "./friar.ts";
-export { hunterTrapRules } from "./hunter.ts";
 
 const classPowerCatalog: Record<string, ClassPowerEntry[]> = {
   arcanist: arcanistPowers,

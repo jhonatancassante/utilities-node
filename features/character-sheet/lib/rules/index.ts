@@ -16,15 +16,12 @@ export {
 } from "./attributes.ts";
 export {
   evaluateRequirements,
-  getAvailableOptions,
-  resolveChoice,
   resolveHumanVersatility,
   resolveOriginBenefits,
   resolveRaceChoices,
   resolveLefouDeformity,
   resolveClassSkillSelection,
   canChooseDeity,
-  resolveSpellSelection,
 } from "./choices.ts";
 export {
   getSpellcastingProgress,
@@ -32,7 +29,6 @@ export {
   getMaximumSpellMana,
   calculateSpellManaCost,
   validateSpellEnhancements,
-  getMagicPowerRules,
   validateSpellCasting,
   resolveSpellcastingLoadout,
 } from "./spellcasting.ts";
@@ -40,17 +36,11 @@ export {
   getClassPowers,
   getAvailableClassPowers,
   getClassPowerById,
-  getArcanistFamiliarOption,
-  getBarbarianTotem,
-  getDruidAnimalCompanionType,
   getDruidWildShapeForm,
-  getHunterTrapRules,
-  validateClassPowerSelection,
 } from "./class-powers.ts";
 export {
   calculateSuperiorItemCrafting,
   calculateSuperiorItemPrice,
-  getEquipmentCatalogItem,
   getSuperiorItemPriceIncrease,
   validateItemImprovements,
   calculateEquipmentLoad,

@@ -94,8 +94,6 @@ import {
 
 export { normalizeCraftSpecialization };
 
-export type CreationValidation = ReturnType<typeof validateCharacterCreation>;
-
 // Só a raça e a classe são obrigatórias: campo ausente vale como não escolhido.
 export type CreationDraftInput = Partial<
   Omit<

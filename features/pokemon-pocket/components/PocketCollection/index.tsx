@@ -19,7 +19,6 @@ import PocketSetSection from "@/features/pokemon-pocket/components/PocketSetSect
 import usePocketCollection from "@/features/pokemon-pocket/hooks/use-pocket-collection.ts";
 import {
   COLLECTED_FILTERS,
-  filterCards,
   formatCardCode,
   getCardImageUrl,
   getRarities,
@@ -67,17 +66,6 @@ function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
   const rarities = useMemo(
     () => getRarities(visibleSets.flatMap((set) => cardsBySet[set.id] || [])),
     [visibleSets, cardsBySet],
-  );
-
-  const filteredCardsBySet = useMemo(
-    () =>
-      Object.fromEntries(
-        Object.entries(cardsBySet).map(([setId, cards]) => [
-          setId,
-          filterCards(cards, filters),
-        ]),
-      ),
-    [cardsBySet, filters],
   );
 
   function handleChange(changes: Partial<PocketFilterValues>) {
@@ -204,8 +192,8 @@ function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
                 <PocketSetSection
                   key={set.id}
                   set={set}
-                  cards={filteredCardsBySet[set.id]}
                   allCards={cardsBySet[set.id]}
+                  filters={filters}
                   status={setStatus[set.id]}
                   isLocked={marksLocked}
                   onSelect={marksLocked ? handleEnlarge : toggleCollected}

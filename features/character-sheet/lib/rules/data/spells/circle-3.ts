@@ -418,7 +418,7 @@ export const circle3Spells: SpellCircle = {
         {
           cost: "+4 PM",
           description:
-            "Muda a duração para sustentada e adiciona a escola Essência. A muralha fica invisível e indestrutível, imune a dano e a magias, e não pode ser atravessada nem por criaturas incorpóreas. Efeitos de teletransporte podem atravessá-la; magias e efeitos de dano não a vencem, mas magias lançadas diretamente sobre criaturas ou áreas do outro lado ainda podem ser usadas. Requer 4º círculo.",
+            "Muda a duração para sustentada e adiciona uma nova escolha de muralha, essência. Ela fica invisível e indestrutível, imune a dano e a magias, e não pode ser atravessada nem por criaturas incorpóreas. Efeitos de teletransporte podem atravessá-la; magias e efeitos de dano não a vencem, mas magias lançadas diretamente sobre criaturas ou áreas do outro lado ainda podem ser usadas. Requer 4º círculo.",
         },
       ],
     },
@@ -791,7 +791,7 @@ export const circle3Spells: SpellCircle = {
       duration: "1 dia",
       resistance: null,
       description:
-        "O alvo torna-se um parceiro veterano de um tipo escolhido entre ajudante, combatente, fortão, guardião, médico, perseguidor ou vigilante. Se a magia for usada em um parceiro que você já possua, o nível de poder de um de seus tipos aumenta um passo, uma única vez por parceiro. Se ele já for mestre, recebe também os benefícios de outro tipo de parceiro iniciante da lista. O alvo se torna uma criatura racional (Inteligência 8), capaz de compreender frases e instruções complexas, e pode falar todos os idiomas que você conhece.",
+        "O alvo torna-se um parceiro veterano de um tipo escolhido entre ajudante, combatente, fortão, guardião, médico, perseguidor ou vigilante. Se a magia for usada em um parceiro que você já possua, o nível de poder de um de seus tipos aumenta um passo, uma única vez por parceiro. Se ele já for mestre, recebe também os benefícios de outro tipo de parceiro iniciante da lista. O alvo se torna uma criatura racional (Inteligência –1) e pode falar.",
       enhancements: [
         {
           cost: "+4 PM",

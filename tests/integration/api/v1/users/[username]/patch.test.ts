@@ -172,6 +172,38 @@ describe("PATCH /api/v1/users/[username]", () => {
       });
     });
 
+    test("Com o email sem ser um texto", async () => {
+      const createdUser = await orchestrator.createUser();
+      await orchestrator.activateUser(createdUser);
+      const createdUserSessionObject =
+        await orchestrator.createSession(createdUser);
+
+      const response = await fetch(
+        `${orchestrator.API_URL}/users/${createdUser.username}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Cookie: `session_id=${createdUserSessionObject.token}`,
+          },
+          body: JSON.stringify({
+            email: { toString: "x" },
+            current_password: currentPassword,
+          }),
+        },
+      );
+      expect(response.status).toBe(400);
+
+      const responseBody = await response.json();
+
+      expect(responseBody).toEqual({
+        name: "ValidationError",
+        message: "O e-mail é obrigatório.",
+        action: "Informe um endereço de e-mail válido.",
+        status_code: 400,
+      });
+    });
+
     test.each([
       [
         "nome de usuário inválido",

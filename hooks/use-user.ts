@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
 
 import type { APIError, CurrentUser } from "@/lib/client/api.ts";
@@ -34,6 +34,9 @@ function useUser() {
     [rememberedText],
   );
 
+  // Estável: o menu o usa num efeito.
+  const refreshUser = useCallback(() => mutate(USER_KEY), [mutate]);
+
   return {
     user: data ?? null,
     // Quem entrou por último neste navegador, só até o servidor responder. Serve
@@ -41,7 +44,7 @@ function useUser() {
     expectedUser: isLoading ? rememberedUser : (data ?? null),
     error,
     isLoading,
-    refreshUser: () => mutate(USER_KEY),
+    refreshUser,
     setUser: (updatedUser: CurrentUser) =>
       mutate(USER_KEY, updatedUser, { revalidate: false }),
     clearUser: () => mutate(USER_KEY, null, { revalidate: false }),

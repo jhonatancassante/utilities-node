@@ -1,3 +1,5 @@
+import type { NextConfig } from "next";
+
 /**
  * De onde as páginas podem carregar cada coisa. Hoje só avisa no console do
  * navegador, sem bloquear; ver "Política de conteúdo" em docs/architecture.md.
@@ -35,7 +37,6 @@ const RENAMED_PATHS = {
     "/official-gazette/edition-0012026/:file",
 };
 
-/** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
   async redirects() {
@@ -76,6 +77,6 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/v1/migrations": ["./infra/migrations/**/*", "./package.json"],
   },
-};
+} satisfies NextConfig;
 
 export default nextConfig;
