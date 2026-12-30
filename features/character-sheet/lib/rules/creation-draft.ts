@@ -3,7 +3,10 @@ import type {
   Attributes,
 } from "@/features/character-sheet/lib/rules/data/attributes.ts";
 import type { RaceSelections } from "@/features/character-sheet/lib/rules/data/races.ts";
-import type { OriginItemChoice } from "@/features/character-sheet/lib/rules/starting-items.ts";
+import {
+  applyStartingEquipment,
+  type OriginItemChoice,
+} from "@/features/character-sheet/lib/rules/starting-items.ts";
 import { ATTRIBUTE_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   assignKhalmyrValue,
@@ -303,11 +306,7 @@ export type DraftAction =
   | { type: "changeDeity"; deityId: string }
   | {
       type: "applyStartingEquipment";
-      armorId: string;
-      shieldId: string;
-      items: EquipmentEntry[];
-      classId: string;
-      originId: string;
+      // Só o que mudou nas escolhas do equipamento inicial.
       choices?: StartingEquipmentChoices;
     }
   | { type: "load"; draft: Partial<CharacterDraft> }
@@ -377,6 +376,18 @@ export const initialDraft: CharacterDraft = {
   deformityPower: "",
   skillSpecializations: {},
 };
+
+const withStartingEquipment = (
+  draft: CharacterDraft,
+  changes?: StartingEquipmentChoices,
+): CharacterDraft => ({
+  ...draft,
+  equipment: applyStartingEquipment(draft.equipment, { ...draft, changes }),
+});
+
+// Ficha nova. `initialDraft` completa as fichas carregadas, que não podem ganhar
+// itens por isso.
+export const newDraft = withStartingEquipment(initialDraft);
 
 const resetDevotion = {
   specialDevoteeGroup: "",
@@ -644,7 +655,7 @@ function reduceDraft(
     }
 
     case "changeRace":
-      return {
+      return withStartingEquipment({
         ...initialDraft,
         name: draft.name,
         gender: draft.gender,
@@ -660,10 +671,10 @@ function reduceDraft(
         rolledAttributeAssignments: draft.rolledAttributeAssignments,
         raceId: action.raceId,
         baseAttributes: draft.baseAttributes,
-      };
+      });
 
     case "changeClass":
-      return {
+      return withStartingEquipment({
         ...draft,
         classId: action.classId,
         classSkills: [],
@@ -674,14 +685,14 @@ function reduceDraft(
         deityPowers: [],
         deityId: "",
         ...resetDevotion,
-      };
+      });
 
     case "changeOrigin": {
       // Origens regionais têm benefício fixo: perícias, poderes e Ofício já
       // entram preenchidos, e o jogador só faz as escolhas extras.
       const regionalDefaults = getRegionalOriginDefaults(action.originId);
 
-      return {
+      return withStartingEquipment({
         ...draft,
         originId: action.originId,
         originSkills: regionalDefaults?.originSkills || [],
@@ -689,7 +700,7 @@ function reduceDraft(
         originSpecialSelections:
           regionalDefaults?.originSpecialSelections || {},
         originPartners: {},
-      };
+      });
     }
 
     // Escolha extra da origem regional (atributo, poder, magia, tatuagem...).
@@ -722,26 +733,8 @@ function reduceDraft(
         ...resetDevotion,
       };
 
-    case "applyStartingEquipment": {
-      const manualItems = draft.equipment.items.filter(
-        (item) => item.source !== "starting-equipment",
-      );
-
-      return {
-        ...draft,
-        equipment: {
-          ...draft.equipment,
-          armorId: action.armorId,
-          shieldId: action.shieldId,
-          items: [...manualItems, ...action.items],
-          startingEquipment: {
-            classId: action.classId,
-            originId: action.originId,
-            ...(action.choices ? { choices: action.choices } : {}),
-          },
-        },
-      };
-    }
+    case "applyStartingEquipment":
+      return withStartingEquipment(draft, action.choices);
 
     // Carrega uma ficha importada: parte do rascunho inicial para que campos
     // ausentes em arquivos de versões antigas recebam o valor padrão.
@@ -749,7 +742,7 @@ function reduceDraft(
       return { ...initialDraft, ...action.draft };
 
     case "reset":
-      return initialDraft;
+      return newDraft;
 
     default:
       return draft;

@@ -4,6 +4,7 @@ import { CheckIcon, GraduationCapIcon, ShieldIcon } from "lucide-react";
 import Hint from "@/components/Hint";
 import StatCard from "@/components/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import SkillLegend from "@/features/character-sheet/components/SkillLegend";
 import type { CharacterCreation } from "@/features/character-sheet/hooks/use-character-draft.ts";
 import {
   ATTRIBUTE_IDS,
@@ -145,20 +146,7 @@ function CharacterSummary({ character }: { character: CharacterCreation }) {
             </li>
           ))}
         </ul>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <CheckIcon className="size-3.5 text-success" />
-            Treinada
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <GraduationCapIcon className="size-3.5" />
-            Exige treinamento
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <ShieldIcon className="size-3.5" />
-            Sofre penalidade de armadura
-          </span>
-        </p>
+        <SkillLegend />
       </SummaryCard>
       <SummaryCard title="Habilidades raciais">
         <NameList names={raceFeatureNames} />

@@ -13,9 +13,10 @@ import { rollAttributeSet } from "@/features/character-sheet/lib/rules/attribute
 import { SPELLCASTING_CLASS_IDS } from "@/features/character-sheet/lib/rules/constants.ts";
 import {
   draftReducer,
-  initialDraft,
+  newDraft,
   type CharacterDraft,
   type DraftAction,
+  type StartingEquipmentChoices,
 } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { validateCharacterCreation } from "@/features/character-sheet/lib/rules/creation-validation.ts";
 import type { AttributeId } from "@/features/character-sheet/lib/rules/data/attributes.ts";
@@ -23,6 +24,7 @@ import { classes } from "@/features/character-sheet/lib/rules/data/classes.ts";
 import { deities } from "@/features/character-sheet/lib/rules/data/deities.ts";
 import { origins } from "@/features/character-sheet/lib/rules/data/origins.ts";
 import { races } from "@/features/character-sheet/lib/rules/data/races.ts";
+import { getOriginEquipmentErrors } from "@/features/character-sheet/lib/rules/origin-equipment.ts";
 import {
   getSpellcastingProgress,
   resolveSpellcastingLoadout,
@@ -43,7 +45,7 @@ type ActionOf<Type extends DraftAction["type"]> = Extract<
 // magias iniciais, dinheiro inicial) e as ações com nome. Toda alteração do
 // rascunho marca a ficha como "iniciada" e desfaz o "validado".
 function useCharacterDraft() {
-  const [draft, dispatch] = useReducer(draftReducer, initialDraft);
+  const [draft, dispatch] = useReducer(draftReducer, newDraft);
   const [submitted, setSubmitted] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
   const [progressionSummary, setProgressionSummary] =
@@ -54,9 +56,6 @@ function useCharacterDraft() {
   // nível, por exemplo ao cancelar uma subida, o saldo daquele nível volta.
   const moneyByLevel = useRef<Record<number, InitialMoneyState>>({});
   const [originMoneyBonus, setOriginMoneyBonus] = useState(0);
-  const [originEquipmentErrors, setOriginEquipmentErrors] = useState<string[]>(
-    [],
-  );
 
   // Em texto: a evolução depende da validação e refaz `classLevels` a cada vez.
   const classIds = Object.keys(progressionSummary?.classLevels ?? {}).join();
@@ -67,6 +66,16 @@ function useCharacterDraft() {
         classIds ? classIds.split(",") : undefined,
       ),
     [draft, classIds],
+  );
+
+  const originEquipmentErrors = useMemo(
+    () =>
+      getOriginEquipmentErrors({
+        originId: draft.originId,
+        startingEquipment: draft.equipment.startingEquipment,
+        trainedSkillIds: validation.trainedSkills,
+      }),
+    [draft.originId, draft.equipment.startingEquipment, validation],
   );
 
   const initialSpellcastingProgress = useMemo(() => {
@@ -282,7 +291,6 @@ function useCharacterDraft() {
         setInitialMoneyState(null);
         moneyByLevel.current = {};
         setOriginMoneyBonus(0);
-        setOriginEquipmentErrors([]);
       },
       // Carrega uma ficha importada (já validada) no estado da criação.
       load: ({
@@ -297,7 +305,6 @@ function useCharacterDraft() {
         setInitialMoneyState(money ?? null);
         moneyByLevel.current = money ? { [money.level]: money } : {};
         setOriginMoneyBonus(bonus ?? 0);
-        setOriginEquipmentErrors([]);
       },
       rollInitialMoney: () => {
         const { dice, total } = rollInitialMoneyDetailed();
@@ -311,11 +318,9 @@ function useCharacterDraft() {
         setInitialMoneyState(next);
       },
       // Chamadas pelos componentes filhos (equipamento e evolução).
-      applyStartingEquipment: (
-        equipment: Omit<ActionOf<"applyStartingEquipment">, "type">,
-      ) => dispatch({ type: "applyStartingEquipment", ...equipment }),
+      applyStartingEquipment: (choices?: StartingEquipmentChoices) =>
+        dispatch({ type: "applyStartingEquipment", choices }),
       setOriginMoneyBonus,
-      setOriginEquipmentErrors,
       setProgressionSummary: (summary: ProgressionSummary | null) => {
         setProgressionSummary(summary);
         const level = summary?.characterLevel;

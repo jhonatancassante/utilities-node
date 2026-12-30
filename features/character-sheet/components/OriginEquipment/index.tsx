@@ -1,5 +1,6 @@
+import { PlusIcon } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
-import HelpToggle from "@/components/HelpToggle";
 import NumberField from "@/components/NumberField";
 import SelectField from "@/components/SelectField";
 import TextField from "@/components/TextField";
@@ -10,13 +11,12 @@ import {
   toWeaponOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
 import type { OriginItemChoice } from "@/features/character-sheet/lib/rules/starting-items.ts";
-
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import DiceRoller from "@/features/character-sheet/components/DiceRoller";
-import InventorySection, {
-  InventoryNote,
-} from "@/features/character-sheet/components/InventorySection";
-import styles from "./index.module.css";
+import {
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
 
 type OriginChoiceProps = {
   // Escolha de cada item inicial, pelo índice dele.
@@ -69,18 +69,28 @@ function OriginEquipment({
   trainedSkillIds,
 }: OriginEquipmentProps) {
   return (
-    <InventorySection
-      title="Equipamento inicial da origem"
+    <SheetSubSection
+      as="section"
+      label="Equipamento inicial da origem"
       error={error}
       errorId="origin-equipment-error"
     >
+      <h3>Equipamento inicial da origem</h3>
+      <SheetHelper>
+        Itens encontrados no catálogo usam seus dados e espaços de carga.
+        Descrições sem peso definido permanecem no inventário sem receber um
+        peso inventado.
+      </SheetHelper>
       {originEntries.map((entry, index) => {
         const weaponOptions = getWeaponOptions(entry.item || "");
         const choice = originChoices[index] || {};
 
         return (
-          <div className={styles.originEntry} key={originId + "-" + index}>
-            <strong>
+          <div
+            className="flex flex-col gap-3 border-l-3 pl-3"
+            key={originId + "-" + index}
+          >
+            <strong className="text-sm">
               {entry.item || entry.description || "Escolha de equipamento"}
             </strong>
             {entry.chooseOne && (
@@ -107,7 +117,7 @@ function OriginEquipment({
               </>
             )}
             {entry.chooseItem && (
-              <div className={styles.originChoiceGrid}>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_--spacing(44)]">
                 <TextField
                   label="Nome do item"
                   value={choice.item || ""}
@@ -128,11 +138,11 @@ function OriginEquipment({
               </div>
             )}
             {entry.chooseItems && (
-              <div className={styles.originChoice}>
+              <div className="flex flex-col gap-3">
                 {(choice.items || [{ item: "", value: "" }]).map(
                   (item, itemIndex) => (
                     <div
-                      className={styles.originChoiceGrid}
+                      className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_--spacing(44)]"
                       key={originId + "-" + index + "-" + itemIndex}
                     >
                       <TextField
@@ -170,6 +180,8 @@ function OriginEquipment({
                   ),
                 )}
                 <Button
+                  variant="outline"
+                  className="self-start"
                   onClick={() =>
                     updateOriginChoice(index, {
                       items: [
@@ -179,12 +191,13 @@ function OriginEquipment({
                     })
                   }
                 >
+                  <PlusIcon />
                   Adicionar outro item
                 </Button>
-                <InventoryNote>
+                <SheetHelper>
                   Valor total máximo: T$ {entry.maximumTotalValue}. A escolha
                   depende da aprovação do mestre.
-                </InventoryNote>
+                </SheetHelper>
               </div>
             )}
             {entry.chooseSkill && (
@@ -230,9 +243,9 @@ function OriginEquipment({
               />
             )}
             {entry.chooseSkill && !choice.skillId && (
-              <InventoryNote>
+              <SheetHelper>
                 Selecione a perícia para concluir este item.
-              </InventoryNote>
+              </SheetHelper>
             )}
             {entry.dice && (
               <DiceRoller
@@ -241,26 +254,17 @@ function OriginEquipment({
                 lastResult={originMoneyBonus}
               />
             )}
-            {entry.effect && <InventoryNote>{entry.effect}</InventoryNote>}
+            {entry.effect && <SheetHelper>{entry.effect}</SheetHelper>}
             {entry.apparentValue !== undefined && (
-              <InventoryNote>
+              <SheetHelper>
                 Valor aparente: T$ {entry.apparentValue}; valor real: T${" "}
                 {entry.actualValue}.
-              </InventoryNote>
+              </SheetHelper>
             )}
           </div>
         );
       })}
-      <div>
-        <HelpToggle>
-          <p>
-            Itens encontrados no catálogo usam seus dados e espaços de carga.
-            Descrições sem peso definido permanecem no inventário sem receber um
-            peso inventado.
-          </p>
-        </HelpToggle>
-      </div>
-    </InventorySection>
+    </SheetSubSection>
   );
 }
 

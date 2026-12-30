@@ -42,6 +42,7 @@ const validHumanDraft: Partial<CharacterDraft> &
   originSkills: ["medicine"],
   originPowers: ["church-member"],
   originSpecialSelections: {},
+  equipment: { armorId: "", shieldId: "", items: [] },
   deityPowers: [],
   versatilitySkills: ["acrobatics", "deception"],
   versatilityPower: "",
@@ -106,9 +107,9 @@ const devoteeOf = (
 function originDraft(
   originId: string,
   selections: OriginSelections = {},
-  overrides: Partial<CharacterDraft> = {},
+  { equipment = validHumanDraft.equipment, ...overrides }: DraftOverrides = {},
 ) {
-  return draftReducer(
+  const draft = draftReducer(
     draftReducer(
       // O redutor só lê os campos presentes aqui.
       {
@@ -120,6 +121,9 @@ function originDraft(
     ),
     { type: "setRegionalOriginSelection", values: selections },
   );
+
+  // Trocar a origem troca os itens iniciais; os casos partem de outros.
+  return { ...draft, equipment };
 }
 
 const validateOrigin = (

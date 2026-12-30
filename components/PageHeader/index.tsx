@@ -35,7 +35,7 @@ function PageHeader({
       {tag && (
         <Badge
           variant="secondary"
-          className="mb-4 h-6 px-3 font-mono tracking-[1px] text-accent-foreground"
+          className="mb-4 h-auto min-h-6 px-3 font-mono tracking-[1px] whitespace-normal text-accent-foreground max-xs:tracking-normal"
         >
           {tag}
         </Badge>

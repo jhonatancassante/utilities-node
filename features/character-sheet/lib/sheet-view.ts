@@ -748,7 +748,7 @@ const DAMAGE_TYPE_LABELS: Readonly<Record<string, string>> = Object.freeze({
 const plural = (count: number, one: string, many: string) =>
   count === 1 ? one : many;
 
-const spacesLabel = (spaces?: number | null) =>
+export const spacesLabel = (spaces?: number | null) =>
   Number.isFinite(spaces)
     ? `${String(spaces).replace(".", ",")} ${plural(spaces!, "espaço", "espaços")}`
     : "";
@@ -773,7 +773,10 @@ function armorDetails(armor: Armor) {
   ].filter(Boolean) as string[];
 }
 
-function entryDescription(entry: EquipmentEntry): EntryDescription {
+// Dano, defesa, espaços e texto de um item, do catálogo ou personalizado.
+export function describeEquipmentEntry(
+  entry: EquipmentEntry,
+): EntryDescription {
   if (entry.type === "custom") {
     return {
       details: Number.isFinite(entry.value) ? [`Valor T$ ${entry.value}`] : [],
@@ -946,7 +949,7 @@ export function buildEquipmentList(
       quantity: entry.quantity ?? 1,
       worn: entry.type === "armor" && wornIds.includes(entry.id),
       ...withEnchantments(
-        annotateWeaponWithOrigin(entryDescription(entry), entry, {
+        annotateWeaponWithOrigin(describeEquipmentEntry(entry), entry, {
           originEffects,
           equipment,
           classProficiencies,

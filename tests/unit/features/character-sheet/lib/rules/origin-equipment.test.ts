@@ -1,4 +1,5 @@
 import {
+  getOriginEquipmentErrors,
   getOriginStartingEquipment,
   resolveOriginStartingEquipment,
 } from "@/features/character-sheet/lib/rules/origin-equipment.ts";
@@ -143,6 +144,42 @@ describe("features/character-sheet/lib/rules/origin-equipment.ts", () => {
       });
 
       expect(result.valid).toBe(true);
+    });
+  });
+
+  describe(".getOriginEquipmentErrors()", () => {
+    const pending = ["Escolha um item válido de até T$ 100."];
+    const getErrors = (
+      originId: string,
+      item?: string,
+      savedOriginId = originId,
+    ) =>
+      getOriginEquipmentErrors({
+        originId,
+        startingEquipment: {
+          classId: "warrior",
+          originId: savedOriginId,
+          choices: { origin: { 0: { item, value: "100" } } },
+        },
+      });
+
+    test("Antes de chegar ao equipamento, nada falta", () => {
+      expect(
+        getOriginEquipmentErrors({
+          originId: "refugee",
+          startingEquipment: undefined,
+        }),
+      ).toEqual([]);
+    });
+
+    test("Com a escolha feita e em branco", () => {
+      expect(getErrors("refugee", "Joia")).toEqual([]);
+      expect(getErrors("refugee")).toEqual(pending);
+    });
+
+    test("Com a origem trocada depois, vale a pendência da nova", () => {
+      expect(getErrors("refugee", "Joia", "acolyte")).toEqual(pending);
+      expect(getErrors("acolyte", undefined, "refugee")).toEqual([]);
     });
   });
 });

@@ -8,13 +8,16 @@ function SourceBadge({ source }: { source?: string }) {
 
   return (
     name && (
-      <Badge
-        variant="secondary"
-        className="ml-1.5 align-middle"
-        title={`Fonte: ${name}`}
-      >
-        {name}
-      </Badge>
+      <>
+        {/* O espaço separa o selo do texto e some quando ele quebra de linha. */}{" "}
+        <Badge
+          variant="secondary"
+          className="align-middle"
+          title={`Fonte: ${name}`}
+        >
+          {name}
+        </Badge>
+      </>
     )
   );
 }

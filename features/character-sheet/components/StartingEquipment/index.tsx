@@ -1,5 +1,3 @@
-import type { Dispatch, SetStateAction } from "react";
-
 import PowerChoiceList from "@/features/character-sheet/components/PowerChoiceList";
 import type { ClassEquipmentChoices } from "@/features/character-sheet/lib/rules/creation-draft.ts";
 import { armors } from "@/features/character-sheet/lib/rules/data/armors.ts";
@@ -9,17 +7,17 @@ import {
   toArmorOption,
   toWeaponOption,
 } from "@/features/character-sheet/lib/rules/inventory-catalog.ts";
-
-import InventorySection, {
-  InventoryGrid,
-  InventoryNote,
-} from "@/features/character-sheet/components/InventorySection";
+import {
+  SheetFieldGrid,
+  SheetHelper,
+  SheetSubSection,
+} from "@/features/character-sheet/components/SheetSection";
 
 type StartingEquipmentProps = {
   classId: string;
   selectedClass?: CharacterClass;
   classChoices: ClassEquipmentChoices;
-  setClassChoices: Dispatch<SetStateAction<ClassEquipmentChoices>>;
+  onChange: (changes: Partial<ClassEquipmentChoices>) => void;
   simpleWeapons: Weapon[];
   martialWeapons: Weapon[];
   wearsStartingArmor: boolean;
@@ -36,31 +34,27 @@ function StartingEquipment({
   classId,
   selectedClass,
   classChoices,
-  setClassChoices,
+  onChange,
   simpleWeapons,
   martialWeapons,
   wearsStartingArmor,
 }: StartingEquipmentProps) {
   return (
-    <InventorySection title="Equipamento inicial da classe">
-      <InventoryNote>
+    <SheetSubSection as="section">
+      <h3>Equipamento inicial da classe</h3>
+      <SheetHelper>
         Mochila, saco de dormir e traje de viajante são adicionados
         automaticamente. As armas e a armadura seguem as proficiências da
         classe.
-      </InventoryNote>
-      <InventoryGrid>
+      </SheetHelper>
+      <SheetFieldGrid>
         <PowerChoiceList
           label="Arma simples"
           name="Arma simples"
           allowEmpty={false}
           options={simpleWeapons.map(toWeaponOption)}
           selected={classChoices.simpleWeaponId}
-          onChange={(value) =>
-            setClassChoices((current) => ({
-              ...current,
-              simpleWeaponId: value,
-            }))
-          }
+          onChange={(value) => onChange({ simpleWeaponId: value })}
         />
         {selectedClass?.proficiencies.includes("martial-weapons") && (
           <PowerChoiceList
@@ -69,12 +63,7 @@ function StartingEquipment({
             allowEmpty={false}
             options={martialWeapons.map(toWeaponOption)}
             selected={classChoices.martialWeaponId}
-            onChange={(value) =>
-              setClassChoices((current) => ({
-                ...current,
-                martialWeaponId: value,
-              }))
-            }
+            onChange={(value) => onChange({ martialWeaponId: value })}
           />
         )}
         {classId !== "arcanist" && (
@@ -90,30 +79,25 @@ function StartingEquipment({
               )
               .map(toArmorOption)}
             selected={classChoices.armorId}
-            onChange={(value) =>
-              setClassChoices((current) => ({
-                ...current,
-                armorId: value,
-              }))
-            }
+            onChange={(value) => onChange({ armorId: value })}
           />
         )}
-      </InventoryGrid>
+      </SheetFieldGrid>
       {selectedClass?.proficiencies.includes("shields") && (
-        <InventoryNote>
+        <SheetHelper>
           Escudo leve adicionado automaticamente por sua proficiência.
-        </InventoryNote>
+        </SheetHelper>
       )}
       {classId !== "arcanist" && !wearsStartingArmor && (
-        <InventoryNote>
+        <SheetHelper>
           Sua classe não usa armaduras leves: a armadura inicial fica guardada
           na mochila.
-        </InventoryNote>
+        </SheetHelper>
       )}
       {classId === "arcanist" && (
-        <InventoryNote>Arcanistas começam sem armadura.</InventoryNote>
+        <SheetHelper>Arcanistas começam sem armadura.</SheetHelper>
       )}
-    </InventorySection>
+    </SheetSubSection>
   );
 }
 

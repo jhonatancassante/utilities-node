@@ -45,18 +45,6 @@ function makeState(): CharacterState {
   draft = draftReducer(draft, { type: "changeClass", classId: "arcanist" });
   draft = draftReducer(draft, {
     type: "applyStartingEquipment",
-    classId: "arcanist",
-    originId: draft.originId,
-    armorId: "",
-    shieldId: "",
-    items: [
-      {
-        type: "weapon",
-        id: "dagger",
-        quantity: 1,
-        source: "starting-equipment",
-      },
-    ],
     choices: { class: { simpleWeaponId: "dagger" }, origin: {} },
   });
   return {
