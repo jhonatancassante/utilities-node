@@ -226,7 +226,10 @@ describe("features/mtg-adventure-creator/lib/scryfall.ts", () => {
         .spyOn(globalThis, "fetch")
         .mockResolvedValue({ ok: false, status: 503 } as Response);
 
-      await expect(getAdventureCards()).rejects.toMatchObject({ status: 503 });
+      await expect(getAdventureCards()).rejects.toMatchObject({
+        name: "ServiceError",
+        message: "Não foi possível consultar a Scryfall.",
+      });
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
   });

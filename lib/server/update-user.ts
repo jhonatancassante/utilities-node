@@ -4,6 +4,7 @@ import {
   deleteProfilePhoto,
   type ProfilePhoto,
 } from "@/lib/server/cloudinary.ts";
+import { validateEmail } from "@/lib/shared/user-validation.ts";
 import authorization from "@/models/authorization.ts";
 import emailChange from "@/models/email-change.ts";
 import password from "@/models/password.ts";
@@ -32,6 +33,10 @@ export async function updateUser({
       message: "A imagem de perfil enviada é inválida.",
       action: "Selecione uma imagem JPEG, PNG ou WebP válida.",
     });
+  }
+
+  if ("email" in inputValues && typeof inputValues.email !== "string") {
+    throw new ValidationError(validateEmail(inputValues.email)!);
   }
 
   // `user.update` confere de novo na transação. Aqui é antes de enviar a foto ao
