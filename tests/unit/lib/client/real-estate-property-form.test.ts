@@ -1,5 +1,8 @@
+import type { RealEstatePropertyItem } from "@/lib/client/api.ts";
 import {
+  MASKS,
   parsePropertyField,
+  SECTIONS,
   toPropertyForm,
   toPropertyPayload,
   type PropertyField,
@@ -14,7 +17,7 @@ const FIELD: PropertyField = {
 describe("lib/client/real-estate-property-form.ts", () => {
   describe(".parsePropertyField()", () => {
     test.each([
-      ["registration", "12.12345.1234.12", "1212345123412"],
+      ["registration", "12123451234123", "12.12345.1234.123"],
       ["ctm", "12.12345.1234", "12123451234"],
       ["decimal", "10,5", 10.5],
       ["integer", "7", 7],
@@ -42,6 +45,29 @@ describe("lib/client/real-estate-property-form.ts", () => {
         error: "Preencha o campo Área.",
       });
     });
+  });
+
+  test.each([
+    ["777", "777"],
+    ["123.00", "123"],
+    // Gravado errado antes: aparece como está, e o formulário pede a correção.
+    ["7.77", "7.77"],
+    [null, ""],
+  ])("Mostra o número %s como '%s'", (property_number, text) => {
+    const record = { property_number } as RealEstatePropertyItem;
+
+    expect(toPropertyForm(record).property_number).toBe(text);
+  });
+
+  test("O número da casa vai inteiro, sem virar centavos", () => {
+    const { name, type } = SECTIONS.flatMap(({ fields }) => fields).find(
+      (field) => field.name === "property_number",
+    )!;
+
+    expect(MASKS[type!]).toBeUndefined();
+    expect(
+      toPropertyPayload({ ...toPropertyForm(), [name]: "777" }),
+    ).toMatchObject({ property_number: 777 });
   });
 
   test("Com os campos vazios enviados como `null` e o cadastro anual", () => {

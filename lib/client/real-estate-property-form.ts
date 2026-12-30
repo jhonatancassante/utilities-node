@@ -2,6 +2,7 @@
 // Campos, máscaras e regras do formulário de imóvel, sem depender da tela.
 import type { RealEstatePropertyItem } from "@/lib/client/api.ts";
 import { hasTwoDecimals } from "@/lib/shared/decimal.ts";
+import { formatRegistration } from "@/lib/shared/property-registration.ts";
 
 export type PropertyForm = ReturnType<typeof toPropertyForm>;
 type FieldType = "integer" | "decimal" | "registration" | "ctm";
@@ -75,7 +76,7 @@ export const SECTIONS: {
       {
         name: "property_number",
         label: "Número",
-        type: "decimal",
+        type: "integer",
         width: "quarter",
       },
       {
@@ -173,17 +174,6 @@ export const SECTIONS: {
 function digitsOnly(value: unknown) {
   return String(value ?? "").replace(/\D/g, "");
 }
-function formatRegistration(value: unknown) {
-  const digits = digitsOnly(value).slice(0, 15);
-  return [
-    digits.slice(0, 2),
-    digits.slice(2, 7),
-    digits.slice(7, 11),
-    digits.slice(11, 15),
-  ]
-    .filter(Boolean)
-    .join(".");
-}
 function formatCtm(value: unknown) {
   const digits = digitsOnly(value).slice(0, 11);
   return [digits.slice(0, 2), digits.slice(2, 7), digits.slice(7, 11)]
@@ -224,7 +214,11 @@ export function toPropertyForm(record?: RealEstatePropertyItem) {
     promissory_buyer: record?.promissory_buyer ?? "",
     land_sector: String(record?.land_sector ?? ""),
     property_street: record?.property_street ?? "",
-    property_number: decimalDisplay(record?.property_number),
+    // A coluna é `numeric`: um "123.00" aparece como 123.
+    property_number:
+      record?.property_number == null
+        ? ""
+        : String(Number(record.property_number)),
     property_complement: record?.property_complement ?? "",
     construction_type: String(record?.construction_type ?? ""),
     ideal_fraction: decimalDisplay(record?.ideal_fraction),
@@ -252,7 +246,7 @@ export function parsePropertyField(
   if (type === "registration") {
     const digits = digitsOnly(raw);
     return [13, 14, 15].includes(digits.length)
-      ? { value: digits }
+      ? { value: formatRegistration(digits) }
       : {
           error:
             "A inscrição física deve seguir um dos formatos 12.12345.1234.12, 12.12345.1234.123 ou 12.12345.1234.1234.",

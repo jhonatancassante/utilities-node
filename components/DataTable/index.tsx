@@ -41,9 +41,13 @@ type DataTableProps<Item extends RowData> = {
   // `SearchField` e `FilterSelect`, acima da tabela.
   filters?: ReactNode;
   // Liga a coluna de seleção. Recebe os ids marcados, de todas as páginas, e devolve os
-  // botões do que fazer com eles.
-  renderSelection?: (ids: string[], clear: () => void) => ReactNode;
-  // O nome da linha para o leitor de tela, na caixa de seleção.
+  // botões do que fazer com eles. `names` são os nomes de `getRowLabel`, na mesma ordem.
+  renderSelection?: (
+    ids: string[],
+    clear: () => void,
+    names: string[],
+  ) => ReactNode;
+  // O nome da linha para o leitor de tela, na caixa de seleção, e em `names`.
   getRowLabel?: (record: Item) => string;
   // Atalho do mouse para o que um botão da linha também faz.
   onRowClick?: (record: Item) => void;
@@ -83,6 +87,8 @@ function DataTable<Item extends RowData>({
   const [sorting, setSorting] = useState<SortingState>([]);
   const [pagination, setPagination] = useState(FIRST_PAGE);
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  // De todas as páginas em que algo foi marcado: a linha some ao pesquisar.
+  const [rowNames, setRowNames] = useState<Record<string, string>>({});
 
   const headingId = useId();
 
@@ -106,7 +112,20 @@ function DataTable<Item extends RowData>({
     },
     onSortingChange: server?.setSorting ?? setSorting,
     onPaginationChange: server?.setPagination ?? setPagination,
-    onRowSelectionChange: setRowSelection,
+    onRowSelectionChange: (updater) => {
+      setRowSelection(updater);
+      setRowNames((current) => ({
+        ...current,
+        ...Object.fromEntries(
+          table
+            .getRowModel()
+            .rows.map(({ id, original }) => [
+              id,
+              getRowLabel?.(original) ?? id,
+            ]),
+        ),
+      }));
+    },
     manualSorting: Boolean(server),
     manualPagination: Boolean(server),
     rowCount: server?.total,
@@ -153,7 +172,11 @@ function DataTable<Item extends RowData>({
         </span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {selectedIds.length > 0 &&
-            renderSelection?.(selectedIds, clearSelection)}
+            renderSelection?.(
+              selectedIds,
+              clearSelection,
+              selectedIds.map((id) => rowNames[id]!),
+            )}
           <ColumnsMenu table={table} />
         </div>
       </div>

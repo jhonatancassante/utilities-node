@@ -1,5 +1,5 @@
 import database from "@/infra/database.ts";
-import { NotFoundError } from "@/infra/errors.ts";
+import { NotFoundError, ValidationError } from "@/infra/errors.ts";
 import findPage, {
   type PageQuery,
   parseIntegerParam,
@@ -117,12 +117,23 @@ function validateInput(
   });
 }
 
+// Certidões antigas podem ter só um dos dois: a conferência é na gravação deles.
+function validateProtocol(values: Record<string, unknown>) {
+  if ((values.protocol_number == null) !== (values.protocol_year == null)) {
+    throw new ValidationError({
+      message: "O número e o ano do protocolo devem ser informados juntos.",
+      action: "Informe os dois ou deixe os dois em branco.",
+    });
+  }
+}
+
 async function create(inputValues: unknown, userId: string) {
   const certificate = validateInput(inputValues, {
     requiredFields: Object.keys(FIELD_RULES).filter(
       (field) => FIELD_RULES[field]!.required,
     ),
   });
+  validateProtocol(certificate);
   await runSelectPropertyQuery(certificate.physical_property_id);
   const issuer = await runSelectIssuerQuery(userId);
 
@@ -246,6 +257,9 @@ async function update(id: unknown, inputValues: unknown) {
   const values = validateInput(inputValues, {
     allowedFields: EDITABLE_FIELDS,
   });
+  if ("protocol_number" in values || "protocol_year" in values) {
+    validateProtocol({ ...(await findOneById(id)), ...values });
+  }
   return updateRecord<Certificate>(
     "certificates",
     id,

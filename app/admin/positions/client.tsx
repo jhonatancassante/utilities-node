@@ -70,10 +70,8 @@ function PositionsPage() {
     );
   }
   // Só os que aparecem: a exclusão não leva um cargo que a pesquisa escondeu.
-  const visibleSelectedIds = visible
-    .map(({ id }) => id)
-    .filter((id) => selectedIds.includes(id));
-  const selectedCount = visibleSelectedIds.length;
+  const visibleSelected = visible.filter(({ id }) => selectedIds.includes(id));
+  const selectedCount = visibleSelected.length;
 
   function toggle(ids: string[], checked: boolean) {
     setSelectedIds((current) => [
@@ -156,7 +154,8 @@ function PositionsPage() {
             </span>
             {selectedCount > 0 && (
               <DeleteSelected
-                ids={visibleSelectedIds}
+                ids={visibleSelected.map(({ id }) => id)}
+                names={visibleSelected.map(({ name }) => name)}
                 endpoint="/api/v1/admin/positions/bulk"
                 title="Excluir cargos?"
                 selection="os cargos selecionados"
