@@ -68,7 +68,7 @@ O sistema de autorização é baseado em _features_, dadas uma a uma ou em conju
 | Framework      | Next.js 16 (App Router) e React 19                   |
 | Linguagem      | TypeScript 7, e a 6 para o ESLint e o Next.js        |
 | Runtime        | Node.js 26                                           |
-| Interface      | React, Tailwind CSS 4, CSS Modules e SWR             |
+| Interface      | React, Tailwind CSS 4, shadcn/ui, CSS Modules e SWR  |
 | Banco de dados | PostgreSQL 19 e cliente `pg`, sem ORM                |
 | Migrations     | `node-pg-migrate`                                    |
 | Senhas         | HMAC-SHA256 com pepper e `bcryptjs`                  |

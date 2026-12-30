@@ -9,7 +9,7 @@ Cada ferramenta é registrada em `configs/tools.ts` e possui uma rota própria n
 ```text
 configs/tools.ts                              registro central das ferramentas
 components/ToolPage/                          estrutura compartilhada das páginas
-components/Button/                            botão reutilizável
+components/ui/                                peças do shadcn/ui: botão, campo, diálogo...
 app/tools/page.tsx                             catálogo de ferramentas (/tools)
 app/tools/<slug>/page.tsx                      página da ferramenta (/tools/<slug>)
 features/<slug>/components/                   componentes React e CSS Modules da ferramenta
@@ -28,10 +28,12 @@ Inclua ou atualize um item na lista `toolsList`, em `configs/tools.ts`:
   slug: "my-tool",
   title: "Minha Ferramenta",
   description: "Descrição breve do que a ferramenta faz.",
-  icon: "fa-wrench",
+  icon: Wrench,
   status: TOOL_STATUS.soon,
 },
 ```
+
+O ícone vem do [lucide](https://lucide.dev/icons): `import { Wrench } from "lucide-react"`.
 
 Use `TOOL_STATUS.soon` enquanto a ferramenta não estiver pronta. Quando a página estiver implementada e testada, altere para `TOOL_STATUS.available`. O registro deriva automaticamente o endereço (`href`) a partir de `TOOLS_BASE_PATH` e a propriedade `isAvailable`; não duplique esses valores manualmente. Se a ferramenta for restrita, informe também `requiredFeature`: ela só aparece para quem tem a feature, e a página deve usar `useAccessGate` com `AccessFallback`, como em `app/tools/markitdown/client.tsx`, com o `metadata` no `page.tsx` ao lado. A API usada pela ferramenta precisa conferir a mesma feature.
 
@@ -71,11 +73,11 @@ Organize a implementação dentro de `features/<slug>/`:
 
 Sempre que possível, reutilize:
 
-- `@/components/Button` para ações e botões.
+- `@/components/ui/button` para ações e botões, e as outras peças de `@/components/ui/`. Veja [As peças do shadcn/ui](standards.md#as-peças-do-shadcnui).
 - `@/styles/shared.module.css` para classes comuns de formulário, mensagens de erro e caixas informativas.
 - `@/components/ToolPage` para manter o padrão visual e estrutural das páginas.
 - `@/components/FileDropzone` para o envio de arquivos por clique ou arrastar e soltar.
-- `@/components/StatusMessage` para mensagens de andamento, sucesso e erro. Por padrão elas somem sozinhas; use `type="inline-error"` para o que precisa continuar na tela, como um erro do arquivo enviado ou um serviço fora do ar.
+- `showSuccess` e `showError`, de `@/lib/client/feedback.ts`, para avisos de sucesso e erro. O que precisa continuar na tela, como um erro do arquivo enviado ou um serviço fora do ar, usa `@/components/ui/alert`.
 - `@/components/WarningList` para avisos em destaque amarelo com uma lista rolável de itens, usada quando a operação foi concluída, mas com ressalvas.
 - `@/components/HelpToggle` para a caixa informativa "Como funciona?".
 - `@/lib/client/files.ts` para `getFormattedTimestamp`, `downloadBlob` (download de arquivos gerados no navegador) e `addPdfFiles` (seleção de arquivos PDF).
