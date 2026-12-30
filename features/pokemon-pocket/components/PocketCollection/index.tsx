@@ -1,26 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, WalletCards } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import Container from "@/components/Container";
+import ImageDialog, { type EnlargedImage } from "@/components/ImageDialog";
+import PageHeader from "@/components/PageHeader";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
 import StatusMessage from "@/components/StatusMessage";
+import { Accordion } from "@/components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import PocketFilters, {
   type PocketFilterValues,
 } from "@/features/pokemon-pocket/components/PocketFilters";
 import PocketStats from "@/features/pokemon-pocket/components/PocketStats";
 import PocketSetSection from "@/features/pokemon-pocket/components/PocketSetSection";
-import useCollectionLock from "@/features/pokemon-pocket/hooks/use-collection-lock.ts";
 import usePocketCollection from "@/features/pokemon-pocket/hooks/use-pocket-collection.ts";
 import {
   COLLECTED_FILTERS,
   filterCards,
+  formatCardCode,
+  getCardImageUrl,
   getRarities,
   sortSets,
 } from "@/features/pokemon-pocket/lib/filters.ts";
 import { feedbackFromError } from "@/lib/client/feedback.ts";
-import styles from "./index.module.css";
+import type { PocketCardItem } from "@/lib/client/api.ts";
 
 const INITIAL_FILTERS: PocketFilterValues = Object.freeze({
   query: "",
@@ -32,8 +38,9 @@ const INITIAL_FILTERS: PocketFilterValues = Object.freeze({
 function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [collapsedIds, setCollapsedIds] = useState<string[]>([]);
-  // Bloqueado por padrão para evitar toques acidentais nas cartas.
-  const [isLocked, setIsLocked] = useCollectionLock();
+  // Sempre abre bloqueada, para ninguém marcar cartas sem querer.
+  const [isLocked, setIsLocked] = useState(true);
+  const [enlargedCard, setEnlargedCard] = useState<EnlargedImage | null>(null);
   const {
     sets,
     cardsBySet,
@@ -87,16 +94,26 @@ function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const handleToggleCollapsed = useCallback((setId: string) => {
-    setCollapsedIds((current) =>
-      current.includes(setId)
-        ? current.filter((id) => id !== setId)
-        : [...current, setId],
-    );
+  const handleEnlarge = useCallback((card: PocketCardItem) => {
+    setEnlargedCard({
+      src: getCardImageUrl(card)!,
+      title: card.name,
+      description: [formatCardCode(card), card.rarity]
+        .filter(Boolean)
+        .join(" · "),
+      width: 245,
+      height: 337,
+    });
   }, []);
 
-  function handleToggleLock() {
-    setIsLocked(!isLocked);
+  // A coleção que o filtro esconde continua como estava.
+  function handleOpenChange(openIds: string[]) {
+    const visibleIds = visibleSets.map((set) => set.id);
+
+    setCollapsedIds((current) => [
+      ...current.filter((id) => !visibleIds.includes(id)),
+      ...visibleIds.filter((id) => !openIds.includes(id)),
+    ]);
   }
 
   const feedback = error ? feedbackFromError(error) : null;
@@ -106,91 +123,105 @@ function PocketCollection({ canUpdate }: { canUpdate: boolean }) {
   const marksLocked = isLocked || !canUpdate;
 
   return (
-    <main id="content" tabIndex={-1} className={styles.main}>
-      <section className={styles.hero}>
-        <span className={styles.eyebrow}>Pokémon TCG Pocket</span>
-        <h1>Minha coleção</h1>
-        <p>
-          Acompanhe as cartas que você já tem e as que ainda faltam em cada
-          coleção. Toque em uma carta para marcá-la como obtida.
-        </p>
-      </section>
+    <Container wide>
+      <div className="w-full self-start py-4">
+        <PageHeader
+          icon={WalletCards}
+          tag="Pokémon TCG Pocket"
+          title="Minha coleção"
+          intro={`Acompanhe as cartas que você já tem e as que ainda faltam em cada coleção. Toque em uma carta para vê-la maior${canUpdate ? " ou libere a marcação para dizer quais você já tem" : ""}.`}
+        />
 
-      {feedback && (
-        <div className={styles.feedback}>
-          <StatusMessage
-            type="inline-error"
-            name={feedback.name}
-            action={feedback.action}
-          >
-            {feedback.message}
-          </StatusMessage>
-          <button type="button" className={styles.dismiss} onClick={clearError}>
-            Fechar aviso
-          </button>
-        </div>
-      )}
+        {feedback && (
+          <div className="mb-6 grid gap-2">
+            <StatusMessage
+              type="inline-error"
+              name={feedback.name}
+              action={feedback.action}
+            >
+              {feedback.message}
+            </StatusMessage>
+            <Button
+              variant="outline"
+              size="sm"
+              className="justify-self-end"
+              onClick={clearError}
+            >
+              Fechar aviso
+            </Button>
+          </div>
+        )}
 
-      {!sets && !error && (
-        <p className={styles.loading} role="status">
-          Carregando coleções...
-        </p>
-      )}
+        {!sets && !error && (
+          <div className="grid gap-7" role="status">
+            <span className="sr-only">Carregando coleções...</span>
+            <Skeleton className="h-25 rounded-xl" />
+            <Skeleton className="h-60 rounded-xl" />
+            <Skeleton className="h-60 rounded-xl" />
+          </div>
+        )}
 
-      {sets && (
-        <>
-          <PocketFilters
-            sets={orderedSets}
-            filters={filters}
-            rarities={rarities}
-            isLocked={marksLocked}
-            canUnlock={canUpdate}
-            onChange={handleChange}
-            onToggleLock={handleToggleLock}
-          />
+        {sets && (
+          <>
+            <PocketFilters
+              sets={orderedSets}
+              filters={filters}
+              rarities={rarities}
+              isLocked={marksLocked}
+              canUnlock={canUpdate}
+              onChange={handleChange}
+              onToggleLock={() => setIsLocked(!isLocked)}
+            />
 
-          <PocketStats sets={visibleSets} cardsBySet={cardsBySet} />
+            <PocketStats sets={visibleSets} cardsBySet={cardsBySet} />
 
-          {visibleSets.length > 1 && (
-            <div className={styles.collapseAll}>
-              <Button
-                variant="outline"
-                onClick={() =>
-                  setCollapsedIds(
-                    areAllCollapsed ? [] : visibleSets.map((set) => set.id),
-                  )
-                }
-              >
-                {areAllCollapsed ? <ChevronDown /> : <ChevronUp />}
-                {areAllCollapsed ? "Expandir todas" : "Recolher todas"}
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl max-sm:text-xl">Coleções</h2>
+              {visibleSets.length > 1 && (
+                <Button
+                  variant="outline"
+                  onClick={() =>
+                    handleOpenChange(
+                      areAllCollapsed ? visibleSets.map((set) => set.id) : [],
+                    )
+                  }
+                >
+                  {areAllCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
+                  {areAllCollapsed ? "Expandir todas" : "Recolher todas"}
+                </Button>
+              )}
             </div>
-          )}
 
-          {visibleSets.map((set) => {
-            const cards = cardsBySet[set.id];
+            <Accordion
+              multiple
+              value={visibleSets
+                .map((set) => set.id)
+                .filter((id) => !collapsedIds.includes(id))}
+              onValueChange={handleOpenChange}
+            >
+              {visibleSets.map((set) => (
+                <PocketSetSection
+                  key={set.id}
+                  set={set}
+                  cards={filteredCardsBySet[set.id]}
+                  allCards={cardsBySet[set.id]}
+                  status={setStatus[set.id]}
+                  isLocked={marksLocked}
+                  onSelect={marksLocked ? handleEnlarge : toggleCollected}
+                  onShowMissing={handleShowMissing}
+                />
+              ))}
+            </Accordion>
+          </>
+        )}
 
-            return (
-              <PocketSetSection
-                key={set.id}
-                set={set}
-                cards={filteredCardsBySet[set.id]}
-                allCards={cards}
-                totalCards={cards?.length ?? 0}
-                status={setStatus[set.id]}
-                isLocked={marksLocked}
-                isCollapsed={collapsedIds.includes(set.id)}
-                onToggleCollapsed={handleToggleCollapsed}
-                onToggle={toggleCollected}
-                onShowMissing={handleShowMissing}
-              />
-            );
-          })}
-        </>
-      )}
-
-      <ScrollToTopButton />
-    </main>
+        <ImageDialog
+          image={enlargedCard}
+          onClose={() => setEnlargedCard(null)}
+        />
+        <ScrollToTopButton />
+      </div>
+    </Container>
   );
 }
 

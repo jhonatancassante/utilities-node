@@ -66,6 +66,16 @@
   --code-fg: #e8edf7;
   --on-media: #ffffff; /* texto sobre fotos e sobreposições escuras */
 
+  /* Grupos de raridade na barra da coleção Pokémon: a ordem separa as cores
+     vizinhas também para quem não distingue todas (daltonismo) */
+  --rarity-1: #257de0;
+  --rarity-2: #f47230;
+  --rarity-3: #00b894;
+  --rarity-4: #f2a600;
+  --rarity-5: #ee7fac;
+  --rarity-6: #008a17;
+  --rarity-7: #6a4ce2;
+
   /* Provisório: só as telas ainda não convertidas usam */
   --warning-solid: #d99a19;
 
@@ -108,6 +118,14 @@
     --grid-line: rgba(109, 155, 245, 0.08);
     --ring: #8ab0f7;
     --input: #6a7fa6;
+
+    --rarity-1: #338ced;
+    --rarity-2: #e76624;
+    --rarity-3: #00a888;
+    --rarity-4: #d28e05;
+    --rarity-5: #e24d8b;
+    --rarity-6: #0aac23;
+    --rarity-7: #9887ef;
 
     --warning-solid: #f5b740;
 
@@ -154,6 +172,13 @@
   --color-code-bg: var(--code-bg);
   --color-code-fg: var(--code-fg);
   --color-on-media: var(--on-media);
+  --color-rarity-1: var(--rarity-1);
+  --color-rarity-2: var(--rarity-2);
+  --color-rarity-3: var(--rarity-3);
+  --color-rarity-4: var(--rarity-4);
+  --color-rarity-5: var(--rarity-5);
+  --color-rarity-6: var(--rarity-6);
+  --color-rarity-7: var(--rarity-7);
   --shadow-sm: var(--elevation-sm);
   --shadow-md: var(--elevation-md);
 

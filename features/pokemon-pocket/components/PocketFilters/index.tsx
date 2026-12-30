@@ -1,12 +1,14 @@
-import { Lock, LockOpen } from "lucide-react";
+import { Eye, Lock, LockOpen } from "lucide-react";
 
-import shared from "@/styles/shared.module.css";
+import FilterCombobox from "@/components/FilterCombobox";
+import FilterSelect from "@/components/FilterSelect";
+import SearchField from "@/components/SearchField";
+import { Button } from "@/components/ui/button";
 import {
   COLLECTED_FILTERS,
   formatSetCode,
 } from "@/features/pokemon-pocket/lib/filters.ts";
 import type { PocketSetItem } from "@/lib/client/api.ts";
-import styles from "./index.module.css";
 
 export type PocketFilterValues = {
   query: string;
@@ -14,6 +16,12 @@ export type PocketFilterValues = {
   rarity: string;
   collected: string;
 };
+
+const COLLECTED_OPTIONS = [
+  { value: COLLECTED_FILTERS.ALL, label: "Todas" },
+  { value: COLLECTED_FILTERS.COLLECTED, label: "Que eu tenho" },
+  { value: COLLECTED_FILTERS.MISSING, label: "Que faltam" },
+];
 
 function PocketFilters({
   sets,
@@ -33,78 +41,56 @@ function PocketFilters({
   onToggleLock: () => void;
 }) {
   return (
-    <div className={styles.filters}>
-      <label className={styles.search}>
-        <span className={shared.label}>Pesquisar</span>
-        <input
-          className={shared.input}
-          type="search"
-          value={filters.query}
-          onChange={(event) => onChange({ query: event.target.value })}
+    <div className="mb-7 grid grid-cols-2 items-end gap-3.5 rounded-xl border bg-card p-4.5 shadow-sm max-sm:grid-cols-1 min-[1101px]:grid-cols-[1.6fr_1.4fr_1fr_1fr_auto]">
+      <div className="sm:max-[1100px]:col-span-full">
+        <SearchField
+          label="Pesquisar"
           placeholder="Nome ou código (ex.: A1-001)"
-          autoComplete="off"
+          value={filters.query}
+          onChange={(query) => onChange({ query })}
         />
-      </label>
-
-      <label>
-        <span className={shared.label}>Coleção</span>
-        <select
-          className={shared.input}
-          value={filters.setId}
-          onChange={(event) => onChange({ setId: event.target.value })}
-        >
-          <option value="">Todas as coleções</option>
-          {sets.map((set) => (
-            <option value={set.id} key={set.id}>
-              {formatSetCode(set)} — {set.name}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label>
-        <span className={shared.label}>Raridade</span>
-        <select
-          className={shared.input}
-          value={filters.rarity}
-          onChange={(event) => onChange({ rarity: event.target.value })}
-        >
-          <option value="">Todas as raridades</option>
-          {rarities.map((rarity) => (
-            <option value={rarity} key={rarity}>
-              {rarity}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label>
-        <span className={shared.label}>Situação</span>
-        <select
-          className={shared.input}
-          value={filters.collected}
-          onChange={(event) => onChange({ collected: event.target.value })}
-        >
-          <option value={COLLECTED_FILTERS.ALL}>Todas</option>
-          <option value={COLLECTED_FILTERS.COLLECTED}>Que eu tenho</option>
-          <option value={COLLECTED_FILTERS.MISSING}>Que faltam</option>
-        </select>
-      </label>
-
-      <button
-        type="button"
-        className={`${styles.lock} ${isLocked ? styles.locked : ""}`}
+      </div>
+      <FilterCombobox
+        label="Coleção"
+        options={[
+          { value: "", label: "Todas as coleções" },
+          ...sets.map((set) => ({
+            value: set.id,
+            label: `${formatSetCode(set)} — ${set.name}`,
+          })),
+        ]}
+        value={filters.setId}
+        onChange={(setId) => onChange({ setId })}
+        searchPlaceholder="Pesquisar coleções"
+        emptyMessage="Nenhuma coleção encontrada."
+      />
+      <FilterSelect
+        label="Raridade"
+        options={[
+          { value: "", label: "Todas as raridades" },
+          ...rarities.map((rarity) => ({ value: rarity, label: rarity })),
+        ]}
+        value={filters.rarity}
+        onChange={(rarity) => onChange({ rarity })}
+      />
+      <FilterSelect
+        label="Situação"
+        options={COLLECTED_OPTIONS}
+        value={filters.collected}
+        onChange={(collected) => onChange({ collected })}
+      />
+      <Button
+        variant={isLocked ? "outline" : "default"}
         onClick={onToggleLock}
-        aria-pressed={isLocked}
         disabled={!canUnlock}
       >
-        {isLocked ? <Lock /> : <LockOpen />}
+        {!canUnlock ? <Eye /> : isLocked ? <Lock /> : <LockOpen />}
         {!canUnlock
           ? "Somente leitura"
           : isLocked
             ? "Marcação bloqueada"
             : "Marcação liberada"}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import styles from "./index.module.css";
+import { Progress, ProgressLabel } from "@/components/ui/progress";
 
 function PocketProgress({
   label,
@@ -9,27 +9,16 @@ function PocketProgress({
   collected: number;
   total: number;
 }) {
-  const percent = total > 0 ? Math.round((collected / total) * 100) : 0;
-
   return (
-    <div className={styles.row}>
-      <div className={styles.meta}>
-        <span className={styles.label}>{label}</span>
-        <span className={styles.count}>
-          {collected}/{total}
-        </span>
-      </div>
-      <div
-        className={styles.bar}
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-        aria-label={`Progresso: ${label}`}
-      >
-        <span style={{ width: `${percent}%` }}></span>
-      </div>
-    </div>
+    <Progress
+      value={total > 0 ? Math.floor((collected / total) * 100) : 0}
+      className="gap-1.5"
+    >
+      <ProgressLabel>{label}</ProgressLabel>
+      <span className="ml-auto text-sm text-muted-foreground tabular-nums">
+        {collected}/{total}
+      </span>
+    </Progress>
   );
 }
 

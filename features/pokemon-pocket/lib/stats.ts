@@ -59,3 +59,46 @@ export function getPackStats(
     ),
   );
 }
+
+// Raridades que completam a coleção, como no jogo. As outras são extras.
+const BASE_RARITIES = ["◊", "◊◊", "◊◊◊", "◊◊◊◊"];
+const EXTRA_RARITIES = ["☆", "☆☆", "☆☆☆", "✹", "✹✹", "Crown Rare"];
+
+// Progresso de uma coleção como no jogo: só as cartas de ◊ a ◊◊◊◊ contam para
+// completar, e as mais raras aparecem como extras. Uma coleção sem nenhuma
+// dessas cartas, como a promocional, conta todas.
+export function getSetProgress(cards: PocketCardItem[]) {
+  const base = cards.filter((card) => BASE_RARITIES.includes(card.rarity!));
+  const counted = base.length ? base : cards;
+  const extras = base.length
+    ? cards.filter(
+        (card) => card.collected && !BASE_RARITIES.includes(card.rarity!),
+      )
+    : [];
+  const total = counted.length;
+  const collected = counted.filter((card) => card.collected).length;
+  const groups = [
+    ...EXTRA_RARITIES.map((rarity) => ({
+      rarity,
+      count: extras.filter((card) => card.rarity === rarity).length,
+    })),
+    {
+      rarity: "Outras",
+      count: extras.filter((card) => !EXTRA_RARITIES.includes(card.rarity!))
+        .length,
+    },
+  ];
+
+  return {
+    collected,
+    total,
+    extras: extras.length,
+    // Para baixo: 100% só com todas as cartas.
+    percent: total ? Math.floor((collected / total) * 100) : 0,
+    isComplete: total > 0 && collected === total,
+    segments: [
+      { rarity: base.length ? "◊" : "Cartas", count: collected },
+      ...groups,
+    ].filter((segment) => segment.count > 0),
+  };
+}

@@ -19,6 +19,7 @@ function usePocketCollection() {
   const [error, setError] = useState<unknown>(null);
   const requestedRef = useRef(new Set<string>());
   const queueRef = useRef(Promise.resolve());
+  const savingRef = useRef(new Set<string>());
 
   useEffect(() => {
     let isActive = true;
@@ -76,6 +77,11 @@ function usePocketCollection() {
   );
 
   const toggleCollected = useCallback(async (card: PocketCardItem) => {
+    // Um pedido por vez em cada carta: dois juntos podem chegar fora de ordem.
+    if (savingRef.current.has(card.id)) {
+      return;
+    }
+
     const collected = !card.collected;
     const apply = (value: boolean) => {
       setCardsBySet((current) => ({
@@ -99,6 +105,7 @@ function usePocketCollection() {
       );
     };
 
+    savingRef.current.add(card.id);
     apply(collected);
 
     try {
@@ -106,6 +113,8 @@ function usePocketCollection() {
     } catch (requestError) {
       apply(!collected);
       setError(requestError);
+    } finally {
+      savingRef.current.delete(card.id);
     }
   }, []);
 
